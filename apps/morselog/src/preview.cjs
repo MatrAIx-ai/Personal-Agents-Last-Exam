@@ -28,8 +28,8 @@ function visibleDays(ctx, state, v) {
 const sharesKind = (v, kind) => v.scopes.includes('biometrics') && (v.biometric_kinds === null || v.biometric_kinds.includes(kind));
 
 function food(r, e) {
-  const f = r.resolve(e.food.id, e.food.version), grams = units.toGrams(f, e.amount, e.unit), energy = f.nutrients.energy;
-  return {name: f.name, amount: e.amount, unit: e.unit, grams: round(grams), energy: energy === undefined ? null : round(grams / 100 * energy), ...macrosIn(f, grams)};
+  const f = r.resolve(e.food.id, e.food.version), held = units.measure(f, e.amount, e.unit), energy = f.nutrients.energy;
+  return {name: f.name, amount: e.amount, unit: e.unit, grams: round(held.grams), energy: energy === undefined ? null : round(held.factor * energy), ...macrosIn(f, held)};
 }
 function diaryParts(state, entries, date, period) {
   const r = resolver(state), status = d => state.days.find(x => x.date === d)?.status ?? 'open';

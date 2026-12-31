@@ -21,7 +21,7 @@ module.exports = ({P, area, views, tool, event}) => {
       description: 'The limits in effect on `starts_on` without this proposal; null once it is decided.'}});
 
   // What the professional sees. A part outside the scope is null, never empty.
-  const previewFood = obj({name: str(1, 300), amount: num, unit, grams: num, energy: nullable(num), protein: nullable(num), carbs: nullable(num), fat: nullable(num)});
+  const previewFood = obj({name: str(1, 300), amount: num, unit, grams: nullable(num), energy: nullable(num), protein: nullable(num), carbs: nullable(num), fat: nullable(num)});
   const previewDay = obj({status: oneOfValues('open', 'completed', 'reopened'), meals: obj(Object.fromEntries(MEALS.map(m => [m, arr(previewFood, 2000)]))),
     totals: obj({nutrients: views.nutrientValues, missing: views.missingCounts, entries: int(0)})});
   const previewLimit = obj({nutrient: nutrientId, name: str(1, 100), unit: str(1, 20), minimum: nullable(num), maximum: nullable(num),

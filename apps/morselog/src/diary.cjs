@@ -20,12 +20,12 @@ const byLogTime = (a, b) => Date.parse(a.logged_at) - Date.parse(b.logged_at) ||
 
 function measure(r, e) {
   const food = r.resolve(e.food.id, e.food.version);
-  return {food, grams: units.toGrams(food, e.amount, e.unit)};
+  return {food, ...units.measure(food, e.amount, e.unit)};
 }
 function entryView(r, e) {
-  const {food, grams} = measure(r, e), meta = entryMeta(e), energy = food.nutrients.energy;
-  return {id: e.id, date: e.date, meal: e.meal, food: summary(food), amount: e.amount, unit: e.unit, grams: round(grams),
-    energy: energy === undefined ? null : round(grams / 100 * energy), macros: macrosIn(food, grams), state: meta.state, rev: meta.rev,
+  const {food, ...held} = measure(r, e), meta = entryMeta(e), energy = food.nutrients.energy;
+  return {id: e.id, date: e.date, meal: e.meal, food: summary(food), amount: e.amount, unit: e.unit, grams: round(held.grams),
+    energy: energy === undefined ? null : round(held.factor * energy), macros: macrosIn(food, held), state: meta.state, rev: meta.rev,
     logged_at: e.logged_at, updated_at: meta.updated_at, catalog_corrected: food.kind === 'catalog' && food.version < food.latest_version,
     history: copy(e.history || [])};
 }
@@ -58,7 +58,7 @@ function touchDay(ctx, state, date, change) {
 // ---- reads ----
 function dayTotals(r, entries) {
   const measured = entries.map(e => measure(r, e));
-  return nutrients.totals(measured.map(m => ({grams: m.grams, per100: m.food.nutrients})));
+  return nutrients.totals(measured.map(m => ({factor: m.factor, per100: m.food.nutrients})));
 }
 // Only reported values count toward a target; the row's `missing` says how many entries could not be counted. The sum
 // of the reported values can only be too low, so `over` always holds, but `under` (or staying below a maximum) says

@@ -5,6 +5,7 @@
 require('./workflows/model.cjs');        // seed validation, record hooks, contracts, package data, invariance, diagnostics
 require('./workflows/diary.cjs');        // 1. log, convert, pin versions, edit/delete, copy, notes, completed days, totals
 require('./workflows/foods.cjs');        // 2. search, custom foods (version chain, archive), recipes
+require('./workflows/no-weight.cjs');    // 2b. restaurant foods whose weight is not published
 require('./workflows/targets.cjs');      // 3. dated targets, defaults, professional limits
 require('./workflows/biometrics.cjs');   // 4. readings, units, plausibility
 require('./workflows/events.cjs');       // 5. device import and catalog corrections

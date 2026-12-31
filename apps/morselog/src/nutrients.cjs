@@ -10,7 +10,8 @@ const info = id => data.get().nutrient.get(id);
 // Totals the catalog adds up from their parts (tools/build-catalog.cjs).
 const TOTALS = {omega_3: ['ala', 'epa', 'dha'], omega_6: ['la', 'aa']};
 
-// items: [{grams, per100}] where per100 omits nutrients the source does not report.
+// items: [{factor, per100}]: a food's stored values, without the nutrients its source does not report, and how many times
+// they are eaten (units.measure).
 // A missing value is never treated as zero: it is excluded from the sum and counted in `missing`.
 // A nutrient no item reports is null (unless there are no items at all, which is a true 0).
 function totals(items) {
@@ -20,7 +21,7 @@ function totals(items) {
     for (const item of items) {
       const value = item.per100[n.id];
       if (value === undefined) absent++;
-      else { sum += item.grams / 100 * value; reported++; }
+      else { sum += item.factor * value; reported++; }
     }
     nutrients[n.id] = reported || !items.length ? round(sum) : null;
     missing[n.id] = absent;

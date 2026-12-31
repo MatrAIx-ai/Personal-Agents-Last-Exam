@@ -166,7 +166,8 @@ test('data: the catalog is consistent with the nutrient registry and the unit ru
     for (const [n, v] of Object.entries(food.nutrients)) assert.ok(registry.has(n) && v >= 0, food.id + ' ' + n);
     const labels = new Set();
     for (const p of food.portions) {
-      assert.ok(p.grams > 0 && !['g', 'kg', 'oz', 'lb'].includes(p.label) && !labels.has(p.label), food.id + ' portion ' + p.label);
+      const weight = food.per === 'serving' ? p.grams === null && p.label === 'serving' : p.grams > 0;      // or the restaurant publishes none
+      assert.ok(weight && !['g', 'kg', 'oz', 'lb'].includes(p.label) && !labels.has(p.label), food.id + ' portion ' + p.label);
       labels.add(p.label);
     }
   }
@@ -227,11 +228,11 @@ test('diagnostics: ctx.log gets IDs, counts and field names only', () => {
 
 test('model: a partial total is never less than its parts; a complete one is left as the foods give it', () => {
   const {totals} = require('../../src/nutrients.cjs');
-  const full = {grams: 100, per100: {la: 2, aa: 0.1, omega_6: 2.1}}, part = {grams: 100, per100: {la: 3}};
+  const full = {factor: 1, per100: {la: 2, aa: 0.1, omega_6: 2.1}}, part = {factor: 1, per100: {la: 3}};
   const day = totals([full, part]);
   assert.deepEqual([day.nutrients.la, day.nutrients.omega_6, day.missing.omega_6], [5, 5.1, 1], 'omega-6 is at least LA + AA, and still counted as partial');
   assert.equal(totals([full, full]).nutrients.omega_6, 4.2);
   assert.equal(totals([part]).nutrients.omega_6, null, 'no food gives the total');
   // DPA counts toward omega-3 without a row of its own, so a complete total may exceed the rows under it.
-  assert.equal(totals([{grams: 100, per100: {ala: 1, epa: 0, dha: 0, omega_3: 1.4}}]).nutrients.omega_3, 1.4);
+  assert.equal(totals([{factor: 1, per100: {ala: 1, epa: 0, dha: 0, omega_3: 1.4}}]).nutrients.omega_3, 1.4);
 });

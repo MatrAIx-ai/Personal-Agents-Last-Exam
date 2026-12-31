@@ -52,10 +52,10 @@ const BALANCES = [
       'Below zero is base-forming. Remer and Manz, J Am Diet Assoc 1995;95:791–797.'}
 ];
 
-// [{food, grams, per100}] of entries, as nutrients.totals() takes them.
+// [{food, grams, factor, per100}] of entries, as nutrients.totals() takes them (grams null: no published weight).
 const measured = (r, entries) => entries.map(e => {
   const food = r.resolve(e.food.id, e.food.version);
-  return {food, grams: units.toGrams(food, e.amount, e.unit), per100: food.nutrients};
+  return {food, ...units.measure(food, e.amount, e.unit), per100: food.nutrients};
 });
 const sum = list => list.reduce((a, x) => a + x, 0);
 const mean = list => (list.length ? sum(list) / list.length : null);
@@ -74,7 +74,7 @@ function met(row, value, missing, entries) {
 function balanceOf(b, items) {
   const known = items.filter(i => b.needs.every(id => i.per100[id] !== undefined));
   if (!known.length || known.length * 2 < items.length) return null;
-  return round(b.of(Object.fromEntries(b.needs.map(id => [id, sum(known.map(i => i.grams / 100 * i.per100[id]))]))));
+  return round(b.of(Object.fromEntries(b.needs.map(id => [id, sum(known.map(i => i.factor * i.per100[id]))]))));
 }
 // Over several days a ratio stays a ratio; the acid load is a sum, so it is given per day.
 const perDay = (b, value, days) => (b.unit === null || value === null ? value : round(value / days));
@@ -251,8 +251,8 @@ function summary(ctx, state, args) {
     }
     if (listFoods) {
       day.foods = MEALS.flatMap(meal => list.filter(e => e.meal === meal)).map(e => {
-        const [{food, grams}] = measured(r, [e]);
-        return {meal: e.meal, name: food.name, amount: e.amount, unit: e.unit, kcal: food.nutrients.energy === undefined ? null : round(grams / 100 * food.nutrients.energy)};
+        const [{food, factor}] = measured(r, [e]);
+        return {meal: e.meal, name: food.name, amount: e.amount, unit: e.unit, kcal: food.nutrients.energy === undefined ? null : round(factor * food.nutrients.energy)};
       });
       day.note = record ? record.note : '';
     }
@@ -332,7 +332,7 @@ function dashboard(ctx, state) {
   const dates = [...new Set(live.map(e => e.date))].sort(), r = resolver(state), entries = entriesByDate(state, from, now);
   const plan = targets.planner(state), burned = activity().burner(state), light = withWeightsFrom(state, from);
   const history = datesIn(from, now).map(date => {
-    const list = measured(r, entries.get(date) || []), consumed = round(sum(list.map(i => i.grams / 100 * (i.per100.energy ?? 0)))), exercise = burned(date);
+    const list = measured(r, entries.get(date) || []), consumed = round(sum(list.map(i => i.factor * (i.per100.energy ?? 0)))), exercise = burned(date);
     const {kcal} = plan(date).energy;
     return {date, entries: list.length, consumed, burned: body().expenditure(light, date, exercise, consumed).total, exercise,
       target: kcal === null ? null : round(kcal + (state.settings.energy.add_exercise ? exercise : 0))};
@@ -374,9 +374,9 @@ const EXPORTS = {
   diary(ctx, state, {from, to}, ids) {
     const r = resolver(state), time = localTime(state), names = {...MEAL_NAME, ...state.settings.diary.groups}, byDate = entriesByDate(state, from, to);
     const rows = datesIn(from, to).flatMap(date => MEALS.flatMap(meal => (byDate.get(date) || []).filter(e => e.meal === meal))).map(e => {
-      const [{food, grams}] = measured(r, [e]);
+      const [{food, grams, factor}] = measured(r, [e]);
       return [e.date, time(e.logged_at), names[e.meal], food.name, e.amount, e.unit, round(grams),
-        ...ids.map(id => (food.nutrients[id] === undefined ? null : round(grams / 100 * food.nutrients[id])))];
+        ...ids.map(id => (food.nutrients[id] === undefined ? null : round(factor * food.nutrients[id])))];
     });
     return [['Date', 'Time logged', 'Meal', 'Food', 'Amount', 'Unit', 'Weight (g)', ...ids.map(column)], rows];
   },

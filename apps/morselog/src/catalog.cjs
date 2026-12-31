@@ -26,7 +26,8 @@ const VOLUME = [{label: 'ml', grams: 1}, {label: 'fl oz', grams: 29.5735}];
 const portionsOf = food => (food.per !== 'ml' ? food.portions
   : [...food.portions, ...VOLUME.filter(v => !food.portions.some(p => p.label === v.label))]);
 
-// A catalog food's serving is its first FDC portion, or 100 g when FDC lists none.
+// A catalog food's serving is its first portion, or 100 g when its source lists none. The one portion of a food without a
+// published weight has no grams.
 function catalogServing(portions) {
   const p = portions[0];
   return p ? {label: p.label, grams: p.grams, amount: 1, unit: p.label} : {label: '100 g', grams: 100, amount: 100, unit: 'g'};
@@ -40,7 +41,7 @@ function catalogVersion(index, id, v) {
   for (const c of applied) values[c.nutrient] = c.value;
   const release = data.get().releases.get(food.release);
   return {
-    id, version: v, latest_version: latest, kind: 'catalog', name: food.name, source_name: food.source_name, category: food.category, status: 'active',
+    id, version: v, latest_version: latest, kind: 'catalog', per: food.per, name: food.name, source_name: food.source_name, category: food.category, status: 'active',
     nutrients: values, portions: portionsOf(food), serving: catalogServing(food.portions),
     created_at: last ? last.at : null, note: last ? last.note : null,
     source: {dataset: release ? release.dataset : food.release, release: food.release, fdc_id: food.fdc_id},
@@ -54,6 +55,7 @@ function catalogVersion(index, id, v) {
 function applyCorrection(ctx, state, event) {
   const {food_id, nutrient, corrected, note} = event.payload;
   if (!base(food_id)) fail('not_found', 'No catalog food has this ID.');
+  if (base(food_id).per === 'serving') fail('invalid_event', 'A correction is per 100 g, and this food has no published weight.');
   const info = nutrients.info(nutrient);
   if (!info) fail('invalid_nutrient', 'Unknown nutrient.');
   if (corrected.unit !== info.unit) fail('invalid_event', 'The corrected value must use the nutrient unit (' + info.unit + ').');
@@ -70,7 +72,7 @@ function applyCorrection(ctx, state, event) {
 let foodIndex = null;
 // Names and queries compare without case, accents, apostrophes and hyphens: "coca cola" finds "Coca-Cola".
 const searchText = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f'’`]/g, '').replace(/[-‐–—\s]+/g, ' ').trim();
-// Restaurant and fast-food items of SR Legacy and the Survey set: "from fast food / restaurant", or a chain's name.
+// Restaurant foods: those from the restaurants' own tables (rst-*), and the restaurant and fast-food items of SR Legacy and the Survey set: "from fast food / restaurant", or a chain's name.
 const RESTAURANT = new RegExp('\\b(fast foods?|restaurants?)\\b|\\((mcdonalds|burger king|taco bell|wendys|kfc|subway)\\)|^(' +
   ['applebees', 'arbys', 'burger king', 'carrabbas', 'chick fil a', 'cracker barrel', 'dennys', 'dominos', 'kfc', 'little caesars', 'mcdonalds',
     'olive garden', 'on the border', 'papa johns', 'pizza hut', 'popeyes', 'subway', 't\\.g\\.i\\. fridays', 'taco bell', 'wendys'].join('|') + ')\\b');
@@ -78,6 +80,7 @@ const RESTAURANT = new RegExp('\\b(fast foods?|restaurants?)\\b|\\((mcdonalds|bu
 // replacements, electrolyte and hydration mixes. FoodData Central has no vitamin or mineral pills.
 const SUPPLEMENT = /\b(protein (powder|shake|supplement|isolate|drink)s?|nutrition(al)? (supplement|powder|drink|shake)s?|meal (replacement|supplement)s?|electrolytes? (drink|solution|mix|beverage|balance)|hydration|balancing electrolyte|protein [\d.]+ ?g\b.*\b(powder|shake|drink))/;
 function sourceGroup(food, text) {
+  if (food.id.startsWith('rst-')) return 'restaurant';
   const dataset = data.get().releases.get(food.release).dataset;
   return /branded/i.test(dataset) ? 'branded' : RESTAURANT.test(text) ? 'restaurant' : 'common';
 }
@@ -85,8 +88,10 @@ function index() {
   if (foodIndex) return foodIndex;
   const list = data.get().foodList, survey = new Set([...data.get().releases.values()].filter(r => /survey/i.test(r.dataset)).map(r => r.id));
   const text = list.map(f => searchText(f.name));
+  // `serving` holds grams, NaN for a food without a published weight.
   foodIndex = {list, text, group: list.map((f, i) => sourceGroup(f, text[i])), survey: list.map(f => survey.has(f.release)), supplements: text.map(t => SUPPLEMENT.test(t)),
-    serving: Float64Array.from(list, f => { const p = f.portions[0]; return p ? p.grams : 100; }), at: new Map(list.map((f, i) => [f.id, i]))};
+    source_text: list.map((f, i) => (f.source_name === f.name ? text[i] : searchText(f.source_name))),
+    serving: Float64Array.from(list, f => { const p = f.portions[0]; return !p ? 100 : p.grams ?? NaN; }), at: new Map(list.map((f, i) => [f.id, i]))};
   return foodIndex;
 }
 // Every catalog value per 100 g in one array, `width` numbers a food in nutrient_ids order (NaN = not reported), without

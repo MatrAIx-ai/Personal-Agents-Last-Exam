@@ -20,14 +20,15 @@ function storeItems(r, items, held = new Set()) {
   });
 }
 function itemView(r, i) {
-  const food = r.resolve(i.food.id, i.food.version), grams = units.toGrams(food, i.amount, i.unit), energy = foods.nutrientIn(food, grams, 'energy');
-  return {food: summary(food), amount: i.amount, unit: i.unit, grams: round(grams), energy: round(energy),
+  const food = r.resolve(i.food.id, i.food.version), held = units.measure(food, i.amount, i.unit), energy = foods.nutrientIn(food, held, 'energy');
+  return {food: summary(food), amount: i.amount, unit: i.unit, grams: round(held.grams), energy: round(energy),
     portions: food.portions.map(p => ({label: p.label, grams: round(p.grams)}))};
 }
-// [{food, grams}]: each item's food version and its weight.
+// [{food, grams, factor}]: each item's food version, its weight (null when none is published) and how many times the food's
+// stored values it holds.
 const measured = (r, items) => items.map(i => {
   const food = r.resolve(i.food.id, i.food.version);
-  return {food, grams: units.toGrams(food, i.amount, i.unit)};
+  return {food, ...units.measure(food, i.amount, i.unit)};
 });
 
 // ---- reads ----
@@ -47,7 +48,7 @@ function view(state, id, version) {
   if (!record) fail('not_found', 'No recipe has this ID.');
   const food = r.resolve(id, version), reported = {};
   for (const n of Object.keys(food.missing)) {
-    const sum = foods.nutrientIn(food, food.total_grams, n);
+    const sum = foods.nutrientIn(food, {grams: food.total_grams, factor: food.total_grams / 100}, n);
     reported[n] = sum === null ? null : round(sum / food.servings);
   }
   return {id: food.id, version: food.version, latest_version: food.latest_version, status: food.status, name: food.name, servings: food.servings,
@@ -66,6 +67,12 @@ function checkName(state, name, exceptId) {
 }
 function checkServings(n) {
   if (!(n >= MIN_SERVINGS && n <= MAX_SERVINGS)) fail('invalid_amount', 'A recipe makes at least 0.1 and at most 1,000 servings.');
+}
+// The ingredients of a recipe: like any list of foods, but each needs a weight.
+function storeIngredients(r, items, held) {
+  const list = storeItems(r, items, held);
+  if (list.some(i => !units.hasWeight(r.resolve(i.food.id, i.food.version)))) fail('no_conversion', foods.NO_RECIPE_WEIGHT);
+  return list;
 }
 // Whether recipe `id` is reached from these stored items through the recipes they pin.
 function reaches(state, items, id, seen = new Set()) {
@@ -99,7 +106,7 @@ function version(ctx, number, {name, servings, serving_name, sizes, note, ingred
 }
 function create(ctx, state, args) {
   checkName(state, args.name); checkServings(args.servings);
-  const ingredients = storeItems(resolver(state), args.ingredients), v = version(ctx, 1, {...args, ingredients});
+  const ingredients = storeIngredients(resolver(state), args.ingredients), v = version(ctx, 1, {...args, ingredients});
   const record = {id: nextId(state, 'recipe'), status: 'active', versions: [v]};
   state.recipes.push(record);
   log(ctx, 'morselog.recipe_created', {record_id: record.id, ingredients: ingredients.length});
@@ -117,7 +124,7 @@ function update(ctx, state, args) {
   if (!changes.length) fail('invalid_arguments', 'Give at least one of name, servings, serving_name, sizes, note or ingredients.');
   if (args.name !== undefined) checkName(state, args.name, record.id);
   if (args.servings !== undefined) checkServings(args.servings);
-  const ingredients = args.ingredients ? storeItems(resolver(state), args.ingredients, new Set(prev.ingredients.map(i => i.food.id))) : prev.ingredients;
+  const ingredients = args.ingredients ? storeIngredients(resolver(state), args.ingredients, new Set(prev.ingredients.map(i => i.food.id))) : prev.ingredients;
   if (args.ingredients && reaches(state, ingredients, record.id)) fail('recipe_cycle', 'A recipe cannot contain itself, directly or through another recipe.');
   record.versions.push(version(ctx, prev.version + 1, {...prev, ...args, ingredients}));
   log(ctx, 'morselog.recipe_versioned', {record_id: record.id, version: prev.version + 1, changed_fields: changes});

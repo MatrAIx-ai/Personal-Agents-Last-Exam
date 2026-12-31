@@ -2,7 +2,7 @@
 // Tool and event contract of the meals area. See tools/contract/README.md.
 module.exports = ({P, area, views, tool}) => {
   const {NUTRIENTS, id, date, instant, num, nonneg, bool, int, str, nullable, oneOfValues, obj, arr, unit, meal, category,
-    nutrientId, portion} = P;
+    nutrientId, portion, portionView} = P;
   const {foodSummary, entryView, recipeView, searchItem, ingredientView, nutrientValues, missingCounts} = views;
   const status = oneOfValues('active', 'archived');
   const source = oneOfValues('common', 'branded', 'restaurant', 'survey', 'beverages', 'supplements', 'custom', 'recipes', 'favorites');
@@ -12,19 +12,19 @@ module.exports = ({P, area, views, tool}) => {
   // A food with an amount, as every list of foods takes it: recipe ingredients, saved meals, foods.totals.
   const itemInput = obj({food_id: id, food_version: int(1), amount: num, unit}, ['food_id', 'amount', 'unit']);
   const itemsInput = arr(itemInput, 100, 1);
-  const itemView = obj({...ingredientView.properties, portions: arr(portion, 110)});
+  const itemView = obj({...ingredientView.properties, portions: arr(portionView, 110)});
   const macros = obj({protein: nullable(num), carbs: nullable(num), fat: nullable(num)});
-  const ITEMS = 'Each item is a food_id (fdc-*, cf-* or rcp-*), an amount and a unit: g, kg, oz, lb or a portion label of that food. food_version pins a version (default: the latest).';
+  const ITEMS = 'Each item is a food_id (fdc-*, rst-*, cf-* or rcp-*), an amount and a unit: g, kg, oz, lb or a portion label of that food. food_version pins a version (default: the latest).';
 
   // ---- adding up foods ----
   tool('foods.totals', true,
-    'Add up the nutrients of a list of foods and amounts without saving anything, for example to try out a recipe or a meal. ' + ITEMS + ' Returns each item with its weight in grams, energy and portions, the total weight, and every nutrient summed over the items that report it, with the number of items that do not (`missing`); a recipe that reports a nutrient only in part counts in both.',
-    {items: itemsInput}, {items: arr(itemView, 100), total_grams: num, nutrients: nutrientValues, missing: missingCounts}, ['items']);
+    'Add up the nutrients of a list of foods and amounts without saving anything, for example to try out a recipe or a meal. ' + ITEMS + ' Returns each item with its weight in grams, energy and portions, the total weight (null when a restaurant publishes no weight for one of them), and every nutrient summed over the items that report it, with the number of items that do not (`missing`); a recipe that reports a nutrient only in part counts in both.',
+    {items: itemsInput}, {items: arr(itemView, 100), total_grams: nullable(num), nutrients: nutrientValues, missing: missingCounts}, ['items']);
 
   // ---- recipes ----
   const recipeInput = {name: str(1, 200), servings: num, serving_name: str(1, 60), sizes: arr(portion, 10), note: str(0, 2000), ingredients: itemsInput};
   tool('recipes.create', false,
-    'Create a recipe from ingredients and the number of servings it makes (0.1 to 1,000; it may be a fraction). ' + ITEMS + ' An ingredient may be another recipe. serving_name names one serving ("bowl"; default "serving"); sizes adds other ways to measure it, each with its weight in grams ({label: "cup", grams: 240}). Names of active recipes are unique regardless of case. The recipe can then be logged like any food, by the serving or by weight.',
+    'Create a recipe from ingredients and the number of servings it makes (0.1 to 1,000; it may be a fraction). ' + ITEMS + ' An ingredient may be another recipe, but not a food without a published weight. serving_name names one serving ("bowl"; default "serving"); sizes adds other ways to measure it, each with its weight in grams ({label: "cup", grams: 240}). Names of active recipes are unique regardless of case. The recipe can then be logged like any food, by the serving or by weight.',
     recipeInput, {recipe: recipeView}, ['name', 'servings', 'ingredients']);
   tool('recipes.update', false,
     'Create the next version of an active recipe. Give what changes; `ingredients` replaces the whole list, in the order given. Diary entries keep the version they were logged with. A recipe that would contain itself, directly or through another recipe, is refused (recipe_cycle).',
@@ -40,7 +40,7 @@ module.exports = ({P, area, views, tool}) => {
       unmatched: arr(obj({line: str(1, 500), reason: str(1, 300)}), 100), left_out: arr(str(1, 500), 100)}, ['text']);
 
   // ---- saved meals ----
-  const mealRow = obj({id, name: str(1, 200), status, item_count: int(1), grams: num, energy: nullable(num), macros, created_at: instant, updated_at: instant, rev: int(1)});
+  const mealRow = obj({id, name: str(1, 200), status, item_count: int(1), grams: nullable(num), energy: nullable(num), macros, created_at: instant, updated_at: instant, rev: int(1)});
   const mealView = obj({...mealRow.properties, items: arr(itemView, 100), nutrients: nutrientValues, missing: missingCounts});
   tool('meals.list', true,
     'List the saved meals (foods usually eaten together, logged in one step), most recently changed first, with the number of foods, weight, energy and macros in grams. Archived meals are listed only when requested. query keeps meals whose name contains every word.',
@@ -58,7 +58,7 @@ module.exports = ({P, area, views, tool}) => {
 
   // ---- repeating items ----
   const weekday = oneOfValues(...area.WEEKDAYS);
-  const repeatView = obj({id, food: foodSummary, amount: num, unit, grams: num, energy: nullable(num), meal, weekdays: arr(weekday, 7, 1), from: date,
+  const repeatView = obj({id, food: foodSummary, amount: num, unit, grams: nullable(num), energy: nullable(num), meal, weekdays: arr(weekday, 7, 1), from: date,
     to: nullable(date), status: oneOfValues('active', 'stopped'), due: bool, logged: bool, created_at: instant, rev: int(1)});
   const repeatInput = {food_id: id, food_version: int(1), amount: num, unit, meal, weekdays: arr(weekday, 7, 1), from: date, to: nullable(date)};
   tool('repeats.list', true,
@@ -84,7 +84,7 @@ module.exports = ({P, area, views, tool}) => {
       foods: arr(obj({...searchItem.properties, closes: arr(obj({nutrient: nutrientId, amount: num, share: num}), NUTRIENTS.length),
         unknown: arr(nutrientId, NUTRIENTS.length), reason: str(1, 400)}), 50)}, []);
   tool('foods.rank', true,
-    'Rank foods by how much of one nutrient they hold, highest or lowest first, per 100 g (default), per serving or per 100 kcal. Foods that do not report the nutrient are left out and counted in not_reported; per 100 kcal, foods without energy, or whose label energy is less than half of what their protein, carbs and fat give, are left out too. source: ' + SOURCES + ' (default common). query, category and filters narrow the foods as in foods.search.',
+    'Rank foods by how much of one nutrient they hold, highest or lowest first, per 100 g (default; restaurant foods without a published weight are left out), per serving or per 100 kcal. Foods that do not report the nutrient are left out and counted in not_reported; per 100 kcal, foods without energy, or whose label energy is less than half of what their protein, carbs and fat give, are left out too. source: ' + SOURCES + ' (default common). query, category and filters narrow the foods as in foods.search.',
     {nutrient: nutrientId, per: oneOfValues('100g', 'serving', '100kcal'), order: oneOfValues('highest', 'lowest'), source, category, query: str(0, 200),
       filters: arr(filter, 10), limit: {type: 'integer', minimum: 1, maximum: 100}},
     {nutrient: nutrientId, unit: str(1, 20), per: oneOfValues('100g', 'serving', '100kcal'), order: oneOfValues('highest', 'lowest'),

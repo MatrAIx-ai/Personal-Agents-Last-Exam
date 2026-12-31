@@ -15,15 +15,15 @@ const {storeItems, itemView, measured} = recipes;
 const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 const weekdayOf = date => WEEKDAYS[(new Date(date + 'T00:00:00Z').getUTCDay() + 6) % 7];
 // Each nutrient summed over the items that report it, with the number of items that do not. A recipe that reports it only
-// in part counts with the ingredients that do, and is in that number as well.
+// in part counts with the ingredients that do, and is in that number as well. The weight is null when one of them has none.
 function sums(r, items) {
   const parts = measured(r, items), values = {}, missing = {};
   for (const {id} of nutrients.registry()) {
-    const known = parts.map(p => foods.nutrientIn(p.food, p.grams, id)).filter(v => v !== null);
+    const known = parts.map(p => foods.nutrientIn(p.food, p, id)).filter(v => v !== null);
     values[id] = known.length ? round(known.reduce((a, v) => a + v, 0)) : null;
     missing[id] = parts.filter(p => p.food.nutrients[id] === undefined).length;
   }
-  return {total_grams: round(parts.reduce((s, p) => s + p.grams, 0)), nutrients: values, missing};
+  return {total_grams: parts.some(p => p.grams === null) ? null : round(parts.reduce((s, p) => s + p.grams, 0)), nutrients: values, missing};
 }
 
 function foodsTotals(ctx, state, args) {

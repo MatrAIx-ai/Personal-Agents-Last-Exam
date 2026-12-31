@@ -21,10 +21,12 @@ function rank(ctx, state, args) {
   let notReported = 0;
   for (const c of foods.pool(state, {source, category: args.category})) {
     if (fits(c.text, c.group === 'branded') < 0 || !ok(c)) continue;
+    const grams = foods.servingGrams(r, c);
+    if (per === '100g' && grams === null) continue;      // no weight is published, so nothing is known per 100 g
     const v = value(c, args.nutrient), energy = per === '100kcal' ? value(c, 'energy') : null;
     if (v === undefined) { notReported++; continue; }
     if (per === '100kcal' && !energyFits(c, value)) continue;
-    found.push({...c, amount: per === '100g' ? v : per === 'serving' ? v * foods.servingGrams(r, c) / 100 : v / energy * 100});
+    found.push({...c, amount: per === '100g' ? v : per === 'serving' ? foods.servingOf(v, grams) : v / energy * 100});
   }
   const sign = order === 'highest' ? -1 : 1;
   found.sort((a, b) => sign * (a.amount - b.amount) || a.name.length - b.name.length || (a.id < b.id ? -1 : 1));
@@ -40,8 +42,8 @@ const RAW_NEEDS_COOKING = new Set(['beef', 'pork', 'poultry', 'fish-seafood', 'l
 const NOT_READY = new RegExp('\\b(uncooked|unprepared|dry|powder(ed)?|mix|flour|dehydrated|infant|babyfood|baby food|formula|bouillon|yeast|extract|baking|shortening|' +
   'variety meats|by products|leavening|concentrate|frozen concentrate|meal replacement|nutritional|bran, crude|wheat germ|protein isolate|gelatin|meringue|not reconstituted|undiluted|formulated|nutrition bar|energy bar|ensure|slim ?fast|lecithin|' +
   'alaska native|brain|lungs?|spleen|pancreas|kidneys?|thymus|tripe|chitterlings|seaweed, agar)\\b');
-const ready = c => c.kind !== 'catalog' || (c.category !== 'spices-herbs' && c.category !== 'fats-oils' && !NOT_READY.test(c.text) &&
-  !(RAW_NEEDS_COOKING.has(c.category) && /\braw\b/.test(c.text)));
+const ready = c => c.kind !== 'catalog' || (c.category !== 'spices-herbs' && c.category !== 'fats-oils' && !NOT_READY.test(c.source_text) &&
+  !(RAW_NEEDS_COOKING.has(c.category) && /\braw\b/.test(c.source_text)));
 const JOINS = new Set(['with', 'and', 'or', 'in', 'from', 'as', 'to', 'of', 'ns', 'nfs', 'type', 'made', 'no', 'not', 'fast', 'food', 'restaurant']);
 const SMALL_KCAL = 100, MOST_KCAL = 500, MOST_GRAMS = 400, OF_A_KIND = 2;
 
@@ -61,8 +63,8 @@ function suggest(ctx, state, args) {
   const value = foods.valueReader(r, state), {survey} = catalog.index(), found = [];
   if (gaps.length) for (const c of foods.pool(state, {source: args.source || 'common', category: args.category})) {
     if (!ready(c) || (c.category === 'native-foods' && args.category !== 'native-foods')) continue;
-    const grams = foods.servingGrams(r, c), each = id => { const v = value(c, id); return v === undefined ? undefined : v * grams / 100; };
-    if (!(grams > 0) || grams > MOST_GRAMS || each('energy') > energyRoom) continue;
+    const grams = foods.servingGrams(r, c), each = id => foods.servingOf(value(c, id), grams);
+    if ((grams !== null && (!(grams > 0) || grams > MOST_GRAMS)) || each('energy') > energyRoom) continue;
     // Once a maximum is reached, only a trace (1% of it) of that nutrient is still acceptable, and the food has to report it.
     if (limits.some(x => { const v = each(x.nutrient); return x.left > 0 ? v > x.left : v === undefined || v > x.maximum / 100; })) continue;
     // Each gap counts by the part of the minimum a serving adds, so a nearly met minimum weighs little.
@@ -84,7 +86,7 @@ function suggest(ctx, state, args) {
   }
   const starred = foods.starredIds(state), name = id => nutrients.info(id).name;
   return {date, energy_left: energyLeft, gaps, limits, foods: chosen.map(c => {
-    const item = foods.itemView(r, c, starred), food = r.resolve(c.id), in1 = id => food.nutrients[id] === undefined ? 0 : food.nutrients[id] * food.serving.grams / 100;
+    const item = foods.itemView(r, c, starred), food = r.resolve(c.id), in1 = id => foods.servingOf(food.nutrients[id], food.serving.grams) ?? 0;
     const closes = gaps.map(g => ({nutrient: g.nutrient, amount: round(in1(g.nutrient)), share: round(Math.min(1, in1(g.nutrient) / g.needed))}))
       .filter(x => x.share >= 0.05).sort((a, b) => b.share - a.share);
     const said = closes.slice(0, 3).map(x => Math.round(x.share * 100) + '% of the ' + name(x.nutrient));

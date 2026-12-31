@@ -205,7 +205,14 @@
                     "maxLength": 120
                   },
                   "grams": {
-                    "type": "number"
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "energy": {
                     "anyOf": [
@@ -452,7 +459,14 @@
                     "maxLength": 120
                   },
                   "grams": {
-                    "type": "number"
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "energy": {
                     "anyOf": [
@@ -699,7 +713,14 @@
                     "maxLength": 120
                   },
                   "grams": {
-                    "type": "number"
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "energy": {
                     "anyOf": [
@@ -946,7 +967,14 @@
                     "maxLength": 120
                   },
                   "grams": {
-                    "type": "number"
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "energy": {
                     "anyOf": [
@@ -1193,7 +1221,14 @@
                     "maxLength": 120
                   },
                   "grams": {
-                    "type": "number"
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "energy": {
                     "anyOf": [
@@ -3591,7 +3626,8 @@
               "per": {
                 "enum": [
                   "g",
-                  "ml"
+                  "ml",
+                  "serving"
                 ]
               },
               "favorite": {
@@ -3606,8 +3642,15 @@
                     "maxLength": 120
                   },
                   "grams": {
-                    "type": "number",
-                    "minimum": 0
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "amount": {
                     "type": "number",
@@ -3631,7 +3674,14 @@
                 "type": "number"
               },
               "energy_per_100g": {
-                "type": "number"
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "created_at": {
                 "anyOf": [
@@ -3732,7 +3782,7 @@
   },
   {
     "name": "morselog.foods.get",
-    "description": "Read one food version (default: latest) of a catalog food (fdc-*), custom food (cf-*) or recipe (rcp-*): nutrients per 100 g (absent = not reported), portions, every valid unit and the version list.",
+    "description": "Read one food version (default: latest) of a catalog food (fdc-*, or rst-* for a restaurant item), custom food (cf-*) or recipe (rcp-*): nutrients per 100 g (absent = not reported), portions, every valid unit and the version list. When `per` is serving, the restaurant publishes no weight: the nutrients are per serving, grams are null and serving is the only unit.",
     "read_only": true,
     "scope": "morselog.foods.get",
     "resource_target": "current account",
@@ -3836,9 +3886,16 @@
                 }
               ]
             },
+            "per": {
+              "enum": [
+                "g",
+                "ml",
+                "serving"
+              ]
+            },
             "nutrients": {
               "type": "object",
-              "description": "Nutrient id -> amount per 100 g. An absent id is not reported by the source (never 0).",
+              "description": "Nutrient id -> amount per 100 g, or per serving when `per` is serving. An absent id is not reported by the source (never 0).",
               "additionalProperties": {
                 "type": "number"
               }
@@ -3956,8 +4013,15 @@
                     "maxLength": 120
                   },
                   "grams": {
-                    "type": "number",
-                    "minimum": 0
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -3977,8 +4041,15 @@
                   "maxLength": 120
                 },
                 "grams": {
-                  "type": "number",
-                  "minimum": 0
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "amount": {
                   "type": "number",
@@ -4250,6 +4321,7 @@
             "category",
             "status",
             "source_name",
+            "per",
             "nutrients",
             "missing",
             "portions",
@@ -4354,8 +4426,15 @@
                     "maxLength": 120
                   },
                   "grams": {
-                    "type": "number",
-                    "minimum": 0
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "amount": {
                     "type": "number",
@@ -4638,8 +4717,15 @@
                   "maxLength": 120
                 },
                 "grams": {
-                  "type": "number",
-                  "minimum": 0
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "amount": {
                   "type": "number",
@@ -6049,7 +6135,7 @@
   },
   {
     "name": "morselog.entries.add",
-    "description": "Log a food to a meal on a date. The entry pins the food version (default: latest), so later corrections never change it. Unit is g, kg, oz, lb or a portion label of that version.",
+    "description": "Log a food to a meal on a date. The entry pins the food version (default: latest), so later corrections never change it. Unit is g, kg, oz, lb or a portion label of that version; a restaurant food without a published weight takes only its serving.",
     "read_only": false,
     "scope": "morselog.entries.add",
     "resource_target": "current account",
@@ -6231,7 +6317,14 @@
               "maxLength": 120
             },
             "grams": {
-              "type": "number"
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "energy": {
               "anyOf": [
@@ -6578,7 +6671,14 @@
               "maxLength": 120
             },
             "grams": {
-              "type": "number"
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "energy": {
               "anyOf": [
@@ -6904,7 +7004,14 @@
               "maxLength": 120
             },
             "grams": {
-              "type": "number"
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "energy": {
               "anyOf": [
@@ -7255,7 +7362,14 @@
                 "maxLength": 120
               },
               "grams": {
-                "type": "number"
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "energy": {
                 "anyOf": [
@@ -8356,9 +8470,16 @@
                 }
               ]
             },
+            "per": {
+              "enum": [
+                "g",
+                "ml",
+                "serving"
+              ]
+            },
             "nutrients": {
               "type": "object",
-              "description": "Nutrient id -> amount per 100 g. An absent id is not reported by the source (never 0).",
+              "description": "Nutrient id -> amount per 100 g, or per serving when `per` is serving. An absent id is not reported by the source (never 0).",
               "additionalProperties": {
                 "type": "number"
               }
@@ -8476,8 +8597,15 @@
                     "maxLength": 120
                   },
                   "grams": {
-                    "type": "number",
-                    "minimum": 0
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -8497,8 +8625,15 @@
                   "maxLength": 120
                 },
                 "grams": {
-                  "type": "number",
-                  "minimum": 0
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "amount": {
                   "type": "number",
@@ -8770,6 +8905,7 @@
             "category",
             "status",
             "source_name",
+            "per",
             "nutrients",
             "missing",
             "portions",
@@ -9336,9 +9472,16 @@
                 }
               ]
             },
+            "per": {
+              "enum": [
+                "g",
+                "ml",
+                "serving"
+              ]
+            },
             "nutrients": {
               "type": "object",
-              "description": "Nutrient id -> amount per 100 g. An absent id is not reported by the source (never 0).",
+              "description": "Nutrient id -> amount per 100 g, or per serving when `per` is serving. An absent id is not reported by the source (never 0).",
               "additionalProperties": {
                 "type": "number"
               }
@@ -9456,8 +9599,15 @@
                     "maxLength": 120
                   },
                   "grams": {
-                    "type": "number",
-                    "minimum": 0
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -9477,8 +9627,15 @@
                   "maxLength": 120
                 },
                 "grams": {
-                  "type": "number",
-                  "minimum": 0
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "amount": {
                   "type": "number",
@@ -9750,6 +9907,7 @@
             "category",
             "status",
             "source_name",
+            "per",
             "nutrients",
             "missing",
             "portions",
@@ -9900,9 +10058,16 @@
                 }
               ]
             },
+            "per": {
+              "enum": [
+                "g",
+                "ml",
+                "serving"
+              ]
+            },
             "nutrients": {
               "type": "object",
-              "description": "Nutrient id -> amount per 100 g. An absent id is not reported by the source (never 0).",
+              "description": "Nutrient id -> amount per 100 g, or per serving when `per` is serving. An absent id is not reported by the source (never 0).",
               "additionalProperties": {
                 "type": "number"
               }
@@ -10020,8 +10185,15 @@
                     "maxLength": 120
                   },
                   "grams": {
-                    "type": "number",
-                    "minimum": 0
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -10041,8 +10213,15 @@
                   "maxLength": 120
                 },
                 "grams": {
-                  "type": "number",
-                  "minimum": 0
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "amount": {
                   "type": "number",
@@ -10314,6 +10493,7 @@
             "category",
             "status",
             "source_name",
+            "per",
             "nutrients",
             "missing",
             "portions",
@@ -21640,7 +21820,7 @@
   },
   {
     "name": "morselog.foods.totals",
-    "description": "Add up the nutrients of a list of foods and amounts without saving anything, for example to try out a recipe or a meal. Each item is a food_id (fdc-*, cf-* or rcp-*), an amount and a unit: g, kg, oz, lb or a portion label of that food. food_version pins a version (default: the latest). Returns each item with its weight in grams, energy and portions, the total weight, and every nutrient summed over the items that report it, with the number of items that do not (`missing`); a recipe that reports a nutrient only in part counts in both.",
+    "description": "Add up the nutrients of a list of foods and amounts without saving anything, for example to try out a recipe or a meal. Each item is a food_id (fdc-*, rst-*, cf-* or rcp-*), an amount and a unit: g, kg, oz, lb or a portion label of that food. food_version pins a version (default: the latest). Returns each item with its weight in grams, energy and portions, the total weight (null when a restaurant publishes no weight for one of them), and every nutrient summed over the items that report it, with the number of items that do not (`missing`); a recipe that reports a nutrient only in part counts in both.",
     "read_only": true,
     "scope": "morselog.foods.totals",
     "resource_target": "current account",
@@ -21782,7 +21962,14 @@
                 "maxLength": 120
               },
               "grams": {
-                "type": "number"
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "energy": {
                 "anyOf": [
@@ -21805,8 +21992,15 @@
                       "maxLength": 120
                     },
                     "grams": {
-                      "type": "number",
-                      "minimum": 0
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     }
                   },
                   "required": [
@@ -21831,7 +22025,14 @@
           "maxItems": 100
         },
         "total_grams": {
-          "type": "number"
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "nutrients": {
           "type": "object",
@@ -21870,7 +22071,7 @@
   },
   {
     "name": "morselog.recipes.create",
-    "description": "Create a recipe from ingredients and the number of servings it makes (0.1 to 1,000; it may be a fraction). Each item is a food_id (fdc-*, cf-* or rcp-*), an amount and a unit: g, kg, oz, lb or a portion label of that food. food_version pins a version (default: the latest). An ingredient may be another recipe. serving_name names one serving (\"bowl\"; default \"serving\"); sizes adds other ways to measure it, each with its weight in grams ({label: \"cup\", grams: 240}). Names of active recipes are unique regardless of case. The recipe can then be logged like any food, by the serving or by weight.",
+    "description": "Create a recipe from ingredients and the number of servings it makes (0.1 to 1,000; it may be a fraction). Each item is a food_id (fdc-*, rst-*, cf-* or rcp-*), an amount and a unit: g, kg, oz, lb or a portion label of that food. food_version pins a version (default: the latest). An ingredient may be another recipe, but not a food without a published weight. serving_name names one serving (\"bowl\"; default \"serving\"); sizes adds other ways to measure it, each with its weight in grams ({label: \"cup\", grams: 240}). Names of active recipes are unique regardless of case. The recipe can then be logged like any food, by the serving or by weight.",
     "read_only": false,
     "scope": "morselog.recipes.create",
     "resource_target": "current account",
@@ -22177,8 +22378,15 @@
                   "maxLength": 120
                 },
                 "grams": {
-                  "type": "number",
-                  "minimum": 0
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "amount": {
                   "type": "number",
@@ -22634,8 +22842,15 @@
                   "maxLength": 120
                 },
                 "grams": {
-                  "type": "number",
-                  "minimum": 0
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "amount": {
                   "type": "number",
@@ -23018,8 +23233,15 @@
                   "maxLength": 120
                 },
                 "grams": {
-                  "type": "number",
-                  "minimum": 0
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 },
                 "amount": {
                   "type": "number",
@@ -23680,7 +23902,14 @@
                 "minimum": 1
               },
               "grams": {
-                "type": "number"
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "energy": {
                 "anyOf": [
@@ -23841,7 +24070,14 @@
               "minimum": 1
             },
             "grams": {
-              "type": "number"
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "energy": {
               "anyOf": [
@@ -23976,7 +24212,14 @@
                     "maxLength": 120
                   },
                   "grams": {
-                    "type": "number"
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "energy": {
                     "anyOf": [
@@ -23999,8 +24242,15 @@
                           "maxLength": 120
                         },
                         "grams": {
-                          "type": "number",
-                          "minimum": 0
+                          "anyOf": [
+                            {
+                              "type": "number",
+                              "minimum": 0
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "required": [
@@ -24076,7 +24326,7 @@
   },
   {
     "name": "morselog.meals.save",
-    "description": "Save a new meal, either from `items` or from what is logged in one diary meal (from_date and from_meal). Each item is a food_id (fdc-*, cf-* or rcp-*), an amount and a unit: g, kg, oz, lb or a portion label of that food. food_version pins a version (default: the latest). Names of active meals are unique regardless of case.",
+    "description": "Save a new meal, either from `items` or from what is logged in one diary meal (from_date and from_meal). Each item is a food_id (fdc-*, rst-*, cf-* or rcp-*), an amount and a unit: g, kg, oz, lb or a portion label of that food. food_version pins a version (default: the latest). Names of active meals are unique regardless of case.",
     "read_only": false,
     "scope": "morselog.meals.save",
     "resource_target": "current account",
@@ -24213,7 +24463,14 @@
               "minimum": 1
             },
             "grams": {
-              "type": "number"
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "energy": {
               "anyOf": [
@@ -24348,7 +24605,14 @@
                     "maxLength": 120
                   },
                   "grams": {
-                    "type": "number"
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "energy": {
                     "anyOf": [
@@ -24371,8 +24635,15 @@
                           "maxLength": 120
                         },
                         "grams": {
-                          "type": "number",
-                          "minimum": 0
+                          "anyOf": [
+                            {
+                              "type": "number",
+                              "minimum": 0
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "required": [
@@ -24579,7 +24850,14 @@
               "minimum": 1
             },
             "grams": {
-              "type": "number"
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "energy": {
               "anyOf": [
@@ -24714,7 +24992,14 @@
                     "maxLength": 120
                   },
                   "grams": {
-                    "type": "number"
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "energy": {
                     "anyOf": [
@@ -24737,8 +25022,15 @@
                           "maxLength": 120
                         },
                         "grams": {
-                          "type": "number",
-                          "minimum": 0
+                          "anyOf": [
+                            {
+                              "type": "number",
+                              "minimum": 0
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "required": [
@@ -24908,7 +25200,14 @@
               "minimum": 1
             },
             "grams": {
-              "type": "number"
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "energy": {
               "anyOf": [
@@ -25043,7 +25342,14 @@
                     "maxLength": 120
                   },
                   "grams": {
-                    "type": "number"
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "energy": {
                     "anyOf": [
@@ -25066,8 +25372,15 @@
                           "maxLength": 120
                         },
                         "grams": {
-                          "type": "number",
-                          "minimum": 0
+                          "anyOf": [
+                            {
+                              "type": "number",
+                              "minimum": 0
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
                         }
                       },
                       "required": [
@@ -25319,7 +25632,14 @@
                 "maxLength": 120
               },
               "grams": {
-                "type": "number"
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "energy": {
                 "anyOf": [
@@ -25620,7 +25940,14 @@
                 "maxLength": 120
               },
               "grams": {
-                "type": "number"
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "energy": {
                 "anyOf": [
@@ -25922,7 +26249,14 @@
               "maxLength": 120
             },
             "grams": {
-              "type": "number"
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "energy": {
               "anyOf": [
@@ -26169,7 +26503,14 @@
               "maxLength": 120
             },
             "grams": {
-              "type": "number"
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "energy": {
               "anyOf": [
@@ -26440,7 +26781,14 @@
                 "maxLength": 120
               },
               "grams": {
-                "type": "number"
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "energy": {
                 "anyOf": [
@@ -27207,7 +27555,8 @@
               "per": {
                 "enum": [
                   "g",
-                  "ml"
+                  "ml",
+                  "serving"
                 ]
               },
               "favorite": {
@@ -27222,8 +27571,15 @@
                     "maxLength": 120
                   },
                   "grams": {
-                    "type": "number",
-                    "minimum": 0
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "amount": {
                     "type": "number",
@@ -27247,7 +27603,14 @@
                 "type": "number"
               },
               "energy_per_100g": {
-                "type": "number"
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "created_at": {
                 "anyOf": [
@@ -27576,7 +27939,7 @@
   },
   {
     "name": "morselog.foods.rank",
-    "description": "Rank foods by how much of one nutrient they hold, highest or lowest first, per 100 g (default), per serving or per 100 kcal. Foods that do not report the nutrient are left out and counted in not_reported; per 100 kcal, foods without energy, or whose label energy is less than half of what their protein, carbs and fat give, are left out too. source: common (USDA Foundation, SR Legacy and Survey foods), branded (packaged products by label), restaurant (restaurant and fast-food items), survey (the USDA Survey set, foods as eaten), beverages (every drink), supplements (protein powders and shakes, nutrition drinks, meal replacements and electrolyte mixes; USDA lists no vitamin pills), custom, recipes or favorites (default common). query, category and filters narrow the foods as in foods.search.",
+    "description": "Rank foods by how much of one nutrient they hold, highest or lowest first, per 100 g (default; restaurant foods without a published weight are left out), per serving or per 100 kcal. Foods that do not report the nutrient are left out and counted in not_reported; per 100 kcal, foods without energy, or whose label energy is less than half of what their protein, carbs and fat give, are left out too. source: common (USDA Foundation, SR Legacy and Survey foods), branded (packaged products by label), restaurant (restaurant and fast-food items), survey (the USDA Survey set, foods as eaten), beverages (every drink), supplements (protein powders and shakes, nutrition drinks, meal replacements and electrolyte mixes; USDA lists no vitamin pills), custom, recipes or favorites (default common). query, category and filters narrow the foods as in foods.search.",
     "read_only": true,
     "scope": "morselog.foods.rank",
     "resource_target": "current account",
@@ -28061,7 +28424,8 @@
               "per": {
                 "enum": [
                   "g",
-                  "ml"
+                  "ml",
+                  "serving"
                 ]
               },
               "favorite": {
@@ -28076,8 +28440,15 @@
                     "maxLength": 120
                   },
                   "grams": {
-                    "type": "number",
-                    "minimum": 0
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "amount": {
                     "type": "number",
@@ -28101,7 +28472,14 @@
                 "type": "number"
               },
               "energy_per_100g": {
-                "type": "number"
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "created_at": {
                 "anyOf": [
@@ -31823,7 +32201,14 @@
                             "maxLength": 120
                           },
                           "grams": {
-                            "type": "number"
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "energy": {
                             "anyOf": [
@@ -31899,7 +32284,14 @@
                             "maxLength": 120
                           },
                           "grams": {
-                            "type": "number"
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "energy": {
                             "anyOf": [
@@ -31975,7 +32367,14 @@
                             "maxLength": 120
                           },
                           "grams": {
-                            "type": "number"
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "energy": {
                             "anyOf": [
@@ -32051,7 +32450,14 @@
                             "maxLength": 120
                           },
                           "grams": {
-                            "type": "number"
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "energy": {
                             "anyOf": [
@@ -32127,7 +32533,14 @@
                             "maxLength": 120
                           },
                           "grams": {
-                            "type": "number"
+                            "anyOf": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
                           },
                           "energy": {
                             "anyOf": [

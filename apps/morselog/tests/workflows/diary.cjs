@@ -237,16 +237,16 @@ test('diary: every entry view carries protein, carbs and fat in grams for its am
 });
 
 test('diary: entry macros are null only when no part of the pinned version reports the nutrient', () => {
-  const {macrosIn} = require('../../src/foods.cjs');
+  const foods = require('../../src/foods.cjs'), macrosIn = (food, grams) => foods.macrosIn(food, {grams, factor: grams / 100});
   const plain = {kind: 'custom', nutrients: {protein: 10, carbs: 50}};
   assert.deepEqual(macrosIn(plain, 50), {protein: 5, carbs: 25, fat: null}, 'an absent value is null, never 0');
   assert.deepEqual(macrosIn({kind: 'catalog', nutrients: {protein: 0, carbs: 0, fat: 0}}, 80), {protein: 0, carbs: 0, fat: 0});
   // A recipe without a per-100 g fat value (one ingredient lacks it) sums the ingredients that report it.
   const withFat = {kind: 'catalog', nutrients: {protein: 20, carbs: 0, fat: 10}};
   const recipe = {kind: 'recipe', nutrients: {protein: 15, carbs: 25}, total_grams: 200,
-    parts: [{food: plain, grams: 100}, {food: withFat, grams: 100}]};
+    parts: [{food: plain, grams: 100, factor: 1}, {food: withFat, grams: 100, factor: 1}]};
   assert.deepEqual(macrosIn(recipe, 100), {protein: 15, carbs: 25, fat: 5}, 'half the recipe holds half of the 10 g fat');
-  const noFat = {...recipe, parts: [{food: plain, grams: 100}, {food: plain, grams: 100}]};
+  const noFat = {...recipe, parts: [{food: plain, grams: 100, factor: 1}, {food: plain, grams: 100, factor: 1}]};
   assert.equal(macrosIn(noFat, 100).fat, null, 'no ingredient reports fat');
 });
 

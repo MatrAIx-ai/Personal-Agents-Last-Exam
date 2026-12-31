@@ -123,10 +123,10 @@ function foodWords(text, strict = false) {
   const all = s.trim().split(' ').filter(w => w && !/^\d/.test(w)), kept = all.filter(w => !PREP.has(w));
   return kept.length || strict ? kept : all;
 }
-let names = null;       // the words of every generic food's name, and of its first segment
+let names = null;       // the words of every generic food's name, and of its first segment; a recipe needs foods with a weight
 function nameWords() {
   const ix = catalog.index();
-  return names ||= ix.list.flatMap((f, i) => (ix.group[i] === 'common' ? [{id: f.id, list: words(f.name), first: words(f.name.split(',')[0]), category: f.category, mixed: MIXED.test(f.name)}] : []));
+  return names ||= ix.list.flatMap((f, i) => (ix.group[i] === 'common' && units.hasWeight(f) ? [{id: f.id, list: words(f.name), first: words(f.name.split(',')[0]), category: f.category, mixed: MIXED.test(f.name)}] : []));
 }
 // "Rice, white, with corn": a second food, unlike "with skin" or "with added vitamin D".
 const MIXED = /\bwith (?!added|salt|skin|bone|peel|liquid|juice|water|out\b|vitamin|calcium|low|non|\d)/i;
@@ -225,7 +225,7 @@ function importText(ctx, state, args) {
     if (out.items.length >= 100) fail('invalid_arguments', 'A recipe holds at most 100 ingredients.');
     const found = match(r, state, p), top = found[0], shown = line.slice(0, 500);
     const matched = x => ({food: summary(x.food), amount: x.amount ? x.amount.amount : null, unit: x.amount ? x.amount.unit : null, grams: x.amount ? x.amount.grams : null,
-      energy: x.amount ? round(foods.nutrientIn(x.food, x.amount.grams, 'energy')) : null, energy_per_100g: round(x.food.nutrients.energy) ?? null,
+      energy: x.amount ? round(foods.nutrientIn(x.food, {grams: x.amount.grams, factor: x.amount.grams / 100}, 'energy')) : null, energy_per_100g: round(x.food.nutrients.energy) ?? null,
       portions: x.food.portions.map(q => ({label: q.label, grams: round(q.grams)}))});
     if (!top) {
       out.items.push({line: shown, food: null, amount: null, unit: null, grams: null, energy: null, energy_per_100g: null, portions: [], note: null, alternatives: []});

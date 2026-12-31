@@ -48,6 +48,8 @@ const meal = oneOfValues(...MEALS);
 const nutrientId = oneOfValues(...NUTRIENTS);
 const foodRef = obj({id, version: int(1)});
 const portion = obj({label: unit, grams: nonneg});
+// A portion or serving as tools return it. grams is null for a restaurant food whose weight is not published (`per: 'serving'`).
+const portionView = obj({label: unit, grams: nullable(nonneg)});
 const versionStamp = obj({epoch: int(1), revision: int(0)});
 
 // ---- stored records (seed) ---------------------------------------------------------------------
@@ -94,7 +96,7 @@ const correction = obj({id, food_id: id, from_version: int(1), to_version: int(2
   unit: str(1, 20), per: {const: '100 g'}, note: str(0, 500), at: instant});
 // The records of the feature areas (exercise, water, fasts, meals, goals, sharing, settings): tools/contract/state.cjs.
 const P = {APP, NUTRIENTS, TARGET_NUTRIENTS, REQUIRED_NUTRIENTS, MEALS, MASS_UNITS, MEASURE_KINDS, measureKind, readingUnit, GLUCOSE_CONTEXTS, ID, id, date, instant, num, nonneg,
-  bool, int, str, nullable, oneOfValues, obj, arr, map, openMap, omit, category, unit, meal, nutrientId, foodRef, portion, versionStamp, macros, ingredient};
+  bool, int, str, nullable, oneOfValues, obj, arr, map, openMap, omit, category, unit, meal, nutrientId, foodRef, portion, portionView, versionStamp, macros, ingredient};
 const area = require('./contract/state.cjs')(P);
 const COUNTERS = ['entry', 'custom_food', 'recipe', 'target_version', 'biometric', 'catalog_correction', ...area.counters];
 const counters = {type: 'object', properties: Object.fromEntries(COUNTERS.map(k => [k, int(0)])), required: COUNTERS, additionalProperties: false};
@@ -155,13 +157,15 @@ state.properties.policies = {type: 'object', additionalProperties: obj({
 // always returns registry ids (every id for totals, only reported ids for per-100 g values).
 const nutrientValues = openMap(nullable(num), 'Every nutrient id -> amount in its registry unit; null = no counted food reports it.');
 const missingCounts = openMap(int(0), 'Every nutrient id -> number of foods/entries that do not report it.');
-const per100 = openMap(num, 'Nutrient id -> amount per 100 g. An absent id is not reported by the source (never 0).');
-const serving = obj({label: unit, grams: nonneg, amount: nonneg, unit});
+const per100 = openMap(num, 'Nutrient id -> amount per 100 g, or per serving when `per` is serving. An absent id is not reported by the source (never 0).');
+const serving = obj({label: unit, grams: nullable(nonneg), amount: nonneg, unit});
+const per = oneOfValues('g', 'ml', 'serving');
 const foodSummary = obj({id, version: int(1), latest_version: int(1), kind: oneOfValues('catalog', 'custom', 'recipe'),
   name: str(1, 300), category: nullable(category), status: oneOfValues('active', 'archived')});
 // Macros are grams for the entry's amount from its pinned version; null = that version does not report the nutrient.
 const entryMacros = obj({protein: nullable(num), carbs: nullable(num), fat: nullable(num)});
-const entryView = obj({id, date, meal, food: foodSummary, amount: num, unit, grams: num, energy: nullable(num), macros: entryMacros,
+// grams is null when the food has no published weight.
+const entryView = obj({id, date, meal, food: foodSummary, amount: num, unit, grams: nullable(num), energy: nullable(num), macros: entryMacros,
   state: oneOfValues('logged', 'edited', 'deleted'), rev: int(1), logged_at: instant, updated_at: instant,
   catalog_corrected: bool, history: arr(entryEdit, 200)});
 const dayView = obj({date, status: oneOfValues('open', 'completed', 'reopened'), note: str(0, 2000), rev: int(0),
@@ -191,27 +195,29 @@ const profileView = obj({display_name: str(1, 200), timezone: str(1, 64), sex: o
 // source_name: the source's own full description of a catalog food; `name` is its short display name (null for custom foods and recipes).
 const sourceName = nullable(str(1, 300));
 const foodSource = nullable(obj({dataset: str(1, 100), release: id, fdc_id: nullable(int(1))}));
-const foodView = obj({...foodSummary.properties, source_name: sourceName, nutrients: per100, missing: arr(nutrientId, NUTRIENTS.length),
-  portions: arr(portion, 100), serving, units: arr(unit, 110),
+// per: what the stored values stand for, 100 g, 100 ml (1 ml counts as 1 g) or one serving (no weight is published).
+const foodView = obj({...foodSummary.properties, source_name: sourceName, per, nutrients: per100, missing: arr(nutrientId, NUTRIENTS.length),
+  portions: arr(portionView, 100), serving, units: arr(unit, 110),
   versions: arr(obj({version: int(1), name: str(1, 300), created_at: nullable(instant), note: nullable(str(0, 500))}), 200),
   source: foodSource,
   corrections: arr(obj(omit(correction.properties, 'id', 'food_id')), 1000)});
 // created_at / updated_at: the first and the latest version's created_at of a custom food or recipe (null for catalog foods).
 // source: the dataset and release of a catalog food (null for custom foods and recipes); fdc_id is null for a restaurant food
 // taken from the restaurant's own table instead of FoodData Central.
-// source_group: common, restaurant or branded for catalog foods. per 'ml': the label values are per 100 ml (1 ml counts as 1 g).
+// source_group: common, restaurant or branded for catalog foods. per: see foodView; energy_per_100g is null
+// for 'serving'.
 const searchItem = obj({id, version: int(1), kind: oneOfValues('catalog', 'custom', 'recipe'), name: str(1, 300), source_name: sourceName,
-  category: nullable(category), source_group: oneOfValues('common', 'branded', 'restaurant', 'custom', 'recipe'), per: oneOfValues('g', 'ml'), favorite: bool,
-  serving, energy_per_serving: num, energy_per_100g: num, created_at: nullable(instant),
+  category: nullable(category), source_group: oneOfValues('common', 'branded', 'restaurant', 'custom', 'recipe'), per, favorite: bool,
+  serving, energy_per_serving: num, energy_per_100g: nullable(num), created_at: nullable(instant),
   updated_at: nullable(instant), source: foodSource});
-const ingredientView = obj({food: foodSummary, amount: num, unit, grams: num, energy: nullable(num)});
+const ingredientView = obj({food: foodSummary, amount: num, unit, grams: nullable(num), energy: nullable(num)});
 const recipeRow = obj({id, version: int(1), name: str(1, 200), status: oneOfValues('active', 'archived'), servings: num,
   ingredient_count: int(1), serving, energy_per_serving: nullable(num), created_at: instant, updated_at: instant});
 // per_serving is null for a nutrient that some ingredient does not report; `reported` sums the ingredients that do, and
 // `missing` counts the others.
 const recipeView = obj({id, version: int(1), latest_version: int(1), status: oneOfValues('active', 'archived'),
   name: str(1, 200), servings: num, note: str(0, 2000), created_at: instant,
-  ingredients: arr(obj({...ingredientView.properties, portions: arr(portion, 110)}), 100), total_grams: num, serving, sizes: arr(portion, 10),
+  ingredients: arr(obj({...ingredientView.properties, grams: num, portions: arr(portion, 110)}), 100), total_grams: num, serving, sizes: arr(portion, 10),
   per_serving: nutrientValues, reported: nutrientValues, missing: missingCounts,
   versions: arr(obj({version: int(1), name: str(1, 200), servings: num, created_at: instant}), 200)});
 
@@ -247,7 +253,7 @@ tool('foods.search', true,
     limit: {type: 'integer', minimum: 1, maximum: 50}, sort: oneOfValues('relevance', 'recent', 'name')},
   {items: arr(searchItem, 50), total: int(0)}, []);
 tool('foods.get', true,
-  'Read one food version (default: latest) of a catalog food (fdc-*), custom food (cf-*) or recipe (rcp-*): nutrients per 100 g (absent = not reported), portions, every valid unit and the version list.',
+  'Read one food version (default: latest) of a catalog food (fdc-*, or rst-* for a restaurant item), custom food (cf-*) or recipe (rcp-*): nutrients per 100 g (absent = not reported), portions, every valid unit and the version list. When `per` is serving, the restaurant publishes no weight: the nutrients are per serving, grams are null and serving is the only unit.',
   {food_id: id, version: int(1)}, {food: foodView}, ['food_id']);
 tool('recipes.list', true, 'List recipes, most recently updated first, with servings and energy per serving. Archived recipes are listed only when requested.',
   {include_archived: bool}, {recipes: arr(recipeRow, 1000)}, []);
@@ -266,7 +272,7 @@ tool('biometrics.list', true, 'List body readings (weight, blood pressure, gluco
   ['from', 'to']);
 
 tool('entries.add', false,
-  'Log a food to a meal on a date. The entry pins the food version (default: latest), so later corrections never change it. Unit is g, kg, oz, lb or a portion label of that version.',
+  'Log a food to a meal on a date. The entry pins the food version (default: latest), so later corrections never change it. Unit is g, kg, oz, lb or a portion label of that version; a restaurant food without a published weight takes only its serving.',
   {date, meal, food_id: id, food_version: int(1), amount: num, unit}, {entry: entryView}, ['date', 'meal', 'food_id', 'amount', 'unit']);
 tool('entries.update', false, 'Change the amount, unit, meal or date of a live entry. Each change is kept in the entry history.',
   {entry_id: id, amount: num, unit, meal, date}, {entry: entryView}, ['entry_id']);
