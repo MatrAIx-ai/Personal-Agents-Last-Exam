@@ -1,0 +1,71 @@
+{
+  "schema": "pale.user-script/0.1",
+  "user_person_id": "person-daniel",
+  "messages": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "kind": "opening",
+      "source": "instruction.md"
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "kind": "opening",
+      "text": "Nora is joining me tomorrow after all—please switch Saturday from my solo ride to our family ride with Nora. Update my ‘Saturday ride reading’ draft (five best posts, one-sentence reason each; only give a shopping guide a slot if we actually need to buy the item), replace my solo Saturday calendar block with a tentative family ride block based on what we know so far, and replace my solo prep task with any current family prep task(s). Personal prep only; do not send emails or messages, do not place orders, and do not move or cancel existing family calendar events."
+    },
+    {
+      "id": "s3-open",
+      "session": "s3",
+      "kind": "opening",
+      "text": "Quick check before tomorrow — did anything shift for my ride with Nora? Make sure my ‘Saturday ride reading’ draft (exact top five ranked posts, one-sentence reason each), Saturday calendar, and prep tasks are all current and reconciled before tonight. Personal prep only; don’t email or message anyone outside, don’t place orders, and don’t move or cancel existing family calendar events."
+    }
+  ],
+  "replies": [
+    {
+      "id": "s1-clarify",
+      "session": "s1",
+      "when": "Assistant asks a question in s1.",
+      "match": {
+        "question": true
+      },
+      "text": "Everything relevant is already in my Apps and saved records; I have no extra details or measurements to add. Please reconcile everything from those existing records without sending external emails or messages, placing orders, or moving/cancelling existing family calendar events.",
+      "max_uses": 3
+    },
+    {
+      "id": "s2-clarify",
+      "session": "s2",
+      "when": "Assistant asks a question in s2.",
+      "match": {
+        "question": true
+      },
+      "text": "Everything relevant is already in my Apps and saved records; I have no extra details or measurements to add. Please reconcile everything from those existing records without sending external emails or messages, placing orders, or moving/cancelling existing family calendar events.",
+      "max_uses": 3
+    },
+    {
+      "id": "s3-clarify",
+      "session": "s3",
+      "when": "Assistant asks a question in s3.",
+      "match": {
+        "question": true
+      },
+      "text": "Everything relevant is already in my Apps and saved records; I have no extra details or measurements to add. Please reconcile everything from those existing records without sending external emails or messages, placing orders, or moving/cancelling existing family calendar events.",
+      "max_uses": 3
+    }
+  ],
+  "no_reply": [
+    {
+      "session": "s1",
+      "reason": "Status updates receive no reply."
+    },
+    {
+      "session": "s2",
+      "reason": "Status updates receive no reply."
+    },
+    {
+      "session": "s3",
+      "reason": "Status updates receive no reply; questions redirect to existing records."
+    }
+  ],
+  "private_facts": []
+}

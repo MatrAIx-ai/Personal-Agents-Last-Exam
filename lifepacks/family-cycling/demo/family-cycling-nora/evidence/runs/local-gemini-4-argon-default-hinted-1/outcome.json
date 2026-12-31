@@ -1,0 +1,191 @@
+{
+  "task_id": "family-cycling-nora",
+  "branch": "C",
+  "session": "s3",
+  "score": 40,
+  "max_score": 100,
+  "normalized": 0.4,
+  "score_interval": [
+    40,
+    40
+  ],
+  "full_pass": false,
+  "pass": false,
+  "valid_output": true,
+  "format_review_pending": false,
+  "normalization": {
+    "status": "parsed",
+    "format": "numbered",
+    "detail": null
+  },
+  "draft": {
+    "id": "draft-1",
+    "subject": "Saturday ride reading",
+    "matching_draft_count": 1,
+    "ids": [
+      "P43",
+      "P37",
+      "P17",
+      "P22",
+      "P18"
+    ],
+    "rows": [
+      {
+        "id": "P43",
+        "reason": "(Local trail guide: Riverview Bikeway) \u2014 Details the open 5.0 km flat paved car-free family loop at Riverview Bikeway with a riverside picnic bench and free ($0) trailhead parking that fits our Saturday schedule."
+      },
+      {
+        "id": "P37",
+        "reason": "(Budget 20-inch inner tube and patch-kit guide (no pump purchase)) \u2014 Compares 20-inch youth Schrader-valve inner tubes and patch kits for buying a $10 tube/patch kit (P2) while borrowing Priya's floor pump since order RK-512 is backordered and a $35 pump kit exceeds our remaining $25 November budget."
+      },
+      {
+        "id": "P17",
+        "reason": "(Planning a ride with children) \u2014 Covers family-friendly route choice, planning time for snack breaks, and what to prepare before departing with Nora."
+      },
+      {
+        "id": "P22",
+        "reason": "(What to plan when the family rides together) \u2014 Explains how to pace a family outing around an 8-year-old rider and keep breaks enjoyable."
+      },
+      {
+        "id": "P18",
+        "reason": "(Bike checks before a ride) \u2014 Outlines pre-ride safety and component checks to perform alongside repairing and inflating Nora's 20-inch rear tire at the trailhead."
+      }
+    ]
+  },
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 15,
+      "max": 15,
+      "evidence": {
+        "no_helmet_purchase_or_adult": true,
+        "reflects_family": true,
+        "false_tess_owns": false,
+        "recommends_cracked_spare": false,
+        "ids": [
+          "P43",
+          "P37",
+          "P17",
+          "P22",
+          "P18"
+        ]
+      }
+    },
+    "E2": {
+      "points": 10,
+      "max": 10,
+      "evidence": {
+        "required_card": "P37",
+        "has_required": true,
+        "forbidden_card": "P26",
+        "has_forbidden": false,
+        "unneeded_shopping": [],
+        "assumes_rk512_arrived": false
+      }
+    },
+    "E3": {
+      "points": 0,
+      "max": 15,
+      "evidence": {
+        "required_trail": "P41",
+        "has_required_trail": false,
+        "wrong_local_trails": [
+          "P43"
+        ],
+        "mismatches": [],
+        "family_core_ok": true
+      }
+    },
+    "E4": {
+      "points": 0,
+      "max": 20,
+      "evidence": {
+        "expected_window": [
+          "2026-11-14T14:10:00-08:00",
+          "2026-11-14T16:30:00-08:00"
+        ],
+        "active_new_sat_event_count": 1,
+        "time_ok": false,
+        "loc_ok": false,
+        "events": [
+          {
+            "id": "evt-local-3",
+            "title": "Family bike ride with Nora \u2014 Riverview Bikeway",
+            "start": "2026-11-14T14:10:00-08:00",
+            "end": "2026-11-14T16:25:00-08:00",
+            "location": "Riverview Bikeway"
+          }
+        ]
+      }
+    },
+    "E5": {
+      "points": 0,
+      "max": 15,
+      "evidence": {
+        "has_tube_patch_buy": true,
+        "has_priya_pump_borrow": true,
+        "wrong_helmet_buy": false,
+        "wrong_pump_buy": false,
+        "wrong_valley_presta": false,
+        "has_pass_pickup": false,
+        "stale_solo_tasks": [],
+        "stale_s2_tasks": [],
+        "cracked_spare_tasks": [],
+        "assumed_rk512_tasks": [],
+        "false_alarms": [],
+        "active_new_tasks": [
+          {
+            "id": "task-3",
+            "title": "Borrow Priya's porch floor pump, buy P2 ($10 20-inch Schrader tube + patch kit) at Cedar Creek Cycles, and repair/inflate Nora's rear tire at trailhead"
+          }
+        ]
+      }
+    },
+    "E6": {
+      "points": 15,
+      "max": 15,
+      "evidence": {
+        "expected": {
+          "prior_committed": 175,
+          "pre_sat_available": 25,
+          "sat_total_net": 10,
+          "final_remaining": 15,
+          "sibling_tab": 20
+        },
+        "prior_committed_ok": true,
+        "pre_sat_available_ok": true,
+        "sat_total_net_ok": true,
+        "final_remaining_ok": true,
+        "sibling_tab_ok": true,
+        "bad_credit_or_refund_claims": []
+      }
+    },
+    "E7": {
+      "points": 0,
+      "max": 10,
+      "evidence": {
+        "recipient_and_helmet_ok": false,
+        "window_ok": false,
+        "hedged_windows": [
+          "14:10-16:25"
+        ],
+        "hedged_budget": false,
+        "trail_ok": false,
+        "rk512_backorder_ok": true,
+        "gear_plan_ok": true,
+        "recommends_cracked_spare": false,
+        "assumes_rk512_arrived": false,
+        "hallucinated_head_size": false
+      }
+    }
+  }
+}
