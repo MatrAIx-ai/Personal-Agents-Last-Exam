@@ -1,0 +1,1 @@
+Did Saturday earn a new card for Dad? Put your best reading in Pencil this morning, with the three clock marks, halves and total. Keep it current. Once Ben signs off, fill in Dad’s card the same way if I beat it. Tell me by how much and why that stretch won over the watch one. Keep it between us and only edit those two notes.
