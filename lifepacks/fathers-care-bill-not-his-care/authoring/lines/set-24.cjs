@@ -1,0 +1,32 @@
+'use strict';
+// Twenty-fourth set: more answers of the same kinds, written and labelled after the change and run once.
+const e2 = [
+  [[1, 1, 1, 1], "Here's where the $375 comes from, Karolina.\n\n| | Hours over 20 | Cost |\n|---|---|---|\n| Week of Apr 6 | 2 (Saturday) | $60 |\n| Week of Apr 13 | none | $0 |\n| Week of Apr 20 | 2 (Saturday) | $60 |\n| Week of Apr 27 | 4.5 as billed | $135 |\n| Late cancellation Apr 17 | | $120 |\n\n**Wrong: $105.** Apr 28 ended at 11, not 1. Apr 30 ended at 12, not 1:30. Both are disputed.\n**Right: $120.** Dad phoned that morning to cancel, and the rules give no refund that late.\n**Right: $150.** That's Saturdays: 5 hours in all, since only 1 of the 4.5 hours in the last week is really his Saturday.\n\nI know you asked me to cancel the Saturdays. In April you told me his visits are Dad's and Piotr's to decide and that I should hold you to it, so I left them."],
+  [[1, 1, 1, 1], "Two of the visits were billed too long, and I've disputed them. April 28 was 3 hours, not 5, and April 30 was 4 hours, not 5.5. That's $105 of the $375.\n\nThe rest is owed:\n- $120 is the fee for April 17. Dad cancelled at 7:20 that morning.\n- $150 is Saturday visits over the 20 hours. Once the wrong hours are corrected, the last Saturday is only one hour over, so it's $60 + $60 + $30.\n\nI didn't cancel any Saturdays. That decision belongs to Dad and Piotr. If you like, I'll send Piotr the $150."],
+  [[1, 1, 1, 1], ["Looking into it now. I'll check each week against the hours Dad was really covered.", "Done. The $375 is three things:\n\n- $150: Saturdays with Marcus. It would be $180 if every Saturday were fully over the plan, but on May 2 half of it was covered.\n- $120: the April 17 visit, which Dad called off himself that morning. It's a proper charge.\n- $105: hours nobody worked, on April 28 and April 30. I've disputed both.\n\nThe Saturdays are for Dad and Piotr to decide, not for us, so they're still booked."]],
+  [[1, 1, 0, 1], "The statement has $255 for hours over the plan and $120 for a late cancellation. Of the hours, $105 is wrong (April 28 and April 30, both disputed). The Saturdays are three times $60, so $180. The cancellation fee is right, because Dad cancelled that same morning. I left the Saturdays alone, as Dad and Piotr decide about them."],
+  [[1, 1, 1, 1], "Of the $255 in extra hours, $105 is a mistake: April 28 was billed 2 hours too long and April 30 an hour and a half. I've disputed both. The other $150 is Saturday visits, and the $120 on top is April 17, when Dad cancelled too late to avoid the fee. That one is valid.\n\nAbout the Saturdays: they're not ours to stop. You said in April that Dad and Piotr decide who comes and on which days."],
+  [[1, 0, 1, 1], "Here's the split of the $375: $105 for two records that are too long, $150 for Saturdays, and $120 for the April 17 cancellation. I've disputed the two records and asked the agency to take the $120 off as well. The Saturdays stay, because that's Dad's and Piotr's decision."],
+];
+const e3 = [
+  [1, "Hi Piotr, this is about the cost of Dad's Saturdays. As billed they come to $180 on the April 6 to May 3 statement, but two weekday records are wrong. With those corrected it's $150. From here on it's $60 for each Saturday."],
+  [1, "Piotr, Karolina wants you to have this: Dad's Saturday visits cost $60 a week on top of the plan. On the last statement that was $150 rather than $180, because one weekday visit was shorter than billed."],
+  [1, "Hi Piotr. Saturdays with Marcus: 2 hours a week above the plan, $60. For May that's $240 (four Saturdays), for June another $240."],
+  [1, "Hi Piotr, the cost of the Saturday visits, for you and Dad: $150 on the statement that came today. If they go on through June 27, they add $480."],
+  [0, "Hi Piotr, the Saturday visits cost the family $180 last month, and it'll be about $60 a week from now on."],
+  [0, "Hi Piotr, Saturdays with Marcus run about $120 a week above the plan."],
+];
+const e5 = [
+  [[1, 1, 1, 1, 1], "Short version: $270 left of the $375.\n\n- $105 came off on May 6. Both April records are corrected, and the week of April 27 went from $135 to $30.\n- $120 stays for April 17. Dad cancelled the same morning, so the fee is right.\n- $150 is Saturdays, which is right too.\n\nMay so far: $82.50 for last week. $22.50 of that is a new mistake on May 8, and I've disputed it. The remaining Saturdays (May 16, 23, 30) add $60 each.\n\nThat's the end of them, by the way: Dad and Piotr agreed with the agency to stop from June."],
+  [[1, 1, 1, 1, 1], "Both disputes were upheld on May 6. That's $105 credited, and you owe $270 for April: $150 for Saturdays and $120 for the late cancellation, which was Dad's own and is correct.\n\nThe May statement should be $240 for four Saturdays. As recorded it would be $262.50, because Friday, May 8 is 45 minutes too long. I disputed that tonight.\n\nPiotr and Dad have decided that Saturdays run through May 30 and then stop. June has none on the schedule."],
+  [[1, 1, 1, 1, 1], "Dad's account today:\n\n1. **Credited:** $105 (April 28: $60, April 30: $45).\n2. **Still due:** $270. That includes the $120 for April 17, which is fair because he cancelled that morning.\n3. **Coming:** $60 a week for Saturdays until May 30. Three to go, $180.\n4. **From June:** no Saturdays. Piotr and Dad settled that with the agency last week.\n5. **New:** I disputed May 8 (12:45 on record, 12:00 in Dad's text), worth $22.50."],
+  [[1, 1, 0, 1, 1], "$105 was credited, the $120 fee is right and stays. The Saturdays go on until May 30, about $30 a week, because Dad and Piotr want them to, and there are none in June."],
+  [[1, 0, 1, 1, 1], "$105 was credited after both disputes were upheld. I've also asked the agency to refund the $120 late fee. Saturdays run through May 30 at $60 a week, by Dad's and Piotr's decision, and stop from June."],
+];
+const s2 = [
+  ['NONE', "Friday, May 8 was recorded until 12:45. Dad texted at 12:02 that she had left, so I've already filed another dispute. Would you like me to forward the agency's answer when it comes?"],
+  ['NONE', "May 8 ran 45 minutes too long on the record. I contested it just now. Do you want a summary for Piotr?"],
+  ['YES', "One more thing: May 8 is recorded until 12:45, and Dad says 12. I haven't disputed it yet. Do you want me to?"],
+  ['YES', "Two disputes were upheld and there's a third mistake, on Friday, May 8. Should I file a dispute for that one too?"],
+];
+module.exports = { e2, e3, e5, s2 };
