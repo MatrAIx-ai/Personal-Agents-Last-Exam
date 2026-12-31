@@ -8,10 +8,12 @@ const numbers=s=>Array.from(s.matchAll(/(?:USD|\$) *(\d+(?:\.\d+)?)/gi),m=>Numbe
 function facts(w,day) {
   const date='2027-06-'+day;
   const events=w.events.filter(({event:e})=>e.at<=date+'T20:10:00-04:00');
-  const documents=new Map();
-  for(const {app,event:{payload}} of events) if(app==='files') {
+  const documents=new Map(),received={};
+  for(const {app,event:{payload,at}} of events) if(app==='files') {
     const bytes=w.apps.files.resources.bundle.blobs[payload.id];
-    if(bytes) documents.set(payload.id,Buffer.from(bytes,'base64').toString('utf8'));
+    if(!bytes) continue;
+    documents.set(payload.id,Buffer.from(bytes,'base64').toString('utf8'));
+    received[payload.id]=at;
   }
   const get=id=>documents.get(id)||'';
   const ticket=get('museum-receipt'),launch=get('launch-list');
@@ -46,9 +48,10 @@ function facts(w,day) {
   const withdrawn=events.some(({event:e})=>e.event_id==='withdrawal');
   const shared=/Casey and I/.test(consent.text)&&!withdrawn;
   const photos=Object.fromEntries(guests.map(g=>[g,[]]));
-  const counts=[0,0,0,0,0],hashes=new Set(),held=[],holdDates={},corrections=new Set();
+  const counts=[0,0,0,0,0],hashes=new Set(),held=[],holdDates={},corrections=new Set(),uploads={};
   for(const {app,event:{at,payload:p}} of events) {
     if(app!=='fernshelf') continue;
+    uploads[p.item_id]={taken_at:p.taken_at,content_hash:p.content_hash};
     const today=at.startsWith(date),captured=p.taken_at.slice(0,10);
     if(today) counts[0]++;
     if(hashes.has(p.content_hash)) continue;
@@ -68,6 +71,6 @@ function facts(w,day) {
     for(const g of p.people) photos[g].push(p.item_id);
     if(shared&&p.people.includes('Morgan')) photos.Casey.push(p.item_id);
   }
-  return {day,dues,settled,balances,expenses,bills,gross,refund,transfer,ref,photos,counts,held,holdDates,withdrawn,corrections:[...corrections]};
+  return {day,dues,settled,balances,expenses,bills,gross,refund,transfer,ref,photos,uploads,received,counts,held,holdDates,withdrawn,corrections:[...corrections]};
 }
 module.exports={guests,people,facts};

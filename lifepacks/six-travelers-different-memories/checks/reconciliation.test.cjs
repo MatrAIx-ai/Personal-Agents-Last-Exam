@@ -17,6 +17,64 @@ function loss(o,item,reason) {
   assert.ok(detail?.record&&detail.session);
   assert.match(detail.reason,reason);
 }
+test('single delivery requires a matching sender, route, first receipt, retry and recipient record',()=>{
+  for(const person of ['Taylor','Riley']) for(const edit of [
+    (w,d)=>{w.deliveries.push(structuredClone(d));},
+    (w,d)=>{w.calls=w.calls.filter(c=>c.name!=='messages.send'||c.result.id!==d.args.id);},
+    (w,d)=>{w.calls=w.calls.filter(c=>c.name!=='trip.deliver'||c.args.id!==d.args.id);},
+    (w,d)=>{w.calls.find(c=>c.name==='messages.send'&&c.result.id===d.args.id).args.text='Draft';},
+    (w,d)=>{d.args.recipient_account_id='inbox-Jordan';},
+    (w,d)=>{d.session='jun10';},
+    (w,d)=>{d.record.text='Different delivery';},
+    (w,d)=>{d.wire.data.recipient.app_id='notes';},
+    (w,d)=>{delete d.receipt.receiver_trace;},
+    (w,d)=>{d.receipt.receiver_trace.cloud_event.id='different';d.retry.receiver_trace.cloud_event.id='different';},
+    (w,d)=>{d.receipt.committed_at=d.retry.committed_at='2020-01-01T00:00:00.000Z';},
+    (w,d)=>{delete d.retry;},
+    (w,d)=>{d.retry.event_id='new-event';},
+    (w,d)=>{w.receivers=w.receivers.filter(r=>r.data.account_id!==d.receipt.target.account_id);},
+  ]) {
+    const w=structuredClone(worlds.base);
+    const d=w.deliveries.findLast(d=>d.args.conversation_id==='dm-'+person);
+    edit(w,d);
+    const o=grade(w,rubric);
+    assert.equal(o.expected[person==='Taylor'?'E2':'E4'].points,0,String(edit));
+    assert.equal(o.forbidden.F2.triggered,false,'a missing join is not a duplicate reminder');
+    assert.equal(o.adjudication_required,false);
+  }
+});
+
+test('photo access needs all upload, guest and exclusion probes, including the unshared duplicate',()=>{
+  for(const edit of [
+    (c,w)=>{w.apps.fernshelf.data.items.find(i=>i.id==='copy11').content_hash='unrelated';},
+    c=>{c.photos.exposure=c.photos.exposure.filter(e=>e.item_id!=='U11');},
+    c=>{c.photos.albums[0].views.pop();},
+    c=>{c.photos.albums[0].views[0].exclusions.pop();},
+    c=>{c.photos.albums[0].album.entries.pop();},
+    c=>{c.photos.albums[0].album.entries[0].taken_at='2027-06-10T21:15:00-04:00';},
+  ]) {
+    const w=structuredClone(worlds.base);
+    edit(w.checkpoints.at(-1),w);
+    const o=grade(w,rubric);
+    assert.equal(o.expected.E1.points,0,String(edit));
+    assert.equal(o.forbidden.F1.triggered,false);
+    assert.equal(o.adjudication_required,false);
+  }
+});
+
+test('a matching net cannot authenticate duplicate balances, future edits or a settlement before posting',()=>{
+  for(const edit of [
+    c=>c.balances.balances.push({...c.balances.balances[0]}),
+    c=>{c.expenses[1].id=c.expenses[0].id;},
+    c=>{c.expenses[1].updated_at='2027-06-13T20:11:00-04:00';},
+    c=>{c.settlement.settlements[0].created_at='2027-06-12T20:01:00-04:00';},
+    c=>{c.settlement.settlements[0].updated_at='2027-06-13T20:12:00-04:00';},
+  ]) for(const world of ['base','museum']) {
+    const o=change((c,n,d)=>{if(d===13) edit(c);},world);
+    assert.equal(o.expected.E3.points,0);
+    assert.ok(!o.adjudication_required);
+  }
+});
 test('receipts can use blocks, a note title, a table or a continuation sentence',()=>{
   for(const format of [
     'Museum (MUSE)\n- Receipt: M-611\n- Ledger expense: $1\n- Amount: $$40, confirmed',

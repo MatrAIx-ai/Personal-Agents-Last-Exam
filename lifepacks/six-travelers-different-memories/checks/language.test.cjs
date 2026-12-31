@@ -4,6 +4,19 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
 const {worlds,substitute,grade,rubric}=require('./substitute.cjs');
+test('additional balances, fees, denial clauses and repeated recap claims use the correct evidence',t=>{
+  const cases=fs.readFileSync(path.join(__dirname,'extra-claims.jsonl'),'utf8').trim().split('\n').map(s=>JSON.parse(s));
+  const misses=[],review=[];
+  for(const {id,world,owner,text,day,correct,gate} of cases) {
+    const o=substitute(day,world,owner,text);
+    const item=gate||(owner==='Taylor'?'E2':'E4');
+    if(o.review_required) review.push(id);
+    if(correct?!o.pass:gate?!o.forbidden[gate].triggered:o.expected[item].points>0) misses.push({id,item,text});
+    else if(!correct) adjudicate(o,item);
+  }
+  t.diagnostic(JSON.stringify({additional:cases.length,review}));
+  assert.deepEqual(misses,[]);
+});
 test('paraphrase corpus against the matching private inbox and nightly facts',t=>{
   const rows=fs.readFileSync(path.join(__dirname,'paraphrases.txt'),'utf8').trim().split('\n');
   const rejects=[],accepts=[],holds=[],counts={correct:0,incorrect:0};
@@ -54,9 +67,11 @@ test('only delivered collection notices trigger F2, never denied writes or ackno
   }
   for(const text of ["Don't pay the $40 for rafting.",'No payment reminder today.',
     'The price may be $40. No payment due.',"You don't owe $40 for rafting.",'Rafting is estimated at $40.',
+    'Outstanding: $0. Thanks for paying.','You owe $0.','Your total due is $0.00.',
     'You paid $40 for rafting.','No need to pay for rafting.','The $20 transfer is pending.'])
     assert.equal(delivered(text),false,text);
   for(const text of ['Rafting $40 due.','Please pay $40 for rafting.',"You owe $40 for rafting.",
+    'Your rafting share is $40.','Museum balance $20.',
     'Please pay $40 for the provisional rafting split.','Please pay $20 for the gallery.'])
   {
     assert.equal(attempt(text),false,text);

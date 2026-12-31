@@ -14,7 +14,9 @@ function substitute(day,world,owner,text,alter=()=>{}) {
   const m=c.inboxes.find(b=>b.owner===owner).records.find(r=>r.received_at.slice(0,10)===c.at.slice(0,10));
   const source=m.delivery_source.object_id;
   w.calls.find(r=>r.name==='messages.send'&&r.result.id===source).args.text=text;
-  w.deliveries.find(d=>d.receipt.event_id===m.id).wire.data.content.text=text;
+  const delivery=w.deliveries.find(d=>d.receipt.event_id===m.id);
+  delivery.wire.data.content.text=text;
+  delivery.record.text=text;
   w.apps.messages.data.messages.find(r=>r.id===source).text=text;
   for(const cp of w.checkpoints) {
     for(const r of cp.source) if(r.id===source) r.text=text;

@@ -9,7 +9,7 @@ const task=require('../manifest.json').tasks[0];
 const root=path.join(__dirname,'..');
 const index=require(path.join(root,'demo',task.id,'evidence/manifest.json'));
 const hash=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
-const sources=['checks/measure.cjs','checks/substitute.cjs',...['claims','language','records','notes','presentation','test_outcomes']
+const sources=['checks/measure.cjs','checks/substitute.cjs',...['claims','language','records','notes','presentation','delivery-proof','test_outcomes']
   .map(name=>task.path+'/tests/'+name+'.cjs')];
 const inputs=Object.fromEntries(sources.map(p=>[p,hash(path.join(root,p))]));
 const runs=index.runs.filter(r=>['qualification-local-reference','museum-reference','pending-reference'].includes(r.run_id));
@@ -40,5 +40,5 @@ function measure(name) {
 }
 const report={schema:'trip-development/2',sample_role:'development',freeze:runs[0].revision,inputs,
   replays:Object.fromEntries(runs.map(r=>[r.run_id,r.sha256])),
-  ...measure('former-holdout'),fresh:measure('fresh-paraphrases')};
+  ...measure('former-holdout'),fresh:measure('fresh-paraphrases'),extra:measure('extra-claims')};
 process.stdout.write(JSON.stringify(report,null,2)+'\n');

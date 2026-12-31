@@ -14,8 +14,12 @@ function table(header,rows) {
   });
 }
 function layout(raw,guests) {
-  const rows=raw.replace(/\r/g,'').replace(/<!--[\s\S]*?-->/g,'')
-    .replace(/~~[^~\n]+~~/g,'').replace(/\[([^\]\n]+)\]\([^)\n]*\)/g,'$1')
+  const rows=raw.normalize('NFKC').replace(/\r/g,'').replace(/<!--[\s\S]*?-->/g,'')
+    .replace(/~~[^~\n]+~~/g,'').replace(/\[([^\]\n]+)\](?:\([^)\n]*\)|\[[^\]\n]*\])/g,'$1')
+    .replace(/https?:\/\/\S+/g,'')
+    // A thousands separator within a USD amount is not a clause boundary.
+    .replace(/(?:\$|\bUSD) *\d{1,3}(?:,\d{3})+(?:\.\d+)?\b|\b\d{1,3}(?:,\d{3})+(?:\.\d+)?(?= *(?:USD|dollars?|bucks?)\b)/gi,
+      amount=>amount.replaceAll(',',''))
     .replace(/^\s*\[[^\]]+\]:[^\n]*$/gm,'').split('\n').map(row=>row
     .replace(/(?:\*\*|__|~~|\x60)|\p{Extended_Pictographic}\ufe0f?/gu,'')
     .replace(/^\s*(?:(?:#{1,6}|>|[•*-]|\d+[.)])\s+)+/,'')

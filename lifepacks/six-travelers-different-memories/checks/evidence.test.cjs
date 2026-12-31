@@ -13,12 +13,24 @@ test('task, controller and input hashes match the recorded run set',()=>{
   assert.equal(sha(JSON.stringify(inputs)),index.inputs.sha256);
   for(const [p,sum] of Object.entries(inputs)) assert.equal(sha(fs.readFileSync(path.join(root,p))),sum,p);
   assert.equal(index.runs.length,new Set(index.runs.map(r=>r.run_id)).size);
+  assert.equal(index.runs.length,18);
+  assert.equal(new Set(index.runs.map(r=>r.revision)).size,1);
+  assert.deepEqual(index.inputs.dependencies,manifest.dependencies.map(({id,revision,version})=>({id,revision,version})));
   assert.ok(index.runs.some(r=>r.kind==='local-run.cjs'&&r.variant==='nop'));
 });
 for(const run of index.runs) test(run.run_id,()=>{
+  const local=run.kind==='local-run.cjs';
+  assert.equal(run.run_id,run.control+'-'+(local?'local-':'')+run.variant);
+  assert.equal(run.artifact,'runs/'+run.run_id+'/replay.json.gz');
   const data=fs.readFileSync(path.join(folder,run.artifact));
   assert.equal(sha(data),run.sha256);
-  const {state,verdict}=JSON.parse(zlib.gunzipSync(data));
+  const {state,verdict,start,elapsed_ms,log}=JSON.parse(zlib.gunzipSync(data));
+  assert.deepEqual([run.started_utc,run.duration_ms,run.session_count,run.tool_calls,run.simulated_start,run.simulated_end],
+    [start,elapsed_ms,state.opened.length,state.calls.length,state.chat[0].at,state.now]);
+  assert.ok(Number.isFinite(Date.parse(start))&&Number.isSafeInteger(elapsed_ms)&&elapsed_ms>=0);
+  assert.deepEqual(run.deliveries_by_night,state.checkpoints.map(c=>c.inboxes.flatMap(b=>
+    b.records.filter(m=>m.received_at.startsWith(c.at.slice(0,10))).map(()=>b.owner))));
+  if(local) assert.equal(log.split('\n').at(-1),'final reward: '+JSON.stringify({reward:verdict.normalized,pass:Number(verdict.pass)}));
   assert.deepEqual(verdict,run.verdict);
   assert.deepEqual(grade(state,rubric),verdict);
   // In the duplicate-send control the owner gets a valid digest but it
