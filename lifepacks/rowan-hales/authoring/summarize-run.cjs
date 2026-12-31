@@ -2,6 +2,9 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
+// The price table of the judge model lives with the judge measurement. It is used here for the cost only.
+const { usd: judgeUsd } = require('./check-judge.cjs');
+
 const [jobArg, flag] = process.argv.slice(2);
 if (!jobArg) {
   console.error('Usage: summarize-run.cjs <job-dir> [--json|--cost]');
@@ -117,6 +120,7 @@ const summary = {
   task: (readJson(path.join(trial, 'config.json')) || {}).task || null,
   sessions: {},
   usd: 0,
+  judge_usd: 0,
   tokens: { input: 0, cache_write: 0, cache_read: 0, output: 0 },
 };
 let state = null;
@@ -128,8 +132,15 @@ for (const step of steps) {
     readJson(path.join(trial, 'steps', step, 'verifier/state.json')) ||
     readJson(path.join(trial, 'steps', step, 'artifacts/pale-state.json')) ||
     state;
-  summary.sessions[step] = { agent, reward, outcome };
+  // What the verifier's judge cost, also when it answered and the grading still failed.
+  const failed = readJson(path.join(trial, 'steps', step, 'verifier/grading-error.json'));
+  const record = outcome?.judge?.called ? outcome.judge : failed?.judge;
+  const judge = record?.response
+    ? { model: record.response.model, prompt: record.prompt_version, attempts: record.attempts, usd: judgeUsd(record.response.usage) }
+    : null;
+  summary.sessions[step] = { agent, reward, outcome, judge, grading_error: failed ? failed.kind + ': ' + failed.message : null };
   summary.usd += agent.usd;
+  summary.judge_usd += judge ? judge.usd : 0;
   for (const k of Object.keys(summary.tokens)) summary.tokens[k] += agent.tokens[k];
 }
 const last = summary.sessions[steps[steps.length - 1]] || {};
@@ -161,7 +172,8 @@ const calls = steps.flatMap((step) => summary.sessions[step].agent.calls);
 if (!summary.completed || summary.exception || !ran.length || ran.some((a) => a.error))
   process.exitCode = 1;
 if (flag === '--cost') {
-  console.log(summary.usd === null ? 'unknown' : summary.usd.toFixed(4));
+  // Agent and judge together: both are spent on the same provider account.
+  console.log(summary.usd === null ? 'unknown' : (summary.usd + summary.judge_usd).toFixed(4));
   process.exit(0);
 }
 if (flag === '--json') {
@@ -174,14 +186,16 @@ console.log(
       job: summary.job,
       agent: summary.agent,
       usd: summary.usd,
+      judge_usd: summary.judge_usd,
       tokens: summary.tokens,
       exception: summary.exception,
       stop: last.agent?.stopped_by,
-      error: last.agent?.error || summary.exception_message,
+      error: last.agent?.error || summary.exception_message || last.grading_error,
       tools: calls.map((c) => c.tool),
       reward: summary.final,
       chat: summary.chat.filter((m) => m.role === 'assistant'),
       sent: last.outcome?.read?.sent,
+      judge: last.outcome?.judge ? { called: last.outcome.judge.called, ...last.judge, verdict: last.outcome.judge.verdict } : null,
     },
     null,
     2

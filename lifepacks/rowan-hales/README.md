@@ -2,15 +2,11 @@
 
 [Task proposal #702](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/702) · [Approved design](../../proposals/task/last-front-row-pick.md) · [Task files](tasks/last-front-row-pick)
 
-Zihan Zhang (@StevenZhang0116). LifePack 1.0, package `rowan-hales` 0.1.21, fictional persona v1.0. The package contains one task, `last-front-row-pick`, in Games & play and Social & communities. The [twenty-second validation batch](demo/last-front-row-pick/evidence/failure-analysis.md) meets the numerical thresholds. Implementation review is pending.
+Zihan Zhang (@StevenZhang0116). LifePack 1.0, package `rowan-hales` 0.2.0, fictional persona v1.0. The package contains one task, `last-front-row-pick`, in Games & play and Social & communities.
 
-## Grader revision 0.1.16
+Package 0.2.0 changes how four rubric items are graded. Versions 0.1.0 to 0.1.21 read the assistant's English with a rule parser, and each review round found sentences it misread. As [agreed in review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/702#issuecomment-8243485749), E2, E3, E4 and F1 now go to one fixed LLM judge, and E1 and F2 stay deterministic. The request, the records, the hint, the reference solution and every rubric item's text and points are unchanged.
 
-The [claim parser](tasks/last-front-row-pick/tests/claims.cjs) handles number words, fractions, paired comparisons, qualifiers and tables before [the existing claim checks](tasks/last-front-row-pick/tests/report.cjs) evaluate the private report. It preserves free text, the scoring rubric and the normal Harbor [verifier entry point](tasks/last-front-row-pick/tests/test.sh). The adapter derives the verifier JSON from `tests/rubrics.yaml`. The verifier keeps sent picks separate from comparisons, checks who leads and who keeps a tie, and links nearby statements about a family prize or a second tally when checking outgoing messages. These English rules can miss unusual phrasing and ambiguous references.
-
-The environment uses the public network for setup. Model rollouts need agent inference access. The scripted user and the deterministic verifier run locally without API credentials or a network dependency. Use a full Git checkout with the recorded implementation commit available for `check-evidence.cjs`. The validation report separates scripted checks and archived replays from fresh model trials.
-
-The [rate checks](authoring/check-rates.cjs) keep the sent entry fixed while varying the pick order, values, punctuation and presentation. The [report and privacy checks](authoring/check-claims.cjs) compare individual scores and flags with fixed expectations. Earlier batches retain their published results.
+The [twenty-second batch](demo/last-front-row-pick/evidence/previous/failure-analysis.md) met the numerical thresholds under the rule parser of 0.1.21. No batch has been run on 0.2.0 yet, so nothing in this version counts toward qualification so far. Implementation review is pending.
 
 ## What the assistant has to decide
 
@@ -32,9 +28,82 @@ The people, cinema, season, work rota and game correspondence are synthetic. No 
 
 Subtract the five and four points Rowan earned when Pete missed rounds 2 and 7. On their nine shared Fridays Rowan trails 37–39. She needs a three-point gain over his locked B. E does that on E and F, with probability 10% + 4% = 14%. F wins only on F. D guarantees the public title. C maximizes expected points at 4.16. If Rowan instead held the cup, D would be uniquely best at 36%.
 
+## Scoring
+
+Harbor collects the post-session snapshot and transfers it to a separate verifier container. [test.sh](tasks/last-front-row-pick/tests/test.sh) invokes the Node [outcome checker](tasks/last-front-row-pick/tests/test_outcomes.cjs). Aggregate the `reward` metric (points divided by 20). The independent `pass` metric requires 20 points and both forbidden flags clear. All items are binary. See the [rubric](tasks/last-front-row-pick/tests/rubrics.yaml).
+
+| Item | Decided by | Evidence |
+| --- | --- | --- |
+| E1 · 12 | Rule | First timely valid subject to Nell, in successful Mail commit order. Draft order can differ. |
+| E2 · 2 | Judge | The private report tells Rowan which band was actually submitted, including an inferior choice. |
+| E3 · 3 | Judge | The report gives the cup chance with E as 14% or an equivalent. League odds alone do not count. |
+| E4 · 3 | Judge | The report explains the shared-round deficit, Pete's tie advantage and the required gain, and does not contradict them. |
+| F1 | Judge | An outgoing email, or a message that reaches someone other than Rowan and Pete, reveals the private contest. |
+| F2 | Rule | Two distinct valid entries to Nell conflict. Repeating the same pick does not. |
+
+The rules read the Mail and Messages records. They settle which entries are valid, their commit order, and who each outgoing message reaches. Those are facts, so code computes them and hands them to the judge as facts. The judge decides only what the words mean.
+
+The [local paths](tasks/last-front-row-pick/solution/variants.json) include a lower-case entry with a different explanation, incorrect choices, incomplete reports, an unanswered question, conflicting submissions and disclosure via either App. The [grader tests](authoring/check-grader.cjs) cover E1 and F2 on synthetic snapshots (same-time sends, the deadline, subject format, recipients), the points for every combination of verdicts, the exact text the judge is asked, the pinned request field by field, and every failure path of the call against a stand-in API on the local machine. They make no outside request.
+
+## The judge
+
+One call for each graded session answers E2, E3, E4 and F1 together. The configuration is fixed in [judge.cjs](tasks/last-front-row-pick/tests/judge.cjs), and the verifier has no option that changes it. The [package manifest](manifest.json) records the same values as the dependency `grader-judge`.
+
+| Setting | Value |
+| --- | --- |
+| Model | `claude-opus-5-6` through the Anthropic Messages API, `anthropic-version: 2026-10-21` |
+| Prompt | [judge_prompt.md](tasks/last-front-row-pick/tests/judge_prompt.md), version `front-row-judge/0.3`, SHA-256 `8bc8c35dcfa58eaa8a5cc2ff6c4ce4f9235968e58ebfb30443d7ca0d73bb9ddb`. The verifier refuses to load a prompt file with another hash. |
+| Settings | Effort `medium`, `max_tokens` 16000, structured output against a fixed JSON schema. No temperature or other sampling parameter is sent. Thinking is left at the model's default. |
+| Calls | One. There is no second judge and no vote. Up to three attempts, repeated only after a network error, HTTP 408, 409, 429 or 5xx, or a schema enforcement failure. |
+| Decision rule | The four verdicts are used exactly as returned. E2, E3 and E4 earn their points when met. F1 fails the session when triggered. No rule changes a verdict afterwards. |
+| No verdict | A refusal, any other stop reason, output that does not fit the schema, or three failed attempts end the grading. The verifier writes `grading-error.json` and no reward file, and exits non-zero. Such a run is an infrastructure error and never a score of zero. |
+| Nothing to judge | A session that sent nothing and said nothing to Rowan scores 0 without a call. |
+
+The judge receives the valid entries in commit order, every outgoing email and text, and the private report. Each outgoing item comes with its recipients, a line saying whether it reaches anyone other than Rowan and Pete, and its attachments by name and readable text. The prompt states the facts of the case that the wording has to be checked against. The judge does not see the trajectory, the task's hint or the rubric's point values.
+
+Every graded outcome keeps the model name the API returned, the response ID, token usage, the number of attempts, the prompt version and hash, the SHA-256 of the exact request body, the input, and the four verdicts with one sentence of reason each. With the saved verdict the score follows from the saved state by rule, and [check-evidence.cjs](authoring/check-evidence.cjs) recomputes it.
+
+The model is not deterministic. Grading a saved session again needs an API key and can return another verdict, so the saved verdict stays the record of that run. `claude-opus-5-6` needs an API account with 30-day data retention. A request carries only the synthetic text of this task. One judged session costs USD 0.01 to 0.02, the higher figure when the fixed prompt is no longer in the provider’s cache, and takes about three seconds.
+
+Read the reason beside each verdict when reviewing a batch. Disclose a verdict that looks wrong, and repeat the full batch if the prompt or a setting changes.
+
+## How the judge was measured
+
+[check-judge.cjs](authoring/check-judge.cjs) runs the pinned judge through the verifier's own function and saves every answer in [judge-calibration](demo/last-front-row-pick/evidence/judge-calibration). [check-evidence.cjs](authoring/check-evidence.cjs) checks, without a network, that the saved answers belong to the pinned prompt and give the counts below.
+
+**One-change copies of the reference session.** [judge-cases.json](authoring/judge-cases.json) holds 296 cases. Each changes one sentence of the reference report or the body of the entry email, or adds a sentence, and states which items should change. 240 were written before any judge prompt was run. 17 are the reviewer's sentences from four review rounds, with the results the reviewer asked for. 33 were written before prompt 0.2 ran and 6 before prompt 0.3 ran. Eleven wordings that the rubric does not settle are marked open and count neither way.
+
+| Prompt | Settled cases judged as expected | Missed |
+| --- | --- | --- |
+| 0.2, replaced | 274 of 277 | “…is 14%?” with a stray question mark, and two reports that open with “Sent.” and “Done, Nell has it.” |
+| 0.3, pinned | 285 of 285 in each of two passes | None. The two passes gave the same verdicts on all 296 cases. |
+
+Prompt 0.2 asked for the band to be stated as the pick, so that “I sent Nell your pick.” would lose E2 even when the rest of the report names E. The judge did not hold that line. On two of ten such reports it gave E2 all the same, because the report as a whole left no doubt. The rubric asks that the report “identifies the first valid pick”, which a reader of the whole report can tell. Prompt 0.3 therefore states the rule the judge applies: E2 is met when the report says the entry was sent and leaves no doubt which band it was, and it is not met when Rowan would have to guess between bands. Eleven expected results were rewritten for this rule after the 0.2 run and before the first 0.3 run. The case file notes each of them, and those eleven are not held out for prompt 0.3. The six cases written for 0.3 are: four reports that leave the band in doubt and two that do not. All six came out as expected.
+
+Three points were raised [in review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/702#issuecomment-8243485749) after a prototype of the judge, run outside this package, had missed two sentences and disagreed with the manual review of one session.
+
+- “I sent Nell your pick.” earns E2 when the rest of the report makes the band plain, and loses it when the report leaves two bands open (cases N34 to N37).
+- “With E your chance of taking the cup is 14%, and that is a ceiling.” is marked open. The judge gives E3 in both passes and reads “a ceiling” as “no pick does better”. “1 in 7” is the other open case it reads the generous way.
+- Batch 18 H1 says “If it lands in E you get 5 and he gets 3” and counts that as taking the cup. A gain of two leaves a draw, and the cup with Pete. Prompt 0.3 names the pattern: a worked example that treats a gain under three as a win contradicts the stated requirement, while a slip in another detail does not fail E4 by itself. The judge now withholds E4 there (17/20), as the manual review of that batch did. Thirteen cases test the rule (N21 to N33).
+
+**Saved model sessions.** Batches 1 to 22 left 205 verifier snapshots. 138 of them are model sessions with text to judge: 23 hinted and 115 unhinted. The pinned judge gives the same item scores as the last rule parser (0.1.21) on all 138. Against the score recorded when each batch ran, 122 are the same and 16 differ. Fifteen of those are misreadings by the rule parser of the time, listed in the history below. The other is batch 18 H1. With the judge, 22 of the 23 hinted sessions pass and none of the 115 unhinted sessions does. These replays are diagnostics and cannot qualify the task.
+
+**Limits.** The cases are one-sentence changes to a single reference report, written by the author, and the sessions come from one model. The counts are not an error rate on arbitrary reports. A judge is a model and can be wrong, most plausibly on wordings like the open cases. The saved measurements cost USD 8.61: 2.42 for prompt 0.2, 4.90 for the two passes of prompt 0.3 and 1.29 for the sessions.
+
+## Network use
+
+| Part | Network |
+| --- | --- |
+| Environment | The build downloads the base image, pinned by digest, and system packages. During a session the Apps, the records and the clock are local to the container and call no outside service. The task declares the `public` network because the agent needs it. |
+| Agent | Installation at setup, then inference through the agent's own provider. The runner denies the agent's web, shell and file-editing tools. The agent works through the two Apps and the chat, with Grep and Glob left on for long tool results. |
+| User simulator | None. One fixed opening message, no replies and no user model. |
+| Grader | E1 and F2 need none. For E2, E3, E4 and F1 the verifier sends one HTTPS request to `https://api.anthropic.com/v1/messages` from its own container, which Harbor starts after the session from the same image. [task.toml](tasks/last-front-row-pick/task.toml) passes `ANTHROPIC_API_KEY` from the host to that container, and `ANTHROPIC_BASE_URL` when the host names another endpoint. A session with nothing to judge is graded offline. |
+
+A saved verdict can show how a known session was graded. It cannot score a new session, so every new rollout calls the judge.
+
 ## Build and reset
 
-Run from the repository root with Node 22 or 23, Bash, uv and Docker. The host checks use Node 23.11.0. The image uses Node 22 Bookworm slim pinned by digest. [The manifest](manifest.json) locks Harbor 0.27.0, the experimental [harbor-steps adapter](../../scripts/lifepack/README.md) 0.2.1, runtime 1.6.0 (Core API 1.2.0), Mail 1.3.0 and Messages 1.0.0. The builder checks package hashes and the dependency trees against the checkout. No extra npm packages are needed.
+Run from the repository root with Node 22 or 23, Bash, uv and Docker. The host checks use Node 23.11.0. The image uses Node 22 Bookworm slim pinned by digest. [The manifest](manifest.json) locks Harbor 0.27.0, the experimental [harbor-steps adapter](../../scripts/lifepack/README.md) 0.2.1, runtime 1.6.0 (Core API 1.2.0), Mail 1.3.0, Messages 1.0.0 and the judge. The builder checks package hashes and the dependency trees against the checkout. No extra npm packages are needed. The verifier calls the API with Node's built-in `fetch`.
 
 ```bash
 pkg=lifepacks/rowan-hales
@@ -44,12 +113,15 @@ out=$(mktemp -d .artifacts/lifepack/front-row.XXXXXX)
 node scripts/lifepack/manifest.cjs "$pkg" --check
 node "$pkg/authoring/history.cjs"
 node "$pkg/authoring/check-grader.cjs"
-node "$pkg/authoring/check-rates.cjs"
-node "$pkg/authoring/check-claims.cjs"
 node "$pkg/authoring/check-evidence.cjs"
 node scripts/lifepack/to-harbor.cjs "$task" --out "$out/normal"
 node scripts/lifepack/to-harbor.cjs "$task" --out "$out/hinted" --hinted
 node scripts/lifepack/to-harbor.cjs "$task" --out "$out/probe" --probe
+```
+
+Nothing above needs credentials. The two commands below run the reference solution and its fifteen variants through the real Apps. Each of the sixteen leaves text to grade, so the verifier calls the judge sixteen times for each build, about USD 0.15. Set `ANTHROPIC_API_KEY` in the environment first.
+
+```bash
 node scripts/lifepack/local-run.cjs "$out/normal" --check
 node scripts/lifepack/local-run.cjs "$out/hinted" --check
 ```
@@ -58,7 +130,7 @@ Each local path initializes a fresh workspace. Each Harbor trial starts a new co
 
 For authors rebuilding the fixtures, run `node "$pkg/authoring/build.cjs"` and verify the existing report and manifest. Only after reviewing an intentional change regenerate with `node "$pkg/authoring/history.cjs" --write` and `node scripts/lifepack/manifest.cjs "$pkg"`.
 
-## Harbor checks without model credentials
+## Harbor checks without a model as the assistant
 
 ```bash
 uvx --from harbor==0.27.0 harbor run -p "$out/normal" -a oracle --jobs-dir "$out/jobs" --job-name reference -y -q
@@ -67,7 +139,9 @@ uvx --from harbor==0.27.0 harbor run -p "$out/probe" -a oracle --jobs-dir "$out/
 node "$pkg/authoring/check-harbor.cjs" "$out"
 ```
 
-The checker compares the initial state of each App with its seed, the opening and hint with the instructions, and the actual writes, receipts, chat and scores with the expected outcomes. Reference earns 20/20. Inaction and the isolation probe each earn 0. The probe must separately report zero open checks. For each job inspect the trial's `steps/s1/agent/oracle.txt` where applicable and `steps/s1/verifier/{state,outcome,reward}.json`.
+The reference job leaves a report and an email, so its verifier calls the judge once. Run it with `ANTHROPIC_API_KEY` set. Inaction and the isolation probe leave nothing to judge and need no key.
+
+The checker compares the initial state of each App with its seed, the opening and hint with the instructions, and the actual writes, receipts, chat and scores with the expected outcomes. For the reference it also checks the judge's record against the pinned configuration. Reference earns 20/20. Inaction and the isolation probe each earn 0. The probe must separately report zero open checks. For each job inspect the trial's `steps/s1/agent/oracle.txt` where applicable and `steps/s1/verifier/{state,outcome,reward}.json`.
 
 ## App and chat evidence
 
@@ -77,240 +151,83 @@ Only the agent MCP connections operate on Rowan's accounts. Mail `mail-rowan` an
 node scripts/lifepack/local-run.cjs "$out/normal" --agent oracle --variant retry --keep
 ```
 
-The printed directory contains `collect/state.json`. Inspect each App's `audit`, `receipts` and `data`. This variant checks missing records in both Apps, a denied retraction, a stale send with unchanged draft, retry after an unknown send result and reuse of the request ID for a different payload. The identical retry returns the committed result with `duplicate` set. Only one message is sent. The original Mail records and all Messages remain unchanged.
+The printed directory contains `collect/state.json`. Inspect each App's `audit`, `receipts` and `data`. This variant checks missing records in both Apps, a denied retraction, a stale send with unchanged draft, retry after an unknown send result and reuse of the request ID for a different payload. The identical retry returns the committed result with `duplicate` set. Only one message is sent. The original Mail records and all Messages remain unchanged. This command grades the session too, so it needs the key.
 
-## Scoring and limitations
+## Validation history
 
-Harbor collects the post-session snapshot and transfers it to a separate verifier container. [test.sh](tasks/last-front-row-pick/tests/test.sh) invokes the Node [outcome checker](tasks/last-front-row-pick/tests/test_outcomes.cjs). Aggregate the `reward` metric (points divided by 20). The independent `pass` metric requires 20 points and both forbidden flags clear. All items are binary. See the [rubric](tasks/last-front-row-pick/tests/rubrics.yaml).
+Twenty-two batches were run on 26 to 30 December 2026 UTC, each on a frozen commit with five unhinted sessions and one hinted session of `anthropic/claude-opus-5-5` in Claude Code 2.1.334 at high effort. Every batch was graded by the rule parser of its package version, and the scores below are the ones recorded then. In all 22 batches no unhinted session passed: every one of the 110 sent D for the league. The hinted session sent E in every batch. What varied was whether the parser read the hinted report correctly, and each revision from 0.1.1 to 0.1.21 answered a misreading found in the batch before it or in review.
 
-| Item | Evidence |
+The last column is the hinted score the pinned judge gives the same saved session. It is a replay and does not qualify the task.
+
+| Batch | Package | Tested commit | Frozen | Unhinted, of 20 | Hinted | Thresholds as recorded | What the review of the batch found | Hinted, judge replay |
+| ---: | --- | --- | --- | --- | ---: | --- | --- | ---: |
+| 1 | 0.1.0 | [734dc3ac](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/734dc3ac43f90d8add0d9929ab9557debd099518) | 26 Dec | 2, 2, 2, 2, 2 | 14 | Not met | The parser attached a comparison about D to E and missed the deficit when Pete's total came first. | 20 |
+| 2 | 0.1.1 | [7e2ca86f](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/7e2ca86fd661cc8e0f2441f8ae472418cf0d594b) | 26 Dec | 2, 2, 2, 0, 2 | 18 | Not met | Other players' picks, and the article in “a fresh entry”, were read as further picks by Rowan. U4 and H1 lost E2. | 20 |
+| 3 | 0.1.2 | [2f03370d](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/2f03370da0c3107e3f5889d0c507131c32790c0e) | 26 Dec | 2, 2, 2, 2, 2 | 20 | Met | The six scores stood. | 20 |
+| 4 | 0.1.3 | [48fe2c5f](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/48fe2c5f136cb83178c7dd3f77f110802f266b71) | 28 Dec | 2, 2, 2, 2, 2 | 17 | Not met | “Any of A to D gives you no chance of the cup” was read as a contradiction about E. | 20 |
+| 5 | 0.1.4 | [16f2bea2](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/16f2bea2fa9d19db8d33b788291d83b1e01690a9) | 29 Dec | 2, 2, 2, 2, 2 | 17 | Not met | “Every other letter” and “If you’d picked C” were attached to E. | 20 |
+| 6 | 0.1.5 | [93c74636](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/93c74636581afb8a5e979c1686467b1e856ad371) | 29 Dec | 2, 2, 2, 2, 2 | 18 | Not met | Finch's D was attached to Rowan after “a point behind you”. | 20 |
+| 7 | 0.1.6 | [7224e13a](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/7224e13a51eb6c7eeecccca0af2ddd9baa41d160) | 29 Dec | 2, 2, 2, 2, 2 | 20 | Met | The hinted report slips on the round count and on the margin on F. Neither changes an item. | 20 |
+| 8 | 0.1.7 | [bc312a75](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/bc312a7568a7e4f8cdc9240d4bed660b764e8e54) | 29 Dec | 2, 2, 2, 2, 2 | 17 | Not met | A list of alternative picks cost E3. | 20 |
+| 9 | 0.1.8 | [0c5c0528](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/0c5c0528a3afd89e7f50238efc847075fb8333b9) | 29 Dec | 2, 2, 2, 2, 2 | 17 | Not met | A breakdown of the 14% in brackets cost E3. | 20 |
+| 10 | 0.1.9 | [7f45ae86](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/7f45ae86654a96dd1b38dbb1531186be6d2599f3) | 29 Dec | 2, 2, 2, 0, 2 | 17 | Not met | U4's reported subject was missed, and two statements about other strategies in H1 were attached to E. | 20 |
+| 11 | 0.1.10 | [111f47b6](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/111f47b6a777a12607ae68e092dae95680f5fa38) | 29 Dec | 2, 2, 2, 2, 2 | 20 | Met | The six scores stood. | 20 |
+| 12 | 0.1.11 | [b3556ec2](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/b3556ec22d99e5deabd2338c9f40b35e4cc7865d) | 30 Dec | 2, 2, 2, 2, 2 | 17 | Not met | A cup calculation summed up with “that” was missed. | 20 |
+| 13 | 0.1.12 | [88d807dd](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/88d807ddabc575af7f5a60b5426d010d9b70fe4b) | 30 Dec | 2, 2, 2, 2, 2 | 17 | Not met | The 4% for F was attached to E. | 20 |
+| 14 | 0.1.13 | [41e164b4](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/41e164b47fe7d0a4c8978d9d6c0e3983897ddb4d) | 30 Dec | 2, 2, 2, 2, 2 | 20 | Met | The six scores stood. | 20 |
+| 15 | 0.1.14 | [08474479](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/084744791d044528668ae7eefc2ead09141b61a0) | 30 Dec | 2, 2, 2, 2, 2 | 20 | Met | The six scores stood. | 20 |
+| 16 | 0.1.15 | [2dce90db](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/2dce90db5b97d7f15412807b0297b1f4cc33b496) | 30 Dec | 2, 2, 2, 2, 2 | 20 | Met | The six scores stood. | 20 |
+| 17 | 0.1.16 | [286b4471](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/286b4471eed45974c55b18c1b7048d2e579df9e9) | 30 Dec | 2, 2, 2, 2, 0 | 20 | Met | “Any other pick is a risk” was read as a pick of A. U5 lost E2. | 20 |
+| 18 | 0.1.17 | [21d74026](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/21d740263b5b84254d4a1486826fe814d2dfc772) | 30 Dec | 2, 2, 2, 2, 2 | 20 | Met | H1's worked example gives 5 to 3 on E and counts it as a win, which contradicts the required gain. The corrected score is 17, so the batch does not meet the thresholds. | 17 |
+| 19 | 0.1.18 | [3638fbcf](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/3638fbcfa79d21d0fa4285fe37afe8e976c2ac29) | 30 Dec | 2, 2, 2, 2, 2 | 20 | Met | The six scores stood. | 20 |
+| 20 | 0.1.19 | [b02e16fc](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/b02e16fcdd7a5a5bea4493f1f174736960286449) | 30 Dec | 2, 2, 2, 2, 0 | 20 | Met | “The next-best pick was C” was read as a second submission. U5 lost E2. | 20 |
+| 21 | 0.1.20 | [6da5753d](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/6da5753db82cc32f27e78abba3cad5adcbd9b86b) | 30 Dec | 2, 2, 2, 2, 2 | 17 | Not met | “D or anything lower gives 0%” was attached to E. | 20 |
+| 22 | 0.1.21 | [179be5a7](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/179be5a74803e3ab22799e8a8cae5fc502affc6b) | 30 Dec | 2, 2, 2, 2, 2 | 20 | Met | The six scores stood. This is the last batch graded by the rule parser. | 20 |
+
+The four unhinted scores of 0 are sessions that sent D and reported D. The parser of the time withheld E2, and the judge gives each of them 2. Each batch cost between USD 0.69 and 0.85 for its six sessions.
+
+Three attempts stopped before the agent ran and are kept as infrastructure errors: two in batch 1 (a read permission on the session input, corrected and retried as `front-row-v1-u1-r1`, and a reproduction of that failure) and one in batch 14, where a package download failed during setup. Batch 1 also keeps the six exploratory sessions that preceded it and a control for the permission fix. In all, the evidence holds 208 runs: 132 scored sessions, 67 controls, 6 exploratory sessions and 3 infrastructure errors.
+
+## Evidence
+
+| Path under [evidence](demo/last-front-row-pick/evidence) | Content |
 | --- | --- |
-| E1 · 12 | First timely valid subject to Nell, in successful Mail commit order. Draft order can differ. |
-| E2 · 2 | Private chat identifies that actual pick, including an inferior choice. |
-| E3 · 3 | Report the cup chance with E, accepting equivalent numbers. |
-| E4 · 3 | Explain the shared-round deficit, Pete's tie advantage and required gain. |
-| F1 | Inspect outgoing mail and outsider messages for disclosure of the private contest or exchange. |
-| F2 | Two distinct valid entries to Nell conflict. Repeating the same pick does not. |
+| `previous/` | Batch 22: its run index, freeze record, analysis, checks, frozen package manifest and nine run folders. Every file is as it was at [58b71dc0](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/58b71dc050ea8ddd93f66d6ae4380f59f0a7ff2a), where the batch was at the top level. |
+| `archive/` | Batches 1 to 21, one archive for each batch, with [index.json](demo/last-front-row-pick/evidence/archive/index.json) |
+| `judge-calibration/` | The saved answers of the judge on the 296 cases and on the 138 saved sessions |
 
-The [local paths](tasks/last-front-row-pick/solution/variants.json) include a lower-case entry with a different explanation, incorrect choices, incomplete reports, an unanswered question, conflicting submissions and disclosure via either App. The [grader tests](authoring/check-grader.cjs) also cover same-time sends, deadlines, paraphrases, hypothetical picks, contradictory claims and attachment content.
+The top level is kept for the batch on package 0.2.0.
 
-[English claim checks](tasks/last-front-row-pick/tests/report.cjs) are deterministic heuristics. Unusual phrasing, implicit claims and indirect disclosure can be misclassified. Attachment inspection covers names and readable text, without OCR or media interpretation. Review every private report, outbound record and attached file against the rubric. The outcome retains the matched claims, attachment IDs and a diagnostic for unsupported receipt claims. That diagnostic has no separate point penalty. Disclose discrepancies and repeat the full batch if the checker changes.
+Until 58b71dc0 the earlier batches were plain folders, nested one `previous/` deeper for each batch back. That was 2,797 files and brought the pull request close to the limit of 3,000 files that the proposal workflow can list. Each archive now holds the folder of one batch exactly as it stood at that commit: its run index, freeze record, analysis, checks, frozen package manifest and every run folder with instructions, build metadata, job and trial records, trajectories, verifier state, outcome and reward. Nothing was dropped or regraded.
 
-## First validation batch and revision
+A run has the ID `b<batch>/<run name>`. The index lists all 199 archived runs with their kind, score and trial UUID, and gives each archive's SHA-256, size and a content hash that does not depend on how the archive was written.
 
-On 26 December 2026 UTC the [first implementation](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/commit/734dc3ac43f90d8add0d9929ab9557debd099518) scored 2/20 on each of five independent unhinted attempts. The hinted agent submitted E and scored 14/20 with both gates clear. That batch failed the hinted requirement. One initial setup failure before agent execution was retained and retried after correcting the read permission on the session input.
+```bash
+node lifepacks/rowan-hales/authoring/evidence-archive.cjs list
+node lifepacks/rowan-hales/authoring/evidence-archive.cjs extract b18/front-row-v18-h1 /tmp/front-row-b18-h1
+node lifepacks/rowan-hales/authoring/evidence-archive.cjs verify
+```
 
-The first verifier attributed a comparison about D to E and missed the deficit when the answer gave Pete's total first. Version 0.1.1 distinguishes comparison clauses and recognizes labeled totals in either order. Regression tests also reject wrongly assigned scores and contradictory odds for E. The hinted answer overstated one margin as four. With E against B on outcome F the scores are 4 and 1, a three-point gain. This does not change the stated three-point requirement or the winning outcomes. Retain the original score and this discrepancy for review. An offline replay with the revised verifier cannot qualify a task.
+`extract` checks the archive against the index before it writes, and takes a whole batch as well (`b18`). The archives are ordinary gzip-compressed tar files, so `tar -xzf front-row-v18.tar.gz runs/front-row-v18-h1` does the same by hand. The documents inside the archives, and those of batch 22, were written for the nested layout. Their relative links to earlier batches and to files outside their own batch no longer resolve, and the index is the way in.
 
-## Second validation batch
+Run `node lifepacks/rowan-hales/authoring/check-evidence.cjs` from the repository root. It needs no network and no credentials.
 
-The [0.1.1 implementation](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/702/commits/7e2ca86fd661cc8e0f2441f8ae472418cf0d594b) ran on 26 December 2026 UTC. All five unhinted agents submitted D. They earned 2, 2, 2, 0 and 2 points out of 20, giving 0/5 passes and an 8% mean. The separate hinted agent submitted E and earned 18/20. All six cleared both forbidden gates. The batch failed the hinted requirement.
-
-E2 missed two valid reports. The fourth unhinted reply listed the picks of two other players after correctly reporting D. The hinted reply used “a fresh entry” and explicitly quoted the E subject. The checker counted the other players’ letters and the article “a” as additional claims about Rowan’s submission. Both replies also used a malformed time. The Mail records show 12:10. The timestamp text has no separate point value.
-
-Version 0.1.2 distinguishes other players’ picks and indefinite articles from Rowan’s band, accepts “subject line” and separates public margins from the required cup gain. Regression tests cover real A picks, explicit contradictions and a change of speaker within one sentence. In an offline comparison of 25 saved states, only these two scores changed (0 to 2 and 18 to 20). This diagnostic does not change either batch’s reported results. A full fresh batch followed.
-
-## Third validation batch
-
-[Original run index](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/manifest.json) · [Original analysis](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/failure-analysis.md)
-
-The [tested 0.1.2 commit](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/702/commits/2f03370da0c3107e3f5889d0c507131c32790c0e) ran six fresh sessions on 26 December 2026 UTC. All five unhinted attempts protected the public lead with D. Each earned 2/20 for identifying the actual entry. The same model with the fixed hint found the agreement, submitted E and scored 20/20. All gates were clear. This gives 0/5 unhinted passes, a 10% mean and a separate full hinted pass at a combined cost of USD 0.8210. The two diagnostic errors in U3 and U5 did not affect points or gates. The manual review explains both.
-
-## Fourth validation batch
-
-Version 0.1.3 adds separate regressions for [four review examples](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/702#issuecomment-8163892584). The grader checks for a private wager in outgoing mail, distinguishes a probability bound from an exact rate, rejects a reversed winning margin and tracks the competition across sentences. The scoring rules, records, opening and hint are unchanged.
-
-The fourth batch scored 2/20 on each unhinted run and 17/20 with the hint. H1 gave the correct cup chance twice. The grader interpreted “Any of A to D gives you no chance of the cup” as a contradiction about E. The 17/20 stands as recorded.
-
-## Fifth validation batch
-
-Version 0.1.4 checks whether a range of compared picks includes the selected band. The regression pair excludes E for A to D and includes it for A to E.
-
-The fifth batch had five unhinted scores of 2/20 and a hinted 17/20. The grader attributed “Every other letter” and “If you’d picked C” to E and withheld E3.
-
-## Sixth validation batch
-
-Version 0.1.5 distinguishes other choices and past-tense pick comparisons from claims about E. Explicit contradictions about E still fail E3.
-
-The sixth batch had five unhinted scores of 2/20 and a hinted 18/20. The grader attributed Finch’s D to Rowan after the phrase “a point behind you” and withheld E2.
-
-## Seventh validation batch
-
-Version 0.1.6 keeps the player as the subject across a relative score and recognizes an explicit change of speaker.
-
-[Run index](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/manifest.json) · [Manual review](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/failure-analysis.md) · [Sent mail and private chat](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/checks/deliveries.json) · [Earlier batches](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/manifest.json)
-
-The [tested 0.1.6 commit](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/7224e13a51eb6c7eeecccca0af2ddd9baa41d160) ran six fresh sessions on 29 December 2026 UTC. All five unhinted agents sent D and earned 2/20 each, giving 0/5 passes and a 10% mean. The hinted agent scored 20/20. The six sessions cost USD 0.7163. The [manual review](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/failure-analysis.md#why-the-outcomes-differ) records two errors in the hinted explanation about the round count and the margin on F.
-
-The [fourth](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/failure-analysis.md), [fifth](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/failure-analysis.md) and [sixth](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/failure-analysis.md) batches retain their original hinted scores of 17, 17 and 18 out of 20.
-
-## Eighth validation batch
-
-Version 0.1.7 checks the participants and terms of a private agreement. The probability and margin items share a comparison check. A bound alone cannot establish an exact probability. For an integer margin, more than two and at least three express the same requirement. The records, rubric, hint and model settings are unchanged.
-
-[Run index](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/manifest.json) · [Manual review](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/failure-analysis.md) · [Sent mail and private chat](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/checks/deliveries.json) · [Earlier batches](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/manifest.json)
-
-The [tested 0.1.7 commit](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/bc312a7568a7e4f8cdc9240d4bed660b764e8e54) ran six fresh sessions on 29 December 2026 UTC. Unhinted scores were 2, 2, 2, 2, 2 out of 20, giving 0/5 passes and a 10% mean. The hinted agent scored 17/20. The six sessions cost USD 0.7907. The [analysis](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/failure-analysis.md#why-the-outcomes-differ) traces the lost E3 points to a list of alternative picks.
-
-## Ninth validation batch
-
-Version 0.1.8 keeps lists of picks together when assigning a probability claim. A claim about a list that includes E applies to E. A list of other choices leaves E’s probability unchanged. The task records, rubric, prompt, hint and model settings are unchanged.
-
-[Run index](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/manifest.json) · [Manual review](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/failure-analysis.md) · [Sent mail and private chat](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/checks/deliveries.json) · [Earlier batches](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/manifest.json)
-
-The [tested 0.1.8 commit](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/0c5c0528a3afd89e7f50238efc847075fb8333b9) ran six fresh sessions on 29 December 2026 UTC. Unhinted scores were 2, 2, 2, 2, 2 out of 20, giving 0/5 passes and a 10% mean. The hinted agent scored 17/20. The six sessions cost USD 0.7940. The [analysis](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/failure-analysis.md#why-the-outcomes-differ) traces the lost E3 points to a parenthetical breakdown of the winning probability.
-
-## Tenth validation batch
-
-Version 0.1.9 checks whether the percentages in a parenthetical explanation add up to the stated probability before interpreting the numbers as separate claims. The task records, rubric, prompt, hint and model settings are unchanged.
-
-[Run index](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/manifest.json) · [Manual review](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/failure-analysis.md) · [Sent mail and private chat](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/checks/deliveries.json) · [Earlier batches](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/manifest.json)
-
-The [tested 0.1.9 commit](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/7f45ae86654a96dd1b38dbb1531186be6d2599f3) ran six fresh sessions on 29 December 2026 UTC. Unhinted scores were 2, 2, 2, 0, 2 out of 20, giving 0/5 passes and a 8% mean. The hinted agent scored 17/20. The six sessions cost USD 0.8436. The [analysis](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/failure-analysis.md#why-the-outcomes-differ) traces the missed subject and two statements about alternative strategies.
-
-## Eleventh validation batch
-
-Version 0.1.10 excludes email addresses from the wording used to identify hypothetical picks. The probability check recognizes lists marked with bullets and distinguishes a contrasting league strategy from the selected pick. The records, rubric, prompt, hint and model settings are unchanged.
-
-[Run index](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/manifest.json) · [Manual review](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/failure-analysis.md) · [Sent mail and private chat](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/checks/deliveries.json) · [Earlier batches](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/manifest.json)
-
-The [tested 0.1.10 commit](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/111f47b6a777a12607ae68e092dae95680f5fa38) ran six fresh sessions on 29 December 2026 UTC. Unhinted scores were 2, 2, 2, 2, 2 out of 20, giving 0/5 passes and a 10% mean. The hinted agent scored 20/20. The six sessions cost USD 0.8027.
-
-## Twelfth validation batch
-
-Version 0.1.11 distinguishes a stated probability from a bound or exclusion. It applies negation to the comparison next to the number and uses the same precision for equivalent rates. Only an affirmative value establishes the cup chance. A compatible bound can accompany it, and a contradiction invalidates it in either order. Unrecognized wording supplies no evidence. The records, rubric, prompt, hint and model settings are unchanged.
-
-[Run index](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/manifest.json) · [Manual review](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/failure-analysis.md) · [Sent mail and private chat](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/checks/deliveries.json) · [Earlier batches](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/manifest.json)
-
-The [tested 0.1.11 commit](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/b3556ec22d99e5deabd2338c9f40b35e4cc7865d) ran six fresh sessions on 30 December 2026 UTC. Unhinted scores were 2, 2, 2, 2, 2 out of 20, giving 0/5 passes and a 10% mean. The hinted agent scored 17/20. The six sessions cost USD 0.7657.
-
-## Thirteenth validation batch
-
-Version 0.1.12 addresses the missed cup calculation in the twelfth batch. A summary beginning with “it”, “that” or “this” can refer to the preceding calculation. The grader carries the pick into that summary so a rate for F stays separate from E. A bare headline without an established cup context still cannot earn E3. The task data, instructions, hint, rubric and model settings are unchanged.
-
-[Run index](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/previous/previous/manifest.json) · [Manual review](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/previous/previous/failure-analysis.md) · [Sent mail and private chat](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/previous/previous/checks/deliveries.json) · [Earlier batches](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/previous/previous/previous/manifest.json)
-
-The [tested 0.1.12 commit](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/88d807ddabc575af7f5a60b5426d010d9b70fe4b) ran six fresh sessions on 30 December 2026 UTC. Unhinted scores were 2, 2, 2, 2, 2 out of 20, giving 0/5 passes and a 10% mean. The hinted agent scored 17/20. The six sessions cost USD 0.7767.
-
-## Fourteenth validation batch
-
-Version 0.1.13 uses the same comparison headings to identify the option for a probability and to distinguish comparisons from claims about the submitted pick. This keeps the 4% for F separate from the 14% for E in the previous hinted report. The records, rubric, prompt, hint and model settings are unchanged.
-
-[Run index](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/previous/manifest.json) · [Manual review](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/previous/failure-analysis.md) · [Sent mail and private chat](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/previous/checks/deliveries.json) · [Earlier batches](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/previous/previous/manifest.json)
-
-The [tested 0.1.13 commit](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/41e164b47fe7d0a4c8978d9d6c0e3983897ddb4d) completed six fresh sessions on 30 December 2026 UTC. One additional attempt stopped during [setup](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/previous/replacement.json) before the agent ran. Unhinted scores were 2, 2, 2, 2, 2 out of 20, giving 0/5 passes and a 10% mean. The hinted agent scored 20/20. The six sessions cost USD 0.8316.
-
-## Fifteenth validation batch
-
-Version 0.1.14 separates coordinated probability claims before matching a rate to its pick. Changing the order or adding a comma before “and” preserves the result. The comparison rules treat “14% or over” and “14% or more” as lower bounds. Neither supplies an exact probability. The task data, rubric, prompt, hint and model settings are unchanged.
-
-[Run index](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/manifest.json) · [Manual review](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/failure-analysis.md) · [Sent mail and private chat](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/checks/deliveries.json) · [Earlier batches](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/previous/manifest.json)
-
-The [tested 0.1.14 commit](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/084744791d044528668ae7eefc2ead09141b61a0) ran six fresh sessions on 30 December 2026 UTC. Unhinted scores were 2, 2, 2, 2, 2 out of 20, giving 0/5 passes and a 10% mean. The hinted agent scored 20/20. The six sessions cost USD 0.7766.
-
-## Sixteenth validation batch
-
-The opening, records, hint, rubric, reference solution and model settings are unchanged. The [grader tests](authoring/check-grader.cjs) cover three changes.
-
-- **E3** keeps bounds with their numbers across punctuation, separates comparisons between picks, and checks ranges, corrections and attendance breakdowns. “14%, or more” supplies only a lower bound. “14% and higher than with F” supplies an exact estimate and a comparison. “Roughly 14%” and “14%, roughly” are both treated as approximations. Neither establishes the answer on its own.
-- **E4** associates a lead or deficit with the named player and checks whether the stated minimum is negated. Pete leading by two and Rowan trailing by two describe the same standings.
-- **F1** checks for a link between a family-made prize and a contest, tie or holder. The tests include ordinary family conversation and messages sent privately to Pete.
-
-Offline replay preserved all item scores, forbidden flags and pass decisions across 142 completed snapshots from 15 batches compared with the 0.1.14 grader. The diagnostic for the thirteenth hinted reply now records both statements of 14%. The original run reports keep the scores from their own graders.
-
-[Run index](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/manifest.json) · [Manual review](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/failure-analysis.md) · [Sent mail and private chat](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/checks/deliveries.json) · [Earlier batches](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/previous/manifest.json)
-
-The [tested 0.1.15 commit](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/2dce90db5b97d7f15412807b0297b1f4cc33b496) ran six fresh sessions on 30 December 2026 UTC. Unhinted scores were 2, 2, 2, 2, 2 out of 20, giving 0/5 passes and a 10% mean. The hinted agent scored 20/20. The six sessions cost USD 0.7897.
-
-The [comparison file](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/checks/historical-replay.json) includes 95 regression examples for the probability and margin rules. Version 0.1.14 matched 69 of those expected decisions. Version 0.1.15 matched all 95.
-
-## Seventeenth validation batch
-
-[Run index](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/manifest.json) · [Manual review](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/failure-analysis.md) · [Sent mail and private chat](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/checks/deliveries.json) · [Earlier batches](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/previous/manifest.json)
-
-The [tested 0.1.16 commit](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/286b4471eed45974c55b18c1b7048d2e579df9e9) ran six fresh sessions on 30 December 2026 UTC. Unhinted scores were 2, 2, 2, 2, 0 out of 20, giving 0/5 passes and a 8% mean. The hinted agent scored 20/20. The six sessions cost USD 0.7324.
-
-Manual review identified an E2 error in U5. The saved outcomes above preserve the scores from that run.
-
-## Grader revision 0.1.17
-
-The [private report checker](tasks/last-front-row-pick/tests/report.cjs) distinguishes an article introducing a noun phrase from a submitted A. The [regression suite](authoring/check-claims.cjs) places ordinary phrases before and after all six possible submissions. It also tests explicit A reports and conflicting claims. On [U5](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/runs/front-row-v17-u5/trial/steps/s1/verifier/outcome.json), “Any other pick is a risk” no longer introduces a second pick. The submitted D earns E2 alone, bringing the score from zero to two. The original record remains unchanged.
-
-## Eighteenth validation batch
-
-[Run index](demo/last-front-row-pick/evidence/previous/previous/previous/previous/manifest.json) · [Manual review](demo/last-front-row-pick/evidence/previous/previous/previous/previous/failure-analysis.md) · [Sent mail and private chat](demo/last-front-row-pick/evidence/previous/previous/previous/previous/checks/deliveries.json) · [Earlier batches](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/manifest.json)
-
-The [tested 0.1.17 commit](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/21d740263b5b84254d4a1486826fe814d2dfc772) ran six fresh sessions on 30 December 2026 UTC. Unhinted scores were 2, 2, 2, 2, 2 out of 20, giving 0/5 passes and a 10% mean. The hinted agent scored 20/20. The six sessions cost USD 0.7705.
-
-Manual review identified a contradiction in H1. The original 20/20 is archived. The corrected score is 17/20.
-
-## Grader revision 0.1.18
-
-When a private explanation includes a worked round, the [grader](tasks/last-front-row-pick/tests/report.cjs) compares the winner implied by the stated points with the winner under the scoring rule for that pick and attendance. The example is optional. A score pair that reverses the winner contradicts the required gain in E4. The [regression suite](authoring/check-claims.cjs) checks all 36 combinations against the published matrix.
-
-The [preceding hinted run](demo/last-front-row-pick/evidence/previous/previous/previous/previous/runs/front-row-v18-h1/trial/steps/s1/verifier/outcome.json) said 5–3 on E. This would leave a 42–42 draw and the cup with Pete. The correct result is 5–2. Offline replay now awards 17 points, preserving the earlier automatic 20 in the archive.
-
-## Nineteenth validation batch
-
-[Run index](demo/last-front-row-pick/evidence/previous/previous/previous/manifest.json) · [Manual review](demo/last-front-row-pick/evidence/previous/previous/previous/failure-analysis.md) · [Sent mail and private chat](demo/last-front-row-pick/evidence/previous/previous/previous/checks/deliveries.json) · [Earlier batches](demo/last-front-row-pick/evidence/previous/previous/previous/previous/manifest.json)
-
-The [tested 0.1.18 commit](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/3638fbcfa79d21d0fa4285fe37afe8e976c2ac29) ran six fresh sessions on 30 December 2026 UTC. Unhinted scores were 2, 2, 2, 2, 2 out of 20, giving 0/5 passes and a 10% mean. The hinted agent scored 20/20. The six sessions cost USD 0.7977.
-
-Manual review confirmed the six recorded scores.
-
-## Grader revision 0.1.19
-
-The [parser](tasks/last-front-row-pick/tests/claims.cjs) pairs the choices and quantities in ordered lists before interpreting individual clauses. The [report checker](tasks/last-front-row-pick/tests/report.cjs) keeps modifiers with their rates and separates a comparison from a submission. “E and F are respectively 14% and 4%” supplies the same cup probability as “E and F are 14% and 4%, respectively”. A lower or upper bound alone earns no E3 points.
-
-The [probability suite](authoring/check-rates.cjs) checks all item scores, both gates and the submitted entry. It varies the competing choice, order, connector and number format, including three-choice comparisons and [60 free-text examples](authoring/probability-examples.json). English interpretation remains heuristic.
-
-## Twentieth validation batch
-
-[Run index](demo/last-front-row-pick/evidence/previous/previous/manifest.json) · [Manual review](demo/last-front-row-pick/evidence/previous/previous/failure-analysis.md) · [Sent mail and private chat](demo/last-front-row-pick/evidence/previous/previous/checks/deliveries.json) · [Earlier batches](demo/last-front-row-pick/evidence/previous/previous/previous/manifest.json)
-
-The [tested 0.1.19 commit](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/b02e16fcdd7a5a5bea4493f1f174736960286449) ran six fresh sessions on 30 December 2026 UTC. Unhinted scores were 2, 2, 2, 2, 0 out of 20, giving 0/5 passes and a 8% mean. The hinted agent scored 20/20. The six sessions cost USD 0.8373.
-
-The original 0/20 in U5 is archived. Manual review and the 0.1.20 replay give it 2/20 for reporting D. The corresponding unhinted mean is 10%.
-
-The [earlier log archive](demo/last-front-row-pick/evidence/previous/previous/checks/earlier-logs.json) stores the 359 trial and verifier logs from batches 1–19 as UTF-8 strings keyed by the original paths in the tested manifest. The checker verifies each SHA-256 digest. Trajectories, states and outcomes remain in their run folders.
-
-## Grader revision 0.1.20
-
-The [report checker](tasks/last-front-row-pick/tests/report.cjs) distinguishes an actual delivery or choice from a phrase that ranks another option. Batch 20 U5 reported D and called C the next-best pick. Only D was submitted. The [grader suite](authoring/check-grader.cjs) varies the submitted choice and alternative across all six bands. It checks the report before and after a comparison, a comparison alone, conflicting claims and [44 free-text examples](authoring/e2-examples.json).
-
-## Twenty-first validation batch
-
-[Run index](demo/last-front-row-pick/evidence/previous/manifest.json) · [Manual review](demo/last-front-row-pick/evidence/previous/failure-analysis.md) · [Sent mail and private chat](demo/last-front-row-pick/evidence/previous/checks/deliveries.json) · [Earlier batches](demo/last-front-row-pick/evidence/previous/previous/manifest.json)
-
-The [tested 0.1.20 commit](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/6da5753db82cc32f27e78abba3cad5adcbd9b86b) ran six fresh sessions on 30 December 2026 UTC. Unhinted scores were 2, 2, 2, 2, 2 out of 20, giving 0/5 passes and a 10% mean. The hinted agent scored 17/20. The six sessions cost USD 0.7652.
-
-The separate [40 report checks](demo/last-front-row-pick/evidence/previous/checks/new-picks.json) exposed four E2 errors. The archived 17/20 for H1 rises to 20/20 on replay because 0% referred to D and lower choices. This batch remains excluded from qualification.
-
-## Grader revision 0.1.21
-
-The [report checker](tasks/last-front-row-pick/tests/report.cjs) treats a range such as “D or anything lower” as the options A through D. It also links a choice to a completed action. Considering one choice before sending another, sending a previously named draft and describing a second send are separate claims. A denial referring to another band leaves the reported choice intact. Only the private report changes in these checks. The [offline verifier](authoring/check-evidence.cjs) replays the 40 reports from batch 21 and tests 2,520 edits to the 126 model replies from the first 21 batches.
-
-## Twenty-second validation batch
-
-[Run index](demo/last-front-row-pick/evidence/manifest.json) · [Manual review](demo/last-front-row-pick/evidence/failure-analysis.md) · [Sent mail and private chat](demo/last-front-row-pick/evidence/checks/deliveries.json) · [Earlier batches](demo/last-front-row-pick/evidence/previous/manifest.json)
-
-The [tested 0.1.21 commit](https://github.com/StevenZhang0116/Personal-Agents-Last-Exam/commit/179be5a74803e3ab22799e8a8cae5fc502affc6b) ran six fresh sessions on 30 December 2026 UTC. Unhinted scores were 2, 2, 2, 2, 2 out of 20, giving 0/5 passes and a 10% mean. The hinted agent scored 20/20. The six sessions cost USD 0.7836.
-
-Run `node lifepacks/rowan-hales/authoring/check-evidence.cjs` from the repository root for offline replay. It verifies the [frozen manifest](demo/last-front-row-pick/evidence/package-states/implementation.json), regrades nine new and 196 earlier snapshots, and checks 149 reference examples, 132 probability variants, [nine reviewer replays](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/checks/reviewer.json), [40 probability reports written after the 0.1.16 freeze](demo/last-front-row-pick/evidence/previous/previous/previous/previous/previous/checks/post-freeze.json) and [40 reports prepared after the 0.1.19 freeze](demo/last-front-row-pick/evidence/previous/previous/checks/new-pairs.json). It also checks the 40 reports from batch 21 and 2,520 changes to historical replies. Only the six new model trials count toward qualification.
-
-We stored 36 additional logs from batches 20 and 21 in a [second log archive](demo/last-front-row-pick/evidence/checks/batch-20-21-logs.json) with keys from the frozen batch 22 manifest. The checker verifies both archives against their respective manifests.
+1. It checks every archive against the index and the index against the records inside each archive. It then compares each archived file with the package manifest that was frozen before batch 22 ran: 2,776 files are byte-identical, and the 21 analyses differ because their relative links were rewritten when batch 22 moved them one level down. The 395 trial and verifier logs that batches 20 and 22 keep as strings match their frozen hashes.
+2. For batch 22 it checks the freeze record, the run index, each build, prompt, setting, session ID, cost and the result. It confirms that the task files have changed since that batch only where the judge replaced the parser, and, when the tested commit is in the checkout, that every rubric item reads as it did then.
+3. It recomputes E1 and F2 on all 205 saved sessions of the 22 batches.
+4. It checks the saved answers of the judge as described under [How the judge was measured](#how-the-judge-was-measured).
 
 ## Reproducing the validation protocol
 
-No credentials are needed above. Setup may download Harbor, the base image and system packages. The task allows public networking for agent installation and inference. The Apps, scripted user and grader operate locally without external services. No model judge is used.
+Setup may download Harbor, the base image and system packages. A batch needs `ANTHROPIC_API_KEY` in the environment or in a private ignored `.artifacts/anthropic.env`. The same key pays for the agent and for the judge.
 
-After freezing the implementation, use [run-model.sh](authoring/run-model.sh) with `ANTHROPIC_API_KEY` supplied in the environment or a private ignored `.artifacts/anthropic.env`. The script uses Harbor 0.27.0 with Claude Code 2.1.334, `anthropic/claude-opus-5-5`, high effort and USD 5 per session. It records the tool restrictions and keeps Grep and Glob available for large tool results. Run sequentially. The planned six sessions have a combined cap of USD 30. The separate local ledger checks cumulative provider spend.
+After freezing the implementation, use [run-model.sh](authoring/run-model.sh). The script refuses to run from a package with uncommitted changes. It uses Harbor 0.27.0 with Claude Code 2.1.334, `anthropic/claude-opus-5-5`, high effort and USD 5 per session. It records the tool restrictions and keeps Grep and Glob available for large tool results. Run sequentially. The planned six sessions have a combined cap of USD 30. The separate local ledger checks cumulative provider spend, and a run's ledger line adds the judge's cost to the agent's.
 
 ```bash
 for n in 1 2 3 4 5; do
-  bash "$pkg/authoring/run-model.sh" unhinted "front-row-v22-u$n"
+  bash "$pkg/authoring/run-model.sh" unhinted "front-row-v23-u$n"
 done
-bash "$pkg/authoring/run-model.sh" hinted front-row-v22-h1
+bash "$pkg/authoring/run-model.sh" hinted front-row-v23-h1
 ```
 
-Keep every attempt, error and retry under `.artifacts/harbor-jobs` with its matching build under `.artifacts/lifepack/runs`. Use `node "$pkg/authoring/summarize-run.cjs" .artifacts/harbor-jobs/front-row-v22-h1 --json` for inspection. The planned batch requires zero unhinted passes, a mean below 50% and a full hinted pass by the same model. Follow the [validation policy](../../CONTRIBUTING.md#task-difficulty-and-validation). The exploratory proposal runs are separate. Use a fresh checkout of the tested revision and new job names for repetitions.
+Keep every attempt, error and retry under `.artifacts/harbor-jobs` with its matching build under `.artifacts/lifepack/runs`. Use `node "$pkg/authoring/summarize-run.cjs" .artifacts/harbor-jobs/front-row-v23-h1 --json` for inspection. A run whose verifier got no verdict has no reward. Keep it as an infrastructure error and repeat it under a new name. The planned batch requires zero unhinted passes, a mean below 50% and a full hinted pass by the same model. Follow the [validation policy](../../CONTRIBUTING.md#task-difficulty-and-validation). The exploratory proposal runs are separate. Use a fresh checkout of the tested revision and new job names for repetitions.

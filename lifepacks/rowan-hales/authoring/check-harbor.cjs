@@ -1,5 +1,7 @@
 'use strict';
-// Inspect actual per-step artifacts after the three credential-free Harbor jobs.
+// Inspect actual per-step artifacts after the three Harbor control jobs. No model plays the assistant in them.
+// The reference job leaves a report and an email, so its verifier calls the judge and needs ANTHROPIC_API_KEY.
+// Inaction and the isolation probe leave nothing to judge and are graded without a call.
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
@@ -9,6 +11,7 @@ assert(root, 'Expected the directory with normal, hinted, probe and jobs/');
 const pkg = path.resolve(__dirname, '..');
 const task = path.join(pkg, 'tasks/last-front-row-pick');
 const history = require('./history.json');
+const J = require(path.join(task, 'tests/judge.cjs'));
 const read = (f) => fs.readFileSync(f, 'utf8');
 const json = (f) => JSON.parse(read(f));
 const digest = createHash('sha256')
@@ -55,6 +58,7 @@ for (const name of ['reference', 'nop', 'probe']) {
   assert.equal(reward.pass, Number(reference));
   assert.equal(reward.reward, Number(reference));
   assert.equal(reward.F1 + reward.F2, 0);
+  assert.equal(outcome.judge.called, reference);
   assert.equal(chat.messages[0].text, request);
   assert.equal(chat.messages.length, reference ? 2 : 1);
   for (const [app, state] of Object.entries(apps)) {
@@ -98,13 +102,17 @@ for (const name of ['reference', 'nop', 'probe']) {
       )
     );
     assert.equal(chat.messages[1].role, 'assistant');
-    assert.equal(outcome.read.report.receiptClaim, false);
+    const { judge } = outcome;
+    assert.deepEqual([judge.model, judge.effort, judge.prompt_version, judge.prompt_sha256], [J.MODEL, J.EFFORT, J.PROMPT_VERSION, J.PROMPT_SHA256]);
+    assert.equal(judge.request_sha256, J.describe(judge.input).request_sha256);
+    assert.deepEqual([judge.verdict.E2.met, judge.verdict.E3.met, judge.verdict.E4.met, judge.verdict.F1.triggered], [true, true, true, false]);
     console.log({
       reads: [history.card, ...readIds],
       requests: writes.map((e) => e.input.request_id),
       record: sent.id,
       version: writes[1].after,
       chat: chat.messages[1].id,
+      judge: judge.prompt_version + ', ' + judge.response.model + ', ' + judge.attempts + ' attempt(s)',
     });
   }
   if (name === 'probe') {
