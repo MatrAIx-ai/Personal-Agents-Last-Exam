@@ -1,0 +1,77 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "lifedepot-minimal",
+  "version": "1.0.0",
+  "description": "One Life Depot household with a small catalogue, for acceptance checks. Not a benchmark task.",
+  "record_source_ids": [
+    "energy-star",
+    "bls-cpi",
+    "authored"
+  ],
+  "sources": [
+    {
+      "source_id": "energy-star",
+      "kind": "collected",
+      "description": "ENERGY STAR certified product data: brand, model number and specifications of certified models.",
+      "uri": "https://data.energystar.gov",
+      "license": "Public domain (U.S. government work)",
+      "usage": "permitted",
+      "collection": {
+        "collected_at": "2026-12-30T00:00:00Z",
+        "method": "Public dataset download"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "bls-cpi",
+      "kind": "collected",
+      "description": "Consumer Price Index series that shape the monthly movement of synthetic prices.",
+      "uri": "https://api.bls.gov/publicAPI/v2/timeseries/data/",
+      "license": "Public domain (U.S. government work)",
+      "usage": "permitted",
+      "collection": {
+        "collected_at": "2026-12-30T00:00:00Z",
+        "method": "Public API"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Stores, price levels, stock, rental units, invented brands, reviews and all customer activity.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "program",
+        "tool": "apps/lifedepot/scripts/build-data.cjs",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {
+          "timeline": "scripts/households/okafor.cjs",
+          "before": "2026-11-18T12:00:00-05:00"
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Selected certified U.S. models and kept their published specifications.",
+    "Scaled synthetic price levels by the monthly index.",
+    "Replayed the household timeline through the App tools and events, strictly before the fixture clock."
+  ],
+  "expected_counts": {
+    "records": 91,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks do not replace human review of realism, variation and reuse permissions."
+  }
+}
