@@ -5,7 +5,7 @@ import {num, grouped, dateDay, dateMedium, addDays, parseDate} from '../format.j
 import {setRow, linkButton} from '../forms.js';
 import {massUnit, massText, fromKg} from '../body-format.js';
 import {openBiometric} from '../dialogs/biometric.js';
-import {openWeightGoal, openEndGoal} from '../dialogs/weight-goal.js';
+import {openWeightGoal, openEndGoal, openCheckIn} from '../dialogs/weight-goal.js';
 
 const daysApart = (a, b) => Math.round((parseDate(b) - parseDate(a)) / 86400000);
 const VERB = {lose: 'Lose weight', gain: 'Gain weight', maintain: 'Keep your weight'};
@@ -33,7 +33,7 @@ export function weightCard({o, date, refresh}) {
   return h('section', {class: 'weight-card card targets-card'},
     h('div', {class: 'card-head'}, h('div', {}, h('h2', {class: 'card-title card-title-lg'}, 'Your Weight Goal'),
       h('p', {class: 'card-desc'}, 'A goal and a weekly rate set your energy target.')),
-    h('button', {type: 'button', class: 'btn', onclick: addWeight}, icon('plus', 'icon inline-icon'), 'Add weight')),
+    h('div', {class: 'card-links'}, g ? h('button', {type: 'button', class: 'btn', onclick: () => openCheckIn({refresh})}, 'Check in') : null, h('button', {type: 'button', class: 'btn', onclick: addWeight}, icon('plus', 'icon inline-icon'), 'Add weight'))),
     h('h3', {class: 'sub-title'}, 'Where You Are'),
     h('div', {class: 'box box-narrow'}, h('div', {class: 'box-inner weight-box'}, icon(g ? 'goal' : 'bio-weight', 'food-icon-lg'),
       h('strong', {class: 'goal-title'}, g ? VERB[g.direction] + (g.direction === 'maintain' ? ' at ' : ' to ') + massText(g.goal_kg, p.units) : 'No weight goal'),
@@ -52,8 +52,8 @@ export function weightCard({o, date, refresh}) {
       g ? setRow('goal-energy', 'Energy for This Goal', (g.energy_kcal === null ? 'Not set' : grouped(g.energy_kcal) + ' kcal a day, from ' + dateDay(g.effective_from)) +
         (drift ? '. At your present weight and settings it would be ' + grouped(goals.suggested_kcal) + ' kcal.' : ''), linkButton('UPDATE', setGoal, 'Work out the energy again')) : null,
       g ? linkButton('END THIS GOAL', () => openEndGoal({o, refresh})) : null),
-    h('div', {class: 'banner tip'}, icon('lightbulb', 'banner-icon'), h('p', {}, h('strong', {class: 'banner-title'}, 'Set the goal again now and then'),
-      'A lighter body uses less energy and a heavier one more. After every few ' + (unit === 'lb' ? 'pounds' : 'kilograms') + ', open the goal and save it again, so that the target follows your present weight.')),
+    h('div', {class: 'banner tip'}, icon('lightbulb', 'banner-icon'), h('p', {}, h('strong', {class: 'banner-title'}, 'Check in once a week'),
+      'A lighter body uses less energy and a heavier one more. The check-in compares your pace with the plan and offers an energy target that fits your present weight.')),
     goals.past.length ? h('details', {class: 'advanced'}, h('summary', {}, 'Earlier goals (' + goals.past.length + ')'), h('ul', {class: 'plain-list'}, goals.past.map(x =>
       h('li', {}, h('strong', {}, 'From ' + dateDay(x.effective_from)), ' ' + VERB[x.direction].toLowerCase() + ', ' + massText(x.start_kg, p.units) + (x.direction === 'maintain' ? '' : ' to ' + massText(x.goal_kg, p.units) + ' at ' + rateText(x, p.units)) +
         (x.energy_kcal === null ? '' : ', ' + num(x.energy_kcal, 0) + ' kcal a day'))))) : null);

@@ -5,7 +5,7 @@ import {h, icon, link, clear} from '../dom.js';
 import {read, writeForm} from '../bridge.js';
 import {ring, bar} from '../charts.js';
 import {MEALS, nameMeals, NUTRIENT, NUTRIENT_GROUPS, foodIcon, nutrientName, nutrientUnit, errorText} from '../meta.js';
-import {dateMedium, dateNoYear, dateShort, dateDay, addDays, num, grouped, pct, foodName, unitText, time, localParts, monthBounds, addMonths, parseDate, monthYear, weekday, weekdayShort} from '../format.js';
+import {dateMedium, dateNoYear, dateShort, dateDay, addDays, num, grouped, pct, foodName, unitText, time, clockText, localParts, monthBounds, addMonths, parseDate, monthYear, weekday, weekdayShort} from '../format.js';
 import {toast, confirm} from '../dialog.js';
 import {openAddFood} from '../dialogs/add-food.js';
 import {openEntry} from '../dialogs/entry.js';
@@ -16,6 +16,7 @@ import {openBiometric, readingText, readingName, readingIcon} from '../dialogs/b
 import {openExercise, exerciseIcon} from '../dialogs/exercise.js';
 import {openFast, planName, hoursText} from '../dialogs/fast.js';
 import {waterCard} from '../dialogs/water.js';
+import {cycleCard, PHASES} from '../dialogs/cycle.js';
 import {openDayTarget} from '../dialogs/day-target.js';
 import {goldCard} from '../dialogs/answer.js';
 
@@ -220,7 +221,7 @@ function energyCard(view) {
 
 // A small month calendar under the date card; days with food logged carry a dot (from morselog.diary.range). `first` is the
 // first day of the week as weekday() counts: 0 is Sunday, 1 is Monday (Display Settings).
-function calendar(date, today, go, first) {
+function calendar(date, today, go, first, cycle) {
   const box = h('div', {class: 'calendar', hidden: true, role: 'dialog', 'aria-label': 'Choose a day'});
   let month = date.slice(0, 8) + '01';
   const turn = (label, by, pic) => h('button', {type: 'button', class: 'icon-btn', 'aria-label': label, title: label, onclick: () => { month = addMonths(month, by); draw(); }}, icon(pic));
@@ -230,7 +231,7 @@ function calendar(date, today, go, first) {
     const grid = h('div', {class: 'cal-grid'}, [...'SMTWTFS'].map((_, i, days) => h('span', {class: 'cal-dow'}, days[(i + first) % 7])));
     box.replaceChildren(h('div', {class: 'cal-head'},
       turn('Previous year', -12, 'chevron-first'), turn('Previous month', -1, 'chevron-left'), title, turn('Next month', 1, 'chevron-right'), turn('Next year', 12, 'chevron-last')), grid,
-      h('div', {class: 'cal-foot'}, h('span', {class: 'cal-key'}, 'Fasting'), h('button', {type: 'button', class: 'link-btn', onclick: () => go(today)}, 'Go to today')));
+      h('div', {class: 'cal-foot'}, h('span', {class: 'cal-keys'}, h('span', {class: 'cal-key'}, 'Fasting'), cycle ? Object.entries(PHASES).map(([id, name]) => h('span', {class: 'cal-key cal-key-' + id}, name)) : null), h('button', {type: 'button', class: 'link-btn', onclick: () => go(today)}, 'Go to today')));
     for (let i = (weekday(from) - first + 7) % 7; i > 0; i--) grid.append(h('span', {class: 'cal-pad'}));
     const cells = new Map();
     for (let d = from; d <= to; d = addDays(d, 1)) {
@@ -247,6 +248,7 @@ function calendar(date, today, go, first) {
         if (day.entries) { c.classList.add('has-food'); c.title = day.entries + ' foods · ' + grouped(day.energy) + ' kcal'; }
         if (day.status === 'completed') { c.classList.add('is-complete'); c.title = (c.title ? c.title + ' · ' : '') + 'complete'; }
         if (day.fasting) c.classList.add('has-fast');
+        if (day.cycle_phase) { c.classList.add('phase-' + day.cycle_phase); c.title = (c.title ? c.title + ' · ' : '') + PHASES[day.cycle_phase]; }
       }
     } catch (e) {
       box.append(h('p', {class: 'inline-error', dataset: {code: e.code || 'error'}}, errorText(e)));
@@ -391,7 +393,7 @@ export async function diaryPage(ctx) {
           e.catalog_corrected ? h('span', {class: 'badge badge-info', title: 'This food’s data was corrected later; this entry keeps the values it was logged with.'}, 'older data') : null,
           e.food.status === 'archived' ? h('span', {class: 'badge'}, 'archived') : null),
         h('span', {class: 'e-amount'}, num(e.amount, 2)),
-        h('span', {class: 'e-unit'}, unitText(e.unit, e.grams, e.amount)),
+        h('span', {class: 'e-unit'}, unitText(e.unit, e.grams, e.amount), e.time ? h('span', {class: 'e-at'}, clockText(e.time)) : null),
         h('span', {class: 'e-energy'}, e.energy === null ? 'n/a' : foodKcal(e.energy)),
         h('span', {class: 'e-kcal'}, 'kcal'));
         return row;
@@ -456,7 +458,7 @@ export async function diaryPage(ctx) {
       'The three macronutrient rows are measured against the macro split instead, as in the energy card above. Point at a percent to see its basis.'));
 
   // ---- right column ----
-  const cal = calendar(date, today, go, view.settings.diary.start_week_on === 'mon' ? 1 : 0);
+  const cal = calendar(date, today, go, view.settings.diary.start_week_on === 'mon' ? 1 : 0, !!view.cycle);
   const dateBtn = h('button', {type: 'button', class: 'date-btn', 'aria-label': 'Choose a day, ' + dateMedium(date), 'aria-expanded': 'false', 'aria-haspopup': 'dialog', onclick: ev => { ev.stopPropagation(); cal.toggle(); }},
     h('span', {class: 'date-label'}, dateNoYear(date)), date === today ? h('span', {class: 'date-today'}, 'Today') : null);
   const calBtn = h('button', {type: 'button', class: 'icon-btn cal-btn', 'aria-label': 'Calendar', title: 'Calendar', onclick: ev => { ev.stopPropagation(); cal.toggle(); }}, icon('chevron-down'));
@@ -480,6 +482,7 @@ export async function diaryPage(ctx) {
     h('button', {type: 'button', class: 'side-card target-card', onclick: () => openDayTarget({view, refresh})}, icon('bars', 'icon'),
       h('span', {class: 'target-card-text'}, h('strong', {}, 'TARGETS FOR THIS DAY'),
         h('span', {}, weekdayShort(date) + ' – ' + (plan ? plan.name + (plan.source === 'day' ? ', this day only' : ', from your schedule') : versionRow)), professional ? h('small', {}, 'Includes a limit set by a professional') : null)),
+    cycleCard({cycle: view.cycle, date, refresh}),
     waterCard({water: view.water, date, refresh, locked: completed, total: {ml: view.totals.nutrients.water, target_ml: view.targets.rows.find(r => r.nutrient === 'water')?.minimum ?? null}}));
 
   // The page has no visible title (neither has the reference); a visually hidden one names it for screen readers

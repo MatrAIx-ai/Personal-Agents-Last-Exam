@@ -81,6 +81,9 @@ export function num(x, max = 1, min = 0) {
 export const grouped = (x, max = 0) => x === null || x === undefined ? '—' : Number(x).toLocaleString('en-US', {maximumFractionDigits: max});
 export const pct = (value, target) => (value === null || value === undefined || !target) ? null : Math.round(value / target * 100);
 
+// "15:40" as the pages write a time: "3:40 PM".
+export const clockText = t => { const [hh, mm] = t.split(':').map(Number); return (hh % 12 || 12) + ':' + String(mm).padStart(2, '0') + (hh < 12 ? ' AM' : ' PM'); };
+
 // Food names: FDC descriptions as published, minus a distribution-program note that only adds length.
 export const foodName = name => String(name || '').replace(/\s*\(Includes foods for USDA's Food Distribution Program\)/i, '');
 

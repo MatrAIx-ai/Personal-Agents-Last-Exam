@@ -6,6 +6,7 @@ import {MEALS, NUTRIENTS, NUTRIENT_GROUPS, nutrientName} from '../meta.js';
 import {select, toast} from '../dialog.js';
 import {pageForms, setRow, toggle, choice} from '../forms.js';
 import {isShown} from './targets-nutrients.js';
+import {openCycle} from '../dialogs/cycle.js';
 import {helpMark} from '../dialogs/answer.js';
 
 const MAX_KEY = 8;
@@ -36,7 +37,8 @@ export async function displayPage(ctx) {
     pick(f, 'week', 'First Day of the Week', 'For calendars.', [['sun', 'Sunday'], ['mon', 'Monday']], s.diary.start_week_on, v => ({diary: {start_week_on: v}})),
     pick(f, 'third-ring', 'Third Energy Ring', 'What is left of the target, or energy eaten minus energy used.', [['remaining', 'Remaining'], ['balance', 'Balance']], s.energy.third_ring, v => ({energy: {third_ring: v}})),
     flip(f, 'show-macros', 'Macros in Group Headers', 'The three macros beside the energy of each group.', s.diary.show_macros, on => ({diary: {show_macros: on}})),
-    flip(f, 'show-uncategorized', 'Uncategorized Group', 'Show it even when nothing is logged in it.', s.diary.show_uncategorized, on => ({diary: {show_uncategorized: on}}))]);
+    flip(f, 'show-uncategorized', 'Uncategorized Group', 'Show it even when nothing is logged in it.', s.diary.show_uncategorized, on => ({diary: {show_uncategorized: on}})),
+    setRow('cycle', 'Menstrual Cycle', 'The day and the phase of your cycle in the diary, worked out from the periods you record. Off unless you turn it on.', h('button', {type: 'button', class: 'btn', onclick: () => openCycle({date: o.date, refresh: () => ctx.refresh()})}, 'OPEN'))]);
 
   const groups = card('groups-card', 'Diary Groups', 'Name the parts of your day. An empty name goes back to the usual one.', f => {
     const inputs = MEALS.map(g => h('input', {type: 'text', class: 'text-input', maxlength: '40', 'aria-label': g.usual + ' group name', value: s.diary.groups[g.id] || '', placeholder: g.usual}));

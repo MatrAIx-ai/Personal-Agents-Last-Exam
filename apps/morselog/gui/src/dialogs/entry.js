@@ -4,7 +4,7 @@ import {h, icon, clear} from '../dom.js';
 import {read} from '../bridge.js';
 import {modal, writer, toast, field, select, confirm} from '../dialog.js';
 import {MEALS, ERRORS, foodIcon, mealName, categoryName} from '../meta.js';
-import {num, foodName, instant, dateMedium} from '../format.js';
+import {num, foodName, instant, dateMedium, clockText} from '../format.js';
 import {unitOptions, measureOf, weightLine, preview, aboutFood, sourceNameLine, noWeightNote} from './add-food.js';
 import {openRepeat} from './repeat.js';
 
@@ -13,7 +13,7 @@ function historyLines(entry) {
   for (const x of entry.history || []) {
     const p = x.previous || {};
     lines.push(h('li', {}, (x.change === 'deleted' ? 'Deleted ' : 'Edited ') + instant(x.at) +
-      (p.amount !== undefined ? ' · before: ' + num(p.amount, 2) + ' ' + p.unit + ', ' + mealName(p.meal) + ', ' + dateMedium(p.date) : '')));
+      (p.amount !== undefined ? ' · before: ' + num(p.amount, 2) + ' ' + p.unit + ', ' + mealName(p.meal) + ', ' + dateMedium(p.date) + (p.time ? ', ' + clockText(p.time) : '') : '')));
   }
   return h('ul', {class: 'history'}, lines);
 }
@@ -30,12 +30,13 @@ export async function openEntry({view, entry, refresh, reopen = null}) {
   const unit = select(unitOptions(food), entry.unit, {'aria-label': 'Unit', class: 'unit-select'});
   const meal = select(MEALS.map(x => [x.id, x.name]), entry.meal, {'aria-label': 'Meal', class: 'meal-select'});
   const date = h('input', {type: 'date', class: 'date-input', 'aria-label': 'Date', required: true});
+  const at = h('input', {type: 'time', class: 'time-input', 'aria-label': 'Time eaten, optional'});
   const grams = h('span', {class: 'grams'});
   const box = h('div', {class: 'preview-box'});
   const note = h('p', {class: 'form-note', hidden: true});
   const hist = h('div', {class: 'history-box'});
   function fill(e) {
-    amount.value = String(e.amount); unit.value = e.unit; meal.value = e.meal; date.value = e.date;
+    amount.value = String(e.amount); unit.value = e.unit; meal.value = e.meal; date.value = e.date; at.value = e.time || '';
     clear(hist, h('h4', {class: 'mini-title'}, 'History'), historyLines(e));
     update();
   }
@@ -67,7 +68,7 @@ export async function openEntry({view, entry, refresh, reopen = null}) {
       h('button', {type: 'button', class: 'btn btn-small', onclick: () => { m.close(); reopen(); }}, 'Reopen day')) : null,
     note,
     h('div', {class: 'fd-form'}, field('Amount', amount), field('Unit', unit), grams), noWeightNote(food), box,
-    h('div', {class: 'fd-form fd-place'}, field('Meal', meal), field('Date', date, {hint: 'Change the date to move the entry'})), hist);
+    h('div', {class: 'fd-form fd-place'}, field('Meal', meal), field('Date', date, {hint: 'Change the date to move the entry'}), field('Time eaten', at)), hist);
   fill(entry);
 
   const save = h('button', {type: 'button', class: 'btn btn-primary', onclick: async () => {
@@ -79,6 +80,7 @@ export async function openEntry({view, entry, refresh, reopen = null}) {
     if (unit.value !== current.unit) args.unit = unit.value;
     if (meal.value !== current.meal) args.meal = meal.value;
     if (date.value !== current.date) args.date = date.value;
+    if (at.value !== (current.time || '')) args.time = at.value || null;
     if (Object.keys(args).length === 1) { m.error({code: 'no_change', message: 'Nothing changed, so there is nothing to save.'}); return; }
     await w.submit('entries.update', args, async r => {
       m.close();
@@ -98,7 +100,7 @@ export async function openEntry({view, entry, refresh, reopen = null}) {
     m.close();
     openRepeat({food, amount: current.amount, unit: current.unit, meal: current.meal, today: view.today, refresh});
   }}, icon('repeat', 'icon inline-icon'), 'REPEAT…');
-  if (reopen) for (const el of [amount, unit, meal, date, save, del]) el.disabled = true;
+  if (reopen) for (const el of [amount, unit, meal, date, at, save, del]) el.disabled = true;
   m.foot.append(del, ...(food.status === 'archived' ? [] : [again]), h('span', {class: 'spacer'}), h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.close()}, 'CANCEL'), save);
   return m;
 }

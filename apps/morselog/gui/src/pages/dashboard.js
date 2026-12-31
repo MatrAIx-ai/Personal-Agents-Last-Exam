@@ -7,6 +7,8 @@ import {select, toast} from '../dialog.js';
 import {errorText} from '../meta.js';
 import {openAddFood} from '../dialogs/add-food.js';
 import {openNote} from '../dialogs/note.js';
+import {openCoach} from '../dialogs/coach.js';
+import {openCheckIn} from '../dialogs/weight-goal.js';
 import {openBiometric} from '../dialogs/biometric.js';
 import {openExercise} from '../dialogs/exercise.js';
 import {openFast, planName, hoursText} from '../dialogs/fast.js';
@@ -26,9 +28,9 @@ const folded = () => choice.folded.split(',').filter(Boolean);
 
 // The cards of each column, for one, two and three columns. A card keeps its column when others are folded or grow.
 const LAYOUT = [
-  [['today', 'energy', 'fasting', 'streak', 'goal', 'weight', 'week', 'sleep', 'invite']],
-  [['today', 'energy', 'goal', 'week', 'invite'], ['fasting', 'streak', 'weight', 'sleep']],
-  [['today', 'energy', 'sleep'], ['fasting', 'streak', 'week'], ['goal', 'weight', 'invite']]
+  [['today', 'coach', 'energy', 'fasting', 'streak', 'goal', 'weight', 'week', 'sleep', 'invite']],
+  [['today', 'energy', 'goal', 'week', 'invite'], ['coach', 'fasting', 'streak', 'weight', 'sleep']],
+  [['today', 'energy', 'sleep'], ['coach', 'fasting', 'streak', 'week'], ['goal', 'weight', 'invite']]
 ];
 const WIDER = [matchMedia('(min-width: 1090px), (min-width: 764px) and (max-width: 900px)'), matchMedia('(min-width: 1470px)')];
 function arrange(grid, cards = grid.querySelectorAll('.dash-card')) {
@@ -136,12 +138,15 @@ function energyCard(d, save) {
   return card('energy', 'Energy History', plot, line, h('div', {class: 'dash-filters'}, what, days));
 }
 
-function goalCard(d, addWeight) {
+const coachCard = refresh => card('coach', 'Coach', h('div', {class: 'goal-row'}, icon('assistant', 'goal-icon'), h('p', {class: 'dash-small'}, 'Ask how well you log, what to eat next or whether your goals still fit. The answers come from your diary.')),
+  h('div', {class: 'dash-actions'}, h('button', {type: 'button', class: 'btn btn-primary', onclick: () => openCoach({refresh})}, 'ASK THE COACH')));
+
+function goalCard(d, addWeight, refresh) {
   const w = d.weight, g = w.goal, kg = x => num(x, 1) + ' ' + w.unit;
   const direction = g && (g.goal < g.start ? 'Lose ' : g.goal > g.start ? 'Gain ' : 'Keep ');
   const pace = w.trend ? (Math.abs(w.trend.per_week) < 0.05 ? 'Steady' : signed(Number(w.trend.per_week.toFixed(2)), w.unit) + ' a week') : 'Needs a week of readings';
   const open = g && !g.reached, nearing = open && w.trend && w.latest && (g.goal - w.latest.value) * w.trend.per_week > 0;
-  return card('goal', 'Weight Goal',
+  return card('goal', 'Weight Goal', g && g.check_in_due ? h('p', {class: 'banner banner-info'}, 'A week has passed: time for your check-in.') : null,
     h('div', {class: 'goal-row'}, icon('goal', 'goal-icon'), h('div', {}, h('strong', {class: 'dash-lead'}, g ? direction + (g.goal === g.start ? kg(g.goal) : kg(Math.abs(g.goal - g.start)) + ', to ' + kg(g.goal)) : 'No weight goal is set'),
       h('p', {class: 'muted dash-small'}, g ? 'Since ' + dateDay(g.from) + (g.per_week ? ', planned at ' + num(g.per_week, 2) + ' ' + w.unit + ' a week' : '') : 'A goal turns a weight and a pace into a daily energy target.'))),
     g && g.goal !== g.start ? [bar(g.progress_percent / 100, 'fill-green'), h('p', {class: 'dash-small dash-center'}, g.reached ? 'Goal reached.' : num(g.progress_percent, 0) + '% of the way')] : null,
@@ -149,7 +154,7 @@ function goalCard(d, addWeight) {
       open && g.planned_date ? pair('Goal date, planned rate', dateDay(g.planned_date)) : null,
       open && w.trend ? pair('Goal date, this trend', w.forecast_date ? dateDay(w.forecast_date) : nearing ? 'More than 5 years away' : 'Not getting closer') : null),
     open ? h('p', {class: 'muted dash-small'}, 'Both dates count from today and your latest weight. The trend is a line through all readings of the 4 weeks.') : null,
-    h('div', {class: 'dash-actions'}, h('button', {type: 'button', class: 'btn btn-primary', onclick: addWeight}, 'ADD WEIGHT'), link('/targets', {class: 'btn'}, g ? 'CHANGE GOAL' : 'SET A GOAL')));
+    h('div', {class: 'dash-actions'}, h('button', {type: 'button', class: 'btn btn-primary', onclick: addWeight}, 'ADD WEIGHT'), g ? h('button', {type: 'button', class: 'btn', onclick: () => openCheckIn({refresh})}, 'CHECK IN') : null, link('/targets', {class: g ? 'link-btn' : 'btn'}, g ? 'CHANGE GOAL' : 'SET A GOAL')));
 }
 
 function weightCard(d, save) {
@@ -200,7 +205,7 @@ export async function dashboardPage(ctx) {
   const show = () => { if (location.pathname === '/dashboard') ctx.setQuery(Object.fromEntries(Object.entries(choice).filter(([k, v]) => v !== STANDARD[k]))); };
   const save = change => { Object.assign(choice, change); show(); };
   const quick = quickAdd(d, ctx, show), reading = kind => () => openBiometric({date: d.date, kind, refresh: () => ctx.refresh(), syncUrl: false});
-  const grid = arrange(h('div', {class: 'dash-grid'}), [todayCard(d), energyCard(d, save), fastingCard(d, quick.open), streakCard(d), goalCard(d, reading('weight')), weightCard(d, save), weekCard(d), sleepCard(d, reading('sleep')), inviteCard()]);
+  const grid = arrange(h('div', {class: 'dash-grid'}), [todayCard(d), coachCard(() => ctx.refresh()), energyCard(d, save), fastingCard(d, quick.open), streakCard(d), goalCard(d, reading('weight'), () => ctx.refresh()), weightCard(d, save), weekCard(d), sleepCard(d, reading('sleep')), inviteCard()]);
   // "toggle" does not bubble, so it is caught on the way down.
   grid.addEventListener('toggle', ({target}) => {
     if (!target.dataset.card || target.open !== folded().includes(target.dataset.card)) return;
@@ -209,5 +214,9 @@ export async function dashboardPage(ctx) {
   const node = h('div', {class: 'dashboard-page'},
     h('div', {class: 'page-head'}, h('div', {}, h('h1', {class: 'page-title'}, 'Dashboard', helpMark('dashboard', 'the Dashboard')), h('p', {class: 'page-desc'}, 'Where you stand today, and how the last weeks went.'))),
     quick.node, grid);
-  return {title: 'Dashboard', node, after: () => { const add = ctx.query.get('add'); if (!Object.hasOwn(quick.open, add)) show(); else if (!document.querySelector('dialog[open]')) quick.open[add](); }};
+  return {title: 'Dashboard', node, after: () => {
+    const add = ctx.query.get('add'), other = {coach: () => openCoach({refresh: () => ctx.refresh()}), checkin: () => openCheckIn({refresh: () => ctx.refresh()})}[ctx.query.get('open')];
+    if (!Object.hasOwn(quick.open, add)) show(); else if (!document.querySelector('dialog[open]')) quick.open[add]();
+    if (other) other();
+  }};
 }

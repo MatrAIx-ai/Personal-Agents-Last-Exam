@@ -1,6 +1,7 @@
 // Set or end a weight goal: morselog.goals.set and goals.end. The preview uses the App's own figures (targets.overview
 // `goals`): energy = maintenance minus or plus the weekly rate; the App refuses a rate it does not accept.
 import {h, icon} from '../dom.js';
+import {read} from '../bridge.js';
 import {modal, writer, toast, field} from '../dialog.js';
 import {num, grouped, dateMedium, dateDay, addDays} from '../format.js';
 import {overrideBox, appWords} from '../forms.js';
@@ -63,5 +64,40 @@ export function openEndGoal({o, refresh}) {
     await w.submit('goals.end', {energy: m.el.querySelector('input[type="radio"]:checked').value, ...over.args()}, async () => { m.close(); toast('Weight goal ended'); await refresh(); });
     over.ask(m.el.querySelector('.form-error')?.dataset.code);
   }}, 'END GOAL'));
+  return m;
+}
+
+// "losing 0.2 kg a week", "steady": a pace in kilograms a week, negative when losing.
+export const paceText = (kg, units) => (Math.abs(kg) < 0.02 ? 'steady' : (kg < 0 ? 'losing ' : 'gaining ') + massText(Math.abs(kg), units, 2) + ' a week');
+
+// The weekly check-in: the pace of the last four weeks beside the plan, and which energy to go on with (morselog.goals.check_in).
+export async function openCheckIn({refresh}) {
+  if (document.querySelector('dialog.modal-checkin')) return null;
+  const m = modal({title: 'Weekly Check-In', cls: 'modal-small modal-checkin'}), over = overrideBox(), w = writer(m, {reload: async () => { await load(); await refresh(); }, explain: appWords});
+  m.body.append(h('p', {class: 'detail-empty'}, 'Loading…'));
+  const save = h('button', {type: 'button', class: 'btn btn-primary', disabled: true}, 'CHECK IN');
+  const fact = (label, value) => h('div', {class: 'fact'}, h('dt', {}, label), h('dd', {}, value));
+  async function load() {
+    const {goals: g, targets: t, profile: p} = await read('targets.overview', {}), c = g.check_in;
+    if (!g.goal || !c) { save.disabled = true; m.body.replaceChildren(h('p', {class: 'box-text'}, g.goal ? 'Log a weight first: the check-in starts from it.' : 'There is no weight goal to check. Set one under Targets + Profile.')); return; }
+    const now = t.energy.kcal, option = (value, checked, kcal, text) => h('label', {class: 'option'}, h('input', {type: 'radio', name: 'checkin', value, checked}), h('span', {class: 'option-text'}, h('strong', {}, kcal === null ? 'As it is' : grouped(kcal) + ' kcal a day'), h('span', {}, text)));
+    const pace = c.pace_kg_per_week, off = pace === null ? null : pace - c.planned_kg_per_week, fits = off !== null && Math.abs(off) < 0.05;
+    const verdict = pace === null ? 'Too few weights to see a pace: weigh yourself at least once a week.' : fits ? 'That is the pace you planned.' : 'That is ' + massText(Math.abs(off), p.units, 2) + ' a week ' + (off < 0 ? 'lighter' : 'heavier') + ' than planned.';
+    m.body.replaceChildren(h('p', {class: 'dash-lead'}, massText(g.goal.goal_kg, p.units) + ' is the goal; you weigh ' + massText(g.progress.current_kg, p.units) + '.'),
+      h('dl', {class: 'facts facts-box'}, fact('Your last four weeks', pace === null ? 'Not enough weights' : paceText(pace, p.units)), fact('The plan', paceText(c.planned_kg_per_week, p.units)), fact('Energy eaten, daily average', c.average_kcal === null ? 'Nothing logged' : grouped(c.average_kcal) + ' kcal on ' + c.logged_days + ' logged days'), fact(g.goal.checked_on ? 'Last check-in' : 'Goal set on', dateMedium(c.last_on))),
+      h('p', {class: 'form-note'}, verdict), h('h3', {class: 'mini-title'}, 'Energy target from today'),
+      h('div', {class: 'options', role: 'radiogroup', 'aria-label': 'Energy target from today'}, option('keep', true, now, 'Keep the target you have'),
+        g.suggested_kcal === null ? null : option('formula', false, g.suggested_kcal, 'For your present weight, by the formula the goal began with'),
+        c.measured_kcal === null ? null : option('measured', false, c.measured_kcal, 'From what you ate and how your weight moved: this would have kept the plan')),
+      c.measured_kcal === null ? h('p', {class: 'form-note'}, 'With at least 5 weights over 14 days and food on 20 of the last 27 days, Morselog also works the energy out from your own diary.') : null, over.el);
+    save.disabled = false;
+  }
+  save.addEventListener('click', async () => {
+    const energy = m.el.querySelector('input[name="checkin"]:checked').value;
+    await w.submit('goals.check_in', {energy, ...over.args()}, async r => { m.close(); toast(r.target_version ? 'Checked in: ' + grouped(r.goal.energy_kcal) + ' kcal a day from today' : 'Checked in. The target stays'); await refresh(); });
+    over.ask(m.el.querySelector('.form-error')?.dataset.code);
+  });
+  m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.close()}, 'CANCEL'), save);
+  try { await load(); } catch (e) { m.error(e); }
   return m;
 }

@@ -107,6 +107,7 @@ export function openAddFood({date, meal, refresh, query = '', scope = 'all', cat
   const remember = () => { if (syncUrl) setQuery({add: 'food', meal: state.meal, ...toQuery(state)}); };
   m.onclose = () => { if (syncUrl) setQuery({}); };
   const day = pickDate ? h('input', {type: 'date', class: 'date-input', 'aria-label': 'Date', value: date, required: true}) : null, dayField = day ? field('Date', day) : null, on = () => (day ? day.value : date);
+  const timeEaten = h('input', {type: 'time', class: 'time-input', 'aria-label': 'Time eaten, optional'});
   const nameOf = id => groups[id] || mealName(id);
   const mealSelect = () => {
     const el = select(MEALS.map(x => [x.id, nameOf(x.id)]), state.meal, {'aria-label': 'Meal', class: 'meal-select'});
@@ -116,10 +117,10 @@ export function openAddFood({date, meal, refresh, query = '', scope = 'all', cat
   const c = chooser(m, {state, tabs: TABS, remember, hint: 'Search, then choose a food to see its nutrition and add it to your diary.',
     chosen(x, item, detail) {
       // Marking a favourite is this dialog's own change, so its form moves to the new version with it.
-      const form = amountForm({food: x, item, ...(item === food ? {amount, unit} : {}), fields: [field('Meal', mealSelect()), dayField], onStar: () => w.form.rebase()});
+      const form = amountForm({food: x, item, ...(item === food ? {amount, unit} : {}), fields: [field('Meal', mealSelect()), dayField, field('Time eaten', timeEaten)], onStar: () => w.form.rebase()});
       form.amount.addEventListener('input', () => { if (m.el.querySelector('.form-error')?.dataset.code === 'invalid_amount') m.clearError(); });
       clear(detail, form.node);
-      m.action(() => form.ok(m) && w.submit('entries.add', {date: on(), meal: state.meal, ...form.value()}, async r => {
+      m.action(() => form.ok(m) && w.submit('entries.add', {date: on(), meal: state.meal, ...form.value(), ...(timeEaten.value ? {time: timeEaten.value} : {})}, async r => {
         m.close();
         toast('Added ' + foodName(r.entry.food.name) + ' to ' + nameOf(r.entry.meal) + (day ? ', ' + dateMedium(r.entry.date) : ''));
         await refresh();

@@ -1,6 +1,7 @@
 // The plans: names, prices and what each one holds. This file is the only place they are written.
-// `null` is a value not known yet: the page shows "Not listed" and never a guess. Fill it from the reference's public
-// pricing page, in our own words. `seen` names the saved capture that shows the fact (captures/cronometer/, private).
+// `null` is a value not known yet. The page never guesses: it says once that no price is given, leaves a plan whose features are
+// all unknown out of the comparison, and lists a feature without a known plan apart, as one this account has anyway. Fill the
+// values from the reference's public pricing page, in our own words, and those notes go away by themselves. `seen` names the saved capture that shows the fact (captures/cronometer/, private).
 //   prices   [{amount, currency: 'USD', period: 'month' | 'year', note?}], one per way of paying; [] when the plan is free
 //   feature  basic / gold / pro: true, false or null · here: where the account finds it, or why it is not in this App
 export const PLANS = [
@@ -15,7 +16,7 @@ export const FEATURES = [
     f('Exercise, water, notes and body readings', true, true, '/diary', 'diary.mhtml'),
     f('Your own foods and recipes', true, true, '/foods/recipes', 'custom-foods.mhtml, recipes.mhtml'),
     f('Recipes from a web page', false, true, {why: 'needs the internet; a recipe’s text can be pasted'}, 'recipes.mhtml, card'),
-    f('The time of day on each entry', false, true, {why: 'an entry has a day and a meal'}, 'add-food.mhtml, lock'),
+    f('The time of day on each entry', false, true, '/diary?add=food', 'add-food.mhtml, lock'),
     f('Custom meals', null, null, '/foods/meals', null),
     f('Repeat items', null, null, '/foods/repeat', null),
     f('Fasting', null, null, '/more/fasting', null)
@@ -24,13 +25,13 @@ export const FEATURES = [
     f('Energy, macro and nutrient targets', true, true, '/targets', 'targets.mhtml'),
     f('A weight goal', true, true, '/targets', 'targets.mhtml'),
     f('Other targets for one day', false, true, '/diary', 'diary.mhtml, lock on the day’s targets'),
-    f('A weight plan that adjusts itself', false, true, {why: 'the plan keeps the pace you set'}, 'targets.mhtml, card'),
+    f('A weight plan that adjusts itself', false, true, '/dashboard?open=checkin', 'targets.mhtml, card'),
     f('Macro scheduler', null, null, '/more/macros', null)
   ]],
   ['Insight', [
     f('Score of all your targets', true, true, '/diary', 'diary.mhtml'),
     f('Scores by area, such as bone health', false, true, '/diary', 'diary.mhtml, card'),
-    f('A coach that answers from your diary', false, true, {why: 'needs an online service'}, 'diary.mhtml, Dashboard card'),
+    f('A coach that answers questions about your diary', false, true, '/dashboard?open=coach', 'diary.mhtml, Dashboard card'),
     f('Charts and nutrition report', null, null, '/trends/charts', null),
     f('Print report and snapshots', null, null, '/trends/snapshots', null),
     f('Suggest Food and Ask the Oracle', null, null, '/foods/finder', null)
