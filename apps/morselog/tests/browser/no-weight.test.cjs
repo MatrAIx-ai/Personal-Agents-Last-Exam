@@ -68,7 +68,7 @@ test('log it: servings are the only unit, and no weight is shown or made up', as
   await d.locator('.food-detail .amount-input').fill('1.5');
   assert.equal(await d.locator('.preview-energy .preview-value').innerText(), '645 kcal');
   assert.equal(await d.locator('.preview-protein .preview-value').innerText(), '31.5 g');
-  assert.match(await d.locator('.fd-source-name').innerText(), /^Name in Test Grill menu table: Harbor Fish Taco, Tacos & More$/);
+  assert.match(await d.locator('.fd-source-name').innerText(), /^Test Grill menu table name: Harbor Fish Taco, Tacos & More$/);
   await look('add-food');
   const m = mark(page);
   await act(btn(d, 'ADD TO DIARY'));
@@ -232,6 +232,41 @@ test('every page with it holds at 1920 and 390 px', async () => {
       await look(width + p.replace(/[^a-z]+/gi, '-').slice(0, 40));
     }
   }
+});
+
+// The food above is made up; this one is in the catalog, as its restaurant publishes it.
+test('a real one: found by the name of its chain at 390 px, logged, summed, saved with its meal and ranked', async () => {
+  const REAL = 'rst-12684', real = (await agent('foods.get', {food_id: REAL})).food;
+  assert.equal(real.per, 'serving');
+  await page.setViewportSize({width: 390, height: 844});
+  try {
+    await go('/diary/' + TODAY);
+    await act(btn(page, 'Add food to Dinner'));
+    const d = dlg('Add Food');
+    await d.getByLabel('Search foods').fill('chick-fil-a');
+    await act(btn(d, 'SEARCH'));
+    const names = await d.locator('tr.result .r-name').allInnerTexts();
+    assert.ok(names.length === 20 && names.every(n => /^Chick-fil-A, /i.test(n)), 'every result is of the chain: ' + names.join(' | '));
+    assert.deepEqual(await d.locator('tr.result td, tr.result button').evaluateAll(all => all.filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.innerText)), [], 'no name is cut off');
+    await look('chain-390');
+    await act(d.locator('tr.result[data-food-id="' + REAL + '"]'));
+    await d.locator('.food-detail .amount-input').fill('2');
+    await act(btn(d, 'ADD TO DIARY'));
+  } finally { await page.setViewportSize({width: 1280, height: 1000}); }
+  const dinner = (await agent('diary.get', {date: TODAY})).meals.dinner, sum = Math.round(dinner.reduce((a, e) => a + e.energy, 0));
+  assert.deepEqual(dinner.filter(e => e.food.id === REAL).map(e => [e.amount, e.unit, e.grams, e.energy]), [[2, 'serving', null, 2 * real.nutrients.energy]]);
+  await go('/diary/' + TODAY);
+  assert.match(await page.locator('.meal[data-meal="dinner"] .meal-sum').innerText(), new RegExp('^' + sum.toLocaleString('en-US') + ' kcal'));
+  await act(btn(page, 'Save Dinner as a meal'));
+  const d = dlg('Save a diary meal');
+  await d.getByLabel('Name').fill('Nuggets for two');
+  const m = mark(page);
+  await act(btn(d, 'SAVE MEAL'));
+  assert.equal(committed(m, 'meals.save').result.meal.grams, null);
+  await go('/foods/finder?n=protein&per=serving&source=restaurant');
+  assert.ok(await page.locator('.finder-table tbody tr').count() >= 20);
+  assert.doesNotMatch(await page.locator('.finder-table').innerText(), /\bnull\b|NaN|undefined/);
+  await look('finder-restaurants');
 });
 
 test('nothing went wrong on the way: no console error, no stray null or NaN', () => {

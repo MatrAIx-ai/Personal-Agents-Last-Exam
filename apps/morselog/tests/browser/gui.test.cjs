@@ -932,7 +932,7 @@ test('custom foods: list, sort, search, create, duplicate name, new version, arc
   assert.equal(await page.getByLabel('Sort order').inputValue(), 'recent');
   const box = await page.locator('.list-box').evaluate(b => ({h: b.clientHeight, all: b.scrollHeight, overflow: getComputedStyle(b).overflowY}));
   assert.ok(box.overflow === 'auto' && box.all > box.h, 'the rows scroll inside a fixed-height box (' + box.h + ' of ' + box.all + ' px)');
-  assert.deepEqual(await page.getByLabel('Sort order').locator('option').allInnerTexts(), ['Last changed first', 'Name, A to Z']);
+  assert.deepEqual(await page.getByLabel('Sort order').locator('option').allInnerTexts(), ['Last changed first', 'Name, A to Z', 'Name, Z to A']);
   await seq.step(page, 'list', 'Rail: Foods, Custom Foods: every food, last changed first, in a scrolling list', {since: m,
     readback: 'foods.search custom sort recent: ' + recent.total + ' custom foods active and listed, newest ' + recent.items.slice(0, 3).map(f => f.name).join(', ')});
 

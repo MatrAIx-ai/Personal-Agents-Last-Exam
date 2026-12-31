@@ -32,7 +32,7 @@ const fromUsda = food => !!food.source && food.source.fdc_id !== null;
 // The name the source itself gives a catalog food, when it is not the short one shown above it.
 export function sourceNameLine(food) {
   if (!food.source_name || foodName(food.source_name) === foodName(food.name)) return null;
-  return h('p', {class: 'fd-src fd-source-name'}, (fromUsda(food) ? 'USDA name: ' : 'Name in ' + food.source.dataset + ': ') + food.source_name);
+  return h('p', {class: 'fd-src fd-source-name'}, (fromUsda(food) ? 'USDA' : food.source.dataset.split(' (')[0]) + ' name: ' + food.source_name);
 }
 // What a label value per 100 ml means for the grams shown.
 export const volumeNote = per => (per === 'ml' ? h('p', {class: 'fd-missing'}, 'The label gives this product’s values by volume. Morselog counts 1 ml as 1 g.') : null);
