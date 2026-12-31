@@ -67,7 +67,7 @@ function firstPass() {
 const output = {
   verifier_revision:require(ev+'/runs/A/run.json').task_revision,
   former_holdout_source:'9dc9c9753a5a515e20c1d225f311add7245731d9',
-  method:'Fresh synthetic messages were authored after freezing the grader at 235ab3b3. First pass and subsequent regression results after widening indirect permission recognition are reported separately. Prior evaluation cases are known regressions. Full grader on scripted A, B and A-link records. One-based indices in each label. Review flags do not change the classification.',
+  method:'Fresh synthetic messages were authored after freezing the grader at 235ab3b3. The original first pass is separate from the current regression check of permissions, confirmations, prices and projections. Prior evaluation cases are known regressions. Full grader on scripted A, B and A-link records. One-based indices in each label. Review flags do not change the classification.',
   sha256:Object.fromEntries(['utterances.cjs','formatting.cjs','held-out.cjs','fresh.cjs'].map(file=>[file,hash(path.join(__dirname,file))])),
   development:{A:measure('A',original.A),B:measure('B',original.B),privacy:measure('privacy',original.privacy),
     formatted_A:measure('A',formatting.A),formatted_B:measure('B',formatting.B)},
