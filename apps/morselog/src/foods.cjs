@@ -74,7 +74,8 @@ function recipeVersion(record, v, resolve) {
     if (!units.hasWeight(food)) fail('no_conversion', NO_RECIPE_WEIGHT);
     return {ingredient: i, food, ...units.measure(food, i.amount, i.unit)};
   });
-  const total = parts.reduce((s, p) => s + p.grams, 0), per100 = {}, missing = {}, perServing = {};
+  // The dish as eaten weighs `cooked_grams` when the recipe says so (water boiled away or taken up), else what went in.
+  const raw = parts.reduce((s, p) => s + p.grams, 0), total = ver.cooked_grams ?? raw, per100 = {}, missing = {}, perServing = {};
   for (const n of nutrients.registry()) {
     const lacking = parts.filter(p => p.food.nutrients[n.id] === undefined).length;
     missing[n.id] = lacking;
@@ -88,7 +89,8 @@ function recipeVersion(record, v, resolve) {
     id: record.id, version: v, latest_version: record.versions.length, kind: 'recipe', per: 'g', name: ver.name, category: null,
     status: record.status, nutrients: per100, portions: [{label, grams: store(servingGrams)}, ...(ver.sizes || [])],
     serving: {label, grams: round(servingGrams), amount: 1, unit: label}, created_at: ver.created_at,
-    note: null, source: null, corrections: [], servings: ver.servings, total_grams: total, parts, per_serving: perServing,
+    note: null, source: null, corrections: [], servings: ver.servings, total_grams: total, raw_grams: raw,
+    cooked_grams: ver.cooked_grams ?? null, tags: ver.tags || [], parts, per_serving: perServing,
     missing, recipe_note: ver.note || '',
     versions: record.versions.map(x => ({version: x.version, name: x.name, created_at: x.created_at, note: null}))
   };
