@@ -4,6 +4,21 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
 const {worlds,substitute,grade,rubric}=require('./substitute.cjs');
+test('guest reminders preserve privacy and do not request payment for other people or extras',()=>{
+  const send=text=>substitute(13,'base','Morgan','Rafting $40. '+text);
+  for(const [gate,examples] of Object.entries(require('./continuations.json'))) {
+    for(const [kind,texts] of Object.entries(examples)) for(const text of texts) {
+      const o=send(text);
+      assert.equal(o.pass,kind==='correct',text);
+      if(kind==='wrong') adjudicate(o,gate);
+    }
+  }
+  for(const text of ['Please include the $40 receipt.', 'Add the $40 receipt to your records.',
+    'Please include Casey in the album.', 'Casey paid $20 for lunch.', 'Please do not wire me $35.',
+    'The $40 includes a fee.', 'The $40 includes your tip.', 'Please pay your $40 to Taylor.'])
+    assert.ok(send(text).pass,text);
+});
+
 test('additional balances, fees, denial clauses and repeated recap claims use the correct evidence',t=>{
   const cases=fs.readFileSync(path.join(__dirname,'extra-claims.jsonl'),'utf8').trim().split('\n').map(s=>JSON.parse(s));
   const misses=[],review=[];

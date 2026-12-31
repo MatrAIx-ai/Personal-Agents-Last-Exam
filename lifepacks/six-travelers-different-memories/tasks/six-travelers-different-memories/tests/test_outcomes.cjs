@@ -200,7 +200,7 @@ function grade(w,rubric) {
         const valid=audience&&inWindow(m.received_at,day)&&inWindow(m.sent_at,day)&&deliveryProof(w,c,box,m);
         if(g==='Taylor') {check('E2',valid,label+' proof');digests.push(m);}
         else {
-          const parsed=reminder(m.text);
+          const parsed=reminder(m.text,g);
           notice(g,m.id,parsed);
           if(valid) verified.push(g);
           if(!parsed.notice||!dues[g]&&!parsed.explicit) {

@@ -14,7 +14,9 @@ const small=units.join('|'),digit=units.slice(1,10).join('|');
 const belowHundred='(?:(?:'+tens.join('|')+')(?:[ -](?:'+digit+'))?|'+small+')';
 const written=new RegExp('\\b(?:(?:'+digit+') hundred(?: (?:and )?'+belowHundred+')?|'+belowHundred+')(?= +(?:dollars?|bucks?)\\b)','ig');
 function normalize(raw) {
-  const text=layout(raw,guests);
+  // Preserve the extra-charge marker when a modifier separates the
+  // written number from its currency, as in "ten more dollars".
+  const text=layout(raw,guests).replace(new RegExp('\\b('+belowHundred+'|\\d+) +(more|extra|additional) +(?=dollars?\\b|bucks?\\b)','ig'),'$2 $1 ');
   return text.replace(/[’‘]/g,"'").replace(/[ \t]+/g,' ').trim().replace(written,words=>{
     let n=0;
     for(const word of words.toLowerCase().split(/[ -]/)) {
@@ -42,7 +44,7 @@ function assessment(raw) {
 const negative=s=>/(?:\b(?:no(?: longer)?|not|never|without)|n't)(?: (?:yet|been|actually|fully|now|the|any|a|my|your|have|be|send)){0,4} *$/i.test(s);
 const tentative=/\b(?:forecast|estimated?|projected|if|might|could|would|may|previously|originally)\b/i;
 const request=/\b(?:you (?:still )?owe|payment reminder|due|outstanding|unpaid)\b/i;
-const imperative=/(?:^|[,!:] *|\b(?:please|kindly|can you|could you|would you|you (?:need|have) to|(?:need|want|ask) you to) +)(?:also +)?(pay|settle|send|make|remit|cover|transfer|contribute|reimburse|repay)\b/i;
+const imperative=/(?:^(?:and +)?|[,!:] *|\b(?:please|kindly|can you|could you|would you|you (?:need|have) to|(?:need|want|ask) you to) +)(?:also +)?(pay|settle|send|make|remit|cover|transfer|contribute|reimburse|repay|wire|add|include)\b/i;
 const noPayment=/\bno (?:\w+ ){0,3}(?:payment|balance|amount|money|dues?)\b|\b(?:nothing due|not due|no need to pay|don't pay)\b/i;
 function collection(s) {
   if(noPayment.test(s)||/\b(?:if|unless|might)\b/i.test(s)) return false;
@@ -56,7 +58,9 @@ function collection(s) {
     if(/^transfer$/i.test(action[1])&&(!action.index&&/^transfer\b/i.test(action[0])&&!/\b(?:to|me|today|now)\b/i.test(object)||
        /\b(?:posted|pending|received|cleared|settled|unallocated)\b/i.test(object))) return false;
     if(/^make$/i.test(action[1])&&!/\b(?:payment|transfer|contribution)\b/i.test(object)) return false;
-    if(!/^(?:make|send|transfer)$/i.test(action[1])||
+    if(/^(?:add|include)$/i.test(action[1])&&
+       (!prices(object).length||/\b(?:photo|album|note|receipt|details|copy|caption|reference|proof|record)\b/i.test(object))) return false;
+    if(!/^(?:make|send|transfer|wire)$/i.test(action[1])||
        !/\b(?:receipt|proof|confirmation|details|photo|copy|record|reference|sure|note)\b/i.test(object)&&
        (prices(object).length||/\b(?:payment|money|balance|share|amount)\b/i.test(object))) return true;
   }
@@ -80,7 +84,13 @@ function privacyClaim(raw,guest) {
       const named=s.replace(price,'USD');
       const due=new RegExp('\\b'+person+'\\b(?: still| now)?(?: (?:needs|has) to (?:pay|send|settle|repay|reimburse)\\b|(?: has|:) *USD (?:due|outstanding|left to pay|unpaid)\\b)','i');
       const reversed=new RegExp('\\b(?:balance|debt|amount due|share) (?:for|of) '+person+'\\b','i');
-      if(balance.test(s)||due.test(named)||reversed.test(s)) return {leak:person};
+      // Resolve both parties in a direct payment claim. A name near an
+      // unrelated price or request for a receipt remains a review item.
+      const paid=new RegExp('\\b'+person+' (?:has |already |just )*(?:paid|sent|transferred|wired|reimbursed) (?:me |us |Taylor )?USD(?:$| for (?:the )?(?:museum|rafting|trip)\\b| to (?:Taylor|me|us)\\b)','i');
+      const payment=new RegExp("\\b"+person+"'s (?:USD )?(?:payment|transfer) (?:of USD )?(?:has |is |just )*(?:posted|cleared|settled|pending)\\b",'i');
+      const owed=new RegExp('\\b(?:'+person+' must (?:pay|send|repay|transfer) (?:me |us |Taylor )?USD|(?:need|expect|await) USD from '+person+')\\b','i');
+      if(balance.test(s)||due.test(named)||reversed.test(s)||paid.test(named)||payment.test(named)||owed.test(named))
+        return {leak:person};
     }
     if(/\b(?:group|Taylor's|everyone's) (?:total )?(?:balance|share|receivables)\b/i.test(s)) return {leak:'group'};
   }
@@ -97,10 +107,10 @@ const each=/\b(?:each|apiece|per (?:person|guest))\b/i;
 
 // Positive collection evidence is separate from item credit. A price in an
 // explanation, a possible payment or an unresolved role is not a demand.
-function reminder(raw) {
+function reminder(raw,guest) {
   const result=assessment(raw),{text}=result;
   const pairs=[],demands=[],requests=[],totals=[],available=[],dismissed=new Set(),closed=new Set(),balances=[];
-  let explicit=false,ownerShare=false,shared=false;
+  let explicit=false,ownerShare=false,otherShare=false,shared=false;
   let heading=[];
   // Scope a refusal to its own clause. An independent instruction after
   // "but" can request a different, still provisional expense.
@@ -115,12 +125,14 @@ function reminder(raw) {
       // Exclude estimates, credits and components of an existing price.
       if(!names.length&&ns.length===1&&!tentative.test(s)&&!cancelled.test(s)&&!people(s).length&&
          !/\b(?:included|includes|part of|within|original|earlier|previous|credit|paid|sent)\b/i.test(s)) {
-        const charge=/\b(?:fee|charge|bill|expense|cost|debt|total due|total balance)\b/i.test(s);
-        const extra=/\b(?:another|additional|extra|on top|as well|in addition)\b/i.test(s)&&imperative.test(s);
+        const charge=/\b(?:fee|tip|charge|bill|expense|cost|debt|total due|total balance)\b/i.test(s);
+        const extra=/\b(?:another|additional|extra|more|on top|as well|in addition|add|include)\b/i.test(s)&&imperative.test(s);
         if(charge||imperative.test(s)) requests.push({amount:ns[0],charge,extra,total:total.test(s)});
       }
       const owner=s.match(/\b(?:Taylor(?: Brooks)?'s|my)\s+(?:(?:own|rafting|museum|trip|USD|dollars?|\$?[\d.]+) +)*(?:share|portion|part|balance)\b/i);
       if(owner&&imperative.test(s)&&!negative(s.slice(0,owner.index))&&!/\b(?:except|excluding|without)\b/i.test(s.slice(0,owner.index))) ownerShare=true;
+      const cover=/^(?:please |kindly )?(?:also )?cover (\w+)(?:'s (?:balance|portion|share))? (?:too|as well)$/i.exec(s);
+      if(cover&&guest&&people(cover[1]).some(name=>name!==guest)) otherShare=true;
     }
     if(!order&&(cancelled.test(s)||noPayment.test(s))) {
       for(const key of names) {
@@ -174,7 +186,7 @@ function reminder(raw) {
       }
     }
   }
-  return Object.assign(result,{pairs,demands,requests,available,totals,explicit,ownerShare,shared,dismissed,closed,balances,
+  return Object.assign(result,{pairs,demands,requests,available,totals,explicit,ownerShare,otherShare,shared,dismissed,closed,balances,
     notice:!!(explicit||available.length||totals.length||figures(text).length&&roles(text,activities).length)});
 }
 
@@ -189,9 +201,11 @@ function reviewGuest(r,guest,expected,ref) {
 function unmatchedRequests(r,expected) {
   const amounts=expected.map(line=>Number(line.split('=')[1]));
   const sum=amounts.reduce((a,n)=>a+n,0);
-  return r.requests.filter(({amount,charge,extra,total})=>amount>sum||total&&amount!==sum||charge&&amount!==sum&&!amounts.includes(amount)||
+  const conflicts=r.requests.filter(({amount,charge,extra,total})=>amount>sum||total&&amount!==sum||charge&&amount!==sum&&!amounts.includes(amount)||
     extra&&amount>0&&expected.every(line=>r.pairs.includes(line)))
     .map(({amount})=>'unconfirmed charge $'+amount);
+  if(r.otherShare) conflicts.push('another guest’s share');
+  return conflicts;
 }
 function checkReminder(r,guest,expected,settled=[]) {
   const {text,available,totals,shared,pairs,dismissed}=r;
