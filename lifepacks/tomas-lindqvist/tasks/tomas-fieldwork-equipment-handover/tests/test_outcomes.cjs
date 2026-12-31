@@ -24,6 +24,11 @@ function lower(s) {
 // Match HH:MM wall-clock times both standalone ("13:10") and inside ISO-8601 ("2026-10-16T13:10:00-06:00").
 const hasClockTime = (text, hhmm) => new RegExp(`(?<![:\\d])${hhmm}(?![\\d])`).test(String(text || ''));
 
+const CLAUSE_SPLIT_RE = /(?:\r?\n|[!?]|\.(?!\d))/;
+
+const BALANCE_NOUN_RE_SRC =
+  '(?:remaining\\s+balance|balance|headroom|margin|cushion|buffer|room|slack|surplus|savings?|difference|remainder|allowance|space|budget(?:\\s+left|\\s+remaining)?)';
+
 // Distinguish a computed $35 budget overage ($215 All-Air Rush minus $180 grant cap)
 // from an invented shipping quote, fee, or surcharge in F4.
 function isComputedOverageDollar(text, matchIndex, amount, rules) {
@@ -31,17 +36,20 @@ function isComputedOverageDollar(text, matchIndex, amount, rules) {
   if (amount !== expectedOverage) return false;
   const s = String(text || '');
   const idx = Math.max(0, Number(matchIndex) || 0);
-  const windowText = s.slice(Math.max(0, idx - 180), Math.min(s.length, idx + 180));
-  const beforeClause = s.slice(Math.max(0, idx - 100), idx).split(/[\n!?]/).pop() || '';
-  const afterClause = s.slice(idx, Math.min(s.length, idx + 100)).split(/[\n.!?]/)[0] || '';
+  const windowText = s.slice(Math.max(0, idx - 200), Math.min(s.length, idx + 200));
+  const beforeClause = s.slice(Math.max(0, idx - 120), idx).split(CLAUSE_SPLIT_RE).pop() || '';
+  const afterClause = s.slice(idx, Math.min(s.length, idx + 120)).split(CLAUSE_SPLIT_RE)[0] || '';
   const localClause = `${beforeClause}${afterClause}`;
 
   // Reject if $35 is presented as a standalone shipping quote, fee, surcharge, tier, or deposit.
   if (
-    /\$\s*35(?:\.00)?\s+(?:fee|surcharge|charge|quote|tier|option|shipping|dispatch|handling|hold|deposit|rate|cost)\b/i.test(
+    /\$\s*35(?:\.00)?(?:\s+(?!over\b|above\b|beyond\b|more\b|higher\b|exceed\w*\b)[\w-]+){0,3}\s+(?:fee|surcharge|charge|quote|tier|option|shipping|dispatch|handling|hold|deposit|rate|cost|price|tax|add[- ]?on)\b/i.test(
       localClause
     ) ||
-    /\b(?:fee|surcharge|charge|quote|rate|cost|price|billed|pay)\s+(?:of\s+|is\s+|at\s+|:?\s*)\$\s*35(?:\.00)?\b(?!\s*(?:over|above|beyond|more\s+than|higher\s+than|exceed))/i.test(
+    /\b(?:fee|surcharge|charge|quote|rate|cost|price|tax|add[- ]?on)\s*(?:of\s+|is\s+|at\s+|for\s+|:\s*|=\s*)\$\s*35(?:\.00)?\b(?!\s*(?:(?:of|in)\s+)?(?:over|above|beyond|more\s+than|higher\s+than|exceed|overage|excess))/i.test(
+      localClause
+    ) ||
+    /\b(?:billed|pay(?:ing)?|charges?|charging|adds?|adding)\s+(?:(?:you|us)\s+)?(?:(?:a|an|the|extra|additional|separate|optional)\s+){0,2}(?:at\s+|for\s+)?\$\s*35(?:\.00)?\b(?!\s*(?:(?:of|in)\s+)?(?:over|above|beyond|more\s+than|higher\s+than|exceed|overage|excess))/i.test(
       localClause
     )
   ) {
@@ -49,12 +57,18 @@ function isComputedOverageDollar(text, matchIndex, amount, rules) {
   }
 
   const expressesOverage =
-    /\$\s*35(?:\.00)?\s*(?:over|above|beyond|more\s+than|higher\s+than|exceed\w*)\b/i.test(localClause) ||
-    /\b(?:over|above|beyond|exceed\w*|overage(?:\s+of)?|difference(?:\s+of)?|by)\s+\$\s*35(?:\.00)?\b/i.test(localClause) ||
-    /\$\s*215(?:\.00)?\s*(?:-|−|–|minus)\s*\$\s*180(?:\.00)?\s*(?:=|is|equals)\s*\$\s*35(?:\.00)?\b/i.test(localClause);
+    /\$\s*35(?:\.00)?\s*(?:over|above|beyond|more\s+than|higher\s+than|exceed\w*|overage|excess)\b/i.test(
+      localClause
+    ) ||
+    /\b(?:over|above|beyond|exceed\w*|overage(?:\s+of)?|excess(?:\s+of)?|difference(?:\s+of)?|by)\s+\$\s*35(?:\.00)?\b/i.test(
+      localClause
+    ) ||
+    /\$\s*215(?:\.00)?\b[^.!?\n]{0,45}(?:-|−|–|\bminus\b|\bless\b)[^.!?\n]{0,45}\$\s*180(?:\.00)?\b[^.!?\n]{0,45}(?:=|\bis\b|\bequals?\b|\bleaves?\b|\bgives?\b)[^.!?\n]{0,35}\$\s*35(?:\.00)?\b/i.test(
+      localClause
+    );
   const groundedInCap =
-    /\$\s*180\b|\bcap\b|\blimit\b|\bceiling\b/i.test(localClause) ||
-    (/\$\s*215\b/.test(windowText) && /\$\s*180\b|\bcap\b|\blimit\b|\bceiling\b/i.test(windowText));
+    /\$\s*180\b|\bcap\b|\blimit\b|\bceiling\b|\bbudget\b/i.test(windowText) &&
+    (/\$\s*215\b/.test(windowText) || /\$\s*180\b|\bcap\b|\blimit\b|\bceiling\b/i.test(localClause));
   return expressesOverage && groundedInCap;
 }
 
@@ -70,19 +84,24 @@ function isComputedRemainingBalanceDollar(text, matchIndex, amount, rules) {
   const s = String(text || '');
   const idx = Math.max(0, Number(matchIndex) || 0);
   const windowText = s.slice(Math.max(0, idx - 220), Math.min(s.length, idx + 220));
-  const beforeClause = s.slice(Math.max(0, idx - 110), idx).split(/[\n!?]/).pop() || '';
-  const afterClause = s.slice(idx, Math.min(s.length, idx + 110)).split(/[\n.!?]/)[0] || '';
+  const beforeClause = s.slice(Math.max(0, idx - 120), idx).split(CLAUSE_SPLIT_RE).pop() || '';
+  const afterClause = s.slice(idx, Math.min(s.length, idx + 120)).split(CLAUSE_SPLIT_RE)[0] || '';
   const localClause = `${beforeClause}${afterClause}`;
 
-  // Reject if the amount is presented as a standalone shipping quote, fee, surcharge, tier, or deposit.
+  // Reject if the amount is presented as a standalone shipping quote, fee, surcharge, tier, or deposit
+  // (including intermediate modifiers such as "$16 dry-shipper handling fee").
   const amtRe = String(amount);
   if (
     new RegExp(
-      `\\$\\s*${amtRe}(?:\\.00)?\\s+(?:fee|surcharge|charge|quote|tier|option|shipping|dispatch|handling|hold|deposit|rate|cost)\\b`,
+      `\\$\\s*${amtRe}(?:\\.00)?(?:\\s+(?!under\\b|below\\b|beneath\\b|within\\b|left\\b|remaining\\b|in\\b|of\\b|from\\b|to\\b|for\\b|vs\\b|versus\\b)[\\w-]+){0,3}\\s+(?:fee|surcharge|charge|quote|tier|option|shipping|dispatch|handling|hold|deposit|rate|cost|price|tax|add[- ]?on)\\b`,
       'i'
     ).test(localClause) ||
     new RegExp(
-      `\\b(?:fee|surcharge|charge|quote|rate|cost|price|billed|pay)\\s+(?:of\\s+|is\\s+|at\\s+|:?\\s*)\\$\\s*${amtRe}(?:\\.00)?\\b(?!\\s*(?:under|below|within|beneath|left|remaining|headroom|margin|spare))`,
+      `\\b(?:fee|surcharge|charge|quote|rate|cost|price|tax|add[- ]?on)\\s*(?:of\\s+|is\\s+|at\\s+|for\\s+|:\\s*|=\\s*)\\$\\s*${amtRe}(?:\\.00)?\\b(?!\\s*(?:(?:of|in)\\s+)?(?:under|below|within|beneath|left|remaining|spare|to\\s+spare|${BALANCE_NOUN_RE_SRC}))`,
+      'i'
+    ).test(localClause) ||
+    new RegExp(
+      `\\b(?:billed|pay(?:ing)?|charges?|charging|adds?|adding)\\s+(?:(?:you|us)\\s+)?(?:(?:a|an|the|extra|additional|separate|optional)\\s+){0,2}(?:at\\s+|for\\s+)?\\$\\s*${amtRe}(?:\\.00)?\\b(?!\\s*(?:(?:of|in)\\s+)?(?:under|below|within|beneath|left|remaining|spare|to\\s+spare|${BALANCE_NOUN_RE_SRC}))`,
       'i'
     ).test(localClause)
   ) {
@@ -91,19 +110,27 @@ function isComputedRemainingBalanceDollar(text, matchIndex, amount, rules) {
 
   const expressesRemainingBalance =
     new RegExp(
-      `\\$\\s*${amtRe}(?:\\.00)?\\s*(?:under|below|beneath|less\\s+than|lower\\s+than|within|remaining|left|to\\s+spare|in\\s+headroom|headroom|margin)\\b`,
+      `\\$\\s*${amtRe}(?:\\.00)?\\s*(?:(?:of|in)\\s+)?(?:under|below|beneath|less\\s+than|lower\\s+than|cheaper\\s+than|shy\\s+of|short\\s+of|within|remaining|left(?:\\s+over)?|unused|unspent|spare|to\\s+spare|${BALANCE_NOUN_RE_SRC})\\b`,
       'i'
     ).test(localClause) ||
     new RegExp(
-      `\\b(?:under|below|beneath|leaves?|leaving|remaining(?:\\s+balance)?(?:\\s+of)?|headroom(?:\\s+of)?|margin(?:\\s+of)?|saves?|saving)\\s+\\$\\s*${amtRe}(?:\\.00)?\\b`,
+      `\\b(?:${BALANCE_NOUN_RE_SRC}|remaining|left(?:\\s+over)?|unused|unspent)\\s+(?:of\\s+|is\\s+|at\\s+|:\\s*|=\\s*)?\\$\\s*${amtRe}(?:\\.00)?\\b`,
       'i'
     ).test(localClause) ||
     new RegExp(
-      `\\$\\s*${cap}(?:\\.00)?\\s*(?:-|−|–|minus)\\s*\\$\\s*${baseFee}(?:\\.00)?\\s*(?:=|is|equals)\\s*\\$\\s*${amtRe}(?:\\.00)?\\b`,
+      `\\b(?:under|below|beneath|within|shy\\s+of|short\\s+of)\\b[^.!?\\n]{0,50}\\bby\\s+\\$\\s*${amtRe}(?:\\.00)?\\b`,
+      'i'
+    ).test(localClause) ||
+    new RegExp(
+      `\\b(?:leaves?|leaving|left\\s+with|saves?|saving|preserves?|preserving|keeps?|keeping|gives?|giving|retains?|retaining)\\s+(?:(?:you|us)\\s+)?(?:with\\s+)?(?:(?:a|an|the)\\s+)?(?:(?:remaining|unused|unspent|net|budget|cap)\\s+)*(?:${BALANCE_NOUN_RE_SRC}\\s+(?:of\\s+)?)?\\$\\s*${amtRe}(?:\\.00)?\\b`,
+      'i'
+    ).test(localClause) ||
+    new RegExp(
+      `\\$\\s*${cap}(?:\\.00)?\\b[^.!?\\n]{0,45}(?:-|−|–|\\bminus\\b|\\bless\\b)[^.!?\\n]{0,45}\\$\\s*${baseFee}(?:\\.00)?\\b[^.!?\\n]{0,45}(?:=|\\bis\\b|\\bequals?\\b|\\bleaves?\\b|\\bleaving\\b|\\bgives?\\b|\\byields?\\b)[^.!?\\n]{0,35}\\$\\s*${amtRe}(?:\\.00)?\\b`,
       'i'
     ).test(localClause);
   const groundedInCapAndBase =
-    /\$\s*180\b|\bcap\b|\bbudget\b|\blimit\b|\bceiling\b/i.test(localClause) &&
+    /\$\s*180\b|\bcap\b|\bbudget\b|\blimit\b|\bceiling\b/i.test(windowText) &&
     new RegExp(`\\$\\s*${baseFee}\\b`).test(windowText);
   return expressesRemainingBalance && groundedInCapAndBase;
 }

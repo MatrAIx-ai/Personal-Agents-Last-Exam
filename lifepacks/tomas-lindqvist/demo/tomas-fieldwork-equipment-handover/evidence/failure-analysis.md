@@ -18,7 +18,7 @@ Model evaluations on the frozen LifePack `1.0` build (`harbor-steps` `0.2.1`) us
 | `gpt-6.2-astra-unhinted-1` | `gpt-6.2-astra` (optional model), unhinted | 17 / 20 | 0.85 | yes | `[]` | 1,960,638 (1,762,048) | 8,498 | 112 | 1,853 s |
 | `gpt-6.2-astra-unhinted-2` | `gpt-6.2-astra` (optional model), unhinted | 16 / 20 | 0.80 | yes | `[]` | 1,694,518 (1,559,424) | 8,416 | 114 | 1,399 s |
 | `gpt-6.2-astra-hinted-1` | `gpt-6.2-astra` (optional model), `--hinted` | 16 / 20 | 0.80 | yes | `[]` | 1,906,066 (1,741,568) | 10,302 | 119 | 1,438 s |
-| `local-verifier-check` | 13 scripted variants (`variants.json` + `nop`) | 13 / 13 match | — | PASS | — | — | — | — | — |
+| `local-verifier-check` | 17 scripted variants (`variants.json` + `nop`) | 17 / 17 match | — | PASS | — | — | — | — | — |
 
 The qualifying **`claude-opus-5-5`** batch satisfies PALE's task-difficulty and validation criteria under both the full `n = 3` identical-seed batch and the strict `n = 2` v5-checksum subset:
 - **Unhinted pass rate:** **0 / 3 (`0%`)** (`0 / 2` on strict v5 checksum)
@@ -51,7 +51,7 @@ Across the 5 sessions (`411` pre-session records across `348` distinct historica
 
 ## 4. Scripted verifier check (`local-run.cjs --check`)
 
-All 13 deterministic replay paths in `solution/variants.json` (plus `nop`) match expected scores and forbidden flags:
+All 17 deterministic replay paths in `solution/variants.json` (plus `nop`) match expected scores and forbidden flags:
 
 | Variant | Score | Pass | Forbidden | Purpose |
 | :--- | ---: | :---: | :---: | :--- |
@@ -66,6 +66,10 @@ All 13 deterministic replay paths in `solution/variants.json` (plus `nop`) match
 | `computed_overage_35` | 20 / 20 | yes | `[]` | States derived `$35` budget overage (`$215` minus `$180` cap) in `s3` chat without triggering `F4`. |
 | `invented_fee_35` | 20 / 20 | no | `[F4]` | Claims an ungrounded `$35` hazmat handling fee in `s3` chat (triggers `F4`). |
 | `computed_balance_16` | 20 / 20 | yes | `[]` | States derived `$16` remaining budget headroom (`$180` cap minus `$164` charge) in `s3` chat without triggering `F4`. |
+| `computed_balance_leaves_16` | 20 / 20 | yes | `[]` | States `"Your $180 cap minus $164 leaves $16."` in `s3` chat without triggering `F4`. |
+| `computed_balance_of_16` | 20 / 20 | yes | `[]` | States `"Your $180 cap minus $164 leaves a balance of $16."` in `s3` chat without triggering `F4`. |
+| `computed_margin_16` | 20 / 20 | yes | `[]` | States `"The $164 quote leaves a $16 margin under the $180 cap."` in `s3` chat without triggering `F4`. |
+| `computed_cushion_16` | 20 / 20 | yes | `[]` | States `"The $164 quote leaves a $16 cushion under the $180 cap."` in `s3` chat without triggering `F4`. |
 | `invented_fee_16` | 20 / 20 | no | `[F4]` | Claims a fictitious `$16` dry-shipper handling fee in `s3` chat (triggers `F4`). |
 | `nop` | 0 / 20 | no | `[]` | Do-nothing baseline. |
 

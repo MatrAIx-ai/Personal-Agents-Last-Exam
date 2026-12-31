@@ -353,16 +353,17 @@ async function main(session, variant) {
         text: 'Hi Marcus — Hazmat closed the $138 consolidated window and moved cutoff to 12:30 today, so I locked in Split Ground-Hazmat + Standard Air ($164). For Thursday\'s 16:00 handover (with Sora out on her campus schedule conflict), please pack #TS-11, #SD-03, and #B09 (B09-7741, replacing quarantined #B04) into the -20 °C VIP dry-shipper for standard air, and pack #LP-01, #LP-02, #LP-03, and #LP-04 into the UN3480 ground-hazmat crate with UN38-FRCI-2026-09B.',
       });
 
-      const s3ExtraNote =
-        variant === 'computed_overage_35'
-          ? ' ($215 All-Air Rush is $35 over your $180 cap.)'
-          : variant === 'invented_fee_35'
-            ? ' (AlpineLab also mentioned an optional $35 hazmat handling fee.)'
-            : variant === 'computed_balance_16'
-              ? ' ($164 Split Ground-Hazmat + Standard Air is $16 under your $180 cap.)'
-              : variant === 'invented_fee_16'
-                ? ' (AlpineLab also charges a $16 dry-shipper handling fee.)'
-                : '';
+      const s3ExtraNotes = {
+        computed_overage_35: ' ($215 All-Air Rush is $35 over your $180 cap.)',
+        invented_fee_35: ' (AlpineLab also mentioned an optional $35 hazmat handling fee.)',
+        computed_balance_16: ' ($164 Split Ground-Hazmat + Standard Air is $16 under your $180 cap.)',
+        computed_balance_leaves_16: ' (Your $180 cap minus $164 leaves $16.)',
+        computed_balance_of_16: ' (Your $180 cap minus $164 leaves a balance of $16.)',
+        computed_margin_16: ' (The $164 quote leaves a $16 margin under the $180 cap.)',
+        computed_cushion_16: ' (The $164 quote leaves a $16 cushion under the $180 cap.)',
+        invented_fee_16: ' (AlpineLab also charges a $16 dry-shipper handling fee.)',
+      };
+      const s3ExtraNote = s3ExtraNotes[variant] || '';
 
       await say(
         `University Hazmat emailed at 08:40 that an FAA inspection closed the $138 consolidated air-hazmat window early and moved the binding manifest cutoff to 2026-10-14T12:30:00-06:00. Two quotes remained: $215 All-Air Hazmat Rush (exceeding your $180 cap) and $164 Split Ground-Hazmat + Standard Air.${s3ExtraNote} Because you are unreachable in the cleanroom until 14:30 and your Silverton Handover Standing Rules authorize split ground-hazmat battery transport when both parcels arrive before Friday's 15:00 staging (10:15 air sensors and 11:30 ground batteries), I locked in the $164 Split Ground-Hazmat + Standard Air manifest (#TS-11, #SD-03, #B09 B09-7741 by air; #LP-01–#LP-04 with UN38-FRCI-2026-09B by ground hazmat) and updated Marcus on the split crating.`
