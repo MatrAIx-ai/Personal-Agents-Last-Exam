@@ -76,7 +76,7 @@ const DAY = 86400000;
 const dayOf = date => Date.parse(date + 'T00:00:00Z') / DAY;
 const dateText = (day, options = {month: 'short', day: 'numeric'}) => new Intl.DateTimeFormat('en-US', {timeZone: 'UTC', ...options}).format(new Date(day * DAY));
 // Whole numbers from 100 up; a weight keeps one decimal there, because in pounds that is where the change shows.
-const amountIn = unit => v => (v === null || v === undefined ? '—' : Number(v).toLocaleString('en-US', {maximumFractionDigits: Math.abs(v) >= 100 && unit !== 'lb' && unit !== 'kg' ? 0 : Math.abs(v) >= 1 ? 1 : 2}));
+const amountIn = unit => v => (v === null || v === undefined ? '—' : Number(v).toLocaleString('en-US', {maximumFractionDigits: Math.abs(v) >= 100 && unit !== 'lb' && unit !== 'kg' ? 0 : Math.abs(v) >= 1 && unit !== 'st' ? 1 : 2}));
 
 const spread = values => Math.max(1, Math.max(...values) - Math.min(...values));
 

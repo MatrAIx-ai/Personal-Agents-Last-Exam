@@ -47,7 +47,7 @@ export async function accountPage(ctx) {
           ['E-mail address', email, change('CHANGE', 'e-mail address', () => changeEmail(() => ctx.refresh()))], ['Password', '••••••••', change('CHANGE', 'password', changePassword)], ['App version', a.app_version]]),
         link('/targets', {class: 'btn btn-small'}, 'Edit profile')),
       card('units-card', 'Units', 'How amounts are shown. Stored readings keep the unit they were taken in.',
-        facts([['Body weight', a.units.mass === 'oz' ? 'Pounds (lb)' : 'Kilograms (kg)'], ['Blood glucose and labs', a.units.glucose], ['Water', a.units.water === 'ml' ? 'Milliliters (ml)' : 'Fluid ounces (fl oz)']]),
+        facts([['Body weight', {oz: 'Pounds (lb)', st: 'Stone (st)'}[a.units.mass] || 'Kilograms (kg)'], ['Blood glucose and labs', a.units.glucose], ['Water', a.units.water === 'ml' ? 'Milliliters (ml)' : 'Fluid ounces (fl oz)']]),
         link('/more/display', {class: 'btn btn-small'}, 'Change units'))),
     card('data-card', 'Your Records', 'Everything saved in this account. Choose one to see it.', h('ul', {class: 'account-counts'}, HOLDS.map(([id, label, href]) =>
       h('li', {}, link(href, {dataset: {count: id}}, h('strong', {}, grouped(a.counts[id])), h('span', {}, label)))))),

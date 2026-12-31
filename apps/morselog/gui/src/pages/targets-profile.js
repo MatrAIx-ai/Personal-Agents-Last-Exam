@@ -4,7 +4,7 @@ import {num, dateMedium, monthYear} from '../format.js';
 import {select, toast, field} from '../dialog.js';
 import {setRow, linkButton, choice} from '../forms.js';
 import {fieldProblem, changed} from '../form-problem.js';
-import {massText, feetInches, fromFeet} from '../body-format.js';
+import {massText, MASS_CHOICES, feetInches, fromFeet} from '../body-format.js';
 import {openBiometric} from '../dialogs/biometric.js';
 import {openBodyFat} from '../dialogs/energy-use.js';
 
@@ -46,7 +46,7 @@ export function profileCard({o, date, form, refresh}) {
   // Feet and inches follow once the centimeters are a height; "1" and "16" on the way to 168 are not.
   cm.addEventListener('input', () => { if (!tall()) return; const [a, b] = feetInches(Number(cm.value)); feet.value = String(a); inches.value = String(b); });
   const activity = select(ACTIVITY, p.activity_level, {'aria-label': 'Activity level'}), zone = select(zones(p.timezone), p.timezone, {'aria-label': 'Time zone'});
-  const mass = choice({name: 'units-mass', label: 'Weight and length', value: p.units.mass, options: [['g', 'kg, cm, °C'], ['oz', 'lb, in, °F']]});
+  const mass = choice({name: 'units-mass', label: 'Weight and length', value: p.units.mass, options: MASS_CHOICES});
   const lab = choice({name: 'units-lab', label: 'Blood sugar and other lab results', value: p.units.glucose, options: [['mg/dL', 'mg/dL'], ['mmol/L', 'mmol/L']]});
   const stages = periods(p.life_stages), sexes = choice({name: 'sex', label: 'Sex', value: p.sex, options: [['female', 'Female'], ['male', 'Male']]});
   const stageRow = setRow('life-stage', 'Pregnancy and Breastfeeding', 'Targets change by trimester and by month after birth. A pregnancy starts on its first day, breastfeeding on the day of birth.', stages.el);

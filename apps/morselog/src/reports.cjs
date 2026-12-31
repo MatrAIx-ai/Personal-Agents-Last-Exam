@@ -304,7 +304,7 @@ function weeklyTrend(points) {
 function weightPart(ctx, state, now) {
   const [series] = measureSeries({...state, biometrics: state.biometrics.filter(b => b.kind === 'weight')}, now), points = series ? dailyPoints(series.list) : [];
   const unit = measures.preferredUnit(state, measures.find(state, 'weight')), latest = series ? series.list[series.list.length - 1] : null;
-  const inUnit = kg => round(unit === 'lb' ? kg / 0.45359237 : kg);
+  const inUnit = kg => round(kg / require('./biometrics.cjs').KG_PER[unit]);
   const recent = points.filter(p => p.date > addDays(now, -TREND_DAYS)), perWeek = weeklyTrend(recent);
   const {goal: g, progress, check_in} = body().reads['goals.get'](ctx, state, {});
   const goal = g && {id: g.id, from: g.effective_from, start: inUnit(g.start_kg), goal: inUnit(g.goal_kg), per_week: inUnit(Math.abs(g.kg_per_week)),

@@ -111,6 +111,23 @@ test('settings: net carbs leave out what the account chooses, fiber and sugar al
   schemaRefuses(f, T('settings.update'), {net_carbs_without: ['starch']});
 });
 
+test('stone: a third unit of body weight, in readings, goals and reports; every other measure stays metric', () => {
+  const ST = 6.35029318, f = fixture(), near = (a, b, text) => assert.ok(Math.abs(a - b) < 0.002, text + ': ' + a + ' and ' + b);
+  const kg = f.call(T('profile.get')).profile.weight.kg;
+  assert.equal(f.call(T('profile.update'), {units: {mass: 'st'}}).profile.units.mass, 'st');
+  const list = f.call(T('measures.list')).measures, unit = kind => list.find(m => m.kind === kind).preferred_unit;
+  assert.deepEqual([unit('weight'), unit('lean_mass'), unit('waist'), unit('body_temperature')], ['st', 'kg', 'cm', '°C']);
+  const [r] = f.call(T('biometrics.list'), {from: DAY, to: TODAY, kind: 'weight'}).readings;
+  near(r.preferred.values.weight, (r.unit === 'lb' ? 0.45359237 : 1) * r.values.weight / ST, 'an old reading in stone');
+  const w = f.call(T('dashboard.get')).weight;
+  assert.equal(w.unit, 'st'); near(w.latest.value, kg / ST, 'the dashboard');
+  f.call(T('biometrics.add'), {kind: 'weight', taken_at: TODAY + 'T08:30:00-08:00', unit: 'st', weight: 10.5});
+  near(f.call(T('profile.get')).profile.weight.kg, 10.5 * ST, 'a reading in stone');
+  const {goal} = f.call(T('goals.set'), {goal_weight: 10, unit: 'st', rate_per_week: 0.03});
+  near(goal.goal_kg, 10 * ST, 'goal'); near(goal.kg_per_week, 0.03 * ST, 'rate');
+  refuses(f, () => f.call(T('biometrics.add'), {kind: 'weight', taken_at: TODAY + 'T08:40:00-08:00', unit: 'st', weight: 150}), 'implausible_value');
+});
+
 // ---- weight goals ----
 test('goals: a goal sets the energy target through a target version, in kg or lb', () => {
   const f = fixture(), g0 = f.call(T('goals.get'));

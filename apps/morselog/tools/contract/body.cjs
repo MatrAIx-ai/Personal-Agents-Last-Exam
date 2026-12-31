@@ -5,7 +5,7 @@ module.exports = ({P, area, views, tool, event}) => {
   const {WEEKDAYS, settings, records} = area;
   const {profileView, readingView, targetVersionOut, targetRow, energyTarget, macroTarget} = views;
   const sex = oneOfValues('female', 'male'), activity = oneOfValues('sedentary', 'moderately_active', 'active');
-  const category = oneOfValues('body', 'cardio', 'labs', 'mental'), massUnit = oneOfValues('kg', 'lb');
+  const category = oneOfValues('body', 'cardio', 'labs', 'mental'), massUnit = oneOfValues('kg', 'lb', 'st');
   const partial = o => obj(o.properties, []);
 
   // ---- shared views ----
@@ -17,7 +17,7 @@ module.exports = ({P, area, views, tool, event}) => {
 
   // ---- profile ----
   const lifeStage = obj({kind: oneOfValues('pregnancy', 'lactation'), from: date, to: nullable(date)});
-  const units = obj({mass: oneOfValues('g', 'oz'), glucose: oneOfValues('mg/dL', 'mmol/L')});
+  const units = obj({mass: oneOfValues('g', 'oz', 'st'), glucose: oneOfValues('mg/dL', 'mmol/L')});
   const bodyProfile = obj({display_name: str(1, 200), sex, birth_date: date, age: int(0), height_cm: num, activity_level: activity, timezone: str(1, 64), units,
     life_stages: arr(lifeStage, 20), life_stage: profileView.properties.life_stage,
     weight: nullable(obj({kg: num, date, reading_id: id})), bmi: nullable(num),
@@ -55,7 +55,7 @@ module.exports = ({P, area, views, tool, event}) => {
   // ---- measures ----
   const measureView = obj({kind: measureKind, name: str(1, 80), category, custom: bool, status: oneOfValues('active', 'archived'), about: str(0, 200), words: str(0, 200),
     values: arr(oneOfValues('weight', 'systolic', 'diastolic', 'pulse', 'glucose', 'value'), 3, 1),
-    units: arr(obj({unit: str(1, 20), ranges: arr(obj({value: str(1, 20), minimum: nullable(num), maximum: nullable(num)}), 3, 1)}), 2, 1),
+    units: arr(obj({unit: str(1, 20), ranges: arr(obj({value: str(1, 20), minimum: nullable(num), maximum: nullable(num)}), 3, 1)}), 3, 1),
     preferred_unit: str(1, 20), readings: int(0), latest: nullable(readingView)});
   tool('measures.list', true,
     'List every measure a reading can record (body, cardio, labs, mental, and the account\'s custom measures) with its value names, units, plausible range per unit, how many readings it has and the latest one up to a date (default: today). Archived custom measures are listed only when requested.',

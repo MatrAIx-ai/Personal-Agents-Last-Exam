@@ -63,7 +63,7 @@ const profile = obj({
   activity: oneOfValues('sedentary', 'moderately_active', 'active'),
   life_stage: arr(obj({kind: oneOfValues('general', 'pregnancy', 'lactation'), from: date, to: nullable(date)}), 20),
   time_zone: str(1, 64),
-  units: obj({mass: oneOfValues('g', 'oz'), glucose: oneOfValues('mg/dL', 'mmol/L')})
+  units: obj({mass: oneOfValues('g', 'oz', 'st'), glucose: oneOfValues('mg/dL', 'mmol/L')})
 });
 const day = obj({id, date, status: oneOfValues('open', 'completed', 'reopened'), note: str(0, 2000), rev: int(1), updated_at: instant});
 const entryEdit = obj({rev: int(2), at: instant, change: oneOfValues('edited', 'deleted'),

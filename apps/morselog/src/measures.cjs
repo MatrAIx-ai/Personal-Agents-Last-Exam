@@ -34,7 +34,9 @@ function convert(measure, unit, values, target) {
   const from = measure.units.find(u => u.unit === unit), to = measure.units.find(u => u.unit === target);
   return Object.fromEntries(Object.entries(values).map(([field, v]) => [field, round(fromBase(to, toBase(from, v)))]));
 }
+// A person who weighs in stone reads every other measure in the first, metric unit.
 function preferredUnit(state, measure) {
+  if (measure.prefer === 'mass' && state.profile.units.mass === 'st') return (measure.units.find(u => u.unit === 'st') || measure.units[0]).unit;
   const second = measure.prefer && measure.units[1] && state.profile.units[measure.prefer] !== FIRST_UNIT[measure.prefer];
   return measure.units[second ? 1 : 0].unit;
 }

@@ -15,6 +15,7 @@ import {openFast, planName, hoursText} from '../dialogs/fast.js';
 import {num, grouped, dateDay, dateMedium, addDays, instant} from '../format.js';
 import {askReopen} from './diary.js';
 import {address, plural, figure, signed} from './report-parts.js';
+import {massDigits} from '../body-format.js';
 import {helpMark} from '../dialogs/answer.js';
 import {lastFood, fourWeeksTo} from '../last-food.js';
 
@@ -143,13 +144,13 @@ const coachCard = refresh => card('coach', 'Coach', h('div', {class: 'goal-row'}
   h('div', {class: 'dash-actions'}, h('button', {type: 'button', class: 'btn btn-primary', onclick: () => openCoach({refresh})}, 'ASK THE COACH')));
 
 function goalCard(d, addWeight, refresh) {
-  const w = d.weight, g = w.goal, kg = x => num(x, 1) + ' ' + w.unit;
+  const w = d.weight, g = w.goal, kg = x => num(x, massDigits(w.unit)) + ' ' + w.unit;
   const direction = g && (g.goal < g.start ? 'Lose ' : g.goal > g.start ? 'Gain ' : 'Keep ');
-  const pace = w.trend ? (Math.abs(w.trend.per_week) < 0.05 ? 'Steady' : signed(Number(w.trend.per_week.toFixed(2)), w.unit) + ' a week') : 'Needs a week of readings';
+  const pace = w.trend ? (Math.abs(w.trend.per_week) < (w.unit === 'st' ? 0.008 : 0.05) ? 'Steady' : signed(Number(w.trend.per_week.toFixed(2)), w.unit) + ' a week') : 'Needs a week of readings';
   const open = g && !g.reached, nearing = open && w.trend && w.latest && (g.goal - w.latest.value) * w.trend.per_week > 0;
   return card('goal', 'Weight Goal', g && g.check_in_due ? h('p', {class: 'banner banner-info'}, 'A week has passed: time for your check-in.') : null,
     h('div', {class: 'goal-row'}, icon('goal', 'goal-icon'), h('div', {}, h('strong', {class: 'dash-lead'}, g ? direction + (g.goal === g.start ? kg(g.goal) : kg(Math.abs(g.goal - g.start)) + ', to ' + kg(g.goal)) : 'No weight goal is set'),
-      h('p', {class: 'muted dash-small'}, g ? 'Since ' + dateDay(g.from) + (g.per_week ? ', planned at ' + num(g.per_week, 2) + ' ' + w.unit + ' a week' : '') : 'A goal turns a weight and a pace into a daily energy target.'))),
+      h('p', {class: 'muted dash-small'}, g ? 'Since ' + dateDay(g.from) + (g.per_week ? ', planned at ' + num(g.per_week, massDigits(w.unit, 2)) + ' ' + w.unit + ' a week' : '') : 'A goal turns a weight and a pace into a daily energy target.'))),
     g && g.goal !== g.start ? [bar(g.progress_percent / 100, 'fill-green'), h('p', {class: 'dash-small dash-center'}, g.reached ? 'Goal reached.' : num(g.progress_percent, 0) + '% of the way')] : null,
     h('dl', {class: 'facts facts-box'}, pair('Latest weight', w.latest ? kg(w.latest.value) : '—'), pair('Trend, last 4 weeks', pace),
       open && g.planned_date ? pair('Goal date, planned rate', dateDay(g.planned_date)) : null,
@@ -165,7 +166,7 @@ function weightCard(d, save) {
   const draw = () => {
     const from = days.value === 'all' ? (w.points[0] || {date: addDays(d.date, -27)}).date : addDays(d.date, 1 - Number(days.value)), list = w.points.filter(p => p.date >= from);
     const change = list.length > 1 ? list[list.length - 1].value - list[0].value : null, goal = w.goal && choice.goal === '1' ? w.goal.goal : null;
-    title.textContent = change === null ? 'Change: not enough readings' : 'Change: ' + signed(Number(change.toFixed(1)), w.unit) + ', first to last reading';
+    title.textContent = change === null ? 'Change: not enough readings' : 'Change: ' + signed(Number(change.toFixed(massDigits(w.unit))), w.unit) + ', first to last reading';
     clear(plot, timeChart({kind: 'line', series: [{name: 'Weight', color: 1, points: list}], limits: goal === null ? [] : [{name: 'Goal', points: every(from, d.date).map(date => ({date, value: goal}))}],
       from, to: d.date, unit: w.unit, height: 210, fit: choice.fit === '1', label: 'Weight readings', empty: 'No weight in this period'}));
   };

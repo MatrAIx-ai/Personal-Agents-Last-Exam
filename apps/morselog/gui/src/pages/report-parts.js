@@ -69,7 +69,7 @@ export const fluid = (ml, unit) => (unit === 'ml' ? ml : ml / FL_OZ);
 // Amounts in reports: whole numbers from 100 up, one decimal below, two below 1.
 export const figure = x => (x === null || x === undefined ? '—' : Number(x).toLocaleString('en-US', {maximumFractionDigits: Math.abs(x) >= 100 ? 0 : Math.abs(x) >= 1 ? 1 : 2}));
 // A value of a body measure: a weight keeps its decimal above 100 too, because in pounds that is where the change shows.
-export const reading = (x, unit) => (unit === 'kg' || unit === 'lb' ? grouped(x, 1) : figure(x));
+export const reading = (x, unit) => (unit === 'kg' || unit === 'lb' ? grouped(x, 1) : unit === 'st' ? grouped(x, 2) : figure(x));
 export const signed = (x, unit = '') => (x === null ? '—' : (x > 0 ? '+' : x < 0 ? '−' : '') + figure(Math.abs(x)) + (unit ? ' ' + unit : ''));
 
 // The target of a summarized nutrient, and how its average compares: the diary's rule (the minimum counts, or the maximum alone).

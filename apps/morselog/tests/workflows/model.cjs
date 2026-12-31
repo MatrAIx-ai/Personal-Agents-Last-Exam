@@ -173,7 +173,7 @@ test('data: the catalog is consistent with the nutrient registry and the unit ru
   }
   for (const n of c.registry) assert.ok(n.unit && n.name && Number.isInteger(n.order), n.id);
   for (const s of c.dri.sources) assert.match(s.url, /^https:\/\//);
-  for (const [kind, units] of [['weight', ['kg', 'lb']], ['glucose', ['mg/dL', 'mmol/L']], ['systolic'], ['diastolic'], ['pulse']]) {
+  for (const [kind, units] of [['weight', ['kg', 'lb', 'st']], ['glucose', ['mg/dL', 'mmol/L']], ['systolic'], ['diastolic'], ['pulse']]) {
     for (const u of units || [undefined]) assert.ok(c.bounds.some(b => b.kind === kind && (u === undefined || b.unit === u)), 'bound ' + kind + ' ' + (u || ''));
   }
 });

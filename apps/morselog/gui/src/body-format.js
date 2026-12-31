@@ -1,11 +1,14 @@
 // How the body pages write weights, lengths, macros and the choices of the profile.
 import {num, grouped} from './format.js';
 
-const KG_PER_LB = 0.45359237, CM_PER_IN = 2.54;
-export const massUnit = units => (units.mass === 'oz' ? 'lb' : 'kg');
-export const fromKg = (kg, unit) => (unit === 'lb' ? kg / KG_PER_LB : kg);
-export const toKg = (value, unit) => (unit === 'lb' ? value * KG_PER_LB : value);
-export const massText = (kg, units, digits = 1) => num(fromKg(kg, massUnit(units)), digits) + ' ' + massUnit(units);
+const KG_PER = {kg: 1, lb: 0.45359237, st: 6.35029318}, CM_PER_IN = 2.54;
+export const MASS_CHOICES = [['g', 'kg, cm, °C'], ['oz', 'lb, in, °F'], ['st', 'stone, cm, °C']];
+export const massUnit = units => ({oz: 'lb', st: 'st'}[units.mass] || 'kg');
+// A tenth of a stone is more than half a kilogram, so stone takes one more decimal.
+export const massDigits = (unit, digits = 1) => (unit === 'st' ? digits + 1 : digits);
+export const fromKg = (kg, unit) => kg / KG_PER[unit];
+export const toKg = (value, unit) => value * KG_PER[unit];
+export const massText = (kg, units, digits = 1) => num(fromKg(kg, massUnit(units)), massDigits(massUnit(units), digits)) + ' ' + massUnit(units);
 export function feetInches(cm) {
   const inches = Math.round(cm / CM_PER_IN);
   return [Math.floor(inches / 12), inches % 12];

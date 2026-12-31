@@ -9,7 +9,7 @@ import {read} from '../bridge.js';
 import {modal, writer, toast, field, confirm} from '../dialog.js';
 import {setQuery} from '../router.js';
 import {errorText} from '../meta.js';
-import {fromKg} from '../body-format.js';
+import {fromKg, massDigits} from '../body-format.js';
 import {num, grouped, dateMedium, dateDay, addDays, isDate} from '../format.js';
 
 const DAYS = 92, SHOWN = 200, QUICK = [15, 30, 45, 60, 90];
@@ -128,7 +128,7 @@ export function openExercise({date, entry = null, refresh, tab, query = '', head
     clear(burn, h('span', {class: 'ex-burn-label'}, own.checked ? 'Estimate, for comparison' : 'Energy burned'),
       h('strong', {class: 'ex-burn-value'}, value === null ? '–' : grouped(value) + ' kcal'),
       h('span', {class: 'muted'}, state.weight === null ? 'There is no weight on or before this day, so enter the energy yourself or add a weight first.'
-        : metText(a.met) + ' · ' + num(fromKg(state.weight, state.unit), 1) + ' ' + state.unit + ' · ' + num(Number(minutes.value) || 0) + ' minutes'));
+        : metText(a.met) + ' · ' + num(fromKg(state.weight, state.unit), massDigits(state.unit)) + ' ' + state.unit + ' · ' + num(Number(minutes.value) || 0) + ' minutes'));
   }
   const kcalField = field('Energy burned (kcal)', kcal);
   // What later reads bring to the open form: the heading's name and the last times this exercise was logged.

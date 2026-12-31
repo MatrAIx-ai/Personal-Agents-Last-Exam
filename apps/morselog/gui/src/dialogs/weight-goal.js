@@ -5,9 +5,9 @@ import {read} from '../bridge.js';
 import {modal, writer, toast, field} from '../dialog.js';
 import {num, grouped, dateMedium, dateDay, addDays} from '../format.js';
 import {overrideBox, appWords} from '../forms.js';
-import {massUnit, massText, fromKg, toKg} from '../body-format.js';
+import {massUnit, massText, massDigits, fromKg, toKg} from '../body-format.js';
 
-const RATES = {kg: ['0.1', '0.25', '0.5', '0.75', '1'], lb: ['0.25', '0.5', '1', '1.5', '2']};
+const RATES = {kg: ['0.1', '0.25', '0.5', '0.75', '1'], lb: ['0.25', '0.5', '1', '1.5', '2'], st: ['0.02', '0.04', '0.07', '0.1', '0.15']};
 const UNDERWEIGHT = 18.5;   // BMI, CDC adult categories
 
 export function openWeightGoal({o, date, refresh}) {
@@ -19,22 +19,22 @@ export function openWeightGoal({o, date, refresh}) {
     m.foot.append(h('button', {type: 'button', class: 'btn btn-primary', onclick: () => m.close()}, 'CLOSE'));
     return m;
   }
-  const start = p.weight.kg, shown = kg => num(fromKg(kg, unit), 1);
+  const start = p.weight.kg, digits = massDigits(unit), shown = kg => num(fromKg(kg, unit), digits);
   const goal = h('input', {type: 'number', step: 'any', class: 'num-input', 'aria-label': 'Goal weight in ' + unit, value: shown(g ? g.goal_kg : start), oninput: sync});
-  const rate = h('input', {type: 'number', step: 'any', min: '0', class: 'num-input', 'aria-label': 'Weekly rate in ' + unit, list: 'goal-rates', value: g && g.kg_per_week ? num(fromKg(g.kg_per_week, unit), 2) : RATES[unit][1], oninput: sync});
+  const rate = h('input', {type: 'number', step: 'any', min: '0', class: 'num-input', 'aria-label': 'Weekly rate in ' + unit, list: 'goal-rates', value: g && g.kg_per_week ? num(fromKg(g.kg_per_week, unit), digits + 1) : RATES[unit][1], oninput: sync});
   const from = h('input', {type: 'date', class: 'date-input', 'aria-label': 'Effective from', value: date, required: true});
   const rateField = field('Weekly rate (' + unit + ')', rate), preview = h('div', {class: 'goal-preview', 'aria-live': 'polite'}), over = overrideBox();
-  const change = () => (goal.value === '' ? null : shown(start) === num(Number(goal.value), 1) ? 0 : Math.sign(toKg(Number(goal.value), unit) - start));
+  const change = () => (goal.value === '' ? null : shown(start) === num(Number(goal.value), digits) ? 0 : Math.sign(toKg(Number(goal.value), unit) - start));
 
   function sync() {
     const way = change(), kg = toKg(Number(goal.value), unit), perWeek = toKg(Number(rate.value), unit), kept = goals.maintenance_kcal;
     rateField.hidden = way === 0;
     if (way === null || (way && !(perWeek > 0))) return preview.replaceChildren(h('p', {class: 'form-note'}, 'Enter a goal weight and a weekly rate to see the energy target.'));
     const kcal = Math.round(kept + way * perWeek * goals.kcal_per_kg / 7), low = kcal < goals.minimum_kcal, bmi = kg / (p.height_cm / 100) ** 2;
-    const most = Math.max(0, Math.floor(fromKg((kept - goals.minimum_kcal) * 7 / goals.kcal_per_kg, unit) * 100) / 100);
+    const most = Math.max(0, Math.floor(fromKg((kept - goals.minimum_kcal) * 7 / goals.kcal_per_kg, unit) * 10 ** (digits + 1)) / 10 ** (digits + 1));
     return preview.replaceChildren(...[h('p', {class: 'goal-kcal'}, h('strong', {}, grouped(kcal) + ' kcal a day'), h('span', {}, way ? grouped(kept) + (way < 0 ? ' − ' : ' + ') + grouped(Math.abs(kept - kcal)) + ' kcal' : 'the energy that keeps your weight')),
-      way ? h('p', {class: 'form-note'}, 'You would reach ' + num(Number(goal.value), 1) + ' ' + unit + ' around ' + dateDay(addDays(from.value || date, Math.ceil(Math.abs(kg - start) / perWeek * 7))) + '.') : null,
-      low ? h('p', {class: 'banner banner-warn'}, icon('warning', 'icon inline-icon'), h('span', {}, 'That is less than your body uses at rest (' + grouped(goals.minimum_kcal) + ' kcal), so it cannot be saved. The fastest rate is ' + num(most, 2) + ' ' + unit + ' a week; a higher baseline activity on the page allows more.')) : null,
+      way ? h('p', {class: 'form-note'}, 'You would reach ' + num(Number(goal.value), digits) + ' ' + unit + ' around ' + dateDay(addDays(from.value || date, Math.ceil(Math.abs(kg - start) / perWeek * 7))) + '.') : null,
+      low ? h('p', {class: 'banner banner-warn'}, icon('warning', 'icon inline-icon'), h('span', {}, 'That is less than your body uses at rest (' + grouped(goals.minimum_kcal) + ' kcal), so it cannot be saved. The fastest rate is ' + num(most, digits + 1) + ' ' + unit + ' a week; a higher baseline activity on the page allows more.')) : null,
       bmi < UNDERWEIGHT ? h('p', {class: 'banner banner-warn'}, icon('warning', 'icon inline-icon'), h('span', {}, 'A BMI of ' + num(bmi, 1) + ' counts as underweight for adults (below 18.5). Talk to a health professional about this goal.')) : null].filter(Boolean));
   }
   from.addEventListener('input', sync);

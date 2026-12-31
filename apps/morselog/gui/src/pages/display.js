@@ -2,6 +2,7 @@
 // group names, the key nutrients and the nutrient list have a save button. One read, morselog.targets.overview.
 import {h, icon, link} from '../dom.js';
 import {read} from '../bridge.js';
+import {MASS_CHOICES} from '../body-format.js';
 import {MEALS, NUTRIENTS, NUTRIENT_GROUPS, nutrientName} from '../meta.js';
 import {select, toast} from '../dialog.js';
 import {pageForms, setRow, toggle, choice} from '../forms.js';
@@ -27,10 +28,10 @@ export async function displayPage(ctx) {
 
   const units = card('units-card', 'Units', 'How amounts are written everywhere in Morselog.', f => {
     const unit = (id, title, text, options, value, argsOf) => setRow(id, title, text, choice({name: id, label: title, options, value, save: v => f.submit('profile.update', {units: argsOf(v)}, () => toast(title + ' saved'))}));
-    return [unit('mass', 'Weight and Length', 'Body weight, body measures and temperature. Stone is not offered here.', [['g', 'kg, cm, °C'], ['oz', 'lb, in, °F']], o.profile.units.mass, v => ({mass: v})),
+    return [unit('mass', 'Weight and Length', 'Body weight, body measures and temperature.', MASS_CHOICES, o.profile.units.mass, v => ({mass: v})),
       unit('lab', 'Lab Results', 'Blood sugar, cholesterol and other blood values.', [['mg/dL', 'mg/dL'], ['mmol/L', 'mmol/L']], o.profile.units.glucose, v => ({glucose: v})),
       pick(f, 'water-unit', 'Water', 'The water card, charts and reports.', [['fl oz', 'fl oz'], ['ml', 'ml']], s.water.unit, v => ({water: {unit: v}})),
-      pick(f, 'carbs-shown', 'Carbs', 'Net carbs are total carbs without fiber and what else you choose under Targets + Profile, Advanced Settings. The macro target is compared with your choice.', [['net', 'Net carbs'], ['total', 'Total carbs']], s.carbs, v => ({carbs: v}))];
+      pick(f, 'carbs-shown', 'Carbs', 'The macro target is compared with your choice. Targets + Profile says what net carbs leave out.', [['net', 'Net carbs'], ['total', 'Total carbs']], s.carbs, v => ({carbs: v}))];
   });
 
   const diary = card('diary-card-settings', 'Diary', 'The layout of a diary day.', f => [

@@ -4,7 +4,7 @@
 const measures = require('./measures.cjs');
 const {fail, nextId, idNumber, checkRange, localDate, log} = require('./common.cjs');
 
-const KG_PER_LB = 0.45359237;
+const KG_PER = {kg: 1, lb: 0.45359237, st: 6.35029318};      // a body weight's units
 const ALL_FIELDS = ['weight', 'systolic', 'diastolic', 'pulse', 'glucose', 'value'];
 
 // How a message names a measure ("blood pressure", "VO2 max"; the person's own measures as they wrote them) and a range.
@@ -54,7 +54,7 @@ function onDate(state, date) {
 function weights(state) {
   const tz = state.profile.time_zone;
   return state.biometrics.filter(b => b.kind === 'weight').sort(byTime)
-    .map(b => ({id: b.id, date: localDate(b.taken_at, tz), kg: b.unit === 'lb' ? b.values.weight * KG_PER_LB : b.values.weight}));
+    .map(b => ({id: b.id, date: localDate(b.taken_at, tz), kg: b.values.weight * KG_PER[b.unit]}));
 }
 // date -> body weight in kg from the latest weight reading on or before that local date (or null).
 function weightLookup(state) {
@@ -144,4 +144,4 @@ function importReadings(ctx, state, event) {
   return state;
 }
 
-module.exports = {checkReading, onDate, weights, weightLookup, list, add, update, remove, importReadings, view};
+module.exports = {KG_PER, checkReading, onDate, weights, weightLookup, list, add, update, remove, importReadings, view};

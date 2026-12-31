@@ -6,7 +6,6 @@ const profile = require('./profile.cjs');
 const targets = require('./targets.cjs');
 const {fail, copy, nextId, requireDate, isDate, addDays, daysBetween, today, round, log} = require('./common.cjs');
 
-const KG_PER_LB = 0.45359237;
 const KCAL_PER_KG = 7700;                    // the usual figure for a kilogram of body weight (about 3,500 kcal a pound)
 const MAX_KG_PER_WEEK = 1;
 const SAME_KG = 0.05;                        // a goal this close to the present weight keeps it
@@ -63,7 +62,7 @@ function endActive(state) {
   if (g) g.status = 'ended';
   return g;
 }
-const inKg = (value, unit) => round(unit === 'lb' ? value * KG_PER_LB : value);
+const inKg = (value, unit) => round(value * biometrics.KG_PER[unit]);
 
 function set(ctx, state, args) {
   const from = args.effective_from === undefined ? today(ctx, state) : requireDate(args.effective_from, 'effective date');

@@ -3,7 +3,7 @@ import {h, icon} from '../dom.js';
 import {timeChart} from '../charts.js';
 import {num, grouped, dateDay, dateMedium, addDays, parseDate} from '../format.js';
 import {setRow, linkButton} from '../forms.js';
-import {massUnit, massText, fromKg} from '../body-format.js';
+import {massUnit, massText, massDigits, fromKg} from '../body-format.js';
 import {openBiometric} from '../dialogs/biometric.js';
 import {openWeightGoal, openEndGoal, openCheckIn} from '../dialogs/weight-goal.js';
 
@@ -24,7 +24,7 @@ function planned(g, from, to) {
 export function weightCard({o, date, refresh}) {
   const {goals, profile: p} = o, g = goals.goal, progress = goals.progress, unit = massUnit(p.units), w = p.weight;
   const addWeight = () => openBiometric({date, kind: 'weight', refresh, syncUrl: false}), setGoal = () => openWeightGoal({o, date, refresh});
-  const weights = goals.weights.map(x => ({date: x.date, value: Number(fromKg(x.kg, unit).toFixed(1))})), from = [addDays(date, -89), ...weights.map(x => x.date)].sort()[0];
+  const weights = goals.weights.map(x => ({date: x.date, value: Number(fromKg(x.kg, unit).toFixed(massDigits(unit)))})), from = [addDays(date, -89), ...weights.map(x => x.date)].sort()[0];
   const ahead = g && progress?.expected_on ? Math.min(60, daysApart(date, progress.expected_on) + 7) : g ? 14 : 0, to = addDays(date, ahead);
   const series = [{name: 'Weight', color: 2, points: weights}, ...(g ? [{name: 'Plan', color: 1, points: planned(g, from, to).map(x => ({date: x.date, value: Number(fromKg(x.value, unit).toFixed(2))}))}] : [])];
   // The energy the goal set, once the weight or the settings behind it have moved on.

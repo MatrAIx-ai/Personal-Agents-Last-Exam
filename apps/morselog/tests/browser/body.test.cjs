@@ -348,6 +348,14 @@ test('macro schedule: create, schedule, change one day, edit and archive a templ
 
 test('display settings: units, layout, group names, key nutrients and the nutrient list are saved', async () => {
   await go('/more/display');
+  // Stone is for the body weight alone, with two decimals.
+  await committed('profile.update', () => page.getByLabel('stone, cm, °C').check());
+  await go('/targets');
+  assert.match(await page.locator('.goal-settings').innerText(), /Present Weight\s+\d+\.\d{1,2} st on/);
+  await go('/dashboard');
+  assert.match(await page.locator('main').innerText(), /Latest weight\s+\d+\.\d{1,2} st\b/);
+  await go('/more/display');
+  await committed('profile.update', () => page.getByLabel('kg, cm, °C').check());
   await committed('profile.update', () => page.getByLabel('mmol/L').check());
   await committed('settings.update', () => page.getByLabel('ml', {exact: true}).check());
   await committed('settings.update', () => page.getByRole('switch', {name: 'Macros in Group Headers'}).click());

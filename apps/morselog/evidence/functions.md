@@ -13,8 +13,8 @@ One row can hold several controls.
 
 | Status | Rows |
 | :--- | ---: |
-| Built | 102 |
-| Other way | 5 |
+| Built | 103 |
+| Other way | 4 |
 | Entry point | 19 |
 | Left out | 1 |
 | **All** | **127** |
@@ -153,7 +153,7 @@ One row can hold several controls.
 | Expenditure | BMR: formula or one's own; baseline activity; exercise; thermic effect of food | The same | Built | | targets.mhtml |
 | Nutrients | Minimum and maximum of each nutrient; custom or default; shown or hidden | The same; who set a limit is kept, and a professional's limit needs a reason to loosen | Built | | targets.mhtml |
 | Profile | Name, sex, birth date, height, weight, body fat, pregnant or breastfeeding | The same | Built | | targets.mhtml |
-| Profile | Weight in kg, lb or stone | kg or lb | Other way | Stone is not offered, and Display Settings says so | targets.mhtml *(hidden)* |
+| Profile | Weight in kg, lb or stone | The same three | Built | In stone every other body measure stays metric | targets.mhtml *(hidden)* |
 | Page | Share with a professional, find a professional, add a friend | Links to Sharing | Built | Finding one needs a directory; see Sharing | targets.mhtml *(hidden)* |
 
 ## Sharing and Plans
@@ -191,7 +191,6 @@ Each exists and works. Their controls follow the menu's name, the hidden panels 
 ## What is still different, in one place
 
 1. Plans has no prices, no billing periods and no list for Pro, until the author has noted them from Cronometer's page.
-2. Stone is not offered as a unit of weight.
-3. Logging in is a practice of the steps; it does not guard the records.
-4. The Keto Calculator asks for a carbs limit, protein by lean mass and activity; theirs is not known.
-5. Wording, icons, name and logo are ours, as agreed.
+2. Logging in is a practice of the steps; it does not guard the records.
+3. The Keto Calculator asks for a carbs limit, protein by lean mass and activity; theirs is not known.
+4. Wording, icons, name and logo are ours, as agreed.

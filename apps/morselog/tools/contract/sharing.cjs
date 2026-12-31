@@ -55,7 +55,7 @@ module.exports = ({P, area, views, tool, event}) => {
   tool('account.get', true,
     'Read the account itself: name, time zone, units, how many records of each kind it holds (archived foods, recipes and meals are left out), the first and last diary dates, the devices that have sent readings, and the App version. Not nutrition data: see diary.get and reports for that.',
     {}, {today: date, account_id: id, display_name: str(1, 200), timezone: str(1, 64),
-      units: obj({mass: oneOfValues('g', 'oz'), glucose: oneOfValues('mg/dL', 'mmol/L'), water: oneOfValues('fl oz', 'ml')}),
+      units: obj({mass: oneOfValues('g', 'oz', 'st'), glucose: oneOfValues('mg/dL', 'mmol/L'), water: oneOfValues('fl oz', 'ml')}),
       app_version: str(1, 20), first_date: nullable(date), last_date: nullable(date),
       counts: obj(Object.fromEntries(['diary_entries', 'days_logged', 'day_notes', 'custom_foods', 'recipes', 'saved_meals', 'target_versions', 'biometric_readings',
         'exercise_entries', 'water_entries', 'fasts', 'shares'].map(k => [k, int(0)]))),
