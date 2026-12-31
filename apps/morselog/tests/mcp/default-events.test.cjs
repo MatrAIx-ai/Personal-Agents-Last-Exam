@@ -30,7 +30,7 @@ const entriesOf = day => Object.values(day.meals).flat();
 function readingView(event, r) {
   return {id: r.reading_id, kind: r.kind, taken_at: r.taken_at, unit: r.unit ?? 'mmHg', context: r.context ?? null,
     values: Object.fromEntries(VALUE_FIELDS.filter(f => r[f] !== undefined).map(f => [f, r[f]])),
-    source: 'device', device_label: event.payload.device_label, rev: 1};
+    source: 'device', device_label: event.payload.device_label, group: null, rev: 1};
 }
 
 let tmp, infra, agent, loaded;
