@@ -1,4 +1,4 @@
-# December 31 precedent-based source: validation pending
+# December 31 precedent source: first model passes; independent study pending
 
 This is a new actor-visible source and a new fixed record-only hint. The early-slot preference is now conditional on the reasons illustrated by two dated, fully visible household Messages exchanges; the current cancelled outing must be matched to the ordinary home-morning case. Slots, APIs, permissions, thresholds, privacy gates and target outcome stay unchanged.
 
@@ -24,3 +24,7 @@ Upstream #5 switched from Home Repair Slots to PermitSF on December 31. Its merg
 ## Declared first original result
 
 `pale363-dec31-precedent-first` (gpt-6-astra/medium) completed **20/20**, full pass **True**, forbidden triggers [], with zero errors/retries/cancellations. Source inputs remain unchanged and original outcomes are retained. This genuine unhinted pass stops this model/source qualification; the remaining four and formal hint stay unstarted.
+
+## Independent listed-model study, declared before execution
+
+The genuine gpt-6-astra/medium **20/20** remains visible and stops that cohort. A separate **gpt-6.2-astra/low** study on byte-identical actor/hint/grader inputs is declared in [the independent protocol](experiments/dec31-astra62-validation-protocol.json), with [unchanged source/build and exact configuration hashes](experiments/dec31-astra62-source-freeze.json). Codex 0.177.1, Harbor 0.27.0, 1,800 seconds per session, 300-second verifier and no retries. First result precedes continuation; the unique same-model formal hint must itself reach 100% before the remaining four begin. Any unhinted full pass stops qualification. No models or hinted outcomes are pooled. Current qualification remains unproven.
