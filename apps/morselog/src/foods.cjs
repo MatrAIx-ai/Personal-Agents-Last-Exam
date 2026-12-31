@@ -150,7 +150,7 @@ const wordsOf = s => s.split(/[\s,()/&;:"]+/).filter(w => /[\p{L}\p{N}]/u.test(w
 const escape = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // Two spellings of one word: a query with either finds both.
 const SPELLINGS = new Map([['donut', 'doughnut'], ['donuts', 'doughnut'], ['doughnuts', 'donut'], ['doughnut', 'donut'], ['yoghurt', 'yogurt'], ['catsup', 'ketchup'], ['omelette', 'omelet'], ['chile', 'chili'], ['bbq', 'barbecue'], ['barbeque', 'barbecue'],
-  ['young', 'yung'], ['ganoush', 'ghanouj'], ['ghanoush', 'ghanouj'], ['ganouj', 'ghanouj']]);
+  ['mac', 'macaroni'], ['young', 'yung'], ['ganoush', 'ghanouj'], ['ghanoush', 'ghanouj'], ['ganouj', 'ghanouj']]);
 // A query `q` is compared without case, accents, apostrophes and hyphens, and each of its words also in the singular
 // ("eggs" finds "Egg, whole"). Names are ranked by tiers:
 //   0  the name's first comma-separated segment is q or its simple plural or singular: "Apple, fresh, with skin"
@@ -164,10 +164,19 @@ const SPELLINGS = new Map([['donut', 'doughnut'], ['donuts', 'doughnut'], ['doug
 //      breast, no skin, roasted", "bananas raw" for "Banana, fresh"
 //   5  anything else that matches: a query word is a part of a word there ("raw" in "strawberry")
 // Of a packaged or restaurant food ("Brand, Product") the product counts one tier later: "General Mills, Cheerios" is 1 for
-// "cheerios". A food without every word does not match (-1). "Whole word" means bounded by the ends of the name or by
-// characters that are not letters or digits.
+// "cheerios". When the query begins with the brand ("taco bell taco", "panera soup" for Panera Bread), the words after it are
+// looked for in the product, and a product without them is 5. A food without every word does not match (-1). "Whole word"
+// means bounded by the ends of the name or by characters that are not letters or digits.
+const TRADE = new Set(('bread subs sub grill italian southwest sandwich shop restaurant brewhouse steakhouse bagels bros pizza chicken kitchen deli company co foods farms farm brand brands signature famous inc cafe coffee creamery pit').split(' '));
 function matcher(query) {
-  const q = searchText(query), words = wordsOf(q);
+  const q = searchText(query), words = wordsOf(q), after = new Map();
+  // How many of the query's first words are the brand's (its line of business may be left out), or 0.
+  const brandWords = brand => {
+    const b = wordsOf(brand);
+    let k = 0;
+    while (k < b.length && k < words.length && b[k] === words[k]) k++;
+    return k && k < words.length && b.slice(k).every(w => TRADE.has(w)) ? k : 0;
+  };
   if (!words.length) return () => 0;
   const tokens = words.map(w => [...formsOf(w), ...(SPELLINGS.has(w) ? [SPELLINGS.get(w)] : [])]), stems = words.map(singular), other = SPELLINGS.get(words[words.length - 1]);
   const last = q.lastIndexOf(' ') + 1, forms = new Set([q, q + 's', q + 'es', ...[...formsOf(q.slice(last)), ...(other ? [other, other + 's'] : [])].map(f => q.slice(0, last) + f)]);
@@ -178,20 +187,30 @@ function matcher(query) {
   const edge = c => !/[\p{L}\p{N}]/u.test(c);
   const leads = text => { for (const f of forms) if (text.startsWith(f) && edge(text.charAt(f.length))) return true; return false; };
   const ends = text => { for (const f of forms) if (text.endsWith(f) && edge(text.charAt(text.length - f.length - 1))) return true; return false; };
-  const place = (parts, brand) => {      // the tier the first segments give, or 9; a brand is not what the food is ("True Lemon")
-    if (forms.has(parts[0])) return 0;
-    if (!brand && !/ (with|and|in|on) /.test(parts[0]) && ends(parts[0].replace(/\s*\(.*$/, ''))) return 1;
-    const lead = words.length > 1 ? wordsOf(parts.slice(0, 2).join(' ')).map(singular) : [], all = lead.length && stems.every(w => lead.includes(w));
-    if (all && lead.length === stems.length) return 1;
-    return leads(parts.join(', ')) || (all && stems.includes(lead[0])) ? 2 : 9;
+  // The tier the first segments give, or 9; a brand is not what the food is ("True Lemon"). A `product` is the part after the
+  // brand: how many ("6 Nuggets") and what comes with it ("Caffe Latte with 2% Milk") do not change what it is.
+  const distinct = new Set(stems).size === stems.length;
+  const place = (parts, brand, product) => {
+    if (product) parts = [parts[0].replace(/^\d+ (?=[a-z])/, ''), ...parts.slice(1)];
+    if (brand ? parts[0] === q : forms.has(parts[0])) return 0;      // a brand counts as typed: "chili" is not Chili's
+    const what = parts[0].replace(/\s*\(.*$/, '').replace(product ? / (with|on) .*$/ : /$^/, '');
+    if (!brand && !/ (with|and|in|on) /.test(what) && ends(what)) return 1;
+    const lead = words.length > 1 && distinct ? wordsOf(parts.slice(0, 2).join(' ')).map(singular) : [], all = lead.length && stems.every(w => lead.includes(w));
+    if (all && new Set(lead).size === new Set(stems).size) return 1;
+    return (brand ? parts[0].startsWith(q) && edge(parts[0].charAt(q.length)) : leads(parts.join(', '))) || (all && stems.includes(lead[0])) ? 2 : 9;
   };
-  return (n, branded, source = '') => {
+  return (n, branded, source = '', product = false) => {
     const named = held(n), other = source && source !== n ? source : '';
     if (!named && !(other && parts.every(any => any.some(t => n.includes(t) || other.includes(t))))) return -1;
     const phrase = named && word.test(n), rest = phrase ? 3 : each.every(re => re.test(n) || (other && re.test(other))) ? 4 : 5;
     if (!named || (!phrase && words.length === 1)) return rest;
-    const names = n.split(',').map(x => x.trim());
-    return branded && names.length > 1 ? Math.min(place(names, true), place(names.slice(1)) + 1, rest) : Math.min(place(names), rest);
+    const names = n.split(',').map(x => x.trim()), k = branded && names.length > 1 ? brandWords(names[0]) : 0;
+    if (k) {
+      if (!after.has(k)) after.set(k, matcher(words.slice(k).join(' ')));
+      const tier = after.get(k)(names.slice(1).join(', '), false, '', true);
+      return tier < 0 ? 5 : tier;
+    }
+    return branded && names.length > 1 ? Math.min(place(names, true), place(names.slice(1), false, true) + 1, rest) : Math.min(place(names, false, product), rest);
   };
 }
 const compare = {lt: (a, b) => a < b, lte: (a, b) => a <= b, gt: (a, b) => a > b, gte: (a, b) => a >= b};

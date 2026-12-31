@@ -11,19 +11,21 @@ const bar = (extra = {}) => ({name: 'Trail mix bar', category: 'snacks', serving
 
 // The ranking tiers of foods.search for a one-word query, written out independently: 0 the first comma segment is q or its
 // plural, 1 the first segment ends with q ("White rice"), 2 the name starts with q as a word, 3 q is a word anywhere, 4 a word
-// of the source's own description, 5 a part of a word. Of a packaged or restaurant food the product counts one tier later.
+// of the source's own description, 5 a part of a word. Of a packaged or restaurant food the product counts one tier later; how
+// many there are and what comes with it do not change what it is, and the brand counts only as it is typed.
 function tierOf(item, q) {
-  const branded = ['branded', 'restaurant'].includes(item.source_group), n = item.name.toLowerCase().replace(/[-\s]+/g, ' '), forms = [q, q + 's', q + 'es'], word = /[\p{L}\p{N}]/u;
-  const starts = text => forms.some(f => text.startsWith(f) && !word.test(text.charAt(f.length)));
-  const place = (text, brand) => {
-    const first = text.split(',')[0].trim();
-    if (forms.includes(first)) return 0;
-    if (!brand && !/ (with|and|in|on) /.test(first) && forms.some(f => first.replace(/\s*\(.*$/, '').endsWith(' ' + f))) return 1;
-    return starts(text) ? 2 : 9;
+  const branded = ['branded', 'restaurant'].includes(item.source_group), n = item.name.toLowerCase().replace(/['’]/g, '').replace(/[-\s]+/g, ' ').replace(/ & /g, ' and '), forms = [q, q + 's', q + 'es'], word = /[\p{L}\p{N}]/u;
+  const starts = (text, any = forms) => any.some(f => text.startsWith(f) && !word.test(text.charAt(f.length)));
+  const place = (text, brand, product) => {
+    if (product) text = text.replace(/^\d+ (?=[a-z])/, '');
+    const first = text.split(',')[0].trim(), what = product ? first.split(/ (?:with|on) /)[0] : first;
+    if (brand ? first === q : forms.includes(first)) return 0;
+    if (!brand && !/ (with|and|in|on) /.test(what) && forms.some(f => (' ' + what.replace(/\s*\(.*$/, '')).endsWith(' ' + f))) return 1;
+    return (brand ? starts(first, [q]) : starts(text)) ? 2 : 9;
   };
   const holds = text => forms.some(f => { for (let i = text.indexOf(f); i >= 0; i = text.indexOf(f, i + 1)) if ((i === 0 || !word.test(text[i - 1])) && !word.test(text.charAt(i + f.length))) return true; return false; });
   const anywhere = holds(n) ? 3 : holds((item.source_name || '').toLowerCase().replace(/[-\s]+/g, ' ')) ? 4 : 5;
-  return Math.min(anywhere, place(n, branded && n.includes(',')), branded && n.includes(',') ? place(n.slice(n.indexOf(',') + 1).trim()) + 1 : 9);
+  return Math.min(anywhere, place(n, branded && n.includes(',')), branded && n.includes(',') ? place(n.slice(n.indexOf(',') + 1).trim(), false, true) + 1 : 9);
 }
 
 test('foods: search ranks by tier (what the food is, leading word, word, part of a word, source name), then the plainest name', () => {
@@ -87,6 +89,28 @@ test('foods: a plain word finds the plain food first, and a source\'s own words 
   assert.equal(first('bananas raw').some(i => i.id === 'fdc-173944'), true, 'USDA calls it "Bananas, raw"');
   assert.ok(first('cereals oats regular and quick unenriched cooked with water').some(i => i.id === 'fdc-173905'));
   assert.deepEqual(first('doughnut').map(i => i.id), first('donut').map(i => i.id), 'two spellings of one word');
+  assert.deepEqual(first('mac & cheese').map(i => i.id), first('mac and cheese').map(i => i.id), '"&" is "and"');
+});
+
+// A chain's item is found by the chain and what it is called, the item itself first.
+const CHAINS = {'taco bell taco': /^Taco Bell, (Crunchy|Soft) Taco/, 'big mac': /Big Mac/, 'starbucks latte': /^Starbucks, .*Latte/, 'double-double': /^In-N-Out, Double-Double/, 'panera soup': /^Panera Bread, .*Soup/, 'chick fil a nuggets': /^Chick-fil-A, Nuggets/,
+  "wendy's chili": /^Wendy's, .*Chili/, 'olive garden breadstick': /^Olive Garden, Breadstick/, 'subway bmt': /^Subway, Italian B\.M\.T\./, 'pizza hut supreme pizza': /^Pizza Hut, Supreme Pizza/, 'panda express orange chicken': /^Panda Express, .*Orange Chicken/i};
+test('foods: restaurant items: many chains, each with its year, by weight or by the serving, and none before the plain food', () => {
+  const f = fixture(), first = query => f.call(T('foods.search'), {query, limit: 5}).items, own = catalog().foodList.filter(x => x.id.startsWith('rst-'));
+  const chains = new Map();
+  for (const x of own) { const chain = x.name.split(',')[0]; chains.set(chain, (chains.get(chain) || 0) + 1); }
+  assert.ok(chains.size >= 90, chains.size + ' chains');
+  assert.ok([...chains.values()].every(n => n <= 260), 'no chain floods the catalog');
+  for (const x of own) {
+    assert.match(catalog().releases.get(x.release).dataset, /^MenuStat \(New York City\), January 201[78]$/, x.id);
+    assert.ok(x.fdc_id === null && x.source_name && x.nutrients.energy <= (x.per === 'serving' ? 4000 : 905), x.id);
+  }
+  assert.ok(own.some(x => x.per === 'serving') && own.some(x => x.per === 'g') && own.some(x => x.per === 'ml'));
+  const wrong = Object.entries(CHAINS).map(([q, re]) => [q, first(q)[0].name, re]).filter(([, name, re]) => !re.test(name));
+  assert.deepEqual(wrong, []);
+  assert.ok(first('chili').every(i => !/^Chili's/.test(i.name)), 'a chain is not the food that its name resembles');
+  const [latte] = first('starbucks caffe latte'), view = f.call(T('foods.get'), {food_id: latte.id}).food;
+  assert.deepEqual([view.source.fdc_id, view.per, view.portions.map(p => p.label)], [null, 'ml', ['serving', 'ml', 'fl oz']]);
 });
 
 test('data: display names are short, plain and one to a food; the source\'s own name stays beside each', () => {
@@ -190,7 +214,7 @@ test('foods: nutrient filters work per serving or per 100 g and exclude foods th
   assert.ok(!search([{nutrient: 'vitamin_c', op: 'gte', value: 0, per: '100g'}]).includes(id), 'a food without vitamin C is not matched');
   const lowSodium = f.call(T('foods.search'), {scope: 'catalog', limit: 50, filters: [{nutrient: 'sodium', op: 'lte', value: 5, per: '100g'}]});
   assert.ok(lowSodium.items.every(i => per100(i.id, 'sodium') !== undefined && per100(i.id, 'sodium') <= 5.0000005));
-  assert.equal(lowSodium.total, catalog().foodList.filter(x => x.nutrients.sodium !== undefined && Number(x.nutrients.sodium.toPrecision(6)) <= 5).length);
+  assert.equal(lowSodium.total, catalog().foodList.filter(x => x.per !== 'serving' && x.nutrients.sodium !== undefined && Number(x.nutrients.sodium.toPrecision(6)) <= 5).length);
 });
 
 test('foods: foods.get shows per-100 g values, the missing list, units, versions and the FDC source', () => {

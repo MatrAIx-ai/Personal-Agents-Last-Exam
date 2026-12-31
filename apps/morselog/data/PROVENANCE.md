@@ -117,15 +117,131 @@ only and no random numbers, so the same bytes always give the same catalog.
    Each icon key equals its category ID.
 
 <!-- catalog-stats:start (written by tools/build-catalog.cjs) -->
-| Release | FDC's own count | In the archive | Eligible | In the catalog |
+| Source | Collected on this machine | Pass the rules | Shipped in the catalog | Shipped of collected |
 | :--- | ---: | ---: | ---: | ---: |
-| Foundation Foods (`fdc-foundation-2026-10`) | 424 | 424 | 364 | 282 |
-| SR Legacy (`fdc-sr-legacy-2018-04`) | 7,793 | 7,793 | 7,402 | 7,389 |
-| Survey (FNDDS) (`fdc-survey-2024-10`) | 5,432 | 5,432 | 5,203 | 5,104 |
-| Branded Foods (`fdc-branded-2026-10`) | 2,010,212 | 2,010,212 (443,370 barcodes) | 180,856 | 5,995 |
-| **Total** | | | | **18,770** |
+| USDA FoodData Central, Foundation Foods (`fdc-foundation-2026-10`) | 424 | 364 | 282 | 66.5% |
+| USDA FoodData Central, SR Legacy (`fdc-sr-legacy-2018-04`) | 7,793 | 7,402 | 7,389 | 94.8% |
+| USDA FoodData Central, Survey (FNDDS) (`fdc-survey-2024-10`) | 5,432 | 5,203 | 5,104 | 94.0% |
+| USDA FoodData Central, Branded Foods (`fdc-branded-2026-10`) | 2,010,212 (443,370 barcodes) | 180,856 | 6,098 | 0.30% |
+| MenuStat (New York City), January 2018 (`menustat-2018`) | 30,120 | 18,474 | 11,221 | 37.3% |
+| MenuStat (New York City), January 2017 (`menustat-2017`) | 35,099 | 8,239 | 1,703 | 4.9% |
+| **Total** | **2,089,080** | | **31,797** | 1.5% |
 
-Foods removed, by rule (a food is counted under the first rule it fails):
+Restaurant items: 65,219 rows are 44,936 items in two years, 36,445 of them with energy, fat, carbohydrate and protein. 12,924 items of 96 chains are shipped: 4,312 with a published weight or volume, 8,612 by the serving only. Left out, by rule:
+
+| Rule | Items |
+| :--- | ---: |
+| no energy, fat, carbohydrate or protein as a plain number | 8,491 |
+| part of a dish, an extra or a build-your-own row | 4,239 |
+| drink of another maker, or without energy | 4,564 |
+| combo, bundle or bulk pack | 534 |
+| values that cannot be true together | 281 |
+| values of a filling only | 114 |
+| January 2017 row of an item that is in the 2018 table | 1,635 |
+| child's size of an item that is in | 264 |
+| name already in the catalog | 53 |
+| over the limit for one chain | 11,837 |
+
+| Chain | In the table | Pass the rules | Shipped | Dishes | Drinks | Sauces, sides, fillings | With a weight |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 7-Eleven | 22 | 21 | 21 | 9 | 12 | 0 | 21 |
+| Applebee's | 335 | 231 | 170 | 140 | 20 | 10 | 4 |
+| Arby's | 182 | 150 | 138 | 109 | 19 | 10 | 124 |
+| Auntie Anne's | 190 | 123 | 89 | 61 | 20 | 8 | 88 |
+| BJ's Restaurant & Brewhouse | 542 | 394 | 166 | 140 | 16 | 10 | 0 |
+| Baskin-Robbins | 362 | 338 | 163 | 140 | 20 | 3 | 153 |
+| Bob Evans | 536 | 474 | 170 | 140 | 20 | 10 | 145 |
+| Bojangles' | 144 | 84 | 74 | 53 | 11 | 10 | 19 |
+| Bonefish Grill | 259 | 225 | 153 | 140 | 3 | 10 | 0 |
+| Boston Market | 125 | 116 | 97 | 87 | 0 | 10 | 16 |
+| Burger King | 230 | 153 | 143 | 116 | 17 | 10 | 116 |
+| California Pizza Kitchen | 435 | 289 | 165 | 140 | 20 | 5 | 6 |
+| Captain D's | 87 | 68 | 67 | 55 | 5 | 7 | 5 |
+| Carl's Jr. | 228 | 163 | 154 | 133 | 11 | 10 | 145 |
+| Carrabba's Italian Grill | 270 | 200 | 160 | 140 | 14 | 6 | 4 |
+| Casey's General Store | 285 | 235 | 157 | 140 | 12 | 5 | 12 |
+| Checkers & Rally's | 166 | 149 | 140 | 110 | 20 | 10 | 23 |
+| Chick-fil-A | 111 | 101 | 84 | 61 | 20 | 3 | 0 |
+| Chili's | 435 | 295 | 170 | 140 | 20 | 10 | 1 |
+| Chipotle | 75 | 60 | 41 | 12 | 2 | 27 | 38 |
+| Chuck E. Cheese | 225 | 128 | 97 | 87 | 0 | 10 | 13 |
+| Church's Chicken | 159 | 78 | 72 | 57 | 5 | 10 | 72 |
+| CiCi's Pizza | 53 | 48 | 41 | 39 | 0 | 2 | 5 |
+| Culver's | 366 | 312 | 170 | 140 | 20 | 10 | 26 |
+| Dairy Queen | 509 | 443 | 170 | 140 | 20 | 10 | 0 |
+| Del Taco | 144 | 123 | 119 | 105 | 14 | 0 | 105 |
+| Denny's | 343 | 304 | 170 | 140 | 20 | 10 | 142 |
+| Dickey's Barbecue Pit | 76 | 59 | 59 | 54 | 0 | 5 | 7 |
+| Domino's | 642 | 205 | 96 | 86 | 0 | 10 | 18 |
+| Dunkin' | 1,216 | 1,151 | 250 | 140 | 100 | 10 | 100 |
+| Einstein Bros. Bagels | 335 | 329 | 170 | 140 | 20 | 10 | 170 |
+| El Pollo Loco | 186 | 148 | 144 | 131 | 3 | 10 | 134 |
+| Famous Dave's | 435 | 377 | 156 | 140 | 6 | 10 | 15 |
+| Firehouse Subs | 879 | 220 | 148 | 118 | 20 | 10 | 21 |
+| Five Guys | 38 | 34 | 31 | 20 | 1 | 10 | 30 |
+| Friendly's | 328 | 295 | 155 | 140 | 14 | 1 | 0 |
+| Frisch's Big Boy | 425 | 362 | 170 | 140 | 20 | 10 | 76 |
+| Golden Corral | 838 | 777 | 156 | 140 | 6 | 10 | 156 |
+| Hardee's | 216 | 161 | 158 | 140 | 9 | 9 | 147 |
+| Hooters | 119 | 115 | 113 | 103 | 0 | 10 | 3 |
+| IHOP | 451 | 318 | 170 | 140 | 20 | 10 | 8 |
+| In-N-Out | 25 | 17 | 17 | 10 | 7 | 0 | 17 |
+| Jack in the Box | 299 | 181 | 144 | 114 | 20 | 10 | 142 |
+| Jamba Juice | 216 | 211 | 131 | 21 | 100 | 10 | 34 |
+| Jason's Deli | 470 | 303 | 158 | 140 | 8 | 10 | 7 |
+| Jersey Mike's Subs | 992 | 616 | 157 | 140 | 7 | 10 | 157 |
+| Jimmy John's | 44 | 35 | 35 | 35 | 0 | 0 | 34 |
+| Joe's Crab Shack | 258 | 194 | 170 | 140 | 20 | 10 | 5 |
+| KFC | 212 | 96 | 87 | 71 | 6 | 10 | 6 |
+| Krispy Kreme | 254 | 242 | 162 | 60 | 100 | 2 | 162 |
+| Krystal | 194 | 137 | 119 | 89 | 20 | 10 | 47 |
+| Little Caesars | 71 | 61 | 45 | 35 | 0 | 10 | 0 |
+| Long John Silver's | 88 | 49 | 46 | 31 | 5 | 10 | 46 |
+| LongHorn Steakhouse | 281 | 239 | 170 | 140 | 20 | 10 | 5 |
+| Marco's Pizza | 309 | 152 | 101 | 91 | 0 | 10 | 0 |
+| McAlister's Deli | 361 | 237 | 156 | 140 | 6 | 10 | 8 |
+| McDonald's | 377 | 281 | 161 | 51 | 100 | 10 | 3 |
+| Moe's Southwest Grill | 149 | 75 | 49 | 9 | 0 | 40 | 0 |
+| Noodles & Company | 104 | 103 | 100 | 93 | 0 | 7 | 0 |
+| O'Charley's | 201 | 191 | 150 | 140 | 0 | 10 | 11 |
+| Olive Garden | 269 | 201 | 154 | 126 | 20 | 8 | 0 |
+| On the Border | 209 | 182 | 154 | 140 | 4 | 10 | 0 |
+| Outback Steakhouse | 174 | 167 | 152 | 140 | 2 | 10 | 5 |
+| P.F. Chang's | 228 | 210 | 143 | 140 | 2 | 1 | 0 |
+| Panda Express | 132 | 79 | 49 | 42 | 0 | 7 | 48 |
+| Panera Bread | 328 | 275 | 170 | 140 | 20 | 10 | 44 |
+| Papa John's | 946 | 521 | 166 | 140 | 16 | 10 | 22 |
+| Papa Murphy's | 416 | 225 | 150 | 140 | 0 | 10 | 2 |
+| Perkins | 562 | 425 | 170 | 140 | 20 | 10 | 159 |
+| Pizza Hut | 880 | 628 | 150 | 140 | 0 | 10 | 10 |
+| Popeyes | 110 | 94 | 92 | 81 | 1 | 10 | 30 |
+| Potbelly Sandwich Shop | 259 | 203 | 170 | 140 | 20 | 10 | 2 |
+| Qdoba | 81 | 78 | 56 | 16 | 0 | 40 | 55 |
+| Quiznos | 515 | 240 | 152 | 140 | 2 | 10 | 2 |
+| Red Lobster | 388 | 324 | 170 | 140 | 20 | 10 | 0 |
+| Red Robin | 479 | 362 | 170 | 140 | 20 | 10 | 0 |
+| Romano's Macaroni Grill | 147 | 139 | 135 | 135 | 0 | 0 | 0 |
+| Round Table Pizza | 448 | 308 | 149 | 140 | 0 | 9 | 46 |
+| Ruby Tuesday | 261 | 197 | 150 | 140 | 0 | 10 | 0 |
+| Sbarro | 230 | 146 | 144 | 126 | 12 | 6 | 6 |
+| Sheetz | 971 | 338 | 170 | 140 | 20 | 10 | 0 |
+| Sonic | 1,003 | 761 | 250 | 140 | 100 | 10 | 1 |
+| Starbucks | 3,559 | 3,260 | 221 | 120 | 100 | 1 | 221 |
+| Steak 'n Shake | 507 | 282 | 167 | 140 | 20 | 7 | 5 |
+| Subway | 284 | 262 | 150 | 140 | 0 | 10 | 150 |
+| TGI Fridays | 559 | 452 | 170 | 140 | 20 | 10 | 9 |
+| Taco Bell | 476 | 183 | 160 | 137 | 20 | 3 | 18 |
+| The Capital Grille | 149 | 127 | 126 | 104 | 16 | 6 | 5 |
+| Tim Hortons | 445 | 293 | 170 | 140 | 20 | 10 | 169 |
+| Wawa | 1,504 | 1,024 | 170 | 140 | 20 | 10 | 20 |
+| Wendy's | 305 | 189 | 105 | 75 | 20 | 10 | 0 |
+| Whataburger | 371 | 264 | 170 | 140 | 20 | 10 | 163 |
+| White Castle | 502 | 321 | 170 | 140 | 20 | 10 | 166 |
+| Wingstop | 57 | 57 | 57 | 53 | 0 | 4 | 2 |
+| Yard House | 384 | 334 | 170 | 140 | 20 | 10 | 0 |
+| Zaxby's | 400 | 286 | 157 | 140 | 7 | 10 | 100 |
+
+USDA foods removed, by rule (a food is counted under the first rule it fails):
 
 | Rule | Foundation Foods | SR Legacy | Survey (FNDDS) | Branded Foods |
 | :--- | ---: | ---: | ---: | ---: |
@@ -149,137 +265,138 @@ Foods removed, by rule (a food is counted under the first rule it fails):
 
 Catalog by category:
 
-| Category | Foundation Foods | SR Legacy | Survey (FNDDS) | Branded Foods | Total |
-| :--- | ---: | ---: | ---: | ---: | ---: |
-| American Indian and Alaska Native Foods (`native-foods`) | 0 | 165 | 0 | 0 | 165 |
-| Baked Goods (`baked-goods`) | 6 | 516 | 528 | 617 | 1,667 |
-| Beef (`beef`) | 7 | 954 | 39 | 67 | 1,067 |
-| Beverages (`beverages`) | 3 | 366 | 487 | 744 | 1,600 |
-| Breakfast Cereals (`cereals`) | 0 | 195 | 89 | 124 | 408 |
-| Dairy and Eggs (`dairy-eggs`) | 27 | 286 | 319 | 435 | 1,067 |
-| Fats and Oils (`fats-oils`) | 1 | 182 | 77 | 52 | 312 |
-| Fish and Seafood (`fish-seafood`) | 21 | 264 | 150 | 147 | 582 |
-| Fruits (`fruits`) | 33 | 355 | 114 | 74 | 576 |
-| Grains and Pasta (`grains-pasta`) | 71 | 169 | 47 | 137 | 424 |
-| Lamb, Veal and Game (`lamb-veal-game`) | 0 | 464 | 31 | 1 | 496 |
-| Legumes (`legumes`) | 22 | 290 | 115 | 89 | 516 |
-| Meals and Side Dishes (`meals-sides`) | 2 | 500 | 1,498 | 797 | 2,797 |
-| Nuts and Seeds (`nuts-seeds`) | 14 | 137 | 78 | 208 | 437 |
-| Pork (`pork`) | 5 | 336 | 26 | 62 | 429 |
-| Poultry (`poultry`) | 6 | 382 | 221 | 101 | 710 |
-| Sausages and Deli Meats (`sausages-deli`) | 9 | 165 | 80 | 211 | 465 |
-| Snacks (`snacks`) | 0 | 176 | 232 | 497 | 905 |
-| Soups and Sauces (`soups-sauces`) | 0 | 254 | 191 | 640 | 1,085 |
-| Spices and Herbs (`spices-herbs`) | 0 | 63 | 0 | 58 | 121 |
-| Sweets (`sweets`) | 0 | 358 | 199 | 652 | 1,209 |
-| Vegetables (`vegetables`) | 55 | 812 | 583 | 282 | 1,732 |
+| Category | Foundation Foods | SR Legacy | Survey (FNDDS) | Branded Foods | MenuStat (New York City), January 2018 | MenuStat (New York City), January 2017 | Total |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| American Indian and Alaska Native Foods (`native-foods`) | 0 | 165 | 0 | 0 | 0 | 0 | 165 |
+| Baked Goods (`baked-goods`) | 6 | 516 | 528 | 620 | 660 | 110 | 2,440 |
+| Beef (`beef`) | 7 | 954 | 39 | 67 | 0 | 0 | 1,067 |
+| Beverages (`beverages`) | 3 | 366 | 487 | 752 | 1,326 | 255 | 3,189 |
+| Breakfast Cereals (`cereals`) | 0 | 195 | 89 | 128 | 0 | 0 | 412 |
+| Dairy and Eggs (`dairy-eggs`) | 27 | 286 | 319 | 442 | 0 | 0 | 1,074 |
+| Fats and Oils (`fats-oils`) | 1 | 182 | 77 | 52 | 0 | 0 | 312 |
+| Fish and Seafood (`fish-seafood`) | 21 | 264 | 150 | 150 | 0 | 0 | 585 |
+| Fruits (`fruits`) | 33 | 355 | 114 | 75 | 0 | 0 | 577 |
+| Grains and Pasta (`grains-pasta`) | 71 | 169 | 47 | 140 | 0 | 0 | 427 |
+| Lamb, Veal and Game (`lamb-veal-game`) | 0 | 464 | 31 | 1 | 0 | 0 | 496 |
+| Legumes (`legumes`) | 22 | 290 | 115 | 95 | 0 | 0 | 522 |
+| Meals and Side Dishes (`meals-sides`) | 2 | 500 | 1,498 | 831 | 7,747 | 1,141 | 11,719 |
+| Nuts and Seeds (`nuts-seeds`) | 14 | 137 | 78 | 208 | 0 | 0 | 437 |
+| Pork (`pork`) | 5 | 336 | 26 | 62 | 0 | 0 | 429 |
+| Poultry (`poultry`) | 6 | 382 | 221 | 102 | 0 | 0 | 711 |
+| Sausages and Deli Meats (`sausages-deli`) | 9 | 165 | 80 | 232 | 0 | 0 | 486 |
+| Snacks (`snacks`) | 0 | 176 | 232 | 499 | 0 | 0 | 907 |
+| Soups and Sauces (`soups-sauces`) | 0 | 254 | 191 | 648 | 663 | 90 | 1,846 |
+| Spices and Herbs (`spices-herbs`) | 0 | 63 | 0 | 58 | 0 | 0 | 121 |
+| Sweets (`sweets`) | 0 | 358 | 199 | 653 | 825 | 107 | 2,142 |
+| Vegetables (`vegetables`) | 55 | 812 | 583 | 283 | 0 | 0 | 1,733 |
 
 Widely sold products (`tools/known-products.txt`): 366 of 397 have a usable label record and are in the catalog. Not found: honey nut cheerios | honey nut; post | grape nuts; ezekiel | sprouted bread; orville redenbacher | popcorn; fig newtons | fig; fairlife | core power; almond breeze | unsweetened vanilla; laughing cow | swiss; a.1. | steak sauce; nissin | top ramen; chef boyardee | ravioli; gogo squeez | applesauce; wild planet | sardines; oscar mayer | wieners; hebrew national | beef franks; johnsonville | brats; tofurky | sausage; stouffer's | macaroni cheese; evol | bowl; trader joe's | cauliflower gnocchi; trader joe's | orange chicken; kirkland | rotisserie chicken; uncrustables | peanut butter grape; coke zero | zero sugar; vitamin water | water beverage; starbucks | frappuccino; starbucks | doubleshot; naked | juice smoothie; crisco | shortening; pam | cooking spray; eagle brand | condensed milk.
 
 Foods that report each nutrient:
 
-| Nutrient | Foundation Foods | SR Legacy | Survey (FNDDS) | Branded Foods |
-| :--- | ---: | ---: | ---: | ---: |
-| Energy | 282 | 7,389 | 5,104 | 5,995 |
-| Alcohol | 0 | 5,042 | 5,104 | 0 |
-| Ash | 282 | 7,386 | 0 | 5 |
-| Beta-Hydroxybutyrate (no FDC value) | 0 | 0 | 0 | 0 |
-| Caffeine | 0 | 4,868 | 5,104 | 3 |
-| Oxalate | 10 | 0 | 0 | 0 |
-| Phytate | 0 | 0 | 0 | 0 |
-| Water | 282 | 7,389 | 5,104 | 2 |
-| Carbs | 282 | 7,389 | 5,104 | 5,995 |
-| Fiber | 159 | 6,859 | 5,104 | 5,210 |
-| Insoluble Fiber | 3 | 0 | 0 | 38 |
-| Soluble Fiber | 3 | 0 | 0 | 49 |
-| Starch | 95 | 1,127 | 0 | 0 |
-| Sugars | 93 | 5,636 | 5,104 | 5,730 |
-| Allulose (no FDC value) | 0 | 0 | 0 | 0 |
-| Fructose | 125 | 1,671 | 0 | 0 |
-| Galactose | 42 | 1,522 | 0 | 0 |
-| Glucose | 125 | 1,666 | 0 | 0 |
-| Lactose | 125 | 1,627 | 0 | 4 |
-| Maltose | 125 | 1,637 | 0 | 0 |
-| Sucrose | 125 | 1,657 | 0 | 0 |
-| Added Sugars | 0 | 0 | 0 | 3,971 |
-| Sugar Alcohol | 0 | 0 | 0 | 84 |
-| Fat | 282 | 7,389 | 5,104 | 5,995 |
-| Monounsaturated | 121 | 6,898 | 5,104 | 758 |
-| Polyunsaturated | 109 | 6,900 | 5,104 | 755 |
-| Omega-3 (summed) | 30 | 5,367 | 5,104 | 0 |
-| ALA | 91 | 6,565 | 5,104 | 0 |
-| DHA | 30 | 5,394 | 5,104 | 0 |
-| EPA | 30 | 5,435 | 5,104 | 0 |
-| Omega-6 (summed) | 83 | 5,923 | 5,104 | 0 |
-| AA | 83 | 5,925 | 5,104 | 0 |
-| LA | 105 | 6,656 | 5,104 | 0 |
-| Saturated | 121 | 7,070 | 5,104 | 5,323 |
-| Trans-Fats | 94 | 4,117 | 0 | 5,234 |
-| Cholesterol | 53 | 7,023 | 5,104 | 5,269 |
-| Phytosterol | 0 | 459 | 0 | 0 |
-| Protein | 282 | 7,389 | 5,104 | 5,995 |
-| Alanine | 87 | 4,914 | 0 | 3 |
-| Arginine | 87 | 4,959 | 0 | 3 |
-| Aspartic acid | 87 | 4,760 | 0 | 2 |
-| Cystine | 87 | 4,822 | 0 | 3 |
-| Glutamic acid | 87 | 4,917 | 0 | 2 |
-| Glycine | 87 | 4,914 | 0 | 3 |
-| Histidine | 98 | 4,965 | 0 | 2 |
-| Hydroxyproline | 79 | 1,419 | 0 | 0 |
-| Isoleucine | 98 | 4,973 | 0 | 2 |
-| Leucine | 98 | 4,972 | 0 | 2 |
-| Lysine | 98 | 4,986 | 0 | 2 |
-| Methionine | 98 | 4,984 | 0 | 2 |
-| Phenylalanine | 98 | 4,968 | 0 | 2 |
-| Proline | 87 | 4,905 | 0 | 3 |
-| Serine | 87 | 4,914 | 0 | 3 |
-| Threonine | 98 | 4,969 | 0 | 2 |
-| Tryptophan | 98 | 4,923 | 0 | 2 |
-| Tyrosine | 87 | 4,938 | 0 | 2 |
-| Valine | 98 | 4,972 | 0 | 2 |
-| B1 (Thiamin) | 168 | 6,999 | 5,104 | 314 |
-| B2 (Riboflavin) | 142 | 7,018 | 5,104 | 311 |
-| B3 (Niacin) | 169 | 6,999 | 5,104 | 359 |
-| B5 (Pantothenic Acid) | 57 | 6,069 | 0 | 88 |
-| B6 (Pyridoxine) | 192 | 6,858 | 5,104 | 226 |
-| B12 (Cobalamin) | 51 | 6,712 | 5,104 | 205 |
-| Biotin | 94 | 0 | 0 | 33 |
-| Choline | 23 | 4,252 | 5,104 | 9 |
-| Folate | 111 | 6,453 | 5,104 | 9 |
-| Vitamin A | 24 | 6,521 | 5,104 | 1,248 |
-| Alpha-carotene | 15 | 5,002 | 5,104 | 0 |
-| Beta-carotene | 15 | 5,087 | 5,104 | 0 |
-| Beta-cryptoxanthin | 15 | 4,991 | 5,104 | 0 |
-| Lutein+Zeaxanthin | 9 | 4,944 | 5,104 | 0 |
-| Lycopene | 14 | 4,963 | 5,104 | 0 |
-| Retinol | 42 | 6,396 | 5,104 | 2 |
-| Vitamin C | 65 | 6,935 | 5,104 | 1,573 |
-| Vitamin D | 58 | 4,842 | 5,104 | 4,173 |
-| Vitamin E | 43 | 5,206 | 5,104 | 3 |
-| Beta Tocopherol | 40 | 1,816 | 0 | 0 |
-| Delta Tocopherol | 40 | 1,798 | 0 | 0 |
-| Gamma Tocopherol | 40 | 1,814 | 0 | 0 |
-| Vitamin K | 47 | 4,689 | 5,104 | 43 |
-| Calcium | 267 | 7,304 | 5,104 | 5,177 |
-| Chromium | 0 | 0 | 0 | 23 |
-| Copper | 267 | 6,884 | 5,104 | 67 |
-| Fluoride | 0 | 458 | 0 | 0 |
-| Iodine | 35 | 0 | 0 | 30 |
-| Iron | 267 | 7,309 | 5,104 | 5,174 |
-| Magnesium | 267 | 7,017 | 5,104 | 173 |
-| Manganese | 267 | 6,287 | 0 | 66 |
-| Molybdenum | 46 | 0 | 0 | 20 |
-| Phosphorus | 267 | 7,063 | 5,104 | 157 |
-| Potassium | 267 | 7,112 | 5,104 | 4,404 |
-| Selenium | 115 | 6,474 | 5,104 | 52 |
-| Sodium | 267 | 7,306 | 5,104 | 5,988 |
-| Zinc | 267 | 7,002 | 5,104 | 155 |
+| Nutrient | Foundation Foods | SR Legacy | Survey (FNDDS) | Branded Foods | MenuStat (New York City), January 2018 | MenuStat (New York City), January 2017 |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Energy | 282 | 7,389 | 5,104 | 6,098 | 11,221 | 1,703 |
+| Alcohol | 0 | 5,042 | 5,104 | 0 | 0 | 0 |
+| Ash | 282 | 7,386 | 0 | 5 | 0 | 0 |
+| Beta-Hydroxybutyrate (no FDC value) | 0 | 0 | 0 | 0 | 0 | 0 |
+| Caffeine | 0 | 4,868 | 5,104 | 3 | 0 | 0 |
+| Oxalate | 10 | 0 | 0 | 0 | 0 | 0 |
+| Phytate | 0 | 0 | 0 | 0 | 0 | 0 |
+| Water | 282 | 7,389 | 5,104 | 2 | 0 | 0 |
+| Carbs | 282 | 7,389 | 5,104 | 6,098 | 11,221 | 1,703 |
+| Fiber | 159 | 6,859 | 5,104 | 5,301 | 10,978 | 1,652 |
+| Insoluble Fiber | 3 | 0 | 0 | 39 | 0 | 0 |
+| Soluble Fiber | 3 | 0 | 0 | 51 | 0 | 0 |
+| Starch | 95 | 1,127 | 0 | 0 | 0 | 0 |
+| Sugars | 93 | 5,636 | 5,104 | 5,829 | 10,951 | 1,628 |
+| Allulose (no FDC value) | 0 | 0 | 0 | 0 | 0 | 0 |
+| Fructose | 125 | 1,671 | 0 | 0 | 0 | 0 |
+| Galactose | 42 | 1,522 | 0 | 0 | 0 | 0 |
+| Glucose | 125 | 1,666 | 0 | 0 | 0 | 0 |
+| Lactose | 125 | 1,627 | 0 | 4 | 0 | 0 |
+| Maltose | 125 | 1,637 | 0 | 0 | 0 | 0 |
+| Sucrose | 125 | 1,657 | 0 | 0 | 0 | 0 |
+| Added Sugars | 0 | 0 | 0 | 4,016 | 0 | 0 |
+| Sugar Alcohol | 0 | 0 | 0 | 84 | 0 | 0 |
+| Fat | 282 | 7,389 | 5,104 | 6,098 | 11,221 | 1,703 |
+| Monounsaturated | 121 | 6,898 | 5,104 | 771 | 0 | 0 |
+| Polyunsaturated | 109 | 6,900 | 5,104 | 768 | 0 | 0 |
+| Omega-3 (summed) | 30 | 5,367 | 5,104 | 0 | 0 | 0 |
+| ALA | 91 | 6,565 | 5,104 | 0 | 0 | 0 |
+| DHA | 30 | 5,394 | 5,104 | 0 | 0 | 0 |
+| EPA | 30 | 5,435 | 5,104 | 0 | 0 | 0 |
+| Omega-6 (summed) | 83 | 5,923 | 5,104 | 0 | 0 | 0 |
+| AA | 83 | 5,925 | 5,104 | 0 | 0 | 0 |
+| LA | 105 | 6,656 | 5,104 | 0 | 0 | 0 |
+| Saturated | 121 | 7,070 | 5,104 | 5,422 | 11,214 | 1,682 |
+| Trans-Fats | 94 | 4,117 | 0 | 5,328 | 10,736 | 1,536 |
+| Cholesterol | 53 | 7,023 | 5,104 | 5,367 | 11,012 | 1,660 |
+| Phytosterol | 0 | 459 | 0 | 0 | 0 | 0 |
+| Protein | 282 | 7,389 | 5,104 | 6,098 | 11,221 | 1,703 |
+| Alanine | 87 | 4,914 | 0 | 3 | 0 | 0 |
+| Arginine | 87 | 4,959 | 0 | 3 | 0 | 0 |
+| Aspartic acid | 87 | 4,760 | 0 | 2 | 0 | 0 |
+| Cystine | 87 | 4,822 | 0 | 3 | 0 | 0 |
+| Glutamic acid | 87 | 4,917 | 0 | 2 | 0 | 0 |
+| Glycine | 87 | 4,914 | 0 | 3 | 0 | 0 |
+| Histidine | 98 | 4,965 | 0 | 2 | 0 | 0 |
+| Hydroxyproline | 79 | 1,419 | 0 | 0 | 0 | 0 |
+| Isoleucine | 98 | 4,973 | 0 | 2 | 0 | 0 |
+| Leucine | 98 | 4,972 | 0 | 2 | 0 | 0 |
+| Lysine | 98 | 4,986 | 0 | 2 | 0 | 0 |
+| Methionine | 98 | 4,984 | 0 | 2 | 0 | 0 |
+| Phenylalanine | 98 | 4,968 | 0 | 2 | 0 | 0 |
+| Proline | 87 | 4,905 | 0 | 3 | 0 | 0 |
+| Serine | 87 | 4,914 | 0 | 3 | 0 | 0 |
+| Threonine | 98 | 4,969 | 0 | 2 | 0 | 0 |
+| Tryptophan | 98 | 4,923 | 0 | 2 | 0 | 0 |
+| Tyrosine | 87 | 4,938 | 0 | 2 | 0 | 0 |
+| Valine | 98 | 4,972 | 0 | 2 | 0 | 0 |
+| B1 (Thiamin) | 168 | 6,999 | 5,104 | 319 | 0 | 0 |
+| B2 (Riboflavin) | 142 | 7,018 | 5,104 | 317 | 0 | 0 |
+| B3 (Niacin) | 169 | 6,999 | 5,104 | 363 | 0 | 0 |
+| B5 (Pantothenic Acid) | 57 | 6,069 | 0 | 88 | 0 | 0 |
+| B6 (Pyridoxine) | 192 | 6,858 | 5,104 | 232 | 0 | 0 |
+| B12 (Cobalamin) | 51 | 6,712 | 5,104 | 209 | 0 | 0 |
+| Biotin | 94 | 0 | 0 | 33 | 0 | 0 |
+| Choline | 23 | 4,252 | 5,104 | 9 | 0 | 0 |
+| Folate | 111 | 6,453 | 5,104 | 9 | 0 | 0 |
+| Vitamin A | 24 | 6,521 | 5,104 | 1,275 | 0 | 0 |
+| Alpha-carotene | 15 | 5,002 | 5,104 | 0 | 0 | 0 |
+| Beta-carotene | 15 | 5,087 | 5,104 | 0 | 0 | 0 |
+| Beta-cryptoxanthin | 15 | 4,991 | 5,104 | 0 | 0 | 0 |
+| Lutein+Zeaxanthin | 9 | 4,944 | 5,104 | 0 | 0 | 0 |
+| Lycopene | 14 | 4,963 | 5,104 | 0 | 0 | 0 |
+| Retinol | 42 | 6,396 | 5,104 | 2 | 0 | 0 |
+| Vitamin C | 65 | 6,935 | 5,104 | 1,611 | 0 | 0 |
+| Vitamin D | 58 | 4,842 | 5,104 | 4,232 | 0 | 0 |
+| Vitamin E | 43 | 5,206 | 5,104 | 3 | 0 | 0 |
+| Beta Tocopherol | 40 | 1,816 | 0 | 0 | 0 | 0 |
+| Delta Tocopherol | 40 | 1,798 | 0 | 0 | 0 | 0 |
+| Gamma Tocopherol | 40 | 1,814 | 0 | 0 | 0 | 0 |
+| Vitamin K | 47 | 4,689 | 5,104 | 43 | 0 | 0 |
+| Calcium | 267 | 7,304 | 5,104 | 5,270 | 0 | 0 |
+| Chromium | 0 | 0 | 0 | 23 | 0 | 0 |
+| Copper | 267 | 6,884 | 5,104 | 67 | 0 | 0 |
+| Fluoride | 0 | 458 | 0 | 0 | 0 | 0 |
+| Iodine | 35 | 0 | 0 | 30 | 0 | 0 |
+| Iron | 267 | 7,309 | 5,104 | 5,266 | 0 | 0 |
+| Magnesium | 267 | 7,017 | 5,104 | 180 | 0 | 0 |
+| Manganese | 267 | 6,287 | 0 | 68 | 0 | 0 |
+| Molybdenum | 46 | 0 | 0 | 20 | 0 | 0 |
+| Phosphorus | 267 | 7,063 | 5,104 | 163 | 0 | 0 |
+| Potassium | 267 | 7,112 | 5,104 | 4,468 | 310 | 68 |
+| Selenium | 115 | 6,474 | 5,104 | 54 | 0 | 0 |
+| Sodium | 267 | 7,306 | 5,104 | 6,091 | 11,215 | 1,701 |
+| Zinc | 267 | 7,002 | 5,104 | 161 | 0 | 0 |
 
-Nutrient fallbacks used (registry id from a later FDC id): vitamin_d from 1110: 876; ala from 1270: 9,799; la from 1269: 10,029; folate from 1177: 481; energy from 2047: 233; cystine from 1232: 78; sugars from 1063: 88.
-Folate left absent (added folic acid or label data without a DFE value, so total folate would understate it): 250 foods.
-Portions: 31,823 on 17,407 foods; dropped 5,394 (not a household measure), 3,330 (mass unit (always available)), 11 (duplicate label), 16 (amount missing or 0).
-Label values given per 100 ml: 831 branded foods; their servings are exact, and a weight typed in grams or ounces counts 1 ml as 1 g.
-`catalog.json`: 7,760,851 bytes, SHA-256 `731352507ff7f1a29240ae8aaec5da0f1ae80138b7705fcb04e7c93b2766001d`.
+Nutrient fallbacks used (registry id from a later FDC id): vitamin_d from 1110: 894; ala from 1270: 9,799; la from 1269: 10,029; folate from 1177: 481; energy from 2047: 233; cystine from 1232: 78; sugars from 1063: 88.
+Folate left absent (added folic acid or label data without a DFE value, so total folate would understate it): 253 foods.
+Portions: 44,850 on 30,434 foods; dropped 5,394 (not a household measure), 3,330 (mass unit (always available)), 11 (duplicate label), 16 (amount missing or 0).
+Values given per 100 ml: 1,630 label products and restaurant drinks; their servings are exact, and a weight typed in grams or ounces counts 1 ml as 1 g.
+Values given per serving, without a weight: 8,612 restaurant items; they are logged in servings only.
+`catalog.json`: 11,714,392 bytes, SHA-256 `20be3c50a09793a5a8dcde36053680e90ce33b1ce2e245a04a0b10d6080e17de`.
 <!-- catalog-stats:end -->
 
 ### Must-include foods

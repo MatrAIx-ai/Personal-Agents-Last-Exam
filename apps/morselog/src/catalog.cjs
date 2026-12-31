@@ -70,8 +70,8 @@ function applyCorrection(ctx, state, event) {
 // ---- index for search, ranking and suggestions ----------------------------------------------------
 // Built once per process, so a filter, a ranking or a suggestion over the whole catalog builds no nutrient objects.
 let foodIndex = null;
-// Names and queries compare without case, accents, apostrophes and hyphens: "coca cola" finds "Coca-Cola".
-const searchText = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f'’`]/g, '').replace(/[-‐–—\s]+/g, ' ').trim();
+// Names and queries compare without case, accents, apostrophes and hyphens, and "&" is "and": "coca cola" finds "Coca-Cola".
+const searchText = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f'’`]/g, '').replace(/[-‐–—\s]+/g, ' ').replace(/ & /g, ' and ').trim();
 // Restaurant foods: those from the restaurants' own tables (rst-*), and the restaurant and fast-food items of SR Legacy and the Survey set: "from fast food / restaurant", or a chain's name.
 const RESTAURANT = new RegExp('\\b(fast foods?|restaurants?)\\b|\\((mcdonalds|burger king|taco bell|wendys|kfc|subway)\\)|^(' +
   ['applebees', 'arbys', 'burger king', 'carrabbas', 'chick fil a', 'cracker barrel', 'dennys', 'dominos', 'kfc', 'little caesars', 'mcdonalds',

@@ -20,7 +20,7 @@ test('meals: a new recipe pins its ingredients, adds them up and logs by its nam
   assert.ok(recipe.ingredients[0].portions.length, 'each ingredient names the portions it can be measured in');
   const entry = f.call(T('entries.add'), {date: TODAY, meal: 'breakfast', food_id: recipe.id, amount: 1, unit: 'bowl'}).entry;
   close(entry.energy, recipe.per_serving.energy);
-  assert.deepEqual(f.call(T('foods.search'), {query: 'granola bowl'}).items.map(i => i.id), [recipe.id]);
+  assert.deepEqual(f.call(T('foods.search'), {query: 'banana granola bowl'}).items.map(i => i.id), [recipe.id]);
   // The same foods without saving give the same totals.
   const tried = f.call(T('foods.totals'), {items: bowl().ingredients});
   close(tried.nutrients.energy, recipe.per_serving.energy * 2);

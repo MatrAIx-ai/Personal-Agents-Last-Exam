@@ -51,7 +51,7 @@ test('no weight: such a food is read, found and ranked by its serving, never per
   assert.deepEqual(find([{nutrient: 'protein', op: 'gte', value: 1, per: '100g'}]), [], 'nothing is known per 100 g');
   assert.equal(find([{nutrient: 'protein', op: 'gte', value: 21, per: 'serving'}]).length, 1);
   assert.equal(find([{nutrient: 'protein', op: 'gt', value: 21, per: 'serving'}]).length, 0, 'the value is not scaled');
-  const rank = per => f.call(T('foods.rank'), {nutrient: 'protein', per, source: 'restaurant', query: 'harbor'});
+  const rank = per => f.call(T('foods.rank'), {nutrient: 'protein', per, source: 'restaurant', query: 'harbor fish taco'});
   assert.deepEqual([rank('100g').foods, rank('100g').not_reported], [[], 0]);
   assert.equal(rank('serving').foods[0].amount, 21);
   assert.equal(rank('100kcal').foods[0].amount, Number((21 / 430 * 100).toPrecision(6)));
