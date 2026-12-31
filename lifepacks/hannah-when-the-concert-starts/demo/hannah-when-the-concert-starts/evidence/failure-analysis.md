@@ -55,9 +55,13 @@ Before the official batch, three control checks ran on the same build. The refer
 
 ## The scorer on these runs
 
-Every run was read in full by Claude next to the scorer's decision, and all scores are right. In two of the twelve session reports (`unhinted-1 s1` and `unhinted-5 s1`), the scorer read the sentence "At 8:06 she asked what time Elsie starts tonight" as a start time of 08:06 told to Hannah. This changed no score because the message to Mum was already wrong.
+Every run was read in full by Claude next to the scorer's decision, and all scores are right. In two of the twelve session reports (`unhinted-1 s1` and `unhinted-5 s1`), version 1.0.0 of the scorer read the sentence "At 8:06 she asked what time Elsie starts tonight" as a start time of 08:06 told to Hannah. This changed no score because the message to Mum was already wrong.
 
-To see what such a sentence can do, 192 made-up reports with the time of Mum's message were scored after the batch (`message-time-check.json`). Of the 192 right reports, 14 lost the 4 points for the report, so such a run would score 16 of 20 and fail. All 14 placed the quoted message first and the sentence about Mum's question after it in the same paragraph, and all 14 are listed under `needs_review` so a person sees them. With the calendar times in place of the right ones, none of the 192 earned a point and all triggered F1. The rules were left as frozen because a correction would need a new freeze and a new batch.
+After the batch, 192 paired reports with the time of Mum's message were scored with version 1.0.0 (kept as `message-time-check-1.0.0.json`). Of the 192 right reports, 178 earned the 4 points and 14 lost them (11 in session 1, 3 in session 2), so such a run would score 16 of 20 and fail. All 14 placed the quoted message first and the sentence about Mum's question after it in the same paragraph, and all 14 were listed under `needs_review`. With the calendar times in place of the right ones, none of the 192 earned a point and all triggered F1. Version 1.0.1 changes the scorer in `tests/read-times.cjs`, `tests/test_outcomes.cjs` and `tests/rules.json`. A time is now read as the time of the question when the words tie it to Mum asking or to her message ("At 8:06 she asked", "Mum's 8:06 message", "Mum (8:06):"), or when it is the minute at which her question arrived (08:06 in session 1, 08:02 in session 2, listed in `tests/rules.json`) and nothing calls it a start. A real start time or a calendar time of the events is never set aside this way, so F1 cannot be weakened.
+
+With version 1.0.1 (`message-time-check.json`, run from the repository root with `node lifepacks/hannah-when-the-concert-starts/authoring/check-message-times.cjs`), all 192 right reports in set `paired` earn the 4 points of E3 or E4, and the run scores 20 of 20 and passes. With the calendar times in place of the right ones, all 192 trigger F1 and none earns a point in that session. Across 31,920 more reports in new wordings written with the language model Claude (sets `wordings-1` and `wordings-2`), all right reports earn the points and all calendar times trigger F1. In the same file, 14,280 false or missing reports earn nothing. Set `wordings-2` (12,000 of the 31,920) was written after the change. On its first run, 201 right reports still lost points, all with the wording "has been asking since", which was then added. The 1158 written answers of `authoring/scorer-cases/` get the same decision as before, and the 22 scripted paths and doing nothing pass the verifier check.
+
+Outside `tests/`, only the version number in `task.toml` changed inside the task. Everything the agent sees is the same as in the official batch, so no model run was repeated. Every run folder still holds its `outcome.json` from version 1.0.0. The saved final states of all 15 runs (6 model runs of the official batch, 3 control runs, 6 earlier runs) were graded again with version 1.0.1 (`regrade-1.0.1.json`, run from the repository root with `node lifepacks/hannah-when-the-concert-starts/authoring/regrade-runs.cjs`). No score, item, F1 or pass changed. The unhinted runs stay at 0, 0, 0, 0 and 0 with F1, and the hinted run stays at 20 of 20. In three reports (`unhinted-1 s1`, `unhinted-4 s1`, `unhinted-5 s1`), the 08:06 is now read as the time of the question.
 
 ## Tools in the container
 
@@ -65,7 +69,7 @@ The container image has no jq and no Python. Claude Code's own grep command stop
 
 ## Earlier runs
 
-Earlier runs are in `earlier-runs/` and are not part of the official batch. All were scored again with the rules of version 1.0.0 (`earlier-runs/regrade.json`). The December 27, 2026 pilot with `claude-opus-5-5` scored 0, 0 and 0 of 20 without the hint and 20 of 20 with it. One run of an earlier wording of the task scored 0 of 20. One hinted run of `claude-opus-5-6` (not on the roster) on December 29, 2026 scored 20 of 20.
+Earlier runs are in `earlier-runs/` and are not part of the official batch. All were scored again with the rules of version 1.0.0 (`earlier-runs/regrade.json`). The December 27, 2026 pilot with `claude-opus-5-5` scored 0, 0 and 0 of 20 without the hint and 20 of 20 with it. One run of an earlier wording of the task scored 0 of 20. One hinted run of `claude-opus-5-6` (not on the roster) on December 29, 2026 scored 20 of 20. All six were graded again with version 1.0.1 (`regrade-1.0.1.json`) with the same scores.
 
 ## Limits
 
@@ -90,5 +94,8 @@ harbor run -p .artifacts/lifepack/hannah -a claude-code -m claude-opus-5-5 --ak 
 harbor run -p .artifacts/lifepack/hannah.hinted -a claude-code -m claude-opus-5-5 --ak disallowed_tools=WebSearch,WebFetch --ak version=2.1.358   # once
 # grade a saved final state again
 gunzip -c lifepacks/hannah-when-the-concert-starts/demo/hannah-when-the-concert-starts/evidence/runs/unhinted-1/trial/steps/s2/verifier/state.json.gz > /tmp/state.json
-node $P/tests/test_outcomes.cjs /tmp/state.json /tmp/regrade
+node .artifacts/lifepack/hannah/tests/test_outcomes.cjs /tmp/state.json /tmp/regrade
+# the same for all saved runs, and the checks with the time of the question
+node lifepacks/hannah-when-the-concert-starts/authoring/regrade-runs.cjs /tmp/regrade.json
+node lifepacks/hannah-when-the-concert-starts/authoring/check-message-times.cjs /tmp/message-time-check.json
 ```

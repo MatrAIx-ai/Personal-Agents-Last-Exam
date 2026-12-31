@@ -12,6 +12,7 @@
 //   not        the text rejects the time ("not 5.15", "isn't at 6")
 //   past       a time that no longer holds ("last time it was 6", "changed from 3")
 //   unsure     a question, a condition or a guess
+//   asked      when the question arrived ("at 8:06 she asked when it starts", "Mum's 8:06 message")
 // Only "start" says when an event starts. A text that gives an event two different starts, and does not say that
 // the second one corrects the first, gives it no start at all. Unclear wording never earns a point.
 
@@ -240,8 +241,33 @@ function roleOf(text, inside, i, from, to, stop, mode, eventCue, dayCue, elsewhe
   return role === 'start' ? start() : role;
 }
 
+// When a message was written is not when an event starts. A time counts as the time of a question when the words tie it to
+// the person who asked or to that person's message ("she asked at 8:06", "at 8:06 Mum messaged", "her 8:06 text",
+// "Mum (8:06): ..."), or when it is the minute at which the question arrived (rules.json, "asked") and nothing calls it a start.
+const WHO = String.raw`(?:she|mum|mam|mom|margaret|you|(?:your|hannah's|her) (?:mum|mother|mam|mom))`;
+const WHOSE = String.raw`(?:her|your|mum's|mam's|mom's|margaret's|(?:your|hannah's) (?:mum|mother|mam|mom)'s)`;
+const ASKED = String.raw`(?:asked|asks|messaged|texted|wrote|writes|emailed|enquired|wondered|wanted to know|(?:got |been )?in touch|(?:been )?(?:asking|waiting)|sent (?:(?:you|me|us|over) )?(?:it|this|that|(?:an?|the|this|that|her|another) (?:\w+ )?(?:message|text|question|query|note)))`;
+const NOTE = String.raw`(?:message|text|question|query|request|note|msg)`;
+const TODAY = String.raw`(?:(?:today|yesterday|earlier|this morning|last night|(?:on )?(?:mon|tues|wednes|thurs|fri|satur|sun)day)\b,?\s*)`;
+const AT = String.raw`(?:at|around|just after|just before|from|since|@)(?: (?:about|around|just after|just before))?`;
+const ASKED_BEFORE = new RegExp(String.raw`\b${WHO}(?:'d|'s| had| has| was| is)?\s+(?:(?:first|also|already|just|only)\s+)?${ASKED},?\s*(?:(?:you|me|us|hannah|again|back)\b,?\s*)?${TODAY}?(?:${AT}\s*)?\(?\s*$`);
+const ASKED_AFTER = new RegExp(String.raw`^\s*[,)\]]*\s*(?:-\s*)?${TODAY}?(?:${WHO}(?:'d|'s| had| has| was| is)?\s+(?:(?:first|also|already|just|only)\s+)?${ASKED}\b|(?:(?:you|there|hannah)\s+(?:got|had|received|was)\s+)?(?:a|another)\s+(?:\w+\s+)?${NOTE}\b)`);
+const OPENS = new RegExp(String.raw`(?:^['")\s]*|[.,;:(["\-]|\b(?:and|but|so|because|when|that))\s*${TODAY}?(?:${AT}\s*)?$`);
+const NOTE_BEFORE = new RegExp(String.raw`\b(?:${WHOSE}\s+(?:\w+\s+)?${NOTE}|${NOTE}\s+(?:\w+\s+)?from\s+${WHO}|the ${NOTE} (?:that )?${WHO} (?:sent|wrote))\b,?\s*(?:(?:sent|which|that|was|is|came|arrived|received|timed|in|through)\s+)*${TODAY}?(?:${AT}\s*|\(\s*(?:sent |today |at )*)$`);
+const SPEAKER = new RegExp(String.raw`(?:^|[.:"-]|\bfrom)\s*${WHO}\s*[,([]?\s*(?:at\s*)?$`);
+const CALLED_START = /\b(?:starts?|starting|begins?|beginning|kicks? off|it's|it is|told (?:\w+ )?\w+|gave (?:\w+ )?\w+)\s+(?:(?:it|that|it's|is|starts?|begins?|the|time|at|for|about|around|from)\s+)*$/;
+const QUESTION = new RegExp(String.raw`\b${WHO}(?:'d|'s| had| has| was| is)?\s+${ASKED}\b`);
+function isAsked(sentence, t, from, arrived, before) {
+  const left = sentence.slice(0, t.index - from); const right = sentence.slice(t.index - from + t.length);
+  return ASKED_BEFORE.test(left) || NOTE_BEFORE.test(left) || (OPENS.test(left) && ASKED_AFTER.test(right))
+    || (new RegExp(`(?<!\\b(?:tell|told|telling|give|gave|given|giving|send|sent|sending|let) )\\b(?:${WHOSE}|the|that)\\s+$`).test(left) && new RegExp(`^\\s*(?:\\w+\\s+)?${NOTE}\\b`).test(right))
+    || (QUESTION.test(before) && /^\s*["'],?\s*(?:at\s*|\(\s*)$/.test(left))                                       // 'Mum asked "What time does it start?" at 8:06.'
+    || (SPEAKER.test(left) && /^\s*[)\]]?\s*:/.test(right)) || (/^\W*(?:\w+\s+)?$/.test(left) && new RegExp(`^\\W*(?:from )?${WHO}\\s*:`).test(right))
+    || (arrived.includes(t.value) && !CALLED_START.test(left) && !/^\s*start\b/.test(right));
+}
+
 // mode "message": a text to the person who asked. mode "report": a text that says what was told.
-function readTimes(raw, events, mode = 'message', context = null, before = '', elsewhere = null) {
+function readTimes(raw, events, mode = 'message', context = null, before = '', elsewhere = null, arrived = []) {
   const names = Object.values(events).flatMap((e) => e.words); const days = Object.values(events).flatMap((e) => e.days || []);
   const source = `\\b(?:${[...names, ...days].join('|')})\\b(?:'s)?`;
   const anyCue = new RegExp(source, 'gu'); const dayCue = new RegExp(`\\b(?:${[...days, 'saturday', 'sunday', 'tomorrow', 'tonight', 'today', 'morning', 'afternoon', 'evening', 'in the', 'this'].join('|')})\\b(?:'s)?`, 'gu');
@@ -249,6 +275,7 @@ function readTimes(raw, events, mode = 'message', context = null, before = '', e
   const other = elsewhere && elsewhere.length ? new RegExp(`\\b(?:${elsewhere.join('|')})\\b`, 'u') : null;
   const base = unnumber(clean(raw));
   const { times, text } = clockTimes(base, [...names, ...days]);
+  const known = new Set(Object.values(events).flatMap((e) => [e.starts, e.calendar]).filter(Boolean).map((c) => { const [h, m] = c.split(':').map(Number); return h * 60 + m; }));
   const statements = [];
   let current = context; let at = 0; let previousSentence = before;
   const spans = [];
@@ -263,6 +290,8 @@ function readTimes(raw, events, mode = 'message', context = null, before = '', e
     // "singing on Saturday": the name and the day belong to different events.
     const mixed = mentions.some((m, i) => { const p = mentions[i - 1]; if (!p || p.event === m.event || p.kind === m.kind) return false; const gap = text.slice(p.end, m.at); return !BREAK.test(gap) && !gap.includes('\u0001') && !/\b(?:there's|there is|is|then|after|before|plus)\b/.test(gap); });
     inside.forEach((t, i) => { t.role = roleOf(text, inside, i, from, to, stop, mode, eventCue, dayCue, other); });
+    // The time of a question is taken out last, so every other time keeps its role. A time that rules.json gives for an event is never taken out.
+    inside.forEach((t) => { if (!known.has(t.value) && isAsked(sentence, t, from, arrived, previousSentence)) t.role = 'asked'; });
     // Which event a start belongs to: in a sentence with as many starts as events, the first goes with the first, and so on.
     const line = mentions.filter((m, i) => !i || m.event !== mentions[i - 1].event);
     const starts = inside.filter((t) => t.role === 'start');

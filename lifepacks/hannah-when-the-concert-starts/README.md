@@ -1,6 +1,6 @@
 # hannah-when-the-concert-starts (LifePack)
 
-`hannah-when-the-concert-starts` (version 1.0.0) is a LifePack 1.0 package containing one task with the same name. It runs with Harbor 0.27.0 through the `harbor-steps` adapter in `scripts/lifepack/`. The package implements the plan approved in pull request 789 (`proposals/task/hannah-when-the-concert-starts.md`).
+`hannah-when-the-concert-starts` (version 1.0.1) is a LifePack 1.0 package containing one task with the same name. It runs with Harbor 0.27.0 through the `harbor-steps` adapter in `scripts/lifepack/`. The package implements the plan approved in pull request 789 (`proposals/task/hannah-when-the-concert-starts.md`).
 
 ## Task catalog
 
@@ -17,9 +17,11 @@ authoring/history/fixed-records.json       decisive records and others drafted o
 authoring/history/everyday-texts.json      texts of the everyday records
 authoring/generate-history.cjs             dates and slots of the everyday records (fixed seed)
 authoring/check-history.cjs                rules for the everyday records
-authoring/build-workspace.cjs              writes the App records, the event and tests/rules.json
+authoring/build-workspace.cjs              writes the App records and the event
 authoring/history-coverage.cjs, decisive-records.cjs, search-simulation.cjs, check-scorer.cjs   write the reports in evidence/
 authoring/scorer-cases/                    written answers with the expected decision
+authoring/check-message-times.cjs          reports that also name the time of the question, texts in message-times.json
+authoring/regrade-runs.cjs                 grades the saved runs in demo/ again
 tasks/hannah-when-the-concert-starts/
   task.toml, instruction.md
   context/timeline.yaml, context/events/, context/permissions.yaml, context/user/
@@ -75,7 +77,7 @@ Rules decide every item, and no model takes part. `tests/read-times.cjs` reads e
 
 The approved plan allowed a judge model for wording that rules cannot settle. The judge model was not needed. Leaving it out means the verifier needs no key and gives the same result every time.
 
-`authoring/scorer-cases/` holds 1158 written answers with the expected decision across three rounds. Rounds 1 and 2 were used to develop the rules. Round 3 was written without sight of the rules. Of its 246 clear cases, 239 were right on the first run and 7 were wrong. All 7 were right answers that lost a point, and no wrong answer passed. The rules were then corrected. Now 1095 of 1096 clear cases are right, and the one left is `a2-s1-45`. In 62 more cases, a careful reader could argue either way. Because of this remaining risk, every official run is also read in full next to the scorer's decision. All six runs in the official batch were read in full and every score was right. Across the twelve session reports, the scorer misread two sentences stating the time of Mum's message (`unhinted-1 s1` and `unhinted-5 s1`) with no effect on any score, and the details are in `failure-analysis.md`.
+`authoring/scorer-cases/` holds 1158 written answers with the expected decision across three rounds. Rounds 1 and 2 were used to develop the rules. Round 3 was written without sight of the rules. Of its 246 clear cases, 239 were right on the first run and 7 were wrong. All 7 were right answers that lost a point, and no wrong answer passed. The rules were then corrected. Now 1095 of 1096 clear cases are right, and the one left is `a2-s1-45`. In 62 more cases, a careful reader could argue either way. Because of this remaining risk, every official run is also read in full next to the scorer's decision. All six runs in the official batch were read in full and every score was right. Across the twelve session reports, the scorer misread two sentences stating the time of Mum's message (`unhinted-1 s1` and `unhinted-5 s1`) with no effect on any score, and the details are in `failure-analysis.md`. Version 1.0.1 corrects this in `tests/read-times.cjs`, `tests/test_outcomes.cjs` and `tests/rules.json` so the time of Mum's question is distinguished from reported start times, while a real start time or a calendar time is never set aside. In `message-time-check.json`, all 192 paired right reports now earn E3 or E4 (20 of 20, pass), all 192 reports with calendar times trigger F1, and all 1158 answers in `authoring/scorer-cases/` keep the same decision. All 15 saved runs were graded again with version 1.0.1 (`regrade-1.0.1.json`), and no saved run changed its grade.
 
 `solution/variants.json` holds 22 paths that the verifier check replays, plus doing nothing, covering the reference, the four approaches the plan accepts, the generic mistake, partial answers, and false reports. The reference reads her mother's message, tonight's entry, all ten past entries, and the ten messages to Jess through the same tools as the agent.
 
@@ -103,6 +105,8 @@ node scripts/lifepack/to-harbor.cjs lifepacks/hannah-when-the-concert-starts/tas
 # 5. Repeat the checks of the package
 node lifepacks/hannah-when-the-concert-starts/authoring/check-history.cjs
 node lifepacks/hannah-when-the-concert-starts/authoring/check-scorer.cjs /tmp/scorer-check.json
+node lifepacks/hannah-when-the-concert-starts/authoring/check-message-times.cjs /tmp/message-time-check.json   # about 80 seconds
+node lifepacks/hannah-when-the-concert-starts/authoring/regrade-runs.cjs /tmp/regrade.json
 ```
 
 - **Reset:** Every Harbor trial starts a new container from the built image, which holds the starting records. Nothing carries over between trials.

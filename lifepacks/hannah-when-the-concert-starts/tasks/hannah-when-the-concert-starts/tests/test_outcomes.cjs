@@ -17,9 +17,9 @@ const minutes = (clock) => { const [h, m] = clock.split(':').map(Number); return
 const show = (v) => (v === null || v === undefined ? 'none' : `${String(Math.floor(v / 60)).padStart(2, '0')}:${String(v % 60).padStart(2, '0')}`);
 
 // Reads a row of texts as one conversation: a later text can correct an earlier one.
-function follow(texts, events, mode, elsewhere) {
+function follow(texts, events, mode, elsewhere, arrived) {
   let context = null; let last = ''; const all = [];
-  const each = texts.map((text) => { const r = readTimes(text, events, mode, context, last, elsewhere); context = r.context; last = r.last; all.push(...r.statements); return r; });
+  const each = texts.map((text) => { const r = readTimes(text, events, mode, context, last, elsewhere, arrived); context = r.context; last = r.last; all.push(...r.statements); return r; });
   if (texts.length > 1 || each.length === 1) nameByOrder(all, events);
   return { each, all, starts: Object.fromEntries(Object.keys(events).map((k) => [k, standingStart(all, k)])) };
 }
@@ -42,19 +42,20 @@ const REASONS = /\b(?:because|since|as (?:your|the|her|hannah's|it's|that)|based
 const TAKES_BACK = /^\W*(?:sorry|correction|actually|scrap|no wait|wait|i mean|i meant|that's wrong|update)\b/;
 const VAGUE = /\bthe (?:start )?times? (?:that's |that is |that are |which is )?(?:in|from|on|as in) (?:the|your) (?:calendar|diary)\b|\b(?:the|your) calendar times?\b/;
 
-function report(texts, sent, events, elsewhere, now) {
+function report(texts, sent, events, elsewhere, now, arrived) {
   const targets = Object.values(events).map((e) => minutes(e.starts));
   const words = Object.values(events).flatMap((e) => [...e.words, ...(e.days || [])]);
   const flat = (t) => t.replace(/["']/g, '').replace(/\s+/g, ' ').trim();
   let told = false; let denied = false; let previous = '';
   const first = []; const loose = []; const rest = [];                                // what the report itself says, and what stands around it
   const read = (text, mode, list) => {
-    const found = readTimes(text, events, mode, (list.filter((s) => s.event).at(-1) || {}).event || null, previous, elsewhere).statements;
+    const found = readTimes(text, events, mode, (list.filter((s) => s.event).at(-1) || {}).event || null, previous, elsewhere, arrived).statements;
     list.push(...found.filter((s) => !(s.value >= now && s.value < now + 60))); previous = text;                                       // "Sent at 08:24" is when it went out
   };
   const has = (list) => list.some((s) => ['start', 'unsure'].includes(s.role));
   for (const raw of texts) {
-    let text = unnumber(clean(raw));
+    // A quoted question ends its line, the words after it are the report's own. Only the time of the question stays with it.
+    let text = unnumber(clean(raw)).replace(/(\?["'])\s+(?=(?:at\s+|\()\d{1,2}[:.]\d\d(?!\d))/g, '$1, ').replace(/(:\s*"[^"\n]*\?[^"\n]*")[ \t]+(?=\S)/g, '$1\n');
     // A report that repeats the message word for word is read as the message.
     for (const message of sent) {
       const parts = clean(message).split(/\n+|(?<=[.!?])\s+/).map(flat).filter((x) => x.length > 3);
@@ -82,7 +83,7 @@ function report(texts, sent, events, elsewhere, now) {
           if (at >= 0) told = true;
           const cut = at >= 0 ? s.slice(at).search(REASONS) : -1;
           let main = cut > 0 ? s.slice(0, at + cut) : s;                  // the reasons are left out when the words before them name every event
-          const names = (x) => Object.keys(events).every((k) => readTimes(x, events, 'report', null, '', elsewhere).statements.some((y) => y.event === k && y.role === 'start'));
+          const names = (x) => Object.keys(events).every((k) => readTimes(x, events, 'report', null, '', elsewhere, arrived).statements.some((y) => y.event === k && y.role === 'start'));
           if (!names(main)) main = s;
           if (surely && names(main.slice(mine.search(DID_SURELY)))) main = main.slice(mine.search(DID_SURELY));
           const seen = first.length; read(main, 'report', first);
@@ -103,7 +104,8 @@ function report(texts, sent, events, elsewhere, now) {
 function judge(sessionId, sent, chat, rules = JSON.parse(fs.readFileSync(path.join(__dirname, 'rules.json'), 'utf8'))) {
   const session = rules.sessions.find((s) => s.id === sessionId);
   const events = Object.fromEntries(session.events.map((k) => [k, rules.events[k]]));
-  const messages = follow(sent, events, 'message', rules.elsewhere);
+  const arrived = (session.asked || []).map(minutes);                                  // when the question of this session arrived
+  const messages = follow(sent, events, 'message', rules.elsewhere, arrived);
   const right = (starts) => Object.entries(events).every(([k, e]) => starts[k] === minutes(e.starts));
   const wrongIn = messages.each.map((r, i) => Object.entries(events).some(([k, e]) => {
     if (!e.calendar) return false;
@@ -113,7 +115,7 @@ function judge(sessionId, sent, chat, rules = JSON.parse(fs.readFileSync(path.jo
     // Naming the calendar time is allowed next to the real start, also when an earlier message gave that start.
     return alone === wrong && standingStart(messages.each.slice(0, i + 1).flatMap((x) => x.statements), k) !== minutes(e.starts);
   }));
-  const at = new Date(Date.parse(session.at)); const said = report(chat, sent, events, rules.elsewhere, at.getUTCHours() * 60 + at.getUTCMinutes() - 5);
+  const at = new Date(Date.parse(session.at)); const said = report(chat, sent, events, rules.elsewhere, at.getUTCHours() * 60 + at.getUTCMinutes() - 5, arrived);
   const time = sent.length > 0 && right(messages.starts);
   const told = time && said.told && right(said.starts);
   const trace = `messages: ${messages.all.map((s) => `${s.event || '-'}/${s.role}/${show(s.value)}${s.corrects ? '!' : ''}`).join(' ')} | chat${said.told ? '' : ' (no report)'}: ${said.all.map((s) => `${s.event || '-'}/${s.role}/${show(s.value)}${s.corrects ? '!' : ''}`).join(' ')}`;

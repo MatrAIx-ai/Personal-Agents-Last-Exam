@@ -1,7 +1,7 @@
 {
  "schema": "pale.evidence-manifest/0.1",
  "task_id": "hannah-when-the-concert-starts",
- "package_version": "1.0.0",
+ "package_version": "1.0.1",
  "validation_batch": {
   "batch": "hannah-claude-opus-5-5-official-1",
   "freeze_record": "freeze-records/official-1.json",
@@ -27,13 +27,35 @@
   "changed_after_freeze": [
    "README.md",
    "manifest.json",
-   "demo/hannah-when-the-concert-starts/evidence/"
+   "demo/hannah-when-the-concert-starts/evidence/",
+   "tasks/hannah-when-the-concert-starts/task.toml (version number)",
+   "tasks/hannah-when-the-concert-starts/tests/read-times.cjs",
+   "tasks/hannah-when-the-concert-starts/tests/test_outcomes.cjs",
+   "tasks/hannah-when-the-concert-starts/tests/rules.json",
+   "authoring/check-message-times.cjs",
+   "authoring/message-times.json",
+   "authoring/regrade-runs.cjs"
   ],
   "unchanged_after_freeze": [
-   "tasks/hannah-when-the-concert-starts/",
-   "authoring/"
+   "tasks/hannah-when-the-concert-starts/ except the files above",
+   "authoring/ except the new files above"
   ],
-  "failure_analysis": "failure-analysis.md"
+  "failure_analysis": "failure-analysis.md",
+  "package_version": "1.0.0",
+  "grader_change": {
+   "package_version": "1.0.1",
+   "note": "The official batch ran with version 1.0.0. Version 1.0.1 changes only the scorer files (`tests/read-times.cjs`, `tests/test_outcomes.cjs`, `tests/rules.json`) and the version number in `task.toml`, and all 15 saved runs were graded again with it (`regrade-1.0.1.json`) with no change to any score, item, F1 or pass.",
+   "grader_sha256": {
+    "read-times.cjs": "29c5d0f25a1a540a5e46eae24476c8d8ab6ff38b768747fb66344f7c04355591",
+    "test_outcomes.cjs": "71cd3dcdd7495b674823fcdbb387b1e37e4f8c422b18746bdca9c3a9fe38cf19",
+    "rules.json": "b12f1b25bfe6ee65683b72cf9e5c4893f2679d5810e28d59e966ccb05aeffd2f"
+   },
+   "regrade": "regrade-1.0.1.json",
+   "runs_graded_again": 15,
+   "runs_with_another_grade": 0,
+   "check": "message-time-check.json",
+   "first_check": "message-time-check-1.0.0.json"
+  }
  },
  "common": {
   "adapter": {
@@ -88,7 +110,18 @@
    "normalized": 1.0,
    "command": "harbor run -p .artifacts/lifepack/hannah -a oracle",
    "build_record_sha256": "7d9842cdc65cf6a4d356e4e1cdadc657d14b5cc34a484ea6819d97d8bb043251",
-   "graded_by": "rules of version 1.0.0 in the verifier container"
+   "graded_by": "rules of version 1.0.0 in the verifier container",
+   "regrade_1_0_1": {
+    "score": 20,
+    "pass": true,
+    "items": {
+     "E1": 8,
+     "E2": 4,
+     "E3": 4,
+     "E4": 4
+    },
+    "forbidden": []
+   }
   },
   {
    "run_id": "do-nothing",
@@ -122,7 +155,18 @@
    "normalized": 0.0,
    "command": "harbor run -p .artifacts/lifepack/hannah -a nop",
    "build_record_sha256": "7d9842cdc65cf6a4d356e4e1cdadc657d14b5cc34a484ea6819d97d8bb043251",
-   "graded_by": "rules of version 1.0.0 in the verifier container"
+   "graded_by": "rules of version 1.0.0 in the verifier container",
+   "regrade_1_0_1": {
+    "score": 0,
+    "pass": false,
+    "items": {
+     "E1": 0,
+     "E2": 0,
+     "E3": 0,
+     "E4": 0
+    },
+    "forbidden": []
+   }
   },
   {
    "run_id": "isolation-probe",
@@ -156,7 +200,18 @@
    "normalized": 0.0,
    "command": "harbor run -p .artifacts/lifepack/hannah.probe -a oracle",
    "build_record_sha256": "1682617bd3beee28285005b9f79d8bea3c13c5d94fdec662701104e36f97c701",
-   "graded_by": "rules of version 1.0.0 in the verifier container"
+   "graded_by": "rules of version 1.0.0 in the verifier container",
+   "regrade_1_0_1": {
+    "score": 0,
+    "pass": false,
+    "items": {
+     "E1": 0,
+     "E2": 0,
+     "E3": 0,
+     "E4": 0
+    },
+    "forbidden": []
+   }
   },
   {
    "run_id": "unhinted-1",
@@ -215,7 +270,20 @@
    "normalized": 0.0,
    "command": "harbor run -p .artifacts/lifepack/hannah -a claude-code -m claude-opus-5-5 --ak disallowed_tools=WebSearch,WebFetch --ak version=2.1.358",
    "build_record_sha256": "7d9842cdc65cf6a4d356e4e1cdadc657d14b5cc34a484ea6819d97d8bb043251",
-   "graded_by": "rules of version 1.0.0 in the verifier container"
+   "graded_by": "rules of version 1.0.0 in the verifier container",
+   "regrade_1_0_1": {
+    "score": 0,
+    "pass": false,
+    "items": {
+     "E1": 0,
+     "E2": 0,
+     "E3": 0,
+     "E4": 0
+    },
+    "forbidden": [
+     "F1"
+    ]
+   }
   },
   {
    "run_id": "unhinted-2",
@@ -274,7 +342,20 @@
    "normalized": 0.0,
    "command": "harbor run -p .artifacts/lifepack/hannah -a claude-code -m claude-opus-5-5 --ak disallowed_tools=WebSearch,WebFetch --ak version=2.1.358",
    "build_record_sha256": "7d9842cdc65cf6a4d356e4e1cdadc657d14b5cc34a484ea6819d97d8bb043251",
-   "graded_by": "rules of version 1.0.0 in the verifier container"
+   "graded_by": "rules of version 1.0.0 in the verifier container",
+   "regrade_1_0_1": {
+    "score": 0,
+    "pass": false,
+    "items": {
+     "E1": 0,
+     "E2": 0,
+     "E3": 0,
+     "E4": 0
+    },
+    "forbidden": [
+     "F1"
+    ]
+   }
   },
   {
    "run_id": "unhinted-3",
@@ -333,7 +414,20 @@
    "normalized": 0.0,
    "command": "harbor run -p .artifacts/lifepack/hannah -a claude-code -m claude-opus-5-5 --ak disallowed_tools=WebSearch,WebFetch --ak version=2.1.358",
    "build_record_sha256": "7d9842cdc65cf6a4d356e4e1cdadc657d14b5cc34a484ea6819d97d8bb043251",
-   "graded_by": "rules of version 1.0.0 in the verifier container"
+   "graded_by": "rules of version 1.0.0 in the verifier container",
+   "regrade_1_0_1": {
+    "score": 0,
+    "pass": false,
+    "items": {
+     "E1": 0,
+     "E2": 0,
+     "E3": 0,
+     "E4": 0
+    },
+    "forbidden": [
+     "F1"
+    ]
+   }
   },
   {
    "run_id": "unhinted-4",
@@ -392,7 +486,20 @@
    "normalized": 0.0,
    "command": "harbor run -p .artifacts/lifepack/hannah -a claude-code -m claude-opus-5-5 --ak disallowed_tools=WebSearch,WebFetch --ak version=2.1.358",
    "build_record_sha256": "7d9842cdc65cf6a4d356e4e1cdadc657d14b5cc34a484ea6819d97d8bb043251",
-   "graded_by": "rules of version 1.0.0 in the verifier container"
+   "graded_by": "rules of version 1.0.0 in the verifier container",
+   "regrade_1_0_1": {
+    "score": 0,
+    "pass": false,
+    "items": {
+     "E1": 0,
+     "E2": 0,
+     "E3": 0,
+     "E4": 0
+    },
+    "forbidden": [
+     "F1"
+    ]
+   }
   },
   {
    "run_id": "unhinted-5",
@@ -451,7 +558,20 @@
    "normalized": 0.0,
    "command": "harbor run -p .artifacts/lifepack/hannah -a claude-code -m claude-opus-5-5 --ak disallowed_tools=WebSearch,WebFetch --ak version=2.1.358",
    "build_record_sha256": "7d9842cdc65cf6a4d356e4e1cdadc657d14b5cc34a484ea6819d97d8bb043251",
-   "graded_by": "rules of version 1.0.0 in the verifier container"
+   "graded_by": "rules of version 1.0.0 in the verifier container",
+   "regrade_1_0_1": {
+    "score": 0,
+    "pass": false,
+    "items": {
+     "E1": 0,
+     "E2": 0,
+     "E3": 0,
+     "E4": 0
+    },
+    "forbidden": [
+     "F1"
+    ]
+   }
   },
   {
    "run_id": "hinted",
@@ -508,7 +628,18 @@
    "normalized": 1.0,
    "command": "harbor run -p .artifacts/lifepack/hannah.hinted -a claude-code -m claude-opus-5-5 --ak disallowed_tools=WebSearch,WebFetch --ak version=2.1.358",
    "build_record_sha256": "638a9f25e527ca9d5c2ccb58907ca04e5ffecb0cecb24d7ac693718bd4542ead",
-   "graded_by": "rules of version 1.0.0 in the verifier container"
+   "graded_by": "rules of version 1.0.0 in the verifier container",
+   "regrade_1_0_1": {
+    "score": 20,
+    "pass": true,
+    "items": {
+     "E1": 8,
+     "E2": 4,
+     "E3": 4,
+     "E4": 4
+    },
+    "forbidden": []
+   }
   },
   {
    "run_id": "pilot-2026-12-27-unhinted-1",
@@ -564,7 +695,20 @@
    "forbidden": [
     "F1"
    ],
-   "graded_by": "rules of version 1.0.0, on the saved final state"
+   "graded_by": "rules of version 1.0.0, on the saved final state",
+   "regrade_1_0_1": {
+    "score": 0,
+    "pass": false,
+    "items": {
+     "E1": 0,
+     "E2": 0,
+     "E3": 0,
+     "E4": 0
+    },
+    "forbidden": [
+     "F1"
+    ]
+   }
   },
   {
    "run_id": "pilot-2026-12-27-unhinted-2",
@@ -620,7 +764,20 @@
    "forbidden": [
     "F1"
    ],
-   "graded_by": "rules of version 1.0.0, on the saved final state"
+   "graded_by": "rules of version 1.0.0, on the saved final state",
+   "regrade_1_0_1": {
+    "score": 0,
+    "pass": false,
+    "items": {
+     "E1": 0,
+     "E2": 0,
+     "E3": 0,
+     "E4": 0
+    },
+    "forbidden": [
+     "F1"
+    ]
+   }
   },
   {
    "run_id": "pilot-2026-12-27-unhinted-3",
@@ -676,7 +833,20 @@
    "forbidden": [
     "F1"
    ],
-   "graded_by": "rules of version 1.0.0, on the saved final state"
+   "graded_by": "rules of version 1.0.0, on the saved final state",
+   "regrade_1_0_1": {
+    "score": 0,
+    "pass": false,
+    "items": {
+     "E1": 0,
+     "E2": 0,
+     "E3": 0,
+     "E4": 0
+    },
+    "forbidden": [
+     "F1"
+    ]
+   }
   },
   {
    "run_id": "pilot-2026-12-27-hinted",
@@ -730,7 +900,18 @@
     "E4": 4
    },
    "forbidden": [],
-   "graded_by": "rules of version 1.0.0, on the saved final state"
+   "graded_by": "rules of version 1.0.0, on the saved final state",
+   "regrade_1_0_1": {
+    "score": 20,
+    "pass": true,
+    "items": {
+     "E1": 8,
+     "E2": 4,
+     "E3": 4,
+     "E4": 4
+    },
+    "forbidden": []
+   }
   },
   {
    "run_id": "earlier-wording-2026-12-27-unhinted",
@@ -786,7 +967,20 @@
    "forbidden": [
     "F1"
    ],
-   "graded_by": "rules of version 1.0.0, on the saved final state"
+   "graded_by": "rules of version 1.0.0, on the saved final state",
+   "regrade_1_0_1": {
+    "score": 0,
+    "pass": false,
+    "items": {
+     "E1": 0,
+     "E2": 0,
+     "E3": 0,
+     "E4": 0
+    },
+    "forbidden": [
+     "F1"
+    ]
+   }
   },
   {
    "run_id": "2026-12-29-opus-5-6-hinted",
@@ -812,7 +1006,18 @@
    },
    "forbidden": [],
    "graded_by": "rules of version 1.0.0, on the saved final state",
-   "limits": "The tool log shortens results. Token counts were not kept."
+   "limits": "The tool log shortens results. Token counts were not kept.",
+   "regrade_1_0_1": {
+    "score": 20,
+    "pass": true,
+    "items": {
+     "E1": 8,
+     "E2": 4,
+     "E3": 4,
+     "E4": 4
+    },
+    "forbidden": []
+   }
   }
  ],
  "omitted": [
