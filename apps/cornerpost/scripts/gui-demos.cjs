@@ -209,13 +209,14 @@ async function run() {
     await snapShot('W5', 'w5-03-stale-version-banner.jpg', 'Attempt GUI write after out-of-band MCP write', 'Visible stale_version warning banner with Refresh now button; no false success', 'Stale write rejected without mutating state');
 
     await page.click('[data-testid="banner-refresh"]');
+    await page.waitForSelector('[data-testid="banner-refresh"]', { state: 'detached' });
     await page.waitForSelector(`[data-question-id="${qNew.question_id}"] [data-testid="delete-question-btn"]`);
     await page.click(`[data-question-id="${qNew.question_id}"] [data-testid="delete-question-btn"]`);
     await page.waitForFunction((qid) => !document.querySelector(`[data-question-id="${qid}"]`), qNew.question_id);
     await snapShot('W5', 'w5-04-recovered-question-deleted.jpg', 'Click Refresh now to recover version, then delete own question', 'Question deleted cleanly after version refresh', `questions.list(pl-02) excludes ${qNew.question_id}`);
 
     const manifest = {
-      captured_at: '2026-12-19',
+      captured_at: new Date().toISOString().slice(0, 10),
       browser: 'Chromium ' + browserVersion,
       viewport: '1280x900',
       run_id: runId,

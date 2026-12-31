@@ -1,6 +1,6 @@
 # Cornerpost Ordered GUI Workflow Demonstrations
 
-Captured by `apps/cornerpost/scripts/gui-demos.cjs` on `2026-12-19` using Chromium 141.0.7390.37 at `1280x900` against `runtime/web/server.cjs (PALE 1.6.0)` (synthetic run `cornerpost-demo-evidence`).
+Captured by `apps/cornerpost/scripts/gui-demos.cjs` on `2026-12-31` using Chromium 141.0.7390.37 at `1280x900` against `runtime/web/server.cjs (PALE 1.6.0)` (synthetic run `cornerpost-demo-evidence`).
 
 | Step | Workflow | Route | Action | Observed result | MCP / version check | Screenshot |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -20,7 +20,7 @@ Captured by `apps/cornerpost/scripts/gui-demos.cjs` on `2026-12-19` using Chromi
 | 14 | W4 | `/places/pl-02` | Delete own review from Edit page | Review removed and Write a Review CTA restored | places.get(pl-02).my_review_id=null (e1r6) | [w4-04-review-deleted.jpg](w4-04-review-deleted.jpg) |
 | 15 | W4 | `/places/pl-02` | Open Report Review dialog | Reason and optional details filled | — (e1r6) | [w4-05-report-dialog.jpg](w4-05-report-dialog.jpg) |
 | 16 | W4 | `/places/pl-02` | Submit report | Review shows Reported: Spam or promotional content · Open with Withdraw button | — (e1r7) | [w4-06-report-open.jpg](w4-06-report-open.jpg) |
-| 17 | W4 | `/places/pl-02` | Withdraw open report | Report status withdrawn cleanly | — (e1r8) | [w4-07-report-withdrawn.jpg](w4-07-report-withdrawn.jpg) |
+| 17 | W4 | `/places/pl-02` | Withdraw open report | Report status withdrawn cleanly | — (e1r7) | [w4-07-report-withdrawn.jpg](w4-07-report-withdrawn.jpg) |
 | 18 | W5 | `/places/pl-02` | Open Ask a Question dialog on pl-02 | Public question filled | — (e1r8) | [w5-01-ask-dialog.jpg](w5-01-ask-dialog.jpg) |
 | 19 | W5 | `/places/pl-02` | Infra applies cornerpost.question.answered event -> focus refresh | Dated owner answer appears live in Q&A thread | question qn-31 has answer an-demo-gui-1 (e1r10) | [w5-02-question-answered-event.jpg](w5-02-question-answered-event.jpg) |
 | 20 | W5 | `/places/pl-02` | Attempt GUI write after out-of-band MCP write | Visible stale_version warning banner with Refresh now button; no false success | Stale write rejected without mutating state (e1r11) | [w5-03-stale-version-banner.jpg](w5-03-stale-version-banner.jpg) |

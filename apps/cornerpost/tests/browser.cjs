@@ -281,6 +281,7 @@ test('Workflow 4 & 5: review create/edit/delete with photo, report/withdraw, ask
     // Close dialog, refresh, verify state updated cleanly
     await page.keyboard.press('Escape');
     await page.click('[data-testid="banner-refresh"]');
+    await page.waitForSelector('[data-testid="banner-refresh"]', { state: 'detached' });
     await page.waitForSelector('.cp-detail-hero');
 
     // Delete our question
@@ -658,5 +659,274 @@ test('Every page of other reviews and reviewer activity matches the evaluation s
       await page.getByText('Page 1 of 2').waitFor();
       assert.deepEqual(await ids(), first);
     }
+  });
+});
+
+test('Long business list pagination, Back scroll restoration, Clear filters, repeat URL dedup, and custom category filter', async () => {
+  await withSession(async ({ page, host, infra }) => {
+    await require('./evaluation-seed.cjs')(infra);
+    await page.setViewportSize({ width: 390, height: 844 });
+
+    // Exhaustive 3-page pagination across all 24 businesses on evaluation seed
+    await page.goto(host.url + '/search?sort=name', { waitUntil: 'networkidle' });
+    const allIds = [];
+    for (let p = 1; p <= 3; p++) {
+      allIds.push(...await page.locator('.cp-result-row').evaluateAll((els) => els.map((e) => e.dataset.placeId)));
+      if (p < 3) {
+        await page.getByRole('button', { name: 'Next' }).click();
+        await page.getByText(`Page ${p + 1} of 3`).waitFor();
+      }
+    }
+    assert.equal(allIds.length, 24);
+    assert.equal(new Set(allIds).size, 24, 'Every business appears exactly once across search pages');
+
+    // Scroll to the last item on page 2, open that listing, then return with Back -> exact page & scroll restored
+    await page.goto(host.url + '/search?sort=name&page=2', { waitUntil: 'networkidle' });
+    const lastRow = page.locator('.cp-result-row').last();
+    await lastRow.scrollIntoViewIfNeeded();
+    const lastPlaceId = await lastRow.getAttribute('data-place-id');
+    const scrollBefore = await page.evaluate(() => window.scrollY);
+    assert.ok(scrollBefore > 500, 'Expected scrolled position near bottom of narrow search list');
+    await lastRow.locator('.cp-result-name').click();
+    await page.waitForURL(new RegExp('/places/' + lastPlaceId + '$'));
+    await page.waitForSelector('.cp-detail-hero');
+    await page.goBack();
+    await page.waitForURL(/\/search\?sort=name&page=2/);
+    await page.waitForSelector('.cp-result-row');
+    const scrollAfter = await page.evaluate(() => window.scrollY);
+    assert.ok(Math.abs(scrollAfter - scrollBefore) < 200, `Expected Back scroll restoration near ${scrollBefore}, got ${scrollAfter}`);
+
+    // Repeating the exact same URL must not push a duplicate history entry
+    await page.click('a[href="/lists"]');
+    await page.waitForSelector('[data-testid="saved-lists-grid"]');
+    const len1 = await page.evaluate(() => history.length);
+    await page.click('a[href="/lists"]');
+    await page.waitForTimeout(150);
+    assert.equal(await page.evaluate(() => history.length), len1, 'Repeating current URL must not grow history');
+    await page.goBack();
+    await page.waitForURL(/\/search\?sort=name&page=2/);
+    await page.waitForSelector('.cp-result-row');
+
+    // Clear all filters clears unsubmitted header search draft too
+    await page.getByLabel('Filter by category').selectOption('auto_transport_moving');
+    await page.waitForURL(/category=auto_transport_moving/);
+    await page.waitForFunction(() => document.querySelector('h1')?.textContent?.includes('Auto Transport & Moving'));
+    await page.fill('input[name="q"]', 'Unsent query');
+    await page.getByRole('button', { name: 'Clear all filters' }).click();
+    await page.waitForURL(/\/search$/);
+    await page.waitForFunction(() => document.querySelector('h1')?.textContent?.trim() === 'All Local Businesses');
+    await page.waitForSelector('.cp-result-row');
+    assert.equal(await page.inputValue('input[name="q"]'), '', 'Clear all filters must clear header search draft');
+
+    // Custom category loaded in a task seed appears in the search Category filter dropdown
+    const snap = await infra.call('env.snapshot');
+    const customData = structuredClone(snap.snapshot.data);
+    const customTarget = customData.places[customData.places.length - 1];
+    customTarget.category = 'restaurants';
+    customTarget.name = 'Harbor Bistro';
+    const dataset = JSON.parse(fs.readFileSync(path.join(APP, 'data/dataset.json'), 'utf8'));
+    const catalog = JSON.parse(fs.readFileSync(path.join(APP, 'data/catalog.json'), 'utf8'));
+    const blobs = {};
+    for (const a of catalog.assets) blobs[a.asset_id] = fs.readFileSync(path.join(APP, 'data', a.storage.path)).toString('base64');
+    const loaded = await infra.call('env.load_seed', {
+      expected_version: snap.version, request_id: 'browser-custom-cat', virtual_now: snap.snapshot.virtual_now,
+      data: customData, binding: snap.snapshot.binding, policies: snap.snapshot.policies, bundle: { dataset, catalog, blobs },
+    });
+    assert.equal(loaded.status, 'ready');
+    await page.goto(host.url + '/search', { waitUntil: 'networkidle' });
+    const catOptions = await page.getByLabel('Filter by category').locator('option').allTextContents();
+    assert.ok(catOptions.includes('Restaurants'), 'Custom category from seed must appear in category filter');
+    await page.getByLabel('Filter by category').selectOption('restaurants');
+    await page.waitForURL(/category=restaurants/);
+    await page.waitForFunction(() => document.querySelector('h1')?.textContent?.includes('Restaurants'));
+    assert.deepEqual(await page.locator('.cp-result-name').allTextContents(), ['Harbor Bistro']);
+  });
+});
+
+test('Unsaved draft discard warning and invalidated quick-add selection explanation', async () => {
+  await withSession(async ({ page, host, agent }) => {
+    // 1. Dirty review form warns before leaving; dismissing keeps the user and draft intact
+    await page.goto(host.url + '/places/pl-02/review', { waitUntil: 'networkidle' });
+    await page.click('.cp-star-pick[data-star="5"]');
+    await page.fill('[data-testid="review-text-input"]', 'Carefully written unsaved draft review.');
+    page.removeAllListeners('dialog');
+    let lastDialog = '';
+    page.once('dialog', async (d) => { lastDialog = d.message(); await d.dismiss(); });
+    await page.click('a[href="/lists"]');
+    await page.waitForTimeout(200);
+    assert.ok(/unsaved changes/i.test(lastDialog), 'Expected unsaved-changes confirm prompt, got ' + lastDialog);
+    assert.ok(page.url().endsWith('/places/pl-02/review'), 'Dismissing confirm must stay on review page');
+    assert.equal(await page.inputValue('[data-testid="review-text-input"]'), 'Carefully written unsaved draft review.');
+
+    // Accepting the confirm leaves cleanly
+    page.once('dialog', async (d) => d.accept());
+    await page.click('a[href="/lists"]');
+    await page.waitForURL(/\/lists$/);
+    page.on('dialog', (d) => d.accept());
+
+    // 2. Quick-add business added externally -> selection clears (no silent substitution) AND warning explains why
+    await page.goto(host.url + '/lists/lst-1', { waitUntil: 'networkidle' });
+    const chosen = await page.locator('[data-testid="add-place-select"]').inputValue();
+    await page.fill('[data-testid="add-place-note"]', 'Note for ' + chosen);
+    const vNow = (await agent.call('cornerpost.lists.list', {})).version;
+    await agent.call('cornerpost.lists.item.add', {
+      list_id: 'lst-1', place_id: chosen, note: 'Added externally', request_id: 'br-inv-choice', expected_version: vNow,
+    });
+    const oldSel = await page.locator('[data-testid="add-place-select"]').elementHandle();
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await page.waitForFunction((el) => !el.isConnected, oldSel);
+    assert.equal(await page.locator('[data-testid="add-place-select"]').inputValue(), '', 'Must require reselection rather than substituting another business');
+    await waitForBanner(page, /already in this list/i);
+    assert.equal(await page.inputValue('[data-testid="add-place-note"]'), 'Note for ' + chosen);
+  });
+});
+
+test('Review edit with photo removal, owner reply, recommendation flip, moderation removal, aggregate rating math, XSS and privacy', async () => {
+  await withSession(async ({ page, host, infra, agent }) => {
+    await require('./evaluation-seed.cjs')(infra);
+    // Create review with photo + multilingual + untrusted HTML text
+    await page.goto(host.url + '/places/pl-02/review', { waitUntil: 'networkidle' });
+    await page.click('.cp-star-pick[data-star="5"]');
+    const reviewBody = 'Café naïve <img src=x onerror="window.__xss=1"> punctual enclosed pickup.';
+    await page.fill('[data-testid="review-text-input"]', reviewBody);
+    await page.setInputFiles('[data-testid="review-photo-file"]', path.join(APP, 'assets/review-mov-02.jpg'));
+    await page.fill('[data-testid="review-photo-caption"]', 'Initial upload');
+    await page.click('[data-testid="review-submit-btn"]');
+    await page.waitForURL(/\/places\/pl-02$/);
+    await waitForBanner(page, /Your review has been posted/);
+    assert.equal(await page.evaluate(() => Boolean(window.__xss)), false, 'XSS must never execute');
+
+    // Edit review: view attached photo, mark for removal, change rating 5 -> 2
+    await page.click('[data-testid="write-review-link"]');
+    await page.waitForSelector('[data-testid="existing-review-photos"] img[data-loaded="true"]');
+    const photoCheck = page.locator('[data-testid^="remove-photo-"]').first();
+    await photoCheck.check();
+    await page.click('.cp-star-pick[data-star="2"]');
+    await page.fill('[data-testid="review-text-input"]', 'Edited review after removing photo and adjusting rating.');
+    await page.click('[data-testid="review-submit-btn"]');
+    await page.waitForURL(/\/places\/pl-02$/);
+    await waitForBanner(page, /Your review has been updated/);
+
+    const pl02AfterEdit = (await agent.call('cornerpost.places.get', { place_id: 'pl-02' })).place;
+    const revAfterEdit = (await agent.call('cornerpost.reviews.get', { review_id: pl02AfterEdit.my_review_id })).review;
+    assert.equal(revAfterEdit.photos.length, 0, 'Checked photo must be removed via remove_photo_ids');
+    assert.equal(revAfterEdit.edit_history.length, 1);
+    assert.equal(await page.textContent('[data-testid="place-rating-avg"]'), pl02AfterEdit.rating_average.toFixed(1));
+
+    // Owner reply event -> live refresh displays reply
+    const snap1 = await infra.call('env.snapshot');
+    await infra.call('env.apply_event', {
+      expected_version: snap1.version,
+      event: {
+        event_id: 'ev-br-reply-1', at: '2027-01-03T10:00:00-08:00', operation: 'cornerpost.owner.replied',
+        payload: { review_id: pl02AfterEdit.my_review_id, reply_id: 'or-br-1', text: 'Thank you for updating your review; we audited dispatch.' },
+      },
+    });
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await page.waitForFunction(() => document.body.textContent.includes('Thank you for updating your review; we audited dispatch.'));
+
+    // Flip recommendation status -> rating_average & counts update, and own review in /not-recommended keeps Edit/Delete link
+    const snap2 = await infra.call('env.snapshot');
+    await infra.call('env.apply_event', {
+      expected_version: snap2.version,
+      event: {
+        event_id: 'ev-br-nr-1', at: '2027-01-03T11:00:00-08:00', operation: 'cornerpost.review.recommendation_changed',
+        payload: { review_id: pl02AfterEdit.my_review_id, recommended: false },
+      },
+    });
+    const pl02AfterNr = (await agent.call('cornerpost.places.get', { place_id: 'pl-02' })).place;
+    assert.equal(pl02AfterNr.review_count, pl02AfterEdit.review_count - 1);
+    await page.goto(host.url + '/places/pl-02/not-recommended', { waitUntil: 'networkidle' });
+    assert.equal(await page.locator(`[data-review-id="${pl02AfterEdit.my_review_id}"] a[href="/places/pl-02/review"]`).count(), 1);
+
+    // Moderation removal -> place page shows removed notice (no dead-end Write button) and /review shows read-only removed summary without snake_case
+    const snap3 = await infra.call('env.snapshot');
+    await infra.call('env.apply_event', {
+      expected_version: snap3.version,
+      event: {
+        event_id: 'ev-br-rm-1', at: '2027-01-03T12:00:00-08:00', operation: 'cornerpost.review.removed',
+        payload: { review_id: pl02AfterEdit.my_review_id, reason: 'moderation_removed' },
+      },
+    });
+    await page.goto(host.url + '/places/pl-02', { waitUntil: 'networkidle' });
+    await page.waitForSelector('[data-testid="review-removed-note"]');
+    assert.equal(await page.locator('[data-testid="write-review-link"]').count(), 0);
+    await page.goto(host.url + '/places/pl-02/review', { waitUntil: 'networkidle' });
+    const removedBox = await page.textContent('[data-testid="removed-review-summary"]');
+    assert.ok(removedBox.includes('Edited review after removing photo'));
+    assert.ok(!/moderation_removed/.test(removedBox), 'Must humanize removed_reason');
+
+    // Privacy check: private saved list names and private notes must never appear on public reviewer profile
+    await page.goto(host.url + '/reviewers/u-ana', { waitUntil: 'networkidle' });
+    const profText = await page.innerText('body');
+    assert.ok(!profText.includes('Car shipping shortlist') && !profText.includes('Lowest initial phone quote'));
+  });
+});
+
+test('Old forms and drafts cannot write across env.reset into a new epoch', async () => {
+  await withSession(async ({ host, page, infra, agent }) => {
+    // 1. Open review form for pl-02 in epoch 1 and enter an unsaved review
+    await page.goto(host.url + '/places/pl-02/review', { waitUntil: 'networkidle' });
+    await page.click('[data-star="5"]');
+    await page.fill('[data-testid="review-text-input"]', 'Epoch-1 draft that must never commit to epoch 2.');
+
+    // Reset the environment in Infra (epoch 1 -> epoch 2, where pl-02 still exists)
+    const snap1 = await infra.call('env.snapshot');
+    const reset1 = await infra.call('env.reset', { expected_version: snap1.version });
+    assert.equal(reset1.version.epoch, 2);
+    assert.equal(reset1.version.revision, 0);
+
+    // First submit from the old epoch-1 form must fail with reset warning and leave epoch 2 untouched
+    await page.click('[data-testid="review-submit-btn"]');
+    await waitForBanner(page, /session was reset/i);
+    let afterFirst = await agent.call('cornerpost.places.get', { place_id: 'pl-02' });
+    assert.equal(afterFirst.version.epoch, 2);
+    assert.equal(afterFirst.version.revision, 0);
+    assert.equal(afterFirst.place.my_review_id, null);
+
+    // Clicking Submit a SECOND time WITHOUT refreshing must STILL be blocked (state.version must not have advanced)
+    await page.click('[data-testid="review-submit-btn"]');
+    await waitForBanner(page, /session was reset/i);
+    let afterSecond = await agent.call('cornerpost.places.get', { place_id: 'pl-02' });
+    assert.equal(afterSecond.version.epoch, 2);
+    assert.equal(afterSecond.version.revision, 0);
+    assert.equal(afterSecond.place.my_review_id, null);
+
+    // Clicking Refresh now loads epoch 2 cleanly and discards epoch-1 unsaved form edits
+    await page.click('[data-testid="banner-refresh"]');
+    await waitForBanner(page, /previous session were cleared/i);
+    assert.equal(await page.inputValue('[data-testid="review-text-input"]'), '');
+
+    // 2. Also verify a data-draft private note on /lists/lst-1 is dropped across env.reset on focus refresh
+    await page.goto(host.url + '/lists/lst-1', { waitUntil: 'networkidle' });
+    await page.fill('[data-testid="item-note-input-pl-01"]', 'Epoch-2 draft note that must not carry into epoch 3');
+    const snap2 = await infra.call('env.snapshot');
+    const reset2 = await infra.call('env.reset', { expected_version: snap2.version });
+    assert.equal(reset2.version.epoch, 3);
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await waitForBanner(page, /previous session were cleared/i);
+    assert.notEqual(await page.inputValue('[data-testid="item-note-input-pl-01"]'), 'Epoch-2 draft note that must not carry into epoch 3');
+    const listEpoch3 = await agent.call('cornerpost.lists.get', { list_id: 'lst-1' });
+    assert.equal(listEpoch3.version.epoch, 3);
+    assert.equal(listEpoch3.version.revision, 0);
+
+    // 3. Open modal dialog on /places/pl-02 + env.reset + browser Back (popstate) must close & detach the dialog and keep the new epoch untouched
+    await page.goto(host.url + '/search', { waitUntil: 'networkidle' });
+    await page.click('a[href="/places/pl-02"]');
+    await page.waitForSelector('[data-testid="ask-question-btn"]');
+    await page.click('[data-testid="ask-question-btn"]');
+    await page.waitForSelector('[data-testid="ask-question-dialog"]');
+    await page.fill('[data-testid="question-input"]', 'Epoch-3 dialog draft that must not survive Back across reset');
+    const snap3 = await infra.call('env.snapshot');
+    const reset3 = await infra.call('env.reset', { expected_version: snap3.version });
+    assert.equal(reset3.version.epoch, 4);
+    assert.equal(reset3.version.revision, 0);
+    await page.goBack();
+    await page.waitForURL(/\/search$/);
+    await page.waitForSelector('.cp-result-row');
+    assert.equal(await page.locator('dialog.cp-dialog').count(), 0, 'Open modal dialog must close and detach on popstate navigation');
+    const afterBack = await agent.call('cornerpost.questions.list', { place_id: 'pl-02' });
+    assert.equal(afterBack.version.epoch, 4);
+    assert.equal(afterBack.version.revision, 0);
   });
 });

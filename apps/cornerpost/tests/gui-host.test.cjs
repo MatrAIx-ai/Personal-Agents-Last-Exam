@@ -43,3 +43,18 @@ test('All 33 GUI photographs exist on disk and match gui/public/photos/credits.j
     assert.ok(p.source_url && p.author && p.license && p.collected_at, 'Missing provenance fields on ' + p.photo_key);
   }
 });
+
+test('All relative links in evidence/README.md and evidence/demos/README.md resolve to existing files', () => {
+  for (const relDoc of ['evidence/README.md', 'evidence/demos/README.md']) {
+    const absDoc = path.join(APP, relDoc);
+    const md = fs.readFileSync(absDoc, 'utf8');
+    const dir = path.dirname(absDoc);
+    const links = [...md.matchAll(/\]\(([^)]+)\)/g)]
+      .map((m) => m[1].split('#')[0])
+      .filter((u) => u && !/^https?:\/\//i.test(u));
+    assert.ok(links.length > 0, 'Expected relative links in ' + relDoc);
+    for (const target of links) {
+      assert.ok(fs.existsSync(path.resolve(dir, target)), `Broken relative link in ${relDoc}: ${target}`);
+    }
+  }
+});

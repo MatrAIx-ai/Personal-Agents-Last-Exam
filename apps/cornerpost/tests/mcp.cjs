@@ -153,6 +153,26 @@ async function run() {
     const upPhoto = await agent.call('cornerpost.reviews.photo.get', { review_id: up.review.review_id, photo_id: up.review.photos[0].photo_id });
     assert.equal(upPhoto.status, 'ok');
 
+    // Removing another reviewer's photo review hides its bytes from reviews.photo.get, resources/list, and resources/read
+    const snapBeforeRm = await infra.call('env.snapshot');
+    const rmEv = await infra.call('env.apply_event', {
+      expected_version: snapBeforeRm.version,
+      event: {
+        event_id: 'ev-mcp-rm-photo',
+        at: '2028-01-05T10:00:00-08:00',
+        operation: 'cornerpost.review.removed',
+        payload: { review_id: 'rv-ph-01', reason: 'moderation_removed' },
+      },
+    });
+    assert.equal(rmEv.status, 'committed');
+    assert.equal((await agent.call('cornerpost.reviews.get', { review_id: 'rv-ph-01' })).status, 'not_found');
+    assert.equal((await agent.call('cornerpost.reviews.photo.get', { review_id: 'rv-ph-01', photo_id: phRev.review.photos[0].photo_id })).status, 'not_found');
+    const afterRmResources = (await agent.request('resources/list')).result.resources;
+    assert.ok(!afterRmResources.some((r) => r.uri.endsWith('/' + phRev.review.photos[0].asset_id)), 'Removed review photo must not appear in resources/list');
+    const removedRead = await agent.request('resources/read', { uri: `pale://mcp-test/cornerpost/assets/${phRev.review.photos[0].asset_id}` });
+    assert.ok(Boolean(removedRead.error), 'Removed review photo must be denied by resources/read');
+    ok('Removed review photo is denied by reviews.photo.get, resources/list, and resources/read');
+
     const beforeReset = await infra.call('env.snapshot');
     const reset = await infra.call('env.reset', { expected_version: beforeReset.version });
     assert.equal(reset.status, 'ready');

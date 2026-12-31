@@ -119,3 +119,128 @@ test('Listing update summaries stay within the schema limit and never print "nul
   assert.equal(afterNull.summary, 'Updated website (removed).');
   assert.ok(!/\bnull\b/i.test(afterNull.summary));
 });
+
+test('Half-up rating rounding, search filters/sorts/pagination, and aggregate reconciliation across mutations', () => {
+  const derive = require('../src/derive.cjs');
+  // Independent rounding boundary checks
+  assert.equal(derive.roundHalfUp1(0, 0), null);
+  assert.equal(derive.roundHalfUp1(7, 2), 3.5);
+  assert.equal(derive.roundHalfUp1(27, 8), 3.4); // 3.375 -> 3.4
+  assert.equal(derive.roundHalfUp1(13, 4), 3.3); // 3.25 -> 3.3 (half-up)
+  assert.equal(derive.roundHalfUp1(31, 10), 3.1);
+  assert.equal(derive.roundHalfUp1(49, 10), 4.9);
+
+  // Search filters, sorts, and exhaustive pagination without gaps or duplicates
+  const env = fixture();
+  const seen = [];
+  for (let offset = 0; offset < 24; offset += 8) {
+    const page = env.call('cornerpost.places.search', { sort: 'name', limit: 8, offset });
+    assert.equal(page.total, 24);
+    seen.push(...page.places.map((p) => p.place_id));
+  }
+  assert.equal(seen.length, 24);
+  assert.equal(new Set(seen).size, 24);
+  const filtered = env.call('cornerpost.places.search', { category: 'clinics', price_tier: '$$$', open_only: true, sort: 'reviews' });
+  assert.ok(filtered.places.length > 0 && filtered.places.every((p) => p.category === 'clinics' && p.price_tier === '$$$' && p.status === 'open'));
+
+  // Independent average helper
+  const calcAvg = (reviews, pid) => {
+    const rec = reviews.filter((r) => r.place_id === pid && r.status === 'active' && r.recommended);
+    if (!rec.length) return { avg: null, count: 0 };
+    const sum = rec.reduce((s, r) => s + r.rating, 0);
+    return { avg: Math.floor((sum / rec.length) * 10 + 0.5 + 1e-12) / 10, count: rec.length };
+  };
+
+  // Create review -> edit rating -> flip recommended=false -> flip back=true -> verify aggregates at every step
+  const created = env.call('cornerpost.reviews.create', { place_id: 'pl-02', rating: 1, text: 'Initial review for aggregate verification.' }).review;
+  const checkAgg = () => {
+    const p = env.call('cornerpost.places.get', { place_id: 'pl-02' }).place;
+    const exp = calcAvg(env.data.reviews, 'pl-02');
+    assert.equal(p.rating_average, exp.avg);
+    assert.equal(p.review_count, exp.count);
+  };
+  checkAgg();
+  env.call('cornerpost.reviews.update', { review_id: created.review_id, rating: 5 });
+  checkAgg();
+  env.event({
+    event_id: 'ev-agg-nr', at: '2027-01-13T09:00:00-08:00', operation: 'cornerpost.review.recommendation_changed',
+    payload: { review_id: created.review_id, recommended: false },
+  });
+  checkAgg();
+  env.event({
+    event_id: 'ev-agg-rec', at: '2027-01-13T09:30:00-08:00', operation: 'cornerpost.review.recommendation_changed',
+    payload: { review_id: created.review_id, recommended: true },
+  });
+  checkAgg();
+});
+
+test('Photo removal, 4-photo cap, no-op update rejection, moderation-removal protection, reply replacement, and Pacific notice dates', () => {
+  const crypto = require('node:crypto');
+  const env = fixture();
+  const sampleBytes = fs.readFileSync(path.join(APP, 'assets/review-mov-02.jpg'));
+  const sampleSha = crypto.createHash('sha256').update(sampleBytes).digest('hex');
+  const mkPhoto = (idx) => ({
+    filename: `p${idx}.jpg`, mime_type: 'image/jpeg', base64: sampleBytes.toString('base64'), sha256: sampleSha, caption: `Photo ${idx}`,
+  });
+
+  // Create at Pacific evening time (20:30-08:00 -> next day in UTC!) to verify notice uses local date, not UTC date
+  env.ctx.virtual_now = '2027-01-01T20:30:00-08:00';
+  const created = env.call('cornerpost.reviews.create', {
+    place_id: 'pl-02', rating: 5, text: 'Evening review with photo.', photo: mkPhoto(1),
+  }).review;
+
+  // No-op edit rejected without mutating state
+  expectCode(() => env.call('cornerpost.reviews.update', {
+    review_id: created.review_id, rating: 5, text: 'Evening review with photo.',
+  }), 'invalid_arguments');
+
+  // Add up to 4 photos, 5th rejected cleanly
+  for (let i = 2; i <= 4; i++) {
+    env.call('cornerpost.reviews.update', { review_id: created.review_id, photo: mkPhoto(i) });
+  }
+  expectCode(() => env.call('cornerpost.reviews.update', { review_id: created.review_id, photo: mkPhoto(5) }), 'invalid_arguments');
+
+  // Remove 2 photos via remove_photo_ids and confirm tombstones recorded
+  const phIds = env.call('cornerpost.reviews.get', { review_id: created.review_id }).review.photos.map((p) => p.photo_id);
+  const afterRem = env.call('cornerpost.reviews.update', {
+    review_id: created.review_id, remove_photo_ids: [phIds[0], phIds[1]],
+  }).review;
+  assert.equal(afterRem.photos.length, 2);
+  assert.ok(env.data.deleted_records.some((d) => d.kind === 'photo' && d.id === phIds[0]));
+
+  // Owner reply + reply replacement; notice uses local Pacific date ("January 1"), never UTC ("January 2")
+  env.event({
+    event_id: 'ev-rep-1', at: '2027-01-02T10:00:00-08:00', operation: 'cornerpost.owner.replied',
+    payload: { review_id: created.review_id, reply_id: 'or-ev-first', text: 'First owner response.' },
+  });
+  assert.ok(env.data.notifications.at(-1).text.includes('January 1'), 'Notice must use Pacific date January 1');
+  assert.ok(!env.data.notifications.at(-1).text.includes('January 2'), 'Notice must not shift to UTC January 2');
+  env.event({
+    event_id: 'ev-rep-2', at: '2027-01-02T12:00:00-08:00', operation: 'cornerpost.owner.replied',
+    payload: { review_id: created.review_id, reply_id: 'or-ev-second', text: 'Updated owner response.' },
+  });
+  assert.equal(env.call('cornerpost.reviews.get', { review_id: created.review_id }).review.owner_reply.text, 'Updated owner response.');
+
+  // Moderation-removed own review remains readable to author, but cannot be edited, deleted, or re-posted
+  env.event({
+    event_id: 'ev-mod-rm', at: '2027-01-03T09:00:00-08:00', operation: 'cornerpost.review.removed',
+    payload: { review_id: created.review_id, reason: 'moderation_removed' },
+  });
+  assert.equal(env.call('cornerpost.reviews.get', { review_id: created.review_id }).review.status, 'removed');
+  expectCode(() => env.call('cornerpost.reviews.update', { review_id: created.review_id, rating: 4 }), 'invalid_state');
+  expectCode(() => env.call('cornerpost.reviews.delete', { review_id: created.review_id }), 'invalid_state');
+  expectCode(() => env.call('cornerpost.reviews.create', { place_id: 'pl-02', rating: 4, text: 'Bypass attempt' }), 'already_reviewed');
+
+  // Resolving a withdrawn report is rejected
+  const otherRev = env.data.reviews.find((r) => r.reviewer_id !== 'u-ana' && r.status === 'active' && !env.data.reports.some((rp) => rp.review_id === r.review_id));
+  const rp = env.call('cornerpost.reviews.report', { review_id: otherRev.review_id, reason: 'spam' }).report;
+  env.call('cornerpost.reviews.report.withdraw', { report_id: rp.report_id });
+  expectCode(() => env.event({
+    event_id: 'ev-res-withdrawn', at: '2027-01-04T09:00:00-08:00', operation: 'cornerpost.report.resolved',
+    payload: { report_id: rp.report_id, outcome: 'kept' },
+  }), 'invalid_event');
+
+  // Private saved list names and notes never leak into public reviewer profiles or search results
+  const profileJson = JSON.stringify(env.call('cornerpost.reviewers.get', { reviewer_id: 'u-ana' }));
+  assert.ok(!profileJson.includes('Car shipping shortlist') && !profileJson.includes('Lowest initial phone quote'));
+});

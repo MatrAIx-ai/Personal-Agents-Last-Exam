@@ -186,8 +186,10 @@ function starWidget(rating, { large = false, countText = null, showNum = false }
 const state = {
   csrf: '',
   version: null,
+  renderedEpoch: null,
   asOf: null,
   listsSummary: [],
+  knownCategories: new Set(Object.keys(CATEGORY_LABELS)),
   photoCredits: null,
   banner: null, // { kind: 'ok'|'warn'|'error', text, stale?: boolean }
   activeBlobUrls: [],
@@ -202,6 +204,14 @@ const state = {
 function clearBlobs() {
   for (const u of state.activeBlobUrls) URL.revokeObjectURL(u);
   state.activeBlobUrls = [];
+}
+
+function closeOpenDialogs() {
+  for (const dlg of document.querySelectorAll('dialog.cp-dialog')) {
+    if (dlg.open) dlg.close();
+    dlg.remove();
+  }
+  state.activeDialogOpen = false;
 }
 
 async function initSession() {
@@ -226,7 +236,7 @@ async function initSession() {
   state.csrf = out.csrf;
 }
 
-async function callTool(name, args = {}) {
+async function callTool(name, args = {}, { syncVersion = true } = {}) {
   const r = await fetch('/api/call', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Pale-CSRF': state.csrf },
@@ -243,18 +253,18 @@ async function callTool(name, args = {}) {
   if (!r.ok) {
     throw Object.assign(new Error(out.error || 'Request failed'), { code: 'http_' + r.status });
   }
-  const v = out.version;
-  const current = state.version;
-  if (v && (!current || v.epoch > current.epoch ||
-      (v.epoch === current.epoch && v.revision >= current.revision))) {
-    state.version = v;
-    if (out.as_of) state.asOf = out.as_of;
-  }
   if (!['ok', 'committed', 'ready'].includes(out.status)) {
     const err = new Error(out.message || out.status);
     err.code = out.status;
     err.current_version = out.current_version || null;
     throw err;
+  }
+  const v = out.version;
+  const current = state.version;
+  if (syncVersion && v && (state.renderedEpoch == null || v.epoch === state.renderedEpoch) &&
+      (!current || v.epoch !== current.epoch || v.revision >= current.revision)) {
+    state.version = v;
+    if (out.as_of) state.asOf = out.as_of;
   }
   return out;
 }
@@ -288,7 +298,22 @@ function outcomeUnknown(err) {
   return /^http_(5\d\d|408)$/.test(String(err.code));
 }
 
-async function writeTool(name, args, reqKey) {
+async function writeTool(name, args, reqKey, expectedEpoch = state.renderedEpoch) {
+  if ((expectedEpoch != null && state.renderedEpoch != null && state.renderedEpoch !== expectedEpoch) ||
+      (state.version && expectedEpoch != null && state.version.epoch !== expectedEpoch) ||
+      (state.version && state.renderedEpoch != null && state.version.epoch !== state.renderedEpoch)) {
+    state.pendingReqIds.clear();
+    state.createdLists.clear();
+    state.banner = {
+      kind: 'warn',
+      text: 'This session was reset. Refresh to load the new session before trying again.',
+      stale: true,
+    };
+    renderBannerOnly();
+    const err = new Error('stale_version');
+    err.code = 'stale_version';
+    throw err;
+  }
   const key = reqKey || name + JSON.stringify(args);
   const pending = stableRequest(key, args);
   const payload = { ...args, request_id: pending.id, expected_version: pending.version };
@@ -299,9 +324,16 @@ async function writeTool(name, args, reqKey) {
   } catch (err) {
     if (!outcomeUnknown(err)) clearRequestId(key, pending);
     if (err.code === 'stale_version') {
+      const epochChanged = Boolean(err.current_version && state.renderedEpoch != null && err.current_version.epoch !== state.renderedEpoch);
+      if (epochChanged) {
+        state.pendingReqIds.clear();
+        state.createdLists.clear();
+      }
       state.banner = {
         kind: 'warn',
-        text: 'Your information changed in another session. Refresh before trying again.',
+        text: epochChanged
+          ? 'This session was reset. Refresh to load the new session before trying again.'
+          : 'Your information changed in another session. Refresh before trying again.',
         stale: true,
       };
       renderBannerOnly();
@@ -322,9 +354,10 @@ async function loadCreditsOnce() {
 }
 
 async function refreshListsSummary() {
-  const res = await callTool('cornerpost.lists.list', {});
+  const res = await callTool('cornerpost.lists.list', {}, { syncVersion: false });
   state.listsSummary = res.lists || [];
   if (res.viewer) state.viewer = res.viewer;
+  return res;
 }
 
 async function encodeImageFile(file) {
@@ -340,13 +373,40 @@ async function encodeImageFile(file) {
   return { filename: file.name, mime_type: mime, base64: btoa(bin), sha256 };
 }
 
+function recordCategories(res) {
+  if (!res?.facets?.categories) return;
+  for (const c of res.facets.categories) {
+    if (c?.category) state.knownCategories.add(c.category);
+  }
+}
+
 // ---- Navigation ----
-function navigate(url, { replace = false } = {}) {
+const SEARCH_DRAFTS = new Set(['q', 'area', 'review-search-input', 'other-reviews']);
+function hasUnsavedEdits() {
+  if (state.formDirty) return true;
+  const main = document.getElementById('main-content');
+  if (!main) return false;
+  for (const node of main.querySelectorAll('[data-draft]')) {
+    if (!SEARCH_DRAFTS.has(node.dataset.draft) && edited.has(node)) return true;
+  }
+  return false;
+}
+
+function navigate(url, { replace = false, force = false } = {}) {
+  const target = new URL(url, window.location.origin);
+  const leavingPath = target.pathname !== window.location.pathname;
+  if (!force && leavingPath && hasUnsavedEdits()) {
+    if (!confirmAction('You have unsaved changes on this page. Leave and discard them?')) return;
+  }
+  const sameUrl = target.pathname === window.location.pathname && target.search === window.location.search;
   state.formDirty = false;
-  if (replace) history.replaceState(null, '', url);
-  else history.pushState(null, '', url);
-  window.scrollTo(0, 0);
-  renderRoute();
+  if (replace || sameUrl) {
+    history.replaceState({ ...(history.state || {}), scrollY: sameUrl ? window.scrollY : 0 }, '', url);
+  } else {
+    history.replaceState({ ...(history.state || {}), scrollY: window.scrollY }, '', window.location.pathname + window.location.search);
+    history.pushState({ scrollY: 0 }, '', url);
+  }
+  renderRoute({ scrollY: sameUrl ? window.scrollY : 0 });
 }
 
 function link(href, attrs, ...children) {
@@ -684,6 +744,7 @@ function renderReviewCard(review, { showPlaceLink = false, onReport, onWithdrawR
 
 // ---- Dialogs on Place Detail ----
 function openAskQuestionDialog(place, onDone) {
+  const formEpoch = state.renderedEpoch;
   const textarea = el('textarea', {
     rows: 4,
     required: true,
@@ -705,7 +766,7 @@ function openAskQuestionDialog(place, onDone) {
         if (!text) return;
         submitBtn.disabled = true;
         try {
-          await writeTool('cornerpost.questions.ask', { place_id: place.place_id, text }, 'ask:' + place.place_id + ':' + hashKey(text));
+          await writeTool('cornerpost.questions.ask', { place_id: place.place_id, text }, 'ask:' + place.place_id + ':' + hashKey(text), formEpoch);
           dlg.close();
           setBanner('ok', 'Your public question was posted.');
           await onDone();
@@ -742,6 +803,7 @@ function openAskQuestionDialog(place, onDone) {
 }
 
 function openReportReviewDialog(review, onDone) {
+  const formEpoch = state.renderedEpoch;
   const select = el(
     'select',
     { 'data-testid': 'report-reason-select' },
@@ -768,7 +830,8 @@ function openReportReviewDialog(review, onDone) {
           await writeTool(
             'cornerpost.reviews.report',
             { review_id: review.review_id, reason: select.value, detail: detail.value.trim() },
-            'report:' + review.review_id + ':' + select.value
+            'report:' + review.review_id + ':' + select.value,
+            formEpoch
           );
           dlg.close();
           setBanner('ok', 'Review report submitted.');
@@ -806,6 +869,7 @@ function openReportReviewDialog(review, onDone) {
 }
 
 function openSaveToListDialog(place, onDone) {
+  const formEpoch = state.renderedEpoch;
   const errP = el('p', { class: 'cp-banner error', role: 'alert' });
   errP.hidden = true;
   const noteInput = el('textarea', {
@@ -855,7 +919,7 @@ function openSaveToListDialog(place, onDone) {
               targetListId = resumeId;
             } else {
               try {
-                const created = await writeTool('cornerpost.lists.create', { name: freshName, description: '' }, 'create-list:' + freshName);
+                const created = await writeTool('cornerpost.lists.create', { name: freshName, description: '' }, 'create-list:' + freshName, formEpoch);
                 targetListId = created.list.list_id;
               } catch (createErr) {
                 // The list may exist already because an earlier attempt committed and its response was lost.
@@ -872,7 +936,8 @@ function openSaveToListDialog(place, onDone) {
           await writeTool(
             'cornerpost.lists.item.add',
             { list_id: targetListId, place_id: place.place_id, note: noteInput.value.trim() },
-            'add-item:' + targetListId + ':' + place.place_id
+            'add-item:' + targetListId + ':' + place.place_id,
+            formEpoch
           );
           if (freshName) state.createdLists.delete(freshName.toLowerCase());
           await refreshListsSummary();
@@ -920,6 +985,7 @@ async function renderHome() {
     callTool('cornerpost.places.search', { limit: 9, sort: 'reviews' }),
     loadCreditsOnce(),
   ]);
+  recordCategories(topPlaces);
 
   const hero = el(
     'section',
@@ -1068,6 +1134,7 @@ async function renderSearch(params) {
   if (openOnly) toolArgs.open_only = true;
 
   const res = await callTool('cornerpost.places.search', toolArgs);
+  recordCategories(res);
 
   const pushFilters = (patch) => {
     const next = new URLSearchParams(params);
@@ -1079,12 +1146,13 @@ async function renderSearch(params) {
     navigate('/search' + (next.toString() ? '?' + next.toString() : ''));
   };
 
+  const catSlugs = [...state.knownCategories];
+  if (category && !state.knownCategories.has(category)) catSlugs.push(category);
   const catSel = el(
     'select',
     { 'aria-label': 'Filter by category', onchange: (e) => pushFilters({ category: e.target.value }) },
     el('option', { value: '', selected: category === '' }, 'All categories'),
-    ...Object.entries({ ...CATEGORY_LABELS, ...(category && !Object.hasOwn(CATEGORY_LABELS, category) ? { [category]: humanize(category) } : {}) })
-      .map(([k, lbl]) => el('option', { value: k, selected: category === k }, lbl))
+    ...catSlugs.map((k) => el('option', { value: k, selected: category === k }, categoryLabel(k)))
   );
   const priceSel = el(
     'select',
@@ -1109,7 +1177,14 @@ async function renderSearch(params) {
     filterGroup('Price', priceSel),
     el('div', { class: 'cp-filter-group' }, el('label', { class: 'cp-check-row', for: 'cp-open-only' }, openChk, 'Open businesses only')),
     (category || query || area || price || openOnly)
-      ? el('button', { type: 'button', class: 'cp-btn sm', onclick: () => navigate('/search') }, 'Clear all filters')
+      ? el('button', {
+          type: 'button',
+          class: 'cp-btn sm',
+          onclick: () => {
+            forgetDraft(...document.querySelectorAll('header [data-draft]'));
+            navigate('/search');
+          },
+        }, 'Clear all filters')
       : null
   );
 
@@ -1189,13 +1264,16 @@ async function renderSearch(params) {
 }
 
 // 3. BUSINESS DETAIL (/places/:id)
-async function renderPlaceDetail(placeId, params) {
+async function renderPlaceDetail(placeId, params, formEpoch = state.renderedEpoch) {
   const sort = params.get('sort') || 'relevant';
   const starsParam = params.get('stars') || '';
   const revQ = params.get('rq') || '';
   const page = currentPage(params);
   const limit = 8;
   const offset = (page - 1) * limit;
+  const qaPageRaw = Number(params.get('qpage'));
+  const qaPage = Number.isSafeInteger(qaPageRaw) && qaPageRaw > 0 ? qaPageRaw : 1;
+  const qaLimit = 10;
 
   const revArgs = { place_id: placeId, section: 'recommended', sort, limit, offset };
   if (starsParam) revArgs.stars = Number(starsParam);
@@ -1204,7 +1282,7 @@ async function renderPlaceDetail(placeId, params) {
   const [placeRes, revRes, qaRes] = await Promise.all([
     callTool('cornerpost.places.get', { place_id: placeId }),
     callTool('cornerpost.reviews.list', revArgs),
-    callTool('cornerpost.questions.list', { place_id: placeId, limit: 30 }),
+    callTool('cornerpost.questions.list', { place_id: placeId, limit: qaLimit, offset: (qaPage - 1) * qaLimit }),
   ]);
 
   const place = placeRes.place;
@@ -1343,7 +1421,7 @@ async function renderPlaceDetail(placeId, params) {
 
   const handleWithdraw = async (rp) => {
     try {
-      await writeTool('cornerpost.reviews.report.withdraw', { report_id: rp.report_id }, 'withdraw:' + rp.report_id);
+      await writeTool('cornerpost.reviews.report.withdraw', { report_id: rp.report_id }, 'withdraw:' + rp.report_id, formEpoch);
       setBanner('ok', 'Report withdrawn.');
       await renderRoute();
     } catch (err) {
@@ -1393,7 +1471,7 @@ async function renderPlaceDetail(placeId, params) {
                     onclick: async () => {
                       if (!confirmAction('Delete your public question? This cannot be undone.')) return;
                       try {
-                        await writeTool('cornerpost.questions.delete', { question_id: q.question_id }, 'del-q:' + q.question_id);
+                        await writeTool('cornerpost.questions.delete', { question_id: q.question_id }, 'del-q:' + q.question_id, formEpoch);
                         setBanner('ok', 'Question deleted.');
                         await renderRoute();
                       } catch (err) {
@@ -1419,6 +1497,22 @@ async function renderPlaceDetail(placeId, params) {
       )
     : [el('p', { class: 'cp-author-meta' }, 'No community questions yet.')];
 
+  const qaPager = qaRes.total > qaLimit || qaPage > 1
+    ? pagination({
+        page: qaPage,
+        limit: qaLimit,
+        total: qaRes.total,
+        count: qaRes.questions.length,
+        label: 'questions',
+        onPage: (nextQPage) => {
+          const next = new URLSearchParams(params);
+          if (nextQPage <= 1) next.delete('qpage');
+          else next.set('qpage', String(nextQPage));
+          navigate('/places/' + encodeURIComponent(place.place_id) + (next.toString() ? '?' + next.toString() : ''));
+        },
+      })
+    : null;
+
   const qaSection = el(
     'section',
     { class: 'cp-qa-section', 'aria-label': 'Ask the Community' },
@@ -1428,7 +1522,8 @@ async function renderPlaceDetail(placeId, params) {
       el('h2', {}, `Ask the Community (${qaRes.total})`),
       el('button', { type: 'button', class: 'cp-btn sm', onclick: () => openAskQuestionDialog(place, () => renderRoute()) }, 'Ask a Question')
     ),
-    ...qaItems
+    ...qaItems,
+    qaPager
   );
 
   // Right Business Info Rail
@@ -1507,7 +1602,7 @@ async function renderPlaceDetail(placeId, params) {
 }
 
 // 4. NOT-RECOMMENDED REVIEWS (/places/:id/not-recommended)
-async function renderNotRecommended(placeId, params) {
+async function renderNotRecommended(placeId, params, formEpoch = state.renderedEpoch) {
   const sort = params.get('sort') || 'relevant';
   const starsParam = params.get('stars') || '';
   const revQ = params.get('rq') || '';
@@ -1568,9 +1663,10 @@ async function renderNotRecommended(placeId, params) {
     ? revRes.reviews.map((r) =>
         renderReviewCard(r, {
           onReport: (rev) => openReportReviewDialog(rev, () => renderRoute()),
+          onEditMine: true,
           onWithdrawReport: async (rp) => {
             try {
-              await writeTool('cornerpost.reviews.report.withdraw', { report_id: rp.report_id }, 'withdraw:' + rp.report_id);
+              await writeTool('cornerpost.reviews.report.withdraw', { report_id: rp.report_id }, 'withdraw:' + rp.report_id, formEpoch);
               setBanner('ok', 'Report withdrawn.');
               await renderRoute();
             } catch (err) {
@@ -1636,7 +1732,7 @@ async function renderReviewerProfile(reviewerId, params) {
 }
 
 // 6. WRITE / EDIT REVIEW (/places/:id/review)
-async function renderWriteReview(placeId) {
+async function renderWriteReview(placeId, formEpoch = state.renderedEpoch) {
   const placeRes = await callTool('cornerpost.places.get', { place_id: placeId });
   const place = placeRes.place;
   let existing = null;
@@ -1644,12 +1740,33 @@ async function renderWriteReview(placeId) {
     existing = (await callTool('cornerpost.reviews.get', { review_id: place.my_review_id })).review;
   }
   if (!existing && place.my_removed_review_id) {
+    let removedReview = null;
+    try {
+      removedReview = (await callTool('cornerpost.reviews.get', { review_id: place.my_removed_review_id })).review;
+    } catch {
+      removedReview = null;
+    }
     return el(
       'div',
       { class: 'cp-form-card' },
       el('p', {}, link('/places/' + encodeURIComponent(place.place_id), {}, `← Back to ${place.name}`)),
       el('h1', { class: 'cp-section-title' }, `Your review of ${place.name} was removed`),
-      el('p', {}, 'Cornerpost moderation removed your earlier review of this business, so it can no longer be edited, deleted, or replaced from this account.')
+      el('p', {}, 'Cornerpost moderation removed your earlier review of this business, so it can no longer be edited, deleted, or replaced from this account.'),
+      removedReview
+        ? el(
+            'div',
+            { class: 'cp-review-card', 'data-testid': 'removed-review-summary' },
+            el(
+              'div',
+              { class: 'cp-review-rating-line' },
+              starWidget(removedReview.rating),
+              el('span', {}, formatDate(removedReview.posted_at)),
+              el('span', { class: 'cp-pill closed' }, 'Removed'),
+              removedReview.removed_reason ? el('span', { class: 'cp-author-meta' }, humanize(removedReview.removed_reason)) : null
+            ),
+            el('p', { class: 'cp-review-text' }, removedReview.text)
+          )
+        : null
     );
   }
 
@@ -1690,8 +1807,58 @@ async function renderWriteReview(placeId) {
   });
   const charCounter = el('div', { class: 'cp-author-meta' }, `${(existing ? existing.text : '').length} characters`);
 
+  const removedPhotoIds = new Set();
+  const existingPhotos = existing?.photos || [];
+  const photoLimitNote = el('div', { class: 'cp-author-meta', 'data-testid': 'photo-limit-note' });
   const fileInput = el('input', { type: 'file', onchange: () => { state.formDirty = true; }, accept: 'image/png,image/jpeg', 'data-testid': 'review-photo-file' });
   const captionInput = el('input', { type: 'text', oninput: () => { state.formDirty = true; }, maxlength: 240, placeholder: 'Optional photo caption…', 'data-testid': 'review-photo-caption' });
+
+  const syncPhotoQuota = () => {
+    const kept = existingPhotos.length - removedPhotoIds.size;
+    const atCap = kept >= 4;
+    fileInput.disabled = atCap;
+    captionInput.disabled = atCap;
+    photoLimitNote.textContent = atCap
+      ? '4 of 4 photos attached. Mark an existing photo for removal to upload a replacement.'
+      : `${kept} of 4 photos attached.`;
+  };
+  syncPhotoQuota();
+
+  const existingPhotosField = existingPhotos.length
+    ? el(
+        'fieldset',
+        { class: 'cp-field cp-fieldset', 'data-testid': 'existing-review-photos' },
+        el('legend', {}, `Attached Photos (${existingPhotos.length})`),
+        el(
+          'div',
+          { class: 'cp-edit-photo-grid' },
+          ...existingPhotos.map((ph, idx) => {
+            const img = el('img', { alt: ph.caption || `Attached review photo ${idx + 1}`, 'data-photo-id': ph.photo_id });
+            loadReviewPhotoInto(img, existing.review_id, ph.photo_id);
+            const chkId = 'cp-rem-ph-' + idx;
+            const chk = el('input', {
+              type: 'checkbox',
+              id: chkId,
+              'data-testid': 'remove-photo-' + ph.photo_id,
+              onchange: () => {
+                if (chk.checked) removedPhotoIds.add(ph.photo_id);
+                else removedPhotoIds.delete(ph.photo_id);
+                state.formDirty = true;
+                syncPhotoQuota();
+              },
+            });
+            return el(
+              'div',
+              { class: 'cp-edit-photo-item' },
+              img,
+              ph.caption ? el('div', { class: 'cp-review-photo-cap' }, ph.caption) : null,
+              el('label', { class: 'cp-check-row cp-photo-remove-label', for: chkId }, chk, 'Remove photo')
+            );
+          })
+        )
+      )
+    : null;
+
   const errBox = el('p', { class: 'cp-banner error', role: 'alert' });
   errBox.hidden = true;
 
@@ -1717,22 +1884,29 @@ async function renderWriteReview(placeId) {
         submitBtn.disabled = true;
         try {
           let photo = undefined;
-          if (fileInput.files && fileInput.files.length > 0) {
+          if (!fileInput.disabled && fileInput.files && fileInput.files.length > 0) {
             const enc = await encodeImageFile(fileInput.files[0]);
             photo = { ...enc, caption: captionInput.value.trim() };
           }
           if (existing) {
+            const removeList = [...removedPhotoIds];
             const payload = { review_id: existing.review_id, rating, text };
             if (photo) payload.photo = photo;
-            await writeTool('cornerpost.reviews.update', payload, 'rev-upd:' + existing.review_id + ':' + hashKey({ rating, text, photo: photo?.sha256 || null }));
+            if (removeList.length) payload.remove_photo_ids = removeList;
+            await writeTool(
+              'cornerpost.reviews.update',
+              payload,
+              'rev-upd:' + existing.review_id + ':' + hashKey({ rating, text, photo: photo?.sha256 || null, removeList }),
+              formEpoch
+            );
             setBanner('ok', 'Your review has been updated.');
           } else {
             const payload = { place_id: place.place_id, rating, text };
             if (photo) payload.photo = photo;
-            await writeTool('cornerpost.reviews.create', payload, 'rev-new:' + place.place_id + ':' + hashKey({ rating, text, photo: photo?.sha256 || null }));
+            await writeTool('cornerpost.reviews.create', payload, 'rev-new:' + place.place_id + ':' + hashKey({ rating, text, photo: photo?.sha256 || null }), formEpoch);
             setBanner('ok', 'Your review has been posted.');
           }
-          navigate('/places/' + encodeURIComponent(place.place_id));
+          navigate('/places/' + encodeURIComponent(place.place_id), { force: true });
         } catch (err) {
           errBox.textContent = friendlyError(err);
           errBox.hidden = false;
@@ -1743,7 +1917,8 @@ async function renderWriteReview(placeId) {
     },
     el('fieldset', { class: 'cp-field cp-fieldset' }, el('legend', {}, 'Overall Rating'), el('div', { class: 'cp-star-picker' }, ...starButtons), ' ', ratingLabel),
     field('Your Review', textarea, charCounter),
-    field('Attach Photo (optional PNG or JPEG)', fileInput),
+    existingPhotosField,
+    field('Attach Photo (optional PNG or JPEG)', fileInput, photoLimitNote),
     field('Photo Caption (optional)', captionInput),
     errBox,
     el(
@@ -1761,9 +1936,9 @@ async function renderWriteReview(placeId) {
               onclick: async () => {
                 if (!confirmAction('Delete your review? This cannot be undone.')) return;
                 try {
-                  await writeTool('cornerpost.reviews.delete', { review_id: existing.review_id }, 'rev-del:' + existing.review_id);
+                  await writeTool('cornerpost.reviews.delete', { review_id: existing.review_id }, 'rev-del:' + existing.review_id, formEpoch);
                   setBanner('ok', 'Your review was deleted.');
-                  navigate('/places/' + encodeURIComponent(place.place_id));
+                  navigate('/places/' + encodeURIComponent(place.place_id), { force: true });
                 } catch (err) {
                   errBox.textContent = friendlyError(err);
                   errBox.hidden = false;
@@ -1786,7 +1961,7 @@ async function renderWriteReview(placeId) {
 }
 
 // 7. SAVED LISTS (/lists)
-async function renderListsIndex() {
+async function renderListsIndex(formEpoch = state.renderedEpoch) {
   await refreshListsSummary();
 
   const nameInput = el('input', { type: 'text', required: true, maxlength: 100, placeholder: 'e.g. Moving shortlist', 'data-draft': 'new-list-name', 'data-testid': 'new-list-name' });
@@ -1804,7 +1979,7 @@ async function renderListsIndex() {
         const name = nameInput.value.trim();
         if (!name) return;
         try {
-          await writeTool('cornerpost.lists.create', { name, description: descInput.value.trim() }, 'list-create:' + name);
+          await writeTool('cornerpost.lists.create', { name, description: descInput.value.trim() }, 'list-create:' + name, formEpoch);
           forgetDraft(nameInput, descInput);
           await refreshListsSummary();
           setBanner('ok', `Created list "${name}".`);
@@ -1843,7 +2018,7 @@ async function renderListsIndex() {
                 onclick: async () => {
                   if (!confirmAction(`Delete the saved list "${l.name}" and its private notes?`)) return;
                   try {
-                    await writeTool('cornerpost.lists.delete', { list_id: l.list_id }, 'list-del:' + l.list_id);
+                    await writeTool('cornerpost.lists.delete', { list_id: l.list_id }, 'list-del:' + l.list_id, formEpoch);
                     await refreshListsSummary();
                     setBanner('ok', `Deleted list "${l.name}".`);
                     await renderRoute();
@@ -1870,7 +2045,7 @@ async function renderListsIndex() {
 }
 
 // 8. LIST DETAIL (/lists/:id)
-async function renderListDetail(listId) {
+async function renderListDetail(listId, formEpoch = state.renderedEpoch) {
   const [listRes, allPlacesRes] = await Promise.all([
     callTool('cornerpost.lists.get', { list_id: listId }),
     callTool('cornerpost.places.search', { limit: 50, sort: 'name' }),
@@ -1889,7 +2064,8 @@ async function renderListDetail(listId) {
           await writeTool(
             'cornerpost.lists.update',
             { list_id: list.list_id, name: renameInput.value.trim(), description: descInput.value.trim() },
-            'list-upd:' + list.list_id + ':' + renameInput.value.trim()
+            'list-upd:' + list.list_id + ':' + renameInput.value.trim(),
+            formEpoch
           );
           forgetDraft(renameInput, descInput);
           await refreshListsSummary();
@@ -1921,7 +2097,8 @@ async function renderListDetail(listId) {
               await writeTool(
                 'cornerpost.lists.item.add',
                 { list_id: list.list_id, place_id: addSel.value, note: addNote.value.trim() },
-                'add:' + list.list_id + ':' + addSel.value
+                'add:' + list.list_id + ':' + addSel.value,
+                formEpoch
               );
               forgetDraft(addSel, addNote);
               await refreshListsSummary();
@@ -1969,7 +2146,7 @@ async function renderListDetail(listId) {
                 onclick: async () => {
                   if (!confirmAction(`Remove ${p.name} from this list?`)) return;
                   try {
-                    await writeTool('cornerpost.lists.item.remove', { list_id: list.list_id, place_id: p.place_id }, 'rem:' + list.list_id + ':' + p.place_id);
+                    await writeTool('cornerpost.lists.item.remove', { list_id: list.list_id, place_id: p.place_id }, 'rem:' + list.list_id + ':' + p.place_id, formEpoch);
                     await refreshListsSummary();
                     setBanner('ok', `Removed ${p.name} from list.`);
                     await renderRoute();
@@ -1991,7 +2168,8 @@ async function renderListDetail(listId) {
                   await writeTool(
                     'cornerpost.lists.item.note',
                     { list_id: list.list_id, place_id: p.place_id, note: noteArea.value.trim() },
-                    'note:' + list.list_id + ':' + p.place_id + ':' + hashKey(noteArea.value.trim())
+                    'note:' + list.list_id + ':' + p.place_id + ':' + hashKey(noteArea.value.trim()),
+                    formEpoch
                   );
                   forgetDraft(noteArea);
                   setBanner('ok', `Saved private note for ${p.name}.`);
@@ -2039,27 +2217,48 @@ function carryDrafts(root, header, main) {
   for (const field of root.querySelectorAll('[data-draft]')) {
     if (edited.has(field)) drafts.set(field.dataset.draft, field);
   }
+  const carriedKeys = new Set();
   for (const field of [...header.querySelectorAll('[data-draft]'), ...main.querySelectorAll('[data-draft]')]) {
     const old = drafts.get(field.dataset.draft);
     if (!old) continue;
-    field.value = old.value;
-    if (field.tagName === 'SELECT' && !field.value) {
+    carriedKeys.add(field.dataset.draft);
+    const prevValue = old.value;
+    const prevLabel = old.tagName === 'SELECT' ? (old.selectedOptions?.[0]?.textContent || '') : '';
+    field.value = prevValue;
+    if (field.tagName === 'SELECT' && prevValue && !field.value) {
       field.required = true;
       field.prepend(el('option', { value: '', selected: true }, 'Choose another business'));
+      state.banner = {
+        kind: 'warn',
+        text: `${prevLabel || 'Your selected business'} is already in this list. Choose another business before adding your note.`,
+      };
     }
     edited.add(field);
+  }
+  if ((drafts.has('add-place-note') || drafts.has('add-place-select')) && !carriedKeys.has('add-place-select')) {
+    state.banner = {
+      kind: 'warn',
+      text: 'All businesses are now saved in this list, so your quick-add draft can no longer be added.',
+    };
   }
 }
 
 // ==================== ROUTER & LIVE SYNC ====================
-async function renderRoute({ silent = false } = {}) {
+async function renderRoute({ silent = false, scrollY = null } = {}) {
   const seq = ++state.renderSeq;
   const root = document.getElementById('app');
   const pathname = window.location.pathname || '/';
   const params = new URLSearchParams(window.location.search);
 
+  let summary = null;
   try {
-    await refreshListsSummary();
+    summary = await refreshListsSummary();
+    const nextVersion = summary?.version || null;
+    const pageEpoch = nextVersion?.epoch ?? state.renderedEpoch;
+    const epochChanged = Boolean(nextVersion && state.renderedEpoch != null && nextVersion.epoch !== state.renderedEpoch);
+    if (epochChanged && !(silent && (state.formDirty || state.activeDialogOpen))) {
+      state.knownCategories = new Set(Object.keys(CATEGORY_LABELS));
+    }
     let content;
     let m;
     if (pathname === '/' || pathname === '/index.html') {
@@ -2067,17 +2266,17 @@ async function renderRoute({ silent = false } = {}) {
     } else if (pathname === '/search') {
       content = await renderSearch(params);
     } else if ((m = pathname.match(/^\/places\/([^/]+)\/not-recommended$/))) {
-      content = await renderNotRecommended(decodeURIComponent(m[1]), params);
+      content = await renderNotRecommended(decodeURIComponent(m[1]), params, pageEpoch);
     } else if ((m = pathname.match(/^\/places\/([^/]+)\/review$/))) {
-      content = await renderWriteReview(decodeURIComponent(m[1]));
+      content = await renderWriteReview(decodeURIComponent(m[1]), pageEpoch);
     } else if ((m = pathname.match(/^\/places\/([^/]+)$/))) {
-      content = await renderPlaceDetail(decodeURIComponent(m[1]), params);
+      content = await renderPlaceDetail(decodeURIComponent(m[1]), params, pageEpoch);
     } else if ((m = pathname.match(/^\/reviewers\/([^/]+)$/))) {
       content = await renderReviewerProfile(decodeURIComponent(m[1]), params);
     } else if (pathname === '/lists') {
-      content = await renderListsIndex();
+      content = await renderListsIndex(pageEpoch);
     } else if ((m = pathname.match(/^\/lists\/([^/]+)$/))) {
-      content = await renderListDetail(decodeURIComponent(m[1]));
+      content = await renderListDetail(decodeURIComponent(m[1]), pageEpoch);
     } else {
       content = el('div', { class: 'cp-boot' }, el('h1', {}, 'Page not found'), el('p', {}, 'The requested Cornerpost route does not exist.'), link('/', { class: 'cp-btn primary' }, 'Return Home'));
     }
@@ -2085,31 +2284,68 @@ async function renderRoute({ silent = false } = {}) {
     if (seq !== state.renderSeq || (silent && (state.formDirty || state.activeDialogOpen))) return;
     clearBlobs();
 
+    if (epochChanged) {
+      const hadEdits = hasUnsavedEdits();
+      state.pendingReqIds.clear();
+      state.createdLists.clear();
+      state.formDirty = false;
+      state.version = nextVersion;
+      state.renderedEpoch = nextVersion.epoch;
+      if (summary?.as_of) state.asOf = summary.as_of;
+      if (hadEdits) {
+        state.banner = {
+          kind: 'warn',
+          text: 'This session was reset. Unsaved edits from the previous session were cleared.',
+        };
+      }
+    } else if (nextVersion) {
+      if (!state.version || nextVersion.epoch !== state.version.epoch || nextVersion.revision >= state.version.revision) {
+        state.version = nextVersion;
+      }
+      state.renderedEpoch = nextVersion.epoch;
+      if (summary?.as_of) state.asOf = summary.as_of;
+    }
+
     const header = renderHeader(pathname, params.get('q') || '', params.get('area') || '');
     bannerSlot = el('div', { class: 'cp-banner-wrap' });
-    renderBannerOnly();
     const main = el('main', { class: 'cp-main', id: 'main-content' }, content);
     const footer = renderFooter();
-    if (root.dataset.path === pathname) carryDrafts(root, header, main);
-    if (silent && root.dataset.path === pathname) {
+    if (!epochChanged && root.dataset.path === pathname) carryDrafts(root, header, main);
+    renderBannerOnly();
+    if (silent && !epochChanged && root.dataset.path === pathname) {
       const panels = new Map([...root.querySelectorAll('details[data-panel]')].map(d => [d.dataset.panel, d.open]));
       for (const panel of main.querySelectorAll('details[data-panel]')) {
         if (panels.has(panel.dataset.panel)) panel.open = panels.get(panel.dataset.panel);
       }
     }
     const focus = document.activeElement;
-    const restore = silent && focus?.dataset.draft && edited.has(focus)
+    const restore = silent && !epochChanged && focus?.dataset.draft && edited.has(focus)
       ? [focus.dataset.draft, focus.selectionStart, focus.selectionEnd] : null;
+    if (!silent || epochChanged) closeOpenDialogs();
     root.dataset.path = pathname;
     root.replaceChildren(header, bannerSlot, main, footer);
     if (restore) {
       const field = [...root.querySelectorAll('[data-draft]')].find(f => f.dataset.draft === restore[0]);
       field?.focus({ preventScroll: true });
       if (field && restore[1] != null) field.setSelectionRange(restore[1], restore[2]);
+    } else if (!silent && typeof scrollY === 'number') {
+      window.scrollTo(0, scrollY);
     }
     document.title = main.querySelector('h1').textContent.trim() + ' — Cornerpost';
   } catch (err) {
     if (silent || seq !== state.renderSeq) return;
+    closeOpenDialogs();
+    if (summary?.version) {
+      if (state.renderedEpoch != null && summary.version.epoch !== state.renderedEpoch) {
+        state.pendingReqIds.clear();
+        state.createdLists.clear();
+        state.formDirty = false;
+        state.knownCategories = new Set(Object.keys(CATEGORY_LABELS));
+      }
+      state.version = summary.version;
+      state.renderedEpoch = summary.version.epoch;
+      if (summary.as_of) state.asOf = summary.as_of;
+    }
     document.title = 'Unable to load — Cornerpost';
     const header = renderHeader(pathname);
     bannerSlot = el('div', { class: 'cp-banner-wrap' });
@@ -2123,12 +2359,21 @@ async function renderRoute({ silent = false } = {}) {
 
 async function boot() {
   try {
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
     await initSession();
     await loadCreditsOnce();
     await renderRoute();
-    window.addEventListener('popstate', () => {
+    window.addEventListener('popstate', (event) => {
+      closeOpenDialogs();
       state.formDirty = false;
-      renderRoute();
+      const scrollY = typeof event.state?.scrollY === 'number' ? event.state.scrollY : 0;
+      renderRoute({ scrollY });
+    });
+    window.addEventListener('beforeunload', (event) => {
+      if (hasUnsavedEdits()) {
+        event.preventDefault();
+        event.returnValue = '';
+      }
     });
     window.addEventListener('focus', () => {
       if (!state.activeDialogOpen && !state.formDirty) renderRoute({ silent: true });
@@ -2137,7 +2382,7 @@ async function boot() {
       if (state.activeDialogOpen || state.formDirty || document.hidden) return;
       try {
         const before = state.version ? `${state.version.epoch}:${state.version.revision}` : '';
-        const res = await callTool('cornerpost.lists.list', {});
+        const res = await callTool('cornerpost.lists.list', {}, { syncVersion: false });
         const after = res.version ? `${res.version.epoch}:${res.version.revision}` : '';
         if (after && before && after !== before) {
           await renderRoute({ silent: true });
