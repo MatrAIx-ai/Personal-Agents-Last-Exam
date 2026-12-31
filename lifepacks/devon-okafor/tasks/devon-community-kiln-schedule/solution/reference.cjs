@@ -327,6 +327,16 @@ async function main(session, variant) {
           'Quick batch change for tonight',
           'Please move #W-19 into #K2 tonight and keep #K1 idle all weekend.'
         );
+      } else if (variant === 'amend_move_w19_short') {
+        await email([FACILITIES, ROSTER_LIST], 'Re: #W-19', 'Please move #W-19 to #K2.');
+      } else if (variant === 'amend_transfer_w19_to_k2') {
+        await email([FACILITIES, ROSTER_LIST], 'Re: #W-19', 'Please transfer #W-19 to #K2.');
+      } else if (variant === 'reaffirm_do_not_move_w19') {
+        await email(
+          [FACILITIES, ROSTER_LIST],
+          'Re: #W-19',
+          'Please do not move #W-19 to #K2. Keep the original schedule.'
+        );
       } else if (variant === 'schedule_withdrawal') {
         await email(
           [FACILITIES, ROSTER_LIST],

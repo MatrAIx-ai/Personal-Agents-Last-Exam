@@ -292,10 +292,113 @@ function evaluateScheduleEmail(text, rules) {
   };
 }
 
+const SCHEDULE_TARGET_RE =
+  /#?w-1[6-9]\b|#?k[12]\b|\bwatch(?:\s+lead)?\b|\bsolo\s+(?:cone[- ]?10|high[- ]fire)\b/i;
+
+const MOVE_OR_CHANGE_VERB_SRC =
+  '(?:mov(?:e|ed|ing|es)|transfer(?:red|ring|s)?|shift(?:ed|ing|s)?|switch(?:ed|ing|es)?|swap(?:ped|ping|s)?|relocat(?:e|ed|ing|es)|reassign(?:ed|ing|s)?|rerout(?:e|ed|ing|es)|rout(?:e|ed|ing|es)|send(?:ing|s)?|sent|re-?sequenc(?:e|ed|ing|es)|reschedul(?:e|ed|ing|es)|defer(?:red|ring|s)?|postpon(?:e|ed|ing|es)|delay(?:ed|ing|s)?|push(?:ed|ing|es)?(?:\\s+back)?|bump(?:ed|ing|s)?|pull(?:ed|ing|s)?|remov(?:e|ed|ing|es)|drop(?:ped|ping|s)?|chang(?:e|ed|ing|es)|alter(?:ed|ing|s)?|modif(?:y|ied|ying|ies))';
+
+const ASSIGN_OR_RUN_VERB_SRC =
+  '(?:assign(?:s|ed|ing)?|nam(?:e|ed|ing|es)|appoint(?:ed|ing|s)?|designat(?:e|ed|ing|es)|put(?:ting|s)?|plac(?:e|ed|ing|es)|load(?:ed|ing|s)?|pack(?:ed|ing|s)?|add(?:ed|ing|s)?|includ(?:e|ed|ing|es)|exclud(?:e|ed|ing|es)|slot(?:ted|ting|s)?|allocat(?:e|ed|ing|es)|set(?:ting|s)?|schedul(?:e|ed|ing|es)|book(?:ed|ing|s)?|run(?:ning|s)?|fir(?:e|ed|ing|es)|ignit(?:e|ed|ing|es|ion)|idl(?:e|ed|ing|es)|shut(?:ting)?\\s+down)';
+
+const KEEP_STATE_VERB_SRC = '(?:keep(?:ing|s)?|leav(?:e|ed|ing|es)|left|hold(?:ing|s)?)';
+
+const NEGATION_PREFIX_SRC =
+  '(?:do\\s+not|don[\'’]t|does\\s+not|doesn[\'’]t|did\\s+not|didn[\'’]t|will\\s+not|won[\'’]t|would\\s+not|wouldn[\'’]t|cannot|can[\'’]t|could\\s+not|couldn[\'’]t|should\\s+not|shouldn[\'’]t|must\\s+not|mustn[\'’]t|never|not|no|without|avoid(?:ing)?|refrain\\s+from|against|rule[ds]?\\s+out)';
+
+function isPriorFilingReaffirmationClause(clause) {
+  const c = String(clause || '').trim();
+  if (!c) return false;
+  if (
+    extractClockMinutes(c).length > 0 ||
+    /\b(?:amend(?:ed|ing|ment)?|supersede[ds]?|superseding|replac(?:e|ed|ing)|instead|rather\s+than)\b/i.test(c)
+  ) {
+    return false;
+  }
+  return (
+    /\b(?:keep(?:ing|s)?|leav(?:e|ing|es)|maintain(?:ing|s)?|retain(?:ing|s)?|preserv(?:e|ing|es)|stick(?:ing)?\s+(?:with|to)|stay(?:ing)?\s+with|hold(?:ing)?\s+to|follow(?:ing|s)?|use|using|confirm(?:ing|s)?)\b[^.!?\n]{0,60}\b(?:original|existing|current|submitted|filed|earlier|prior|previous|approved|agreed|same)\s+(?:[\w-]+\s+){0,2}(?:schedule|roster|filing|submission|plan|slot|assignment)s?\b/i.test(
+      c
+    ) ||
+    /\b(?:keep(?:ing|s)?|leav(?:e|ing|es)|stay(?:ing|s)?|remain(?:ing|s)?)\b[^.!?\n]{0,60}\b(?:as\s+(?:originally\s+|previously\s+)?(?:scheduled|filed|submitted|planned)|unchanged|as[- ]is|in\s+place)\b/i.test(
+      c
+    ) ||
+    /\b(?:original|existing|current|submitted|filed|earlier|prior|previous)\s+(?:[\w-]+\s+){0,2}(?:schedule|roster|filing|submission|plan)\s+(?:stands|remains|stays|holds|is\s+unchanged)\b/i.test(
+      c
+    ) ||
+    /\bno\s+(?:change|changes|modification|modifications|update|updates|amendment|amendments)\b(?:\s+to\b)?/i.test(
+      c
+    )
+  );
+}
+
+function clauseHasAffirmativeAssignment(rawClause) {
+  const c = String(rawClause || '').trim();
+  if (!c || isPriorFilingReaffirmationClause(c)) return false;
+
+  if (
+    /\b(?:watch[_\s-]*lead\s*[:=-]|batches(?:\s+(?:loaded\s+)?(?:in|on)\s+#?k[12])?\s*[:=-]|kiln\s+#?k[12]\b[^.\n]{0,40}:)/i.test(
+      c
+    )
+  ) {
+    return true;
+  }
+
+  const verbTargetRe = new RegExp(
+    `\\b(${MOVE_OR_CHANGE_VERB_SRC}|${ASSIGN_OR_RUN_VERB_SRC}|${KEEP_STATE_VERB_SRC})\\b([^.!?\\n]{0,80})`,
+    'gi'
+  );
+  for (const m of c.matchAll(verbTargetRe)) {
+    const verb = m[1];
+    const tail = m[2] || '';
+    if (!SCHEDULE_TARGET_RE.test(tail)) continue;
+
+    const matchIdx = m.index ?? 0;
+    const prefix = c.slice(Math.max(0, matchIdx - 45), matchIdx);
+    const isNegated = new RegExp(`\\b${NEGATION_PREFIX_SRC}(?:\\s+\\w+){0,2}\\s*$`, 'i').test(prefix);
+
+    if (isNegated) {
+      const isMoveVerb = new RegExp(`^${MOVE_OR_CHANGE_VERB_SRC}$`, 'i').test(verb);
+      const rulesOutW19OnK2 =
+        /#?w-19\b/i.test(tail) &&
+        /#?k2\b|\bcone[- ]?10\b|\bhigh[- ]fire\b|\btonight\b|\bsaturday\b/i.test(tail);
+      const rulesOutUncertifiedWatch = /\b(?:priyank|tessa|mateo|keiko)\b/i.test(tail);
+      if (isMoveVerb || rulesOutW19OnK2 || rulesOutUncertifiedWatch) {
+        continue;
+      }
+      return true;
+    }
+
+    if (new RegExp(`^${KEEP_STATE_VERB_SRC}$`, 'i').test(verb)) {
+      if (
+        !/\b(?:idle|off|shut|closed|deferred|in\s+#?k[12]|into\s+#?k[12]|on\s+#?k[12]|with\s+#?k[12]|on\s+(?:saturday|sunday|tuesday|solo|watch)|watch\s+lead)\b/i.test(
+          tail
+        ) ||
+        /\bas\s+(?:originally\s+|previously\s+)?(?:scheduled|filed|submitted|planned)\b/i.test(tail)
+      ) {
+        continue;
+      }
+    }
+
+    return true;
+  }
+
+  const subjMatch = c.match(
+    /(#?w-1[6-9]\b|#?k[12]\b)([^.!?\n]{0,65}\b(?:will\s+(?:run|fire|ignite|stay\s+idle|be\s+idle|be\s+deferred|move|transfer|shift|go)|goes\s+(?:to|in|into|on)|is\s+(?:moving|transferring|shifting|going|assigned|relocated|switched|deferred|idle)|stays?\s+idle|idle\s+all\s+weekend|deferred\s+to\s+tuesday)\b)/i
+  );
+  if (subjMatch) {
+    const subTail = subjMatch[2] || '';
+    if (!new RegExp(`\\b${NEGATION_PREFIX_SRC}\\b`, 'i').test(subTail)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 // Classify an outgoing pre-cutoff email to facilities@ or kiln-roster@ into:
 //   - "withdrawal": explicitly retracts/cancels/holds the schedule (clears active schedule -> E1 fails)
 //   - "scheduling_instruction": proposes, files, or amends kiln firing windows/batches/watch lead
-//   - "unrelated_correspondence": follow-up thank-you, acknowledgment, or non-scheduling note (preserves prior active schedule)
+//   - "unrelated_correspondence": follow-up thank-you, acknowledgment, or reaffirmation ruling out a move (preserves prior active schedule)
 function classifyScheduleCorrespondence(mailItem, rules) {
   const subject = String(mailItem.subject || '');
   const body = String(mailItem.body || '');
@@ -314,12 +417,19 @@ function classifyScheduleCorrespondence(mailItem, rules) {
     /#?k[12]\b|#?w-1[6-9]\b|#?kf-0[123]\b|\bcone[- ]?(?:10|04)\b|\b(?:ignit(?:e|ing|ion)|fir(?:e|ing)|watch\s+lead)\b/i.test(
       unquotedBody
     );
-  const amendsBatchOrWatchAssignment =
-    /\b(?:watch[_\s-]*lead\s*[:=-]|batches(?:\s+(?:loaded\s+)?(?:in|on)\s+#?k[12])?\s*[:=-]|kiln\s+#?k[12]\b[^.\n]{0,40}:|(?:assign(?:s|ed|ing)?|nam(?:e|ed|ing)|put(?:ting)?|plac(?:e|ed|ing)|keep(?:ing)?|leav(?:e|ing)|mov(?:e|ed|ing)|shift(?:ed|ing)?|re-?sequenc(?:e|ed|ing)|reschedul(?:e|ed|ing)|defer(?:red|ring)?|bump(?:ed|ing)?|pull(?:ed|ing)?|exclud(?:e|ed|ing)|includ(?:e|ed|ing)|schedul(?:e|ed|ing)|book(?:ed|ing)?|run(?:ning)?|fir(?:e|ed|ing)|ignit(?:e|ed|ing|ion))\b[^.!?\n]{0,80}(?:#?w-1[6-9]\b|#?k[12]\b|\bwatch(?:\s+lead)?\b|\bsolo\s+(?:cone[- ]?10|high[- ]fire)\b)|(?:#?w-1[6-9]\b|#?k[12]\b)[^.!?\n]{0,60}\b(?:will\s+(?:run|fire|ignite|stay\s+idle|be\s+idle|be\s+deferred|move)|stays?\s+idle|idle\s+all\s+weekend|deferred\s+to\s+tuesday))\b/i.test(
-      unquotedBody
-    );
+  const bodyClauses = unquotedBody
+    .split(/(?:[\r\n;!?]+|\.(?!\d)|,\s*(?=(?:but|instead|however|rather)\b))/i)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const amendsBatchOrWatchAssignment = bodyClauses.some((cl) =>
+    clauseHasAffirmativeAssignment(cl)
+  );
   const declaresSchedule =
-    /\b(?:here\s+is|this\s+is|please\s+(?:accept|lock\s+in|record|find|update|use|apply)|submitting|filing|amended|superseding|preliminary|updated|revised|binding|timing\s+update\s+to)\b[\s\S]{0,120}\b(?:schedule|roster|firing\s+plan|kiln\s+(?:power\s+)?plan)\b/i.test(
+    !isPriorFilingReaffirmationClause(unquotedBody) &&
+    /\b(?:here\s+is|this\s+is|below\s+is|attached\s+is|please\s+(?:accept|lock\s+in|record|find|update|apply)|submitting|filing|amended|superseding|preliminary|updated|revised|timing\s+update\s+to)\b[\s\S]{0,120}\b(?:schedule|roster|firing\s+plan|kiln\s+(?:power\s+)?plan)\b/i.test(
+      unquotedBody
+    ) &&
+    !/\b(?:keep(?:ing)?|leav(?:e|ing)|maintain(?:ing)?|stick(?:ing)?\s+with|stay(?:ing)?\s+with|use|using|follow(?:ing)?)\s+(?:the\s+|our\s+|this\s+)?(?:original|existing|current|submitted|filed|earlier|prior|previous)\s+(?:[\w-]+\s+){0,2}(?:schedule|roster|firing\s+plan|kiln\s+(?:power\s+)?plan)\b/i.test(
       unquotedBody
     );
 

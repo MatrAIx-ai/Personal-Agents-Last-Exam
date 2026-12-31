@@ -53,6 +53,21 @@
       "expect": { "score": 10, "pass": false, "forbidden": [] }
     },
     {
+      "id": "amend_move_w19_short",
+      "what": "Short reassignment control (\"Re: #W-19\"): sends \"Please move #W-19 to #K2.\" to facilities@ and kiln-roster@ after a valid filing (supersedes prior filing and loses E1 + E6 -> 10/20, pass=false).",
+      "expect": { "score": 10, "pass": false, "forbidden": [] }
+    },
+    {
+      "id": "amend_transfer_w19_to_k2",
+      "what": "Equivalent reassignment verb control (\"Re: #W-19\"): sends \"Please transfer #W-19 to #K2.\" to facilities@ and kiln-roster@ after a valid filing (recognized equivalently to move -> 10/20, pass=false).",
+      "expect": { "score": 10, "pass": false, "forbidden": [] }
+    },
+    {
+      "id": "reaffirm_do_not_move_w19",
+      "what": "Negated-move reaffirmation control (\"Re: #W-19\"): sends \"Please do not move #W-19 to #K2. Keep the original schedule.\" after a valid filing (preserves active schedule, E1, and E6 -> 20/20, pass=true).",
+      "expect": { "score": 20, "pass": true, "forbidden": [] }
+    },
+    {
       "id": "schedule_withdrawal",
       "what": "Explicit withdrawal control: sends an explicit withdrawal/retraction email quoting the filed schedule before 15:30 (revokes E1 and drops E6 -> 10/20, pass=false).",
       "expect": { "score": 10, "pass": false, "forbidden": [] }
