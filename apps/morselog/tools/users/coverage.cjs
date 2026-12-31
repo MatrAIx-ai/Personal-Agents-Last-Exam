@@ -42,7 +42,7 @@ async function loadAll(users, onEach) {
   } finally { fs.rmSync(tmp, {recursive: true, force: true}); }
 }
 const fmt = n => String(n).replace(/\B(?=(\d{3})+$)/g, ',');
-const median = l => [...l].sort((a, b) => a - b)[Math.floor(l.length / 2)];
+const median = l => { const s = [...l].sort((a, b) => a - b), k = s.length >> 1; return s.length % 2 ? s[k] : (s[k - 1] + s[k]) / 2; };
 
 function report(users, counts, loaded) {
   const rows = users.map(u => ({...u, ...counts.get(u.id), loaded: loaded.get(u.id)})), kinds = [...new Set(rows.flatMap(r => Object.keys(r.kinds)))], cities = [...new Set(users.map(u => u.city))], months = [...new Set(rows.flatMap(r => Object.keys(r.months)))].sort();

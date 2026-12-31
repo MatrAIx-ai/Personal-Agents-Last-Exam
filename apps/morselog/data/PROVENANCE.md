@@ -101,8 +101,10 @@ and lets the city ask users to name the source, its version and any changes; `NO
 years is on Harvard Dataverse (doi:10.7910/DVN/K4NYTR, CC0), which answered scripts with a bot check; it was left alone.
 So a restaurant item shows what the chain published in January 2018 or 2017, and says so. Menus change.
 
-**The chains' own sites.** The review asked for the restaurants' own tables. The terms of 13 chains were read, once each, on
-2026-12-31 (saved in `raw/chains/`); none allows it, or none could be read, so no nutrition page was opened.
+**The chains' own sites.** The review asked for the restaurants' own tables. The sites of 13 chains were asked for their terms, once
+each, on 2026-12-31 (answers saved in `raw/chains/`). 7 have terms that could be read, and all 7 forbid copying or extracting
+the content; 4 answered 403 to scripts, so their terms could not be read; for 2 no page of terms was found. None of the 13 is
+used, and no nutrition page was opened.
 
 | Chain | Page | What it says, or what happened |
 | :--- | :--- | :--- |

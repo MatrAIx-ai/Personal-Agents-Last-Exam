@@ -781,6 +781,8 @@ function summarize(rows) {
     first_wording: found.filter(r => !r.second_wording).length, top_three: found.filter(r => r.rank <= 3).length,
     mean_nutrients: mean(found.map(r => r.nutrients)), mean_label_nutrients: mean(found.map(r => LABEL.length - r.label_missing.length))};
 }
+// The first list as version 2 was delivered (its evidence/lookup/lookup.json, commit c91a624b).
+const VERSION_2 = {foods: 18770, sha256: 'b3f4b6ec80dfb16e8a1bf9aa8bf8dc86e8bc614afee71f1665632e459ec40edd', total: {items: 604, found: 558, with_household_unit: 537}};
 function report(rows, rows2) {
   const all = [...rows, ...rows2], pack = packageData.get(), manifest = require('../data/catalog-manifest.json'), first = read(FIRST), first2 = read(FIRST_2);
   const groups = [...GROUPS, ...UNSEEN].map(([g]) => ({group: g, list: GROUPS.some(x => x[0] === g) ? 1 : 2, ...summarize(all.filter(r => r.group === g))}));
@@ -790,7 +792,7 @@ function report(rows, rows2) {
   if (first && first.rules_sha256 !== RULES) throw new Error('The first list or its rules changed since the first measurement; the figures would not compare.');
   if (first2 && first2.list_sha256 !== LIST2) throw new Error('The second list changed since its first look; the figures would not compare.');
   const json = {schema: 'morselog.lookup.v2', catalog: {foods: manifest.catalog.foods, sha256: manifest.catalog.sha256}, rules_sha256: RULES, second_list_sha256: LIST2, page: PAGE, label_nutrients: LABEL,
-    second_list: {first_look: first2 && first2.first_look.total, before_restaurants: first2 && first2.before_restaurants.total, now: total2}, first_list: {first_measurement: first && first.total, now: total},
+    second_list: {first_look: first2 && first2.first_look.total, before_restaurants: first2 && first2.before_restaurants.total, now: total2}, first_list: {first_measurement: first && first.total, version_2: VERSION_2, now: total},
     groups, releases, nutrients: byNutrient, items: all};
   const L = [], row = c => L.push('| ' + c.map(x => String(x).replace(/\|/g, '/')).join(' | ') + ' |'), n = x => x.toLocaleString('en-US');
   L.push('# Is the food catalog complete enough? Two lists of everyday items, looked up', '',
@@ -803,11 +805,13 @@ function report(rows, rows2) {
   if (first2) { line('Second list', 'before the restaurant foods (' + first2.measured_on + ')', first2.before_restaurants.catalog.foods, first2.before_restaurants.total);
     line('Second list', '**first look**, restaurant foods in, chosen by rule (' + first2.measured_on + ')', first2.first_look.catalog.foods, first2.first_look.total); }
   line('Second list', 'now, its gaps closed where a source has the item', manifest.catalog.foods, total2);
-  if (first) line('First list', 'first measurement (' + first.measured_on + ')', first.catalog.foods, first.total);
+  if (first) line('First list', 'first measurement (' + first.measured_on + '), before well-known products were added', first.catalog.foods, first.total);
+  line('First list', 'version 2 as delivered', VERSION_2.foods, VERSION_2.total);
   line('First list', 'now, its gaps closed where a source has the item', manifest.catalog.foods, total);
   L.push('', '### How it was done', '',
     '- **The lists.** The first holds ' + total.items + ' foods, dishes, drinks, restaurant items and packaged products in ' + GROUPS.length + ' groups. The second (`tools/lookup-unseen.txt`) holds ' + total2.items + ' more restaurant items, dishes and packaged products. ' +
-      'It was committed on 2026-12-31, before the restaurant foods were chosen and before any of its items was searched for. Up to nine random rows of 15 chains and the names of the chains in the table had been seen by then. Items likely to be missing were kept on purpose: chains no source covers, foods sold only since 2018. ' +
+      'It was committed on 2026-12-31, before the restaurant foods were chosen and before any of its items was searched for. Two small edits followed within minutes, still before any result was seen: three items that the first list already had were taken out, and in four soups the unit "bowl", which this tool does not know, became "serving". ' +
+      'The second edit changes no item and no word that decides a match; it bears only on the household unit, and it was committed later, together with the results. Up to nine random rows of 15 chains and the names of the chains in the table had been seen by then. Items likely to be missing were kept on purpose: chains no source covers, foods sold only since 2018. ' +
       'Both were written from general knowledge, and nothing was collected from Cronometer.',
     '- **The lookup.** Each item is typed into the App\'s own search (`morselog.foods.search`, catalog only). It is **found** when it is on the first page of ' + PAGE + ' results: a similar food, another flavour of the product or a sauce named after the dish does not count (where the item is only a brand, any product of that line does). ' +
       'The words that decide this were written with the lists. The match shown is the highest-ranked one that offers a household unit for the item, or the highest-ranked one when none does.',

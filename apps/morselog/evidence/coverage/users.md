@@ -4,7 +4,7 @@ Written by `node tools/coverage.cjs --users`. Every number is counted from the f
 
 - 100 people in 10 cities, 201,520 records, 35.3 MB.
 - 10 full diaries, from January 2025 to the clock of 2026-11-18.
-- Days with food logged per person: 29 at least, 131 in the middle, 646 at most.
+- Days with food logged per person: 29 at least, 130 in the middle, 646 at most.
 - Every person and every record is synthetic. The foods are real catalog foods, or dishes the person entered.
 
 ## By city
