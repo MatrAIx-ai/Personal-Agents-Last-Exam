@@ -98,7 +98,7 @@ export function balanceList(balances) {
     const lo = at(b.low ?? b.scale_min), hi = at(b.high ?? b.scale_max);
     good.style.left = lo + '%'; good.style.width = hi - lo + '%';
     if (mark) mark.style.left = at(b.value) + '%';
-    return h('div', {class: 'balance', dataset: {balance: b.id}}, h('p', {class: 'balance-line'}, h('strong', {}, b.name), h('span', {}, b.value === null ? 'Not enough data' : figure(b.value) + (b.unit ? ' ' + b.unit : ''))),
+    return h('div', {class: 'balance', dataset: {balance: b.id}}, h('p', {class: 'balance-line'}, h('strong', {}, b.name), h('span', {}, b.value === null ? 'Not enough data' : figure(b.value) + (b.unit ? (b.unit === '%' ? '' : ' ') + b.unit : ''))),
       h('span', {class: 'balance-track', role: 'presentation'}, good, mark), h('p', {class: 'balance-note'}, b.note));
   }));
 }

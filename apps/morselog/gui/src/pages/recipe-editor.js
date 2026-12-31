@@ -9,7 +9,7 @@ import {fieldProblem, changed} from '../form-problem.js';
 import {num, grouped} from '../format.js';
 import {recipePage, missingRecipe} from './foods.js';
 import {foodList, toRow, fromPick, toItem, rowOk} from '../food-list.js';
-import {factsLabel, LABEL_STYLES, nutrientTables, energySplit, ofSums} from '../nutrition.js';
+import {factsLabel, labelHtml, LABEL_STYLES, nutrientTables, energySplit, ofSums} from '../nutrition.js';
 import {openPickFood} from '../dialogs/add-food.js';
 import {openImport} from '../dialogs/import-recipe.js';
 import {draftOf, keepDraft, dropDraft} from '../drafts.js';
@@ -110,6 +110,12 @@ export async function recipeEditorPage(ctx) {
       h('h3', {class: 'sub-title'}, 'Energy by source'), energySplit(amounts), nutrientTables(amounts, {stacked: true}));
   }
 
+  async function copyLabel() {
+    const label = labelBox.querySelector('.facts-card');
+    if (!label) return toast('Add an ingredient first: there is no label yet');
+    try { await navigator.clipboard.writeText(labelHtml(label)); return toast('The label is copied as HTML'); } catch { return toast('This browser does not let the page copy'); }
+  }
+
   // ---- saving ----
   const star = args => form.submit('favorites.set', args, async () => {});
   const problem = fieldProblem(form, () => node);
@@ -165,7 +171,7 @@ export async function recipeEditorPage(ctx) {
       row('Tags', 'Words to file it under, with commas between them. Your list of recipes can be narrowed to one.', tags),
       row('Notes', null, note),
       row('Barcode and languages', null, h('button', {type: 'button', class: 'btn btn-text', onclick: () => openAnswer('barcode')}, 'ADD A BARCODE'), h('button', {type: 'button', class: 'btn btn-text', onclick: () => openAnswer('translation')}, 'ADD A TRANSLATION')), h('hr', {class: 'divider'}),
-      row('Nutrition label', 'It follows the ingredients and the serving size as you change them.', h('div', {class: 'label-row'}, labelBox, styleSel)),
+      row('Nutrition label', 'It follows the ingredients and the serving size as you change them.', h('div', {class: 'label-row'}, labelBox, h('div', {class: 'label-side'}, styleSel, h('button', {type: 'button', class: 'btn btn-text', onclick: copyLabel}, icon('copy', 'icon inline-icon'), 'COPY AS HTML')))),
       h('div', {class: 'editor-foot'}, buttons())),
     h('section', {class: 'card editor-overview'}, h('h2', {class: 'card-title card-title-lg'}, 'Every nutrient'),
       h('p', {class: 'card-desc'}, '% DV compares the amount with the U.S. label reference for a day of 2,000 kcal, not with your own targets.'), panel));

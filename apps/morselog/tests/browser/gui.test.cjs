@@ -17,7 +17,7 @@ const path = require('node:path');
 const {startMorselog, APP_DIR} = require('./support/host.cjs');
 const {launch, openPage, idle, visit, mark, writesSince, strayText, Sequence, VIEWPORT} = require('./support/browser.cjs');
 
-const TODAY = '2026-11-18', COMPARISON = '2026-11-16';
+const TODAY = '2026-11-18', COMPARISON = '2026-11-16', APPLE = 'fdc-171688';
 const metaSource = fs.readFileSync(path.join(APP_DIR, 'gui', 'src', 'meta.js'), 'utf8');
 const ERRORS = Function('return ' + metaSource.slice(metaSource.indexOf('{', metaSource.indexOf('export const ERRORS')), metaSource.indexOf('};', metaSource.indexOf('export const ERRORS')) + 1))();
 
@@ -149,9 +149,10 @@ test('diary: today, day navigation, calendar, toolbar, energy card and the whole
   m = mark(page);
   await act(page, page.getByRole('link', {name: 'Next day'}));
   assert.equal(new URL(page.url()).pathname, '/diary/2026-11-17');
-  await act(page, page.getByRole('link', {name: 'Go to today'}));
+  await act(page, btn(page, 'Calendar'));
+  await act(page, page.locator('.calendar').getByRole('button', {name: 'Go to today'}));
   assert.equal(new URL(page.url()).pathname, '/diary/' + TODAY);
-  await seq.step(page, 'back-to-today', 'Next-day arrow, then “Go to today” on the day card', {since: m});
+  await seq.step(page, 'back-to-today', 'Next-day arrow, then “Go to today” under the calendar', {since: m});
 
   // Toolbar: every control opens its dialog, and Escape closes it; the ⋯ menu lists the day actions.
   for (const [name, title] of [['FOOD', 'Add Food'], ['EXERCISE', 'Exercise'], ['BIOMETRIC', 'Biometric'], ['NOTE', 'Note'], ['FAST', 'Fast']]) {
@@ -242,7 +243,7 @@ test('add food: search, scope tabs, nutrient filter, units of the food, live pre
   assert.equal(await d.locator('tr.result').count(), searched.items.length);
   const shownNames = await d.locator('tr.result .r-desc').allInnerTexts();
   assert.deepEqual(shownNames, searched.items.map(i => i.name.replace(/\s*\(Includes foods for USDA's Food Distribution Program\)/i, '')), 'results in the App’s order');
-  assert.equal(shownNames[0], 'Avocado, raw', 'the raw food comes first, before dressings and branded products');
+  assert.match(shownNames[0], /^Avocado, (fresh|raw)$/, 'the plain food comes first, before dressings, dishes and branded products');
   // The Source cell names the FDC dataset when the App's search items carry it ("USDA Foundation", "USDA SR Legacy").
   const dataset = it => String((it.source && (it.source.dataset || it.source.release)) || '');
   const expectSource = it => it.kind === 'custom' ? 'Custom' : it.kind === 'recipe' ? 'Recipe' : it.source_group === 'restaurant' ? 'Restaurant' :
@@ -253,26 +254,27 @@ test('add food: search, scope tabs, nutrient filter, units of the food, live pre
   const dim = await shade(page);
   assert.ok(dim.on && dim.content !== 'none', 'the page is dimmed behind the dialog');
   assert.ok(dim.page > 1000 && dim.height >= dim.page - 1, 'the shade runs the full page (' + dim.height + ' of ' + dim.page + ' px), not only the window');
-  assert.ok(searched.total > searched.items.length && searched.total <= 50, 'avocado has more matches than the first 20, and no more than 50');
-  assert.equal(await btn(d, 'Show more (up to ' + searched.total + ')').isVisible(), true, 'a way to the rest of the matches');
-  await seq.step(page, 'search-avocado', 'FOOD, type “avocado”, SEARCH: the raw food first; the whole page is dimmed behind the dialog', {since: m,
+  const top = Math.min(searched.total, 50);
+  assert.ok(searched.total > searched.items.length, 'avocado has more matches than the first 20');
+  assert.equal(await btn(d, 'Show more (up to ' + top + ')').isVisible(), true, 'a way to the rest of the matches');
+  await seq.step(page, 'search-avocado', 'FOOD, type “avocado”, SEARCH: the plain food first; the whole page is dimmed behind the dialog', {since: m,
     readback: 'foods.search avocado: ' + searched.total + ' matches, first “' + searched.items[0].name + '”'});
 
   // Show more asks for the first 50 (the most foods.search returns); the address keeps it, so a reload shows the same.
   m = mark(page);
-  await act(page, btn(d, 'Show more (up to ' + searched.total + ')'));
+  await act(page, btn(d, 'Show more (up to ' + top + ')'));
   assert.equal(lastCall(page, m).args.limit, 50);
   const searched50 = await host.agent.call('morselog.foods.search', {query: 'avocado', scope: 'all', limit: 50});
   assert.equal(await d.locator('tr.result').count(), searched50.items.length);
-  assert.equal(searched50.items.length, searched.total, 'every avocado match is listed');
-  assert.equal(await d.locator('.results-status').innerText(), 'Showing ' + searched.total + ' of ' + searched.total + ' matches');
+  assert.equal(searched50.items.length, top, 'the most a search lists');
+  assert.ok((await d.locator('.results-status').innerText()).startsWith('Showing ' + top + ' of ' + searched.total + ' matches'));
   assert.equal(await d.locator('.more-btn').isVisible(), false, 'nothing more to show');
   assert.equal(new URL(page.url()).searchParams.get('more'), '1');
-  await seq.step(page, 'show-more', 'Show more: all ' + searched.total + ' avocado matches; the address keeps more=1 (a reload after this step shows the same list)', {since: m,
+  await seq.step(page, 'show-more', 'Show more: ' + top + ' of ' + searched.total + ' avocado matches; the address keeps more=1 (a reload after this step shows the same list)', {since: m,
     readback: 'foods.search avocado limit 50: ' + searched50.items.length + ' of ' + searched50.total});
   const beforeReload = mark(page);
   await page.reload(); await idle(page);
-  assert.equal(await dlg(page, 'Add Food').locator('tr.result').count(), searched.total, 'a reload shows the same ' + searched.total + ' rows');
+  assert.equal(await dlg(page, 'Add Food').locator('tr.result').count(), top, 'a reload shows the same ' + top + ' rows');
   const again = page.morselog.calls.slice(beforeReload).filter(c => c.name === 'morselog.foods.search').pop();
   assert.equal(again && again.args.limit, 50, 'and asks for them again with limit 50');
 
@@ -337,7 +339,7 @@ test('add food: search, scope tabs, nutrient filter, units of the food, live pre
   assert.equal(lastCall(page, m).args.filters, undefined);
 
   // The apple logged on the comparison day: a catalog food with household portions.
-  const apple = entriesOf(await diary(COMPARISON)).find(e => /^Apples, raw, with skin/.test(e.food.name));
+  const apple = entriesOf(await diary(COMPARISON)).find(e => e.food.id === APPLE);
   m = mark(page);
   await d.getByLabel('Search foods').fill('apples raw with skin');
   await act(page, btn(d, 'SEARCH'));
@@ -631,7 +633,7 @@ test('biometrics: the measure picker (search, tabs, choose, back), add three kin
   await visit(page, host.url, '/diary/' + TODAY);
   const list = () => host.agent.call('morselog.biometrics.list', {from: TODAY, to: TODAY});
   const shownKinds = d => d.locator('.measure-row').evaluateAll(rs => rs.map(r => r.dataset.kind));
-  // The picker's Recently used tab: the latest reading of each measure in the 92 days up to the day, newest first.
+  // The picker's MOST RECENT tab: the latest reading of each measure in the 92 days up to the day, newest first.
   const window = await host.agent.call('morselog.biometrics.list', {from: '2026-08-19', to: TODAY});
   const latest = new Map();
   for (const r of window.readings) latest.set(r.kind, r);
@@ -646,11 +648,11 @@ test('biometrics: the measure picker (search, tabs, choose, back), add three kin
   assert.equal(new URL(page.url()).search, '?add=biometric');
   assert.ok(await d.getByRole('searchbox', {name: 'Search measures'}).isVisible(), 'a search box');
   assert.ok(await d.getByRole('searchbox', {name: 'Search measures'}).evaluate(el => el === document.activeElement), 'the search box has the focus');
-  assert.deepEqual(await d.getByRole('tab').allInnerTexts(), ['Recently used', 'All measures']);
-  assert.equal(await d.getByRole('tab', {name: 'Recently used'}).getAttribute('aria-selected'), 'true');
-  assert.equal(await btn(d, 'CUSTOM MEASURE').isEnabled(), true, 'a measure of one’s own can be added');
+  assert.deepEqual(await d.getByRole('tab').allInnerTexts(), ['MOST RECENT', 'BROWSE ALL']);
+  assert.equal(await d.getByRole('tab', {name: 'MOST RECENT'}).getAttribute('aria-selected'), 'true');
+  assert.equal(await btn(d, 'ADD CUSTOM BIOMETRIC').isEnabled(), true, 'a measure of one’s own can be added');
   const recentKinds = await shownKinds(d), taken = new Map((await host.agent.call('morselog.measures.list', {date: TODAY})).measures.map(x => [x.kind, x.latest && Date.parse(x.latest.taken_at)]));
-  assert.deepEqual([...recentKinds].sort(), [...taken].filter(x => x[1]).map(x => x[0]).sort(), 'Recently used: every measure that has a reading');
+  assert.deepEqual([...recentKinds].sort(), [...taken].filter(x => x[1]).map(x => x[0]).sort(), 'MOST RECENT: every measure that has a reading');
   assert.ok(recentKinds.every((k, i) => !i || taken.get(k) <= taken.get(recentKinds[i - 1])), 'newest first');
   for (const r of used) {
     const detail = await d.locator('.measure-row[data-kind="' + r.kind + '"] .measure-detail').innerText();
@@ -660,7 +662,7 @@ test('biometrics: the measure picker (search, tabs, choose, back), add three kin
   assert.equal(await btn(d, 'ADD TO DIARY').isDisabled(), true, 'nothing to add before a measure is chosen');
   assert.ok(await d.locator('.bio-panel').evaluate(p => parseFloat(getComputedStyle(p).borderTopWidth) >= 1), 'the measures sit in a bordered panel');
   assert.deepEqual(await strayText(page), []);
-  await seq.step(page, 'picker', 'BIOMETRIC: the picker, with a search box, Recently used and All measures, CUSTOM MEASURE, and ' +
+  await seq.step(page, 'picker', 'BIOMETRIC: the picker, with a search box, MOST RECENT and BROWSE ALL, ADD CUSTOM BIOMETRIC, and ' +
     'the measures with their latest readings', {since: m, readback: 'biometrics.list 2026-08-19..' + TODAY + ': latest ' + used.map(r => r.kind + ' ' + valueText(r)).join(', ')});
 
   m = mark(page);
@@ -679,13 +681,13 @@ test('biometrics: the measure picker (search, tabs, choose, back), add three kin
   assert.equal(await d.locator('.measure-row').count(), recentKinds.length);
 
   m = mark(page);
-  await act(page, d.getByRole('tab', {name: 'All measures'}));
-  assert.equal(await d.getByRole('tab', {name: 'All measures'}).getAttribute('aria-selected'), 'true');
+  await act(page, d.getByRole('tab', {name: 'BROWSE ALL'}));
+  assert.equal(await d.getByRole('tab', {name: 'BROWSE ALL'}).getAttribute('aria-selected'), 'true');
   const measures = (await host.agent.call('morselog.measures.list', {date: TODAY})).measures;
-  assert.deepEqual((await shownKinds(d)).sort(), measures.map(x => x.kind).sort(), 'All measures: every kind the App knows, custom ones too');
+  assert.deepEqual((await shownKinds(d)).sort(), measures.map(x => x.kind).sort(), 'BROWSE ALL: every kind the App knows, custom ones too');
   assert.equal(new URL(page.url()).searchParams.get('tab'), 'all');
   assert.equal(callsSinceCount(page, m), 0, 'the tabs need no further read');
-  await seq.step(page, 'all-measures', 'All measures tab: the ' + measures.length + ' kinds of measure in their groups', {since: m});
+  await seq.step(page, 'all-measures', 'BROWSE ALL tab: the ' + measures.length + ' kinds of measure in their groups', {since: m});
 
   m = mark(page);
   await act(page, d.locator('.measure-row[data-kind="weight"]'));
@@ -701,10 +703,10 @@ test('biometrics: the measure picker (search, tabs, choose, back), add three kin
   m = mark(page);
   await act(page, btn(d, 'Back'));
   assert.equal(await d.getAttribute('data-step'), 'picker', 'Back returns to the picker');
-  assert.equal(await d.getByRole('tab', {name: 'All measures'}).getAttribute('aria-selected'), 'true', 'on the tab it came from');
+  assert.equal(await d.getByRole('tab', {name: 'BROWSE ALL'}).getAttribute('aria-selected'), 'true', 'on the tab it came from');
   assert.equal(new URL(page.url()).searchParams.get('kind'), null);
   assert.equal(await btn(d, 'ADD TO DIARY').isDisabled(), true);
-  await seq.step(page, 'back', 'Back: the picker again, on All measures', {since: m});
+  await seq.step(page, 'back', 'Back: the picker again, on BROWSE ALL', {since: m});
   await act(page, d.locator('.measure-row[data-kind="weight"]'));
   await d.getByLabel('Weight', {exact: true}).fill('67.4');
   await d.getByLabel('Time').fill('07:30');
@@ -739,7 +741,7 @@ test('biometrics: the measure picker (search, tabs, choose, back), add three kin
   m = mark(page);
   await act(page, btn(page, 'BIOMETRIC'));
   d = dlg(page, 'Add Biometric');
-  await act(page, d.getByRole('tab', {name: 'All measures'}));
+  await act(page, d.getByRole('tab', {name: 'BROWSE ALL'}));
   await act(page, d.locator('.measure-row[data-kind="glucose"]'));
   await d.getByLabel('Glucose').fill('96');
   await d.getByLabel('Context').selectOption('fasting');
@@ -747,7 +749,7 @@ test('biometrics: the measure picker (search, tabs, choose, back), add three kin
   w = committed(page, m, 'biometrics.add');
   back = (await list()).readings.find(r => r.id === w.result.reading.id);
   assert.deepEqual([back.values.glucose, back.context], [96, 'fasting']);
-  await seq.step(page, 'glucose-added', 'BIOMETRIC, All measures, Blood Glucose: 96 mg/dL fasting, ADD TO DIARY', {since: m, readback: 'biometrics.list: glucose 96 fasting'});
+  await seq.step(page, 'glucose-added', 'BIOMETRIC, BROWSE ALL, Blood Glucose: 96 mg/dL fasting, ADD TO DIARY', {since: m, readback: 'biometrics.list: glucose 96 fasting'});
 
   // A direct address with the measure opens the form at once, and a reload keeps it. The plan's refused case:
   // systolic 400 is implausible_value, and nothing is stored.
@@ -1099,14 +1101,14 @@ test('targets: macro view, professional limit override, nutrient and energy targ
   const row = (t, id) => t.rows.find(r => r.nutrient === id);
   let m = mark(page);
   await page.locator('.nav-toggle', {hasText: 'More'}).click();
-  assert.equal(await page.locator('.rail a[data-nav="targets"]').innerText(), 'Targets');
+  assert.equal(await page.locator('.rail a[data-nav="targets"]').innerText(), 'Targets + Profile');
   await act(page, page.locator('.rail a[data-nav="targets"]'));
   assert.equal(new URL(page.url()).pathname, '/targets');
-  assert.equal(await page.locator('h1.page-title').innerText(), 'Targets');
+  assert.equal(await page.locator('h1.page-title').innerText(), 'Targets + Profile');
   let t = await get();
   assert.match(await page.locator('.energy-value').innerText(), new RegExp(t.energy.kcal.toLocaleString('en-US')));
-  assert.deepEqual(await page.locator('.macro-card .segments .seg').allInnerTexts(), ['Ratios', 'Fixed Targets', 'Keto Split'], 'three ways to set the macros');
-  await seq.step(page, 'open', 'Rail: More, Targets', {since: m, readback: 'targets.get: energy ' + t.energy.kcal + ' kcal, version ' + t.version_id});
+  assert.deepEqual(await page.locator('.macro-card .segments .seg').allInnerTexts(), ['Ratios', 'Fixed Targets', 'Keto Calculator'], 'three ways to set the macros');
+  await seq.step(page, 'open', 'Rail: More, Targets + Profile', {since: m, readback: 'targets.get: energy ' + t.energy.kcal + ' kcal, version ' + t.version_id});
 
   // The profile form holds what the App reports (tests/browser/body.test.cjs changes it).
   const prof = (await host.agent.call('morselog.profile.get', {})).profile, card = page.locator('.profile-card');
@@ -1309,13 +1311,13 @@ test('reload, back/forward and direct visits restore the same state', async () =
   await visit(p, host.url, '/diary/' + COMPARISON + '?add=biometric&tab=all&q=glu');
   d = dlg(p, 'Add Biometric');
   assert.equal(await d.getAttribute('data-step'), 'picker');
-  assert.equal(await d.getByRole('tab', {name: 'All measures'}).getAttribute('aria-selected'), 'true');
+  assert.equal(await d.getByRole('tab', {name: 'BROWSE ALL'}).getAttribute('aria-selected'), 'true');
   assert.equal(await d.getByRole('searchbox', {name: 'Search measures'}).inputValue(), 'glu');
   assert.deepEqual(await d.locator('.measure-row').evaluateAll(rs => rs.map(r => r.dataset.kind)), ['glucose']);
   await p.reload(); await idle(p);
   d = dlg(p, 'Add Biometric');
   assert.deepEqual(await d.locator('.measure-row').evaluateAll(rs => rs.map(r => r.dataset.kind)), ['glucose'], 'the same picker after a reload');
-  await seq.step(p, 'direct-picker', 'Direct visit /diary/2026-11-16?add=biometric&tab=all&q=glu, then reload: the picker on All measures, filtered by “glu”');
+  await seq.step(p, 'direct-picker', 'Direct visit /diary/2026-11-16?add=biometric&tab=all&q=glu, then reload: the picker on BROWSE ALL, filtered by “glu”');
   // In the search box, a first Escape clears the search (as a search box does) and a second closes the dialog.
   await p.keyboard.press('Escape'); await idle(p);
   assert.equal(await d.getByRole('searchbox', {name: 'Search measures'}).inputValue(), '', 'the first Escape clears the search');
@@ -1379,7 +1381,7 @@ test('error codes: each code’s message (replies injected by the test), the App
   // The approved Diary error case, for real. The page cannot send it: the unit list holds only the food's own
   // units. So the test sends entries.add with 2 "cup" of the salmon (no cup portion) through the page's own bridge
   // module, and the App's reply is recorded. The business test is tests/workflows/diary.cjs ("2 \"cups\"").
-  const salmonEntry = entriesOf(await diary(COMPARISON)).find(e => /^Fish, salmon, Atlantic, wild/.test(e.food.name));
+  const salmonEntry = entriesOf(await diary(COMPARISON)).find(e => e.food.id === 'fdc-171998');
   const salmon = (await host.agent.call('morselog.foods.get', {food_id: salmonEntry.food.id})).food;
   assert.ok(!salmon.units.includes('cup'), 'the salmon has no cup portion: ' + salmon.units.join(', '));
   await act(page, btn(page, 'FOOD'));

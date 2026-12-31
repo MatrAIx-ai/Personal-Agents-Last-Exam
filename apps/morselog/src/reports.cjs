@@ -46,6 +46,11 @@ const BALANCES = [
     note: 'WHO advises at least 3,510 mg of potassium and less than 2,000 mg of sodium a day, which is 1.75 to 1 or more.'},
   {id: 'calcium_magnesium', name: 'Calcium : Magnesium', ...ratio('calcium', 'magnesium'), scale: [0, 6], low: 2.4, high: 3.8,
     note: 'Recommended amounts, 1,000 to 1,200 mg of calcium with 310 to 420 mg of magnesium, are 2.4 to 3.8 to 1.'},
+  {id: 'calcium_oxalate', name: 'Calcium : Oxalate', ...ratio('calcium', 'oxalate'), scale: [0, 10], low: null, high: null,
+    note: 'Calcium eaten with oxalate binds it in the gut. No public guideline gives a ratio, and few foods report oxalate.'},
+  {id: 'omega_6_share', name: 'Omega-6, Share of Energy', needs: ['omega_6', 'energy'], unit: '%', scale: [0, 20], low: 5, high: 10,
+    of: sum => (sum.energy > 0 ? 900 * sum.omega_6 / sum.energy : null),
+    note: 'The Dietary Reference Intakes give 5 to 10 percent of the energy as linoleic acid, the main omega-6, at 9 kcal a gram.'},
   {id: 'pral', name: 'Acid Load (PRAL)', needs: Object.keys(PRAL), unit: 'mEq', scale: [-30, 30], low: null, high: 0,
     of: sum => Object.entries(PRAL).reduce((a, [id, k]) => a + k * sum[id], 0),
     note: 'Potential renal acid load: 0.49 × protein (g) + 0.037 × phosphorus − 0.021 × potassium − 0.026 × magnesium − 0.013 × calcium (mg). ' +

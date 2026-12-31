@@ -22,7 +22,7 @@ export function openBaseline({o, refresh}) {
 
 export function openBodyFat({o, refresh}) {
   const {body_fat: fat} = o.profile, own = fat.source === 'entered';
-  const m = modal({title: 'Body Fat', cls: 'modal-choice', subtitle: 'Used for lean mass in the Keto Split'}), w = writer(m, {reload: () => refresh(), explain: appWords});
+  const m = modal({title: 'Body Fat', cls: 'modal-choice', subtitle: 'Used for lean mass in the Keto Calculator'}), w = writer(m, {reload: () => refresh(), explain: appWords});
   const pct = h('input', {type: 'number', step: 'any', class: 'num-input', 'aria-label': 'Body fat in percent', value: fat.pct === null ? '' : num(fat.pct, 1)});
   pct.addEventListener('focus', () => { m.el.querySelector('input[value="own"]').checked = true; });
   m.body.append(h('div', {class: 'options', role: 'radiogroup', 'aria-label': 'Body fat'},

@@ -102,6 +102,13 @@ export function factsLabel({title, serving, amounts, style = 'current', grams = 
       (gaps ? ' ' + gaps + ' of ' + NUTRIENTS.length + ' nutrients are not reported and show as n/a.' : '') + (partial ? ' ≥ marks a sum in which some foods do not report the nutrient.' : '')));
 }
 
+// A label as plain HTML, to put on a web page of one's own: its rows as a table, without any style or link.
+export function labelHtml(label) {
+  const clean = t => t.replace(/\s+/g, ' ').trim().replace(/[&<>]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'})[c]), row = cells => '  <tr>' + cells.map(c => '<td>' + clean(c) + '</td>').join('') + '</tr>';
+  const lines = [...label.querySelectorAll('.facts-serving, .facts-energy, .facts-line, .facts-table tr')].map(x => row([...x.children].map(c => c.textContent)));
+  return '<table>\n  <caption>' + clean(label.querySelector('.facts-title').textContent) + '</caption>\n' + lines.join('\n') + '\n</table>';
+}
+
 // The six nutrient tables, two beside each other where there is room, or one under the other (`stacked`). Energy is also
 // given in kilojoules (1 kcal is 4.184 kJ), worked out from the kilocalories.
 const KJ = 4.184, kilojoules = a => (known(a.value) ? (a.partial ? '≥ ' : '') + grouped(a.value * KJ, 0) + ' kJ' : 'n/a');

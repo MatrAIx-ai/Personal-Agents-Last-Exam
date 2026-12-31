@@ -304,7 +304,7 @@ test('water: fill and empty glasses, other amounts, entries, a locked day', asyn
   await click(card.locator('.glass-remove').first());
   assert.equal(await ml(), 592 + 473);
 
-  await click(button(card, 'OTHER AMOUNT'));
+  await click(button(card, 'ADD CUSTOM'));
   let d = dialog('Add water');
   assert.equal(await d.locator('.water-list li').count(), 3);
   await atEveryWidth('water amount');

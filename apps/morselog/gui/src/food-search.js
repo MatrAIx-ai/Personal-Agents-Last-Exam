@@ -1,6 +1,7 @@
 // Searching for a food, shared by the Add Food dialog, the ingredient picker and the Search Foods page: the words, the
 // source tabs, a category and one nutrient filter, and the results with their source. A search shows the first 20
 // matches; "Show more" asks again for the first 50, the most morselog.foods.search returns.
+import {openAnswer} from './dialogs/answer.js';
 import {h, icon, clear} from './dom.js';
 import {read, writeForm} from './bridge.js';
 import {select, toast} from './dialog.js';
@@ -106,7 +107,8 @@ export function foodSearch({tabs = TABS, state, remember = () => {}, onPick, onM
   cat.addEventListener('change', () => fresh());
   const filters = h('div', {class: 'filter-row'}, cat, h('span', {class: 'filter-label'}, 'Nutrient filter'), fNut, more,
     h('button', {type: 'button', class: 'btn btn-small', onclick: () => fresh()}, 'Apply'),
-    h('button', {type: 'button', class: 'link-btn', onclick: () => { fNut.value = ''; fVal.value = ''; cat.value = ''; syncFilter(); fresh(); }}, 'Clear'), fNote);
+    h('button', {type: 'button', class: 'link-btn', onclick: () => { fNut.value = ''; fVal.value = ''; cat.value = ''; syncFilter(); fresh(); }}, 'Clear'),
+    h('button', {type: 'button', class: 'link-btn f-language', 'aria-label': 'Language of the foods: English', onclick: () => openAnswer('translation')}, 'Language: English'), fNote);
   syncFilter();
 
   const tbody = h('tbody', {}), status = h('p', {class: 'results-status', role: 'status'}, start);

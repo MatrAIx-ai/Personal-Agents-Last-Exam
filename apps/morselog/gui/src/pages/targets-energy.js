@@ -1,4 +1,4 @@
-// The Targets page's energy and macro targets (Ratios, Fixed Targets, Keto Split) and the energy used in a day.
+// The Targets page's energy and macro targets (Ratios, Fixed Targets, Keto Calculator) and the energy used in a day.
 import {h, icon, link, clear} from '../dom.js';
 import {SET_BY} from '../meta.js';
 import {num, grouped, dateMedium, dateDay, isDate} from '../format.js';
@@ -10,7 +10,7 @@ import {openEnergyTarget} from '../dialogs/target.js';
 import {openBaseline} from '../dialogs/energy-use.js';
 import {groupText} from './targets-nutrients.js';
 
-const MODES = [['percent', 'Ratios'], ['grams', 'Fixed Targets'], ['keto', 'Keto Split']];
+const MODES = [['percent', 'Ratios'], ['grams', 'Fixed Targets'], ['keto', 'Keto Calculator']];
 const box = (...children) => h('div', {class: 'box box-narrow'}, children);
 const plain = (x, digits = 1) => (x === null || x === undefined ? '' : String(Number(x.toFixed(digits))));
 
@@ -133,7 +133,7 @@ function macroBox({o, date, form, refresh, query, setQuery}) {
   function draw() {
     for (const b of segments.children) b.setAttribute('aria-selected', String(b.dataset.mode === mode));
     const text = {percent: ['Macro Ratios', 'Each macro is a share of the energy target, so the grams follow when the target changes.'],
-      grams: ['Fixed Targets', 'Each macro is a number of grams and stays the same when the energy target changes.'], keto: ['Keto Split', '']}[mode];
+      grams: ['Fixed Targets', 'Each macro is a number of grams and stays the same when the energy target changes.'], keto: ['Keto Calculator', '']}[mode];
     body.replaceChildren(...[h('p', {class: 'box-title'}, text[0]), text[1] ? h('p', {class: 'box-text'}, text[1]) : null,
       fromPlan ? [h('p', {class: 'banner banner-info'}, h('span', {}, 'On this day the macros come from ' + planText(t.plan) + ' (' + MACROS.map(([id, label]) => label.toLowerCase() + ' ' + num(m.grams[id], 0) + ' g').join(', ') +
         '). What you save here applies to days without a template. ', link('/more/macros', {}, 'Open the Macro Scheduler')))] : null,

@@ -1,5 +1,5 @@
 'use strict';
-// Browser tests of the body area: Targets (energy, macros, weight goal, energy used, nutrients, profile), Macro Schedule,
+// Browser tests of the body area: Targets + Profile (energy, macros, weight goal, energy used, nutrients, profile), Macro Scheduler,
 // Display Settings and the biometric dialog. Run as gui.test.cjs is run; each test also runs on its own.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -56,8 +56,8 @@ test.after(async () => {
 });
 
 test('layout: the three pages and the dialogs fit at 1920, 1280 and 390 px, with no disabled control left', async () => {
-  for (const [path, title, cards] of [['/targets', 'Targets', ['Energy and Macros', 'Your Weight Goal', 'Energy You Use', 'Nutrient Targets', 'Profile', 'Target History']],
-    ['/more/macros', 'Macro Schedule', ['Weekly Schedule', 'Templates', 'The Next Two Weeks']], ['/more/display', 'Display Settings', ['Units', 'Diary', 'Diary Groups', 'Key Nutrients', 'Nutrients in the Diary']]]) {
+  for (const [path, title, cards] of [['/targets', 'Targets + Profile', ['Energy and Macros', 'Your Weight Goal', 'Energy You Use', 'Nutrient Targets', 'Profile', 'Target History']],
+    ['/more/macros', 'Macro Scheduler', ['Weekly Schedule', 'Templates', 'The Next Two Weeks']], ['/more/display', 'Display Settings', ['Units', 'Diary', 'Diary Groups', 'Key Nutrients', 'Nutrients in the Diary']]]) {
     await go(path);
     assert.equal(await page.locator('h1.page-title').innerText(), title);
     assert.deepEqual(await page.locator('#page h2').allInnerTexts(), cards);
@@ -85,7 +85,7 @@ test('layout: the three pages and the dialogs fit at 1920, 1280 and 390 px, with
 test('macros: ratios from a common split, a sum off 100, fixed grams and the keto split are saved as target versions', async () => {
   await go('/targets');
   const box = card('macro');
-  assert.deepEqual(await box.locator('.seg').allInnerTexts(), ['Ratios', 'Fixed Targets', 'Keto Split']);
+  assert.deepEqual(await box.locator('.seg').allInnerTexts(), ['Ratios', 'Fixed Targets', 'Keto Calculator']);
   await box.getByLabel('Start from a common split').selectOption('higher_protein');
   await box.getByLabel('Protein, percent of energy').fill('35');
   await act(btn(box, 'SAVE RATIOS'));
@@ -108,7 +108,7 @@ test('macros: ratios from a common split, a sum off 100, fixed grams and the ket
   w = await committed('targets.set', () => btn(box, 'SAVE FIXED TARGETS').click());
   assert.deepEqual((await call('targets.get')).macros.grams, {protein: 120, carbs: 190, fat: 65});
 
-  await act(box.getByRole('tab', {name: 'Keto Split'}));
+  await act(box.getByRole('tab', {name: 'Keto Calculator'}));
   const early = mark(page);
   await box.getByLabel('Net Carbs limit in grams').fill('600');
   await act(btn(box, 'USE THIS SPLIT'));
@@ -120,7 +120,7 @@ test('macros: ratios from a common split, a sum off 100, fixed grams and the ket
   assert.equal(m.carbs, 30);
   assert.ok(Math.abs(4 * (m.protein + m.carbs) + 9 * m.fat - kcal) <= 9, 'fat fills the rest of the energy target');
   await page.reload(); await idle(page);
-  assert.equal(await box.getByRole('tab', {name: 'Keto Split'}).getAttribute('aria-selected'), 'true', 'a reload keeps the tab');
+  assert.equal(await box.getByRole('tab', {name: 'Keto Calculator'}).getAttribute('aria-selected'), 'true', 'a reload keeps the tab');
 
   await act(btn(box, 'SEE HOW IT ADDS UP'));
   assert.match(await box.locator('.breakdown').innerText(), /Keeps your weight[\s\S]*Energy target/);
@@ -375,7 +375,7 @@ test('biometrics: categories, a measure with its range, and a measure of one’s
   const d = dlg('Add Biometric');
   await act(d.getByRole('button', {name: 'Back'}));
   assert.equal(await d.getAttribute('data-step'), 'picker');
-  await d.getByRole('tab', {name: 'All measures'}).click();
+  await d.getByRole('tab', {name: 'BROWSE ALL'}).click();
   const kinds = () => d.locator('.measure-row').evaluateAll(rs => rs.map(r => r.dataset.kind));
   assert.ok((await kinds()).length >= 40);
   await btn(d, 'Lab Results').click();
@@ -396,7 +396,7 @@ test('biometrics: categories, a measure with its range, and a measure of one’s
 
   await act(btn(card('profile'), 'Update weight'));
   await act(d.getByRole('button', {name: 'Back'}));
-  await btn(d, 'CUSTOM MEASURE').click();
+  await btn(d, 'ADD CUSTOM BIOMETRIC').click();
   await fits('the custom measure form');
   await d.getByLabel('Measure name').fill('Grip Strength');
   await d.getByLabel('Measure unit').fill('kg');

@@ -1,6 +1,6 @@
 'use strict';
 // Browser tests of the meals area (Playwright + node:test): recipes, import, saved meals, repeating items, Add Food's
-// tabs, favourites, Suggest Food, Nutrient Finder and Search Foods, at 1920, 1280 and 390 px. Run as gui.test.cjs is run,
+// tabs, favourites, Suggest Food, Ask the Oracle and Search Foods, at 1920, 1280 and 390 px. Run as gui.test.cjs is run,
 // from the repository root:
 //
 //   node --test apps/morselog/tests/browser/meals.test.cjs
@@ -323,7 +323,7 @@ test('meals: create one, save one from the diary, edit, log and archive', async 
 // ---- repeating items ----
 test('repeating items: add one, log what is due, change it and stop it', async () => {
   await go('/foods/repeat?date=2026-11-20');
-  assert.equal(await page.getByRole('heading', {level: 1}).innerText(), 'Repeating Items');
+  assert.equal(await page.getByRole('heading', {level: 1}).innerText(), 'Repeat Items');
   await act(btn(page, 'ADD A REPEATING ITEM'));
   await pick(dlg('Choose a food to repeat'), 'orange raw', {amount: 120, unit: 'g', button: 'NEXT'});
   let d = dlg('Repeat a food');

@@ -115,6 +115,9 @@ test('reports.scores: balances and scores of a day by hand, and the same as scor
   close(value('omega_6_3'), n('omega_6') / n('omega_3')); close(value('zinc_copper'), n('zinc') / n('copper'));
   close(value('potassium_sodium'), n('potassium') / n('sodium')); close(value('calcium_magnesium'), n('calcium') / n('magnesium'));
   close(value('pral'), 0.49 * n('protein') + 0.037 * n('phosphorus') - 0.021 * n('potassium') - 0.026 * n('magnesium') - 0.013 * n('calcium'));
+  close(value('omega_6_share'), 900 * n('omega_6') / n('energy'));
+  assert.equal(value('calcium_oxalate'), null, 'no food of the day reports oxalate');
+  assert.equal(s.balances.length, 7);
   const row = id => s.nutrients.find(x => x.nutrient === id), part = id => { const r = row(id); return Math.min(1, r.maximum !== null && r.value > r.maximum ? r.maximum / r.value : r.minimum === null ? 1 : r.value / r.minimum) * 100; };
   const electrolytes = s.scores.find(x => x.id === 'electrolytes');
   assert.equal(electrolytes.score, Math.round(electrolytes.nutrients.reduce((t, id) => t + part(id), 0) / 4));

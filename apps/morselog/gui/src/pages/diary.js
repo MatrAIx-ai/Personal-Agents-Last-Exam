@@ -149,7 +149,7 @@ function groupScores(view) {
 }
 function balances(view) {
   return h('div', {class: 'balances'}, view.analysis.balances.map(b => h('div', {class: 'balance', dataset: {balance: b.id}, title: b.note},
-    h('div', {class: 'balance-line'}, h('span', {}, b.name), h('strong', {}, b.value === null ? 'n/a' : num(b.value, 1) + (b.unit ? ' ' + b.unit : ''))),
+    h('div', {class: 'balance-line'}, h('span', {}, b.name), h('strong', {}, b.value === null ? 'n/a' : num(b.value, 1) + (b.unit ? (b.unit === '%' ? '' : ' ') + b.unit : ''))),
     b.value === null ? h('span', {class: 'balance-track'}) : scale(b))));
 }
 // Where a value sits between the ends of its scale, with the usual range marked.

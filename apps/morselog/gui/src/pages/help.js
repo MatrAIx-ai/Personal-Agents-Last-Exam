@@ -116,7 +116,7 @@ export const helpDeskPage = article('Support', 'The help site is not available h
   ['Why not', 'Morselog has no separate help site and no support team to write to: this copy runs without the internet.'],
   ['Help inside the App', 'The Support page has short answers on logging, foods, targets, sharing and reports, with a search.', h('p', {}, link('/support', {class: 'link-btn'}, 'OPEN SUPPORT'))]
 ]);
-export const aboutPage = article('About Us', 'Morselog: a food diary that shows more than calories. that shows more than calories.', [
+export const aboutPage = article('About Us', 'A food diary that shows more than calories.', [
   ['What it does', 'Morselog records what you eat and compares each day with targets for energy, macros, vitamins and minerals. It keeps the history behind every number: which version of a food you logged, who set a target and from when, and who could read what.'],
   ['Why it exists', 'It is an open test environment. Software assistants practise real chores in it, such as logging a dinner within a sodium limit or sharing two weeks of meals with a dietitian, and the outcome can be checked from the records.'],
   ['How it is made', 'Plain web pages over a small set of tools, with no outside service. The person, their diary and their readings are synthetic. Food, target and activity figures come from public sources.', h('p', {}, link('/about/sources', {class: 'link-btn'}, 'DATA SOURCES'))],

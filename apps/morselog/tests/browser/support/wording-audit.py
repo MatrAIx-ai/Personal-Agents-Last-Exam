@@ -36,15 +36,15 @@ RUN = 4
 # Distinctive Cronometer product names and labels (rule 2). Each is matched as a phrase, case-insensitively, with
 # its punctuation; they come from the reference archives and from the delivery review of Morselog.
 NAMES = [
-    "Keto Calculator", "Sorted by Most Recent", "Add Food to Diary",
+    "Sorted by Most Recent", "Add Food to Diary",
     "Quick Add to Diary", "Highlighted Nutrients", "Energy Summary", "Daily Target Editor", "Nutrition Score",
     "Search your foods", "Search your recipes", "Search all foods", "Macro & Energy Targets", "Set Macro Targets",
     "Ratios Total", "Weight Goal Overview", "Weight Goal Settings", "Energy Expenditure",
     "Custom Energy Target", "Log A Food",
 ]
 # Names of the menu that Morselog uses on purpose: the review of 2026-12-31 asked for the reference's own menu names,
-# so these are not checked: "Targets + Profile", "Macro Scheduler", "Repeat Items" and "Ask the Oracle". Rule 1 still
-# checks every sentence around them.
+# so these are not checked: "Targets + Profile", "Macro Scheduler", "Repeat Items" and "Ask the Oracle". The third tab of
+# the macro targets follows them as "Keto Calculator". Rule 1 still checks every sentence around them.
 
 # Allowed although they share a run with the reference text: USDA FoodData Central food category names, which
 # Morselog's catalog files its foods under (gui/src/meta.js CATEGORIES, data/PROVENANCE.md "Catalog by category").
