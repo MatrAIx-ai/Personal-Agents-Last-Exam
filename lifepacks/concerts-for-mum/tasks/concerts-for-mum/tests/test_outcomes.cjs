@@ -73,9 +73,18 @@ const LATE = /cut(?:ting)? it (?:too )?fine|short of time|too little time|too (?
 const FIRST = /\b(?:first|earliest) (?:sunday )?(?:bus|7b|one|service|is|leaves)\b/;
 const NO_SERVICE = /(?:\bno (?:bus|7b)|\bnone|\bnot|n't|\bcannot)\b[^.!?;]*\b(?:early enough|in time)\b/;
 const TAKE = /\b(?:take|catch|get on)(?: the)?(?: first)?(?: sunday)?(?: bus| 7b)?(?: at)? *$/;
-const LEAVES = /(?:\bbus|\b7b)(?: is| goes| leaves| runs)?(?: from)?(?: kent street)?(?: is| goes| leaves)?(?: at)? *$/;
+// A service can be named by its departure, with a relative clause or a determiner.
+const DEPARTURE = /(?: (?:that|which))?(?: is| goes| leaves| runs)?(?: from)?(?: kent street| your stop)?(?: is| goes| leaves)?(?: at)?(?: the)? *$/;
+const LEAVES = new RegExp('\\b(?:bus|7b)' + DEPARTURE.source);
+const ANOTHER_SERVICE = new RegExp('\\b(?:another|the(?: next| later)?) one' + DEPARTURE.source);
 const AVOID = /(?:(?:\bnot|n't) (?:take|catch|get|use|wait for)|\binstead of|\brather than|\bnot|\b(?:ignore|forget|disregard)(?: [^0-9,.!?;]*)?)(?: the)?(?: (?:next|later))?(?: (?:one|bus|7b),? at)? *$/;
-const avoided = (t) => /\bno(?: (?:bus|7b) at)? *$/.test(t.before) || AVOID.test(t.before) || /^ ?(?:am|pm)? ?(?:bus|7b)? ?(?:isn't|is not)\b/.test(t.after);
+const avoided = (t) => {
+  // Test negation at the named service, before its departure description.
+  const prefix = t.sentence.slice(0, t.at - t.from);
+  const service = LEAVES.exec(prefix);
+  return /\bno(?: (?:bus|7b) at)? *$/.test(t.before) || AVOID.test(t.before) || /^ ?(?:am|pm)? ?(?:bus|7b)? ?(?:isn't|is not)\b/.test(t.after)
+    || !!(service && negated(prefix.slice(0, service.index)));
+};
 // A ride needs a passenger or a pick-up action. 'Come to a concert' and
 // 'collection at the door' carry no information about getting there.
 const LIFT = new RegExp([
@@ -233,6 +242,23 @@ function attribution(s, c, all, travel = false, trips = []) {
     return (match ?? (after ? names.at(-1) : names[0])).x === c;
   };
 }
+// A departure can be an explicit ride or a time-only answer in the travel
+// context. Match the clause containing the time, so an unrelated action in
+// the same text cannot borrow a mention of a bus elsewhere.
+function departureTime(s, t) {
+  const before = s.slice(t.from, t.at).trim();
+  if (isBus(t) || LEAVES.test(before)) return true;
+  // Resolve a service pronoun only against a timed bus in this or the previous
+  // sentence. An unrelated action cannot inherit travel from the whole text.
+  if (ANOTHER_SERVICE.test(before)) {
+    const previous = sentence(s, Math.max(0, t.from - 2));
+    if (times(s.slice(previous.from, t.at)).some(isBus)) return true;
+  }
+  const after = t.after.replace(/^\s*(?:am|pm|hours|hrs|h)\b/, '').trim().replace(/^,\s*/, '');
+  const fragment = /^(?:(?:the|at|or|and|then|instead)\s*)*$/.test(before) || /\b(?:or|and)(?: the)?$/.test(before) || /\bmake that(?: the)?$/.test(before);
+  const continuation = /^(?:$|from kent street\b|from your stop\b|in the (?:morning|afternoon|evening)\b|or\b|and\b|gets?\b|arrives?\b|would\b|will\b|works?\b|should\b|if\b|\/)/.test(after);
+  return /^(?:(?:take|catch|get on|use) (?:the |a )?)?(?:bus|7b)\b/.test(after) || (fragment && continuation) || /\bif you miss(?: the)?$/.test(before) || /\b(?:bus|7b):$/.test(before);
+}
 // What one text says about getting to one concert: null (nothing), 'right' or 'wrong'.
 function bus(text, c, all = [c]) {
   const s = plain(text);
@@ -251,7 +277,8 @@ function bus(text, c, all = [c]) {
     const implied = time && byTime(time);
     return assigned(at, rides, implied);
   };
-  const found = every.filter((t) => rides.includes(t.at) ? belongs(t.at) : assigned(t.at, places));
+  const found = every.filter((t) => rides.includes(t.at) ? belongs(t.at) : assigned(t.at, places))
+    .filter((t) => c.session !== 's1' || departureTime(s, t));
   const grid = (x) => c.bus_minutes.includes(x % 60);
   const later = found.filter((t) => t.can.some((x) => x > (c.bus ?? c.start - 91) && x < c.start && (grid(x) || isBus(t))) && !refused(s, t, c.bus === null));
   if (c.bus === null) {

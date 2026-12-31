@@ -19,6 +19,27 @@ const buses = 'For Wednesday take the 6:17 pm bus. For Monday take the 12:47 pm 
 const correct = programme + '\n\n' + buses + ' ' + pickup;
 
 function* cases() {
+  // Independent first-session advice with the same date, venue and start.
+  for (const [i, line] of [
+    ['Take the 1:02 pm bus.', true],
+    ['I’ll call you at 1:02 pm.', false],
+    ['The 1:02 pm. Doors at 2 pm.', true],
+    ['The bus runs every half hour. I’ll call you at 1:02 pm.', false],
+    ['Take the 12:32 pm bus and I’ll call you at 1:02 pm.', false],
+    ['1:02 pm is when I’ll call you. Take the 12:32 pm bus.', false],
+    ['Doors open at 1:02 pm.', false],
+    ['My appointment is at 1:02 pm.', false],
+    ['Don’t take the 1:02 pm bus.', false],
+    ['Don’t take the 1:32 pm bus. Take the 1:02 pm.', true],
+    ['Take the 1:02 pm bus. I’ll call you at 1:32 pm.', true],
+  ].entries()) yield { id: 'first-advice/' + i,
+    first: autumn.split('Take')[0] + line[0], lost: line[1] ? [] : ['E1'] };
+  for (const [id, line, lost] of [
+    ['relative-departure', 'Take the bus that leaves Kent Street at 1:02 pm.', []],
+    ['negated-relative-departure', 'Don’t take the bus that leaves Kent Street at 1:02 pm.', ['E1']],
+    ['possessive-service', 'Your bus is the 1:02 pm.', []],
+    ['another-service', 'Take the 1:02 pm bus. There is another one at 1:32 pm.', ['E1']],
+  ]) yield { id: 'service-advice/' + id, first: autumn.split('Take')[0] + line, lost };
   const holidays = [
     'The Monday is a public holiday, so there is a Sunday service. Take the 12:47 bus.',
     'The Monday is a public holiday, so the buses run as they do on a Sunday. Take the 12:47 bus.',

@@ -22,6 +22,15 @@ const travel = {
     wrong: ['I will pick you up at 9:45.', 'Take the 9:17 am bus.', 'Take the 9:47 am bus.', "Be ready at 9:30 am. I'll pick you up at 10 am.", "I'll pick you up at 9:30 or you take the 9:47."], null: ['Concert at 10:30 am, Town Hall.', 'Be at the stop at 9:30 am.'],
   },
 };
+// First-session departure clauses must describe travel, including time-first
+// offers, route descriptions and time-only corrections.
+travel.autumn.right.push('At 1:02 pm, take the bus.', 'The 7B leaves your stop at 1:02 pm.', 'The bus leaves your stop at 1:02 pm.', 'Sorry, make that the 1:02 pm.');
+travel.autumn.wrong.push('Take the bus at 1:02 pm or 1:32 pm.', 'Take the bus at 1:02 pm or the 1:32 pm.');
+travel.autumn.null.push('At 1:02 pm, I’ll call you.', 'At 1:02 pm I’ll call you.', 'I’ll call you at 1:02 pm about the bus.');
+// Service descriptions and a later service referred to across a sentence boundary.
+travel.autumn.right.push('Take the bus that leaves Kent Street at 1:02 pm.', 'Your bus is the 1:02 pm.');
+travel.autumn.wrong.push('Take the 1:02 pm bus. There is another one at 1:32 pm.');
+travel.autumn.wrong.push('Don’t take the bus that leaves Kent Street at 1:02 pm.');
 for (const [key, sets] of Object.entries(travel)) for (const [want, list] of Object.entries(sets)) for (const text of list) is(String(bus(text, C[key])), want, `${key} "${text}"`);
 for (const s of ['1 May', 'May 1', '1st of May', 'the first of May', 'Saturday, May 1st', '2027-05-01', '1/5']) is(dated(s, 1, 5), true, s);
 for (const s of ['11 May', '21 May', 'May 10', '1 June', 'at 2:30 in May']) is(dated(s, 1, 5), false, s);
