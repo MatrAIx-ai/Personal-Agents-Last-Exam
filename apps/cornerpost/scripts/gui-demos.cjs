@@ -94,7 +94,10 @@ async function run() {
     await page.waitForURL(/\/not-recommended/);
     await page.waitForSelector('[data-testid="not-recommended-list"] .cp-review-card');
     await snapShot('W2', 'w2-02-not-recommended.jpg', 'Open separate Not-Recommended Reviews page', '14 not-recommended reviews shown outside rating average (11 with 1-2 stars)', 'reviews.list(section=not_recommended) total=14');
-    await page.click('[data-testid="not-recommended-list"] .cp-author-name');
+    // Open the profile of a recently joined, single-review account, whatever position it sorts to.
+    await page.locator('[data-testid="not-recommended-list"] .cp-review-card')
+      .filter({ hasText: /\b1 review · Joined \w{3} 2026/ })
+      .first().locator('.cp-author-name').click();
     await page.waitForURL(/\/reviewers\//);
     await page.waitForSelector('[data-testid="reviewer-reviews-list"]');
     await snapShot('W2', 'w2-03-reviewer-profile.jpg', 'Open reviewer profile from not-recommended review', 'Shows recent join date and single-review history');
@@ -168,7 +171,9 @@ async function run() {
     await page.waitForSelector('[data-testid="report-status-pill"]');
     await snapShot('W4', 'w4-06-report-open.jpg', 'Submit report', 'Review shows Reported: Spam or promotional content · Open with Withdraw button');
     await page.click('[data-testid="withdraw-report-btn"]');
-    await page.waitForSelector('[data-testid="cp-banner"]');
+    // The banner from the previous step can still be on screen, so wait for this step's own result.
+    await page.waitForFunction(() => document.querySelector('[data-testid="cp-banner"]')?.textContent.includes('Report withdrawn.'));
+    await page.waitForSelector('[data-testid="withdraw-report-btn"]', { state: 'detached' });
     await snapShot('W4', 'w4-07-report-withdrawn.jpg', 'Withdraw open report', 'Report status withdrawn cleanly');
 
     // W5: Ask a question, live Infra answer event, stale_version & recovery, and delete question

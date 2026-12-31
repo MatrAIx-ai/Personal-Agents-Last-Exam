@@ -13,7 +13,7 @@ const crypto = require('node:crypto');
 
 const APP = path.resolve(__dirname, '..');
 const checkOnly = process.argv.includes('--check');
-const GENERATOR_VERSION = '1.0.0';
+const GENERATOR_VERSION = '1.1.0';
 const SEED_NUMBER = 20261115;
 
 // Deterministic PRNG (Mulberry32)
@@ -341,645 +341,38 @@ const FIRST_NAMES = [
 ];
 const LAST_INITIALS = 'ABCDEFGHJKLMNOPRSTUVWZ'.split('');
 
-// ---- Trigram overlap guard ----
-function wordTrigrams(text) {
-  const words = text.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(Boolean);
-  const set = new Set();
-  for (let i = 0; i + 2 < words.length; i++) {
-    set.add(words[i] + ' ' + words[i + 1] + ' ' + words[i + 2]);
-  }
-  return set;
+// ---- Review, reply and Q&A texts ----
+// Each business has its own file of complete synthetic texts in scripts/review-texts/. The
+// generator decides dates, reviewers and ratings, then takes the next unused text written
+// for that business, rating, length and kind. Nothing is assembled from fragments.
+function lengthBucketOf(text) {
+  return text.length < 200 ? 'short' : text.length < 400 ? 'medium' : 'long';
 }
 
-class TextUniquenessGuard {
-  constructor() {
-    this.exact = new Set();
-    this.inverted = new Map(); // trigram -> array of doc indices
-    this.docSizes = [];
-  }
-  accepts(text, maxOverlap = 0.42) {
-    const norm = text.trim().toLowerCase();
-    if (this.exact.has(norm)) return false;
-    const tris = wordTrigrams(text);
-    if (tris.size < 3) return true;
-    const counts = new Map();
-    for (const tri of tris) {
-      const list = this.inverted.get(tri);
-      if (!list) continue;
-      for (const idx of list) {
-        counts.set(idx, (counts.get(idx) || 0) + 1);
-      }
+function createTextPool() {
+  const queues = new Map();
+  const qa = new Map();
+  for (const p of PLACES_DEF) {
+    const file = JSON.parse(fs.readFileSync(path.join(APP, 'scripts/review-texts', p.place_id + '.json'), 'utf8'));
+    for (const entry of file.reviews) {
+      const key = [p.place_id, entry.rating, lengthBucketOf(entry.text), entry.kind].join('|');
+      if (!queues.has(key)) queues.set(key, []);
+      queues.get(key).push(entry);
     }
-    for (const [idx, shared] of counts.entries()) {
-      const denom = Math.min(tris.size, this.docSizes[idx]);
-      if (denom > 0 && shared / denom > maxOverlap) return false;
-    }
-    return true;
+    qa.set(p.place_id, [...file.qa]);
   }
-  add(text) {
-    const norm = text.trim().toLowerCase();
-    this.exact.add(norm);
-    const tris = wordTrigrams(text);
-    const idx = this.docSizes.length;
-    this.docSizes.push(tris.size);
-    for (const tri of tris) {
-      let list = this.inverted.get(tri);
-      if (!list) {
-        list = [];
-        this.inverted.set(tri, list);
-      }
-      list.push(idx);
-    }
-  }
+  const next = (map, key) => {
+    const entry = map.get(key) && map.get(key).shift();
+    if (!entry) throw new Error('No unused text left in scripts/review-texts for ' + key);
+    return entry;
+  };
+  return {
+    review: (placeId, rating, bucket, kind) => next(queues, [placeId, rating, bucket, kind].join('|')),
+    question: (placeId) => next(qa, placeId),
+  };
 }
 
-// ---- High-diversity review text composer ----
-// Produces short (<200), medium (200-399), and long (>=400) natural reviews with zero trigram collisions.
-const MOVING_CONTEXTS = [
-  'shipping a 2021 hatchback 900 miles north', 'moving a two-bedroom apartment across town',
-  'transporting my sedan after a job relocation', 'hauling a family SUV down the coast',
-  'clearing out a third-floor walk-up before lease end', 'shifting boxes and bookshelves into interim storage',
-  'moving studio furniture and two bikes across the bridge', 'delivering a compact car to my daughter at college',
-  'packing a three-bedroom townhouse before closing day', 'scheduling an enclosed run for an older wagon',
-  'relocating home office desks and boxed archives', 'bringing a commuter coupe back from out of state',
-  'transferring a crossover on an open multi-car carrier', 'organizing a Saturday morning apartment move',
-  'shipping a midsize truck between Harbor City and Phoenix', 'moving dining chairs, mattresses, and kitchen crates',
-];
-
-const HOME_CONTEXTS = [
-  'replacing a leaking kitchen shutoff valve', 'upgrading an outdated 100-amp electrical breaker panel',
-  'patching hail-damaged asphalt roof shingles over the garage', 're-grouting a tiled master shower enclosure',
-  'installing new maple kitchen cabinets and backsplash tile', 'clearing a backed-up basement main drain line',
-  'swapping out a failing forty-gallon water heater', 'hanging three solid-core hallway doors with new casing',
-  'sealing chimney flashing after an autumn rainstorm', 'adding a dedicated 240-volt EV charger outlet',
-  'remodeling a half-bath vanity and supply piping', 'repairing a noisy forced-air furnace igniter',
-  'rebuilding rotted exterior fascia trim and soffits', 'replacing corroded copper adapters under the laundry sink',
-  'troubleshooting tripped kitchen GFCI circuits', 'painting interior hallway drywall after a pipe leak',
-];
-
-const CLINIC_CONTEXTS = [
-  'a Saturday urgent-care visit for a sprained wrist', 'an annual preventive physical and blood panel',
-  'a rapid flu and strep swab after two days of fever', 'a routine dental cleaning and bitewing check',
-  'an outpatient diagnostic ultrasound ordered by my doctor', 'stitches on a kitchen cut that needed immediate care',
-  'a same-day earache appointment for my teenager', 'a sports clearance physical before fall track season',
-  'replacing a chipped molar filling before a work trip', 'an eye irritation check after windy yard work',
-  'follow-up blood pressure monitoring and lab review', 'a tetanus booster and minor wound dressing',
-  'short-course shoulder rehab exercises after a bike fall', 'a routine immunization visit before travel',
-  'evaluating a lingering sinus infection on a weekday evening', 'a pre-employment physical with vision screening',
-];
-
-const ARRIVAL_POS = [
-  'They showed up right inside the promised morning window.',
-  'Dispatch texted thirty minutes ahead so nobody waited around.',
-  'Check-in moved briskly and we were seen ahead of schedule.',
-  'The crew rolled in at 8:05 with clean equipment ready.',
-  'Front desk verified my paperwork in less than five minutes.',
-  'Our estimator walked through every detail before lifting anything.',
-  'Scheduling took one quick phone call and they held the exact slot.',
-  'Everything started on time without a single surprise delay.',
-  'Communication by SMS stayed clear from booking through completion.',
-  'The coordinator confirmed our exact window the evening before.',
-];
-
-const ARRIVAL_NEG = [
-  'Nobody called when the two-hour pickup window passed.',
-  'We sat waiting nearly ninety minutes past the confirmed appointment.',
-  'Dispatch pushed our slot twice on the very morning we booked.',
-  'The front desk misread our intake form and bumped us back in line.',
-  'A different subcontractor arrived unannounced three hours late.',
-  'Phone calls went straight to voicemail until late afternoon.',
-  'Confirmation emails listed one window while the driver insisted on another.',
-  'Our scheduled Tuesday morning visit slipped to Thursday without notice.',
-];
-
-const PRICE_POS = [
-  'The final invoice matched the itemized written quote to the dollar.',
-  'Every fee—including stairs and supplies—was spelled out upfront.',
-  'Copay and lab billing matched the estimate posted at reception.',
-  'Parts and labor stayed within the written range they gave on day one.',
-  'No mystery surcharges appeared when it came time to settle up.',
-  'Their itemized receipt made insurance reimbursement straightforward.',
-  'Pricing landed right in the middle of three bids I collected.',
-  'They warned me about one optional add-on before doing the work.',
-];
-
-const PRICE_NEG_DISPUTE = [
-  'After assigning the driver they demanded $360 extra or threatened to cancel pickup.',
-  'Quoted $790 by email, then changed the total to $1,140 once our car was already queued.',
-  'An undisclosed fuel and dispatch surcharge added nearly 40% after dispatch.',
-  'Their phone quote sounded low until an extra $285 labor fee appeared on the tablet.',
-  'Billing tacked on a surprise facility fee twice the stated office visit rate.',
-  'Once the truck reached the driveway, the foreman insisted on cash above the written bid.',
-  'They refused to release the vehicle until we signed a revised rate sheet $320 higher.',
-  'The invoice jumped $410 over the written estimate for basic supplies already listed.',
-];
-
-const WORK_POS = [
-  'Workmanship looked tidy and they swept up every scrap before leaving.',
-  'Zero scratches on the bumper and odometer readings matched the bill of lading.',
-  'The clinician listened carefully, answered every question, and printed clear care notes.',
-  'Blankets and corner guards protected every doorway along the narrow stairs.',
-  'Joints held dry under full pressure and they tested every fixture twice.',
-  'Everything arrived intact with fragile boxes stacked right where we marked them.',
-  'The hygienist worked gently and explained each X-ray on the chairside monitor.',
-  'Labeling on the new breaker directory was legible and passed city inspection.',
-  'Results reached my patient portal before dinner the same afternoon.',
-  'The crew padded our piano and reassembled the bed frame solidly.',
-];
-
-const WORK_NEG = [
-  'They left drywall dust and bent nails scattered across the hallway floor.',
-  'A deep scuff appeared along the rear fender that was not on the pickup checklist.',
-  'The provider rushed out in four minutes without explaining the follow-up plan.',
-  'Two boxes of kitchenware came off the truck crushed from poor stacking.',
-  'The same pipe started dripping again forty-eight hours after they left.',
-  'Shingle remnants clogged the downspout and nobody ran a magnet sweep.',
-  'Billing errors took three follow-up calls and a month of waiting to fix.',
-  'Missing hardware forced us to hunt down replacement bolts ourselves.',
-];
-
-const CLOSERS_POS = [
-  'Would gladly hire them again next time a project comes up.',
-  'Glad we checked around and booked with a reliable local team.',
-  'Hard to beat that combination of clear communication and steady execution.',
-  'I already passed their number to a neighbor on the next block.',
-  'Worth every cent for how calm and predictable the whole day felt.',
-  'Easily the smoothest experience I have had in this neighborhood.',
-  'Keeping their card pinned to the fridge for future needs.',
-  'Appreciated the follow-up check two days later to make sure everything held up.',
-];
-
-const CLOSERS_NEG = [
-  'Get every dollar amount in a binding contract before giving a deposit.',
-  'I would look closely at recent experiences before trusting the overall average.',
-  'Disappointing given how polite the initial sales call sounded.',
-  'Ended up hiring another local outfit to finish what they left undone.',
-  'Still waiting on the manager callback they promised last Tuesday.',
-  'Save yourself the headache and compare written terms elsewhere first.',
-  'Never again after how aggressively they handled a simple billing question.',
-  'Wish I had sorted reviews by newest before reserving a slot.',
-];
-
-const MID_OBSERVATIONS = [
-  'Overall outcome was solid, though scheduling took an extra back-and-forth email.',
-  'Quality of the main job met expectations, even if cleanup could have been sharper.',
-  'Staff stayed courteous throughout, though the waiting area got crowded after noon.',
-  'Fair rate for the work completed, just double-check the itemized sheet before signing.',
-  'Delivery arrived a few hours past dusk, yet every item came through without a scratch.',
-  'Competent technician who solved the core issue quickly once parts finally arrived.',
-  'Decent neighborhood option when you need a weekday slot on short notice.',
-  'Reasonable turnaround time, though parking near the entrance fills up fast.',
-];
-
-const EXTRA_DETAIL_A = [
-  'Before booking I compared written quotes from three Harbor City providers and checked how each handled cancellations and rescheduling.',
-  'We took timestamped walkthrough photos beforehand so both sides had a clear baseline of existing wear and room access.',
-  'Because our street only permits loading before 4 PM, I flagged the curb clearance rules twice during confirmation.',
-  'My spouse stayed home during the morning window and kept a running checklist of every room and fixture we needed addressed.',
-  'Having dealt with vague estimates in the past, I specifically asked for line-item breakdowns covering parts, labor, and disposal.',
-  'We scheduled mid-week hoping for lighter traffic and fewer delays, and made sure all access codes were texted the night before.',
-  'Our neighbor recommended asking who actually handles dispatch in-house versus subcontracting to outside drivers or crews.',
-  'I brought prior inspection notes and insurance summaries so there would be no ambiguity once the appointment began.',
-  'Rain was in the afternoon forecast, so timing the outdoor staging and tarp coverage mattered more than usual.',
-  'Parking along the side alley is tight for commercial rigs, which we explained clearly when setting up the reservation.',
-];
-
-const EXTRA_DETAIL_B = [
-  'After everything wrapped up, we walked through the checklist line by line and signed off with copies emailed immediately.',
-  'Two weeks later everything still looks and works exactly as promised, which is the real test for this kind of service.',
-  'When a minor follow-up question came up the next morning, their office replied within an hour instead of dodging emails.',
-  'Looking back, the biggest difference was transparency: knowing who was coming, what the real price was, and when they would finish.',
-  'I took detailed notes during the dispute so my bank and state consumer office had dates, invoice numbers, and screenshots.',
-  'Had they simply honored the original written agreement and explained delays honestly, this would have been a completely different review.',
-  'Other customers waiting in the lobby mentioned similar surprises with revised estimates and unreturned manager messages.',
-  'Comparing the written terms against what happened on site showed clear gaps in how estimates are communicated to crews.',
-];
-
-const NOT_REC_SHILL_OPENERS = [
-  'Best crew around, five stars all the way!',
-  'Super fast, super cheap, highly recommend to everyone!',
-  'Amazing service!! Literally the best in the whole city!!',
-  '10/10 would recommend to all my friends and family!!',
-  'So good!! Fast, friendly, unbeatable prices!!',
-  'Top notch A+ service, nobody does it better!',
-];
-
-const MOVING_OBJECTS = [
-  'a 2021 hatchback', 'a compact sedan', 'our family SUV', 'a midsize pickup', 'a two-bedroom apartment',
-  'a third-floor walk-up', 'studio furniture and two bicycles', 'boxed books and kitchenware',
-  'an older station wagon', 'three rooms of townhouse furniture', 'a commuter coupe', 'a crossover vehicle',
-  'home-office desks and filing cabinets', 'dining chairs and mattresses', 'winter storage crates', 'a hybrid sedan',
-];
-const MOVING_ROUTES = [
-  '900 miles north', 'across town', 'down the coast', 'across the bridge', 'to Portland', 'between Harbor City and Phoenix',
-  'up the interstate corridor', 'three neighborhoods over', 'into interim storage', 'before lease end',
-  'ahead of closing day', 'from Eastside to Westlake', 'from Riverton to Bayview', 'on a rainy Saturday',
-  'out to Sacramento', 'over to Southport',
-];
-const HOME_OBJECTS = [
-  'a leaking kitchen shutoff valve', 'an outdated 100-amp breaker panel', 'hail-damaged roof shingles over the garage',
-  'a tiled master shower enclosure', 'maple kitchen cabinets and backsplash tile', 'a backed-up basement main drain',
-  'a failing forty-gallon water heater', 'three solid-core hallway doors', 'leaking chimney flashing',
-  'a 240-volt EV charger circuit', 'a half-bath vanity and supply lines', 'a noisy forced-air furnace igniter',
-  'rotted exterior fascia trim', 'corroded copper sink adapters', 'tripped kitchen GFCI outlets', 'water-stained hallway drywall',
-];
-const HOME_SPOTS = [
-  'in the downstairs kitchen', 'in our 1968 bungalow', 'in the upstairs guest bath', 'along the north roof slope',
-  'inside the basement utility room', 'by the attached garage', 'in our rental duplex', 'under the laundry sink',
-  'near the back patio doorway', 'above the main living area', 'in the second-floor hallway', 'on the west gable wall',
-];
-const CLINIC_OBJECTS = [
-  'a sprained wrist', 'an annual physical and blood panel', 'a rapid flu and strep swab', 'a routine dental cleaning',
-  'an outpatient diagnostic ultrasound', 'stitches on a kitchen cut', 'a same-day earache check', 'a sports clearance physical',
-  'a chipped molar filling', 'wind-blown eye irritation', 'blood pressure follow-up labs', 'a tetanus booster and dressing',
-  'short-course shoulder rehab', 'pre-travel immunizations', 'a stubborn sinus infection', 'a pre-employment vision exam',
-];
-const CLINIC_CONTEXT_TAGS = [
-  'before work', 'over lunch', 'after school pickup', 'on a Saturday morning', 'late on a Thursday',
-  'right when doors opened', 'with a walk-in slot', 'after calling that morning', 'following an urgent referral',
-  'for my teenager', 'for my spouse', 'ahead of a business trip',
-];
-
-const OPENING_VERBS = [
-  'Booked', 'Hired', 'Tried', 'Called', 'Visited', 'Used', 'Scheduled', 'Went with', 'Chose', 'Relied on',
-  'Picked', 'Brought in', 'Stopped by', 'Turned to', 'Contacted', 'Arranged',
-];
-const SENTENCE_JOINERS = [
-  'Overall,', 'In practice,', 'To be fair,', 'Honestly,', 'For context,', 'In short,', 'Looking back,', 'From start to finish,',
-  'On the day itself,', 'Once things started,', 'As it turned out,', 'Compared with other quotes,',
-];
-const STAFF_ROLES = [
-  'the lead tech', 'the dispatcher', 'the office coordinator', 'the nurse practitioner', 'the crew foreman',
-  'the front desk', 'our estimator', 'the crew chief', 'the attending clinician', 'the scheduling manager',
-  'the driver', 'the hygienist',
-];
-const SPECIFIC_DETAILS_POS = [
-  'written checklist stayed accurate line by line',
-  'text updates arrived thirty minutes ahead of arrival',
-  'clean drop cloths and shoe covers protected the floor',
-  'receipt broke down labor, materials, and taxes cleanly',
-  'questions got plain answers instead of vague estimates',
-  'they confirmed timing the evening beforehand without prompting',
-  'every seal, strap, and latch was checked twice before sign-off',
-  'follow-up paperwork landed in my inbox that same evening',
-  'lobby and work spaces looked spotless and organized',
-  'zero pressure to buy add-ons we never asked for',
-  'parking and access rules on our narrow street were respected',
-  'the crew finished twenty minutes under the quoted window',
-];
-const SPECIFIC_DETAILS_NEG = [
-  'dispatch kept shifting the arrival window without warning',
-  'an extra surcharge appeared only after work was underway',
-  'voicemail sat unanswered for two straight business days',
-  'cleanup left debris and smudges that we fixed ourselves',
-  'the final invoice climbed well past the written phone bid',
-  'a subcontractor showed up unfamiliar with the notes we sent',
-  'waiting room delays stretched past an hour with zero updates',
-  'paperwork listed fees nobody mentioned during scheduling',
-  'getting a supervisor callback required three separate emails',
-  'basic protective gear and checklists were skipped completely',
-];
-
-const ATOMIC_VERBS = ['Booked', 'Hired', 'Tried', 'Called', 'Used', 'Scheduled', 'Picked', 'Chose', 'Contacted', 'Selected', 'Trusted', 'Engaged'];
-const DAY_WINDOWS = ['Monday morning', 'Tuesday afternoon', 'Wednesday morning', 'Thursday afternoon', 'Friday morning', 'Saturday morning', 'weekday morning', 'weekday afternoon', 'Tuesday morning', 'Thursday morning', 'Friday afternoon', 'Wednesday afternoon'];
-const MOVING_ITEMS = ['a 2021 hatchback', 'my commuter sedan', 'our family SUV', 'a compact pickup', 'a two-bedroom flat', 'third-floor boxes', 'studio furniture', 'a vintage wagon', 'townhouse crates', 'a hybrid coupe', 'home-office desks', 'mattresses and chairs', 'boxed books', 'a crossover', 'college dorm gear', 'garage shelving'];
-const MOVING_TRIPS = ['900 miles north', 'across town', 'down the coast', 'to Portland', 'across the bridge', 'to Phoenix', 'into vault storage', 'three blocks over', 'before closing day', 'to Sacramento', 'up the interstate', 'between apartments', 'before lease end', 'from bay to hills', 'across two states', 'on a rainy move'];
-const HOME_JOBS = ['kitchen shutoff valve', '100-amp breaker box', 'storm-lifted roof shingles', 'tiled master shower', 'maple kitchen cabinets', 'backed-up main drain', '40-gallon water heater', 'three hallway doors', 'chimney flashing leak', '240V EV charger line', 'half-bath vanity pipes', 'noisy furnace igniter', 'exterior fascia boards', 'corroded copper joints', 'tripped GFCI circuits', 'hallway drywall patch'];
-const HOME_ROOMS = ['downstairs kitchen', '1968 bungalow', 'upstairs bath', 'north roof slope', 'basement utility area', 'attached garage', 'rental duplex', 'laundry alcove', 'back patio door', 'second-floor hall', 'west gable edge', 'front entryway'];
-const CLINIC_VISITS = ['sprained wrist check', 'annual physical exam', 'rapid strep swab', 'routine dental cleaning', 'abdominal ultrasound scan', 'minor cut stitches', 'same-day earache visit', 'sports physical form', 'chipped molar filling', 'wind-blown eye check', 'blood pressure follow-up', 'tetanus booster shot', 'shoulder rehab session', 'travel vaccine visit', 'sinus infection consult', 'vision screening check'];
-const CLINIC_WHO = ['for myself', 'for my teenager', 'for my spouse', 'before a trip', 'as a walk-in', 'on a referral', 'before work', 'over lunch', 'after school', 'during evening hours', 'on a Saturday', 'with a same-day slot'];
-
-const STAFF_BY_SUBCAT = {
-  'Auto Transport': ['the driver', 'dispatch', 'the transport coordinator', 'the carrier lead', 'the estimator', 'the office manager'],
-  'Local Movers': ['the crew chief', 'the move coordinator', 'the foreman', 'the estimator', 'the office manager'],
-  'Long-Distance Moving': ['the move coordinator', 'the driver', 'dispatch', 'the crew chief', 'the estimator'],
-  'Packing & Storage': ['the packing lead', 'the facility coordinator', 'the move coordinator', 'the crew foreman'],
-  'Plumbing': ['the lead plumber', 'the service tech', 'the estimator', 'the master plumber', 'the office coordinator'],
-  'HVAC & Heating': ['the HVAC tech', 'the heating specialist', 'the lead technician', 'the estimator', 'the service coordinator'],
-  'Electrical': ['the master electrician', 'the lead electrician', 'the estimator', 'the project lead', 'the office coordinator'],
-  'Roofing & Siding': ['the roofing foreman', 'the crew lead', 'the estimator', 'the project manager', 'the office coordinator'],
-  'Kitchen & Bath Remodel': ['the lead carpenter', 'the tile installer', 'the project lead', 'the estimator', 'the foreman'],
-  'General Handyman': ['the lead tech', 'the handyman', 'the estimator', 'the office coordinator', 'the crew lead'],
-  'Urgent Care': ['the urgent-care clinician', 'the nurse practitioner', 'the triage nurse', 'the front desk', 'the attending provider'],
-  'Family Medicine': ['the primary doctor', 'the nurse practitioner', 'the medical assistant', 'the front desk', 'the care coordinator'],
-  'Dental Clinic': ['the hygienist', 'the dentist', 'the dental assistant', 'the front desk', 'the treatment coordinator'],
-  'Physical Therapy': ['the physical therapist', 'the rehab clinician', 'the front desk', 'the therapy aide', 'the care coordinator'],
-  'Optometry & Vision': ['the optometrist', 'the vision technician', 'the front desk', 'the optical coordinator'],
-};
-
-const POS_TIMING_BY_CAT = {
-  auto_transport_moving: ['arrived right on time', 'texted ETA thirty minutes ahead', 'kept our morning pickup slot', 'confirmed loading the evening prior', 'sent live route updates', 'honored the exact delivery window'],
-  home_repair: ['arrived right on time', 'texted thirty minutes before arrival', 'kept our morning work slot', 'finished ahead of schedule', 'confirmed the evening prior', 'started five minutes early'],
-  clinics: ['checked us in within five minutes', 'called me back ahead of schedule', 'kept our morning appointment slot', 'moved smoothly from check-in to exam room', 'confirmed intake forms beforehand', 'wrapped up without lobby delays'],
-};
-
-const POS_BILLING_BY_CAT = {
-  auto_transport_moving: ['matched the written quote', 'had zero surprise surcharges', 'listed every transport fee clearly', 'stayed on the binding estimate', 'gave an itemized receipt', 'honored the email quote', 'explained every line item', 'skipped pushy add-ons'],
-  home_repair: ['matched the written estimate', 'had zero surprise labor fees', 'listed parts and labor clearly', 'stayed on the written bid', 'gave an itemized invoice', 'honored the email estimate', 'explained every material line', 'skipped pushy upsells'],
-  clinics: ['matched my posted copay', 'had zero surprise facility charges', 'verified in-network coverage upfront', 'stayed on the printed self-pay schedule', 'gave an itemized visit statement', 'matched my insurance summary cleanly', 'explained visit billing beforehand', 'kept checkout billing straightforward'],
-};
-
-const POS_QUALITY_BY_SUBCAT = {
-  'Auto Transport': ['logged clean odometer and inspection notes', 'strapped the load securely with zero scuffs', 'checked tire clearance and tie-downs twice', 'delivered the vehicle spotless on arrival'],
-  'Local Movers': ['padded every doorway and rail', 'wrapped fragile boxes carefully', 'stacked labeled cartons right where asked', 'unloaded every item intact'],
-  'Long-Distance Moving': ['inventoried every box cleanly', 'wrapped furniture in thick moving blankets', 'delivered every crate intact on schedule', 'checked off every numbered sticker on arrival'],
-  'Packing & Storage': ['packed glassware with double-wall padding', 'labeled every storage crate legibly', 'kept the storage bay clean and dry', 'staged boxes neatly for easy pickup'],
-  'Plumbing': ['double-checked every fitting under pressure', 'left zero standing water or debris behind', 'tested shutoffs and drain flow twice', 'protected cabinets with clean drop cloths'],
-  'HVAC & Heating': ['tested airflow and ignition cycles twice', 'explained thermostat settings plainly', 'left the utility closet tidy and clean', 'checked carbon-monoxide safety readings carefully'],
-  'Electrical': ['labeled every breaker circuit legibly', 'passed city electrical inspection on the first try', 'tested every outlet and GFCI twice', 'kept drywall dust off the floor'],
-  'Roofing & Siding': ['ran a full magnetic nail sweep afterward', 'protected garden beds with heavy tarps', 'sealed every flashing edge cleanly', 'left zero shingle scraps in the gutters'],
-  'Kitchen & Bath Remodel': ['lined up cabinet hinges and grout lines evenly', 'protected floors with clean drop cloths', 'left zero dust or tile scraps behind', 'checked caulk seams and hardware twice'],
-  'General Handyman': ['left zero dust or scraps behind', 'protected floors with clean drop cloths', 'checked door swing and latch alignment twice', 'matched trim paint seamlessly'],
-  'Urgent Care': ['listened carefully without rushing', 'answered every question in plain English', 'printed clear discharge and care instructions', 'sent prescriptions straight to our pharmacy'],
-  'Family Medicine': ['listened carefully without rushing', 'reviewed health history and medications thoroughly', 'shared lab results on the patient portal quickly', 'printed clear follow-up care instructions'],
-  'Dental Clinic': ['worked gently with zero discomfort', 'explained each bitewing X-ray on the chairside screen', 'checked gum measurements carefully', 'kept the operatory spotless and calm'],
-  'Physical Therapy': ['checked range of motion gently without rushing', 'demonstrated clear home-stretch routines', 'printed a step-by-step mobility sheet', 'tracked joint progress thoughtfully'],
-  'Optometry & Vision': ['explained eye pressure and retinal scans clearly', 'answered prescription questions patiently', 'kept the exam lane spotless and calm', 'checked lens comfort carefully without rushing'],
-};
-
-const POS_END_BY_CAT = {
-  auto_transport_moving: ['Gladly booking again.', 'Easy local recommendation.', 'Dependable neighborhood crew.', 'Worth every dollar spent.', 'Smooth from first call.', 'Neighbor already asked.', 'Zero complaints here.', 'Would call them first.'],
-  home_repair: ['Gladly hiring again.', 'Easy neighborhood recommendation.', 'Dependable local trade crew.', 'Worth every dollar spent.', 'Smooth from first call.', 'Neighbor already asked.', 'Zero complaints here.', 'Keeping their card handy.'],
-  clinics: ['Gladly returning for future care.', 'Easy local clinic recommendation.', 'Calm, dependable care team.', 'Smooth from check-in to checkout.', 'Neighbor already asked for the name.', 'Zero complaints here.', 'Keeping them as our go-to clinic.', 'Thoughtful care from start to finish.'],
-};
-
-const MID_NOTES_BY_CAT = {
-  auto_transport_moving: ['Delivery turned out fine despite slow dispatch emails.', 'Crew handled items well though arrival ran an hour late.', 'Fair rate overall, just double-check the bill of lading.', 'Polite crew, took two calls to confirm the exact window.'],
-  home_repair: ['Repair held up fine despite slow scheduling emails.', 'Clean workmanship though parking nearby stayed tight.', 'Reasonable invoice, just verify parts on the written sheet.', 'Competent technician once the replacement part arrived.'],
-  clinics: ['Clinician was thorough even though the lobby got crowded midday.', 'Good clinical care overall, just took forty minutes in the waiting room.', 'Polite staff, though insurance billing took two follow-up calls.', 'Helpful medical visit despite slow check-in paperwork.'],
-};
-
-const NEG_DISPUTE_TRIGGER_BY_CAT = {
-  auto_transport_moving: ['once the driver was assigned', 'right after loading began', 'at final curbside delivery', 'two hours before pickup', 'when releasing our keys', 'after reserving our carrier slot'],
-  home_repair: ['after opening the wall', 'at the final tablet invoice', 'after starting the tear-off', 'once parts were already out', 'before signing off the permit', 'on the final billing sheet'],
-  clinics: ['on the mailed clinic statement', 'at the front checkout desk', 'after a brief ten-minute check', 'on the patient billing portal', 'when insurance processed the claim', 'two weeks after a routine visit'],
-};
-
-const NEG_DISPUTE_ACTION_BY_CAT = {
-  auto_transport_moving: ['they hiked the transport rate', 'they added an undisclosed fuel surcharge', 'they refused the email quote', 'they demanded extra dispatch cash', 'they tacked on mystery carrier fees', 'they revised the written rate sheet', 'they threatened to cancel our pickup slot'],
-  home_repair: ['they hiked the labor total', 'they added an undisclosed trip surcharge', 'they refused the email bid', 'they demanded extra cash mid-job', 'they tacked on mystery supply fees', 'they revised the written estimate', 'they doubled the diagnostic fee'],
-  clinics: ['they added an undisclosed facility fee', 'they coded a brief check at an inflated tier', 'they billed extra charges absent from the self-pay sheet', 'they billed far above the stated copay', 'they tacked on a surprise administrative charge', 'they refused to honor the posted self-pay rate'],
-};
-
-const NEG_QUALITY_BY_CAT = {
-  auto_transport_moving: ['missed the pickup window by hours', 'sent calls straight to voicemail', 'scuffed furniture and ignored our notes', 'sent an unfamiliar brokered driver', 'crushed two kitchen cartons in transit', 'never returned manager callbacks'],
-  home_repair: ['left debris and dust behind', 'missed the arrival window by hours', 'rushed out without testing the repair', 'left the same leak dripping days later', 'sent an unfamiliar subcontractor', 'never returned manager callbacks'],
-  clinics: ['left us waiting over an hour with no update', 'rushed out in four minutes without care notes', 'sent calls straight to voicemail', 'misfiled our intake paperwork twice', 'never sent the promised follow-up notes', 'never returned billing manager calls'],
-};
-
-const NEG_END_BY_CAT = {
-  auto_transport_moving: ['Get binding terms in writing.', 'Check newest reviews carefully.', 'Compare written quotes elsewhere.', 'Never trusting verbal carrier quotes again.', 'Save yourself the billing fight.', 'Disappointing after polite dispatch calls.', 'Still waiting on that refund.'],
-  home_repair: ['Get binding terms in writing.', 'Check newest reviews carefully.', 'Compare written bids elsewhere.', 'Never trusting verbal repair quotes again.', 'Save yourself the billing fight.', 'Had to hire another contractor to finish.', 'Still waiting on that callback.'],
-  clinics: ['Ask for the printed self-pay schedule upfront.', 'Verify facility fees before checking in.', 'Check newest reviews before picking a clinic.', 'Save yourself the insurance billing fight.', 'Disappointing after a polite scheduling call.', 'Switched to another neighborhood clinic.', 'Still waiting on a billing office reply.'],
-};
-
-const SUBJECTS_BY_SUBCAT = {
-  'Auto Transport': [
-    'shipping a 2021 hatchback 900 miles north', 'hauling my commuter sedan down the coast', 'moving our family SUV to Phoenix',
-    'sending a compact pickup to Portland', 'transporting a vintage wagon up the interstate', 'shipping a hybrid coupe to Sacramento',
-    'transferring a crossover across two states', 'delivering a sedan on an open two-tier carrier', 'an enclosed run for our older sedan',
-    'relocating a commuter car before closing day', 'coastal auto transport for a hatchback', 'long-distance carrier pickup for our SUV',
-  ],
-  'Local Movers': [
-    'moving a two-bedroom flat across town', 'clearing a third-floor walk-up before lease end', 'shifting studio furniture across the bridge',
-    'relocating townhouse crates three blocks over', 'moving home-office desks between apartments', 'hauling dining chairs and mattresses on Saturday',
-    'packing boxed books and kitchenware locally', 'moving college dorm gear across town', 'relocating garage shelving and patio furniture',
-    'an apartment move on a rainy morning', 'moving two rooms of furniture from bay to hills', 'local residential relocation for a three-bedroom house',
-  ],
-  'Long-Distance Moving': [
-    'moving a two-bedroom household to Portland', 'relocating boxed books and furniture across two states', 'long-distance townhouse move to Sacramento',
-    'interstate apartment relocation with fragile crates', 'shipping household goods and mattresses north', 'cross-state residential move before closing day',
-    'moving studio furniture and bicycles up the corridor', 'full-house relocation down the coast', 'interstate family move with labeled cartons',
-  ],
-  'Packing & Storage': [
-    'packing fragile kitchenware into interim vault storage', 'holding winter storage crates between lease dates', 'crating framed artwork and bookshelves for storage',
-    'short-term climate-controlled vault storage for boxes', 'packing home-office archives and shelving', 'overnight indoor storage hold for apartment furniture',
-    'full packing supplies and crate staging before moving', 'climate-controlled storage access for boxed gear',
-  ],
-  'Plumbing': [
-    'replacing a leaking kitchen shutoff valve', 'clearing a backed-up basement main drain', 'swapping a failing 40-gallon water heater',
-    'fixing corroded copper joints under the laundry sink', 'rebuilding a half-bath vanity supply line', 'stopping an under-sink trap leak in the kitchen',
-    'replacing a weeping main basement shutoff', 'clearing a slow upstairs shower drain', 're-piping an aging galvanized basement supply line',
-  ],
-  'HVAC & Heating': [
-    'repairing a noisy forced-air furnace igniter', 'servicing a downstairs radiant boiler zone', 'tuning up our gas furnace before winter',
-    'replacing a failing blower motor in the utility room', 'fixing uneven baseboard heat upstairs', 'replacing a thermostat and furnace limit switch',
-    'annual hydronic heating safety inspection', 'troubleshooting a short-cycling hallway furnace',
-  ],
-  'Electrical': [
-    'upgrading an outdated 100-amp breaker panel', 'adding a dedicated 240V EV charger circuit', 'troubleshooting tripped kitchen GFCI outlets',
-    'installing grounded receptacles in our 1968 bungalow', 'replacing a buzzing garage sub-panel breaker', 'rewiring hallway three-way dimmer switches',
-    'adding whole-home surge protection at the main panel', 'fixing an intermittent basement utility circuit',
-  ],
-  'Roofing & Siding': [
-    'patching storm-lifted asphalt shingles over the garage', 'sealing a chimney flashing leak on the north slope', 'rebuilding rotted exterior fascia boards',
-    'replacing weathered ridge-cap shingles after high winds', 'inspecting and re-flashing a leaking skylight curb', 'tearing off and replacing aged roof shingles',
-    'repairing wind-loosened west gable siding', 'clearing and re-securing sagging front gutters',
-  ],
-  'Kitchen & Bath Remodel': [
-    're-grouting our tiled master walk-in shower', 'installing maple kitchen cabinets and backsplash tile', 'fitting a new granite kitchen countertop',
-    'waterproofing and re-tiling the upstairs guest shower', 'refacing worn kitchen drawers with soft-close hinges', 'remodeling a compact half-bath vanity and mirror',
-    'replacing cracked bathroom floor tiles and caulking', 'installing an undermount kitchen sink and faucet',
-  ],
-  'General Handyman': [
-    'hanging three solid-core hallway doors with new trim', 'patching water-stained hallway drywall and painting', 'repairing a sticking back patio door frame',
-    'installing built-in living-room shelving', 'fixing loose stair railing brackets and baseboards', 'completing a pre-move punch list around the duplex',
-    're-caulking exterior window casing and front trim', 'painting interior entryway walls and woodwork',
-  ],
-  'Urgent Care': [
-    'a walk-in sprained wrist check and X-ray', 'a rapid flu and strep swab after two days of fever', 'minor kitchen-cut stitches and dressing',
-    'a same-day earache visit for my teenager', 'a tetanus booster and minor wound check', 'a walk-in check for a stubborn sinus infection',
-    'an urgent-care check for a twisted ankle', 'an evening walk-in check for persistent cough', 'an urgent evaluation for an allergic skin rash',
-  ],
-  'Family Medicine': [
-    'an annual preventive physical and blood panel', 'a follow-up blood pressure and lab review', 'a pre-travel immunization visit',
-    'a sports clearance physical for my teenager', 'a routine cholesterol and thyroid lab follow-up', 'a same-day sick visit with our primary clinician',
-    'a pre-employment physical exam', 'an unhurried medication review and wellness check',
-  ],
-  'Dental Clinic': [
-    'a routine six-month dental cleaning and exam', 'a chipped molar filling replacement', 'digital bitewing X-rays and a gum check',
-    'a same-week porcelain crown re-cementing', 'a gentle pediatric dental checkup for my teenager', 'a lower-molar sensitivity treatment and polish',
-    'an emergency toothache evaluation and filling', 'a preventive periodontal cleaning and fluoride rinse',
-  ],
-  'Physical Therapy': [
-    'short-course shoulder rehab after a bike fall', 'a follow-up knee mobility session and home stretches', 'outpatient wrist splinting and recovery guidance',
-    'guided lower-back stability therapy', 'post-sprain ankle strengthening sessions', 'a neck stiffness evaluation and mobility plan',
-  ],
-  'Optometry & Vision': [
-    'a wind-blown eye irritation check', 'a routine vision screening and prescription check', 'a dry-eye evaluation after long screen hours',
-    'a same-day contact-lens irritation check', 'an updated eyeglass exam and retinal photo',
-  ],
-};
-
-function composeReviewText({ rng, category, subcategories, placeArea, rating, lengthBucket, isPriceDispute, isNotRecShill, guard, indexTag }) {
-  const validSubcats = (subcategories || []).filter((sc) => SUBJECTS_BY_SUBCAT[sc]);
-  const posTimingPool = POS_TIMING_BY_CAT[category];
-  const posBillingPool = POS_BILLING_BY_CAT[category];
-  const posEndPool = POS_END_BY_CAT[category];
-  const midPool = MID_NOTES_BY_CAT[category];
-  const negTrigPool = NEG_DISPUTE_TRIGGER_BY_CAT[category];
-  const negActionPool = NEG_DISPUTE_ACTION_BY_CAT[category];
-  const negQualPool = NEG_QUALITY_BY_CAT[category];
-  const negEndPool = NEG_END_BY_CAT[category];
-  const isClinic = category === 'clinics';
-
-  for (let attempt = 0; attempt < 3000; attempt++) {
-    const subcat = pick(rng, validSubcats);
-    const subject = pick(rng, SUBJECTS_BY_SUBCAT[subcat]);
-    const staff = pick(rng, STAFF_BY_SUBCAT[subcat]);
-    const posQual = pick(rng, POS_QUALITY_BY_SUBCAT[subcat]);
-    const capStaff = staff.charAt(0).toUpperCase() + staff.slice(1);
-    const when = pick(rng, DAY_WINDOWS);
-    const area = placeArea || pick(rng, AREAS);
-    const quote = isClinic ? randInt(rng, 35, 220) : randInt(rng, 180, 1280);
-    const bump = isClinic ? randInt(rng, 85, 290) : randInt(rng, 180, 490);
-    const mins = randInt(rng, 7, 65);
-    const days = randInt(rng, 2, 19);
-    const countRef = randInt(rng, 2, 7);
-
-    // Varied natural opening clauses so reviews never cluster on a single verb opener
-    const openers = isClinic
-      ? [
-          `Came in ${when} near ${area} for ${subject}`,
-          `Stopped by this ${area} clinic ${when} for ${subject}`,
-          `My neighbor recommended this ${area} office for ${subject}`,
-          `First time visiting ${area} here (${when}) for ${subject}`,
-          `Had a ${when} appointment in ${area} for ${subject}`,
-          `Needed ${subject} around ${area} on a ${when}`,
-          `After calling ${countRef} local offices, I went here (${when}) for ${subject}`,
-          `Following a friend's suggestion in ${area}, I booked ${subject}`,
-          `Walked through the ${area} doors ${when} for ${subject}`,
-          `Brought my family here ${when} in ${area} for ${subject}`,
-          `Our ${when} clinic visit in ${area} was for ${subject}`,
-          `Sharing quick notes from my ${when} visit in ${area} for ${subject}`,
-        ]
-      : [
-          `Needed help ${when} in ${area} with ${subject}`,
-          `My neighbor in ${area} pointed me here for ${subject}`,
-          `After comparing ${countRef} local teams, we set up ${subject} (${when})`,
-          `First time trying this ${area} outfit (${when}) for ${subject}`,
-          `Our ${when} project in ${area} involved ${subject}`,
-          `Last week we arranged ${subject} around ${area}`,
-          `Following a friend's recommendation, I lined up ${subject} (${when})`,
-          `We turned to this ${area} crew ${when} for ${subject}`,
-          `Sharing notes after our ${when} experience in ${area} with ${subject}`,
-          `A colleague in ${area} suggested them for ${subject}`,
-          `On a busy ${when} in ${area}, we brought them out for ${subject}`,
-          `Decided to go with this ${area} team ${when} for ${subject}`,
-        ];
-    const opener = pick(rng, openers);
-
-    let text = '';
-    if (isNotRecShill && lengthBucket === 'short') {
-      const hype = pick(rng, ['Five stars!!', 'Best around!!', 'Amazing experience!!', '10/10 service!!', 'Truly unbeatable!!', 'Super fast!!']);
-      const tag = pick(rng, ['loved it', 'so smooth', 'zero stress', 'fast work', 'great value', 'super friendly']);
-      const feeLabel = isClinic ? `$${quote} visit` : `$${quote} total`;
-      text = `${hype} ${opener}—${feeLabel}, ${tag}!`;
-    } else if (lengthBucket === 'short') {
-      if (rating >= 4) {
-        const feePhrase = isClinic ? `($${quote} copay)` : `($${quote})`;
-        const shapes = [
-          `${opener}; ${staff} ${pick(rng, posTimingPool)} and ${pick(rng, posBillingPool)} ${feePhrase}.`,
-          `${area} (${when}): ${subject}. ${capStaff} ${posQual}. ${pick(rng, posEndPool)}`,
-          `Paid $${quote} in ${area} for ${subject}; ${staff} ${pick(rng, posTimingPool)} and ${posQual}.`,
-        ];
-        text = pick(rng, shapes);
-      } else if (rating === 3) {
-        text = `${opener} ($${quote}). ${pick(rng, midPool)}`;
-      } else if (isPriceDispute) {
-        text = isClinic
-          ? `Expected a $${quote} copay in ${area} for ${subject}, then ${pick(rng, negTrigPool)} ${pick(rng, negActionPool)} to $${quote + bump}.`
-          : `Quoted $${quote} in ${area} for ${subject}, then ${pick(rng, negTrigPool)} ${pick(rng, negActionPool)} to $${quote + bump}.`;
-      } else {
-        text = `${opener} ($${quote}): ${staff} ${pick(rng, negQualPool)}. ${pick(rng, negEndPool)}`;
-      }
-    } else if (lengthBucket === 'medium') {
-      if (rating >= 4) {
-        const feePhrase = isClinic ? `at $${quote} out of pocket` : `at $${quote}`;
-        text = `${opener}. ${capStaff} ${pick(rng, posTimingPool)}, ${posQual}, and ${pick(rng, posBillingPool)} ${feePhrase}. Everything wrapped up in ${mins} minutes after ${countRef} questions. ${pick(rng, posEndPool)}`;
-      } else if (rating === 3) {
-        text = `${opener} (around $${quote}). ${pick(rng, midPool)} To their credit, ${staff} ${posQual}, though follow-up took ${days} days and ${mins} minutes on hold.`;
-      } else if (isPriceDispute) {
-        const initialPhrase = isClinic
-          ? `expecting our stated $${quote} visit fee`
-          : `after a written $${quote} estimate`;
-        text = `${opener}, ${initialPhrase}. ${pick(rng, negTrigPool).replace(/^./, (c) => c.toUpperCase())}, ${pick(rng, negActionPool)} by $${bump} (total $${quote + bump}). ${capStaff} ${pick(rng, negQualPool)}. ${pick(rng, negEndPool)}`;
-      } else {
-        text = `${opener} (around $${quote}). Instead, ${staff} ${pick(rng, negQualPool)} and wasted ${mins} minutes over basic details after ${days} days of delays. ${pick(rng, negEndPool)}`;
-      }
-    } else {
-      const prep = isClinic
-        ? pick(rng, [
-            `Before checking in I verified in-network coverage and asked reception about posted self-pay rates around ${area}.`,
-            `We completed digital intake forms ${days} days beforehand and brought our prior care summary.`,
-            `I asked specifically how visit fees, copays, and follow-up notes are handled at checkout.`,
-            `Because ${when} clinic slots fill fast near ${area}, I confirmed our check-in time by phone.`,
-            `I kept a printed list of symptoms, medications, and insurance details ready beforehand.`,
-          ])
-        : pick(rng, [
-            `Before committing I compared ${countRef} written estimates around ${area} and checked cancellation rules.`,
-            `We took timestamped walkthrough notes ${days} days beforehand and sent access details twice.`,
-            `I asked specifically how labor, supplies, timing, and changes appear on final paperwork.`,
-            `Our ${area} neighbor suggested clarifying every line item before confirming the slot.`,
-            `Because ${when} slots fill fast near ${area}, I confirmed all timing details by email.`,
-            `We kept a printed checklist covering every detail and confirmation number beforehand.`,
-          ]);
-      const followPos = isClinic
-        ? pick(rng, [
-            `Two weeks later recovery stayed right on track and the final statement matched our $${quote} visit total.`,
-            `When a quick follow-up question came up ${days} days later, ${staff} answered inside ${mins} minutes.`,
-            `I kept our visit summary and $${quote} receipt so neighbors know what to expect.`,
-          ])
-        : pick(rng, [
-            `Two weeks afterward everything still holds up cleanly, matching our $${quote} sheet.`,
-            `When a small follow-up question surfaced ${days} days later, ${staff} replied inside ${mins} minutes.`,
-            `I saved our emails, checklist, and $${quote} receipt so neighbors see real numbers.`,
-          ]);
-      const followNeg = isClinic
-        ? pick(rng, [
-            `Even ${days} days later nobody in the billing office addressed the $${bump} extra charge we documented.`,
-            `Comparing the posted $${quote} fee schedule beside the $${quote + bump} statement made the jump unmistakable.`,
-            `Other patients waiting near ${area} mentioned similar billing and wait-time surprises that same week.`,
-          ])
-        : pick(rng, [
-            `Even ${days} days later nobody from management addressed the $${bump} discrepancy we logged.`,
-            `Comparing our written confirmation beside the $${quote + bump} receipt made the jump unmistakable.`,
-            `Other folks around ${area} mentioned similar billing and scheduling surprises that same week.`,
-          ]);
-      if (rating >= 4) {
-        const tailFee = isClinic ? `($${quote} total out of pocket)` : `($${quote} total)`;
-        text = `${opener}. ${prep} During the visit, ${staff} ${pick(rng, posTimingPool)}, ${posQual}, and ${pick(rng, posBillingPool)} ${tailFee}. We spent ${mins} minutes reviewing every detail before finishing. ${followPos} ${pick(rng, posEndPool)}`;
-      } else if (rating === 3) {
-        text = `${opener} (about $${quote}). ${prep} ${pick(rng, midPool)} Although ${staff} ${posQual}, we still waited ${mins} minutes and chased paperwork for ${days} days. ${followPos}`;
-      } else if (isPriceDispute) {
-        const initTag = isClinic ? `with a posted $${quote} visit rate` : `on a written $${quote} estimate`;
-        text = `${opener} ${initTag}. ${prep} Yet ${pick(rng, negTrigPool)}, ${pick(rng, negActionPool)} up to $${quote + bump}, and ${staff} ${pick(rng, negQualPool)} after ${mins} frustrating minutes. ${followNeg} ${pick(rng, negEndPool)}`;
-      } else {
-        const initTag = isClinic ? `expecting a $${quote} visit` : `with a $${quote} quote`;
-        text = `${opener} ${initTag}. ${prep} Unfortunately ${staff} ${pick(rng, negQualPool)}, communication stalled for ${days} days, and ${mins} minutes on the phone produced zero correction. ${followNeg} ${pick(rng, negEndPool)}`;
-      }
-    }
-
-    if (lengthBucket === 'short' && text.length >= 195) {
-      text = text.slice(0, 186).replace(/\s+\S*$/, '') + '.';
-    } else if (lengthBucket === 'medium') {
-      if (text.length < 210) text += ` Logged $${quote} (${area}, ${mins} min, ref ${countRef}${days}).`;
-      if (text.length >= 395) text = text.slice(0, 385).replace(/\s+\S*$/, '') + '.';
-    } else if (lengthBucket === 'long' && text.length < 410) {
-      text += isClinic
-        ? ` Sharing the exact ${area} visit timeline (${when}, ${mins} min total, $${quote} stated vs billed) so neighbors know what to check.`
-        : ` Sharing the exact ${area} timeline (${when}, ${mins} min total, $${quote} estimate vs final bill) so neighbors know what to check.`;
-    }
-
-    if (guard.accepts(text, 0.45)) {
-      guard.add(text);
-      return text;
-    }
-  }
-  throw new Error('Could not synthesize unique review text under trigram threshold for ' + indexTag);
-}
-
-// 20 hand-crafted, photo-matched reviews so every photo matches its review text & caption 100%!
+// 20 photo-matched reviews: each text describes what its photograph shows.
 const PHOTO_REVIEWS_SPEC = [
   { key: 'mov-01', place_id: 'pl-01', rating: 5, text: 'Shipped our commuter sedan north on an open two-tier carrier. They staged the trailer right outside the pickup lot and strapped both decks carefully before rolling out; delivery arrived four days later without a single stone chip.' },
   { key: 'mov-02', place_id: 'pl-02', rating: 5, text: 'Harbor Auto Transport LLC checked our hatchback into their auto-transport staging yard right on schedule before carrier loading. The coordinator walked me around the vehicle with a written condition chart and the final total matched the binding quote.' },
@@ -990,7 +383,7 @@ const PHOTO_REVIEWS_SPEC = [
   { key: 'mov-11', place_id: 'pl-08', rating: 5, text: 'Needed four nights of interim vault hold between lease dates. Southport kept our crates in a spotless, bright indoor storage corridor with climate control and let us grab a forgotten work bag on Saturday morning.' },
   { key: 'hom-01', place_id: 'pl-10', rating: 5, text: 'Bayview Kitchen & Bath Craft finished our granite countertop, dark-wood cabinetry, and stainless appliance bay on the promised Friday. Seams around the undermount sink are barely visible and the crew cleaned up every speck of dust.' },
   { key: 'hom-02', place_id: 'pl-11', rating: 5, text: 'Northgate Carpentry built custom hardwood upper cabinets and set the stone backsplash right above our kitchen sink. All soft-close hinges line up evenly and the written estimate held steady through final inspection.' },
-  { key: 'hom-04', place_id: 'pl-14', rating: 4, text: 'Hired Riverton Tile & Bath to fix grout seepage in our walk-in shower. They stripped the failing joints, re-grouted the full tiled enclosure, and sealed the corners neatly; drying took an extra evening before first use.' },
+  { key: 'hom-04', place_id: 'pl-14', rating: 4, text: 'Photo is from before the work: stained grout along the shower floor and a seal that kept letting water behind the bottom row of tile. Riverton Tile & Bath pulled the failing joints, regrouted and sealed the base, and told us how long to keep it dry. One star off because the visit was moved once.' },
   { key: 'hom-05', place_id: 'pl-09', rating: 5, text: 'Copperline laid out the replacement PVC and ABS drain fittings before repiping beneath our kitchen sink, explained why the old trap kept backing up, and tested the line under full flow before closing the cabinet.' },
   { key: 'hom-08', place_id: 'pl-13', rating: 5, text: 'Westlake Electric upgraded our overloaded breaker box to a clean 200-amp distribution panel with clearly typed circuit labels and surge protection. The city electrical inspector signed off on the first walkthrough.' },
   { key: 'hom-09', place_id: 'pl-12', rating: 5, text: 'Before tear-off, Crestview staged all new architectural shingle bundles neatly along the roof ridge and protected our flower beds with tarps. Stripped, re-felted, and finished the entire roof in two dry days.' },
@@ -1003,82 +396,10 @@ const PHOTO_REVIEWS_SPEC = [
   { key: 'cli-09', place_id: 'pl-22', rating: 5, text: 'Westlake Imaging had the diagnostic ultrasound bay prepped right on time for my scheduled abdominal scan. The technologist explained each step calmly and sent the radiologist report to my primary doctor that same evening.' },
 ];
 
-const OWNER_REPLY_TEMPLATES = [
-  'Thank you for sharing the details of your visit—our team appreciates the clear feedback and we are glad the appointment went smoothly.',
-  'We are sorry to hear about the scheduling confusion and revised estimate. Please contact our office manager with your booking reference so we can audit the invoice.',
-  'Thanks for taking the time to post an update. We passed your note along to the crew lead who handled your job.',
-  'We appreciate the honest review and the chance to follow up. Our dispatcher has tightened our confirmation reminders since your appointment.',
-  'Thank you for the kind words—glad our written quote and arrival window made the day easier.',
-  'We apologize for the longer wait than usual that afternoon. We added weekday staffing and would welcome the chance to make this right.',
-];
-
-const QUESTION_TEMPLATES = {
-  auto_transport_moving: [
-    'Does the written auto-shipping quote include the fuel surcharge and door-to-door insurance?',
-    'Can your smaller box trucks park on narrow residential streets without a commercial loading permit?',
-    'Do you assign your own drivers or broker out coastal car-carrier runs to third parties?',
-    'How far in advance do I need to reserve a Saturday morning apartment move in July?',
-    'Is overnight indoor vault storage climate-controlled for wooden furniture and boxes?',
-    'Are stair fees billed per flight or included in the hourly minimum?',
-    'Can I pack two suitcases inside the trunk when shipping a sedan?',
-    'What is the cancellation window if my closing date slips by three days?',
-    'Do you bring wardrobe boxes and mattress bags on the truck or charge separately?',
-    'How close to pickup do you confirm the exact two-hour driver arrival window?',
-  ],
-  home_repair: [
-    'Do you pull the city electrical permit for a 200-amp panel upgrade or does the homeowner?',
-    'Is there a separate diagnostic trip fee if I approve the plumbing repair on the same visit?',
-    'Do your roofing crews run a magnetic nail sweep around the driveway after tear-off?',
-    'What warranty do you provide on shower waterproofing and grout work?',
-    'Can you give a binding written estimate before ordering kitchen cabinetry?',
-    'Do you offer weekend emergency shutoff service for burst copper supply lines?',
-    'How many days out are you currently booking standard water heater replacements?',
-    'Will your crew protect hardwood hallways with floor runners during drywall work?',
-    'Do you inspect chimney flashing during a standard shingle repair visit?',
-    'Are replacement parts itemized separately from hourly labor on the final invoice?',
-  ],
-  clinics: [
-    'Do you accept walk-ins for rapid strep and flu tests after 5 PM on weekdays?',
-    'Can you share an upfront self-pay estimate for an urgent-care visit and X-ray?',
-    'How quickly are diagnostic ultrasound reports sent to an outside primary physician?',
-    'Are routine childhood immunizations available on Saturday mornings?',
-    'Do you offer evening or Friday afternoon slots for routine dental cleanings?',
-    'Is there free patient parking behind the clinic plaza or street parking only?',
-    'Can new patients complete intake forms ahead of time to shorten lobby check-in?',
-    'Do you handle minor stitches and tetanus boosters on site without an ER referral?',
-    'Will the front desk verify in-network dental coverage before starting a crown?',
-    'Are same-day sick visits reserved each morning for established family-care patients?',
-  ],
-};
-
-const ANSWER_TEMPLATES = {
-  auto_transport_moving: [
-    'Yes, our written binding quotes list base transport, carrier cargo coverage, and fuel upfront with no add-ons after dispatch.',
-    'We run compact 16-foot box trucks specifically for tight neighborhood blocks; just note street width when booking.',
-    'We operate our own regional carriers and disclose in writing before booking if a partner carrier handles an interstate leg.',
-    'For June through August weekends we recommend booking at least two weeks ahead.',
-    'Yes, indoor storage bays stay climate-controlled year-round and are accessible by appointment on Saturdays.',
-  ],
-  home_repair: [
-    'Yes, we pull the city permit and meet the inspector for final sign-off as part of the panel upgrade quote.',
-    'The diagnostic fee is credited in full toward any repair approved during the same visit.',
-    'Every roofing crew runs a full magnetic sweep of driveways, walkways, and turf before leaving the site.',
-    'We warrant shower waterproofing and tile installation for three years on labor alongside manufacturer material coverage.',
-    'Yes, every cabinet or remodel project starts with a written itemized estimate before any deposit is collected.',
-  ],
-  clinics: [
-    'Walk-ins are welcome until 30 minutes before closing, including rapid strep, flu, and COVID testing.',
-    'Yes, our front desk prints a flat self-pay fee schedule before triage so you know the visit and X-ray cost upfront.',
-    'Radiologists typically finalize outpatient ultrasound reports the same business day and fax or transmit directly to your doctor.',
-    'Saturday morning nurse visits cover routine immunizations; calling ahead helps us keep wait times under 15 minutes.',
-    'Patient parking is free in the rear lot behind the main plaza entrance.',
-  ],
-};
-
 function buildDataset({ mode }) {
   const isEval = mode === 'evaluation';
   const rng = makeRng(isEval ? SEED_NUMBER : SEED_NUMBER + 77);
-  const guard = new TextUniquenessGuard();
+  const texts = createTextPool();
 
   const virtualNow = '2027-01-01T00:00:00-08:00';
   const windowStartMs = Date.parse('2025-01-01T00:00:00-08:00');
@@ -1244,7 +565,6 @@ function buildDataset({ mode }) {
   // 3. First place Ana's own seed review on pl-03 (Pacific Crest Moving Co.)
   const anaReviewText =
     'Used Pacific Crest Moving Co. when we moved into our Harbor City townhouse last autumn. Their written quote matched the final bill, the three-person crew arrived right inside the morning window, and they wrapped our dining table and bookshelves cleanly without scraping the stairs.';
-  guard.add(anaReviewText);
   usedPairs.add('u-ana::pl-03');
   reviews.push({
     review_id: 'rv-ana-01',
@@ -1279,7 +599,6 @@ function buildDataset({ mode }) {
     const month = i === 0 ? 10 : ((i * 3) % 10) + 2;
     const postedMs = i === 0 ? Date.parse('2026-10-25T15:10:00-07:00') : randomMsInMonth(year, month);
     ensureJoinBefore(reviewer, postedMs);
-    guard.add(spec.text);
     reviews.push({
       review_id: revId,
       place_id: spec.place_id,
@@ -1331,7 +650,6 @@ function buildDataset({ mode }) {
   for (const ts of tieSpecs) {
     const reviewer = pickAvailableReviewer(ts.place_id, { preferRegular: true });
     ensureJoinBefore(reviewer, Date.parse(ts.posted_at));
-    guard.add(ts.text);
     reviews.push({
       review_id: ts.review_id,
       place_id: ts.place_id,
@@ -1365,30 +683,21 @@ function buildDataset({ mode }) {
     const postedMs = fixedMs ?? randomMsInMonth(year, month);
     ensureJoinBefore(reviewer, postedMs, !recommended && rng() < 0.75);
     const revId = 'rv-' + String(rvSeq++).padStart(4, '0');
-    const text = composeReviewText({
-      rng,
-      category: place.category,
-      subcategories: place.subcategories,
-      placeArea: place.area,
-      rating,
-      lengthBucket,
-      isPriceDispute,
-      isNotRecShill,
-      guard,
-      indexTag: revId,
-    });
+    const kind = isNotRecShill ? 'shill' : isPriceDispute && rating <= 2 ? 'dispute' : 'plain';
+    const entry = texts.review(placeId, rating, lengthBucket, kind);
+    const text = entry.text;
 
     // ~6% of reviews have an edit history entry
     let editedAt = null;
     const editHistory = [];
     if (recommended && rng() < 0.06 && postedMs + 3 * 86400000 < windowEndMs) {
       const editMs = Math.min(windowEndMs, postedMs + randInt(rng, 2, 18) * 86400000);
-      editHistory.push({
-        rating,
-        text: text.split('. ')[0] + '.',
-        edited_at: formatLaIso(postedMs),
-      });
-      editedAt = formatLaIso(editMs);
+      const firstSentence = (text.match(/^[\s\S]*?[.!?](?=\s|$)/) || [text])[0];
+      // A one-sentence review has no shorter earlier version to show.
+      if (firstSentence !== text) {
+        editHistory.push({ rating, text: firstSentence, edited_at: formatLaIso(postedMs) });
+        editedAt = formatLaIso(editMs);
+      }
     }
 
     // ~19% of recommended reviews get a dated owner reply (~220 in evaluation dataset)
@@ -1397,7 +706,7 @@ function buildDataset({ mode }) {
       const replyMs = Math.min(windowEndMs, postedMs + randInt(rng, 1, 14) * 86400000 + randInt(rng, 600000, 14400000));
       ownerReply = {
         reply_id: 'or-' + String(orSeq++).padStart(4, '0'),
-        text: pick(rng, OWNER_REPLY_TEMPLATES),
+        text: entry.reply,
         replied_at: formatLaIso(replyMs),
         event_id: null,
       };
@@ -1584,16 +893,14 @@ function buildDataset({ mode }) {
     const mSlot = months24[(i * 5) % 24];
     const askedMs = randomMsInMonth(mSlot.year, mSlot.month);
     const asker = reviewers[1 + ((i * 11) % (reviewers.length - 1))];
-    const qList = QUESTION_TEMPLATES[place.category];
-    const qBase = qList[i % qList.length];
-    const qText = i >= qList.length ? `${qBase} (Asking for a ${place.area} booking.)` : qBase;
+    const pair = texts.question(place.place_id);
+    const qText = pair.question;
 
     const answers = [];
     if (i <= answeredTarget) {
-      const aList = ANSWER_TEMPLATES[place.category];
-      const aText = aList[i % aList.length];
+      const aText = pair.answer;
       const ansMs = Math.min(windowEndMs, askedMs + randInt(rng, 1, 10) * 86400000 + randInt(rng, 1800000, 28800000));
-      const isOwner = i % 3 !== 0;
+      const isOwner = pair.answered_by === 'owner';
       const ansRev = reviewers[1 + ((i * 17) % numRegulars)];
       answers.push({
         answer_id: 'an-' + String(anSeq++).padStart(3, '0'),
@@ -1739,8 +1046,8 @@ function buildDataset({ mode }) {
       collection: {
         collected_at: p.collected_at,
         method: isReviewAsset
-          ? 'Wikimedia Commons MediaWiki API download, visually inspected for zero faces and zero real business signage, resized to 800x533 JPEG for GUI and 450x300 JPEG under 30 KiB as a review asset.'
-          : 'Wikimedia Commons MediaWiki API download, visually inspected for zero faces and zero real business signage, resized to 800x533 JPEG for GUI listing display.',
+          ? 'Wikimedia Commons MediaWiki API download, resized to 800x533 JPEG for GUI and 450x300 JPEG under 30 KiB as a review asset; lettering, logos and posters blurred where they showed a real business or brand.'
+          : 'Wikimedia Commons MediaWiki API download, resized to 800x533 JPEG for GUI listing display; lettering, logos and posters blurred where they showed a real business or brand.',
       },
       generation: null,
     };
@@ -1771,7 +1078,7 @@ function buildDataset({ mode }) {
     usage: 'permitted',
     collection: null,
     generation: {
-      method: 'Seeded deterministic script apps/cornerpost/scripts/generate-datasets.cjs',
+      method: 'Seeded deterministic script apps/cornerpost/scripts/generate-datasets.cjs assigning complete synthetic texts from apps/cornerpost/scripts/review-texts/',
       tool: 'apps/cornerpost/scripts/generate-datasets.cjs',
       tool_version: GENERATOR_VERSION,
       seed: String(isEval ? SEED_NUMBER : SEED_NUMBER + 77),
@@ -1809,7 +1116,7 @@ function buildDataset({ mode }) {
     review: {
       status: 'approved',
       reviewer: 'huawei-lin',
-      notes: 'All 33 photographs visually inspected (zero faces, zero real signage); automated trigram, consistency, and no-generator-pattern rubric checks passed; 60-review sample audited.',
+      notes: 'Automated trigram, consistency and no-generator-pattern rubric checks passed. Lettering, logos and posters that showed a real business or brand are blurred in the photographs. Manual review rounds are recorded in evidence/data/human-review-audit.md.',
     },
   };
 

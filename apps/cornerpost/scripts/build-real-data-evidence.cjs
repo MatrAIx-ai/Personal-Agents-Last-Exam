@@ -108,7 +108,7 @@ const manifest = {
   product_domains: ['yelp.com', 'yelpcdn.com'],
   local_distributions: {},
   pictures: {
-    policy: `${photoManifest.gui_count} visually inspected openly licensed Wikimedia Commons photographs (PD, CC0, CC BY, CC BY-SA) with zero faces and zero real business signage; ${photoManifest.review_asset_count} resized under 30 KiB as review photo assets.`,
+    policy: `${photoManifest.gui_count} openly licensed Wikimedia Commons photographs (PD, CC0, CC BY, CC BY-SA), with real business and brand lettering blurred; ${photoManifest.review_asset_count} resized under 30 KiB as review photo assets.`,
     licence: 'Public Domain / CC0 / CC BY / CC BY-SA (per-photo license recorded in dataset.json and gui/public/photos/credits.json)',
   },
 };

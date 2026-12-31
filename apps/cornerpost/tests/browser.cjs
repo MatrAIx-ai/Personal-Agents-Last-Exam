@@ -911,7 +911,7 @@ test('Old forms and drafts cannot write across env.reset into a new epoch', asyn
     assert.equal(listEpoch3.version.revision, 0);
 
     // 3. Open modal dialog on /places/pl-02 + env.reset + browser Back (popstate) must close & detach the dialog and keep the new epoch untouched
-    await page.goto(host.url + '/search', { waitUntil: 'networkidle' });
+    await page.goto(host.url + '/search?category=auto_transport_moving', { waitUntil: 'networkidle' });
     await page.click('a[href="/places/pl-02"]');
     await page.waitForSelector('[data-testid="ask-question-btn"]');
     await page.click('[data-testid="ask-question-btn"]');
@@ -922,7 +922,7 @@ test('Old forms and drafts cannot write across env.reset into a new epoch', asyn
     assert.equal(reset3.version.epoch, 4);
     assert.equal(reset3.version.revision, 0);
     await page.goBack();
-    await page.waitForURL(/\/search$/);
+    await page.waitForURL(/\/search\?category=auto_transport_moving$/);
     await page.waitForSelector('.cp-result-row');
     assert.equal(await page.locator('dialog.cp-dialog').count(), 0, 'Open modal dialog must close and detach on popstate navigation');
     const afterBack = await agent.call('cornerpost.questions.list', { place_id: 'pl-02' });
