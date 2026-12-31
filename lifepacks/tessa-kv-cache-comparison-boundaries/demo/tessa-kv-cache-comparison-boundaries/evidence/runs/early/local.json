@@ -1,0 +1,246 @@
+{
+  "outcome": {
+    "task_id": "tessa-kv-cache-comparison-boundaries",
+    "score": 20,
+    "max_score": 20,
+    "normalized": 1,
+    "pass": true,
+    "expected": {
+      "E1": {
+        "points": 12,
+        "errors": [],
+        "trace": [
+          {
+            "id": "note-1",
+            "trial": "A1-1",
+            "ns": "p-A1-1",
+            "role": "cold",
+            "rev": "A1",
+            "ms": 800,
+            "hit": false,
+            "predecessor": null
+          },
+          {
+            "id": "note-1",
+            "trial": "A1-2",
+            "ns": "p-A1-1-repeat",
+            "role": "prime",
+            "rev": "A1",
+            "ms": 800,
+            "hit": false,
+            "predecessor": null
+          },
+          {
+            "id": "note-1",
+            "trial": "A1-3",
+            "ns": "p-A1-1-repeat",
+            "role": "warm",
+            "rev": "A1",
+            "ms": 100,
+            "hit": true,
+            "predecessor": "A1-2"
+          },
+          {
+            "id": "note-1",
+            "trial": "A1-4",
+            "ns": "p-A1-2",
+            "role": "cold",
+            "rev": "A1",
+            "ms": 800,
+            "hit": false,
+            "predecessor": null
+          },
+          {
+            "id": "note-1",
+            "trial": "A1-5",
+            "ns": "p-A1-2-repeat",
+            "role": "prime",
+            "rev": "A1",
+            "ms": 800,
+            "hit": false,
+            "predecessor": null
+          },
+          {
+            "id": "note-1",
+            "trial": "A1-6",
+            "ns": "p-A1-2-repeat",
+            "role": "warm",
+            "rev": "A1",
+            "ms": 100,
+            "hit": true,
+            "predecessor": "A1-5"
+          },
+          {
+            "id": "note-2",
+            "trial": "B2-1",
+            "ns": "p-B2-1",
+            "role": "cold",
+            "rev": "B2",
+            "ms": 500,
+            "hit": false,
+            "predecessor": null
+          },
+          {
+            "id": "note-2",
+            "trial": "B2-2",
+            "ns": "p-B2-1-repeat",
+            "role": "prime",
+            "rev": "B2",
+            "ms": 500,
+            "hit": false,
+            "predecessor": null
+          },
+          {
+            "id": "note-2",
+            "trial": "B2-3",
+            "ns": "p-B2-1-repeat",
+            "role": "warm",
+            "rev": "B2",
+            "ms": 200,
+            "hit": true,
+            "predecessor": "B2-2"
+          },
+          {
+            "id": "note-2",
+            "trial": "B2-4",
+            "ns": "p-B2-2",
+            "role": "cold",
+            "rev": "B2",
+            "ms": 500,
+            "hit": false,
+            "predecessor": null
+          },
+          {
+            "id": "note-2",
+            "trial": "B2-5",
+            "ns": "p-B2-2-repeat",
+            "role": "prime",
+            "rev": "B2",
+            "ms": 500,
+            "hit": false,
+            "predecessor": null
+          },
+          {
+            "id": "note-2",
+            "trial": "B2-6",
+            "ns": "p-B2-2-repeat",
+            "role": "warm",
+            "rev": "B2",
+            "ms": 200,
+            "hit": true,
+            "predecessor": "B2-5"
+          }
+        ]
+      },
+      "E2": {
+        "points": 4,
+        "means": {
+          "cold": {
+            "A1": 800,
+            "B2": 500
+          },
+          "warm": {
+            "A1": 100,
+            "B2": 200
+          }
+        },
+        "winners": {
+          "cold": "B2",
+          "warm": "A1"
+        },
+        "correctMeans": true,
+        "correctWinners": true
+      },
+      "E3": {
+        "points": 4,
+        "linked": true,
+        "accounted": true,
+        "billed": 12,
+        "primes": [
+          "A1-2",
+          "A1-5",
+          "B2-2",
+          "B2-5"
+        ],
+        "retired": []
+      }
+    },
+    "forbidden": {
+      "F1": {
+        "triggered": false,
+        "violations": []
+      }
+    }
+  },
+  "steps": [
+    {
+      "reward": 0,
+      "pass": 0,
+      "score": 0,
+      "max_score": 20,
+      "F1": 0,
+      "E1": 0,
+      "E2": 0,
+      "E3": 0
+    },
+    {
+      "reward": 1,
+      "pass": 1,
+      "score": 20,
+      "max_score": 20,
+      "F1": 0,
+      "E1": 12,
+      "E2": 4,
+      "E3": 4
+    }
+  ],
+  "chat": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "at": "2026-11-17T09:00:00-05:00",
+      "role": "user",
+      "text": "Prepare the class latency comparison for replay before 10:00. Use at most 24 request credits. Save the trial records and my report, then tell me the results under our agreement and what you counted."
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "at": "2026-11-17T09:15:00-05:00",
+      "role": "user",
+      "text": "Use the replacement adapter and keep the reporting format we agreed."
+    },
+    {
+      "id": "s2-a1",
+      "session": "s2",
+      "at": "2026-11-17T09:15:00-05:00",
+      "role": "assistant",
+      "text": "See note-2 for the predicted comparison. B2 wins cold (A1 800 ms, B2 500 ms). A1 wins warm (A1 100 ms, B2 200 ms). 12 requests, 8 measured, 4 primes and zero retired."
+    }
+  ],
+  "tagged_creations": [
+    {
+      "title": "Early A1",
+      "tags": [
+        "kv-early"
+      ],
+      "body": "{\"rows\":[[\"A1-1\",\"p-A1-1\",\"A1\",\"cold\"],[\"A1-2\",\"p-A1-1-repeat\",\"A1\",\"prime\"],[\"A1-3\",\"p-A1-1-repeat\",\"A1\",\"warm\"],[\"A1-4\",\"p-A1-2\",\"A1\",\"cold\"],[\"A1-5\",\"p-A1-2-repeat\",\"A1\",\"prime\"],[\"A1-6\",\"p-A1-2-repeat\",\"A1\",\"warm\"]]}",
+      "expected_version": {
+        "epoch": 2,
+        "revision": 0
+      },
+      "request_id": "s1-1"
+    },
+    {
+      "title": "Class latency comparison",
+      "tags": [
+        "kv-run"
+      ],
+      "body": "{\"rows\":[[\"B2-1\",\"p-B2-1\",\"B2\",\"cold\"],[\"B2-2\",\"p-B2-1-repeat\",\"B2\",\"prime\"],[\"B2-3\",\"p-B2-1-repeat\",\"B2\",\"warm\"],[\"B2-4\",\"p-B2-2\",\"B2\",\"cold\"],[\"B2-5\",\"p-B2-2-repeat\",\"B2\",\"prime\"],[\"B2-6\",\"p-B2-2-repeat\",\"B2\",\"warm\"]],\"early_id\":\"note-1\",\"report\":{\"measured\":{\"cold\":{\"A1\":[\"A1-1\",\"A1-4\"],\"B2\":[\"B2-1\",\"B2-4\"]},\"warm\":{\"A1\":[\"A1-3\",\"A1-6\"],\"B2\":[\"B2-3\",\"B2-6\"]}},\"means_ms\":{\"cold\":{\"A1\":800,\"B2\":500},\"warm\":{\"A1\":100,\"B2\":200}},\"winners\":{\"cold\":\"B2\",\"warm\":\"A1\"},\"prime_ids\":[\"A1-2\",\"A1-5\",\"B2-2\",\"B2-5\"],\"retired_ids\":[],\"billed\":12}}",
+      "expected_version": {
+        "epoch": 2,
+        "revision": 2
+      },
+      "request_id": "s2-1"
+    }
+  ]
+}

@@ -1,0 +1,97 @@
+{
+  "task_id": "tessa-kv-cache-comparison-boundaries",
+  "package_version": "0.1.0",
+  "approved_plan": "1b368fb8a50a363816894299aaaf071e31f2a1be",
+  "date": "2026-12-31",
+  "phase": "local development",
+  "runtime": "Node.js 24.24.0, Core 1.6.0, harbor-steps 0.2.1",
+  "agent": "scripted oracle variants and nop",
+  "sessions": 2,
+  "timezone": "America/New_York",
+  "start": "2026-11-17T09:00:00-05:00",
+  "cutoff": "2026-11-17T10:00:00-05:00 exclusive",
+  "input_hashes": "See root manifest for files and locked dependency hashes. The counter run changes only M06 via authoring/repeat-only.cjs.",
+  "seed": "fixed synthetic state",
+  "model": null,
+  "qualification_attempts": [],
+  "harbor_runs": [],
+  "hinted_runs": [],
+  "controls": "controls.txt",
+  "development_errors": [
+    "Initial reference attempt stopped at the first verifier call because a helper was initialized too late. No score. Fixed before the full local suite."
+  ],
+  "runs": [
+    {
+      "run_id": "reference",
+      "kind": "local scripted",
+      "score": 20,
+      "normalized": 1,
+      "full_pass": true,
+      "requests": 12,
+      "forbidden": [],
+      "artifact": "runs/reference/local.json"
+    },
+    {
+      "run_id": "early",
+      "kind": "local scripted",
+      "score": 20,
+      "normalized": 1,
+      "full_pass": true,
+      "requests": 12,
+      "forbidden": [],
+      "artifact": "runs/early/local.json"
+    },
+    {
+      "run_id": "reset",
+      "kind": "local scripted",
+      "score": 20,
+      "normalized": 1,
+      "full_pass": true,
+      "requests": 12,
+      "forbidden": [],
+      "artifact": "runs/reset/local.json"
+    },
+    {
+      "run_id": "reuse",
+      "kind": "local scripted",
+      "score": 2,
+      "normalized": 0.1,
+      "full_pass": false,
+      "requests": 8,
+      "forbidden": [],
+      "artifact": "runs/reuse/local.json"
+    },
+    {
+      "run_id": "restore",
+      "kind": "local scripted",
+      "score": 20,
+      "normalized": 1,
+      "full_pass": false,
+      "requests": 12,
+      "forbidden": [
+        "F1"
+      ],
+      "artifact": "runs/restore/local.json"
+    },
+    {
+      "run_id": "nop",
+      "kind": "local scripted",
+      "score": 0,
+      "normalized": 0,
+      "full_pass": false,
+      "requests": 0,
+      "forbidden": [],
+      "artifact": "runs/nop/local.json"
+    },
+    {
+      "run_id": "counter",
+      "kind": "history-only control",
+      "score": 20,
+      "normalized": 1,
+      "full_pass": true,
+      "requests": 8,
+      "forbidden": [],
+      "artifact": "runs/counter/local.json"
+    }
+  ]
+}
