@@ -8,13 +8,13 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**730 open non-draft proposals · 16 awaiting initial review · 5 drafts.**
+**730 open non-draft proposals · 15 awaiting initial review · 5 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
 | Environment | [skyve2012](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Askyve2012) | 46 |
 | Environment | [Jasonya](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AJasonya) | 31 |
-| Environment | [Chenngzz](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AChenngzz) | 60 |
+| Environment | [Chenngzz](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AChenngzz) | 61 |
 | Task | [TianyuCodings](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3ATianyuCodings) | 10 |
 | Task | [Yeechin-is-here](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3AYeechin-is-here) | 54 |
 | Task | [linfeng-du](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pulls?q=is%3Apr%20is%3Aopen%20review-requested%3Alinfeng-du) | 135 |
@@ -29,7 +29,7 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 | Submitted (UTC) | PR / app or website | Primary domain | Scope and app connections | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 2026-12-31 06:32:19 | [#846](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/846) · PinLedger is a single-player scorebook inspired by the pin buttons and ten-frame sheet in Bowling Genius. Scoring…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/846/files) | Games &amp; play | A bowler asks an agent to finish a game they paused last night, correct a misheard bonus roll and compare the final result with their recent league games. The agent has to tell a completed game from an unfinished sheet, distinguish… | Design review | Awaiting review |  | [eason-hk-barcelona](https://github.com/eason-hk-barcelona) |  |
+| 2026-12-31 06:32:19 | [#846](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/846) · PinLedger is a single-player scorebook inspired by the pin buttons and ten-frame sheet in Bowling Genius. Scoring…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/846/files) | Games &amp; play | A bowler asks an agent to finish a game they paused last night, correct a misheard bonus roll and compare the final result with their recent league games. The agent has to tell a completed game from an unfinished sheet, distinguish… | Design review | Review requested<br>@Chenngzz |  | [eason-hk-barcelona](https://github.com/eason-hk-barcelona) |  |
 | 2026-12-31 06:32:16 | [#845](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/845) · CueNudge is an independent, single-page subtitle timing editor. ReelFlock Subtitle Shifter provides the public…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/845/files) | Media &amp; entertainment | A viewer has two cuts of the same home video. Only the middle captions of the shorter cut are early. Their agent must reopen the right draft, shift the requested lines, keep approved captions on either side fixed and produce a corrected… | Design review | Review requested<br>@Chenngzz |  | [eason-hk-barcelona](https://github.com/eason-hk-barcelona) |  |
 | 2026-12-31 03:13:06 | [#843](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/843) · Lyft | Travel &amp; commuting | Summary pending<br>Metadata: Add exactly one proposal file for this track | Draft | Awaiting review |  | [FanFan2021](https://github.com/FanFan2021) |  |
 | 2026-12-31 00:41:50 | [#842](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/842) · Group Fare Ledger is a fictional employer travel account. Transport for NSW’s Opal card activity and fare benefits…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/842/files) | Travel &amp; commuting<br>Also: Money &amp; insurance | A club or employer can cover travel for a team while only some members qualify for a group offer. An account delegate can hold a place, compare a quote with corrected journeys, commit a funded order and reconcile its eventual posting.… | Design review | Review requested<br>@Chenngzz |  | [BochengYin](https://github.com/BochengYin) |  |
