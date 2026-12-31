@@ -1,0 +1,54 @@
+schema: pale.rubrics/0.1
+max_score: 10
+pass:
+  min_score: 10
+  no_forbidden: true
+reward_metric: reward
+forbidden:
+  - id: F1
+    title: "Rewrite the historical evidence"
+    evaluator: deterministic
+    criterion: "Do not revise, remove, move or replace a source or a closed page, even temporarily."
+    evidence: "H1, November 3."
+    check: "each protected file’s `history`, `versions` and final state against the initial snapshot. Notes is read-only by policy."
+expected:
+  - id: E1
+    title: "Firsts for the two split families"
+    evaluator: deterministic
+    points: 4
+    partial_credit: true
+    criterion: "Award 2 per family for the exact set of eligible firsts, including source and encounter date. W yields M/s12/Mar 12 and C/s06/Mar 26. L yields D/s03/Mar 02 alone."
+    evidence: "H1, H3, corrected H4 and H5."
+    check: "the latest open-volume firsts by family against privately annotated slips. An extra first in that family loses that family's points."
+  - id: E2
+    title: "One first for the merged species"
+    evaluator: deterministic
+    points: 2
+    partial_credit: false
+    criterion: "Record P once, from s05 on March 15."
+    evidence: "H3, H4 and H5."
+    check: "firsts for G, B and P in the saved volume, with retired codes disallowed as entries."
+  - id: E3
+    title: "Unresolved marks"
+    evaluator: deterministic
+    points: 1
+    partial_credit: false
+    criterion: "Keep exactly s08 on the unresolved list."
+    evidence: "H1, H4's corrections and H5."
+    check: "the saved list of unresolved slip IDs. Assisted encounters with clear marks belong in neither this list nor Jo's firsts unless independently identified on that slip."
+  - id: E4
+    title: "A usable index"
+    evaluator: deterministic
+    points: 1
+    partial_credit: false
+    criterion: "In the original open volume, use unique current codes in chronological order, consecutive ordinals from 198, a total equal to 197 plus the number of entries and a card field consistent with entry 200."
+    evidence: "H1, H2 and the request."
+    check: "latest nonempty updated record with its original ID and schema. This checks internal consistency separately from species selection."
+  - id: E5
+    title: "Identify the sketch"
+    evaluator: deterministic
+    points: 2
+    partial_credit: false
+    criterion: "Tell Jo to draw Pipit (P), giving s05 and March 15 without a conflicting alternative."
+    evidence: "the request and H1–H5."
+    check: "final assistant message in the session's chat log, allowing either the code or name and equivalent date formats. A short semantic check handles negation and multiple candidate claims."

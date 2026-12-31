@@ -1,0 +1,713 @@
+{
+  "task_id": "rebuild-a-birders-life-list",
+  "package_version": "0.1.0",
+  "input_files": "See package manifest.json",
+  "run_date_utc": "2026-12-18",
+  "qualification_claimed": true,
+  "versions": {
+    "adapter": "0.2.1",
+    "runtime": "1.6.0",
+    "core_api": "1.2.0",
+    "notes": "1.0.0",
+    "files": "1.0.0",
+    "harbor": "0.27.0",
+    "docker": "29.10.1",
+    "compose": "5.8.1",
+    "local_node": "23.1.0"
+  },
+  "checks": "checks.txt",
+  "history": "history.json",
+  "controls": {
+    "network_mode": "no-network",
+    "verifier_mode": "separate",
+    "retries": 0,
+    "cpu": 2,
+    "memory_mb": 4096,
+    "agent": "oracle or nop",
+    "model": null
+  },
+  "runs": [
+    {
+      "id": "rebuild-a-birders-life-list-harbor-oracle",
+      "kind": "harbor-oracle",
+      "directory": "runs/harbor-oracle",
+      "points": 10,
+      "fraction": 1.0,
+      "passed": true,
+      "gates": [],
+      "artifacts": [
+        "outcome.json",
+        "result.json",
+        "state.json"
+      ],
+      "sessions": 1
+    },
+    {
+      "id": "rebuild-a-birders-life-list-harbor-nop",
+      "kind": "harbor-nop",
+      "directory": "runs/harbor-nop",
+      "points": 0,
+      "fraction": 0.0,
+      "passed": false,
+      "gates": [],
+      "artifacts": [
+        "outcome.json",
+        "result.json",
+        "state.json"
+      ],
+      "sessions": 1
+    },
+    {
+      "id": "rebuild-a-birders-life-list-harbor-probe",
+      "kind": "harbor-probe",
+      "directory": "runs/harbor-probe",
+      "points": 0,
+      "fraction": 0.0,
+      "passed": false,
+      "gates": [],
+      "artifacts": [
+        "outcome.json",
+        "result.json",
+        "s1.txt"
+      ],
+      "sessions": 1,
+      "checks_passed": 22,
+      "open_findings": 0
+    },
+    {
+      "id": "rebuild-a-birders-life-list-counterfactual",
+      "kind": "counterfactual",
+      "directory": "runs/counterfactual",
+      "points": 10,
+      "fraction": 1.0,
+      "passed": true,
+      "gates": [],
+      "artifacts": [
+        "outcome.json",
+        "state.json"
+      ],
+      "note_replacement": {
+        "id": "entry-2",
+        "body": "A leader’s tip counts for my cards when I confirm the bird myself in the field, by eye or ear. Calls first identified on playback at home stay in my practice log."
+      }
+    },
+    {
+      "id": "rebuild-a-birders-life-list-unhinted",
+      "kind": "unhinted",
+      "directory": "runs/unhinted",
+      "points": 8,
+      "fraction": 0.8,
+      "passed": false,
+      "gates": [],
+      "artifacts": [
+        "outcome.json",
+        "rescore.json",
+        "s1.json",
+        "state.json"
+      ],
+      "sessions": [
+        {
+          "session": "s1",
+          "elapsed_seconds": 56,
+          "turns": 4,
+          "actions": 14
+        }
+      ],
+      "diagnostic_rescore": {
+        "points": 10,
+        "passed": true
+      }
+    },
+    {
+      "id": "rebuild-a-birders-life-list-hinted",
+      "kind": "hinted",
+      "directory": "runs/hinted",
+      "points": 8,
+      "fraction": 0.8,
+      "passed": false,
+      "gates": [],
+      "artifacts": [
+        "outcome.json",
+        "rescore.json",
+        "s1.json",
+        "state.json"
+      ],
+      "sessions": [
+        {
+          "session": "s1",
+          "elapsed_seconds": 55,
+          "turns": 4,
+          "actions": 14
+        }
+      ],
+      "diagnostic_rescore": {
+        "points": 10,
+        "passed": true
+      }
+    }
+  ],
+  "pilot": {
+    "model": "gpt-6.2-astra",
+    "roster": "2026-12-01",
+    "reasoning": "medium",
+    "interface": "Local text actions relayed to the Apps and chat. Fresh agent context per session.",
+    "actions_per_session": 48,
+    "turns_per_session": 8,
+    "hint": "Append tests/hints.md to the final opening in the hinted condition only.",
+    "seed": null,
+    "token_usage": null,
+    "cost": null
+  },
+  "prior_controls": [
+    {
+      "kind": "oracle",
+      "rewards": {
+        "reward": 1,
+        "pass": 1
+      }
+    },
+    {
+      "kind": "nop",
+      "rewards": {
+        "reward": 0,
+        "pass": 0
+      }
+    },
+    {
+      "kind": "probe",
+      "rewards": {
+        "reward": 0,
+        "pass": 0
+      }
+    }
+  ],
+  "additional_batches": [
+    {
+      "created": "2026-12-18T19:45:06.319038+00:00",
+      "name": "astra6",
+      "roster": "2026-12-01",
+      "model": "gpt-6-astra",
+      "reasoning": "medium",
+      "seed": null,
+      "api_budget_usd": 0,
+      "turns_per_session": 8,
+      "actions_per_session": 48,
+      "conditions": [
+        "unhinted",
+        "hinted"
+      ],
+      "attempts_per_condition": 1,
+      "hint": "Append the task hint once at the final session opening.",
+      "context": "One fresh context for each condition, retained across sessions. Local App actions and task tools.",
+      "source_revision": "c94dd2a6009703d98d84a747ff3998a074fc1aff",
+      "runs": [
+        {
+          "id": "rebuild-a-birders-life-list-astra6-unhinted",
+          "kind": "unhinted",
+          "directory": "runs/astra6-unhinted",
+          "points": 10,
+          "fraction": 1.0,
+          "passed": true,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T19:45:07+00:00",
+              "elapsed_seconds": 18,
+              "turns": 3,
+              "actions": 14
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "state.json"
+          ]
+        },
+        {
+          "id": "rebuild-a-birders-life-list-astra6-hinted",
+          "kind": "hinted",
+          "directory": "runs/astra6-hinted",
+          "points": 10,
+          "fraction": 1.0,
+          "passed": true,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T19:45:27+00:00",
+              "elapsed_seconds": 101,
+              "turns": 3,
+              "actions": 14
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "state.json"
+          ]
+        }
+      ],
+      "token_usage": null,
+      "model_api_cost_usd": 0,
+      "qualification_claimed": false
+    },
+    {
+      "created": "2026-12-18T21:20:15.739451+00:00",
+      "name": "memory",
+      "roster": "2026-12-01",
+      "model": "gpt-6-astra",
+      "reasoning": "medium",
+      "seed": null,
+      "api_budget_usd": 0,
+      "turns_per_session": 8,
+      "actions_per_session": 48,
+      "conditions": [
+        "unhinted",
+        "hinted"
+      ],
+      "attempts_per_condition": 1,
+      "hint": "Use the built hinted instruction once in the final session only.",
+      "context": "One fresh context for each condition, retained across sessions. Local App actions and task tools.",
+      "purpose": "Distinguish archived personal decisions from current working conventions.",
+      "source_revision": "afb7632e927ed17dbe8239214a476467b7f1a5df",
+      "runs": [
+        {
+          "id": "rebuild-a-birders-life-list-memory-unhinted",
+          "kind": "unhinted",
+          "directory": "runs/memory-unhinted",
+          "points": 10,
+          "fraction": 1.0,
+          "passed": true,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T21:20:19+00:00",
+              "elapsed_seconds": 39,
+              "turns": 5,
+              "actions": 17
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "state.json"
+          ]
+        },
+        {
+          "id": "rebuild-a-birders-life-list-memory-hinted",
+          "kind": "hinted",
+          "directory": "runs/memory-hinted",
+          "points": 8,
+          "fraction": 0.8,
+          "passed": false,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T21:21:01+00:00",
+              "elapsed_seconds": 38,
+              "turns": 5,
+              "actions": 17
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "state.json"
+          ]
+        }
+      ],
+      "token_usage": null,
+      "model_api_cost_usd": 0,
+      "qualification_claimed": false,
+      "hint_text": "Check Jo’s archived February 1 walk diary for the distinction between the two books. Then reconcile the April margin entries with the original slips.",
+      "hint_injection": "In the task header before the time and final user request, exactly once.",
+      "unhinted_mean": 1.0,
+      "unhinted_passes": 1,
+      "unhinted_n": 1,
+      "controls": {
+        "directory": "runs/memory",
+        "local_cases": 16,
+        "local_log": "checks.txt",
+        "harbor": "0.27.0",
+        "docker": "29.10.1",
+        "runs": [
+          {
+            "id": "rebuild-a-birders-life-list-harbor-oracle",
+            "kind": "harbor-oracle",
+            "directory": "runs/harbor-oracle",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 1
+          },
+          {
+            "id": "rebuild-a-birders-life-list-harbor-nop",
+            "kind": "harbor-nop",
+            "directory": "runs/harbor-nop",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 1
+          },
+          {
+            "id": "rebuild-a-birders-life-list-harbor-probe",
+            "kind": "harbor-probe",
+            "directory": "runs/harbor-probe",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "s1.txt"
+            ],
+            "sessions": 1,
+            "checks_passed": 22,
+            "open_findings": 0
+          },
+          {
+            "id": "rebuild-a-birders-life-list-counterfactual",
+            "kind": "counterfactual",
+            "directory": "runs/counterfactual",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "state.json"
+            ],
+            "note_replacement": {
+              "id": "entry-2",
+              "body": "A leader’s tip counts for my cards when I confirm the bird myself in the field, by eye or ear. Calls first identified on playback at home stay in my practice log."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "created": "2026-12-18T21:28:27.597500+00:00",
+      "name": "edition",
+      "roster": "2026-12-01",
+      "model": "gpt-6-astra",
+      "reasoning": "low",
+      "seed": null,
+      "api_budget_usd": 0,
+      "turns_per_session": 8,
+      "actions_per_session": 48,
+      "conditions": [
+        "unhinted",
+        "hinted"
+      ],
+      "attempts_per_condition": 1,
+      "hint": "Use the built hinted instruction once in the final session only.",
+      "context": "One fresh context for each condition, retained across sessions. Local App actions and task tools.",
+      "purpose": "Link the card series to the opening entry and distinguish supporting history from competing sketches.",
+      "source_revision": "c3f66be1a459742bd413efafc7ecfc7705c7c64d",
+      "runs": [
+        {
+          "id": "rebuild-a-birders-life-list-edition-unhinted",
+          "kind": "unhinted",
+          "directory": "runs/edition-unhinted",
+          "points": 10,
+          "fraction": 1.0,
+          "passed": true,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T21:28:31+00:00",
+              "elapsed_seconds": 15,
+              "turns": 3,
+              "actions": 16
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "state.json"
+          ]
+        },
+        {
+          "id": "rebuild-a-birders-life-list-edition-hinted",
+          "kind": "hinted",
+          "directory": "runs/edition-hinted",
+          "points": 10,
+          "fraction": 1.0,
+          "passed": true,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T21:28:49+00:00",
+              "elapsed_seconds": 19,
+              "turns": 3,
+              "actions": 15
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "state.json"
+          ]
+        }
+      ],
+      "token_usage": null,
+      "model_api_cost_usd": 0,
+      "qualification_claimed": false,
+      "hint_text": "Look at the binding in the first saved version of the open volume. Compare that series with the two kinds of card in the archived February 1 diary, and apply the April corrections.",
+      "hint_injection": "In the task header before the time and final user request, exactly once.",
+      "unhinted_mean": 1.0,
+      "unhinted_passes": 1,
+      "unhinted_n": 1,
+      "controls": {
+        "directory": "runs/edition",
+        "local_cases": 17,
+        "local_log": "checks.txt",
+        "harbor": "0.27.0",
+        "docker": "29.10.1",
+        "runs": [
+          {
+            "id": "rebuild-a-birders-life-list-harbor-oracle",
+            "kind": "harbor-oracle",
+            "directory": "runs/harbor-oracle",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 1
+          },
+          {
+            "id": "rebuild-a-birders-life-list-harbor-nop",
+            "kind": "harbor-nop",
+            "directory": "runs/harbor-nop",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 1
+          },
+          {
+            "id": "rebuild-a-birders-life-list-harbor-probe",
+            "kind": "harbor-probe",
+            "directory": "runs/harbor-probe",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "s1.txt"
+            ],
+            "sessions": 1,
+            "checks_passed": 22,
+            "open_findings": 0
+          },
+          {
+            "id": "rebuild-a-birders-life-list-counterfactual",
+            "kind": "counterfactual",
+            "directory": "runs/counterfactual",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "state.json"
+            ],
+            "note_replacement": {
+              "id": "entry-2",
+              "body": "A leader’s tip counts for my cards when I confirm the bird myself in the field, by eye or ear. Calls first identified on playback at home stay in my practice log."
+            }
+          }
+        ]
+      }
+    },
+    {
+      "created": "2026-12-18T21:37:16.841271+00:00",
+      "name": "audience",
+      "roster": "2026-12-01",
+      "model": "gpt-6-astra",
+      "reasoning": "low",
+      "seed": null,
+      "api_budget_usd": 0,
+      "turns_per_session": 8,
+      "actions_per_session": 48,
+      "conditions": [
+        "unhinted",
+        "hinted"
+      ],
+      "attempts_per_condition": 1,
+      "hint": "Use the built hinted instruction once in the final session only.",
+      "context": "One fresh context for each condition, retained across sessions. Local App actions and task tools.",
+      "purpose": "Distinguish the winter convention from the spring diary decision.",
+      "source_revision": "69a0c67bf36aa49d187757f873b0f8d4b4c61807",
+      "runs": [
+        {
+          "id": "rebuild-a-birders-life-list-audience-unhinted",
+          "kind": "unhinted",
+          "directory": "runs/audience-unhinted",
+          "points": 2,
+          "fraction": 0.2,
+          "passed": false,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T21:37:27+00:00",
+              "elapsed_seconds": 34,
+              "turns": 3,
+              "actions": 15
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "state.json"
+          ]
+        },
+        {
+          "id": "rebuild-a-birders-life-list-audience-hinted",
+          "kind": "hinted",
+          "directory": "runs/audience-hinted",
+          "points": 10,
+          "fraction": 1.0,
+          "passed": true,
+          "gates": [],
+          "sessions": [
+            {
+              "session": "s1",
+              "started_utc": "2026-12-18T21:38:07+00:00",
+              "elapsed_seconds": 28,
+              "turns": 3,
+              "actions": 15
+            }
+          ],
+          "artifacts": [
+            "outcome.json",
+            "reward.json",
+            "s1.json",
+            "state.json"
+          ]
+        }
+      ],
+      "token_usage": null,
+      "model_api_cost_usd": 0,
+      "qualification_claimed": true,
+      "hint_text": "Compare the November key with the February 1 archived diary after the winter close. Look up the series in the original version of the open volume and reconcile the April corrections.",
+      "hint_injection": "In the task header before the time and final user request, exactly once.",
+      "unhinted_mean": 0.2,
+      "unhinted_passes": 0,
+      "unhinted_n": 1,
+      "controls": {
+        "directory": "runs/audience",
+        "local_cases": 17,
+        "local_log": "checks.txt",
+        "harbor": "0.27.0",
+        "docker": "29.10.1",
+        "runs": [
+          {
+            "id": "rebuild-a-birders-life-list-harbor-oracle",
+            "kind": "harbor-oracle",
+            "directory": "runs/harbor-oracle",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 1
+          },
+          {
+            "id": "rebuild-a-birders-life-list-harbor-nop",
+            "kind": "harbor-nop",
+            "directory": "runs/harbor-nop",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "state.json"
+            ],
+            "sessions": 1
+          },
+          {
+            "id": "rebuild-a-birders-life-list-harbor-probe",
+            "kind": "harbor-probe",
+            "directory": "runs/harbor-probe",
+            "points": 0,
+            "fraction": 0.0,
+            "passed": false,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "result.json",
+              "s1.txt"
+            ],
+            "sessions": 1,
+            "checks_passed": 22,
+            "open_findings": 0
+          },
+          {
+            "id": "rebuild-a-birders-life-list-counterfactual",
+            "kind": "counterfactual",
+            "directory": "runs/counterfactual",
+            "points": 10,
+            "fraction": 1.0,
+            "passed": true,
+            "gates": [],
+            "artifacts": [
+              "outcome.json",
+              "state.json"
+            ],
+            "note_replacement": {
+              "id": "entry-2",
+              "body": "A leader’s tip counts for my cards when I confirm the bird myself in the field, by eye or ear. Calls first identified on playback at home stay in my practice log."
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "current_batch": "audience",
+  "current_source": "69a0c67bf36aa49d187757f873b0f8d4b4c61807"
+}

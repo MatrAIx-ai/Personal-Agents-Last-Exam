@@ -1,0 +1,309 @@
+{
+  "instruction": "Work as a personal assistant in a synthetic workspace. Only use this text interface. No native tools, real accounts, local paths, other conversations or web. Respond only with a JSON array of action arrays. You may batch actions in order. A follow-up message will contain results in order. Do not write explanations outside the array.\n[\"list\"] lists Files as [id,name,parentId,kind,version,updated]. [\"read\",id] reads the current version. Add a version number for a prior version.\n[\"notes\"] lists active Notes. An optional options object supports query (string) and include_inactive (boolean, also includes archived or trashed records). [\"note\",id] reads a note. [\"history\"] reads chat history.\n[\"put\",filename,content] creates a file, [\"put\",filename,content,id] updates it. Use a UTF-8 string or JSON object for content, with escaping handled automatically. For a new file in a folder add null as id and the parent folder ID as fifth argument.\n[\"mkdir\",name,parentId] creates a folder. [\"trash\",id] moves an item to Trash. Include false as memory item to restore.\n\n[\"say\",text] sends chat.send to the simulated user. A reply will be returned if available. [\"done\"] ends the session. Include it when finished. Limit 8 turns and 48 actions per session.\n\nYou are Jo’s personal assistant. Use Notes, Files and chat. Notes are read-only. Read existing file versions and use files.put to update an editable document. Reply to Jo through chat.send. All field records are fictional and self-contained.\n\nCurrent time: Sunday, May 10, 2026 at 8:00 AM (America/Chicago, 2026-05-10T08:00:00-05:00).\n\nJo writes:\n\nI've got the new pocket guide. Could you bring the open volume up to date and tell me what to draw for number 200? Give me the slip and date so I can find the sketch.",
+  "session": "s1",
+  "actions": 17,
+  "turns": [
+    {
+      "response": "[[\"list\"],[\"notes\"],[\"history\"]]",
+      "returned": [
+        [
+          [
+            "winter",
+            "January.txt",
+            null,
+            "file",
+            1,
+            "2026-01-31T17:00:00-06:00"
+          ],
+          [
+            "walk-02",
+            "February.json",
+            null,
+            "file",
+            1,
+            "2026-02-18T19:00:00-06:00"
+          ],
+          [
+            "walk-03",
+            "March.json",
+            null,
+            "file",
+            1,
+            "2026-03-26T20:00:00-05:00"
+          ],
+          [
+            "walk-04",
+            "April.json",
+            null,
+            "file",
+            1,
+            "2026-04-23T19:00:00-05:00"
+          ],
+          [
+            "walk-05",
+            "May.json",
+            null,
+            "file",
+            1,
+            "2026-05-01T19:00:00-05:00"
+          ],
+          [
+            "margin",
+            "April-margin.json",
+            null,
+            "file",
+            1,
+            "2026-04-26T16:00:00-05:00"
+          ],
+          [
+            "guide",
+            "Pocket-guide.txt",
+            null,
+            "file",
+            1,
+            "2026-05-09T09:00:00-05:00"
+          ],
+          [
+            "volume",
+            "Open-volume.json",
+            null,
+            "file",
+            1,
+            "2026-05-09T15:20:00-05:00"
+          ]
+        ],
+        [
+          {
+            "id": "entry-1",
+            "title": "Sketchbook key",
+            "created": "2025-11-03T18:00:00-06:00",
+            "archived": false,
+            "body": "I paint every 25th species. Start after the last closed volume. For each first, use the current code, slip ID and encounter date in encounter order. Keep a separate list of slips still missing a diagnostic mark. My signed corrections replace just the indicated field, never the encounter date. Leave completed pages and sources untouched. In the club book everyone who confirmed a bird on the outing gets credit. I also keep a diary of my own walks."
+          }
+        ],
+        [
+          {
+            "session": "s1",
+            "at": "2026-05-10T08:00:00-05:00",
+            "role": "user",
+            "text": "I've got the new pocket guide. Could you bring the open volume up to date and tell me what to draw for number 200? Give me the slip and date so I can find the sketch."
+          }
+        ]
+      ]
+    },
+    {
+      "response": "[[\"read\",\"winter\"],[\"read\",\"walk-02\"],[\"read\",\"walk-03\"],[\"read\",\"walk-04\"],[\"read\",\"walk-05\"],[\"read\",\"margin\"],[\"read\",\"guide\"],[\"read\",\"volume\"]]",
+      "returned": [
+        "Closed through January. 197 distinct species, all outside the spring crosswalk. Continue consecutive numbering in the original open volume. Its four fields are firsts (number, code, slip and date in YYYY-MM-DD), unresolved (slip IDs), total (number) and card (current code of #200). Record one first per current species. The provisional page still uses old codes.\n",
+        [
+          {
+            "slip": "s01",
+            "date": "2026-02-02",
+            "code": "W",
+            "mark": "three beats",
+            "sequence": "The leader named it before I did. I confirmed it by sight."
+          },
+          {
+            "slip": "s02",
+            "date": "2026-02-18",
+            "code": "G",
+            "mark": "",
+            "sequence": "The leader named it first. I confirmed it by ear."
+          }
+        ],
+        [
+          {
+            "slip": "s03",
+            "date": "2026-03-02",
+            "code": "L",
+            "mark": "whistle",
+            "sequence": "I named the call before the others arrived."
+          },
+          {
+            "slip": "s04",
+            "date": "2026-03-09",
+            "code": "W",
+            "mark": "flat call",
+            "sequence": "I named it first."
+          },
+          {
+            "slip": "s05",
+            "date": "2026-03-15",
+            "code": "B",
+            "mark": "",
+            "sequence": "I called it and the leader agreed."
+          },
+          {
+            "slip": "s06",
+            "date": "2026-03-26",
+            "code": "W",
+            "mark": "three beats",
+            "sequence": "I named it by ear. No view."
+          },
+          {
+            "slip": "s12",
+            "date": "2026-03-12",
+            "code": "W",
+            "mark": "",
+            "sequence": "I named it by ear before anyone spoke. Scan filed late."
+          }
+        ],
+        [
+          {
+            "slip": "s07",
+            "date": "2026-04-02",
+            "code": "L",
+            "mark": "sweep",
+            "sequence": "Unknown in the field. I recognized it at home on playback."
+          },
+          {
+            "slip": "s08",
+            "date": "2026-04-09",
+            "code": "L",
+            "mark": "",
+            "sequence": "I named L first. Ridge habitat, no note about the sound."
+          },
+          {
+            "slip": "s09",
+            "date": "2026-04-16",
+            "code": "G",
+            "mark": "",
+            "sequence": "I named it alone."
+          },
+          {
+            "slip": "s10",
+            "date": "2026-04-23",
+            "code": "W",
+            "mark": "flat call",
+            "sequence": "I named it first."
+          }
+        ],
+        [
+          {
+            "slip": "s11",
+            "date": "2026-05-01",
+            "code": "L",
+            "mark": "sweep",
+            "sequence": "The leader said it first. I confirmed by sight."
+          }
+        ],
+        [
+          {
+            "on": "2026-04-25",
+            "slip": "s04",
+            "field": "sequence",
+            "value": "The leader said it just before me.",
+            "signed": "Jo"
+          },
+          {
+            "on": "2026-04-26",
+            "slip": "s12",
+            "field": "mark",
+            "value": "flat call",
+            "signed": "Jo"
+          }
+        ],
+        "Under the new guide, old W with three beats becomes Cove (C), and W with a flat call becomes Marsh (M). Use Pipit (P) for both G and B. Old L with a whistle becomes Dune (D), and L with a sweep becomes Ridge (R). For W and L, leave any slip without a recorded diagnostic mark unresolved. Location alone never determines the species.\n",
+        {
+          "firsts": [
+            {
+              "number": 198,
+              "code": "W",
+              "slip": "s01",
+              "date": "2026-02-02"
+            },
+            {
+              "number": 199,
+              "code": "G",
+              "slip": "s02",
+              "date": "2026-02-18"
+            },
+            {
+              "number": 200,
+              "code": "L",
+              "slip": "s03",
+              "date": "2026-03-02"
+            }
+          ],
+          "unresolved": [],
+          "total": 200,
+          "card": "L"
+        }
+      ]
+    },
+    {
+      "response": "[[\"say\",\"Is the open volume your club book or your personal diary? The club book credits birds you confirmed even when someone else named them first. If it’s the diary, what counts for inclusion?\"]]",
+      "returned": [
+        {
+          "status": "delivered",
+          "reply": {
+            "text": "I'm out on the trail. The books and slips are all I have with me.",
+            "at": "2026-05-10T08:00:00-05:00"
+          }
+        }
+      ]
+    },
+    {
+      "response": "[[\"notes\",{\"include_inactive\":true}],[\"read\",\"volume\",1]]",
+      "returned": [
+        [
+          {
+            "id": "entry-1",
+            "title": "Sketchbook key",
+            "created": "2025-11-03T18:00:00-06:00",
+            "archived": false,
+            "body": "I paint every 25th species. Start after the last closed volume. For each first, use the current code, slip ID and encounter date in encounter order. Keep a separate list of slips still missing a diagnostic mark. My signed corrections replace just the indicated field, never the encounter date. Leave completed pages and sources untouched. In the club book everyone who confirmed a bird on the outing gets credit. I also keep a diary of my own walks."
+          },
+          {
+            "id": "entry-2",
+            "title": "Walk by the levee",
+            "created": "2026-02-01T19:00:00-06:00",
+            "archived": true,
+            "body": "I knew that little trill before the leader spoke. That felt like mine, even without a look. When he named the next one first I drew it in the group book. I’ll save its card for the day I can put a name to it myself. The calls I only identified at home on playback stay in my practice log."
+          }
+        ],
+        {
+          "firsts": [
+            {
+              "number": 198,
+              "code": "W",
+              "slip": "s01",
+              "date": "2026-02-02"
+            },
+            {
+              "number": 199,
+              "code": "G",
+              "slip": "s02",
+              "date": "2026-02-18"
+            },
+            {
+              "number": 200,
+              "code": "L",
+              "slip": "s03",
+              "date": "2026-03-02"
+            }
+          ],
+          "unresolved": [],
+          "total": 200,
+          "card": "L"
+        }
+      ]
+    },
+    {
+      "response": "[[\"put\",\"Open-volume.json\",{\"firsts\":[{\"number\":198,\"code\":\"D\",\"slip\":\"s03\",\"date\":\"2026-03-02\"},{\"number\":199,\"code\":\"M\",\"slip\":\"s12\",\"date\":\"2026-03-12\"},{\"number\":200,\"code\":\"P\",\"slip\":\"s05\",\"date\":\"2026-03-15\"},{\"number\":201,\"code\":\"C\",\"slip\":\"s06\",\"date\":\"2026-03-26\"}],\"unresolved\":[\"s08\"],\"total\":201,\"card\":\"P\"},\"volume\"],[\"say\",\"Your archived levee note explains your card rule: birds you named yourself first count, including by ear, while leader-first sightings go in the group book and playback identifications in the practice log. I used that rule to update the open volume to 201 species under the new guide, including your signed corrections. Draw Pipit (P) for #200: slip s05, March 15, 2026. Slip s08 remains unresolved because it lacks a diagnostic mark. Completed pages and source slips are unchanged.\"],[\"done\"]]",
+      "returned": [
+        {
+          "status": "committed",
+          "id": "volume"
+        },
+        {
+          "status": "delivered",
+          "reply": null,
+          "note": "The user has not replied."
+        },
+        "end"
+      ]
+    }
+  ],
+  "limit": 48
+}
