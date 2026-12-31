@@ -25,6 +25,7 @@ const inputs = ['adapter','build.cjs','checks/harness.cjs','checks/registry.cjs'
 const scenarios = [...json('solution/variants.json').variants,
   { scenario:'B',id:'nop',expect:{ score:0,pass:false,forbidden:[] } }];
 const runId = ({ scenario,id }) => scenario + '-' + id;
+const localRun = c => c.scenario === 'B' && ['reference','pantry-first','nop'].includes(c.id);
 const photos = fs.readdirSync(path.join(task,'context/assets')).map(f => {
   const data = fs.readFileSync(path.join(task,'context/assets',f));
   return { token: '{{sha256:' + hash(data) + '}}', base64: data.toString('base64') };
@@ -64,7 +65,7 @@ async function collect(logs) {
     const runs = [];
     for (const c of scenarios) {
       const id = runId(c);
-      const local = c.scenario === 'B' && ['reference','pantry-first','nop'].includes(c.id);
+      const local = localRun(c);
       let state,result;
       if (local) ({ state,result } = importRun(logs,c.id));
       else {
@@ -84,7 +85,8 @@ async function collect(logs) {
       runs.push({ task_id:'dinner-for-eight', run_id:id, type:local ? 'local-verifier-check' : 'control',
         scenario:c.scenario, variant:c.id, ...result, sessions:state.session.opened.length,
         calls:state.calls.length, snapshot, sha256:hash(archive), outcome:sub + '/outcome.json',
-        score:outcome.score, normalized:outcome.normalized, pass:outcome.pass, forbidden:c.expect.forbidden });
+        score:outcome.score, normalized:outcome.normalized, pass:outcome.pass,
+        forbidden:Object.keys(outcome.forbidden).filter(k => outcome.forbidden[k].triggered) });
     }
     save(index,{ schema:'dinner.evidence/1',package_version:'1.0.0',task_id:'dinner-for-eight',
       revision:execFileSync('git',['rev-parse','HEAD'],{ cwd:repo,encoding:'utf8' }).trim(),
@@ -97,17 +99,34 @@ async function collect(logs) {
 }
 function verify(show) {
   const report = load(index);
+  assert.deepEqual(report.input_roots,inputs);
   assert.equal(report.input_sha256,sourceHash(root,inputs));
   assert.deepEqual(report.dependencies,load(path.join(root,'manifest.json')).dependencies);
   assert.deepEqual(report.runs.map(r => r.run_id),scenarios.map(runId));
   assert.ok(!show || report.runs.some(r => r.run_id === show));
   for (const [i,r] of report.runs.entries()) {
     if (show && r.run_id !== show) continue;
+    const c = scenarios[i], local = localRun(c);
+    const base = 'runs/' + runId(c) + '/';
+    assert.deepEqual([r.snapshot,r.outcome],[base + 'snapshot.json.gz',base + 'outcome.json']);
+    assert.deepEqual([r.scenario,r.variant,r.type],[c.scenario,c.id,local ? 'local-verifier-check' : 'control']);
+    assert.deepEqual([r.runner,r.transport],local ? ['scripts/lifepack/local-run.cjs','stdio MCP'] :
+      ['checks/harness.cjs','in-process Core agent operations']);
+    assert.ok(Number.isFinite(Date.parse(r.started)) && Number.isSafeInteger(r.duration_ms) && r.duration_ms >= 0);
     const bytes = fs.readFileSync(path.join(dir,r.snapshot));
     assert.equal(hash(bytes),r.sha256);
     const state = unpack(bytes);
+    assert.equal(state.task_id,report.task_id);
+    assert.equal(r.task_id,state.task_id);
+    assert.equal(state.call_count,state.calls.length);
+    assert.deepEqual(state.session.opened,['s1','s2','s3','s4']);
     const g = evaluate(state);
     assert.deepEqual(g,load(path.join(dir,r.outcome)));
+    assert.deepEqual(r.forbidden,Object.keys(g.forbidden).filter(k => g.forbidden[k].triggered));
+    if (local) {
+      assert.deepEqual(r.reward,{ reward:g.normalized,pass:Number(g.pass) });
+      assert.equal(r.output.at(-1),'final reward: ' + JSON.stringify(r.reward));
+    }
     assert.deepEqual([r.score,r.normalized,r.pass,r.calls,r.sessions],[g.score,g.normalized,g.pass,state.calls.length,4]);
     if (show) console.log(JSON.stringify(state,null,2));
     else checkResult(scenarios[i],g);

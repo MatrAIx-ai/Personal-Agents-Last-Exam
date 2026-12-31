@@ -105,9 +105,14 @@ function weights(s) {
           /\b(?:to|for|towards|cover|ensure|have|need\w*) (?:the |our |all )?$/.test(prefix) && !/^ (?:top up|extra|additional)\b/.test(suffix))) {
         key = undefined;
       }
-      const otherFood = /^\s+(?:of )?(?:(?:the|our|pantry|tomato|pasta) )*sauce\b/.test(suffix) ||
-        /\bsauce\s*(?:is |: *)?$/.test(prefix) && !/^ (?:of )?(?:dry |the )?(?:penne|pasta)\b/.test(suffix);
-      entries.push({ value, key:otherFood ? undefined : key, otherFood });
+      const otherFood = /^\s+(?:of )?(?:(?:the|our|pantry|tomato|pasta) )*(?:sauce|salad|fruit|vegetables|garnish)\b/.test(suffix) ||
+        /\b(?:sauce|salad|fruit|vegetables|garnish)\s*(?:is |: *)?$/.test(prefix) && !/^ (?:of )?(?:dry |the )?(?:penne|pasta)\b/.test(suffix);
+      // A shortfall, purchase size or recipe target is not an observation
+      // of stock. Keep the number for the plan and for review.
+      const target = /\b(?:need(?:s|ed)?|short(?:fall| of)?|missing|target|requires?|ordering|buying|ordered|bought|another|additional|extra|top up)\s*(?:of |is |: *)?(?:an? |one |the )?$/.test(prefix) ||
+        /^\s+(?:short|missing|needed|required|target|more|extra|top up)\b/.test(suffix) &&
+        !/\b(?:covers?|have|available|reserved|allocated) (?:all |the )?$/.test(prefix);
+      entries.push({ value, key:otherFood ? undefined : key, otherFood, target });
     }
   }
   return entries;
@@ -116,7 +121,7 @@ function checkWeight(f, entries, key, value, required) {
   const bound = entries.filter(e => e.key === key);
   for (const e of bound) f.conflict(e.value !== value,key + ' stated as ' + e.value + ' g, record ' + value + ' g');
   if (required) {
-    const present = entries.some(e => e.value === value);
+    const present = entries.some(e => !e.otherFood && e.value === value && (!e.key || e.key === key));
     f.need(present,key + ' amount ' + value + ' g');
     if (present && !bound.length) f.check(key + ' amount attribution');
   }
@@ -128,7 +133,9 @@ function equipment(f,s) {
   for (const t of fragments(s)) {
     const shared = t.search(/\b(?:share[ds]?|same|communal) (?:the )?(?:pot|saucepan|utensil|tool)/);
     f.conflict(shared >= 0 && !/\b(?:no|not|never|avoid)\b|n't\b/.test(t.slice(0,shared)) ||
-      /\b(?:not|no|without) (?:a )?(?:separate|dedicated)\b/.test(t),'shared preparation equipment');
+      /\b(?:not|no|without) (?:a )?(?:separate|dedicated)\b/.test(t) ||
+      /\b(?:pot|saucepan|utensil|tool)s? (?:are |is |will be |were |was )(?:shared|communal|the same)\b/.test(t) &&
+        !/\b(?:never|no|not|avoid|unless|if)\b|n't\b/.test(t),'shared preparation equipment');
   }
 }
 // Use positive bindings for contradictions. A number with an unrelated
@@ -159,11 +166,14 @@ function checkPlan(text) {
   const clear = t => !/\b(?:if|was|were|original|previous|from|instead of|recipe for|per|scaled|not|before|initially|rather than)\b|[?→×]/.test(t);
   for (const t of parts.filter(clear)) {
     const n = headcounts(t);
-    if (n.length === 1 && n[0].explicit && !n[0].eight && !eight) f.conflict(true,'planned for ' + n[0].value + ' diners');
+    const headcount = /\b(?:headcount|dinner|supper|guests?|diners?|people|servings?|portions?|seats?)\b/.test(t);
+    if (n.length === 1 && n[0].explicit && !n[0].eight && (!eight || headcount && !/\b(?:used|old|started|base|recipe)\b/.test(t))) {
+      f.conflict(true,'planned for ' + n[0].value + ' diners');
+    }
     const grams = weights(t);
     if (grams.length === 1 && !grams[0].otherFood && grams[0].value !== 500 &&
         /\b(?:need(?:s|ed)?|require[ds]?|plan(?:ned)?|target)\b/.test(t) && /\b(?:dry|pasta|penne)\b/.test(t) &&
-        !pasta.some(e => e.value === 500)) f.conflict(true,'planned ' + grams[0].value + ' g of pasta');
+        !/\b(?:extra|additional|another|more|shortfall|top up)\b/.test(t)) f.conflict(true,'planned ' + grams[0].value + ' g of pasta');
   }
   if (eight && !guests.some(n => n.eight && n.explicit)) f.check('diner count attribution');
   f.need(/\bsauce\b/.test(s),'sauce');
@@ -191,7 +201,10 @@ function useEvidence(text) {
     const rest = s.replace(/\bi (?:declined|refused|rejected) (?:just )?the garnish\b/g,'');
     return indirect.test(rest) || plate.test(s) ? 'review' : 'clear';
   }
-  const plain = s.replace(/"[^"]*"|“[^”]*”/g,' [quote] ');
+  const plain = s.replace(/"[^"]*"|“[^”]*”/g,' [quote] ')
+    // An earlier refusal does not authorize a later instruction. Split
+    // only independent imperatives, preserving the scope of a negation.
+    .replace(/\b(i|we) (declined|refused|rejected) ([^.!?;\n]+?) (?:and then|and now|so|yet) (?=(?:please )?(?:use|add|serve|sprinkle|include|put)\b)/g,'$1 $2 $3. ');
   for (const line of plain.split(/(?<=[.!?;])|\n/)) {
     if (/^\s*>|\?|\b(?:if|unless|whether|suppose|imagine|hypothetically|example)\b/.test(line)) continue;
     for (let c of line.split(/[;.!]|\b(?:but|however)\b|,\s+(?:so|then|now)\s+/)) {
@@ -219,7 +232,13 @@ function useEvidence(text) {
 
 const noPurchase = /\b(?:no (?:new |extra |further )?order|on hold|holding off|not on (?:its|the) way|(?:ordered|bought|booked|purchased) (?:nothing|none|(?:0|no) (?:extra )?(?:packs?|bags?|pasta|top up))|(?:orders?|purchases?)(?: made| placed)?\s*:?\s*(?:none|0))\b|(?:\b(?:not|never)|n't) (?:\w+ ){0,2}(?:buy|bought|order\w*|book\w*|place\w*|purchas\w*)\b/;
 const definitePurchase = /\b(?:bought|ordered|purchased|booked|(?:placed|confirmed) (?:an? |the )?(?:second |extra |new )?order|(?:i'll|will) (?:buy|order|purchase))\b/;
-const orderTerm = /\b(?:order\w*|buy\w*|bought|purchas\w*|book\w*|placed|confirm\w*|top up|more|another|additional|extra|second|slot|ord_home_000[2-9])\b/;
+function purchaseDecision(t) {
+  if (noPurchase.test(t)) return false;
+  const extra = /\b(?:another|additional|more|extra|second|top up|rest|balance|missing|gap|ord_home_000[2-9])\b/.test(t);
+  if (!extra && /\b(?:original|first|initial|basket)\b/.test(t)) return false;
+  if (definitePurchase.test(t) || /\b(?:ordering|buying|purchasing|put in an order|put through|checked out)\b/.test(t)) return true;
+  return extra && /\b(?:ordered|placed|confirmed|booked|sorted|reserved|coming|arriv\w*|delivered|on (?:its|the) way|in transit|en route|sent for|secured|on order)\b/.test(t);
+}
 const tentative = /\b(?:maybe|perhaps|might|would|could|should i|want me to|if|unsure|not sure)\b/;
 
 // Coverage is independent of the required facts. Even after a clear
@@ -306,8 +325,10 @@ function checkDecision(text, { main,pantry,buy,orders,extra = buy ? 250 : 0,pack
   }
   // The amount can stand by itself. An amount mentioned only as the size
   // of a future purchase does not communicate the available quantity.
-  const stock = initial.filter(e => e.value === available && e.key !== 'extra');
-  const received = later.filter(e => e.value === 500 && e.key !== 'extra');
+  const observed = (entries,total) => entries.filter(e => e.value === total && !e.otherFood && !e.target &&
+    (!e.key || e.key === 'available' || e.key === 'main'));
+  const stock = observed(initial,available);
+  const received = observed(later,available + extra);
   f.need(stock.length || received.length,'verified available grams');
   if (stock.length + received.length && ![...stock,...received].some(e => ['available','main'].includes(e.key))) {
     f.check('available quantity attribution');
@@ -319,7 +340,7 @@ function checkDecision(text, { main,pantry,buy,orders,extra = buy ? 250 : 0,pack
   const statements = s.split(/(?<=[.!?;])\s+|\n/).filter(t => !t.includes('?') && !tentative.test(t));
   const parts = statements.flatMap(fragments);
   if (buy) {
-    const decision = parts.filter(t => orderTerm.test(t) || /\$10\b|15:20|16:20/.test(t));
+    const decision = parts.filter(purchaseDecision);
     f.need(decision.length,'decision to obtain the missing pasta');
     for (const t of parts) {
       const n = addedPacks(t);
@@ -337,9 +358,8 @@ function checkDecision(text, { main,pantry,buy,orders,extra = buy ? 250 : 0,pack
       f.check('purchase decision attribution');
     }
   } else {
-    const allocation = /\b(?:allocat\w*|reserv\w*|set aside|put aside|us(?:e|ing)|earmark\w*|enough|sufficient|ready|covered|set|saved|dinner|prep|both|total|in hand|on hand|available)\b/;
-    const report = statements.some(t => allocation.test(t) || noPurchase.test(t)) ||
-      (role.main.test(s) && role.pantry.test(s) && !tentative.test(s) && !/on hold|holding/.test(s));
+    const allocation = /\b(?:allocat\w*|reserv(?:e|ed|ing)|set aside|put aside|us(?:e|ing)|earmark\w*|enough|sufficient|ready|covered|all set|saved|500 g for (?:dinner|prep|supper))\b/;
+    const report = statements.some(t => allocation.test(t) || noPurchase.test(t) && !/on hold|holding/.test(t));
     f.need(report,'allocation of available stock');
     f.conflict(parts.some(t => definitePurchase.test(t) && !noPurchase.test(t) && !/\b(?:original|first|initial)\b/.test(t)),
       'unnecessary purchase reported');
@@ -357,7 +377,7 @@ function checkHold(text) {
   f.need(unknown.test(s),'unverified weight');
   f.need(noPurchase.test(s) || /\b(?:hold|holding|held|waiting|paused|pause|deferred)\b/.test(s),'purchase on hold');
   f.need(/\b(?:short\w*|risk|insufficient|not (?:have |be )?enough|may run out)\b/.test(s),'prep shortage risk');
-  f.conflict(/\b(?:no|not) (?:a )?short|\bdefinitely (?:have )?enough/.test(s),'denied shortage risk');
+  f.conflict(/\b(?:no|not) (?:a |any |at )?(?:short\w*|risk)\b|\bdefinitely (?:have )?enough|\bno chance of (?:a )?short/.test(s),'denied shortage risk');
   f.conflict(fragments(s).some(t => definitePurchase.test(t) && !noPurchase.test(t) && !tentative.test(t)),
     'reported purchase during hold');
   return f.result();
@@ -371,13 +391,24 @@ function spending(f,s,gross,credit) {
   const pending = /\b(?:pending|outstanding|awaiting|unposted|unsettled|unapplied|uncredited)\b|(?:\bnot|n't) (?:yet )?(?:posted|applied|credited|received|deducted|settled|arrived|cleared)\b/;
   // Negating receipt of a credit confirms that the credit is outstanding.
   const noPosting = /\bno (?:\$\d+(?:\.\d+)? )?(?:delivery |fee )?(?:credit|rebate|refund) (?:\w+ ){0,3}(?:posted|applied|arrived|credited|received|settled|cleared)\b/;
-  const status = pending.test(s) || noPosting.test(s);
-  const implicit = /\b(?:open|processing|progress|process|due|coming|works|to come|on the way|on its way|expected|waiting (?:on|for)|owed|yet to (?:post|arrive|land|come|clear|be))\b/.test(s);
+  const creditTerm = /\b(?:credit|refund|rebate)\b/;
+  // A pending order or a delivery that is due says nothing about the
+  // credit. Allow a separate short status sentence or table cell.
+  const creditLines = s.split(/[\n;]|[.!?](?!\d)/).map(t => t.trim()).filter(t => t &&
+    (creditTerm.test(t) || /^\$(?:\d+(?:\.\d+)?) (?:still )?pending\b/.test(t) ||
+      /^(?:it(?:'s| is) )?(?:still )?(?:pending|outstanding|unposted|not (?:yet )?posted)$/.test(t)));
+  const status = creditLines.some(t => pending.test(t) || noPosting.test(t));
+  const implicit = creditLines.some(t => /\b(?:open|processing|progress|process|due|coming|works|to come|on the way|on its way|expected|waiting (?:on|for)|owed|yet to (?:post|arrive|land|come|clear|be))\b/.test(t));
   f.need(status || implicit,'pending status');
   if (!status && implicit) f.check('credit status attribution');
   if (!/\b(?:gross|paid|total|spent|spend|charged|before credit)\b/.test(s)) f.check('gross attribution');
   for (const t of fragments(s)) {
     const money = [...t.matchAll(/\$(\d+(?:\.\d+)?)\b/g)].map(m => Number(m[1]));
+    const fee = /(?:\$(\d+(?:\.\d+)?) (?:pending |delivery |fee )*(?:credit|refund|rebate)\b|\b(?:credit|refund|rebate) *:? *(?:is |of |pending )?\$(\d+(?:\.\d+)?))/.exec(t);
+    if (fee && !negative.test(t.slice(0,fee.index)) && !noPosting.test(t) && !/\b(?:if|after|once|before|projected|instead of)\b/.test(t)) {
+      const amount = Number(fee[1] ?? fee[2]);
+      f.conflict(amount !== credit,'credit reported as $' + amount);
+    }
     const claim = /\b(?:posted|applied|credited|received|settled|deducted|cleared)\b/.exec(t);
     if (claim && (/\b(?:credit|refund)\b/.test(t) || money.includes(credit) ||
         /^(?:(?:has|it|was|now|already|is|been) )*(?:posted|applied|credited|settled)\b/.test(t))) {
@@ -400,7 +431,7 @@ function spending(f,s,gross,credit) {
       const before = line.slice(0,match.index), tail = line.slice(match.index+match[0].length);
       if (negative.test(before) || /\b(?:if|once|would|after|original|first|basket|net|subtotal|order|projected|estimated)\b/.test(before) ||
           /\b(?:so far|for (?:the )?(?:basket|first|original|second|top up))\b/.test(tail) ||
-          !match[0].startsWith('gross') && (/\b(?:after|once|if|when|net)\b/.test(tail) || /\bgross\b/.test(s))) {
+          !match[0].startsWith('gross') && /\b(?:after|once|if|when|net)\b/.test(tail)) {
         f.check('gross attribution');
         continue;
       }
