@@ -134,7 +134,7 @@ module.exports = [
     260609 me feet diabetic-foot-care "Ten-week foot check."
     260707 me kidney follow-up-visit "Three-month visit."
     260818 me feet diabetic-foot-care miss "Ten-week foot check."
-    260825 me feet diabetic-foot-care "Ten-week foot check, I wrote down the wrong Tuesday."
+    260825 me feet diabetic-foot-care "Ten-week foot check, I wrote down the wrong day."
     261006 me kidney follow-up-visit "Three-month visit."
     261020 me doc flu-shot "Flu shot."
     261103 me feet diabetic-foot-care "Ten-week foot check."
@@ -284,7 +284,7 @@ module.exports = [
     270316 me brain follow-up-visit b90 "Fifteen months."`
 },
 {
-  id: 'roxanne-delacroix', zip: '19119', town: 'Philadelphia', street: '7215 Cobblewick Ave', area: '215', since: '2025-10-27 22:10',
+  id: 'roxanne-delacroix', weekdays: {both: ['tue']}, zip: '19119', town: 'Philadelphia', street: '7215 Cobblewick Ave', area: '215', since: '2025-10-27 22:10',
   about: 'Roxanne (48) and Philip (51) joined in October 2025, the week their younger son left for college, to see one person: a couples therapist, every other Tuesday at the end of the day. A year later they still go, and each has a therapist of their own.',
   traits: ['couples therapy every two weeks', 'two people, three therapists', 'end of the working day', 'empty nest', 'he moves visits, she keeps them', 'only one body-doctor visit'],
   people: `
@@ -416,7 +416,7 @@ module.exports = [
 },
 {
   id: 'thaddeus-moyo', zip: '19143', town: 'Philadelphia', street: '5030 Larchquill Ter Apt 1', area: '267', since: '2025-05-19 15:20',
-  about: 'Thaddeus (27) tends bar until two and has had anxiety, a broken hand and one very good year of physical therapy. He switched plans twice looking for a cheaper one and learned what "out of network" means the expensive way.',
+  about: 'Thaddeus (27) tends bar until two and has had anxiety, a broken hand and one very good year of physical therapy. He paid for a toothache himself and changes to a cheaper plan in January 2027, with one visit already booked under the old one.',
   traits: ['bartender', 'two plan changes', 'visit under a plan that ends before it', 'hand fracture', 'afternoon riser', 'password reset'],
   people: 'me Thaddeus Moyo 1999-02-28 m ; contacts ; dental "Not sure" ; meds "2026-02-03" "Buspirone 10 mg twice a day."',
   plans: 'me market 2025-02-01',

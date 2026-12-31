@@ -12,7 +12,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const plugin = require('../../plugin.cjs');
 const packageData = require('../../src/data.cjs');
-const {ageOn, daysBetween, addDays, activeOn} = require('../../src/common.cjs');
+const {ageOn, daysBetween, addDays, activeOn, isoWeekday} = require('../../src/common.cjs');
 const {recordsOf, casesOf} = require('./index-file.cjs');
 
 const ROOT = path.join(__dirname, '..', '..'), args = process.argv.slice(2), opt = k => (args.includes(k) ? args[args.indexOf(k) + 1] : null);
@@ -33,6 +33,7 @@ const FIT = [
   [/^(diabetes-care)$/, /a1c|diabet|sugar|type 1|type 2|pump/i], [/^diabetic-foot-care$/, /foot|feet/i], [/^skin-check$/, /check|skin|mole|sun|year/i], [/^acne$/, /skin|break|pimple|face|jaw|cream|acne|cheek|back/i],
   [/^rehab-after-surgery$/, null, /cast\b/i], [/^physical-therapy|^pt-evaluation$/, null, /tooth|flu/i], [/^general-consultation$/, null, /mammogram|flu shot|cleaning/i], [/^follow-up-visit$/, null, /^first visit|new patient|never been/i]
 ];
+const ROUTINE = /cleaning|checkup|check-up|annual|physical|flu-shot|exam|vaccin|immuniz|well-|prenatal|massage|acupunct|allergy-shots|follow-up/;
 const UNKIND = /\b(rude|worst|terrible|horrible|awful|wrong|mistake|lawsuit|unprofessional|never again|avoid|dismiss|ignored me|dirty|scam|overcharg|misdiagnos|late again|disappoint|unfriendly|waited (?:an|two|three) hour)/i;
 const cosine = (a, b) => { let d = 0; for (const [k, n] of a) d += n * (b.get(k) || 0); const len = m => Math.sqrt([...m.values()].reduce((s, n) => s + n * n, 0)); return d / (len(a) * len(b) || 1); };
 const lcs = (a, b) => { let prev = new Array(b.length + 1).fill(0); for (const x of a) { const row = [0]; for (let j = 1; j <= b.length; j++) row[j] = x === b[j - 1] ? prev[j - 1] + 1 : Math.max(prev[j], row[j - 1]); prev = row; } return prev[b.length] / Math.min(a.length, b.length); };
@@ -40,6 +41,7 @@ const lcs = (a, b) => { let prev = new Array(b.length + 1).fill(0); for (const x
 function checkAll() {
   packageData.useCatalog(null);
   const index = read('index.json'), binding = read('binding.json'), store = packageData.get().store, wrong = [], say = (id, text) => wrong.push(id + ': ' + text), rows = [], seen = {phone: new Map(), email: new Map(), street: new Map(), name: new Map(), review: new Map()};
+  const weekday = Array(8).fill(0);
   let general = 0, visitsAll = 0, simulated = new Set();
   const once = (kind, value, id) => { if (seen[kind].has(value)) say(id, 'the ' + kind + ' "' + value + '" is also in ' + seen[kind].get(value)); seen[kind].set(value, id); };
   for (const row of index.accounts) {
@@ -80,6 +82,17 @@ function checkAll() {
     // care in time
     const spaced = (test, days, what) => { const last = new Map(); for (const a of done) if (test.test(a.visit_reason.id)) { const d = a.start.slice(0, 10), p = last.get(a.patient.id); if (p && daysBetween(p, d) < days) say(id, what + ' for ' + a.patient.first_name + ' on ' + p + ' and again on ' + d); last.set(a.patient.id, d); } };
     spaced(/^(dental-cleaning|childs-dental-checkup)$/, 130, 'cleanings'); spaced(/^flu-shot$/, 200, 'flu shots'); spaced(/^(annual-physical|annual-pediatric-checkup|adolescent-annual-check-up)$/, 265, 'yearly visits'); spaced(/^well-woman-exam$/, 265, 'yearly exams');
+    // a pregnancy counts its weeks from one day: every "N weeks" puts its start within ten days of the others
+    for (const p of data.household.patients) {
+      const starts = done.filter(a => a.patient.id === p.id && /obgyn|midwi/.test(a.provider.primary_specialty.id)).map(a => [a, /^(?:About )?(\d+) weeks\b/.exec(a.intake_answers['q-reason-detail'] || '')]).filter(([, m]) => m).map(([a, m]) => ({a, start: addDays(a.start.slice(0, 10), -7 * Number(m[1]))}));
+      for (let i = 1; i < starts.length; i++) { const off = Math.abs(daysBetween(starts[0].start, starts[i].start)); if (off > 10 && off < 200) say(id, starts[i].a.id + ' "' + starts[i].a.intake_answers['q-reason-detail'] + '" is ' + off + ' days off the weeks of ' + starts[0].a.id); }
+    }
+    // a scan is booked after the visit it follows from, not before
+    for (const a of done) if (/^(mri-scan|x-ray-scan|ultrasound-scan)$/.test(a.visit_reason.id)) for (const b of done) {
+      const gap = daysBetween(b.start.slice(0, 10), a.start.slice(0, 10));
+      if (b !== a && b.patient.id === a.patient.id && gap >= 0 && gap <= 12 && !ROUTINE.test(b.visit_reason.id) && a.booked_at < b.start && !done.some(c => c !== b && c.patient.id === a.patient.id && c.end <= a.booked_at && daysBetween(c.start.slice(0, 10), a.start.slice(0, 10)) < 40)) say(id, a.id + ' ' + a.visit_reason.label + ' was booked before ' + b.id + ' ' + b.visit_reason.label);
+    }
+    for (const a of visits) weekday[isoWeekday(a.start.slice(0, 10))]++;
     // reviews
     for (const r of data.reviews) {
       if (r.text) once('review', r.text, id);
@@ -94,6 +107,7 @@ function checkAll() {
   for (const city of Object.keys(index.cities)) if (index.cities[city].accounts < 10) say(city, 'only ' + index.cities[city].accounts + ' accounts');
   if (index.accounts.length < 100) say('all', 'only ' + index.accounts.length + ' accounts');
   if (general > visitsAll * 0.01) say('all', general + ' of ' + visitsAll + ' visits are a general consultation');
+  for (let d = 1; d <= 7; d++) if (weekday[d] > visitsAll * 0.27) say('all', weekday[d] + ' of ' + visitsAll + ' visits are on the same day of the week (' + d + ')');
   if (simulated.size > 15) say('all', simulated.size + ' accounts have a practice-side change; it should be rare');
   for (const c of ['plan_change_in_january', 'child_on_another_plan', 'inside_cancellation_window', 'plan_no_longer_accepted', 'unfinished_intake', 'review_to_write', 'returning_patient', 'books_for_an_adult']) if (index.cases[c].length < 2) say('all', 'fewer than two accounts for ' + c);
   // likeness: the same kinds of visit (cosine), in the same order (longest common subsequence), and the same words
@@ -103,14 +117,15 @@ function checkAll() {
     pairs.push(pair);
     if (pair.kinds > 0.93 && pair.order > 0.7 || pair.words > 0.25) say(a.id, 'is too much like ' + b.id + ' (' + [pair.kinds, pair.order, pair.words].map(n => n.toFixed(2)).join(', ') + ')');
   }
-  return {wrong, rows, pairs, general, visitsAll, simulated: [...simulated], index};
+  return {wrong, rows, pairs, general, visitsAll, weekday, simulated: [...simulated], index};
 }
 module.exports = {checkAll};
 if (require.main === module) {
-  const {wrong, rows, pairs, general, visitsAll, simulated, index} = checkAll(), sorted = (k, f = x => x) => rows.map(r => f(r[k])).sort((a, b) => a - b), stat = l => l[0] + ' / ' + l[Math.floor(l.length / 2)] + ' / ' + l[l.length - 1];
+  const {wrong, rows, pairs, general, visitsAll, weekday, simulated, index} = checkAll(), sorted = (k, f = x => x) => rows.map(r => f(r[k])).sort((a, b) => a - b), stat = l => l[0] + ' / ' + l[Math.floor(l.length / 2)] + ' / ' + l[l.length - 1];
   for (const w of wrong) console.log('WRONG ' + w);
   console.log(rows.length + ' accounts, ' + rows.reduce((n, r) => n + r.records.total, 0) + ' records (min / median / max ' + stat(sorted('records', r => r.total)) + '), ' + visitsAll + ' visits (' + stat(sorted('visits')) + '), notices ' + stat(sorted('records', r => r.notices)) + ', unread ' + stat(sorted('unread')) + ', clinicians per account ' + stat(sorted('clinicians')) +
     ', visits in 2025 ' + stat(sorted('first2025')) + ', median days booked ahead ' + stat(sorted('lead', l => l[Math.floor(l.length / 2)])) + ', general consultations ' + general + ', accounts with a practice-side change ' + simulated.length);
+  console.log('visits from Monday to Sunday: ' + weekday.slice(1).join(' '));
   console.log('cases: ' + Object.entries(index.cases).map(([k, v]) => k + ' ' + v.length).join(', '));
   if (args.includes('--likeness')) for (const key of ['kinds', 'order', 'words']) { const top = [...pairs].sort((a, b) => b[key] - a[key]).slice(0, 8), mid = pairs.map(p => p[key]).sort((a, b) => a - b)[Math.floor(pairs.length / 2)]; console.log('most alike by ' + key + ' (median ' + mid.toFixed(2) + '): ' + top.map(p => p.a + ' + ' + p.b + ' ' + p[key].toFixed(2)).join('; ')); }
   if (opt('--report')) fs.writeFileSync(opt('--report'), JSON.stringify({pairs: pairs.sort((a, b) => b.order - a.order).slice(0, 50)}, null, 1));

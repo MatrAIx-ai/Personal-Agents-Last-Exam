@@ -96,7 +96,7 @@ module.exports = [
     270112 arj kid annual-pediatric-checkup b32 "Three-year checkup."`
 },
 {
-  id: 'gil-sandoval', zip: '92107', town: 'San Diego', street: '4923 Kelpwick Ave', area: '619', since: '2025-02-06 07:20',
+  id: 'gil-sandoval', weekdays: ['tue'], zip: '92107', town: 'San Diego', street: '4923 Kelpwick Ave', area: '619', since: '2025-02-06 07:20',
   about: 'Gil (72) taught surfing for forty years and pays for it by the square inch. Spots frozen, cut or watched every three months; a melanoma caught early in October 2025; and a daughter who made him open this account.',
   traits: ['skin cancer watched every three months', 'melanoma found early', 'Original Medicare', 'Tuesday mornings', 'reviews in one line', 'practice-side cancellation once'],
   people: 'me Gil Sandoval 1954-01-30 m ; glasses ; colonoscopy ; dental "More than a year ago" ; meds "Lisinopril 10 mg."',
@@ -400,7 +400,7 @@ module.exports = [
 },
 {
   id: 'jasmine-okonjo', zip: '92104', town: 'San Diego', street: '3728 Juniperquill St', area: '619', since: '2025-05-22 09:55',
-  about: 'Jasmine (30) is raising Rory alone. He was born June 14, 2025; by August she was not sleeping even when he did, and said so. Medi-Cal, one bus, a midwife who picked up the phone, and a baby who has never missed a checkup.',
+  about: 'Jasmine (30) is raising Rory alone. He was born June 14, 2025; by August she was not sleeping even when he did, and said so. Medi-Cal, one bus, a sister across town, and a baby who has never missed a checkup.',
   traits: ['single mother by choice', 'baby born June 2025', 'postpartum depression', 'Medi-Cal', 'bus schedule', 'moved closer to her sister in 2026'],
   people: `
     me Jasmine Okonjo 1996-04-09 f ; lmp "September 7, 2024" ; allergies ; meds "Prenatal vitamin." ; meds "2025-09-09" "Sertraline 50 mg." ; meds "2026-10-01" "None."

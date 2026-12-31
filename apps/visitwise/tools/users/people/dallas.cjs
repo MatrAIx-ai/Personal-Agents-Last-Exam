@@ -142,8 +142,8 @@ module.exports = [
     270119 me water prostate-check b45 "Yearly check."`
 },
 {
-  id: 'mavis-tolliver', zip: '75216', town: 'Dallas', street: '2744 Honeylocust Quarry Dr', area: '214', since: '2025-01-27 11:20',
-  about: 'Mavis (74) has rheumatoid arthritis in every finger and types with a pencil eraser. Infusions every eight weeks, a new shoulder in October 2025, and a church van that takes her on Tuesdays and Thursdays only.',
+  id: 'mavis-tolliver', weekdays: ['tue', 'thu'], zip: '75216', town: 'Dallas', street: '2744 Honeylocust Quarry Dr', area: '214', since: '2025-01-27 11:20',
+  about: 'Mavis (74) has rheumatoid arthritis in every finger and types with a pencil eraser. A visit to her rheumatologist every eight weeks, a new shoulder in October 2025, and a church van that takes her on Tuesdays and Thursdays.',
   traits: ['rheumatoid arthritis', 'medicine visits every eight weeks', 'shoulder replacement', 'Tuesdays and Thursdays with the church van', 'Medicare', 'plan no longer taken from January'],
   people: 'me Mavis Tolliver 1952-08-05 f ; glasses ; allergies ; dental "More than a year ago" ; meds "Methotrexate once a week, folic acid, prednisone 5 mg." ; meds "2025-06-10" "Methotrexate once a week, folic acid, tocilizumab infusion every month."',
   plans: 'me medicare 2017-08-01',

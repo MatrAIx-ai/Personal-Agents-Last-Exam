@@ -90,8 +90,8 @@ module.exports = [
 },
 {
   id: 'priya-narasimhan', zip: '95110', town: 'San Jose', street: '455 Orchardquill St Apt 1807', area: '669', since: '2025-04-29 21:20',
-  about: 'Priya (37) founded a company and sold it in the spring of 2026. Before: therapy by video between investor calls, nine canceled visits, fees she did not notice. After: a physical, a dentist, a gynecologist, a hiking knee, in that order.',
-  traits: ['startup founder', 'nine cancellations', 'video therapy', 'before and after a sale', 'plan change after selling the company', 'many unread notices'],
+  about: 'Priya (37) founded a company and sold it in the spring of 2026. Before: therapy by video between investor calls, seven canceled visits, fees she did not notice. After: a physical, a dentist, a gynecologist, a hiking knee, in that order.',
+  traits: ['startup founder', 'seven cancellations', 'video therapy', 'before and after a sale', 'plan change after selling the company', 'many unread notices'],
   people: 'me Priya Narasimhan 1989-10-04 f ; glasses ; allergies ; therapy ; dental "More than a year ago" ; meds "2026-06-10" "None."',
   plans: 'me blue 2023-01-01',
   care: `
@@ -121,7 +121,7 @@ module.exports = [
     260127 me calm follow-up-visit v "Somebody wants to buy it."
     260224 me calm follow-up-visit v x1h:conflict "In a data room all day."
     260414 me calm follow-up-visit v "It is sold. I slept nine hours."
-    * 5/5/5 "Stuck with me through nine cancellations and one company."
+    * 5/5/5 "Three canceled calls and one sold company later, still my hour of the week."
     = 260520 plan me market 2026-06-01
     260610 me doc annual-physical "First in five years. Nothing on my calendar."
     = 260612 plan me dental 2026-07-01
@@ -174,7 +174,7 @@ module.exports = [
     260716 me lady prenatal-care "33 weeks."
     260730 me lady prenatal-care "35 weeks."
     260813/7x3 me lady prenatal-care "37 weeks, my mother has landed." "38 weeks." "39 weeks."
-    * 5/5/5 @3 "Seventeen visits, and never once a rushed one."
+    * 5/5/5 @3 "Sixteen visits, and never once a rushed one."
     = 260905 add aar
     = 260905 plan aar aetna 2026-09-03
     260908 aar kid 3-7-day-well-baby-checkup b1 "Five days old."
@@ -186,7 +186,7 @@ module.exports = [
 },
 {
   id: 'monique-desrosiers', zip: '95123', town: 'San Jose', street: '612 Heronquarry Way', area: '408', since: '2025-01-28 19:15', language: 'French',
-  about: 'Monique (42) knew at three that Elliot (6) saw the world differently, and the evaluation in May 2025 agreed: autism. Speech therapy every other week, one dentist who lets him count the lights, and a mother who sends a page about him before every first visit.',
+  about: 'Monique (42) knew at three that Elliot (6) saw the world differently, and the evaluation in May 2025 agreed: autism. Speech therapy every other week, one dentist he will open his mouth for, and a mother who sends a page about him before every first visit.',
   traits: ['child with autism', 'single mother', 'a page of notes before each first visit', 'same time, same day, same person', 'speech therapy all year', 'quiet waiting time asked for'],
   people: `
     me Monique Desrosiers 1984-07-16 f ; contacts ; dental "Within 6 months" ; meds "2026-03-01" "Sertraline 25 mg."

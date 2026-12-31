@@ -11,9 +11,10 @@ const {addDays, daysBetween, localToMs, localIso, isoWeekday, localDateOf, minut
 const network = require('../../src/network.cjs');
 
 // Follow-ups, whose form says at first only that it is one; words that can be known when booking; and the offices where a visit is a session.
-const LATER = /^(follow-up-visit|medication-check|lab-results|prescription-refill)$/, TALK = new Set(['therapist', 'couples', 'analyst', 'psychologist', 'kidspsychologist']);
+const LATER = /^(follow-up-visit|medication-check|lab-results|prescription-refill)$/, PREGNANCY = new Set(['obgyn', 'midwife', 'mfm']), TALK = new Set(['therapist', 'couples', 'analyst', 'psychologist', 'kidspsychologist']);
 const PLANNED = /^(back|neck|head|knee|shoulders?|hands|thumb|headaches|sleep|scalp|results|monthly|stitches)\.$|check|cleaning|visit|session|month|week|year|result|adjust|shot|scan|test|fitting|plan|placing|look at|go over|going over|day \d|exam|procedure|biops|remov|refill|step\b|round|stitches|ready|before/i;
 const TOLD = /\b(down|less|worse|better|quiet|gone|stopped|slept|sleeping|sleeps|still|flares?|walking|easier|stiff|sore|hurts?|thinner|tired|clear|normal|i (can|could|am|like|slept|stopped|do)|is mine|wears?|races|tighter|without one|back (to|on|at|from)|cried|low since|longer|off)\b|\d[.,]\d|\d+ (steps|minutes|pounds)|(one|two|four|six|zero) pain days?|(is|numbers?) \d/i;
+const ROUTINE = /cleaning|checkup|check-up|annual|physical|flu-shot|exam|vaccin|immuniz|well-|prenatal|massage|acupunct|allergy-shots|eye|glasses|contact-lens|adjustment|retainer|hearing-test|breathing-test/, TESTS = /scan|x-ray|study|testing|results/;
 const HOUR = 3600000, MIN = 60000, slugOf = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const personId = x => 'person-' + slugOf(x.first + ' ' + x.last);
 const digits = (rng, n) => Array.from({length: n}, () => rng.int(0, 9)).join('');
@@ -65,6 +66,13 @@ function live(p, city, chosen, NOW) {
   function slot(v, target, {window = 12, when = v.when || H.when, after = null, not = null} = {}) {
     const role = roles[v.role], type = v.v ? 'video' : 'in_person', today = localDateOf(iso(clock), tz), from = target < today ? today : target;
     const single = role.provider.location_ids.length > 1 && type === 'in_person' ? {location_id: role.location} : {};
+    if (v.close) {                      // counted in weeks: the open day nearest to the one written, before or after it
+      const a = addDays(target, -4) > today ? addDays(target, -4) : addDays(today, 1), days = target < a ? [] : r.read('providers.availability', {provider_id: role.id, date_from: a, date_to: addDays(target, 4), visit_type: type, ...single}).days;
+      for (const w of [when, 'any']) for (const day of [...days].sort((x, y) => Math.abs(daysBetween(x.date, target)) - Math.abs(daysBetween(y.date, target)) || (x.date < y.date ? -1 : 1))) {
+        const [lo, hi] = WHEN[w] || WHEN.any, fit = day.slots.filter(s => s.state === 'open' && minutesOf(s.start.slice(11, 16)) >= lo && minutesOf(s.start.slice(11, 16)) < hi && s.start !== not && Date.parse(s.start) > clock + 70 * MIN && !clash(s, v.who, role.practice));
+        if (fit.length) return rng.pick(fit);
+      }
+    }
     for (const [w, days] of [[when, window], [when === 'sat' ? 'sat' : 'any', window], ['any', window + 14], ['any', 70], ['last', 70]]) {
       for (let k = 0; k < days; k += 14) {
         const a = addDays(from, k), list = r.read('providers.availability', {provider_id: role.id, date_from: a, date_to: addDays(a, Math.min(13, days - k - 1)), visit_type: type, ...single}).days;
@@ -92,11 +100,14 @@ function live(p, city, chosen, NOW) {
   // ---- one visit -------------------------------------------------------------------------------------------------
   const word = new Rng('phrase', p.id), phrase = {talk: word.pick(['Next session.', 'Our next session.', 'Next one.', 'Session.']), visit: word.pick(['Follow-up.', 'Next visit.', 'Follow-up from last time.', 'To see how it goes.', 'Check after the last visit.', 'As agreed last time.'])};
   // A visit booked in place of one that was canceled or missed is booked after that happened.
-  const settle = v => { const next = v.instead; if (next) at(Math.max(next.planned, soon(clock + rng.int(12, 1500) * MIN)), () => book(next, 0, next.date), 'instead of the visit before'); };
+  const settle = v => { onward(v, v.times - 1); const next = v.instead; if (next) at(Math.max(next.planned, soon(clock + rng.int(12, 1500) * MIN)), () => book(next, 0, next.date), 'instead of the visit before'); };
+  // What one visit leads to (a scan, a specialist, a therapist) is booked when that visit is over, not before it.
+  const onward = (v, i) => { for (const x of v.leadsTo?.[i] || []) at(Math.max(x.ms, soon(clock + word.int(35, daysBetween(localDateOf(iso(clock), tz), x.d) < 3 ? 240 : 1500) * MIN)), () => book(x.v, x.i, x.d), 'after ' + v.reason); };
   const lastSeen = {}, state = {lastSeen}, waiting = new Map(), reasons = require('../../src/data.cjs').get().reason;
   const beenTo = (who, practice) => r.data.appointments.some(a => a.patient_id === ids.get(who) && a.status === 'completed' && city.part.providers.get(a.provider_id).practice_id === practice);
   function book(v, i, target, previous = null) {
-    const role = roles[v.role];
+    const role = roles[v.role], weeks = PREGNANCY.has(p.care[v.role].kind) && /^((?:About )?)(\d+) weeks\b/.exec(v.why[i % (v.why.length || 1)] || '');
+    if (weeks) v.close = true;
     if (!ids.has(v.who)) return at(soon(clock + 13 * HOUR), () => book(v, i, target, previous), 'waiting for ' + v.who + ' to be added');   // a baby not born yet
     // A follow-up can only be booked once the first visit has taken place: it waits for that and is booked soon after it.
     if (!reasons.get(reasonFor(role.facts, v.reason)).new_patient_ok && !beenTo(v.who, role.practice)) {
@@ -118,7 +129,7 @@ function live(p, city, chosen, NOW) {
     }
     // An eye or dental visit goes on the vision or dental card when the clinician takes it; the App picks the plan otherwise.
     const own = !self && PAYS[p.care[v.role].kind] ? r.data.household.patients.find(x => x.id === ids.get(v.who)).coverages.find(c => kindOf(c.plan_id) === PAYS[p.care[v.role].kind] && c.from <= date && (c.to === null || date < c.to) && network.inNetwork(role.provider, c.plan_id, date)) : null;
-    const why = v.why.length ? v.why[i % v.why.length] : '', ctx = {p, H, v, i, why, date, type: s.visit_type, who: byKey.get(v.who), role, state, returning: beenTo(v.who, role.practice), rng: new Rng('answers', p.id, v.line, i)};
+    const said = v.why.length ? v.why[i % v.why.length] : '', why = weeks ? said.replace(weeks[0], weeks[1] + (Number(weeks[2]) + Math.round(daysBetween(addDays(v.written || v.date, i * v.every), date) / 7)) + ' weeks') : said, ctx = {p, H, v, i, why, date, type: s.visit_type, who: byKey.get(v.who), role, state, returning: beenTo(v.who, role.practice), rng: new Rng('answers', p.id, v.line, i)};
     const form = r.read('practices.get', {practice_id: role.practice}).intake_questions.filter(q => !q.specialty_ids || q.specialty_ids.some(x => role.provider.specialty_ids.includes(x)));
     // What a follow-up is about is often known only shortly before it: booked days ahead, the form first says something short and the
     // household rewrites it before the visit (follow()).
@@ -173,6 +184,7 @@ function live(p, city, chosen, NOW) {
       const key = v.who + '|' + role.practice, next = waiting.get(key) || [];
       waiting.delete(key);
       next.forEach((fn, k) => at(clock + (14 + 4 * k) * MIN, fn, 'booking after the first visit'));
+      onward(v, i);
       for (const x of v.reviews.filter(x => x.nth === i + 1)) {
         at(Math.max(evening(addDays(date, x.days ?? rng.int(...H.reviewDays))), end + 2 * HOUR), () => {
           const review = r.write('reviews.submit', {appointment_id: id, ratings: x.ratings, text: x.text}).review;
@@ -234,6 +246,15 @@ function live(p, city, chosen, NOW) {
     for (const x of often.slice(0, own.pick([0, 1, 1, 2, 2, 3]))) at(evening(addDays(x.visits[Math.min(own.int(0, 2), x.visits.length - 1)], own.int(0, 2))), () => VERBS.save([x.role]), 'save ' + x.role);
     if (stars) for (const v of p.visits) if (!v.reviews.length && !v.cancel && !v.miss && !v.officeCancel) for (let i = 1; i <= v.times; i++) if (own.chance(stars)) v.reviews.push({ratings: {overall: own.pick([4, 5, 5]), bedside: own.pick([4, 5, 5]), wait: own.pick([3, 4, 4, 5, 5])}, days: null, text: '', nth: i, edits: []});
   }
+  // The visit less than two weeks before that a new office or a test follows from; routine care follows from nothing.
+  const seen = new Map();
+  for (const v of p.visits) { const k = v.who + '|' + v.role; if (!seen.has(k) || v.date < seen.get(k).date) seen.set(k, v); }
+  const causeOf = (v, d) => {
+    if (ROUTINE.test(v.reason) || (seen.get(v.who + '|' + v.role) !== v && !TESTS.test(v.reason))) return null;
+    let best = null;
+    for (const u of p.visits) if (u !== v && u.who === v.who && !replaced.has(u) && !ROUTINE.test(u.reason)) datesOf(u).forEach((x, j) => { const gap = daysBetween(x, d); if (gap > 0 && gap <= 12 && (!best || x > best.d)) best = {u, j, d: x}; });
+    return best;
+  };
   for (const v of p.visits) {
     if (!byKey.has(v.who)) throw Error(p.id + ': nobody is called ' + v.who);
     if (!roles[v.role]) throw Error(p.id + ': no role ' + v.role);
@@ -246,6 +267,8 @@ function live(p, city, chosen, NOW) {
       if (ms < start) ms = start + (6 + v.line * 2 + i * 3) * MIN;
       if (ms > now) { if (d <= localDateOf(NOW, tz)) throw Error(p.id + ': ' + v.reason + ' on ' + d + ' would be booked after the run starts'); ms = evening(addDays(localDateOf(NOW, tz), -rng.int(1, 5))); }
       if (replaced.has(v)) { v.planned = ms; return; }
+      const cause = causeOf(v, d);
+      if (cause && ms < wall(cause.d, 18 * 60)) { const to = cause.u.leadsTo = cause.u.leadsTo || {}; (to[cause.j] = to[cause.j] || []).push({v, i, d, ms}); return; }
       at(ms, () => book(v, i, d), v.role + ' ' + v.reason + ' ' + d);
     });
   }

@@ -168,8 +168,8 @@ module.exports = [
 },
 {
   id: 'beatriz-peralta', zip: '85008', town: 'Phoenix', street: '3344 E Hummingbird Quarry Rd', area: '602', since: '2025-01-15 06:40', language: 'Spanish',
-  about: 'Beatriz (33) and Joaquin (35) are raising Mateo (6), who carries two injectors because of peanuts and sesame. Weekly allergy shots since the spring of 2025 have turned the clinic staff into family; everything else fits around Thursdays.',
-  traits: ['child with a food allergy', 'weekly allergy shots', 'Thursdays after kindergarten', 'mother books, father drives', 'marketplace plan', 'one trip to urgent care'],
+  about: 'Beatriz (33) and Joaquin (35) are raising Mateo (6), who carries two injectors because of peanuts and sesame. Weekly allergy shots since the spring of 2025 have turned the clinic staff into family; everything else fits around those afternoons.',
+  traits: ['child with a food allergy', 'weekly allergy shots', 'afternoons after kindergarten', 'mother books, father drives', 'marketplace plan', 'one trip to urgent care'],
   people: `
     me Beatriz Peralta 1993-01-19 f ; meds "None."
     joa Joaquin Peralta 1991-10-06 m spouse

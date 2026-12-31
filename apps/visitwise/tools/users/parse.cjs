@@ -15,6 +15,10 @@
 //              n:"note"  upd<n>:"more for the intake form"  note<n>:"note added n days before"  a:"skin or body area"
 //            * o/b/w [+days] "text"        the household's review of the visit above      ** +days o/b/w "text"  its later edit
 //            = yymmdd <action> ...         plan, endplan, card, add, remove, person, save, unsave, address, phone, email, language, pref, reset, drop
+// A persona's dates say the week more than the day: most are written as Tuesdays. weekdays() gives each office a day of its own
+// (now and then another; `weekdays` in a persona names the days it can be, or false for dates as written), keeps the order of visits less than a week apart, and leaves alone what is tied to a date.
+const {Rng} = require('./rng.cjs');
+const {addDays, daysBetween, isoWeekday} = require('../../src/common.cjs');
 const PREFS = ['early', 'am', 'lunch', 'pm', 'late', 'eve', 'sat', 'any'];
 const REASON_CODES = {conflict: 'schedule_conflict', better: 'feeling_better', other: 'other', found: 'found_another_provider', cost: 'cost_or_insurance', mistake: 'booked_by_mistake'};
 const lines = text => String(text || '').split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#'));
@@ -93,7 +97,29 @@ function log(text) {
   });
   return {visits, actions};
 }
+const DAYS = {mon: -1, tue: 0, wed: 1, thu: 2, fri: 3}, ODDS = [['mon', 21], ['tue', 25], ['wed', 7], ['thu', 22], ['fri', 25]], TIED = /^(3-7-day|2-week)-/;
+function weekdays(p) {
+  if (p.weekdays === false) return p;            // dates as written
+  const tuesday = d => isoWeekday(d) === 2, asked = role => (p.weekdays ? (Array.isArray(p.weekdays) ? p.weekdays : p.weekdays[role]) : null);
+  const draw = (rng, only) => { const list = ODDS.filter(([d]) => !only || only.includes(d)); let n = rng.float() * list.reduce((a, [, k]) => a + k, 0); for (const [d, k] of list) if ((n -= k) < 0) return DAYS[d]; return DAYS[list[0][0]]; };
+  const written = p.visits.map(v => v.date), usual = new Map();
+  let above = 0;
+  p.visits.forEach((v, i) => {
+    v.written = v.date;
+    if (v.next) { v.date = addDays(v.date, above); return; }
+    above = 0;
+    if (!tuesday(v.date) || TIED.test(v.reason)) return;
+    if (!usual.has(v.role)) usual.set(v.role, draw(new Rng('weekday', p.id, v.role), asked(v.role)));
+    const own = new Rng('weekday', p.id, v.role, v.date), soon = v.lead !== undefined && v.lead <= 3;
+    let s = own.float() < 0.35 ? draw(own, asked(v.role)) : usual.get(v.role);
+    if (soon) s = Math.max(-1, Math.min(1, s));
+    for (const d of written) { const gap = daysBetween(v.date, d); if (gap > 0 && gap < 6 && !tuesday(d)) s = Math.min(s, gap - 1); if (gap < 0 && gap > -6) s = Math.max(s, gap + 1); }
+    above = s; v.date = addDays(v.date, s);
+    for (const m of [v.move, v.officeMove]) if (m && tuesday(m.to)) m.to = addDays(m.to, s);
+  });
+  return p;
+}
 function persona(p) {
-  try { return {...p, people: people(p.people), plans: plans(p.plans), care: care(p.care), ...log(p.log)}; } catch (e) { throw Error(p.id + ': ' + e.message); }
+  try { return weekdays({...p, people: people(p.people), plans: plans(p.plans), care: care(p.care), ...log(p.log)}); } catch (e) { throw Error(p.id + ': ' + e.message); }
 }
 module.exports = {persona, PREFS};

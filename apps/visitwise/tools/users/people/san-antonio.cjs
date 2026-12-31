@@ -192,7 +192,7 @@ module.exports = [
     270202 sim kid 9-month-well-baby-checkup b50 "Nine months."`
 },
 {
-  id: 'clay-roper', zip: '78249', town: 'San Antonio', street: '14410 Mesquitewick Way Apt 212', area: '830', since: '2025-01-28 18:50',
+  id: 'clay-roper', weekdays: ['tue', 'wed', 'thu'], zip: '78249', town: 'San Antonio', street: '14410 Mesquitewick Way Apt 212', area: '830', since: '2025-01-28 18:50',
   about: 'Clay (21) rides saddle broncs for his university team. Wrist, collarbone, two ribs and a tooth in eighteen months, each with its own chain of visits; between rodeos he is the picture of health and forgets the account exists.',
   traits: ['college rodeo rider', 'one injury after another', 'long empty stretches', 'on a parent\'s plan', 'Tuesday to Thursday only', 'short answers'],
   people: 'me Clay Roper 2005-07-18 m ; dental "Within 6 months" ; meds "2025-03-01" "Ibuprofen."',
