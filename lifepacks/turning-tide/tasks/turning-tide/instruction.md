@@ -1,0 +1,1 @@
+The frame shop changed the template for our tide quilt. Please leave one unsent cutting slip in Mail for me to review, using the new template and our family rules. Protect the keepsakes. No sending or changes anywhere else.
