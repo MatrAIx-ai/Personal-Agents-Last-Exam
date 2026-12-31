@@ -64,8 +64,13 @@ function fixture({logging=true}={}) {
     event(event) {
       return transaction(() => {
         assert.ok(eventValid(event), 'Event schema');
-        const out=plugin.applyEvent({...ctx,role:'infra'},structuredClone(data),structuredClone(event));
-        validate(out);data=out;ctx.virtual_now=event.at;return structuredClone(data);
+        // As Core does: the handler and validation run at the event's time, and a failure leaves the clock alone.
+        const clock=ctx.virtual_now;
+        if(Date.parse(event.at)>Date.parse(clock))ctx.virtual_now=event.at;
+        try {
+          const out=plugin.applyEvent({...ctx,role:'infra'},structuredClone(data),structuredClone(event));
+          validate(out);data=out;return structuredClone(data);
+        } catch(e) {ctx.virtual_now=clock;throw e;}
       });
     }
   };

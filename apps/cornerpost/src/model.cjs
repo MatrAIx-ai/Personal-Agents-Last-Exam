@@ -47,6 +47,47 @@ function validateSeed(ctx, data) {
     placeMap.set(p.place_id, p);
   }
 
+  // Saved history never lies ahead of the App clock: an event advances the clock before the state is validated.
+  const nowMs = ctx?.virtual_now ? parseIsoMs(ctx.virtual_now) : null;
+  const notFuture = (value, label) => {
+    if (nowMs !== null && value != null && parseIsoMs(value) > nowMs) {
+      fail('invalid_seed', label + ' is later than the App clock.');
+    }
+  };
+  for (const p of data.places) {
+    notFuture(p.created_at, 'Listing creation ' + p.place_id);
+    for (const h of p.history) notFuture(h.changed_at, 'Place history ' + h.change_id);
+  }
+  for (const u of data.reviewers) notFuture(u.joined_at, 'Reviewer join date ' + u.reviewer_id);
+  for (const r of data.reviews) {
+    for (const key of ['posted_at', 'edited_at', 'removed_at']) notFuture(r[key], 'Review ' + r.review_id + ' ' + key);
+    for (const eh of r.edit_history) notFuture(eh.edited_at, 'Review ' + r.review_id + ' edit history');
+    if (r.owner_reply) notFuture(r.owner_reply.replied_at, 'Owner reply ' + r.owner_reply.reply_id);
+  }
+  for (const q of data.questions) {
+    notFuture(q.asked_at, 'Question ' + q.question_id);
+    for (const a of q.answers) notFuture(a.answered_at, 'Answer ' + a.answer_id);
+  }
+  for (const rp of data.reports) {
+    for (const key of ['created_at', 'resolved_at', 'withdrawn_at']) notFuture(rp[key], 'Report ' + rp.report_id + ' ' + key);
+  }
+  for (const l of data.lists) {
+    notFuture(l.created_at, 'List ' + l.list_id);
+    notFuture(l.updated_at, 'List ' + l.list_id);
+    for (const it of l.items) notFuture(it.added_at, 'List item in ' + l.list_id);
+  }
+  for (const n of data.notifications) notFuture(n.created_at, 'Notification ' + n.notification_id);
+  for (const e of data.applied_event_ids) notFuture(e.at, 'Applied event ' + e.event_id);
+  for (const d of data.deleted_records || []) notFuture(d.deleted_at, 'Deleted record ' + d.id);
+
+  // Delete and edit permissions rest on authorship, so the author kind and the reviewer ID must agree.
+  const checkAuthor = (author, label) => {
+    const isUser = author.reviewer_id === data.user_reviewer_id;
+    if (author.kind === 'user' && !isUser) fail('invalid_seed', label + ' is marked as the user\'s but names another reviewer.');
+    if (author.kind !== 'user' && isUser) fail('invalid_seed', label + ' names the user but is not marked as the user\'s.');
+    if (author.kind === 'owner' && author.reviewer_id !== null) fail('invalid_seed', label + ' is an owner post with a reviewer ID.');
+  };
+
   const reviewerMap = new Map();
   for (const u of data.reviewers) {
     if (reviewerMap.has(u.reviewer_id)) fail('invalid_seed', 'Duplicate reviewer_id: ' + u.reviewer_id);
@@ -89,10 +130,16 @@ function validateSeed(ctx, data) {
         fail('invalid_seed', 'Review ' + r.review_id + ' edited_at is invalid or before posted_at.');
       }
     }
+    let previousMs = postedMs;
     for (const eh of r.edit_history) {
       if (!hasOffsetIso(eh.edited_at) || parseIsoMs(eh.edited_at) < postedMs) {
         fail('invalid_seed', 'Review ' + r.review_id + ' edit_history timestamp precedes posted_at.');
       }
+      if (parseIsoMs(eh.edited_at) < previousMs) fail('invalid_seed', 'Review ' + r.review_id + ' edit history runs backwards.');
+      previousMs = parseIsoMs(eh.edited_at);
+    }
+    if (r.edited_at !== null && parseIsoMs(r.edited_at) < previousMs) {
+      fail('invalid_seed', 'Review ' + r.review_id + ' edit history runs backwards.');
     }
     if (r.removed_at !== null) {
       if (!hasOffsetIso(r.removed_at) || parseIsoMs(r.removed_at) < postedMs) {
@@ -127,11 +174,19 @@ function validateSeed(ctx, data) {
       fail('invalid_seed', 'Question ' + q.question_id + ' asked_at is invalid or precedes listing creation.');
     }
     const askedMs = parseIsoMs(q.asked_at);
+    checkAuthor(q.author, 'Question ' + q.question_id);
+    const asker = q.author.reviewer_id && reviewerMap.get(q.author.reviewer_id);
+    if (asker && askedMs < parseIsoMs(asker.joined_at)) fail('invalid_seed', 'Question ' + q.question_id + ' dated before its author joined.');
     for (const a of q.answers) {
       if (answerIds.has(a.answer_id)) fail('invalid_seed', 'Duplicate answer_id: ' + a.answer_id);
       answerIds.add(a.answer_id);
       if (a.author.reviewer_id && !reviewerMap.has(a.author.reviewer_id)) {
         fail('invalid_seed', 'Answer references unknown reviewer_id: ' + a.author.reviewer_id);
+      }
+      checkAuthor(a.author, 'Answer ' + a.answer_id);
+      const answerer = a.author.reviewer_id && reviewerMap.get(a.author.reviewer_id);
+      if (answerer && hasOffsetIso(a.answered_at) && parseIsoMs(a.answered_at) < parseIsoMs(answerer.joined_at)) {
+        fail('invalid_seed', 'Answer ' + a.answer_id + ' dated before its author joined.');
       }
       if (!hasOffsetIso(a.answered_at) || parseIsoMs(a.answered_at) < askedMs) {
         fail('invalid_seed', 'Answer ' + a.answer_id + ' precedes question asked_at.');
@@ -143,6 +198,11 @@ function validateSeed(ctx, data) {
   for (const rp of data.reports) {
     const rev = reviewMap.get(rp.review_id);
     if (!rev) fail('invalid_seed', 'Report references unknown review_id: ' + rp.review_id);
+    if (rev.reviewer_id === data.user_reviewer_id) fail('invalid_seed', 'Report ' + rp.report_id + ' is against the user\'s own review.');
+    const resolved = rp.status === 'resolved';
+    if (resolved !== (rp.outcome !== null) || resolved !== (rp.resolved_at !== null) || (rp.status === 'withdrawn') !== (rp.withdrawn_at !== null)) {
+      fail('invalid_seed', 'Report ' + rp.report_id + ' status does not match its outcome and timestamps.');
+    }
     if (!hasOffsetIso(rp.created_at) || parseIsoMs(rp.created_at) < parseIsoMs(rev.posted_at)) {
       fail('invalid_seed', 'Report ' + rp.report_id + ' created_at precedes review posted_at.');
     }
@@ -169,7 +229,16 @@ function validateSeed(ctx, data) {
   }
 
   assertUnique(data.notifications, (n) => n.notification_id, 'notification');
+  const known = {
+    review: new Set(data.reviews.map((r) => r.review_id)),
+    question: new Set(data.questions.map((q) => q.question_id)),
+    report: new Set(data.reports.map((rp) => rp.report_id)),
+  };
+  for (const d of data.deleted_records || []) known[d.kind]?.add(d.id);
   for (const n of data.notifications) {
+    if (!known[n.object_type]?.has(n.object_id)) {
+      fail('invalid_seed', 'Notification ' + n.notification_id + ' points at an unknown ' + n.object_type + '.');
+    }
     if (!placeMap.has(n.place_id)) fail('invalid_seed', 'Notification references unknown place_id: ' + n.place_id);
     if (!hasOffsetIso(n.created_at)) fail('invalid_seed', 'Notification created_at missing UTC offset: ' + n.notification_id);
   }

@@ -50,6 +50,15 @@ function clampSummary(text) {
   return text.length <= MAX_SUMMARY ? text : text.slice(0, MAX_SUMMARY - 1).replace(/\s+\S*$/, '') + '…';
 }
 
+// Generated prose must fit the stored limits, or a valid business event would roll back. Cuts whole code points.
+function fit(text, max) {
+  const chars = Array.from(text);
+  return chars.length <= max ? text : chars.slice(0, max - 1).join('').trimEnd() + '…';
+}
+function quoted(prefix, quote, suffix, max = 2000) {
+  return prefix + fit(quote, max - Array.from(prefix + suffix).length) + suffix;
+}
+
 function addNotification(data, { kind, object_type, object_id, place_id, title, text, created_at, event_id }) {
   const notificationId = nextMonotonicId(data, 'notification', 'ntf-', data.notifications.map((n) => n.notification_id));
   data.notifications.push({
@@ -58,8 +67,8 @@ function addNotification(data, { kind, object_type, object_id, place_id, title, 
     object_type,
     object_id,
     place_id,
-    title,
-    text,
+    title: fit(title, 200),
+    text: fit(text, 2000),
     created_at,
     email_notices: Boolean(data.settings?.email_notices),
     event_id,
@@ -134,6 +143,7 @@ function applyEvent(ctx, data, event) {
     const editedMs = parseIsoMs(editedAt);
     if (editedMs > atMs) fail('invalid_event', 'edited_at cannot be later than event at.');
     if (editedMs < parseIsoMs(review.posted_at)) fail('invalid_event', 'edited_at precedes review posted_at.');
+    if (review.edited_at && editedMs < parseIsoMs(review.edited_at)) fail('invalid_event', 'edited_at precedes the previous edit.');
     if (!nonEmptyText(payload.text, 5000)) fail('invalid_event', 'Edited review text must be non-empty.');
 
     review.edit_history.push({
@@ -193,15 +203,11 @@ function applyEvent(ctx, data, event) {
         object_id: review.review_id,
         place_id: review.place_id,
         title: placeName + ' replied to your review',
-        text:
-          placeName +
-          ' replied to your ' +
-          review.rating +
-          '-star review of ' +
-          formatLocalShortDate(review.posted_at) +
-          ': "' +
-          replyText +
-          '" Open Cornerpost to see the reply with your review.',
+        text: quoted(
+          placeName + ' replied to your ' + review.rating + '-star review of ' + formatLocalShortDate(review.posted_at) + ': "',
+          replyText,
+          '" Open Cornerpost to see the reply with your review.'
+        ),
         created_at: at,
         event_id,
       });
@@ -246,14 +252,14 @@ function applyEvent(ctx, data, event) {
       author = {
         kind: 'owner',
         reviewer_id: null,
-        display_name: payload.author.display_name || placeName + ' (Business Owner)',
+        display_name: payload.author.display_name || fit(placeName, 100 - ' (Business Owner)'.length) + ' (Business Owner)',
       };
     } else {
       const reviewerId = payload.author.reviewer_id || null;
       const rev = reviewerId ? data.reviewers.find((u) => u.reviewer_id === reviewerId) : null;
       if (reviewerId && !rev) fail('invalid_event', 'Unknown answer reviewer_id: ' + reviewerId);
       author = {
-        kind: 'reviewer',
+        kind: reviewerId === data.user_reviewer_id ? 'user' : 'reviewer',
         reviewer_id: reviewerId,
         display_name: payload.author.display_name || (rev ? rev.display_name : 'Community Member'),
       };
@@ -277,13 +283,11 @@ function applyEvent(ctx, data, event) {
         object_id: question.question_id,
         place_id: question.place_id,
         title: 'New answer to your question about ' + placeName,
-        text:
-          author.display_name +
-          ' answered your question about ' +
-          placeName +
-          ': "' +
-          answerText +
-          '" Open Cornerpost to view the full Q&A thread.',
+        text: quoted(
+          author.display_name + ' answered your question about ' + placeName + ': "',
+          answerText,
+          '" Open Cornerpost to view the full Q&A thread.'
+        ),
         created_at: at,
         event_id,
       });

@@ -375,3 +375,87 @@ test('Seed validation rejects broken invariants and missing UTC offsets', () => 
   unbound.account_id = 'cornerpost-stranger';
   expectCode(() => plugin.validateSeed({ binding }, unbound), 'invalid_seed');
 });
+
+// Loads an edited copy of the fixture through the same validator env.load_seed uses.
+function rejectsSeed(mutate, pattern, clock) {
+  const env = fixture();
+  const data = env.data;
+  mutate(data);
+  const ctx = clock ? { ...env.ctx, virtual_now: clock } : env.ctx;
+  assert.throws(() => plugin.validateSeed(ctx, data), (err) => {
+    assert.equal(err.code, 'invalid_seed');
+    assert.match(err.message, pattern);
+    return true;
+  });
+}
+
+test('Imported records cannot claim authorship or moderation that ordinary writes refuse', () => {
+  rejectsSeed((d) => { d.questions.find((q) => q.question_id === 'qn-02').author.kind = 'user'; }, /names another reviewer/);
+  rejectsSeed((d) => { d.questions.find((q) => q.question_id === 'qn-01').author.kind = 'reviewer'; }, /not marked as the user/);
+  rejectsSeed((d) => { d.reports[0].review_id = 'rv-ana-01'; }, /own review/);
+  rejectsSeed((d) => { Object.assign(d.reports[0], { status: 'resolved' }); }, /does not match its outcome/);
+  rejectsSeed((d) => {
+    d.notifications.push({ notification_id: 'ntf-900', kind: 'owner_reply', object_type: 'review', object_id: 'missing-review',
+      place_id: 'pl-01', title: 't', text: 't', created_at: '2026-01-01T00:00:00Z', email_notices: true, event_id: 'ev-x' });
+  }, /unknown review/);
+});
+
+test('A run cannot load history that is still in its future', () => {
+  rejectsSeed(() => {}, /later than the App clock/, '2025-02-01T08:00:00Z');
+});
+
+test('Long replies, answers and listing names still commit, with notices trimmed to their limits', () => {
+  const env = fixture();
+  const long = 'x'.repeat(2000);
+  env.event({ event_id: 'ev-long-reply', at: '2027-02-21T10:00:00-08:00', operation: 'cornerpost.owner.replied',
+    payload: { review_id: 'rv-ana-01', reply_id: 'or-long', text: long } });
+  env.event({ event_id: 'ev-long-answer', at: '2027-02-21T11:00:00-08:00', operation: 'cornerpost.question.answered',
+    payload: { question_id: 'qn-01', answer_id: 'an-long', author: { kind: 'owner' }, text: long } });
+  env.event({ event_id: 'ev-long-name', at: '2027-02-21T12:00:00-08:00', operation: 'cornerpost.place.updated',
+    payload: { place_id: 'pl-01', patch: { name: 'N'.repeat(100) } } });
+  env.event({ event_id: 'ev-short-answer', at: '2027-02-21T13:00:00-08:00', operation: 'cornerpost.question.answered',
+    payload: { question_id: 'qn-01', answer_id: 'an-short', author: { kind: 'owner' }, text: 'Yes' } });
+  const data = env.data;
+  assert.ok(data.notifications.every((n) => n.text.length <= 2000 && n.title.length <= 200));
+  assert.match(data.notifications.at(-2).text, /…" Open Cornerpost to view the full Q&A thread\.$/);
+  const question = data.questions.find((q) => q.question_id === 'qn-01');
+  assert.equal(question.answers.find((a) => a.answer_id === 'an-long').text, long);
+  assert.ok(question.answers.at(-1).author.display_name.length <= 100);
+});
+
+test('Mail message IDs stay inside the receiver thread ID limit and stay distinct', () => {
+  const data = { account_id: 'a'.repeat(64), owner_person_id: 'person-ana' };
+  const notice = (suffix) => ({ notification_id: 'ntf-' + '9'.repeat(59) + suffix });
+  const one = notices.eventId(data, notice('1'), 2);
+  assert.equal(one.length, 100);
+  assert.notEqual(one, notices.eventId(data, notice('2'), 2));
+  assert.equal(one, notices.eventId(data, notice('1'), 2));
+  assert.equal(notices.eventId({ account_id: 'cornerpost-ana' }, { notification_id: 'ntf-1' }, 1), 'cornerpost-ana-e1-ntf-1');
+});
+
+test('The newest report wins past rp-9, and its outcome stays readable after the review is removed', () => {
+  const env = fixture();
+  let last;
+  for (let i = 0; i < 12; i++) {
+    last = env.call('cornerpost.reviews.report', { review_id: 'rv-tie-a', reason: 'spam' }).report;
+    if (/-(9|10)$/.test(last.report_id) && Number(last.report_id.split('-')[1]) >= 10) break;
+    env.call('cornerpost.reviews.report.withdraw', { report_id: last.report_id });
+  }
+  assert.ok(Number(last.report_id.split('-')[1]) >= 10, last.report_id);
+  env.event({ event_id: 'ev-resolve-10', at: '2027-02-21T10:00:00-08:00', operation: 'cornerpost.report.resolved',
+    payload: { report_id: last.report_id, outcome: 'removed' } });
+  const review = env.call('cornerpost.reviews.get', { review_id: 'rv-tie-a' }).review;
+  assert.equal(review.my_report.report_id, last.report_id);
+  assert.equal(review.my_report.outcome, 'removed');
+  const mine = env.call('cornerpost.places.get', { place_id: review.place_id }).place.my_removed_reports;
+  assert.equal(mine.length, 1);
+  assert.equal(mine[0].report.report_id, last.report_id);
+});
+
+test('An edit dated before the previous edit is rejected', () => {
+  const env = fixture();
+  const edit = (id, at, edited_at) => ({ event_id: id, at, operation: 'cornerpost.review.edited',
+    payload: { review_id: 'rv-ana-01', rating: 4, text: 'Edited ' + id, edited_at } });
+  env.event(edit('ev-edit-late', '2027-02-21T10:00:00-08:00', '2026-12-20T10:00:00-08:00'));
+  expectCode(() => env.event(edit('ev-edit-early', '2027-02-21T11:00:00-08:00', '2026-11-20T10:00:00-08:00')), 'invalid_event');
+});

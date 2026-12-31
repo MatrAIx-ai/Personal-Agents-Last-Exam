@@ -128,7 +128,9 @@ function latestReportForReview(data, reviewId) {
   // Prefer an open report, otherwise most recently created.
   const open = matches.find((rp) => rp.status === 'open');
   if (open) return open;
-  return matches.slice().sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at) || cmpStr(b.report_id, a.report_id))[0];
+  // IDs are sequence numbers, so rp-10 is newer than rp-9.
+  return matches.slice().sort((a, b) =>
+    Date.parse(b.created_at) - Date.parse(a.created_at) || b.report_id.localeCompare(a.report_id, 'en', { numeric: true }))[0];
 }
 
 function viewerSummary(data) {
@@ -242,6 +244,15 @@ function placeDetailView(data, place) {
     rating_distribution: agg.rating_distribution,
     my_review_id: myReview ? myReview.review_id : null,
     my_removed_review_id: myRemovedReview ? myRemovedReview.review_id : null,
+    // A removed review leaves both public sections; the reporter still needs to read the outcome.
+    my_removed_reports: data.reviews
+      .filter((r) => r.place_id === place.place_id && r.status === 'removed')
+      .map((r) => ({ review: r, report: latestReportForReview(data, r.review_id) }))
+      .filter((x) => x.report)
+      .map((x) => ({
+        reviewer_name: data.reviewers.find((u) => u.reviewer_id === x.review.reviewer_id).display_name,
+        report: reportView(x.report),
+      })),
     saved_in_lists: saved,
   };
 }

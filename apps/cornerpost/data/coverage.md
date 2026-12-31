@@ -3,7 +3,7 @@
 - **Dataset ID:** `cornerpost-evaluation-2025-2026`
 - **Counting time zone:** `America/Los_Angeles`
 - **Window:** `2025-01-01` through `2026-12-31` (inclusive)
-- **Seed file:** `data/seed.json` (1,058,687 bytes, SHA-256 `e905c6fad342b4fddc0c03cce77bf0352c40f6a860b1afc566b2f8363d9109db`)
+- **Seed file:** `data/seed.json` (1,058,672 bytes, SHA-256 `13200112a2e5841ce04bc41f3431326a92a4c6de6b65210d93e0d0749bad98b7`)
 - **Global deduplicated distinct dates in window:** **672** (2025-01-01 to 2026-12-31)
 - **Months with zero reviews:** None (24/24 months covered)
 - **Provenance split:** All business, reviewer, review, reply, question, answer, and listing-change records are **synthetic** (anchored to a synthetic 2026-11-15 baseline). Category reference parameters in `data/anchor/category-params.json` are **mixed**: 8 real public reference sources (Yelp Fusion category taxonomy, official U.S. Census NAICS 2022 JSON definitions, OpenStreetMap `opening_hours` syntax) plus author-selected synthetic defaults for `typical_hours`, `typical_price_tiers`, and `seasonal_peak_months`. All 33 GUI photographs and 20 review photo assets are **real** openly licensed Wikimedia Commons photographs.

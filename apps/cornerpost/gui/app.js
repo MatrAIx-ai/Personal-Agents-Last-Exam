@@ -36,6 +36,9 @@ const REPORT_REASONS = [
 ];
 
 // ---- DOM helper (text-only safe, zero innerHTML) ----
+// The saved value each form field was last rendered from, so a later save can tell whether it changed elsewhere.
+const baseValues = new WeakMap();
+
 function el(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
@@ -51,7 +54,10 @@ function el(tag, attrs = {}, ...children) {
       });
     } else if (k.startsWith('on') && typeof v === 'function') node.addEventListener(k.slice(2), v);
     else if (k === 'checked' || k === 'disabled' || k === 'selected' || k === 'required') node[k] = Boolean(v);
-    else if (k === 'value') node.value = String(v);
+    else if (k === 'value') {
+      node.value = String(v);
+      baseValues.set(node, node.value);
+    }
     else node.setAttribute(k, String(v));
   }
   for (const child of children.flat(Infinity)) {
@@ -292,10 +298,11 @@ function clearRequestId(key, owner) {
 }
 
 // True when the write may have committed even though the page got no answer: a network failure, a timeout or a
-// server error. A 4xx answer or a Core status such as stale_version is a definite "not applied".
+// server error. The Host answers 400 when its MCP call throws, which can happen after dispatch, so that is unknown
+// too. Keeping the entry after a call that never ran is harmless. A Core status such as stale_version is definite.
 function outcomeUnknown(err) {
   if (!err.code) return true;
-  return /^http_(5\d\d|408)$/.test(String(err.code));
+  return /^http_(5\d\d|408|400)$/.test(String(err.code));
 }
 
 async function writeTool(name, args, reqKey, expectedEpoch = state.renderedEpoch) {
@@ -322,7 +329,8 @@ async function writeTool(name, args, reqKey, expectedEpoch = state.renderedEpoch
     clearRequestId(key, pending);
     return res;
   } catch (err) {
-    if (!outcomeUnknown(err)) clearRequestId(key, pending);
+    if (outcomeUnknown(err)) pending.created_at = Date.now();
+    else clearRequestId(key, pending);
     if (err.code === 'stale_version') {
       const epochChanged = Boolean(err.current_version && state.renderedEpoch != null && err.current_version.epoch !== state.renderedEpoch);
       if (epochChanged) {
@@ -1264,6 +1272,25 @@ async function renderSearch(params) {
 }
 
 // 3. BUSINESS DETAIL (/places/:id)
+// Reports against reviews that are no longer shown on the page.
+function removedReportsPanel(reports) {
+  if (!reports.length) return null;
+  const statusText = (rp) => rp.status === 'resolved'
+    ? (rp.outcome === 'removed' ? 'Resolved: the review was removed' : 'Resolved: the review was kept')
+    : (rp.status === 'withdrawn' ? 'You withdrew this report' : 'Still open; the review has since been removed');
+  return el(
+    'section',
+    { class: 'cp-form-card', 'data-testid': 'removed-reports' },
+    el('h2', { class: 'cp-section-title' }, 'Your reports on removed reviews'),
+    ...reports.map(({ reviewer_name, report }) => el(
+      'p',
+      { 'data-testid': 'removed-report' },
+      `Review by ${reviewer_name} · Reported ${formatDate(report.created_at)} · ${statusText(report)}`,
+      report.resolution_note ? ` · Moderator note: ${report.resolution_note}` : null
+    ))
+  );
+}
+
 async function renderPlaceDetail(placeId, params, formEpoch = state.renderedEpoch) {
   const sort = params.get('sort') || 'relevant';
   const starsParam = params.get('stars') || '';
@@ -1596,6 +1623,7 @@ async function renderPlaceDetail(placeId, params, formEpoch = state.renderedEpoc
       pagination({ page, limit, total: revRes.total, count: revRes.reviews.length, label: 'recommended reviews',
         onPage: page => updateRevParams({ page }) }),
       notRecBanner,
+      removedReportsPanel(place.my_removed_reports),
       qaSection
     )
   );
@@ -1889,6 +1917,15 @@ async function renderWriteReview(placeId, formEpoch = state.renderedEpoch) {
             photo = { ...enc, caption: captionInput.value.trim() };
           }
           if (existing) {
+            const saved = (await callTool('cornerpost.reviews.get', { review_id: existing.review_id })).review;
+            if ((saved.text !== existing.text || saved.rating !== existing.rating) && (saved.text !== text || saved.rating !== rating)) {
+              if (!confirmAction(`This review was changed in another session. It now reads: ${saved.rating} stars, “${saved.text}”. Replace it with your version?`)) {
+                submitBtn.disabled = false;
+                errBox.textContent = 'Not saved. Your review was changed in another session; reload the page to see the newer version.';
+                errBox.hidden = false;
+                return;
+              }
+            }
             const removeList = [...removedPhotoIds];
             const payload = { review_id: existing.review_id, rating, text };
             if (photo) payload.photo = photo;
@@ -2061,6 +2098,8 @@ async function renderListDetail(listId, formEpoch = state.renderedEpoch) {
       onsubmit: async (e) => {
         e.preventDefault();
         try {
+          const saved = (await callTool('cornerpost.lists.get', { list_id: list.list_id })).list;
+          if (!confirmOverwrite([[renameInput, saved.name], [descInput, saved.description]])) return;
           await writeTool(
             'cornerpost.lists.update',
             { list_id: list.list_id, name: renameInput.value.trim(), description: descInput.value.trim() },
@@ -2165,6 +2204,9 @@ async function renderListDetail(listId, formEpoch = state.renderedEpoch) {
               onsubmit: async (e) => {
                 e.preventDefault();
                 try {
+                  const saved = (await callTool('cornerpost.lists.get', { list_id: list.list_id })).list
+                    .items.find((x) => x.place.place_id === p.place_id);
+                  if (saved && !confirmOverwrite([[noteArea, saved.note]])) return;
                   await writeTool(
                     'cornerpost.lists.item.note',
                     { list_id: list.list_id, place_id: p.place_id, note: noteArea.value.trim() },
@@ -2197,6 +2239,16 @@ async function renderListDetail(listId, formEpoch = state.renderedEpoch) {
   );
 }
 
+// Reads the saved values again just before an overwrite. `checks` pairs a draft field with its current saved value.
+function confirmOverwrite(checks) {
+  const changed = checks.filter(([field, saved]) => saved !== baseValues.get(field) && saved !== field.value.trim());
+  if (!changed.length) return true;
+  const current = changed.map(([, saved]) => saved ? `“${saved}”` : '(empty)').join(', ');
+  if (confirmAction(`This was changed in another session. It now reads ${current}. Replace it with your text?`)) return true;
+  setBanner('warn', `Not saved. The newer version reads ${current}.`);
+  return false;
+}
+
 // Keep edits only within the current page. Each form clears just its own fields on success.
 const edited = new WeakSet();
 function forgetDraft(...fields) {
@@ -2223,6 +2275,17 @@ function carryDrafts(root, header, main) {
     if (!old) continue;
     carriedKeys.add(field.dataset.draft);
     const prevValue = old.value;
+    const base = baseValues.get(old);
+    if (base !== undefined) {
+      if (field.value !== base && field.value !== prevValue) {
+        state.banner = {
+          kind: 'warn',
+          text: 'Something you are editing was changed in another session. Your unsaved text is kept; saving will ask before replacing the newer version.',
+        };
+      }
+      // The draft was written against the old value, so keep comparing against that one.
+      baseValues.set(field, base);
+    }
     const prevLabel = old.tagName === 'SELECT' ? (old.selectedOptions?.[0]?.textContent || '') : '';
     field.value = prevValue;
     if (field.tagName === 'SELECT' && prevValue && !field.value) {

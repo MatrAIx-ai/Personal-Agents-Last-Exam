@@ -799,6 +799,123 @@
                 ],
                 "additionalProperties": false
               }
+            },
+            "my_removed_reports": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "reviewer_name": {
+                    "type": "string"
+                  },
+                  "report": {
+                    "type": "object",
+                    "properties": {
+                      "report_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$"
+                      },
+                      "review_id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$"
+                      },
+                      "reason": {
+                        "type": "string",
+                        "enum": [
+                          "spam",
+                          "fake_or_paid",
+                          "conflict_of_interest",
+                          "harassment",
+                          "wrong_business",
+                          "other"
+                        ]
+                      },
+                      "detail": {
+                        "type": "string"
+                      },
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "open",
+                          "resolved",
+                          "withdrawn"
+                        ]
+                      },
+                      "outcome": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "removed",
+                              "kept"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "resolution_note": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+                      },
+                      "resolved_at": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "withdrawn_at": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "report_id",
+                      "review_id",
+                      "reason",
+                      "detail",
+                      "status",
+                      "outcome",
+                      "resolution_note",
+                      "created_at",
+                      "resolved_at",
+                      "withdrawn_at"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "reviewer_name",
+                  "report"
+                ],
+                "additionalProperties": false
+              }
             }
           },
           "required": [
@@ -828,7 +945,8 @@
             "rating_distribution",
             "my_review_id",
             "my_removed_review_id",
-            "saved_in_lists"
+            "saved_in_lists",
+            "my_removed_reports"
           ],
           "additionalProperties": false
         }

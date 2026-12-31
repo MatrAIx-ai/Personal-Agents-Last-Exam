@@ -428,6 +428,12 @@ const REPORT_VIEW = obj({
   withdrawn_at: nullable(tsStr()),
 });
 
+// Declared here because it embeds the report view above.
+Object.assign(PLACE_DETAIL.properties, {
+  my_removed_reports: { type: 'array', items: obj({ reviewer_name: str(), report: REPORT_VIEW }) },
+});
+PLACE_DETAIL.required.push('my_removed_reports');
+
 const REVIEW_VIEW = obj({
   review_id: idStr(),
   place_id: idStr(),

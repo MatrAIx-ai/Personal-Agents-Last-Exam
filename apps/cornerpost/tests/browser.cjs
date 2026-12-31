@@ -930,3 +930,86 @@ test('Old forms and drafts cannot write across env.reset into a new epoch', asyn
     assert.equal(afterBack.version.revision, 0);
   });
 });
+
+async function refreshOnFocus(page) {
+  const refreshed = page.waitForResponse((r) => r.url().includes('/api/call'));
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await refreshed;
+  await page.waitForTimeout(400);
+}
+
+test('A Host timeout answer after the write committed does not post the question twice', async () => {
+  await withSession(async ({ page, agent, consoleErrors }) => {
+    await page.goto(new URL('/places/pl-02', page.url()).href, { waitUntil: 'networkidle' });
+    let dropped = 0;
+    await page.route('**/api/call', async (route) => {
+      const body = route.request().postDataJSON();
+      if (dropped === 0 && body.name === 'cornerpost.questions.ask') {
+        dropped++;
+        await route.fetch();
+        // What the Host sends when its MCP call throws after dispatch.
+        await route.fulfill({ status: 400, json: { error: 'Request timed out' } });
+        return;
+      }
+      await route.continue();
+    });
+    await page.click('[data-testid="ask-question-btn"]');
+    await page.fill('[data-testid="question-input"]', 'Is Saturday pickup available?');
+    await page.click('[data-testid="question-submit"]');
+    await page.waitForSelector('[data-testid="ask-question-dialog"] .cp-banner.error:not([hidden])');
+    const v = (await agent.call('cornerpost.lists.list', {})).version;
+    await agent.call('cornerpost.lists.create', { name: 'Elsewhere', request_id: 'timeout-mcp', expected_version: v });
+    await page.click('[data-testid="question-submit"]');
+    await waitForBanner(page, /question was posted/);
+    const asked = (await agent.call('cornerpost.questions.list', { place_id: 'pl-02', limit: 50 })).questions
+      .filter((q) => q.text === 'Is Saturday pickup available?');
+    assert.equal(asked.length, 1);
+    consoleErrors.splice(0, consoleErrors.length, ...consoleErrors.filter((t) => !t.includes('400 (Bad Request)')));
+  });
+});
+
+test('A private note changed elsewhere is not overwritten by an older draft without a fresh confirmation', async () => {
+  await withSession(async ({ page, agent }) => {
+    await page.goto(new URL('/lists/lst-1', page.url()).href, { waitUntil: 'networkidle' });
+    const input = '[data-testid="item-note-input-pl-01"]';
+    const saved = async () => (await agent.call('cornerpost.lists.get', { list_id: 'lst-1' })).list
+      .items.find((x) => x.place.place_id === 'pl-01').note;
+    const write = async (note, id) => {
+      const version = (await agent.call('cornerpost.lists.list', {})).version;
+      await agent.call('cornerpost.lists.item.note', { list_id: 'lst-1', place_id: 'pl-01', note, request_id: id, expected_version: version });
+    };
+
+    await page.fill(input, 'Draft from this page');
+    await write('Saved by the other session', 'note-other-1');
+    await refreshOnFocus(page);
+    assert.match(await page.textContent('[data-testid="cp-banner"]'), /changed in another session/);
+    assert.equal(await page.inputValue(input), 'Draft from this page');
+
+    // Declining keeps the newer note.
+    await page.evaluate(() => { window.realConfirm = window.confirm; window.confirm = (m) => { window.asked = m; return false; }; });
+    await page.click('[data-testid="save-note-btn-pl-01"]');
+    await waitForBanner(page, /Not saved/);
+    assert.match(await page.evaluate(() => window.asked), /Saved by the other session/);
+    assert.equal(await saved(), 'Saved by the other session');
+
+    // Confirming replaces it.
+    await page.evaluate(() => { window.confirm = () => true; });
+    await page.click('[data-testid="save-note-btn-pl-01"]');
+    await waitForBanner(page, /Saved private note/);
+    assert.equal(await saved(), 'Draft from this page');
+  });
+});
+
+test('The reporter can read the outcome after moderation removes the reported review', async () => {
+  await withSession(async ({ page, infra }) => {
+    const snap = await infra.call('env.snapshot');
+    const res = await infra.call('env.apply_event', {
+      event: { event_id: 'ev-browser-resolve', at: '2027-02-22T10:00:00-08:00', operation: 'cornerpost.report.resolved',
+        payload: { report_id: 'rp-01', outcome: 'removed' } },
+      expected_version: snap.version,
+    });
+    assert.equal(res.status, 'committed');
+    await page.goto(new URL('/places/pl-01', page.url()).href, { waitUntil: 'networkidle' });
+    assert.match(await page.textContent('[data-testid="removed-reports"]'), /Resolved: the review was removed/);
+  });
+});

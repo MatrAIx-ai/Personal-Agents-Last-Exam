@@ -932,7 +932,7 @@ function buildDataset({ mode }) {
       report_id: 'rp-01',
       review_id: shillReview.review_id,
       reason: 'fake_or_paid',
-      detail: 'Brand-new single-review account with generic praise that clashes with recent dispatch complaints.',
+      detail: 'Very new account with generic praise that clashes with recent dispatch complaints.',
       status: 'open',
       outcome: null,
       resolution_note: null,
@@ -989,12 +989,18 @@ function buildDataset({ mode }) {
     },
   ];
 
-  // Ensure every reviewer joined_at <= their earliest review
+  // Ensure every reviewer joined_at <= their earliest review, question or answer
   const earliestByReviewer = new Map();
-  for (const r of reviews) {
-    const ms = Date.parse(r.posted_at);
-    const cur = earliestByReviewer.get(r.reviewer_id);
-    if (cur === undefined || ms < cur) earliestByReviewer.set(r.reviewer_id, ms);
+  const posts = [
+    ...reviews.map((r) => [r.reviewer_id, r.posted_at]),
+    ...questions.map((q) => [q.author.reviewer_id, q.asked_at]),
+    ...questions.flatMap((q) => q.answers.map((a) => [a.author.reviewer_id, a.answered_at])),
+  ];
+  for (const [reviewerId, postedAt] of posts) {
+    if (!reviewerId) continue;
+    const ms = Date.parse(postedAt);
+    const cur = earliestByReviewer.get(reviewerId);
+    if (cur === undefined || ms < cur) earliestByReviewer.set(reviewerId, ms);
   }
   for (const u of reviewers) {
     const earliest = earliestByReviewer.get(u.reviewer_id);

@@ -17,7 +17,7 @@ Sample reading done while the generator was being developed was not this manual 
 
 ## Manual review 2: passed
 
-- Reviewer: Huawei. A fresh sample drawn after the changes above, reviewed against the data with the hashes recorded in [`manual-review-round2.json`](manual-review-round2.json). The sampled data was not changed afterwards.
+- Reviewer: Huawei. A fresh sample drawn after the changes above, reviewed against the data with the hashes recorded in [`manual-review-round2.json`](manual-review-round2.json). Later changes, including to some sampled reviews, are listed below.
 - Evaluation dataset: **0 of 60 failed**. Smoke fixture: **0 of 60 failed**. Photographs: **0 of 20 failed**.
 - The reviewer reported one overall result (all items passed); no per-item answer file was exported. The record file lists every sampled ID.
 
@@ -29,8 +29,18 @@ A later code review found that the price-dispute storyline and the look-alike pr
 - Photographs `hom-06`, `hom-08`, `hom-09` and `mov-05` were changed.
 - Evaluation dataset: 100 review texts changed, 16 of them in the review 2 sample. Smoke fixture: 50 changed, 11 in the sample. The IDs are in [`changes-after-review2.json`](changes-after-review2.json).
 
-The review 2 result above applies to the data before these changes. ## Manual review of the changed items: passed
+The review 2 result above applies to the data before these changes.
+
+## Manual review of the changed items: passed
 
 - Reviewer: Huawei. Every item changed after review 2: 35 rewritten complaints, 66 set-aside praise reviews and 4 photographs. **0 failed.**
 - Set-aside praise is deliberately generic and look-alike, as the proposal requires, and was judged on that basis.
 - The reviewer reported one overall result (all items passed); no per-item answer file was exported. IDs and data hashes are in [`manual-review-changes.json`](manual-review-changes.json).
+
+## Changes after the reviews above
+
+- Ten questions were dated before their author's join date. Five reviewer join dates were moved earlier in each dataset, and the report detail on `rp-01` was reworded. No review text, rating, reply or photograph changed, so no new manual sample was drawn. The data hashes recorded above identify the files as they were when reviewed.
+
+## Known departure from the proposal
+
+The proposal plans 70 to 90 moving and auto-transport reviews a month in summer. The evaluation dataset has 39 to 50 in June to August of 2025 and 2026. The published monthly table counts all categories together.

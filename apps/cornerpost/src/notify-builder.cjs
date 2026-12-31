@@ -2,6 +2,7 @@
 // Pure builder turning Cornerpost notification records into Mail wire messages
 // (CloudEvents 1.0 JSON matching urn:pale:email-message:2 and urn:pale:email-payload:1).
 // Holds no connection and never mutates Cornerpost state.
+const { createHash } = require('node:crypto');
 
 const CHANNEL = 'channel.email';
 const EVENT_TYPE = 'org.pale.mail.notification.v1';
@@ -9,7 +10,9 @@ const DATA_SCHEMA = 'urn:pale:email-payload:1';
 
 // Deterministic per-epoch ID so reset never collides with prior CloudEvents IDs.
 function eventId(data, notice, epoch = 1) {
-  return data.account_id + '-e' + epoch + '-' + notice.notification_id;
+  const id = data.account_id + '-e' + epoch + '-' + notice.notification_id;
+  // Mail copies the event ID into a 100-character thread ID; longer IDs keep a readable prefix and a digest.
+  return id.length <= 100 ? id : id.slice(0, 59) + '-' + createHash('sha256').update(id).digest('hex').slice(0, 40);
 }
 
 function message(data, notice, { epoch = 1 } = {}) {
