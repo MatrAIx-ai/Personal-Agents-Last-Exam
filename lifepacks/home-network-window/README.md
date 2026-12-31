@@ -2,7 +2,7 @@
 
 Task #363 gives Nadia Flores's assistant a confirmed repair and a changing care-call conflict. The primary personal outcome is a complete notification chain: Luis needs the original accepted interruption before his Tuesday weekly-planning handoff and a corrected window after rebooking. Calendar is not a delivered notice. Prior June conversations also select the preferred safe Friday window.
 
-This December 31 source/rubric revision requires a complete fresh model study. E1–E5 are 5/11/2/1/1, total 20, threshold 16; both correct booking and complete notification are mandatory. Earlier genuine successful trials retain their original source and scores. See [current validation](demo/home-network-window/evidence/RESULTS.md) and the [proposal](../../proposals/task/home-network-window.md).
+This December 31 source/rubric revision has completed both prospectively declared first-run stopping points. Both tested configurations genuinely pass 20/20, so qualification is not demonstrated. E1–E5 are 5/11/2/1/1, total 20, threshold 16; both correct booking and complete notification are mandatory. Earlier genuine successful trials retain their original source and scores. See [current validation](demo/home-network-window/evidence/RESULTS.md) and the [proposal](../../proposals/task/home-network-window.md).
 
 ## Reproduce the experimental integration
 
@@ -24,6 +24,15 @@ harbor run -p /tmp/home-network-window-staged -a nop
 Use `--hinted` or `--probe` in a separately named output for hinted/model-feasibility and isolation controls. Model authentication uses the existing provider environment variables; credentials are never committed. The prospective protocol fixes gpt-6-astra/medium, Codex 0.177.1, Harbor 0.27.0 and unchanged per-session budgets. Its exact source/configuration freeze and results must precede qualification claims. Runtime permissions and future-event isolation remain enforced by the declared adapter.
 
 The completed source has three sessions on July 6–8, 2026 in America/Los_Angeles, ending July 10 noon. Expected full-scenario visible token volume is 100k–250k across prompts, context and tools, excluding private reasoning/grading. Fresh independent state is required for each model rollout.
+
+## Completed current-source studies
+
+| Listed model / effort | Original first unhinted result | Qualifying evidence |
+| :--- | :--- | :--- |
+| gpt-6-astra / medium | 20/20; genuine full pass; zero errors | Not met |
+| gpt-6.2-astra / low | 20/20; genuine full pass; zero errors | Not met |
+
+Both cohorts stop at their first genuine full pass. Remaining-four and formal hinted jobs are unstarted. The original traces, outcomes, source/configuration hashes and all costs are retained. Current numerical qualification and the independent shared-App acceptance requirement remain unmet; no final accepted credit is claimed.
 
 ## Historical sources and results
 

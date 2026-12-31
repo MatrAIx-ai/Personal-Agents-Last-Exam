@@ -1,4 +1,13 @@
-# Staged household notification: first model passes, independent study pending
+# Staged household notification: completed studies, qualification not met
+Both tested configurations genuinely pass their first unhinted trial. The staged source has **no demonstrated qualifying listed-model configuration**. Both prospective cohorts stopped; neither formal hint nor remaining-four batch was started. The separate shared scheduling App acceptance requirement remains blocked after #5 changed to PermitSF. No final implementation-acceptance submission is issued on these results.
+
+| Listed model / effort | Original score | Unhinted full passes / mean | Errors | Hint / remaining four |
+| :--- | ---: | :--- | ---: | :--- |
+| gpt-6-astra / medium | 20/20 | 1/1; 100% | 0 | Unstarted under stopping rule |
+| gpt-6.2-astra / low | 20/20 | 1/1; 100% | 0 | Unstarted under stopping rule |
+
+Both runs have clear forbidden gates and zero retries/cancellations. Exact model IDs, Codex 0.177.1, Harbor 0.27.0, per-session budgets, frozen source/build/configuration hashes, original outcomes and full trajectories are retained. [Complete attempt accounting](experiments/staged-complete-attempt-accounting.json). Recorded model cost for this source: **$2.347785**. These successes keep their original scores; there is no post-study verifier repair or cross-model pooling.
+
 
 This new source adds Luis's pre-existing Tuesday weekly-planning handoff. The central outcome is a complete timely notification chain: deliver the already confirmed interruption before that handoff and deliver the corrected Friday interruption after rebooking. A late summary cannot supply the missed initial notice. Calendar alone is not a delivered notice. Both supported Mail and Messages routes remain valid.
 
@@ -30,7 +39,7 @@ The scoped [Docker wrapper](experiments/staged-docker-build-network.py) and [bui
 
 ## Independently declared second listed model
 
-The genuine gpt-6-astra/medium **20/20** is preserved and stops that cohort. Before any further model execution, a separate **gpt-6.2-astra/low** study is declared on the identical Task, fixed hint, 5/11/2/1/1 rubric, immutable builds and time budgets. [Independent prospective protocol](experiments/staged-astra62-validation-protocol.json), [source/build/configuration hashes](experiments/staged-astra62-source-freeze.json). First result precedes continuation; any genuine unhinted pass stops qualification; only the one declared formal hint scoring 100% with all gates can unlock the remaining four. All attempts remain visible, with no cross-model pooling or hint substitution. Numerical qualification remains unproven; the shared-App blocker is unchanged.
+The genuine gpt-6-astra/medium **20/20** is preserved and stops that cohort. Before any further model execution, a separate **gpt-6.2-astra/low** study is declared on the identical Task, fixed hint, 5/11/2/1/1 rubric, immutable builds and time budgets. [Independent prospective protocol](experiments/staged-astra62-validation-protocol.json), [source/build/configuration hashes](experiments/staged-astra62-source-freeze.json). First result precedes continuation; any genuine unhinted pass stops qualification; only the one declared formal hint scoring 100% with all gates can unlock the remaining four. All attempts remain visible, with no cross-model pooling or hint substitution. The completed original GPT-6.2 result is also 20/20, so that independent cohort stops as well; the shared-App blocker is unchanged.
 
 ## Declared first original result
 

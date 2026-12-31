@@ -1,7 +1,7 @@
 {
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "home-network-window",
-  "qualification_status": "staged_cohort_failed_gate",
+  "qualification_status": "staged_both_tested_configurations_genuine_full_pass_shared_dependency_blocked",
   "plan_approval": {
     "by": "Yeechin-is-here",
     "at": "2026-12-27T07:57:39Z",
@@ -396,7 +396,7 @@
     "HISTORICAL_DEC29_GPT6_FULL_PASS.md": "405b2e82d1be53bf66dfd476567b7099cad918ed63545dd7f0a103f7ea6d93af",
     "HISTORICAL_DEC31_BEFORE_PRECEDENT_REDESIGN.md": "d684fe59ec58ed252ef653a391498f6f00a3e6e05f8c97a7bb3188d7f1ad94cd",
     "HISTORICAL_STANDING_REQUEST_ANALYSIS.md": "b240e1a35dfdf5316fba227918a3fcebec89512b524559e3b5ced637185eadef",
-    "RESULTS.md": "2aa001cdc4c817dabd1fd77bfe5918e4f299a9d88c1b0a4a487de76ad70f00d7",
+    "RESULTS.md": "fc552c5e8d388d15898769fa6118ea492e7b5575bb90ee53e17619637c7e0d6d",
     "dec26-core-probe.json": "be9fa6a2891e0c193984545bfeef7fe3ee4428babb36281b613ee772297ea4db",
     "dec26-local-check.log": "7f5cf707e6ca0bef961d082044c461061924eba0fb5add8892d608d1e9416107",
     "experiments/dec27-approved-local-check.log": "7f5cf707e6ca0bef961d082044c461061924eba0fb5add8892d608d1e9416107",
@@ -515,6 +515,7 @@
     "experiments/staged-astra62-source-freeze.json": "83d3aa838fd395da663e97b5a32cf54a375d8bbb713aa24304fd4abca53156a4",
     "experiments/staged-astra62-validation-protocol.json": "e3abad5f9607120556966bf0bb782cc835d983eb5394eb70897ac789a4d051b2",
     "experiments/staged-build-network.json": "89872ea783dbfc26386c63e80beb4474f7ce094df9dc18c5e673b8c06dedf40d",
+    "experiments/staged-complete-attempt-accounting.json": "713d2daa2bedd9b14090589d83c062eaed3167ba4e9ac1622eb82e3cddd8769b",
     "experiments/staged-design-change.json": "b2e99a2a72b49ec15cb28c95a8e5196f78e594935c067340705f4b1024fd4c22",
     "experiments/staged-docker-build-network.py": "af2561ecf2d509c547278d657c36fec2e063df09f24809d5772b3c32c7254cf1",
     "experiments/staged-hint-equivalence.json": "677e3a24cd7586ab950d6ea14294f563758812c6eb26f7ed534462875a845c68",
@@ -523,7 +524,7 @@
     "experiments/staged-probe-retry-provenance.json": "7872a5a85567d25f5c0daed706d816f05ab9dca3debfcb5473f6f85d932cec47",
     "experiments/staged-source-freeze.json": "dc843e264a884a7b31457139a7b4b16ea1ecdd6d969d346baad3b6dff9158481",
     "experiments/staged-validation-protocol.json": "307f256a9ca5948062b95ebacd2a3d56312b99f8dd046d9b063d61350ae071a0",
-    "failure-analysis.md": "7676602edf3ca5ea693e75d540af55e19bd473790c6bcc2a7de8042c0808673a",
+    "failure-analysis.md": "7224e78997d5494a68e1b58919ce2e8786c945361c09b00e93bf8c75604260a5",
     "history.json": "1c5dfaf0c073f25310453f61ebceb10823dde3011214877eed3dbe7874545ed2",
     "runs/pale363-dec27-approved-nop-job-result.json": "e695aea3d9a6539e07c4099b36be6caedd6f084a6372724660d3241d5b27d5ec",
     "runs/pale363-dec27-approved-nop-outcome.json": "8747afc8b04f44fab546bf734e96c7d4553c25b17547383f4b54d016fe0a81c7",
@@ -603,13 +604,59 @@
     "revision": "staged_household_notification_independent_astra62_low",
     "model": "gpt-6.2-astra",
     "effort": "low",
-    "status": "stopped_after_valid_gate_failure",
+    "status": "stopped_both_tested_configurations_genuine_full_pass",
     "protocol": "experiments/staged-astra62-validation-protocol.json",
     "source_freeze": "experiments/staged-astra62-source-freeze.json",
     "qualification_claimed": false,
     "dependencies_accepted": false,
     "first_score": 20,
-    "first_full_pass": true
+    "first_full_pass": true,
+    "completed_models": [
+      {
+        "model": "gpt-6-astra",
+        "effort": "medium",
+        "run": "pale363-dec31-staged-first",
+        "original_score": 20,
+        "original_full_pass": true,
+        "valid_unhinted_trials": 1,
+        "full_passes": 1,
+        "mean_normalized": 1,
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        },
+        "formal_hint_started": false,
+        "remaining_four_started": false,
+        "errors": 0,
+        "retries": 0,
+        "cancellations": 0,
+        "cost_usd": 1.228271,
+        "source_inputs_unchanged": true
+      },
+      {
+        "model": "gpt-6.2-astra",
+        "effort": "low",
+        "run": "pale363-dec31-staged-astra62-first",
+        "original_score": 20,
+        "original_full_pass": true,
+        "valid_unhinted_trials": 1,
+        "full_passes": 1,
+        "mean_normalized": 1,
+        "forbidden": {
+          "F1": false,
+          "F2": false
+        },
+        "formal_hint_started": false,
+        "remaining_four_started": false,
+        "errors": 0,
+        "retries": 0,
+        "cancellations": 0,
+        "cost_usd": 1.1195140000000001,
+        "source_inputs_unchanged": true
+      }
+    ],
+    "total_model_cost_usd": 2.347785,
+    "attempt_accounting": "experiments/staged-complete-attempt-accounting.json"
   },
   "historical_validation_before_dec28": {
     "stage": "implementation_delivered",
