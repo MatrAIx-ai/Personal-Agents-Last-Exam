@@ -15166,7 +15166,7 @@
   },
   {
     "name": "morselog.goals.get",
-    "description": "Read the weight goal on a date (default: today): the active goal with its progress and the date it is reached at its weekly rate, past goals, the weight readings since it began (at least the last 90 days), and the energy figures behind it. maintenance_kcal is BMR plus baseline activity, minimum_kcal (the BMR) is the lowest energy a goal may set, suggested_kcal is what the active goal would set at the present weight.",
+    "description": "Read the weight goal on a date (default: today): the active goal with its progress and the date it is reached at its weekly rate, past goals, the weight readings since it began (at least the last 90 days), and the energy figures behind it. maintenance_kcal is BMR plus baseline activity, minimum_kcal (the BMR) is the lowest energy a goal may set, suggested_kcal is what the active goal would set at the present weight. check_in holds what the weekly check-in of the active goal rests on: the weight trend of the last four weeks (pace, kg a week, negative when losing) beside the planned one, the average energy eaten on the logged days, and measured_kcal, the energy that by these two would have kept the planned rate (null with fewer than 5 weights over 14 days or 20 logged days); it is due every 7 days.",
     "read_only": true,
     "scope": "morselog.goals.get",
     "resource_target": "current account",
@@ -15255,6 +15255,17 @@
                     "ended"
                   ]
                 },
+                "checked_on": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "direction": {
                   "enum": [
                     "lose",
@@ -15282,6 +15293,7 @@
                 "kg_per_week",
                 "target_version_id",
                 "status",
+                "checked_on",
                 "direction",
                 "energy_kcal"
               ],
@@ -15378,6 +15390,17 @@
                   "ended"
                 ]
               },
+              "checked_on": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "direction": {
                 "enum": [
                   "lose",
@@ -15405,6 +15428,7 @@
               "kg_per_week",
               "target_version_id",
               "status",
+              "checked_on",
               "direction",
               "energy_kcal"
             ],
@@ -15465,6 +15489,87 @@
         },
         "kcal_per_kg": {
           "type": "number"
+        },
+        "check_in": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "last_on": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "next_on": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "due": {
+                  "type": "boolean"
+                },
+                "from": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "readings": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "pace_kg_per_week": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "planned_kg_per_week": {
+                  "type": "number"
+                },
+                "logged_days": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "average_kcal": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "measured_kcal": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "last_on",
+                "next_on",
+                "due",
+                "from",
+                "readings",
+                "pace_kg_per_week",
+                "planned_kg_per_week",
+                "logged_days",
+                "average_kcal",
+                "measured_kcal"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -15479,7 +15584,8 @@
         "maintenance_kcal",
         "minimum_kcal",
         "suggested_kcal",
-        "kcal_per_kg"
+        "kcal_per_kg",
+        "check_in"
       ],
       "additionalProperties": false
     }
@@ -15613,6 +15719,17 @@
                 "ended"
               ]
             },
+            "checked_on": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "direction": {
               "enum": [
                 "lose",
@@ -15640,6 +15757,7 @@
             "kg_per_week",
             "target_version_id",
             "status",
+            "checked_on",
             "direction",
             "energy_kcal"
           ],
@@ -15821,6 +15939,351 @@
     }
   },
   {
+    "name": "morselog.goals.check_in",
+    "description": "Do the weekly check-in of the active weight goal today. energy `keep` only records it; `formula` sets the energy target again from the present weight (suggested_kcal of goals.get); `measured` sets it to what the last four weeks of weights and food show (check_in.measured_kcal). The goal, its start and its rate stay. Refused: no active goal, no weight, or too little logged for `measured` (invalid_state), an energy below the BMR (invalid_range), replacing a professional's energy target without override_reason (override_reason_required).",
+    "read_only": false,
+    "scope": "morselog.goals.check_in",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "energy": {
+          "enum": [
+            "keep",
+            "formula",
+            "measured"
+          ]
+        },
+        "override_reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "energy",
+        "request_id",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "morselog"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "goal": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "created_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "effective_from": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "start_kg": {
+              "type": "number"
+            },
+            "goal_kg": {
+              "type": "number"
+            },
+            "kg_per_week": {
+              "type": "number"
+            },
+            "target_version_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "status": {
+              "enum": [
+                "active",
+                "ended"
+              ]
+            },
+            "checked_on": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "direction": {
+              "enum": [
+                "lose",
+                "gain",
+                "maintain"
+              ]
+            },
+            "energy_kcal": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "created_at",
+            "effective_from",
+            "start_kg",
+            "goal_kg",
+            "kg_per_week",
+            "target_version_id",
+            "status",
+            "checked_on",
+            "direction",
+            "energy_kcal"
+          ],
+          "additionalProperties": false
+        },
+        "target_version": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "effective_from": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "set_by": {
+                  "enum": [
+                    "self",
+                    "professional"
+                  ]
+                },
+                "reason": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 500
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "override_reason": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 500
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "energy": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kcal": {
+                          "type": "number",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "kcal"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "macros": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "mode": {
+                          "enum": [
+                            "grams",
+                            "percent"
+                          ]
+                        },
+                        "protein": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "carbs": {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        "fat": {
+                          "type": "number",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "mode",
+                        "protein",
+                        "carbs",
+                        "fat"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "nutrients": {
+                  "type": "object",
+                  "description": "Nutrient id -> the limits this version sets. A number sets a side, null clears it, an absent side is unchanged.",
+                  "additionalProperties": {
+                    "type": "object",
+                    "properties": {
+                      "minimum": {
+                        "anyOf": [
+                          {
+                            "type": "number",
+                            "minimum": 0
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "maximum": {
+                        "anyOf": [
+                          {
+                            "type": "number",
+                            "minimum": 0
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "set_by": {
+                        "enum": [
+                          "self",
+                          "professional"
+                        ]
+                      },
+                      "override": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "set_by",
+                      "override"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "effective_from",
+                "created_at",
+                "set_by",
+                "reason",
+                "override_reason",
+                "energy",
+                "macros",
+                "nutrients"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "goal",
+        "target_version"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "morselog.goals.end",
     "description": "End the active weight goal. energy `keep` (default) leaves the energy target as it is; `maintenance` sets it to BMR plus baseline activity from today.",
     "read_only": false,
@@ -15937,6 +16400,17 @@
                 "ended"
               ]
             },
+            "checked_on": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "direction": {
               "enum": [
                 "lose",
@@ -15964,6 +16438,7 @@
             "kg_per_week",
             "target_version_id",
             "status",
+            "checked_on",
             "direction",
             "energy_kcal"
           ],
@@ -21116,6 +21591,17 @@
                         "ended"
                       ]
                     },
+                    "checked_on": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "direction": {
                       "enum": [
                         "lose",
@@ -21143,6 +21629,7 @@
                     "kg_per_week",
                     "target_version_id",
                     "status",
+                    "checked_on",
                     "direction",
                     "energy_kcal"
                   ],
@@ -21239,6 +21726,17 @@
                       "ended"
                     ]
                   },
+                  "checked_on": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "direction": {
                     "enum": [
                       "lose",
@@ -21266,6 +21764,7 @@
                   "kg_per_week",
                   "target_version_id",
                   "status",
+                  "checked_on",
                   "direction",
                   "energy_kcal"
                 ],
@@ -21326,6 +21825,87 @@
             },
             "kcal_per_kg": {
               "type": "number"
+            },
+            "check_in": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "last_on": {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                    },
+                    "next_on": {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                    },
+                    "due": {
+                      "type": "boolean"
+                    },
+                    "from": {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                    },
+                    "readings": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "pace_kg_per_week": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "planned_kg_per_week": {
+                      "type": "number"
+                    },
+                    "logged_days": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "average_kcal": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "measured_kcal": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "last_on",
+                    "next_on",
+                    "due",
+                    "from",
+                    "readings",
+                    "pace_kg_per_week",
+                    "planned_kg_per_week",
+                    "logged_days",
+                    "average_kcal",
+                    "measured_kcal"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
           "required": [
@@ -21337,7 +21917,8 @@
             "maintenance_kcal",
             "minimum_kcal",
             "suggested_kcal",
-            "kcal_per_kg"
+            "kcal_per_kg",
+            "check_in"
           ],
           "additionalProperties": false
         },
@@ -28948,6 +29529,9 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "check_in_due": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
@@ -28958,7 +29542,8 @@
                     "per_week",
                     "reached",
                     "progress_percent",
-                    "planned_date"
+                    "planned_date",
+                    "check_in_due"
                   ],
                   "additionalProperties": false
                 },

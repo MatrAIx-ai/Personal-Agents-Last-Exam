@@ -107,6 +107,16 @@ function diaryGet(ctx, state, args) {
     settings: copy(settings)
   };
 }
+// The energy of each logged day from `from` to `to`, in no order; days without food are left out.
+function energyByDay(state, from, to) {
+  const r = resolver(state), days = new Map();
+  for (const e of state.entries) {
+    if (e.date < from || e.date > to || !isLive(e)) continue;
+    const {food, factor} = measure(r, e);
+    days.set(e.date, (days.get(e.date) || 0) + factor * (food.nutrients.energy ?? 0));
+  }
+  return [...days.values()];
+}
 // Logged water counts toward the water nutrient (1 ml = 1 g) unless the person turned that off.
 function addWater(totals, ml, settings) {
   if (ml && settings.water.count_in_totals) totals.nutrients.water = round((totals.nutrients.water ?? 0) + ml);
@@ -223,4 +233,4 @@ function reopen(ctx, state, args) {
   return {day};
 }
 
-module.exports = {judge, addWater, dayTotals, entryMeta, isLive, diaryGet, diaryRange, add, update, remove, copyEntries, setNote, complete, reopen};
+module.exports = {judge, addWater, dayTotals, energyByDay, entryMeta, isLive, diaryGet, diaryRange, add, update, remove, copyEntries, setNote, complete, reopen};

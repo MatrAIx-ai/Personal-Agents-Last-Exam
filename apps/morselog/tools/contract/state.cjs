@@ -18,7 +18,8 @@ module.exports = P => {
   // ---- body ----
   // A weight goal sets the energy target through a target version (target_version_id), so targets keep one history.
   const weightGoal = obj({id, created_at: instant, effective_from: date, start_kg: num, goal_kg: num, kg_per_week: num,
-    target_version_id: nullable(id), status: oneOfValues('active', 'ended')});
+    target_version_id: nullable(id), status: oneOfValues('active', 'ended'), checked_on: date},
+    ['id', 'created_at', 'effective_from', 'start_kg', 'goal_kg', 'kg_per_week', 'target_version_id', 'status']);   // checked_on: the last weekly check-in, once there was one
   const customMeasure = obj({id, name: str(1, 80), unit: str(1, 20), category: oneOfValues('body', 'cardio', 'labs', 'mental'),
     minimum: nullable(num), maximum: nullable(num), status});
   // Energy and macros for some weekdays (macro scheduler) or for one date (daily target editor).

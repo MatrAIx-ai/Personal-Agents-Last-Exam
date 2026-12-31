@@ -32,17 +32,22 @@ module.exports = ({P, area, views, tool, event}) => {
       life_stages: arr(lifeStage, 20), timezone: str(1, 64), units: partial(units), body_fat_pct: nullable(num)}, profileOut);
 
   // ---- weight goals ----
-  const goalView = obj({...records.weightGoal.properties, direction: oneOfValues('lose', 'gain', 'maintain'), energy_kcal: nullable(num)});
+  const goalView = obj({...records.weightGoal.properties, checked_on: nullable(date), direction: oneOfValues('lose', 'gain', 'maintain'), energy_kcal: nullable(num)});
   const goalsOut = {date, goal: nullable(goalView), progress: nullable(obj({current_kg: num, remaining_kg: num, percent: num, reached: bool, expected_on: nullable(date)})),
     past: arr(goalView, 100), weights: arr(obj({date, kg: num}), 2000),
-    maintenance_kcal: nullable(num), minimum_kcal: nullable(num), suggested_kcal: nullable(num), kcal_per_kg: num};
+    maintenance_kcal: nullable(num), minimum_kcal: nullable(num), suggested_kcal: nullable(num), kcal_per_kg: num,
+    check_in: nullable(obj({last_on: date, next_on: date, due: bool, from: date, readings: int(0), pace_kg_per_week: nullable(num), planned_kg_per_week: num, logged_days: int(0),
+      average_kcal: nullable(num), measured_kcal: nullable(num)}))};
   tool('goals.get', true,
-    'Read the weight goal on a date (default: today): the active goal with its progress and the date it is reached at its weekly rate, past goals, the weight readings since it began (at least the last 90 days), and the energy figures behind it. maintenance_kcal is BMR plus baseline activity, minimum_kcal (the BMR) is the lowest energy a goal may set, suggested_kcal is what the active goal would set at the present weight.',
+    'Read the weight goal on a date (default: today): the active goal with its progress and the date it is reached at its weekly rate, past goals, the weight readings since it began (at least the last 90 days), and the energy figures behind it. maintenance_kcal is BMR plus baseline activity, minimum_kcal (the BMR) is the lowest energy a goal may set, suggested_kcal is what the active goal would set at the present weight. check_in holds what the weekly check-in of the active goal rests on: the weight trend of the last four weeks (pace, kg a week, negative when losing) beside the planned one, the average energy eaten on the logged days, and measured_kcal, the energy that by these two would have kept the planned rate (null with fewer than 5 weights over 14 days or 20 logged days); it is due every 7 days.',
     {date}, goalsOut);
   tool('goals.set', false,
     'Set a weight goal: goal_weight and rate_per_week in `unit` (kg or lb). The rate is a positive number whether losing or gaining, at most 1 kg (2.2 lb) a week; leave it out to keep the present weight. The energy target becomes maintenance minus or plus the rate (7,700 kcal per kg) from effective_from (default: today), as a new target version. An active goal is ended. Refused: a target below the BMR or a faster rate (invalid_range), no weight reading yet (invalid_state), replacing a professional\'s energy target without override_reason (override_reason_required).',
     {goal_weight: num, unit: massUnit, rate_per_week: num, effective_from: date, override_reason: str(1, 500)},
     {goal: goalView, target_version: targetVersionOut}, ['goal_weight', 'unit']);
+  tool('goals.check_in', false,
+    'Do the weekly check-in of the active weight goal today. energy `keep` only records it; `formula` sets the energy target again from the present weight (suggested_kcal of goals.get); `measured` sets it to what the last four weeks of weights and food show (check_in.measured_kcal). The goal, its start and its rate stay. Refused: no active goal, no weight, or too little logged for `measured` (invalid_state), an energy below the BMR (invalid_range), replacing a professional\'s energy target without override_reason (override_reason_required).',
+    {energy: oneOfValues('keep', 'formula', 'measured'), override_reason: str(1, 500)}, {goal: goalView, target_version: nullable(targetVersionOut)}, ['energy']);
   tool('goals.end', false,
     'End the active weight goal. energy `keep` (default) leaves the energy target as it is; `maintenance` sets it to BMR plus baseline activity from today.',
     {energy: oneOfValues('keep', 'maintenance'), override_reason: str(1, 500)}, {goal: goalView, target_version: nullable(targetVersionOut)});

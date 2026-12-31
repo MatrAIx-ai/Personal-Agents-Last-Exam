@@ -26,7 +26,7 @@ module.exports = ({P, tool}) => {
       today: obj({entries: int(0), consumed: num, target: nullable(num), remaining: nullable(num), exercise: num, burned: nullable(num)}),
       energy_history: arr(obj({date, entries: int(0), consumed: num, burned: nullable(num), exercise: num, target: nullable(num)}), 56),
       weight: obj({unit: str(1, 20), latest: nullable(dated), points: arr(dated, 10000),
-        goal: nullable(obj({id, from: date, start: num, goal: num, per_week: nonneg, reached: bool, progress_percent: num, planned_date: nullableDate})),
+        goal: nullable(obj({id, from: date, start: num, goal: num, per_week: nonneg, reached: bool, progress_percent: num, planned_date: nullableDate, check_in_due: bool})),
         trend: nullable(obj({per_week: num, readings: int(2), from: date})), forecast_date: nullableDate}),
       fasting: obj({current: nullable(fast), completed: int(0), longest_hours: num, total_hours: num, average_hours: nullable(num)}),
       sleep: obj({latest: nullable(dated), average: nullable(num), points: arr(dated, 28)}),

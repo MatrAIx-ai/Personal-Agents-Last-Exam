@@ -155,6 +155,33 @@ test('goals: ending keeps the energy target or goes back to maintenance', () => 
   assert.equal(back.target_version.energy.kcal, f.call(T('goals.get')).maintenance_kcal);
 });
 
+test('goals: the weekly check-in keeps the goal and sets the energy from the present weight or from what the diary shows', () => {
+  const f = fixture(), at = d => d + 'T08:00:00-08:00', food = {food_id: 'fdc-173944', unit: 'g', meal: 'lunch'};   // banana
+  refuses(f, () => f.call(T('goals.check_in'), {energy: 'keep'}), 'invalid_state');
+  const g = f.call(T('goals.set'), {goal_weight: 64, unit: 'kg', rate_per_week: 0.2}).goal, first = f.call(T('goals.get')).check_in;
+  assert.deepEqual([first.last_on, first.next_on, first.due, first.planned_kg_per_week, first.measured_kcal], [TODAY, '2026-11-25', false, -0.2, null]);
+  refuses(f, () => f.call(T('goals.check_in'), {energy: 'measured'}), 'invalid_state');
+  // Four weeks later: 0.4 kg a week was lost, twice the plan, on a steady 1,500 kcal.
+  const kcal = f.call(T('entries.add'), {...food, date: '2026-11-19', amount: 100}).entry.energy, grams = Number((1500 / kcal * 100).toFixed(4));
+  f.call(T('entries.update'), {entry_id: f.data.entries.at(-1).id, amount: grams});
+  f.advance('2026-12-17T09:00:00-08:00');
+  for (let i = 1; i < 28; i++) f.call(T('entries.add'), {...food, date: '2026-' + (i < 12 ? '11-' + (19 + i) : '12-' + String(i - 11).padStart(2, '0')), amount: grams});
+  [['2026-11-21', 68], ['2026-11-28', 67.6], ['2026-12-05', 67.2], ['2026-12-12', 66.8]].forEach(([d, weight]) => f.call(T('biometrics.add'), {kind: 'weight', taken_at: at(d), unit: 'kg', weight}));
+  assert.equal(f.call(T('goals.get')).check_in.measured_kcal, null, 'four weights are too few');
+  f.call(T('biometrics.add'), {kind: 'weight', taken_at: at('2026-12-17'), unit: 'kg', weight: 66.5143});
+  const now = f.call(T('goals.get')), c = now.check_in;
+  assert.deepEqual([c.due, c.readings, c.logged_days, c.average_kcal, c.from], [true, 5, 27, 1500, '2026-11-20']);
+  close(c.pace_kg_per_week, -0.4, 0.001);
+  assert.equal(c.measured_kcal, 1720, '0.2 kg a week more than planned is 220 kcal a day');
+  assert.equal(f.call(T('dashboard.get')).weight.goal.check_in_due, true);
+  const kept = f.call(T('goals.check_in'), {energy: 'keep'});
+  assert.deepEqual([kept.target_version, kept.goal.checked_on, kept.goal.energy_kcal, f.call(T('goals.get')).check_in.due], [null, '2026-12-17', g.energy_kcal, false]);
+  const set = f.call(T('goals.check_in'), {energy: 'measured'});
+  assert.deepEqual([set.goal.id, set.goal.start_kg, set.goal.kg_per_week, set.goal.energy_kcal, set.target_version.effective_from], [g.id, g.start_kg, 0.2, 1720, '2026-12-17']);
+  assert.deepEqual(f.call(T('targets.get')).energy, {kcal: 1720, set_by: 'self', version_id: set.target_version.id});
+  assert.equal(f.call(T('goals.check_in'), {energy: 'formula'}).goal.energy_kcal, now.suggested_kcal);
+});
+
 // ---- measures ----
 test('measures: every built-in measure is listed with its units and range, and stores a reading', () => {
   const f = fixture(), list = f.call(T('measures.list')).measures;

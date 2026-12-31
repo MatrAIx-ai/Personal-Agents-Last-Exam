@@ -78,7 +78,7 @@ function validate(d, helpers) {
 module.exports = {
   reads: {'profile.get': profile.get, 'goals.get': goals.get, 'measures.list': measuresList, 'macros.list': macros.list, 'settings.get': profile.settingsGet, 'targets.overview': overview},
   writes: {
-    'profile.update': profile.update, 'goals.set': goals.set, 'goals.end': goals.end,
+    'profile.update': profile.update, 'goals.set': goals.set, 'goals.check_in': goals.check, 'goals.end': goals.end,
     'measures.create': measuresCreate, 'measures.archive': measuresArchive,
     'macros.save_template': macros.saveTemplate, 'macros.archive_template': macros.archiveTemplate, 'macros.set_schedule': macros.setSchedule, 'macros.set_day': macros.setDay,
     'settings.update': profile.settingsUpdate

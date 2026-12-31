@@ -301,9 +301,10 @@ function weightPart(ctx, state, now) {
   const unit = measures.preferredUnit(state, measures.find(state, 'weight')), latest = series ? series.list[series.list.length - 1] : null;
   const inUnit = kg => round(unit === 'lb' ? kg / 0.45359237 : kg);
   const recent = points.filter(p => p.date > addDays(now, -TREND_DAYS)), perWeek = weeklyTrend(recent);
-  const {goal: g, progress} = body().reads['goals.get'](ctx, state, {});
+  const {goal: g, progress, check_in} = body().reads['goals.get'](ctx, state, {});
   const goal = g && {id: g.id, from: g.effective_from, start: inUnit(g.start_kg), goal: inUnit(g.goal_kg), per_week: inUnit(Math.abs(g.kg_per_week)),
-    reached: !!progress && progress.reached, progress_percent: progress ? progress.percent : 0, planned_date: progress ? progress.expected_on : null};
+    reached: !!progress && progress.reached, progress_percent: progress ? progress.percent : 0, planned_date: progress ? progress.expected_on : null,
+    check_in_due: !!check_in && check_in.due};
   // The date the last weeks' trend reaches the goal: only while it moves towards it, and within five years.
   const left = goal && latest && !goal.reached ? goal.goal - latest.value : 0, weeks = left && perWeek ? left / perWeek : -1;
   return {unit, latest, points, goal, trend: perWeek === null ? null : {per_week: perWeek, readings: recent.length, from: recent[0].date},
@@ -416,5 +417,5 @@ function exportCsv(ctx, state, args) {
 
 module.exports = {
   reads: {'dashboard.get': dashboard, 'reports.summary': summary, 'reports.scores': scoresGet, 'reports.export': exportCsv},
-  writes: {}, events: {}, validate() {}, scoresFor
+  writes: {}, events: {}, validate() {}, scoresFor, weeklyTrend
 };
