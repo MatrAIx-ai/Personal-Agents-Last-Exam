@@ -120,7 +120,7 @@ function diaryRange(ctx, state, args) {
     if (!byDate.has(e.date)) byDate.set(e.date, []);
     byDate.get(e.date).push(e);
   }
-  const plan = targets.planner(state), days = [];
+  const plan = targets.planner(state), fasting = require('./activity.cjs').fastingOn(ctx, state), days = [];
   for (let date = args.from; date <= args.to; date = addDays(date, 1)) {
     const entries = byDate.get(date) || [], totals = dayTotals(r, entries), over = [], under = [];
     if (entries.length) {
@@ -132,7 +132,7 @@ function diaryRange(ctx, state, args) {
     }
     const d = notes.get(date);
     days.push({date, status: d ? d.status : 'open', entries: entries.length, energy: totals.nutrients.energy ?? 0, over, under,
-      has_note: !!(d && d.note)});
+      has_note: !!(d && d.note), fasting: fasting(date)});
   }
   return {from: args.from, to: args.to, days};
 }

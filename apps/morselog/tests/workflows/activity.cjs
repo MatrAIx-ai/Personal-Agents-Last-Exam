@@ -228,3 +228,13 @@ test('activity: a seed with an impossible activity record is refused', () => {
   bad(fasts({}, {start_at: '2026-11-11T10:00:00-08:00', end_at: null}));
   bad(fasts({end_at: null}, {start_at: '2026-11-12T10:00:00-08:00', end_at: null}));
 });
+
+test('fasting: the day summary marks the days a fast touches: across midnight, a running one up to today, and no other day', () => {
+  const f = fixture(), marked = () => f.call(T('diary.range'), {from: '2026-11-13', to: '2026-11-19'}).days.filter(d => d.fasting).map(d => d.date);
+  assert.deepEqual(marked(), [], 'no fast, no mark');
+  f.call(T('fasting.start'), {preset: '16-8', start_at: '2026-11-14T20:00:00-08:00'});
+  f.call(T('fasting.end'), {end_at: '2026-11-15T12:00:00-08:00'});
+  assert.deepEqual(marked(), ['2026-11-14', '2026-11-15'], 'a fast across midnight marks both days');
+  f.call(T('fasting.start'), {preset: '16-8', start_at: '2026-11-17T20:00:00-08:00'});
+  assert.deepEqual(marked(), ['2026-11-14', '2026-11-15', '2026-11-17', '2026-11-18'], 'a running fast reaches today, not tomorrow');
+});

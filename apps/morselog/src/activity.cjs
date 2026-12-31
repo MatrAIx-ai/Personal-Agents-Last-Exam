@@ -256,6 +256,11 @@ function fastingDelete(ctx, state, args) {
 
 // ---- the activity of one diary day ----
 // Fasts "touch" every local date from their start to their end; a running one reaches today.
+// The days a fast touches, asked for one date at a time: each fast's first and last local day is worked out once.
+function fastingOn(ctx, state) {
+  const tz = state.profile.time_zone, spans = state.fasts.map(f => [localDate(f.start_at, tz), localDate(f.end_at ?? ctx.virtual_now, tz)]);
+  return date => spans.some(([from, to]) => from === date || (from < date && to >= date));
+}
 function onDate(ctx, state, date) {
   const tz = state.profile.time_zone, now = ctx.virtual_now;
   const exercise = state.exercise.filter(e => e.date === date).sort(byTime('logged_at')).map(exerciseViewer(state));
@@ -292,5 +297,5 @@ module.exports = {
   reads: {'exercise.search': search, 'exercise.list': exerciseList, 'water.get': waterGet, 'fasting.get': fastingGet, 'fasting.list': fastingList},
   writes: {'exercise.add': exerciseAdd, 'exercise.update': exerciseUpdate, 'exercise.delete': exerciseDelete, 'water.add': waterAdd,
     'water.remove': waterRemove, 'fasting.start': fastingStart, 'fasting.end': fastingEnd, 'fasting.update': fastingUpdate, 'fasting.delete': fastingDelete},
-  events: {}, validate, onDate, burnOn, burner, fastingStats
+  events: {}, validate, onDate, fastingOn, burnOn, burner, fastingStats
 };

@@ -3001,7 +3001,7 @@
   },
   {
     "name": "morselog.diary.range",
-    "description": "Summarize each date from `from` to `to` (inclusive, at most 92 days): day status, live entry count, energy, nutrients over or under the targets in effect that day, and whether a note exists.",
+    "description": "Summarize each date from `from` to `to` (inclusive, at most 92 days): day status, live entry count, energy, nutrients over or under the targets in effect that day, whether a note exists, and whether a fast touches the day.",
     "read_only": true,
     "scope": "morselog.diary.range",
     "resource_target": "current account",
@@ -3287,6 +3287,9 @@
               },
               "has_note": {
                 "type": "boolean"
+              },
+              "fasting": {
+                "type": "boolean"
               }
             },
             "required": [
@@ -3296,7 +3299,8 @@
               "energy",
               "over",
               "under",
-              "has_note"
+              "has_note",
+              "fasting"
             ],
             "additionalProperties": false
           },
