@@ -79,5 +79,16 @@ const round = x => (x === null || x === undefined ? x : Number(Number(x).toPreci
 // Stored per-100 g values keep 10 significant digits so per-serving round trips stay exact at 6.
 const store = x => Number(Number(x).toPrecision(10)) + 0;
 
-module.exports = {APP, MEALS, MAX_RANGE_DAYS, ID_FORMATS, fail, copy, log, nextId, idNumber, isDate, requireDate, addDays,
+// The words a person files a recipe or a custom food under: trimmed, each once regardless of case.
+function checkTags(list) {
+  const seen = new Set(), out = [];
+  for (const t of list) {
+    const tag = t.trim(), key = tag.toLocaleLowerCase('en-US');
+    if (!tag) fail('invalid_arguments', 'A tag cannot be blank.');
+    if (!seen.has(key)) { seen.add(key); out.push(tag); }
+  }
+  return out;
+}
+
+module.exports = {APP, checkTags, MEALS, MAX_RANGE_DAYS, ID_FORMATS, fail, copy, log, nextId, idNumber, isDate, requireDate, addDays,
   daysBetween, checkRange, ageOn, localDate, validTimeZone, today, round, store};

@@ -3,7 +3,7 @@
 // later change of a food or a recipe never alters another recipe or a logged day.
 const foods = require('./foods.cjs');
 const units = require('./units.cjs');
-const {fail, nextId, round, log} = require('./common.cjs');
+const {fail, nextId, round, log, checkTags} = require('./common.cjs');
 const {resolver, summary, servingView, latestOf, fold} = foods;
 
 const MIN_SERVINGS = 0.1, MAX_SERVINGS = 1000;      // a serving is at most ten times the whole recipe, or it is no serving
@@ -95,16 +95,6 @@ function checkSizes(list, serving) {
     names.add(fold(name));
     return {label: name, grams};
   });
-}
-// The words a person files a recipe under: trimmed, each once regardless of case.
-function checkTags(list) {
-  const seen = new Set(), out = [];
-  for (const t of list) {
-    const tag = t.trim();
-    if (!tag) fail('invalid_arguments', 'A tag cannot be blank.');
-    if (!seen.has(fold(tag))) { seen.add(fold(tag)); out.push(tag); }
-  }
-  return out;
 }
 const MOST_COOKED = 100000;
 function checkCooked(grams) {
