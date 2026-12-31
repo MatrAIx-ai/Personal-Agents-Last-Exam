@@ -125,7 +125,10 @@ function selectSeats(data, ctx, args) {
   const map = layout(data, s.flight);
   const assigned = assignedSeats(data, s.flight.op_flight_id, now);
   const chosen = new Set();
+  const seenTravelers = new Set();
   for (const a of args.assignments) {
+    if (seenTravelers.has(a.traveler_id)) fail('invalid_arguments', 'Each traveler may be listed only once.');
+    seenTravelers.add(a.traveler_id);
     const t = liveTicket(trip, a.traveler_id);
     const m = a.seat.match(/^([1-9]\d?)([A-Z])$/);
     if (!m || +m[1] < 1 || +m[1] > map.rows || !map.letters.includes(m[2])) fail('invalid_arguments', 'Seat ' + a.seat + ' does not exist on this aircraft.');

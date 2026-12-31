@@ -118,7 +118,9 @@ function tripView(data, ctx, d, { detail = true } = {}) {
     paid_cents: charges.reduce((a, c) => a + c.amount_cents, 0) - t.refunds.reduce((a, r) => a + r.amount_cents, 0),
     charges,
     refunds: t.refunds.map((r) => ({ ...r })),
-    travel_credit_used: t.credit_uses.filter((u) => !u.voided_at && d.status !== 'released').map((u) => ({ credit_id: u.credit_id, amount_cents: u.amount_cents })),
+    travel_credit_used: ['on_hold', 'ticketed'].includes(d.booking.status)
+      ? t.credit_uses.filter((u) => !u.voided_at).map((u) => ({ credit_id: u.credit_id, amount_cents: u.amount_cents }))
+      : [],
     credits_issued: data.credits.filter((c) => c.source_trip_id === t.trip_id).map((c) => c.credit_id),
     receipts: receipts.map((r) => ({ receipt_id: r.receipt_id, kind: r.kind, issued_at: r.issued_at, total_cents: r.total_cents })),
     offers: data.offers.filter((o) => o.trip_id === t.trip_id).map((o) => offerView(data, o, now)),

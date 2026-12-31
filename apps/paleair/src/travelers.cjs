@@ -62,6 +62,10 @@ function remove(data, ctx, args) {
       ') that only a booking for this traveler can use. Use it or let it expire before removing the traveler.');
   }
   data.travelers.splice(i, 1);
+  // A removed traveler can never be booked again, so any existing credit tied
+  // to them (for example one spent on a booking that is later canceled within
+  // 24 hours or released from a hold) becomes usable by anyone on the account.
+  for (const c of data.credits) if (c.traveler_id === args.traveler_id) c.traveler_id = null;
   return { traveler_id: args.traveler_id, removed: true };
 }
 

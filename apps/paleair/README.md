@@ -50,13 +50,13 @@ From the repository root (Node.js 18 or newer; the Host needs no package install
 node runtime/web/server.cjs --app paleair --registry apps/paleair.registry.json --run paleair-demo --port 8791
 ```
 
-The Host prints `Open http://127.0.0.1:8791/#access=...`. Open that link: its access token signs the browser in to this run, and the page then removes it from the address bar. Without the link, the page explains how to open it. The run loads the evaluation dataset; its clock starts on Mon, Feb 15, 2027, 8:00 AM Harbor City time and moves only through Infra (`env.advance_time`). State is kept under `.state/` by run name, so a new `--run` name gives a fresh copy. Changes made over MCP in the same run (by an Agent or an Infra event) appear on an open page within 8 seconds.
+The Host prints `Open http://127.0.0.1:8791/#access=...`. Open that link: its access token signs the browser in to this run, and the page then removes it from the address bar. Without the link, the page explains how to open it. The run loads the demo fixture (`fixtures/minimal.json`); its clock starts on Mon, Feb 15, 2027, 8:00 AM Harbor City time and moves only through Infra (`env.advance_time`). State is kept under `.state/` by run name, so a new `--run` name gives a fresh copy. Changes made over MCP in the same run (by an Agent or an Infra event) appear on an open page within 8 seconds.
 
 ### Pages
 
 | Page | Address | What a person does there |
 | --- | --- | --- |
-| Home | `/` | Search flights (one-way or round trip, 1 to 9 travelers), look up flight status, start check-in, find a trip |
+| Home | `/` | Search flights (one-way or round trip, 1 to 6 travelers), look up flight status, start check-in, find a trip |
 | Flight results | `/flights?from=HBC&to=PNR&depart=2027-02-20&travelers=1` | Compare flights and their Basic, Standard and Flex fares; sort and filter; open flight details and the fare comparison |
 | Review and pay | `/book/review` | Choose travelers, travel credits and a card, review the price, purchase |
 | Confirmation | `/trips/{id}/confirmation` | See the ticketed (or on-hold) booking and what to do next |
@@ -94,7 +94,7 @@ From `apps/paleair` (needs the repository's `npm ci` for Playwright; set `PALE_B
 npm run test:gui
 ```
 
-It runs 21 formatting and Host tests, 41 browser workflows and the design audit at three widths. The browser tests cover booking, bank holds, races, lost answers, live updates, trip management, mobile controls and flight maps on both seeds. To refresh the screenshots, from the repository root:
+It runs 21 formatting and Host tests, 44 browser workflows and the design audit at three widths. The browser tests cover booking, bank holds, races, lost answers, live updates, trip management, mobile controls and flight maps on both seeds. To refresh the screenshots, from the repository root:
 
 ```sh
 node apps/paleair/scripts/gui-screenshots.cjs --out apps/paleair/evidence/gui
@@ -184,7 +184,7 @@ Business and MCP tests run on the package alone; the web-page tests in `tests/gu
 | Mail notices | wire messages for all 11 notice types against Mail's schemas, file bytes, stable IDs, `email_notices` off | `tests/notices.test.cjs`; real delivery of ticketing, hold, schedule-change, change and cancellation notices in `tests/mail-delivery.cjs` | |
 | Dataset | generator and coverage report match `data/`, monthly coverage, real, mixed and synthetic labels, generator checks, the anchor, calibration and photographs, loading and reads | `tests/dataset.test.cjs` | |
 | Review fixes | money on split bookings and free cancellations, refunds after PaleAir cancels a flight, offer rules, event checks, name corrections, fare reads, documents, saved travelers, time zones, duplicates, special services | `tests/review-fixes.test.cjs` | |
-| Web pages | every tool the pages call, through the Host's MCP bridge | `tests/gui-format.test.cjs`, `tests/gui-host.test.cjs` | the 41 tests, including "access", "untrusted text" and "real dataset in browser"; design rules on every page in `tests/gui-design.cjs` (see [Web pages](#web-pages)) | |
+| Web pages | every tool the pages call, through the Host's MCP bridge | `tests/gui-format.test.cjs`, `tests/gui-host.test.cjs` | the 44 tests, including "access", "untrusted text" and "real dataset in browser"; design rules on every page in `tests/gui-design.cjs` (see [Web pages](#web-pages)) | |
 | Real MCP | loading `data/` and `examples/task-data/`, search to booking, clock boundaries, Infra-only operations, stale versions, atomic rejections | `tests/mcp.cjs` | |
 
 Each core example of the approved proposal is a test whose name starts with `W<n> core:`.

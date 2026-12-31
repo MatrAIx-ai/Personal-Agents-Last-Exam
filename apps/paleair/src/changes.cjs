@@ -311,6 +311,7 @@ function cancelConfirm(data, ctx, args) {
   if (q.mode === 'end_hold') {
     trip.hold.ended_at = at;
     trip.hold.ended_reason = 'canceled';
+    for (const u of trip.credit_uses) if (!u.voided_at) u.voided_at = at;
   } else {
     // A refund owed because PaleAir canceled a flight is recorded as a disruption refund.
     const disruption = q.mode === 'refund' && derive.airlineCanceled(data, trip, derive.deriveTrip(data, trip, now), now).length > 0;

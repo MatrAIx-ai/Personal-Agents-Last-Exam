@@ -17,6 +17,9 @@ function checkin(data, ctx, args) {
   if (now < w.opens_ms || now >= w.closes_ms) {
     fail('outside_checkin_window', 'Check-in for ' + segs[0].segment.flight_number + ' is open from ' + views.iso(w.opens_ms, first.origin, data) + ' until ' + views.iso(w.closes_ms, first.origin, data) + '.');
   }
+  if (args.traveler_ids && new Set(args.traveler_ids).size !== args.traveler_ids.length) {
+    fail('invalid_arguments', 'Each traveler may be listed only once.');
+  }
   const tickets = (args.traveler_ids || trip.tickets.filter((t) => t.status !== 'canceled').map((t) => t.traveler_id)).map((id) => trips.liveTicket(trip, id));
   const out = [];
   let changed = false;

@@ -2592,3 +2592,98 @@ test('canceled flights: no new bags, and an earlier new-time offer no longer off
     noProblems(page);
   } finally { await ctx.close(); await run.close(); }
 });
+
+test('confirmation fare rule after cancellation, canceled hold credit display, and cancel banner recipients', T, async () => {
+  const run = await openRun('gui-r2-cancel-ui');
+  const ctx = await desktop();
+  const page = await newPage(ctx);
+  try {
+    // 1. Confirmation page on Standard fare after airline cancellation must not claim seats are assigned at check-in.
+    await run.advance('2027-02-18T09:00:00-07:00');
+    await run.event('paleair.flight.canceled', { flight_id: 'op-PA301-2027-02-22' });
+    await visit(page, run, '/trips/trip-QKTQNF/confirmation');
+    await see(page, 'Seats cannot be chosen');
+    assert.equal(await page.getByText(/assigned at check-in/i).count(), 0);
+    assert.equal(await page.getByRole('link', { name: 'Choose seats' }).count(), 0);
+
+    // 2. User-canceled hold restores travel credit and does not report it as paid on trip details.
+    const pvHold = await run.write('bookings.preview', {
+      slices: [{ listing_ids: ['PA218-2027-02-22'] }], fare_brand: 'standard',
+      traveler_ids: ['trv-2'], payment_label_id: 'pl-amex-1009', credit_ids: ['tc-2'],
+    });
+    const held = (await run.write('bookings.confirm', { preview_id: pvHold.preview.preview_id })).trip;
+    await visit(page, run, '/trips/' + held.trip_id + '/cancel');
+    await page.getByRole('button', { name: 'Review cancellation' }).click();
+    await page.getByRole('button', { name: 'Cancel booking' }).click();
+    await see(page, 'Your booking is canceled');
+    await visit(page, run, '/trips/' + held.trip_id);
+    assert.equal(await page.getByText(/paid with travel credit/i).count(), 0);
+    assert.deepEqual((await run.trip(held.trip_id)).travel_credit_used, []);
+
+    // 3. Cancel confirmation banner names the exact credit recipient (toPayer: true on a 2-traveler refund -> Ana Morales only).
+    const pv2 = await run.write('bookings.preview', {
+      slices: [{ listing_ids: ['PA216-2027-02-23'] }], fare_brand: 'standard',
+      traveler_ids: ['trv-1', 'trv-4'], payment_label_id: 'pl-visa-4417', credit_ids: ['tc-1'],
+    });
+    const two = (await run.write('bookings.confirm', { preview_id: pv2.preview.preview_id })).trip;
+    await run.advance('2027-02-20T09:00:00-07:00');
+    await run.event('paleair.flight.canceled', { flight_id: 'op-PA216-2027-02-23' });
+    await visit(page, run, '/trips/' + two.trip_id + '/cancel');
+    await page.getByRole('button', { name: 'Review cancellation' }).click();
+    await page.getByRole('button', { name: 'Cancel trip' }).click();
+    await see(page, 'Your trip is canceled');
+    const refundBanner = await page.locator('.banner.ok').innerText();
+    assert.match(refundBanner, /\$199\.85 in travel credit was issued for Ana Morales from trip/);
+    assert.doesNotMatch(refundBanner, /issued for\s+from trip/);
+    assert.doesNotMatch(refundBanner, /Grace Okafor/);
+
+    // 4. Standard cancellation after 24 hours names all travelers who received travel credit.
+    const pvStd = await run.write('bookings.preview', {
+      slices: [{ listing_ids: ['PA218-2027-02-23'] }], fare_brand: 'standard',
+      traveler_ids: ['trv-4'], payment_label_id: 'pl-visa-4417',
+    });
+    const stdTrip = (await run.write('bookings.confirm', { preview_id: pvStd.preview.preview_id })).trip;
+    await run.advance('2027-02-21T10:00:00-07:00');
+    await visit(page, run, '/trips/' + stdTrip.trip_id + '/cancel');
+    await page.getByRole('button', { name: 'Review cancellation' }).click();
+    await page.getByRole('button', { name: 'Cancel trip' }).click();
+    await see(page, 'Your trip is canceled');
+    const stdBanner = await page.locator('.banner.ok').innerText();
+    assert.match(stdBanner, /in travel credit was issued for Grace Okafor from trip/);
+    noProblems(page);
+  } finally { await ctx.close(); await run.close(); }
+});
+
+test('offer page keeps non-listed eligible flights enabled on round_trip_only fares', T, async () => {
+  const run = await openRun('gui-r2-offer-rt');
+  const ctx = await desktop();
+  const page = await newPage(ctx);
+  try {
+    const snap = await run.infra.call('env.snapshot', {});
+    const seed = structuredClone(snap.snapshot.data);
+    seed.fare_brands.find((b) => b.brand_id === 'standard').round_trip_only = true;
+    await run.infra.call('env.load_seed', {
+      expected_version: snap.version, data: seed,
+      virtual_now: '2027-02-15T08:00:00-07:00',
+      bundle: {
+        dataset: require('../contribution/dataset.json'),
+        catalog: require('../contribution/assets.catalog.json'),
+        blobs: {},
+      },
+    });
+    await run.advance('2027-02-18T09:00:00-07:00');
+    await run.event('paleair.flight.canceled', {
+      flight_id: 'op-PA218-2027-02-22',
+      offer: { offer_id: 'of-rt', alternatives: ['PA220-2027-02-22'], expires_at: '2027-02-21T09:00:00-07:00' },
+    });
+    await visit(page, run, '/trips/trip-SGRFJM/offer');
+    const nonListedBtn = page.getByRole('button', { name: /No charge, move to this flight: PA214 on/ }).first();
+    await nonListedBtn.waitFor();
+    assert.equal(await nonListedBtn.isDisabled(), false);
+    await nonListedBtn.click();
+    await page.getByRole('button', { name: 'Move to PA214' }).click();
+    await see(page, 'Your trip now uses PA214');
+    assert.equal((await run.trip('trip-SGRFJM')).slices[0].segments[0].flight_number, 'PA214');
+    noProblems(page);
+  } finally { await ctx.close(); await run.close(); }
+});

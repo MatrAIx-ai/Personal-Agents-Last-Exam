@@ -103,9 +103,9 @@ function creditState(data, credit, now) {
   let used = 0;
   for (const trip of data.trips) {
     const b = bookingStatus(trip, now).status;
+    if (!['on_hold', 'ticketed'].includes(b)) continue;
     for (const u of trip.credit_uses) {
       if (u.credit_id !== credit.credit_id || u.voided_at) continue;
-      if (trip.hold && !trip.ticketed_at && (b === 'released' || (b === 'canceled' && trip.hold.ended_at))) continue;
       used += u.amount_cents;
     }
   }

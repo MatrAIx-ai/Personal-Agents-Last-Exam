@@ -444,3 +444,121 @@ test('release review: seat numbers with a leading zero do not name a second seat
   const segment = seg(app.trip(TRIPS.pnr));
   app.rejects('invalid_arguments', () => app.call('paleair.seats.select', { trip_id: TRIPS.pnr, segment_id: segment, assignments: [{ traveler_id: 'trv-1', seat: '01A' }] }));
 });
+
+test('release review r2: removing a traveler after spending their credit keeps it usable after 24h cancel or hold end', () => {
+  // Path A: 24-hour free cancellation restores tc-1 for any remaining traveler.
+  const a = fixture();
+  const tA = a.book({ slices: [['PA216-2027-02-23']], travelers: ['trv-1'], credits: ['tc-1'] });
+  assert.equal(a.call('paleair.travelers.remove', { traveler_id: 'trv-1' }).removed, true);
+  cancel(a, tA.trip_id);
+  const cA = credit(a, 'tc-1');
+  assert.equal(cA.status, 'usable');
+  assert.equal(cA.remaining_cents, 19985);
+  assert.equal(cA.traveler_id, null);
+  const pA = a.call('paleair.bookings.preview', { slices: [{ listing_ids: ['PA218-2027-02-23'] }], fare_brand: 'standard', traveler_ids: ['trv-2'], payment_label_id: 'pl-visa-4417', credit_ids: ['tc-1'] }).preview;
+  assert.deepEqual(pA.credit_applied, [{ credit_id: 'tc-1', amount_cents: 19985 }]);
+
+  // Path B1: hold expiry restores tc-2 with no write on the expired hold, and another traveler can book with it.
+  const b1 = fixture();
+  b1.book({ slices: [['PA218-2027-02-22']], travelers: ['trv-2'], label: 'pl-amex-1009', credits: ['tc-2'] });
+  assert.equal(b1.call('paleair.travelers.remove', { traveler_id: 'trv-2' }).removed, true);
+  b1.advance('2027-02-16T09:00:00-07:00');
+  assert.equal(credit(b1, 'tc-2').status, 'usable');
+  assert.equal(credit(b1, 'tc-2').traveler_id, null);
+  const booked = b1.book({ slices: [['PA216-2027-02-23']], travelers: ['trv-1'], credits: ['tc-2'] });
+  assert.deepEqual(booked.travel_credit_used, [{ credit_id: 'tc-2', amount_cents: 23425 }]);
+
+  // Path B2: user-canceled hold restores tc-2 for remaining travelers.
+  const b2 = fixture();
+  const h2 = b2.book({ slices: [['PA218-2027-02-22']], travelers: ['trv-2'], label: 'pl-amex-1009', credits: ['tc-2'] });
+  b2.call('paleair.travelers.remove', { traveler_id: 'trv-2' });
+  cancel(b2, h2.trip_id);
+  assert.equal(credit(b2, 'tc-2').traveler_id, null);
+  b2.call('paleair.bookings.preview', { slices: [{ listing_ids: ['PA216-2027-02-23'] }], fare_brand: 'standard', traveler_ids: ['trv-1'], payment_label_id: 'pl-visa-4417', credit_ids: ['tc-2'] });
+
+  // Path B3: flight-canceled hold restores tc-2 for remaining travelers.
+  const b3 = fixture();
+  b3.book({ slices: [['PA218-2027-02-22']], travelers: ['trv-2'], label: 'pl-amex-1009', credits: ['tc-2'] });
+  b3.call('paleair.travelers.remove', { traveler_id: 'trv-2' });
+  b3.ev('paleair.flight.canceled', '2027-02-15T10:00:00-07:00', { flight_id: 'op-PA218-2027-02-22' });
+  assert.equal(credit(b3, 'tc-2').traveler_id, null);
+  b3.call('paleair.bookings.preview', { slices: [{ listing_ids: ['PA216-2027-02-23'] }], fare_brand: 'standard', traveler_ids: ['trv-1'], payment_label_id: 'pl-visa-4417', credit_ids: ['tc-2'] });
+});
+
+test('release review r2: seed validation rejects unknown carriers/brands, held-trip fare inflation or null booking, inverted flight_state and dangling offer_index', () => {
+  const trip = (s) => s.trips.find((t) => t.trip_id === TRIPS.pnr);
+  assert.throws(() => fixture({ edit: (s) => { trip(s).segments[0].operating_carrier = 'XX'; } }), /unknown carrier/);
+  assert.throws(() => fixture({ edit: (s) => { trip(s).segments[0].marketing_carrier = 'XX'; } }), /unknown carrier/);
+  assert.throws(() => fixture({ edit: (s) => { trip(s).segments[0].fare_brand = 'ghost'; } }), /unknown fare brand/);
+  assert.throws(() => fixture({ edit: (s) => { s.flight_state['op-PA218-2027-02-22'] = { departs_at: '2027-02-22T20:00:00-07:00', arrives_at: '2027-02-22T18:00:00-07:00', status: 'delayed' }; } }), /arrives before it departs/);
+  assert.throws(() => fixture({ edit: (s) => { s.flight_state['op-PA218-2027-02-22'] = { departs_at: '2027-02-22T23:00:00-07:00', status: 'delayed' }; } }), /arrives before it departs/);
+  assert.throws(() => fixture({ edit: (s) => { s.flight_state['op-PA218-2027-02-22'] = { seats_sold: { ghost: 1 } }; } }), /unknown fare brand/);
+  assert.throws(() => fixture({ edit: (s) => { s.credits[0].traveler_id = 'trv-99'; } }), /unknown traveler/);
+  assert.throws(() => fixture({ edit: (s) => {
+    s.offer_index.push({ offer_id: 'of-bad', op_flight_id: 'op-PA218-2027-02-22', expires_at: '2027-02-21T09:00:00-07:00', issued_at: '2027-02-15T09:00:00-07:00', event_id: 'ev-1', reached: ['of-bad/MISSING'] });
+  } }), /unknown offer/);
+
+  // Build a valid held trip snapshot, then corrupt its segment fare or clear its booking quote.
+  const base = fixture();
+  const held = base.book({ slices: [['PA216-2027-02-23']], brand: 'flex', travelers: ['trv-1'], label: 'pl-mc-2210' });
+  const rawHeld = structuredClone(base.raw);
+  assert.throws(() => fixture({ edit: (s) => {
+    Object.assign(s, structuredClone(rawHeld));
+    s.trips.find((t) => t.trip_id === held.trip_id).segments[0].fare.base_cents += 100000;
+  } }), /cents were paid/);
+  assert.throws(() => fixture({ edit: (s) => {
+    Object.assign(s, structuredClone(rawHeld));
+    s.trips.find((t) => t.trip_id === held.trip_id).booking = null;
+  } }), /valid booking quote/);
+});
+
+test('release review r2: ended holds report no travel_credit_used (user-canceled, flight-canceled, expired)', () => {
+  // User-canceled hold
+  const a = fixture();
+  const ha = a.book({ slices: [['PA218-2027-02-22']], travelers: ['trv-2'], label: 'pl-amex-1009', credits: ['tc-2'] });
+  assert.deepEqual(a.trip(ha.trip_id).travel_credit_used, [{ credit_id: 'tc-2', amount_cents: 23425 }]);
+  cancel(a, ha.trip_id);
+  assert.deepEqual(a.trip(ha.trip_id).travel_credit_used, []);
+  assert.equal(credit(a, 'tc-2').remaining_cents, 23425);
+
+  // Flight-canceled hold
+  const b = fixture();
+  const hb = b.book({ slices: [['PA218-2027-02-22']], travelers: ['trv-2'], label: 'pl-amex-1009', credits: ['tc-2'] });
+  b.ev('paleair.flight.canceled', '2027-02-15T10:00:00-07:00', { flight_id: 'op-PA218-2027-02-22' });
+  assert.deepEqual(b.trip(hb.trip_id).travel_credit_used, []);
+  assert.equal(credit(b, 'tc-2').remaining_cents, 23425);
+
+  // Expired hold
+  const c = fixture();
+  const hc = c.book({ slices: [['PA218-2027-02-22']], travelers: ['trv-2'], label: 'pl-amex-1009', credits: ['tc-2'] });
+  c.advance('2027-02-16T09:00:00-07:00');
+  assert.deepEqual(c.trip(hc.trip_id).travel_credit_used, []);
+  assert.equal(credit(c, 'tc-2').remaining_cents, 23425);
+});
+
+test('release review r2: confirming a duplicate change preview after the first committed returns preview_stale', () => {
+  const app = fixture();
+  const p1 = app.call('paleair.changes.preview', { trip_id: TRIPS.cvl, slice_index: 0, listing_ids: ['PA305-2027-02-22'] }).preview;
+  const p2 = app.call('paleair.changes.preview', { trip_id: TRIPS.cvl, slice_index: 0, listing_ids: ['PA305-2027-02-22'] }).preview;
+  app.call('paleair.changes.confirm', { preview_id: p1.preview_id });
+  app.rejects('preview_stale', () => app.call('paleair.changes.confirm', { preview_id: p2.preview_id }));
+});
+
+test('release review r2: duplicate traveler_id is rejected in seats.select and checkin.complete', () => {
+  const app = fixture();
+  const segment = seg(app.trip(TRIPS.pnr));
+  app.rejects('invalid_arguments', () => app.call('paleair.seats.select', {
+    trip_id: TRIPS.pnr, segment_id: segment,
+    assignments: [{ traveler_id: 'trv-1', seat: '1A' }, { traveler_id: 'trv-1', seat: '1D' }],
+  }));
+  // Distinct travelers can still select/swap seats normally.
+  const swapped = app.call('paleair.seats.select', {
+    trip_id: TRIPS.pnr, segment_id: segment,
+    assignments: [{ traveler_id: 'trv-1', seat: '2A' }, { traveler_id: 'trv-2', seat: '2B' }],
+  });
+  assert.equal(swapped.assignments.length, 2);
+  app.advance('2027-02-21T17:00:00-07:00');
+  app.rejects('invalid_arguments', () => app.call('paleair.checkin.complete', {
+    trip_id: TRIPS.pnr, slice_index: 0, traveler_ids: ['trv-1', 'trv-1'],
+  }));
+});

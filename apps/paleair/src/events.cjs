@@ -204,6 +204,7 @@ const handlers = {
     for (const { trip, segs } of held) {
       trip.hold.ended_at = ctx.virtual_now;
       trip.hold.ended_reason = 'flight_canceled';
+      for (const u of trip.credit_uses) if (!u.voided_at) u.voided_at = ctx.virtual_now;
       notices.record(data, {
         type: 'flight_canceled', at: ctx.virtual_now, trip, src: event,
         title: 'Your PaleAir booking ' + trip.record_locator + ' was released',
@@ -290,10 +291,11 @@ const handlers = {
     for (const id of o.reached) {
       const offer = data.offers.find((x) => x.offer_id === id);
       const trip = data.trips.find((t) => t.trip_id === offer.trip_id);
+      const origin = catalog.currentFlight(data, o.op_flight_id, now)?.origin || trip.segments[0]?.origin;
       notices.record(data, {
         type: 'offer_expired', at: ctx.virtual_now, trip, src: event,
         title: 'Your PaleAir rebooking offer has expired',
-        text: 'Your PaleAir rebooking offer for trip ' + trip.record_locator + ' expired at ' + localAt(data, Date.parse(o.expires_at), catalog.currentFlight(data, o.op_flight_id, now).origin) + '.',
+        text: 'Your PaleAir rebooking offer for trip ' + trip.record_locator + ' expired at ' + (origin ? localAt(data, Date.parse(o.expires_at), origin) : render.localText(o.expires_at)) + '.',
       });
     }
     return o.reached.length;

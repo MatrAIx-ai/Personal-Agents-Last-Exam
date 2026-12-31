@@ -1174,6 +1174,7 @@ route(/^\/trips\/([^/]+)\/confirmation$/, async (id) => {
     last = json;
     const b = brands.find((x) => x.brand_id === t.fare_brand);
     const seats = seatsAllowed(t, brands);
+    const seatsIncluded = b?.settings.seat_selection === 'included';
     const base = '/trips/' + encodeURIComponent(t.trip_id);
     fill(box,
       cancellationBanner(t, true, 'h1') || tripBanner(t),
@@ -1190,7 +1191,10 @@ route(/^\/trips\/([^/]+)\/confirmation$/, async (id) => {
             row('Payment', t.payment.display),
             row('Paid with card', t.status === 'on_hold' ? 'Nothing yet' : money(t.paid_cents)),
             ...(t.travel_credit_used || []).map((c) => row('Travel credit used', money(c.amount_cents))))),
-          ['ticketed', 'on_hold'].includes(t.status) && !seats ? el('p', { class: 'panel-note' }, t.status === 'on_hold' ? 'Seats can be chosen once the booking is ticketed.' : 'Seats on the ' + (b?.name || 'this') + ' fare are assigned at check-in.') : null,
+          ['ticketed', 'on_hold'].includes(t.status) && !seats ? el('p', { class: 'panel-note' },
+            t.status === 'on_hold' ? 'Seats can be chosen once the booking is ticketed.'
+            : !seatsIncluded ? 'Seats on the ' + (b?.name || 'this') + ' fare are assigned at check-in.'
+            : 'Seats cannot be chosen: no flight on this trip can still be flown.') : null,
           seats ? el('a', { class: 'btn wide', href: base + '/seats', 'data-link': true }, 'Choose seats') : null,
           el('a', { class: 'btn secondary wide', href: base, 'data-link': true }, 'View trip details'),
           el('a', { class: 'btn secondary wide', href: '/', 'data-link': true }, 'Book another trip'))));
@@ -1223,6 +1227,31 @@ function cancellationBanner(t, link = true, heading = 'h2') {
     el('p', {}, t.airline_refund_available ? refundRule(t) : 'The cancellation offer has ended. The standard fare rules apply again.'),
     link ? el('a', { href: tripHref(t, 'cancel'), 'data-link': true }, 'Review cancellation options') : null);
 }
+// Who received newly issued travel credits, read back from credits.list so
+// single-payer refunds and removed travelers are named accurately.
+async function issuedCredits(ids) {
+  if (!ids || !ids.length) return [];
+  try {
+    const wanted = new Set(ids);
+    return (await call('credits.list')).credits.filter((c) => wanted.has(c.credit_id));
+  } catch { return []; }
+}
+function creditRecipientWords(t, issued, fallback) {
+  const names = [];
+  for (const c of issued || []) {
+    let who = 'anyone on the account';
+    if (c.traveler_id) {
+      const onTrip = t.travelers.find((x) => x.traveler_id === c.traveler_id);
+      const saved = !onTrip && ref.travelers.find((x) => x.traveler_id === c.traveler_id);
+      who = onTrip ? onTrip.name : saved ? saved.first_name + ' ' + saved.last_name : null;
+    }
+    if (who && !names.includes(who)) names.push(who);
+  }
+  if (names.length) return ' for ' + listOf(names);
+  const fb = (fallback || []).map((x) => x.name).filter(Boolean);
+  return fb.length ? ' for ' + listOf(fb) : '';
+}
+
 const seatsAllowed = (t, brands) => t.status === 'ticketed' && t.slices.some(s => s.segments.some(segOpen)) && brands.find((b) => b.brand_id === t.fare_brand)?.settings.seat_selection === 'included';
 
 function tripCard(t, brands) {
@@ -2054,9 +2083,12 @@ route(/^\/trips\/([^/]+)\/change$/, async (id) => {
     setStatus('Change previewed');
   }).then(() => { if (preview) revealAside(box); });
   const confirmChange = () => act(async () => {
+    const before = trip;
     try {
       done = await write('changes.confirm', { preview_id: preview.preview_id });
       done.preview = preview;
+      done.before = before;
+      done.issued = await issuedCredits(done.credits_issued);
       trip = done.trip;
       drop();
     } catch (e) {
@@ -2126,7 +2158,7 @@ route(/^\/trips\/([^/]+)\/change$/, async (id) => {
         el('div', { class: 'banner ok', role: 'status' }, el('h2', {}, 'Your flight is changed'),
           el('p', {}, done.lost ? 'The connection dropped before PaleAir answered, but the trip history shows the change was made. What was charged is listed under Payment and receipts on the trip.'
             : (done.charged_cents ? money(done.charged_cents) + ' was charged to ' + t.payment.display + '.' : 'Nothing was charged.') +
-            (done.credits_issued.length ? ' ' + money(done.preview.travel_credit_cents) + ' in travel credit was issued for ' + liveTravelers(t).map((x) => x.name).join(' and ') + ' from trip ' + t.record_locator + ', valid for ' + policies.travel_credit_valid_days + ' days.' : ''))),
+            (done.credits_issued.length ? ' ' + money(done.preview.travel_credit_cents) + ' in travel credit was issued' + creditRecipientWords(t, done.issued, liveTravelers(done.before || t)) + ' from trip ' + t.record_locator + ', valid for ' + policies.travel_credit_valid_days + ' days.' : ''))),
         el('div', { class: 'review-layout' },
           el('div', { class: 'review-main' }, ...t.slices.map((s) => panel((t.trip_type === 'round_trip' ? (s.slice_index === 0 ? 'Departing: ' : 'Returning: ') : 'Flight: ') + airportLabel(s.origin) + ' to ' + airportLabel(s.destination), ...s.segments.map(segmentLine)))),
           el('aside', { class: 'price-box', 'aria-label': 'Next steps' }, el('h2', {}, 'Next steps'),
@@ -2227,9 +2259,12 @@ route(/^\/trips\/([^/]+)\/cancel$/, async (id) => {
     setStatus('Cancellation reviewed');
   }).then(() => { if (preview) revealAside(box); });
   const confirmCancel = () => act(async () => {
+    const before = trip;
     try {
       done = await write('cancel.confirm', { preview_id: preview.preview_id });
       done.preview = preview;
+      done.before = before;
+      done.issued = await issuedCredits(done.credits_issued);
       trip = done.trip; preview = null;
     } catch (e) {
       const made = e.requestId ? await committedOnTrip(trip.trip_id, e) : null;
@@ -2273,7 +2308,7 @@ route(/^\/trips\/([^/]+)\/cancel$/, async (id) => {
       const got = [];
       if (done.lost) got.push('The connection dropped before PaleAir answered, but the trip history shows it was canceled. Refunds and travel credit are listed on the trip.');
       else if (done.refund) got.push(money(done.refund.amount_cents) + ' will be refunded to ' + t.payment.display + '.');
-      if (done.credits_issued.length) got.push(money(done.preview.travel_credit_cents) + ' in travel credit was issued for ' + liveTravelers(t).map((x) => x.name).join(' and ') + ' from trip ' + t.record_locator + ', valid for ' + policies.travel_credit_valid_days + ' days.');
+      if (done.credits_issued.length) got.push(money(done.preview.travel_credit_cents) + ' in travel credit was issued' + creditRecipientWords(t, done.issued, done.preview.mode === 'refund' ? [] : liveTravelers(done.before || t)) + ' from trip ' + t.record_locator + ', valid for ' + policies.travel_credit_valid_days + ' days.');
       if (!done.lost && done.preview.credits_restored.length) got.push('The travel credit you used was restored: ' + done.preview.credits_restored.map((c) => money(c.amount_cents)).join(', ') + '.');
       if (!done.lost && done.preview.mode === 'end_hold') got.push('Nothing was charged.');
       if (!done.lost && done.preview.mode === 'no_value') got.push('This fare has no refund or credit.');
@@ -2408,7 +2443,9 @@ route(/^\/trips\/([^/]+)\/offer$/, async (id) => {
     if (!o.listed_only) {
       const day = opFlight(o).date || dayOf(seg.departs_at);
       for (const d of [day, addDays(day, 1)]) {
-        const r = await call('flights.search', { origin: seg.origin.code, destination: seg.destination.code, depart_date: d, travelers: n, max_connections: 0 });
+        const searchArgs = { origin: seg.origin.code, destination: seg.destination.code, depart_date: d, travelers: n, max_connections: 0 };
+        if (trip.trip_type === 'round_trip') searchArgs.return_date = d;
+        const r = await call('flights.search', searchArgs);
         for (const x of r.outbound.options) if (x.flights.length === 1) add(x.flights[0], x.fares, false);
       }
     }
