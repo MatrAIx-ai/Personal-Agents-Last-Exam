@@ -1,0 +1,2723 @@
+{
+  "schema": "tallyhorn.browser-acceptance.v2",
+  "app_id": "tallyhorn",
+  "code_sha256": "23c4f7404b8532ecab1c355d4c0116c74fcdafc52bf5799dd41c3b766acb2173",
+  "code_commit": "98843aef20bf512161af2a8060edf8ea89e82cdb",
+  "code_tree_clean": true,
+  "node": "v22.23.5",
+  "playwright": "1.56.1",
+  "browser": "Google Chrome 159.0.8154.113",
+  "browser_channel": "chrome",
+  "viewports": {
+    "desktop": {
+      "width": 1360,
+      "height": 900
+    },
+    "phone": {
+      "width": 390,
+      "height": 844
+    }
+  },
+  "browser_timezone": "Asia/Kolkata",
+  "dataset_clock": "2026-11-30T12:00:00-08:00",
+  "accounts": {
+    "ines": "tallyhorn-ines",
+    "noa": "tallyhorn-noa"
+  },
+  "started_at": "2026-12-31T10:48:21.500Z",
+  "runs": {
+    "browser-tallyhorn-questions-1280": {
+      "account": "ines",
+      "profile": "sandbox",
+      "clock": "2026-11-30T12:00:00-08:00",
+      "state_dir": "tallyhorn-web-THclTS"
+    },
+    "browser-tallyhorn-questions-390": {
+      "account": "ines",
+      "profile": "sandbox",
+      "clock": "2026-11-30T12:00:00-08:00",
+      "state_dir": "tallyhorn-web-Pg7c4s"
+    }
+  },
+  "checks": [
+    "Q at 1280×900 Cancel on each of the seven questions ends an earlier lost request, also over a reload: []",
+    "Q at 1280×900 a request that had arrived before Cancel is found, and the page says what is saved: []",
+    "Q at 1280×900 Cancel leaves an unsettled change of another kind alone, and a drop confirmed after all is made once: [true,true,true,1,\"Rafe Castellan was dropped. (The first response was lost; the same request was sent again, so it was applied once.)\"]",
+    "Q at 1280×900 a copy of the tab does not carry out a request that Cancel ended, and a drop confirmed there is made once: [{\"after\":\"wait\",\"held\":true,\"words\":\"Your earlier request has not been saved so far, and this page will not send it again. Should it still arrive, the page will show it.\",\"kept\":true,\"carried\":0,\"dropped\":true,\"ids\":1,\"left\":0},{\"after\":\"reload\",\"held\":true,\"words\":\"Your earlier request has not been saved so far, and this page will not send it again. Should it still arrive, the page will show it.\",\"kept\":true,\"carried\":0,\"dropped\":true,\"ids\":1,\"left\":0}]",
+    "Q at 1280×900 without local storage Cancel still ends the request in its own tab: [true,true,0,true]",
+    "Q at 1280×900 Back on the question ends the earlier request, a reload does not: [true,\"Your earlier request has not been saved so far, and this page will not send it again. Should it still arrive, the page will show it.\",true,0,true,1]",
+    "Q at 1280×900 nothing is sent while the question about the lost request is open, and the answer decides: [[\"Cancel\",0,true,true,0,\"Your earlier request has not been saved so far, and this page will not send it again. Should it still arrive, the page will show it.\"],[\"OK\",0,true,false,1,\"Rafe Castellan was dropped. (The page was loaded again before the answer came. The same request was sent again, so it was applied once.)\"]]",
+    "Q at 1280×900 a double press where another record's button has come does nothing, and a later press works: [\"Move up 100 ms: Hollis Brandvold Move up > Joel Lawson Move up\",\"Move up 260 ms: Hollis Brandvold Move up > Joel Lawson Move up\",\"Move up 450 ms: Hollis Brandvold Move up > Joel Lawson Move up\",\"Move up 900 ms: Hollis Brandvold Move up > Joel Lawson Move up\",\"Save drop 260 ms: Hollis Brandvold Save drop > Joel Lawson Save drop\",\"Cancel claim 260 ms: Hollis Brandvold Cancel claim > Joel Lawson Cancel claim\",\"Add 260 ms: Aaron Santos Add > Abel Nwosu Add\",\"Reject 260 ms: to-glass-two Reject > to-glass-three Reject\"]",
+    "Q at 1280×900 presses in a row do not make the pause longer, and the mouse, a key or the wheel ends it: [6,1829,[[\"mouse\",false,true],[\"key\",false,true],[\"wheel\",false,true]]]",
+    "Q at 1280×900 a click that scrolls by script works after a change made elsewhere: 0 of 8 lost: [\"Alonzo Gallagher, Bodhi Rasmussen, 100 ms\",\"Amadou Fleming, Blaise Shaw, 300 ms\",\"Anatoli Mitchell, Blaise Meyer, 1000 ms\",\"Andre Hamilton, Bilal Santos, 3000 ms\",\"Andrius Palmer, Bilal Cuthbert, 100 ms\",\"Andrius Toure, Benedikt Vega, 300 ms\",\"Ansel Moreau, Bayo Stewart, 1000 ms\",\"Anwar Saavedra, Bayo Spencer, 3000 ms\"]",
+    "Q at 768 px a warning that comes or goes moves no claim, and a press acts on the claim it was aimed at: [[\"Kian,Joel,Hollis,Ezra\",0,\"Kian,Hollis,Joel,Ezra\",\"Kian,Joel,Hollis,Ezra\"],true,true]",
+    "Q at 768 px a press where another claim's or player's button has come does nothing at first, and the page says so: [[\"Joel Lawson Cancel claim > Hollis Brandvold Cancel claim, nothing done\",\"Casimir Lund Drop > Rafe Castellan Drop, nothing done\"],[]]",
+    "Q at 1280 px a warning that comes or goes moves no claim, and a press acts on the claim it was aimed at: [[\"Kian,Joel,Hollis,Ezra\",0,\"Kian,Hollis,Joel,Ezra\",\"Kian,Joel,Hollis,Ezra\"],true,true]",
+    "Q at 1280 px a press where another claim's or player's button has come does nothing at first, and the page says so: [[\"Joel Lawson Cancel claim > Hollis Brandvold Cancel claim, nothing done\",\"Casimir Lund Drop > Rafe Castellan Drop, nothing done\"],[]]",
+    "Q at 390×844 Escape on each of the seven questions ends an earlier lost request, also over a reload: []",
+    "Q at 390×844 a request that had arrived before Cancel is found, and the page says what is saved: []",
+    "Q at 390×844 Cancel leaves an unsettled change of another kind alone, and a drop confirmed after all is made once: [true,true,true,1,\"Rafe Castellan was dropped. (The first response was lost; the same request was sent again, so it was applied once.)\"]",
+    "Q at 390×844 a copy of the tab does not carry out a request that Cancel ended, and a drop confirmed there is made once: [{\"after\":\"wait\",\"held\":true,\"words\":\"Your earlier request has not been saved so far, and this page will not send it again. Should it still arrive, the page will show it.\",\"kept\":true,\"carried\":0,\"dropped\":true,\"ids\":1,\"left\":0},{\"after\":\"reload\",\"held\":true,\"words\":\"Your earlier request has not been saved so far, and this page will not send it again. Should it still arrive, the page will show it.\",\"kept\":true,\"carried\":0,\"dropped\":true,\"ids\":1,\"left\":0}]",
+    "Q at 390×844 without local storage Cancel still ends the request in its own tab: [true,true,0,true]",
+    "Q at 390×844 Back on the question ends the earlier request, a reload does not: [true,\"Your earlier request has not been saved so far, and this page will not send it again. Should it still arrive, the page will show it.\",true,0,true,1]",
+    "Q at 390×844 nothing is sent while the question about the lost request is open, and the answer decides: [[\"Cancel\",0,true,true,0,\"Your earlier request has not been saved so far, and this page will not send it again. Should it still arrive, the page will show it.\"],[\"OK\",0,true,false,1,\"Rafe Castellan was dropped. (The page was loaded again before the answer came. The same request was sent again, so it was applied once.)\"]]",
+    "Q at 390×844 a double press where another record's button has come does nothing, and a later press works: [\"Move up 100 ms: Hollis Brandvold Move up > Joel Lawson Move up\",\"Move up 260 ms: Hollis Brandvold Move up > Joel Lawson Move up\",\"Move up 450 ms: Hollis Brandvold Move up > Joel Lawson Move up\",\"Move up 900 ms: Hollis Brandvold Move up > Joel Lawson Move up\",\"Save drop 260 ms: Hollis Brandvold Save drop > Joel Lawson Save drop\",\"Cancel claim 260 ms: Hollis Brandvold Cancel claim > Joel Lawson Cancel claim\",\"Add 260 ms: Aaron Santos Add > Abel Nwosu Add\",\"Reject 260 ms: to-glass-two Reject > to-glass-three Reject\"]",
+    "Q at 390×844 a click that scrolls by script works after a change made elsewhere: 0 of 8 lost: [\"Alonzo Gallagher, Bodhi Rasmussen, 100 ms\",\"Amadou Fleming, Blaise Shaw, 300 ms\",\"Anatoli Mitchell, Blaise Meyer, 1000 ms\",\"Andre Hamilton, Bilal Santos, 3000 ms\",\"Andrius Palmer, Bilal Cuthbert, 100 ms\",\"Andrius Toure, Benedikt Vega, 300 ms\",\"Ansel Moreau, Bayo Stewart, 1000 ms\",\"Anwar Saavedra, Bayo Spencer, 3000 ms\"]",
+    "Q at 390 px a warning that comes or goes moves no claim, and a press acts on the claim it was aimed at: [[\"Kian,Joel,Hollis,Ezra\",0,\"Kian,Hollis,Joel,Ezra\",\"Kian,Joel,Hollis,Ezra\"],true,true]",
+    "Q at 390 px a press where another claim's or player's button has come does nothing at first, and the page says so: [[\"Joel Lawson Cancel claim > Hollis Brandvold Cancel claim, nothing done\",\"Casimir Lund Drop > Rafe Castellan Drop, nothing done\"],[]]",
+    "Q at 390 px a tap where another player's Drop has just come does nothing at first, and the page says so: [\"Casimir Lund 0: null, then Drop Ezra Kallio?\",\"Casimir Lund -10: null, then Drop Ezra Kallio?\",\"Casimir Lund 10: null, then Drop Ezra Kallio?\"]",
+    "No page state of this part shows an ID, a raw time, an empty value or the platform's words: []",
+    "No unexpected console errors, page errors or failed requests in this part: []"
+  ],
+  "sequences": [
+    {
+      "id": "q1",
+      "title": "A question answered with Cancel or Escape after an earlier request for the same thing was lost, and changes made elsewhere under a resting mouse, at 1280×900",
+      "reference": {
+        "product": "ESPN Fantasy",
+        "page": "Waiver claims in rank order",
+        "url": null
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "At 1280×900, for each of the seven questions (Drop, Add and drop, Cancel claim, Claim, Delete alert, Accept offer, Cancel offer): confirm it while no request reaches Tallyhorn; ask again and answer with Cancel; let requests through and load the page again.",
+          "expected": "The page says that nothing has been saved from the earlier request so far and that it will not send it again. After the reload nothing is sent and nothing has changed.",
+          "observed": "Your earlier request has not been saved so far, and this page will not send it again. Should it still arrive, the page will show it.",
+          "screenshot": null,
+          "url_route": "#/trades"
+        },
+        {
+          "n": 2,
+          "action": "At 1280×900, the same seven questions, but the earlier request did reach Tallyhorn and only its answers were lost: ask again and answer with Cancel, let answers through; load the page again.",
+          "expected": "The page says that it is not known whether the request was saved, then that it had arrived and what it did. It was applied once, and nothing is sent after the reload.",
+          "observed": "Rafe Castellan was dropped. (You had sent this before you decided against it, and it had reached Tallyhorn.) | Aaron Beaulieu was added to your roster. (You had sent this before you decided against it, and it had reached Tallyhorn.) | Claim cancelled. (You had sent this before you decided against it, and it had reached Tallyhorn.) | Claim made for Joel Lawson. It runs Dec 2, 2026, 1:00 AM PST. It drops nobody, so it fails if your roster is full then. You can choose a drop on Claims. (You had sent this before you decided against it, and it had reached Tallyhorn.) | Alert deleted. (You had sent this before you decided against it, and it had reached Tallyhorn.) | Offer accepted. The players have changed teams. (You had sent this before you decided against it, and it had reached Tallyhorn.) | Offer cancelled. (You had sent this before you decided against it, and it had reached Tallyhorn.)",
+          "screenshot": null,
+          "url_route": "#/trades"
+        },
+        {
+          "n": 3,
+          "action": "At 1280×900, delete an alert while no request reaches Tallyhorn; on My Team click Drop for Rafe Castellan and choose Cancel; let requests through and load the page again. Then lose the drop itself, cancel it, and drop the player after all.",
+          "expected": "Cancel leaves the deletion as it was: it is still settled after the reload, and nobody is dropped. A drop cancelled and then confirmed again is made once.",
+          "observed": "Rafe Castellan was dropped. (The first response was lost; the same request was sent again, so it was applied once.)",
+          "screenshot": "q1-03.jpg",
+          "url_route": "#/team"
+        },
+        {
+          "n": 4,
+          "action": "At 1280×900, drop Rafe Castellan while no request reaches Tallyhorn; open a copy of the tab; click Drop again in the first tab and choose Cancel; let requests through, wait, and load the copy again. Then click Drop in the copy and confirm.",
+          "expected": "The copy does not send the request either, open or loaded again, and says so. Confirmed in the copy, the player is dropped once.",
+          "observed": "Your earlier request has not been saved so far, and this page will not send it again. Should it still arrive, the page will show it. | Your earlier request has not been saved so far, and this page will not send it again. Should it still arrive, the page will show it.",
+          "screenshot": null,
+          "url_route": "#/team"
+        },
+        {
+          "n": 5,
+          "action": "At 1280×900, in a browser without local storage: drop Rafe Castellan while no request reaches Tallyhorn, click Drop again and choose Cancel; let requests through and load the page again; then drop the player.",
+          "expected": "It works as in one tab with local storage: nothing is sent after Cancel, and the later drop is made.",
+          "observed": "Nothing sent after Cancel; dropped once afterwards",
+          "screenshot": "q1-05.jpg",
+          "url_route": "#/team"
+        },
+        {
+          "n": 6,
+          "action": "At 1280×900, drop Rafe Castellan while no request reaches Tallyhorn, click Drop again and go Back in the browser; let requests through and load the page again. In a second round load the page again with the question open, instead of going Back.",
+          "expected": "Back counts as Cancel: the page says that it will not send the request again, and the player stays. The reload is no answer: the request is sent once more.",
+          "observed": "Your earlier request has not been saved so far, and this page will not send it again. Should it still arrive, the page will show it.",
+          "screenshot": "q1-06.jpg",
+          "url_route": "#/team"
+        },
+        {
+          "n": 7,
+          "action": "At 1280×900, drop Rafe Castellan while no request reaches Tallyhorn, load the page again, and click Drop again; let requests through and wait 7 s with the question open; choose Cancel. Do it again and choose Drop player.",
+          "expected": "Nothing is sent while the question is open. After Cancel the player stays; after Drop player the drop is made once.",
+          "observed": "Your earlier request has not been saved so far, and this page will not send it again. Should it still arrive, the page will show it. | Rafe Castellan was dropped. (The page was loaded again before the answer came. The same request was sent again, so it was applied once.)",
+          "screenshot": "q1-07.jpg",
+          "url_route": "#/team"
+        },
+        {
+          "n": 8,
+          "action": "At 1280×900, with the mouse, aim at Move up, Save drop, Cancel claim, Add and Reject of one record while a change made elsewhere puts another record's button there; press twice, 0.1 to 0.9 s apart, and once more 2 s later.",
+          "expected": "Neither press of the two does anything, and the page says so. The later press works.",
+          "observed": "Move up 100 ms: Hollis Brandvold Move up > Joel Lawson Move up | Move up 260 ms: Hollis Brandvold Move up > Joel Lawson Move up | Move up 450 ms: Hollis Brandvold Move up > Joel Lawson Move up | Move up 900 ms: Hollis Brandvold Move up > Joel Lawson Move up | Save drop 260 ms: Hollis Brandvold Save drop > Joel Lawson Save drop | Cancel claim 260 ms: Hollis Brandvold Cancel claim > Joel Lawson Cancel claim | Add 260 ms: Aaron Santos Add > Abel Nwosu Add | Reject 260 ms: to-glass-two Reject > to-glass-three Reject",
+          "screenshot": "q1-08.jpg",
+          "url_route": "#/trades"
+        },
+        {
+          "n": 9,
+          "action": "At 1280×900, in the same place on Cancel claim: press every 0.3 s until something happens; then, after one press that does nothing, move the mouse away and back, press a key, or turn the wheel, and press at once.",
+          "expected": "The impatient presses work after 1.5 s, however many there were. After the mouse, a key or the wheel the next press works at once.",
+          "observed": "6 presses in 1829 ms",
+          "screenshot": "q1-09.jpg",
+          "url_route": "#/claims"
+        },
+        {
+          "n": 10,
+          "action": "At 1280×900, on Players, eight times: click Add for a free agent further down the list with the test tool's own click, which scrolls by script; let the assistant add an alert; when the page has shown that change, wait 0.1, 0.3, 1 or 3 s and click Add in the same way for a free agent further down.",
+          "expected": "Every click adds its player. No click is taken for one that was meant for the button shown there before.",
+          "observed": "Alonzo Gallagher, Bodhi Rasmussen, 100 ms | Amadou Fleming, Blaise Shaw, 300 ms | Anatoli Mitchell, Blaise Meyer, 1000 ms | Andre Hamilton, Bilal Santos, 3000 ms | Andrius Palmer, Bilal Cuthbert, 100 ms | Andrius Toure, Benedikt Vega, 300 ms | Ansel Moreau, Bayo Stewart, 1000 ms | Anwar Saavedra, Bayo Spencer, 3000 ms",
+          "screenshot": "q1-10.jpg",
+          "url_route": "#/players"
+        },
+        {
+          "n": 11,
+          "action": "At 768 px, with four pending claims, rest the mouse on Move up of the third claim (Hollis Brandvold). The assistant changes the first claim's drop to Dario Venn, a starter. When the page shows the warning, press without moving the mouse. Then the same the other way round, with the mouse on Move down.",
+          "expected": "The warning comes and goes without moving any claim or button, and each press moves the claim it was aimed at.",
+          "observed": "Kian,Joel,Hollis,Ezra | 0 | Kian,Hollis,Joel,Ezra | Kian,Joel,Hollis,Ezra",
+          "screenshot": "q1-11.jpg",
+          "url_route": "#/claims"
+        },
+        {
+          "n": 12,
+          "action": "At 768 px, rest the mouse on Cancel claim of the second claim while the assistant cancels the first; press without moving the mouse, and press again 2 s later. On My Team, rest the mouse on Drop of a bench player while the assistant drops the player above; press without moving.",
+          "expected": "Where another claim or player is now under the mouse, the first press does nothing and the page says so; the second press works.",
+          "observed": "Joel Lawson Cancel claim > Hollis Brandvold Cancel claim, nothing done | Casimir Lund Drop > Rafe Castellan Drop, nothing done",
+          "screenshot": "q1-12.jpg",
+          "url_route": "#/team"
+        },
+        {
+          "n": 13,
+          "action": "At 1280 px, with four pending claims, rest the mouse on Move up of the third claim (Hollis Brandvold). The assistant changes the first claim's drop to Dario Venn, a starter. When the page shows the warning, press without moving the mouse. Then the same the other way round, with the mouse on Move down.",
+          "expected": "The warning comes and goes without moving any claim or button, and each press moves the claim it was aimed at.",
+          "observed": "Kian,Joel,Hollis,Ezra | 0 | Kian,Hollis,Joel,Ezra | Kian,Joel,Hollis,Ezra",
+          "screenshot": "q1-13.jpg",
+          "url_route": "#/claims"
+        },
+        {
+          "n": 14,
+          "action": "At 1280 px, rest the mouse on Cancel claim of the second claim while the assistant cancels the first; press without moving the mouse, and press again 2 s later. On My Team, rest the mouse on Drop of a bench player while the assistant drops the player above; press without moving.",
+          "expected": "Where another claim or player is now under the mouse, the first press does nothing and the page says so; the second press works.",
+          "observed": "Joel Lawson Cancel claim > Hollis Brandvold Cancel claim, nothing done | Casimir Lund Drop > Rafe Castellan Drop, nothing done",
+          "screenshot": "q1-14.jpg",
+          "url_route": "#/team"
+        }
+      ]
+    },
+    {
+      "id": "q2",
+      "title": "A question answered with Cancel or Escape after an earlier request for the same thing was lost, and changes made elsewhere under a resting mouse, at 390×844",
+      "reference": {
+        "product": "ESPN Fantasy",
+        "page": "Waiver claims in rank order",
+        "url": null
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "At 390×844, for each of the seven questions (Drop, Add and drop, Cancel claim, Claim, Delete alert, Accept offer, Cancel offer): confirm it while no request reaches Tallyhorn; ask again and answer with Escape; let requests through and load the page again.",
+          "expected": "The page says that nothing has been saved from the earlier request so far and that it will not send it again. After the reload nothing is sent and nothing has changed.",
+          "observed": "Your earlier request has not been saved so far, and this page will not send it again. Should it still arrive, the page will show it.",
+          "screenshot": null,
+          "url_route": "#/trades"
+        },
+        {
+          "n": 2,
+          "action": "At 390×844, the same seven questions, but the earlier request did reach Tallyhorn and only its answers were lost: ask again and answer with Escape, let answers through; load the page again.",
+          "expected": "The page says that it is not known whether the request was saved, then that it had arrived and what it did. It was applied once, and nothing is sent after the reload.",
+          "observed": "Rafe Castellan was dropped. (You had sent this before you decided against it, and it had reached Tallyhorn.) | Aaron Beaulieu was added to your roster. (You had sent this before you decided against it, and it had reached Tallyhorn.) | Claim cancelled. (You had sent this before you decided against it, and it had reached Tallyhorn.) | Claim made for Joel Lawson. It runs Dec 2, 2026, 1:00 AM PST. It drops nobody, so it fails if your roster is full then. You can choose a drop on Claims. (You had sent this before you decided against it, and it had reached Tallyhorn.) | Alert deleted. (You had sent this before you decided against it, and it had reached Tallyhorn.) | Offer accepted. The players have changed teams. (You had sent this before you decided against it, and it had reached Tallyhorn.) | Offer cancelled. (You had sent this before you decided against it, and it had reached Tallyhorn.)",
+          "screenshot": null,
+          "url_route": "#/trades"
+        },
+        {
+          "n": 3,
+          "action": "At 390×844, delete an alert while no request reaches Tallyhorn; on My Team click Drop for Rafe Castellan and choose Cancel; let requests through and load the page again. Then lose the drop itself, cancel it, and drop the player after all.",
+          "expected": "Cancel leaves the deletion as it was: it is still settled after the reload, and nobody is dropped. A drop cancelled and then confirmed again is made once.",
+          "observed": "Rafe Castellan was dropped. (The first response was lost; the same request was sent again, so it was applied once.)",
+          "screenshot": "q2-03.jpg",
+          "url_route": "#/team"
+        },
+        {
+          "n": 4,
+          "action": "At 390×844, drop Rafe Castellan while no request reaches Tallyhorn; open a copy of the tab; click Drop again in the first tab and choose Cancel; let requests through, wait, and load the copy again. Then click Drop in the copy and confirm.",
+          "expected": "The copy does not send the request either, open or loaded again, and says so. Confirmed in the copy, the player is dropped once.",
+          "observed": "Your earlier request has not been saved so far, and this page will not send it again. Should it still arrive, the page will show it. | Your earlier request has not been saved so far, and this page will not send it again. Should it still arrive, the page will show it.",
+          "screenshot": null,
+          "url_route": "#/team"
+        },
+        {
+          "n": 5,
+          "action": "At 390×844, in a browser without local storage: drop Rafe Castellan while no request reaches Tallyhorn, click Drop again and choose Cancel; let requests through and load the page again; then drop the player.",
+          "expected": "It works as in one tab with local storage: nothing is sent after Cancel, and the later drop is made.",
+          "observed": "Nothing sent after Cancel; dropped once afterwards",
+          "screenshot": "q2-05.jpg",
+          "url_route": "#/team"
+        },
+        {
+          "n": 6,
+          "action": "At 390×844, drop Rafe Castellan while no request reaches Tallyhorn, click Drop again and go Back in the browser; let requests through and load the page again. In a second round load the page again with the question open, instead of going Back.",
+          "expected": "Back counts as Cancel: the page says that it will not send the request again, and the player stays. The reload is no answer: the request is sent once more.",
+          "observed": "Your earlier request has not been saved so far, and this page will not send it again. Should it still arrive, the page will show it.",
+          "screenshot": "q2-06.jpg",
+          "url_route": "#/team"
+        },
+        {
+          "n": 7,
+          "action": "At 390×844, drop Rafe Castellan while no request reaches Tallyhorn, load the page again, and click Drop again; let requests through and wait 7 s with the question open; choose Cancel. Do it again and choose Drop player.",
+          "expected": "Nothing is sent while the question is open. After Cancel the player stays; after Drop player the drop is made once.",
+          "observed": "Your earlier request has not been saved so far, and this page will not send it again. Should it still arrive, the page will show it. | Rafe Castellan was dropped. (The page was loaded again before the answer came. The same request was sent again, so it was applied once.)",
+          "screenshot": "q2-07.jpg",
+          "url_route": "#/team"
+        },
+        {
+          "n": 8,
+          "action": "At 390×844, with a finger, aim at Move up, Save drop, Cancel claim, Add and Reject of one record while a change made elsewhere puts another record's button there; press twice, 0.1 to 0.9 s apart, and once more 2 s later.",
+          "expected": "Neither press of the two does anything, and the page says so. The later press works.",
+          "observed": "Move up 100 ms: Hollis Brandvold Move up > Joel Lawson Move up | Move up 260 ms: Hollis Brandvold Move up > Joel Lawson Move up | Move up 450 ms: Hollis Brandvold Move up > Joel Lawson Move up | Move up 900 ms: Hollis Brandvold Move up > Joel Lawson Move up | Save drop 260 ms: Hollis Brandvold Save drop > Joel Lawson Save drop | Cancel claim 260 ms: Hollis Brandvold Cancel claim > Joel Lawson Cancel claim | Add 260 ms: Aaron Santos Add > Abel Nwosu Add | Reject 260 ms: to-glass-two Reject > to-glass-three Reject",
+          "screenshot": "q2-08.jpg",
+          "url_route": "#/trades"
+        },
+        {
+          "n": 9,
+          "action": "At 390×844, on Players, eight times: click Add for a free agent further down the list with the test tool's own click, which scrolls by script; let the assistant add an alert; when the page has shown that change, wait 0.1, 0.3, 1 or 3 s and click Add in the same way for a free agent further down.",
+          "expected": "Every click adds its player. No click is taken for one that was meant for the button shown there before.",
+          "observed": "Alonzo Gallagher, Bodhi Rasmussen, 100 ms | Amadou Fleming, Blaise Shaw, 300 ms | Anatoli Mitchell, Blaise Meyer, 1000 ms | Andre Hamilton, Bilal Santos, 3000 ms | Andrius Palmer, Bilal Cuthbert, 100 ms | Andrius Toure, Benedikt Vega, 300 ms | Ansel Moreau, Bayo Stewart, 1000 ms | Anwar Saavedra, Bayo Spencer, 3000 ms",
+          "screenshot": "q2-09.jpg",
+          "url_route": "#/players"
+        },
+        {
+          "n": 10,
+          "action": "At 390 px, with four pending claims, rest the mouse on Move up of the third claim (Hollis Brandvold). The assistant changes the first claim's drop to Dario Venn, a starter. When the page shows the warning, press without moving the mouse. Then the same the other way round, with the mouse on Move down.",
+          "expected": "The warning comes and goes without moving any claim or button, and each press moves the claim it was aimed at.",
+          "observed": "Kian,Joel,Hollis,Ezra | 0 | Kian,Hollis,Joel,Ezra | Kian,Joel,Hollis,Ezra",
+          "screenshot": "q2-10.jpg",
+          "url_route": "#/claims"
+        },
+        {
+          "n": 11,
+          "action": "At 390 px, rest the mouse on Cancel claim of the second claim while the assistant cancels the first; press without moving the mouse, and press again 2 s later. On My Team, rest the mouse on Drop of a bench player while the assistant drops the player above; press without moving.",
+          "expected": "Where another claim or player is now under the mouse, the first press does nothing and the page says so; the second press works.",
+          "observed": "Joel Lawson Cancel claim > Hollis Brandvold Cancel claim, nothing done | Casimir Lund Drop > Rafe Castellan Drop, nothing done",
+          "screenshot": "q2-11.jpg",
+          "url_route": "#/team"
+        },
+        {
+          "n": 12,
+          "action": "At 390 px with a finger, on My Team, tap Drop of the second bench player just after the page shows that the assistant dropped the player above: in the middle of the button, near its top and near its bottom. Tap again 2 s later.",
+          "expected": "The next player's Drop has come to that place. The first tap does nothing and the page says so; the second asks about the player now there.",
+          "observed": "Casimir Lund 0: null, then Drop Ezra Kallio? | Casimir Lund -10: null, then Drop Ezra Kallio? | Casimir Lund 10: null, then Drop Ezra Kallio?",
+          "screenshot": "q2-12.jpg",
+          "url_route": "#/team"
+        }
+      ]
+    }
+  ],
+  "console": [
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "GET /favicon.svg net::ERR_ABORTED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "GET /favicon.svg net::ERR_ABORTED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "GET /favicon.svg net::ERR_ABORTED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "GET /favicon.svg net::ERR_ABORTED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "GET /favicon.svg net::ERR_ABORTED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "GET /favicon.svg net::ERR_ABORTED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "GET /favicon.svg net::ERR_ABORTED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "GET /favicon.svg net::ERR_ABORTED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "GET /favicon.svg net::ERR_ABORTED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "GET /favicon.svg net::ERR_ABORTED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "GET /favicon.svg net::ERR_ABORTED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "GET /favicon.svg net::ERR_ABORTED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "GET /favicon.svg net::ERR_ABORTED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "GET /favicon.svg net::ERR_ABORTED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "GET /favicon.svg net::ERR_ABORTED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "GET /favicon.svg net::ERR_ABORTED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "GET /favicon.svg net::ERR_ABORTED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "GET /favicon.svg net::ERR_ABORTED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "GET /favicon.svg net::ERR_ABORTED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "GET /favicon.svg net::ERR_ABORTED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "GET /favicon.svg net::ERR_ABORTED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "GET /favicon.svg net::ERR_ABORTED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-1280",
+      "type": "requestfailed",
+      "text": "GET /favicon.svg net::ERR_ABORTED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "GET /favicon.svg net::ERR_ABORTED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "GET /favicon.svg net::ERR_ABORTED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "GET /favicon.svg net::ERR_ABORTED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "GET /favicon.svg net::ERR_ABORTED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "GET /favicon.svg net::ERR_ABORTED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "GET /favicon.svg net::ERR_ABORTED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "GET /favicon.svg net::ERR_ABORTED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "GET /favicon.svg net::ERR_ABORTED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "GET /favicon.svg net::ERR_ABORTED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "GET /favicon.svg net::ERR_ABORTED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "GET /favicon.svg net::ERR_ABORTED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "GET /favicon.svg net::ERR_ABORTED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "GET /favicon.svg net::ERR_ABORTED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "GET /favicon.svg net::ERR_ABORTED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "GET /favicon.svg net::ERR_ABORTED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "GET /favicon.svg net::ERR_ABORTED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "POST /api/call net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_FAILED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "GET /favicon.svg net::ERR_ABORTED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "GET /favicon.svg net::ERR_ABORTED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "GET /favicon.svg net::ERR_ABORTED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "GET /favicon.svg net::ERR_ABORTED",
+      "expected": true
+    },
+    {
+      "run": "browser-tallyhorn-questions-390",
+      "type": "requestfailed",
+      "text": "GET /favicon.svg net::ERR_ABORTED",
+      "expected": true
+    }
+  ],
+  "visible_scan": {
+    "states": 26,
+    "times_seen": 435,
+    "hits": []
+  },
+  "harness_lock_retries": 3,
+  "expected_failures": {
+    "provoked": 222,
+    "recovered": [],
+    "planted": 0
+  },
+  "passed": true,
+  "cancelled_when_page_moved_on": {
+    "fetch": 77,
+    "image": 25
+  },
+  "finished_at": "2026-12-31T11:30:53.674Z"
+}
