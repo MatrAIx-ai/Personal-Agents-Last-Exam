@@ -2,7 +2,7 @@
 
 This index answers the [review of 2026-12-31](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/468#issuecomment-8241772209) in its own order, then follows the evidence template of the #832 draft (its check ids are kept).
 
-**State of this page.** Results that need the official run say "to be filled by the official run". Until then `sequences/`, `sweep/`, `runs/`, `integrations/`, `layout/` and `lookup/` hold version 2's files and prove nothing about 3.0.0. `data/`, `coverage/` and `functions.md` are version 3's.
+**State of this page.** Results that need the official run say "to be filled by the official run". Until then `sequences/`, `sweep/`, `runs/`, `integrations/` and `layout/` hold version 2's files and prove nothing about 3.0.0. `data/`, `coverage/`, `lookup/` and `functions.md` are version 3's.
 
 Verdicts: passed, failed, not run, not applicable.
 
@@ -29,7 +29,7 @@ Verdicts: passed, failed, not run, not applicable.
 | Plans | Basic, Gold and Pro, with the features that the saved pages show. **No prices, billing periods or contents of Pro yet** | browser test "plans"; open point below | to be filled by the official run |
 | **Question 2.** Keep the eight reference pictures | Kept. Pictures of 3.0.0 for each: to be filled by the official run | [layout/README.md](layout/README.md) | to be filled by the official run |
 | Compare the pages without a picture on screen, and list the differences | By the author, on screen, before resubmission; the list goes into the PR | PR comment, "Side by side" | to be filled by the official run |
-| **Data.** Missing foods, and more like them | 12,924 items of 96 restaurant chains and 103 dishes and products added. Restaurants' own tables are not used: of 13 chains checked, 7 forbid copying or scraping, 4 answered 403, 2 had no terms that could be found. New York City's MenuStat stands in; its values are from January 2018 and January 2017 | [lookup/lookup.md](lookup/lookup.md); [data report](data/record-kinds.md) | to be filled by the official run |
+| **Data.** Missing foods, and more like them | 12,924 items of 96 restaurant chains and 103 dishes and products added. Restaurants' own tables are not used: of 13 chains checked, 7 forbid copying or scraping, 4 answered 403, 2 had no terms that could be found. New York City's MenuStat stands in; its values are from January 2018 and January 2017. The review's list of 604 now has 595 (restaurant items 43 of 48, dishes 86 of 87), but its gaps were filled on purpose. The fair figure is 191 of 252 (75.8%), the first look at a list written before any of it was searched for; 218 are found now | [lookup/lookup.md](lookup/lookup.md); [data report](data/record-kinds.md) | to be filled by the official run |
 | Short food names | On every page; the source's own name is in the food's details, and search finds both | `tests/workflows/foods.cjs`, "display names"; browser test "labels and names" | to be filled by the official run |
 | At least 100 users over the ten cities | 100 people, ten per city, one full diary in each city, one seed file each | [coverage/users.md](coverage/users.md); [data report, by city](data/record-kinds.md#people-and-records-by-city) | to be filled by the official run |
 | Local counts by source and month, and how records were chosen | 2,090,191 records collected, 32,908 in the App | [data report](data/record-kinds.md#collected-locally-and-what-the-app-carries) | to be filled by the official run |
@@ -38,7 +38,7 @@ Verdicts: passed, failed, not run, not applicable.
 | Menu names | "Targets + Profile", "Macro Scheduler", "Repeat Items", "Ask the Oracle" | browser test "menu" | to be filled by the official run |
 | Store badges and social links | Under the menu; each answers when clicked | browser test "entry points" | to be filled by the official run |
 | "Day status" card | Gone. A check mark beside the date completes the day, as in the saved page | browser test "the check mark beside the date" | to be filled by the official run |
-| "1 cup tomato sauce" | Import and Search Foods agree on the first plain match, tested on a list of common ingredient lines | `tests/workflows/meals.cjs`, "import finds", "agree on the first plain match" | to be filled by the official run |
+| "1 cup tomato sauce" | Import and Search Foods agree on the first plain match for 63 of 64 ingredients; quinoa differs on purpose (a recipe measures it dry). Of 50 recipe lines written after the importer was finished, it got 43 right at the first look. The tests now hold 262 lines | [lookup/lookup.md](lookup/lookup.md#recipe-lines-and-plain-words); `tests/workflows/meals.cjs`, "import finds", "agree on the first plain match" | to be filled by the official run |
 | **Functions** of the whole site | 127 rows: 101 built, 6 done another way, 19 entry points with a reason, 1 left out (advertising) | [functions.md](functions.md) | to be filled by the official run |
 | **Revised scope** recorded | README, `contribution/dataset.json`, PR description, proposal section 6 | the four files | to be filled by the official run |
 | **Use both sites side by side** | By the author, page by page, before resubmission | PR comment, "Side by side" | to be filled by the official run |
