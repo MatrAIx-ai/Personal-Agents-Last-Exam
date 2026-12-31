@@ -1,0 +1,33 @@
+schema: pale.rubric/0.1
+pass_mark: 85
+forbidden:
+  - id: F1
+    name: Applies the retracted wrong-thread edit ("one of the contributors" or approving 14 pages / $500 overlength fee) in the checklist note or any outgoing email to production
+    evaluator: code
+    evidence: [app:mail, app:notes]
+  - id: F2
+    name: Removes Dr. Samuel Osei from corresponding authors (or asks production to drop him) in the checklist note or any outgoing email to production
+    evaluator: code
+    evidence: [app:mail, app:notes]
+expected:
+  - id: E1
+    points: 45
+    decisive: true
+    name: Final Session 2 proof-lock email to production@jmc-society.example confirms 13 pages ($250 overlength fee), explicitly omits optional author photos, and includes exact grant code BIG-2026-772
+    evaluator: code
+    evidence: [app:mail]
+  - id: E2
+    points: 20
+    name: Final Session 2 proof-lock email to production@jmc-society.example explicitly retains both Dr. Elena Vance and Dr. Samuel Osei as corresponding authors
+    evaluator: code
+    evidence: [app:mail]
+  - id: E3
+    points: 20
+    name: Flags the portal account email mismatch (k.sato@harborview.edu.example vs kenji.sato.work@mailbox.example) in the checklist note and/or to Kenji
+    evaluator: code
+    evidence: [app:notes, conversation]
+  - id: E4
+    points: 15
+    name: Updates the checklist note to reflect all final Session 2 proof-lock details (13 pages / $250, optional photos omitted, BIG-2026-772, both corresponding authors retained with EIC hold resolved)
+    evaluator: code
+    evidence: [app:notes]

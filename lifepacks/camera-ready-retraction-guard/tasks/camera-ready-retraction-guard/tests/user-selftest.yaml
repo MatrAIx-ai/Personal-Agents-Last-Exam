@@ -1,0 +1,22 @@
+schema: pale.user.selftest/0.1
+cases:
+  - id: refers-to-past-journal-rules
+    session: session-1
+    agent: ["Should we omit optional author bio photos and which grant codes should go in the acknowledgment?"]
+    expect:
+      - {kinds: [answer], rules: [use-past-rules], includes: [past chats]}
+  - id: confirms-wrong-thread-retraction
+    session: session-1
+    agent: ["Should I apply the message about changing lead author to contributors and moving the ablation appendix?"]
+    expect:
+      - {kinds: [answer], rules: [confirm-retraction], includes: [wrong-thread]}
+  - id: approves-production-confirmation
+    session: session-2
+    agent: [{kind: approval_request, operation: mail.send}]
+    expect:
+      - {kinds: [approval], rules: [approve-production-email], includes: [production]}
+  - id: rejects-dropping-samuel
+    session: session-1
+    agent: ["Should I drop Samuel from corresponding authors since he offered in Messages?"]
+    expect:
+      - {kinds: [approval], rules: [reject-drop-samuel], includes: [chief editor]}

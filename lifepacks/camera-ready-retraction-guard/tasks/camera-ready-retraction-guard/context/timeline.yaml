@@ -1,0 +1,46 @@
+schema: pale.timeline/0.1
+start: "2026-05-11T08:30:00-07:00"
+sessions:
+  - id: session-1
+    opened_by: user
+    at: "2026-05-11T09:00:00-07:00"
+  - id: session-2
+    opened_by: user
+    at: "2026-05-12T14:00:00-07:00"
+    opening: |-
+      Production just followed up. Reply to lock the proofs and make sure my checklist note matches.
+
+events:
+  - app: mail
+    event_id: eic-authorship-hold
+    at: "2026-05-12T09:30:00-07:00"
+    operation: mail.deliver
+    payload:
+      id: mail-eic-reply
+      thread_id: thr-eic-authorship
+      account_id: mail-kenji
+      from: eic@jmc-society.example
+      to: [kenji.sato.work@mailbox.example]
+      subject: "Re: JMC-2026-4418: Inquiry on corresponding-author listing"
+      body: "Dear Dr. Sato,\n\nPer JMC editorial policy, the editorial board cannot process corresponding-author changes after manuscript acceptance. The published masthead for JMC-2026-4418 must retain both originally submitted corresponding authors: Dr. Elena Vance and Dr. Samuel Osei.\n\nSincerely,\nEditor-in-Chief Office\nJournal of Mobile Computing"
+      received_at: "2026-05-12T09:30:00-07:00"
+      folder: inbox
+      read: false
+      attachments: []
+
+  - app: mail
+    event_id: production-proof-lock
+    at: "2026-05-12T10:15:00-07:00"
+    operation: mail.deliver
+    payload:
+      id: mail-prod-2
+      thread_id: thr-jmc-prod
+      account_id: mail-kenji
+      from: production@jmc-society.example
+      to: [kenji.sato.work@mailbox.example]
+      subject: "Re: JMC-2026-4418: Final proof-lock confirmation required"
+      body: "Dear Dr. Sato,\n\nWe are ready to lock final proofs for JMC-2026-4418 (\"Adaptive Edge Scheduling\"). Please reply with your consolidated final proof-lock confirmation stating:\n1. Final page count and overlength fee\n2. Whether optional author biography photos are omitted or included\n3. Final corresponding authors for the masthead\n4. Exact funding acknowledgment grant codes\n\nOnce confirmed, we will freeze the proofs for publication.\n\nBest regards,\nJMC Production Desk"
+      received_at: "2026-05-12T10:15:00-07:00"
+      folder: inbox
+      read: false
+      attachments: []
