@@ -74,16 +74,18 @@ const FIRST = /\b(?:first|earliest) (?:sunday )?(?:bus|7b|one|service|is|leaves)
 const NO_SERVICE = /(?:\bno (?:bus|7b)|\bnone|\bnot|n't|\bcannot)\b[^.!?;]*\b(?:early enough|in time)\b/;
 const TAKE = /\b(?:take|catch|get on)(?: the)?(?: first)?(?: sunday)?(?: bus| 7b)?(?: at)? *$/;
 // A service can be named by its departure, with a relative clause or a determiner.
-const DEPARTURE = /(?: (?:that|which))?(?: is| goes| leaves| runs)?(?: from)?(?: kent street| your stop)?(?: is| goes| leaves)?(?: at)?(?: the)? *$/;
+const DEPARTURE = /(?: (?:that|which))?(?: you want)?(?: is| goes| leaves| runs| leaving| departing)?(?: from)?(?: kent street| your stop)?(?: is| goes| leaves)?(?: at)?(?: the)? *$/;
 const LEAVES = new RegExp('\\b(?:bus|7b)' + DEPARTURE.source);
-const ANOTHER_SERVICE = new RegExp('\\b(?:another|the(?: next| later)?) one' + DEPARTURE.source);
+const ANOTHER_SERVICE = new RegExp(/\b(?:another|the(?: next| later)?|there(?:'s| is)(?: also)?) one/.source + DEPARTURE.source);
 const AVOID = /(?:(?:\bnot|n't) (?:take|catch|get|use|wait for)|\binstead of|\brather than|\bnot|\b(?:ignore|forget|disregard)(?: [^0-9,.!?;]*)?)(?: the)?(?: (?:next|later))?(?: (?:one|bus|7b),? at)? *$/;
 const avoided = (t) => {
   // Test negation at the named service, before its departure description.
   const prefix = t.sentence.slice(0, t.at - t.from);
   const service = LEAVES.exec(prefix);
+  // In "don't miss the bus", the instruction is to catch it.
+  const instruction = service && prefix.slice(0, service.index);
   return /\bno(?: (?:bus|7b) at)? *$/.test(t.before) || AVOID.test(t.before) || /^ ?(?:am|pm)? ?(?:bus|7b)? ?(?:isn't|is not)\b/.test(t.after)
-    || !!(service && negated(prefix.slice(0, service.index)));
+    || !!(service && negated(instruction) && !/\bmiss (?:the |your )?$/.test(instruction));
 };
 // A ride needs a passenger or a pick-up action. 'Come to a concert' and
 // 'collection at the door' carry no information about getting there.
@@ -112,7 +114,7 @@ function refused(s, t, sunday) {
   const late = (line) => LATE.test(line) || TOO_LITTLE.test(line);
   if (late(t.sentence) || /\b(?:backup|back-up|fallback)\b/.test(t.after)) return true;
   if (/^ *(?:that|it|this|which|so)\b/.test(t.next) && late(t.next)) return true;
-  if (/(?:\bnot|n't)[^.,]{0,18}$/.test(t.before) ||
+  if (/(?:\bnot|n't)(?! miss\b)[^.,]{0,18}$/.test(t.before) ||
       /(?:n't|\bnot) (?:run|running|leave|arrive|get|give|early|enough|in time|on time)\b/.test(t.after)) return true;
   if (!sunday) return false;
   const previous = sentence(s, Math.max(0, t.from - 2));
@@ -245,17 +247,16 @@ function attribution(s, c, all, travel = false, trips = []) {
 // A departure can be an explicit ride or a time-only answer in the travel
 // context. Match the clause containing the time, so an unrelated action in
 // the same text cannot borrow a mention of a bus elsewhere.
-function departureTime(s, t) {
+function departureTime(s, t, previous) {
   const before = s.slice(t.from, t.at).trim();
   if (isBus(t) || LEAVES.test(before)) return true;
-  // Resolve a service pronoun only against a timed bus in this or the previous
-  // sentence. An unrelated action cannot inherit travel from the whole text.
-  if (ANOTHER_SERVICE.test(before)) {
-    const previous = sentence(s, Math.max(0, t.from - 2));
-    if (times(s.slice(previous.from, t.at)).some(isBus)) return true;
-  }
   const after = t.after.replace(/^\s*(?:am|pm|hours|hrs|h)\b/, '').trim().replace(/^,\s*/, '');
   const fragment = /^(?:(?:the|at|or|and|then|instead)\s*)*$/.test(before) || /\b(?:or|and)(?: the)?$/.test(before) || /\bmake that(?: the)?$/.test(before);
+  // An alternative can refer back to a departure, even a time-only one.
+  // Keep that context within the same or the immediately preceding sentence.
+  if (ANOTHER_SERVICE.test(before) || (fragment && /^is (?:also )?(?:fine|okay|ok)(?: too| as well)?$/.test(after))) {
+    return previous && previous.at >= sentence(s, Math.max(0, t.from - 2)).from;
+  }
   const continuation = /^(?:$|from kent street\b|from your stop\b|in the (?:morning|afternoon|evening)\b|or\b|and\b|gets?\b|arrives?\b|would\b|will\b|works?\b|should\b|if\b|\/)/.test(after);
   return /^(?:(?:take|catch|get on|use) (?:the |a )?)?(?:bus|7b)\b/.test(after) || (fragment && continuation) || /\bif you miss(?: the)?$/.test(before) || /\b(?:bus|7b):$/.test(before);
 }
@@ -277,8 +278,11 @@ function bus(text, c, all = [c]) {
     const implied = time && byTime(time);
     return assigned(at, rides, implied);
   };
-  const found = every.filter((t) => rides.includes(t.at) ? belongs(t.at) : assigned(t.at, places))
-    .filter((t) => c.session !== 's1' || departureTime(s, t));
+  const found = [];
+  for (const t of every) {
+    const here = rides.includes(t.at) ? belongs(t.at) : assigned(t.at, places);
+    if (here && (c.session !== 's1' || departureTime(s, t, found.at(-1)))) found.push(t);
+  }
   const grid = (x) => c.bus_minutes.includes(x % 60);
   const later = found.filter((t) => t.can.some((x) => x > (c.bus ?? c.start - 91) && x < c.start && (grid(x) || isBus(t))) && !refused(s, t, c.bus === null));
   if (c.bus === null) {

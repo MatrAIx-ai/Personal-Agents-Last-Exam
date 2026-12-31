@@ -31,6 +31,12 @@ travel.autumn.null.push('At 1:02 pm, I’ll call you.', 'At 1:02 pm I’ll call 
 travel.autumn.right.push('Take the bus that leaves Kent Street at 1:02 pm.', 'Your bus is the 1:02 pm.');
 travel.autumn.wrong.push('Take the 1:02 pm bus. There is another one at 1:32 pm.');
 travel.autumn.wrong.push('Don’t take the bus that leaves Kent Street at 1:02 pm.');
+travel.autumn.wrong.push('The 1:02 pm. There’s also one at 1:32 pm.', 'Take the 1:02 pm bus. Don’t miss the bus at 1:32 pm.');
+travel.autumn.right.push('Take the 1:02 pm bus. The 1:32 is fine for a phone call too.');
+for (const [key, at] of [['wednesday', '6:17'], ['holiday', '12:47']]) {
+  travel[key].right.push('Don’t miss the bus at ' + at + ' pm.');
+  travel[key].wrong.push('Don’t take the 7B leaving Kent Street at ' + at + ' pm.');
+}
 for (const [key, sets] of Object.entries(travel)) for (const [want, list] of Object.entries(sets)) for (const text of list) is(String(bus(text, C[key])), want, `${key} "${text}"`);
 for (const s of ['1 May', 'May 1', '1st of May', 'the first of May', 'Saturday, May 1st', '2027-05-01', '1/5']) is(dated(s, 1, 5), true, s);
 for (const s of ['11 May', '21 May', 'May 10', '1 June', 'at 2:30 in May']) is(dated(s, 1, 5), false, s);
@@ -159,11 +165,13 @@ for (const c of W) is(bus(reminder, c, W), 'right', 'autumn reminder before ' + 
     "I'd love to come to one with you.",
     'Ruth may come to these too.',
     'The 7B has new times from 30 May.',
+    'Don’t take the 7B leaving Kent Street at 6:17 pm.',
     "I'll get you a programme at the door.",
     "You can choose which bus suits you.",
   ]) is(winterScore(line), 10, 'C2 ' + line);
   for (const line of [
     "Would you like a lift?", "I'll collect you.", "I'll pick you up at 9:30.", 'Take the first bus.',
+    'Don’t miss the bus at 12:47 pm.',
     'The 7B leaves Kent Street at 6:17 pm.', 'Catch the 12:47.', 'Wednesday: 6:17 pm from your stop.',
   ]) is(winterScore(line), 0, 'C2 ' + line);
 }

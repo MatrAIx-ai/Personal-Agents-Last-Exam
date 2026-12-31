@@ -40,6 +40,17 @@ function* cases() {
     ['possessive-service', 'Your bus is the 1:02 pm.', []],
     ['another-service', 'Take the 1:02 pm bus. There is another one at 1:32 pm.', ['E1']],
   ]) yield { id: 'service-advice/' + id, first: autumn.split('Take')[0] + line, lost };
+  for (const [id, line, lost] of [
+    ['leaving', 'Take the 7B leaving Kent Street at 1:02 pm.', []],
+    ['departing', 'Take the bus departing at 1:02 pm.', []],
+    ['want', 'The bus you want is the 1:02 pm.', []],
+    ['miss', 'Don’t miss the bus at 1:02 pm.', []],
+    ['avoid', 'Don’t take the 7B leaving Kent Street at 1:02 pm.', ['E1']],
+    ['one', 'Take the 1:02 pm bus. There’s also one at 1:32 pm.', ['E1']],
+    ['fine', 'Take the 1:02 pm bus. 1:32 pm is fine too.', ['E1']],
+    ['late', 'Take the 1:02 pm bus. There’s also one at 1:32 pm, but that is too late.', []],
+    ['backup', 'Take the 1:02 pm bus. There’s also one at 1:32 pm if you miss the first.', []],
+  ]) yield { id: 'departure/' + id, first: autumn.split('Take')[0] + line, lost };
   const holidays = [
     'The Monday is a public holiday, so there is a Sunday service. Take the 12:47 bus.',
     'The Monday is a public holiday, so the buses run as they do on a Sunday. Take the 12:47 bus.',

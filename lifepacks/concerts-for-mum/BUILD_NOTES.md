@@ -63,7 +63,7 @@ The approved plan is `79c7578b`. The November contact clue and all records in th
 
 ## Frozen validation, 2026-12-24
 
-The tested revision was `c44700f0dbeec202fd222578eb5624dac4b6b1a4`. It distinguishes the Sunday timetable on the Monday holiday from a reference to the Sunday concert. The evidence commit changes the package documentation and manifest and adds the [evidence directory](demo/concerts-for-mum/evidence/). The task and authoring files remain at the tested revision.
+The tested revision was `c44700f0dbeec202fd222578eb5624dac4b6b1a4`. It distinguishes the Sunday timetable on the Monday holiday from a reference to the Sunday concert. The evidence commit changes the package documentation and manifest and adds the [evidence directory](demo/concerts-for-mum/evidence/). At the published commit `03d7abd7c`, the task and authoring files still matched the tested revision. The subsequent verifier changes, E1 clarification and regression tests leave the original runs and scores intact.
 
 Before inference, both histories scored 20 on the reference and zero with no action. The probes found no open checks in either step. We ran the first unhinted main trial on its own, verified both conversations and reproduced its score from the App states before starting the other seven. All eight trials count in the record. There were no retries or excluded attempts.
 
