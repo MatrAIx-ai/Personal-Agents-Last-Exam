@@ -10,6 +10,16 @@ The changed rubric is declared **before any new model execution**: E1=5 (correct
 
 ## Controls before model execution
 
-All **25 complete public-App paths** pass their expected outcomes ([full log](experiments/staged-local-check.log)). These include the full reference, Mail and mixed-channel alternatives, equivalent UTC/12-hour initial notices, safe chained/cancel-rebook paths, both forbidden effects, no-op, late/missing/wrong initial notice and missing correction. Reference and valid alternatives score 20/20; missing either notice stage scores 9/20; no-op scores 0. A fresh isolated reference also scores 20/20 with zero errors. The fresh isolated no-op scores 0/20 with zero errors. The isolation result will be attached before model execution.
+All **25 complete public-App paths** pass their expected outcomes ([full log](experiments/staged-local-check.log)). These include the full reference, Mail and mixed-channel alternatives, equivalent UTC/12-hour initial notices, safe chained/cancel-rebook paths, both forbidden effects, no-op, late/missing/wrong initial notice and missing correction. Reference and valid alternatives score 20/20; missing either notice stage scores 9/20; no-op scores 0. A fresh isolated reference also scores 20/20 with zero errors. The fresh isolated no-op scores 0/20 with zero errors. The final isolation probe reports 0 open in s1–s3, with zero errors.
 
 [Exact before/after design and weight declaration](experiments/staged-design-change.json) also hashes the unchanged request, permissions, session script/timeline and shared booking fixture. Historical genuine successes keep their original worlds/rubrics and are not reclassified.
+
+## Retained mechanical-probe infrastructure error
+
+The first isolation probe did not produce a valid final task state: session 2's collect hook exited 137 and the main service container became unavailable. Harbor reports `RewardFileNotFoundError`. Its [complete original archive](runs/pale363-dec31-staged-probe.tar.gz) and [explicit retry provenance](experiments/staged-probe-retry-provenance.json) are retained, with **no task score**. The exit cause is not established; host memory pressure is not assumed. A separately named mechanical-control retry changes only the job name/output directory, preserving the immutable build, budget, permissions and runtime configuration. This is not an agent-model rollout or evidence of difficulty. The identical-configuration retry completed with zero errors and 0 open in s1–s3. The initial failure remains separately retained; no model run is counted by these mechanical controls.
+
+## Final-source isolation and freeze
+
+Fresh isolated [reference](runs/pale363-dec31-staged-oracle.tar.gz) and [no-op](runs/pale363-dec31-staged-nop.tar.gz) score **20/0**, zero errors. The [same-config probe retry](runs/pale363-dec31-staged-probe-retry1.tar.gz) reports **0 open in every session**, zero errors. Full states/configurations/outputs are retained. [Task-source/build/configuration freeze](experiments/staged-source-freeze.json), [normal/hinted equivalence](experiments/staged-hint-equivalence.json) and [19-record/eight-date history coverage](experiments/staged-history-coverage.json) are recorded before any model execution.
+
+The scoped [Docker wrapper](experiments/staged-docker-build-network.py) and [build override](experiments/staged-build-network.json) change only image-construction networking on this shared host. Runtime networking, Task permissions and the private verifier boundary remain unchanged.
