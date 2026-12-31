@@ -26,7 +26,7 @@ const out = path.resolve(process.env.LINTEL_GUI_REPORT_DIR || path.join(root, '.
   const record = (name, condition = true, detail = '') => { assert.ok(condition, name + (detail ? ': ' + detail : '')); checks.push(name); console.log('ok - ' + name); };
   // The pages group homes at one address and building name.
   const building = l => (l.building || '') + '|' + l.address.replace(/,? (?:Unit |Apt |#)[^,]+/, ''), buildings = items => new Set(items.map(building)).size;
-  let host, infra, context, real, ordered, inspector;
+  let host, infra, context, real, ordered, inspector, traveller, loader;
   try {
     host = await start({ app: 'lintel', registry, stateDir, run: 'gui-browser', profile: 'sandbox' });
     infra = new Client('lintel', 'infra', host.run, stateDir, 'lintel-gui-inspector', { registry }); await infra.initialize();
@@ -36,6 +36,38 @@ const out = path.resolve(process.env.LINTEL_GUI_REPORT_DIR || path.join(root, '.
     const page = await context.newPage(); page.setDefaultTimeout(8000);
     const problems = [];
     // The App as a plain start shows it: a real city's listings and a renter with history.
+    // One renter in each city collected on 31 December 2026: the search, the map, a listing and the account pages.
+    async function cities() {
+      const dir = path.join(__dirname, '../fixtures/evaluation'), load = f => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+      const clocks = load('clocks.json'), binding = load('binding.json'), { renters } = load('renters.json');
+      const registryFile = path.join(root, 'apps/lintel.registry.json');
+      traveller = await start({ app: 'lintel', registry: registryFile, stateDir, run: 'gui-cities', profile: 'sandbox' });
+      loader = new Client('lintel', 'infra', traveller.run, stateDir, 'lintel-gui-cities', { registry: registryFile }); await loader.initialize();
+      const call = (name, args = {}) => traveller.client.call(name, args);
+      await page.goto(traveller.accessUrl); await page.locator('.home-page').waitFor();
+      const only = (process.env.LINTEL_GUI_CITIES || '').split(',').filter(Boolean);
+      const added = [...new Set(renters.map(r => r.city))].filter(c => !['chicago', 'austin', 'philadelphia'].includes(c));
+      for (const [i, city] of added.entries()) {
+        if (only.length && !only.includes(city)) continue;
+        // A different renter story in each city, so the eight between them open eight of the ten.
+        const renter = renters.filter(r => r.city === city)[i], data = load(renter.seed), name = city.split('-').map(w => w[0].toUpperCase() + w.slice(1)).join(' ');
+        const { version } = await loader.call('env.snapshot', {});
+        assert.equal((await loader.call('env.load_seed', { expected_version: version, data, binding, virtual_now: clocks[renter.seed].initial_time })).status, 'ready');
+        await page.goto(traveller.url + '/rentals'); await page.locator('.card').first().waitFor(); await page.locator('.map .cluster, .map .pin').first().waitFor();
+        const title = await page.getByRole('heading', { level: 1 }).first().innerText();
+        const listed = data.listings.filter(l => l.status === 'listed'), hood = Object.entries(listed.reduce((n, l) => ({ ...n, [l.neighborhood]: (n[l.neighborhood] || 0) + 1 }), {})).sort((a, b) => b[1] - a[1])[0][0];
+        record(name + ': the search page names the city and shows its homes', title.startsWith(name + ' Rental Listings'), title);
+        await shot('city-' + city);
+        await page.goto(traveller.url + '/rentals?neighborhood=' + encodeURIComponent(hood)); await page.locator('.card').first().waitFor();
+        const shown = await page.locator('.card').evaluateAll(n => n.map(x => x.dataset.listing)), byId = Object.fromEntries(data.listings.map(l => [l.id, l]));
+        record(name + ': a neighborhood filter leaves only homes there', shown.length > 0 && shown.every(id => byId[id].neighborhood === hood), hood);
+        await page.goto(traveller.url + '/listing/' + shown[0]); await page.locator('.save-home').waitFor(); await page.locator('canvas').first().waitFor();
+        await shot('city-' + city + '-listing');
+        const applications = (await call('lintel.applications.list', {})).applications;
+        await page.goto(traveller.url + '/plan/applications'); await page.locator('main [data-application]').first().waitFor();
+        record(name + ': the account shows this renter\'s applications', await page.locator('main [data-application]').count() === applications.length && applications.length === data.applications.length, renter.seed);
+      }
+    }
     // Saved homes, messages, editing a search, the sign-in and the entries that are not available.
     async function newPages() {
       await real?.close();
@@ -199,7 +231,7 @@ const out = path.resolve(process.env.LINTEL_GUI_REPORT_DIR || path.join(root, '.
       record('Default seed: once the picture is gone the section tabs show and mark the section', marked.every(Boolean));
       await page.setViewportSize({ width: 390, height: 800 }); await page.goto(real.url + '/listing/' + rich.id); await page.locator('.unit-table').waitFor();
       record('Default seed: a listing fits a phone', await page.locator('.main').evaluate(m => m.scrollWidth <= m.clientWidth)); await page.setViewportSize({ width: 1440, height: 900 });
-      await page.goto(real.url + '/listing/' + found.items.find(l => (photos[building(l)] || []).length > 2).id); await page.locator('.gallery-note').waitFor(); const pictures = await page.locator('.dot').count();
+      await page.goto(real.url + '/listing/' + [...found.items].sort((x, y) => (photos[building(y)] || []).length - (photos[building(x)] || []).length)[0].id); await page.locator('.gallery-note').waitFor(); const pictures = await page.locator('.dot').count();
       const current = () => page.locator('.dot').evaluateAll(d => d.findIndex(x => x.getAttribute('aria-current') === 'true')), seenAt = [await current()];
       await page.getByRole('button', { name: 'Next picture' }).click(); seenAt.push(await current()); await page.getByRole('button', { name: 'Previous picture' }).click(); await page.getByRole('button', { name: 'Previous picture' }).click(); seenAt.push(await current());
       await page.getByRole('button', { name: /See all pictures/ }).click(); await page.getByRole('dialog', { name: 'All pictures' }).waitFor();
@@ -239,11 +271,12 @@ const plain = found.items.find(l => !photos[building(l)]); await page.goto(real.
       await page.goto(ordered.accessUrl); await page.locator('.home-page').waitFor(); await go('/rentals'); await page.locator('.card').first().waitFor(); await page.locator('.map .cluster').first().waitFor();
       await shot('search');
       await go('/rentals?min_bedrooms=1&pets=cats'); await page.locator('.card').first().waitFor();
-      const before = (await call('lintel.saved_searches.list')).saved_searches.length;
+      const before = (await call('lintel.saved_searches.list')).saved_searches.filter(x => x.status === 'active').length;     // the tool lists deleted ones too, the page does not
       await page.getByRole('button', { name: 'Save search' }).click(); await toast(/Search saved/);
-      const searches = (await call('lintel.saved_searches.list')).saved_searches;
+      const searches = (await call('lintel.saved_searches.list')).saved_searches.filter(x => x.status === 'active');
       record('Workflow on real listings: a search is saved', searches.length === before + 1 && searches.some(x => x.criteria.min_bedrooms === 1 && x.criteria.pets === 'cats'));
       await go('/updates'); await page.locator('.saved').nth(before).waitFor(); await shot('updates');
+      record('Workflow on real listings: the updates page lists the active searches and no deleted one', await page.locator('.saved').count() === before + 1);
 
       const home = (await call('lintel.listings.get', { id: 'lst-chi-0053' })).listing;
       await go('/listing/' + home.id); await heading(home.building); await shot('listing');
@@ -294,7 +327,7 @@ const plain = found.items.find(l => !photos[building(l)]); await page.goto(real.
     // The button of a filter panel says how many homes the choice leaves, then applies it.
     const see = total => page.getByRole('button', { name: 'See ' + total + (total === 1 ? ' rental' : ' rentals') + ' available', exact: true }).click();
 
-    // LINTEL_GUI_PART runs one part alone (smoke, seed, pages or workflow), so the four can run side by side.
+    // LINTEL_GUI_PART runs one part alone (smoke, seed, pages, workflow or cities), so the five can run side by side.
     const part = process.env.LINTEL_GUI_PART, wanted = name => !part || part === name;
     // Search results: list beside the map, filters in the URL, history.
     if (wanted('smoke')) {
@@ -506,6 +539,7 @@ const plain = found.items.find(l => !photos[building(l)]); await page.goto(real.
     if (wanted('seed')) await defaultSeed();
     if (wanted('pages')) await newPages();
     if (wanted('workflow')) await workflow();
+    if (wanted('cities')) await cities();
     // The one request the test aborted on purpose logs a failed load; anything else is a problem.
     const aborted = problems.findIndex(p => p.includes('net::ERR_FAILED'));
     if (aborted >= 0) problems.splice(aborted, 1);
@@ -518,7 +552,7 @@ const plain = found.items.find(l => !photos[building(l)]); await page.goto(real.
     fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify({ schema: 'lintel.gui-acceptance.v1', checked_at: new Date().toISOString(), browser: browser.version(), node: process.version, checks, passed: true }, null, 2) + '\n');
     console.log(checks.length + ' checks passed; screenshots in ' + out);
   } finally {
-    await context?.close(); await infra?.close(); await host?.close(); await real?.close(); await inspector?.close(); await ordered?.close(); smoke.cleanup();
+    await context?.close(); await infra?.close(); await host?.close(); await real?.close(); await inspector?.close(); await loader?.close(); await traveller?.close(); await ordered?.close(); smoke.cleanup();
     // Chrome's own close can wait forever when several run at once. The checks and the report are done by now.
     await Promise.race([browser.close(), new Promise(done => setTimeout(done, 10000))]);
     fs.rmSync(stateDir, { recursive: true, force: true });

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Adds the city's outline to gui/web/map/<city>.json: the outer edge of all its neighborhoods together,
 from the same public boundary files that place each listing in a neighborhood (needs numpy).
-    python3 scripts/build-outline.py <folder with chicago.geojson and philadelphia.geojson>
+    python3 scripts/build-outline.py <folder with a <city>.geojson each> [city ...]
 The files' shared edges do not match point for point, so the areas are filled on a grid of about 35 m
-cells, small gaps are closed, and the edge of the filled shape is traced. Austin is left out: its
-planning areas do not cover the whole city, so their edge is not the city's."""
+cells, small gaps are closed, and the edge of the filled shape is traced. Austin, Houston and San Antonio
+are left out: their planning areas do not cover the whole city, so their edge is not the city's."""
 import json, math, os, sys
 import numpy as np
 from importlib.machinery import SourceFileLoader
@@ -45,7 +45,8 @@ def loops(g):
             if at == start: break
         yield [(x - 1, y - 1) for x, y in loop]
 
-for city in ("chicago", "philadelphia"):
+CITIES = ("chicago", "philadelphia", "new-york", "los-angeles", "phoenix", "san-diego", "dallas", "san-jose")
+for city in sys.argv[2:] or CITIES:
     rings = []
     for f in json.load(open(f"{sys.argv[1]}/{city}.geojson"))["features"]:
         g = f["geometry"]

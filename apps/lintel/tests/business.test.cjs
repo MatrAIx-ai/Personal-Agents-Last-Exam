@@ -518,8 +518,8 @@ test('messages: the renter asks, the landlord answers by event, and a notificati
 test('evaluation seeds: a listing date the page did not show is marked as not published', () => {
   const listings = read('fixtures/evaluation/listing-catalog.json').listings, labels = read('evidence/data/labels.json');
   const collected = listings.filter(l => labels[l.id].label !== 'filled');
-  assert.equal(collected.length, 1771);
-  assert.equal(collected.filter(l => l.listed_date_published).length, 308);
+  assert.equal(collected.length, 3397);
+  assert.equal(collected.filter(l => l.listed_date_published).length, 590);
   for (const l of collected) assert.equal(l.listed_date_published, !labels[l.id].fields.includes('listed_at'), l.id);
 });
 
@@ -570,16 +570,18 @@ test('home type: a search takes one type, and a digest names it', () => {
   const digest = f.data.notifications.find(n => n.kind === 'saved_search.digest' && n.text.includes('rentals, townhouses only'));
   assert.ok(digest && digest.listing_ids.includes('lst-0151') && !digest.listing_ids.includes('lst-0150'));
 });
-test('evaluation seeds: every city has houses, townhomes and homes of five bedrooms or more, each on the map', () => {
-  for (const { listings } of Object.values(read('data/catalog.json').cities)) {
-    for (const type of ['apartment', 'house', 'townhouse']) assert.ok(listings.filter(l => l.home_type === type).length >= 30, type);
-    assert.ok(listings.filter(l => l.bedrooms >= 5).length >= 30);
+test('evaluation seeds: every city has apartments and houses on the map; the three with those pages saved have townhomes and 5+ bedrooms', () => {
+  for (const [city, { listings }] of Object.entries(read('data/catalog.json').cities)) {
+    const more = ['chicago', 'austin', 'philadelphia'].includes(city);     // a townhomes page and a 5+ bedrooms page were saved there
+    for (const type of ['apartment', 'house', ...(more ? ['townhouse'] : [])]) assert.ok(listings.filter(l => l.home_type === type).length >= 25, city + ' ' + type);
+    if (more) assert.ok(listings.filter(l => l.home_type === 'townhouse').length >= 30 && listings.filter(l => l.bedrooms >= 5).length >= 30, city);
     assert.ok(listings.every(l => l.home_type && l.latitude !== null && l.longitude !== null));
   }
 });
 test('evaluation seeds: every time an account holds is in its own city\'s time zone', () => {
   const dir = path.join(__dirname, '../fixtures/evaluation'), clocks = JSON.parse(fs.readFileSync(path.join(dir, 'clocks.json'), 'utf8'));
-  const zones = { chi: 'America/Chicago', aus: 'America/Chicago', phl: 'America/New_York' };
+  const zones = { chi: 'America/Chicago', aus: 'America/Chicago', phl: 'America/New_York', nyc: 'America/New_York', lax: 'America/Los_Angeles', hou: 'America/Chicago',
+    phx: 'America/Phoenix', sat: 'America/Chicago', sdg: 'America/Los_Angeles', dal: 'America/Chicago', sjc: 'America/Los_Angeles' };
   for (const [file, { initial_time }] of Object.entries(clocks)) {
     const text = fs.readFileSync(path.join(dir, file), 'utf8'), zone = zones[file.slice(0, 3)];
     assert.equal(JSON.parse(text).timezone, zone, file);
@@ -590,6 +592,27 @@ test('evaluation seeds: every time an account holds is in its own city\'s time z
       assert.equal(time.slice(-6), offsets.get(day), file + ' ' + time);
     }
   }
+});
+test('evaluation seeds: ten cities with 50 or more listings, ten renters each, 25 to 60 records from 2025 to 2026', () => {
+  const dir = path.join(__dirname, '../fixtures/evaluation'), { renters } = JSON.parse(fs.readFileSync(path.join(dir, 'renters.json'), 'utf8'));
+  const labels = read('evidence/data/labels.json'), cities = {}, stated = new Set();
+  assert.deepEqual(renters.map(r => r.seed), Object.keys(read('fixtures/evaluation/clocks.json')));
+  for (const r of renters) {
+    const seed = JSON.parse(fs.readFileSync(path.join(dir, r.seed), 'utf8')), own = ['tours', 'applications', 'ledger', 'leases', 'renewals', 'terms_requests', 'offers', 'notices', 'saved_searches', 'favorites', 'messages', 'notifications'];
+    (cities[r.city] = cities[r.city] || []).push(r);
+    stated.add([r.household, r.pets, r.monthly_budget, r.move_in].join('|') + r.city);
+    const records = own.reduce((sum, name) => sum + seed[name].length, 0);
+    assert.ok(records >= 25 && records <= 60, r.seed + ' has ' + records);
+    for (const [name, field] of Object.entries({ saved_searches: 'created_at', favorites: 'saved_at', messages: 'sent_at', tours: 'confirmed_at', applications: 'created_at' })) {
+      for (const year of ['2025', '2026']) assert.ok(seed[name].some(x => x[field].startsWith(year)), r.seed + ' ' + name + ' ' + year);
+    }
+    const real = seed.listings.filter(l => labels[l.id].label !== 'filled');
+    assert.ok(real.length >= 50 && new Set(real.map(l => l.neighborhood)).size >= 10 && new Set(real.map(l => l.home_type)).size >= 2, r.seed);
+  }
+  assert.equal(Object.keys(cities).length, 11);
+  for (const [city, list] of Object.entries(cities)) assert.equal(list.length, city === 'austin' ? 4 : 10, city);
+  assert.equal(new Set(renters.map(r => r.name)).size, 104);
+  assert.equal(stated.size, 104, 'no two renters of a city share a household, pets, budget and moving date');
 });
 test('notifications: no title or text a person reads shows a record ID', () => {
   const f = withListing();

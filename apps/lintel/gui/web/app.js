@@ -183,7 +183,7 @@ function siteFooter() {
     h('nav', { class: 'footer-links', 'aria-label': 'Footer' }, FOOTER.map(links => h('ul', {}, links.map(([href, text]) => h('li', {}, link(href, {}, text)))))),
     h('div', { class: 'footer-notes' },
       h('p', {}, 'Rents, fees and terms are set by each landlord and can change. A tour time is held only after you confirm it.'),
-      h('p', {}, 'Street map: US Census Bureau, TIGER/Line 2025. Neighborhoods: City of Chicago, City of Austin, and Abaca Labs via OpenDataPhilly (CC BY 4.0).')),
+      h('p', {}, 'Street map: US Census Bureau, TIGER/Line 2025. Neighborhoods: the cities of Chicago, Austin, Houston, San Antonio, San Diego, Dallas and San Jose; New York City Department of City Planning; Los Angeles Times via the City of Los Angeles, City of Phoenix, and Abaca Labs via OpenDataPhilly (all three Creative Commons Attribution).')),
     h('div', { class: 'footer-brand' }, h('span', { class: 'logo-mark', 'aria-hidden': 'true' }), h('span', {}, 'Lintel Rentals')));
 }
 function spinner() { return h('div', { class: 'loading' }, 'Loading…'); }
@@ -220,9 +220,12 @@ const icon = name => svg('svg', { class: 'icon', viewBox: '0 0 20 20', 'aria-hid
 // ---------------------------------------------------------------- search
 const NEIGHBORHOOD_SPOTS = [[24, 26], [62, 22], [26, 78], [70, 76], [46, 34], [86, 40]];
 let centreTable = null;
-async function mapCentres(names) {
+const nearest = (table, [lat, lng]) => Math.min(...Object.values(table).map(([y, x]) => (y - lat) ** 2 + (x - lng) ** 2));
+// at: the position of one of the listings, when one is published. Several cities have a "Downtown", so the position decides.
+async function mapCentres(names, at = null) {
   if (!centreTable) centreTable = await fetch('/neighborhoods.json').then(r => (r.ok ? r.json() : {})).catch(() => ({}));
-  // The city is the one whose table names most of these neighborhoods.
+  if (at) return Object.entries(centreTable).filter(([, t]) => names.some(n => t[n])).map(([city, table]) => ({ city, table, far: nearest(table, at) })).sort((a, b) => a.far - b.far)[0] || { city: null, table: {} };
+  // Without a position, the city is the one whose table names most of these neighborhoods.
   const [city, table] = Object.entries(centreTable).map(([c, t]) => [c, t, names.filter(n => t[n]).length]).sort((a, b) => b[2] - a[2])[0] || [];
   return table && names.filter(n => table[n]).length * 2 >= names.length ? { city, table } : { city: null, table: {} };
 }
@@ -264,7 +267,8 @@ async function searchPage() {
   else if (sort === 'sqft') buildings.sort((a, b) => most(b, 'sqft') - most(a, 'sqft') || newest(a, b));
   else buildings.sort(newest);
   const neighborhoods = [...new Set(all.items.map(x => x.neighborhood))].sort();
-  const centres = await mapCentres(neighborhoods);
+  const placed = all.items.find(l => l.latitude !== null);
+  const centres = await mapCentres(neighborhoods, placed && [placed.latitude, placed.longitude]);
   const hoodOptions = centres.city ? [...new Set([...neighborhoods, ...Object.keys(centres.table)])].sort() : neighborhoods;
 
   const where = h('input', { class: 'search-input', type: 'search', placeholder: 'Neighborhood', 'aria-label': 'Neighborhood', list: 'hoods', value: f.neighborhood || '' });
@@ -392,7 +396,7 @@ async function searchPage() {
 
   const sortSelect = h('select', { class: 'sort', 'aria-label': 'Sort', onchange: () => { const q = new URLSearchParams(location.search); q.set('sort', sortSelect.value); go('/rentals?' + q); } },
     [['newest', 'Newest'], ['price_low', 'Price (low to high)'], ['price_high', 'Price (high to low)'], ['bedrooms', 'Bedrooms'], ['bathrooms', 'Bathrooms'], ['sqft', 'Square feet']].map(([v, t]) => h('option', { value: v, selected: sort === v }, t)));
-  const cityName = centres.city ? label(centres.city) : 'All neighborhoods';
+  const cityName = centres.city ? centres.city.split('-').map(label).join(' ') : 'All neighborhoods';
   const heading = (f.neighborhood ? f.neighborhood + (centres.city ? ', ' + cityName : '') : cityName) + ' Rental Listings';
   const cards = buildings.length ? h('ul', { class: 'cards' }, buildings.map(b => { const item = card(b, saved), mark = key => () => map.highlight?.(key); item.addEventListener('pointerenter', mark(b.first.id)); item.addEventListener('pointerleave', mark(null)); item.addEventListener('focusin', mark(b.first.id)); item.addEventListener('focusout', mark(null)); return item; })) :
     h('div', { class: 'empty' }, h('h3', {}, 'No matching results'), h('p', {}, 'Try removing a filter.'), h('button', { class: 'secondary', type: 'button', onclick: () => setFilters({}) }, 'Clear filters'));
@@ -556,7 +560,7 @@ async function listingPage(id) {
       .map(([anchor, text]) => h('a', { href: '#' + anchor, class: 'tab', onclick: e => { e.preventDefault(); chosenTab = e.currentTarget; document.getElementById(anchor)?.scrollIntoView({ behavior: 'instant', block: 'start' }); } }, text)));
   const bar = h('div', { class: 'detail-bar' }, back, tabs);
   // The neighborhood on the street map, for a listing that publishes its position.
-  const centres = listing.latitude === null ? { city: null } : await mapCentres([listing.neighborhood]);
+  const centres = listing.latitude === null ? { city: null } : await mapCentres([listing.neighborhood], [listing.latitude, listing.longitude]);
   const areaMap = centres.city ? await cityMap({ city: centres.city, viewKey: 'listing' + buildingKey(listing), el: h, closest: 14.5, badge: null, hoods: Object.entries(centres.table).map(([n, at]) => [hoodName(n), at]),
     places: [{ key: listing.id, lat: listing.latitude, lng: listing.longitude }], makePin: () => h('span', { class: 'pin here', role: 'img', 'aria-label': 'Location of ' + (listing.building || listing.address) }, listing.building || 'This home'), makeCluster: () => h('span') }).catch(() => null) : null;
   if (areaMap) areaMap.setAttribute('aria-label', 'Map of the neighborhood');

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds the search map's base data, gui/web/map/<city>.json and <city>-streets.json, from the US
 Census Bureau's TIGER/Line 2025 county files (public domain). Standard library only.
-    python3 scripts/build-map.py <folder with tl_2025_<county>_roads.zip and _areawater.zip, tl_2025_<state>_arealm.zip>
+    python3 scripts/build-map.py <folder with tl_2025_<county>_roads.zip and _areawater.zip, tl_2025_<state>_arealm.zip> [city ...]
 Run scripts/build-outline.py afterwards: it adds the city outlines to the files written here.
 Coordinates are whole numbers of 1e-5 degrees, each line stored as its first point and then steps.
 <city>.json holds highways, main roads, long streets, water, parks and highway numbers; <city>-streets.json
@@ -12,11 +12,21 @@ CITIES = {  # counties, then the area the map covers: west, south, east, north
     "chicago": (["17031"], (-87.95, 41.62, -87.40, 42.08)),
     "austin": (["48453"], (-98.02, 30.08, -97.50, 30.56)),
     "philadelphia": (["42101", "42017", "42045", "42091", "34005", "34007", "34015"], (-75.30, 39.86, -74.94, 40.15)),
+    "new-york": (["36005", "36047", "36061", "36081", "36085", "34017"], (-74.27, 40.48, -73.68, 40.93)),
+    "los-angeles": (["06037"], (-118.68, 33.70, -118.13, 34.34)),
+    "houston": (["48201", "48157", "48339"], (-95.79, 29.54, -95.10, 30.12)),
+    "phoenix": (["04013"], (-112.33, 33.26, -111.91, 33.85)),
+    "san-antonio": (["48029"], (-98.80, 29.22, -98.30, 29.70)),
+    "san-diego": (["06073"], (-117.31, 32.52, -116.93, 33.10)),
+    "dallas": (["48113", "48085", "48121"], (-97.00, 32.61, -96.55, 33.04)),
+    "san-jose": (["06085"], (-122.05, 37.17, -121.72, 37.46)),
 }
-LONG_STREET_KM = {"chicago": 22, "austin": 9, "philadelphia": 7}      # a local street this long in the county reads as a main street
+LONG_STREET_KM = {"chicago": 22, "austin": 9, "philadelphia": 7, "new-york": 8, "los-angeles": 16, "houston": 14,
+                  "phoenix": 18, "san-antonio": 11, "san-diego": 11, "dallas": 10, "san-jose": 8}      # a local street this long in the county reads as a main street
 SMALL_AREA = 40000      # square metres; ponds and parks below this are left out
-# Parks come from the state landmark files. Austin has none: its file lacks Zilker, Barton Creek and the city's other large parks.
-PARK_STATES = {"chicago": ["17"], "austin": [], "philadelphia": ["42", "34"]}
+# Parks come from the state landmark files. The Texas cities and San Jose have none: their files lack most large parks
+# (Zilker in Austin, Memorial Park in Houston, White Rock Lake in Dallas).
+PARK_STATES = {"chicago": ["17"], "austin": [], "philadelphia": ["42", "34"], "new-york": ["36", "34"], "los-angeles": ["06"], "phoenix": ["04"], "san-diego": ["06"]}
 
 def records(path):
     z = zipfile.ZipFile(path); name = os.path.basename(path)[:-4]
@@ -109,7 +119,7 @@ def build(city, folder, out):
             if shape: found.append(shape)
         return found
     water = areas([county + "_areawater" for county in counties], lambda d: int(d["AWATER"]) >= SMALL_AREA)
-    parks = areas([state + "_arealm" for state in PARK_STATES[city]],      # K2180 to K2190: parks, not the boulevards listed with them
+    parks = areas([state + "_arealm" for state in PARK_STATES.get(city, [])],      # K2180 to K2190: parks, not the boulevards listed with them
                   lambda d: "K2180" <= d["MTFCC"] <= "K2190" and int(d["ALAND"]) >= SMALL_AREA and not d["FULLNAME"].endswith("Bvd"))
     source = "US Census Bureau, TIGER/Line 2025 (public domain)"
     for name, data in ((city, {"source": source, "box": box, "water": water, "parks": parks, **base, "shields": spaced}), (city + "-streets", {"source": source, "streets": streets})):
@@ -118,4 +128,4 @@ def build(city, folder, out):
 
 if __name__ == "__main__":
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "gui", "web", "map"); os.makedirs(out, exist_ok=True)
-    for city in CITIES: build(city, sys.argv[1], out)
+    for city in sys.argv[2:] or CITIES: build(city, sys.argv[1], out)
