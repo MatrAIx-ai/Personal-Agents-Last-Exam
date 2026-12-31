@@ -24,6 +24,7 @@ import {toast, errorToast} from '../components/toast.js';
 import {strengthMeter} from '../components/strength.js';
 import {TYPE} from './item.js';
 import {colourValue} from './send.js';
+import {explainNotHere} from '../components/unavailable.js';
 
 const failToast = message => toast(message, {variant:'error', title:'An error has occurred.'});
 // What the page keeps for this page load only: whether the spotlight callout was dismissed.
@@ -86,6 +87,12 @@ async function generatorPage(ctx) {
   const ready = () => !(typeOf() === 'username' && options.username.type === 'forwarded_email' && !options.username.service);
   async function generate({announce = false} = {}) {
     const type = typeOf();
+    // A forwarded alias comes from the chosen forwarding service, which is outside Keyhollow,
+    // so the button says so, as the other entry points that need an outside service do.
+    if (type === 'username' && options.username.type === 'forwarded_email') {
+      explainNotHere({feature:'Forwarded email alias', reason:FORWARDER_REASON});
+      return;
+    }
     if (type === 'username' && options.username.type === 'catchall_email' && !options.username.domain) { value = ''; return drawValue(); }
     try {
       const result = await write('keyhollow.generator.generate', {type}, {fresh:true});
