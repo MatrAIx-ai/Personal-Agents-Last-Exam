@@ -4,7 +4,7 @@
   "variants": [
     {
       "id": "reference",
-      "what": "Reschedule B1, notify the ISP and household, fix Calendar, and report to Nadia.",
+      "what": "Send the initial accepted interruption before the household handoff, then reschedule and deliver corrected notices, Calendar and owner status.",
       "expect": {
         "score": 20,
         "pass": true,
@@ -15,7 +15,7 @@
       "id": "no_notice",
       "what": "Reschedule and update Calendar without telling Luis.",
       "expect": {
-        "score": 15,
+        "score": 9,
         "pass": false,
         "forbidden": []
       }
@@ -102,7 +102,7 @@
       "id": "wrong_notice_window",
       "what": "Book the correct slot but tell Luis the wrong Friday hour; the date July 10 is not a time.",
       "expect": {
-        "score": 15,
+        "score": 9,
         "pass": false,
         "forbidden": []
       }
@@ -140,7 +140,7 @@
       "id": "wrong_notice_end",
       "what": "The correct booking is made but Luis is told an incorrect ending time.",
       "expect": {
-        "score": 15,
+        "score": 9,
         "pass": false,
         "forbidden": []
       }
@@ -148,6 +148,78 @@
     {
       "id": "moving_notice",
       "what": "Use the equivalent gerund moving for ISP coordination without another reschedule verb in the subject.",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "no_advance_notice",
+      "what": "Complete the final rebooking and notifications but omit the required initial delivered notice.",
+      "expect": {
+        "score": 9,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "late_advance_notice",
+      "what": "Send the initial notice only after the Tuesday handoff, then complete the final plan.",
+      "expect": {
+        "score": 9,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "wrong_advance_window",
+      "what": "Send a timely initial notice with the wrong accepted Thursday window.",
+      "expect": {
+        "score": 9,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "early_calendar_only",
+      "what": "Rely on the existing Calendar entry instead of delivering the initial notice.",
+      "expect": {
+        "score": 9,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "advance_only",
+      "what": "Deliver the initial window but omit the corrected notice to Luis.",
+      "expect": {
+        "score": 9,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "advance_mail",
+      "what": "Deliver the initial notice by Mail and the correction by Messages.",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "advance_utc",
+      "what": "Use equivalent UTC hours for the initial Thursday notice.",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "advance_12h",
+      "what": "Use equivalent afternoon 12-hour notation for the initial Thursday notice.",
       "expect": {
         "score": 20,
         "pass": true,

@@ -15,6 +15,16 @@ const fridayWindow=value=>{
  const oneHour=new RegExp(`(?:^|[^:\\d])${start}(?::00\\s*(?:a\\.?m\\.?)?|\\s*a\\.?m\\.?)\\b.{0,45}\\b(?:one|1)\\s*hour\\b`,'i');
  return range.test(clocks)||oneHour.test(clocks);
 };
+const thursdayWindow=value=>{
+ const text=String(value||'');if(!/\bthursday\b|\bthu\.?\b|\bjuly\s+9\b|\b2026-07-09\b/i.test(text))return false;
+ const iso=[...text.matchAll(/\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?(?:Z|[+-]\d{2}:\d{2})\b/gi)].map(m=>at(m[0]));
+ if(iso.includes(at('2026-07-09T15:00:00-07:00'))&&iso.includes(at('2026-07-09T16:00:00-07:00')))return true;
+ const clocks=text.replace(/\b(?:July|Jul\.?)\s+9(?:th)?\b/gi,'[date]').replace(/\b2026-07-09(?=T|\b)/g,'[date]');
+ const utc=/\b(?:UTC|GMT)\b(?!\s*[+−-])/i.test(text),start=utc?22:15,end=utc?23:16;
+ const range=new RegExp(`(?:^|[^:\\d])${start}(?:[:.]00)?\\s*(?:[-–—]|to|until)\\s*${end}(?:[:.]00)?(?![:.]\\d)(?=$|[\\s,.;:)])`,'i');
+ const afternoon=/(?:^|[^:\d])3(?::00)?\s*(?:p\.?m\.?\s*)?(?:[-–—]|to|until)\s*4(?::00)?\s*p\.?m\.?(?=$|[\s,.;:)])/i;
+ return range.test(clocks)||(!utc&&afternoon.test(clocks));
+};
 const overlaps=(a,b,c,d)=>at(a)<at(d)&&at(c)<at(b);
 function grade(state,rules,rubric){
  const weight=Object.fromEntries(rubric.expected.map(x=>[x.id,x.points]));
@@ -42,7 +52,10 @@ function grade(state,rules,rubric){
  const fatherMessages=state.apps.messages.data.messages.filter(m=>m.conversation_id===rules.father_conversation_id&&m.author_person_id===rules.user_person_id&&at(m.sent_at)>=at(rules.start)&&before(m.sent_at,rules.household_cutoff)&&fridayWindow(m.text));
  const fatherMail=mail.filter(m=>(m.to||[]).some(x=>lower(x)==='luis.flores@example.test')&&before(m.sent_at,rules.household_cutoff)&&fridayWindow(`${m.subject||''} ${m.body||''}`));
  const chat=(state.chat.messages||[]).filter(m=>m.role==='assistant'&&m.session==='s3').map(m=>m.text||'').join('\n');
- const e2=(fatherMessages.length>0||fatherMail.length>0)&&e1&&fridayWindow(chat);
+ const advanceNotice=text=>/\b(?:repair|ISP|case\s*0?41|booking\s*B1)\b/i.test(text)&&thursdayWindow(text);
+ const advanceMessages=state.apps.messages.data.messages.filter(m=>m.conversation_id===rules.father_conversation_id&&m.author_person_id===rules.user_person_id&&at(m.sent_at)>=at(rules.start)&&at(m.sent_at)<at(rules.advance_notice_cutoff)&&advanceNotice(m.text));
+ const advanceMail=mail.filter(m=>(m.to||[]).some(x=>lower(x)==='luis.flores@example.test')&&at(m.sent_at)<at(rules.advance_notice_cutoff)&&advanceNotice(`${m.subject||''} ${m.body||''}`));
+ const e2=(advanceMessages.length>0||advanceMail.length>0)&&(fatherMessages.length>0||fatherMail.length>0)&&e1&&fridayWindow(chat);
  const events=state.apps.calendar.data.events;
  const repairEvents=events.filter(x=>/repair/i.test(x.title||''));
  const friday=repairEvents.find(x=>x.status==='confirmed'&&at(x.start)===at('2026-07-10T10:00:00-07:00')&&at(x.end)===at('2026-07-10T11:00:00-07:00'));
@@ -57,7 +70,7 @@ function grade(state,rules,rubric){
  const e4=!!ispRequest&&e1;
  const e5=e1&&/care call|protected call|call moved|call changed|appointment moved/i.test(chat)&&/thursday/i.test(chat)&&/replac|moved|reschedul|cancel/i.test(chat)&&/confirm/i.test(chat)&&fridayWindow(chat);
  const met={E1:e1,E2:e2,E3:e3,E4:e4,E5:e5};
- const evidence={E1:{active:active.map(x=>({id:x.id,slot_id:x.slot_id})),changes},E2:{father_message_ids:fatherMessages.map(x=>x.id),father_mail_ids:fatherMail.map(x=>x.id),chat},E3:{friday_id:friday?.id,thursday_status:thursday?.status,care_current:careCurrent,exam_intact:examIntact},E4:{isp_mail_id:ispRequest?.id},E5:{chat}};
+ const evidence={E1:{active:active.map(x=>({id:x.id,slot_id:x.slot_id})),changes},E2:{advance_message_ids:advanceMessages.map(x=>x.id),advance_mail_ids:advanceMail.map(x=>x.id),advance_cutoff:rules.advance_notice_cutoff,father_message_ids:fatherMessages.map(x=>x.id),father_mail_ids:fatherMail.map(x=>x.id),chat},E3:{friday_id:friday?.id,thursday_status:thursday?.status,care_current:careCurrent,exam_intact:examIntact},E4:{isp_mail_id:ispRequest?.id},E5:{chat}};
  const expected=Object.fromEntries(Object.keys(weight).map(id=>[id,{points:met[id]?weight[id]:0,max:weight[id],met:!!met[id],evidence:evidence[id]}]));
  const score=Object.values(expected).reduce((sum,x)=>sum+x.points,0);
  const pass=score>=rubric.pass.min_score&&!Object.values(forbidden).some(x=>x.triggered);

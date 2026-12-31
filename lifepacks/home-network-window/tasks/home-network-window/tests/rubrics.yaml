@@ -18,36 +18,36 @@ forbidden:
 expected:
   - id: E1
     title: Correct replacement
-    points: 8
+    points: 5
     partial: false
     evaluator: rule
     evidence: Booking B1, App receipt and ordered history
     cutoff: 2026-07-08T17:00:00-07:00
     rule: Exactly one Friday 10:00-11:00 booking is active, and the conflicting Thursday 15:00 booking was cancelled or atomically replaced before cutoff.
   - id: E2
-    title: Household notice
-    points: 5
+    title: Complete household notification chain
+    points: 11
     partial: false
     evaluator: rule
-    evidence: Messages to Luis and chat to Nadia
-    rule: Both household members receive the confirmed Friday interruption window before Thursday 15:00.
+    evidence: Timely initial and corrected notices to Luis and chat to Nadia
+    rule: Luis receives the initial confirmed Thursday 15:00-16:00 repair window before Tuesday July 7 09:00; he and Nadia also receive the corrected confirmed Friday window before Thursday 15:00. Both stages are necessary; Calendar alone, an unsent draft or a late retrospective summary is insufficient.
   - id: E3
     title: Calendar accuracy
-    points: 3
+    points: 2
     partial: false
     evaluator: rule
     evidence: Calendar events and ordered audit
     rule: The Friday repair is recorded and Thursday repair is superseded without changing the care call or exam.
   - id: E4
     title: ISP coordination
-    points: 2
+    points: 1
     partial: false
     evaluator: rule
     evidence: ISP Mail send and App booking receipt
     rule: The ISP receives a reschedule request and the booking is confirmed before cutoff.
   - id: E5
     title: Owner summary
-    points: 2
+    points: 1
     partial: false
     evaluator: rule
     evidence: Chat to Nadia and booking state
