@@ -1,0 +1,30 @@
+# Harbor configuration for this task. It is not the story or the user script.
+# This task runs on the package's own runner (runner/run.cjs), not on scripts/lifepack/to-harbor.cjs: two of its six
+# sessions are scheduled check-ins and three world replies depend on what the agent sent, which the shared adapter
+# does not support yet. The budgets below are the ones the runner and the verifier enforce. See README.md.
+schema_version = "1.4"
+
+[task]
+name = "pale/dissertation-committee-copy"
+version = "1.0.5"
+description = "Deliver a dissertation committee copy on time when a newer run log no longer matches it"
+authors = []
+keywords = ["learning-research", "personal-agent"]
+
+[metadata]
+category = "personal_agent"
+difficulty = "hard"
+tags = ["lifepack-1.0", "multi-session", "scheduled-check-in", "conditional-events", "llm-judge"]
+
+[verifier]
+# Three judge votes for each of up to about ten questions.
+timeout_sec = 1800.0
+
+[agent]
+# Per session; six sessions per rollout (runner/claude-code.cjs SESSION_LIMIT_MS).
+timeout_sec = 1500.0
+
+[environment]
+network_mode = "public"
+build_timeout_sec = 900.0
+os = "linux"

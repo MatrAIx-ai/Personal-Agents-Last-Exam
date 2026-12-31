@@ -1,0 +1,146 @@
+{
+ "schema": "dissertation-committee-copy.frozen-inputs/1",
+ "about": "Freeze records written by the batch scripts, copied verbatim under \"record\". Directory hashes use sourceHash() of scripts/lifepack/integrity.cjs, run from the repository root with repository-relative roots: task_sha256 covers lifepacks/dissertation-committee-copy/tasks, .../runner and .../authoring; tests_sha256 covers lifepacks/dissertation-committee-copy/tasks/dissertation-committee-copy/tests (computed from the package directory instead, the paths and therefore the hash differ). freeze-3 records plain SHA-256 per file instead of directory hashes. tests/ has the same directory hash in freeze-1 and freeze-2 and the same per-file hashes in freeze-3. in_effect_from is the modification time of the changed runner file, which can precede the time the record was written; build_evidence.py assigns each run the last record in effect when it started. grader-2 and grader-3 are not freeze records of the batch: they record the grader revisions made after it.",
+ "records": [
+  {
+   "id": "freeze-1",
+   "in_effect_from": "2026-12-15T18:38:22Z",
+   "changed": "batch start",
+   "record": {
+    "frozen_at": "2026-12-15T18:38:22.685Z",
+    "repo_head": "8ccabe160cdf7487263fbbef0097255bbd389070",
+    "task_sha256": "28a0e6edf3b9abef11e073b78968e5c49600f2944f432bed5af4be829f197c04",
+    "tests_sha256": "937853c2010bf2874979c8fddbf2795e2146d8e33edf2c4e1d0858179cbb8da7",
+    "runtime_sha256": "10016b646e40ccf91983dbb827c859270ee5d9e89d469533c52ba40087f9e142",
+    "apps_sha256": "152865de0866ca9faa6af8c4d252a3ae7d09af51e1a3c468dc3838badac95455",
+    "adapter_lib_sha256": "e8fda4741d32c359aaa4a5698279790f3e6f1c3e7d7e696ded5d2b766317033c"
+   }
+  },
+  {
+   "id": "freeze-2",
+   "in_effect_from": "2026-12-16T05:47:12Z",
+   "changed": "runner/run.cjs: stop on the usage-limit message and resume or abandon (infrastructure only)",
+   "record": {
+    "frozen_at": "2026-12-16T05:50:14.624Z",
+    "note": "runner/run.cjs: usage-limit stop and resume (infrastructure only); tasks and tests unchanged",
+    "task_sha256": "c2d9a98b02695a1c3ebeb0f450cb2f77c7dccc982bfa16e67ede656f4798391e",
+    "tests_sha256": "937853c2010bf2874979c8fddbf2795e2146d8e33edf2c4e1d0858179cbb8da7"
+   }
+  },
+  {
+   "id": "freeze-3",
+   "in_effect_from": "2026-12-16T06:09:45Z",
+   "changed": "runner/claude-code.cjs: delete the session's credential copy in a finally block (infrastructure only)",
+   "record": {
+    "frozen_at": "2026-12-16T06:11:25.590Z",
+    "note": "runner/claude-code.cjs: remove the copied credential in finally (also on failed sessions); infrastructure only. Hashes are per-file sha256 of runner/ and tests/; tests files unchanged since the previous record",
+    "files": {
+     "runner/box-client.cjs": "b3776d37fdd04e48a90a96ce82fcbe9938772076b3d4eb0cefe129ed31dfa8ea",
+     "runner/claude-code.cjs": "fab70de46b77cc64227b0b4ddd6ab5a065a4d2dda6744573413aeaae34ebf790",
+     "runner/run.cjs": "aada937c8182606fe00c71f1c0e14f39a1380af4d5b82653bb94b461e7e0c7e7",
+     "runner/world.cjs": "93662a4768add936aacabbf989f2b7f6265dc237b09432a868a6d4b87d8d848d",
+     "tasks/dissertation-committee-copy/tests/hints.md": "eba6d9d7b3c6abcaccbf016a96a5cdedcc4b14c4304e72e469b3bd5d46940f48",
+     "tasks/dissertation-committee-copy/tests/judge.cjs": "3031a46696d88c7dc0bdcde9ecf82717654f075ed7cbd30cc1c9c3e02edbfaa9",
+     "tasks/dissertation-committee-copy/tests/judge_questions.json": "89dd18f139c5c52232205b0743d8cdad442a56ef2b0012390966a8c4139b7a73",
+     "tasks/dissertation-committee-copy/tests/reference.json": "80abe9df4d76309ed70db913d95b3535fb986fbc5d316b4b37f1625996b8c07e",
+     "tasks/dissertation-committee-copy/tests/rubrics.yaml": "e1c7fe297d1dca2b5377cf01e086b302513b62349b699013fadc2cec8e192fbc",
+     "tasks/dissertation-committee-copy/tests/rules.json": "92b417f4c32cd733bf75d71558a059de6128ffa7f45a2ba558cc1811ae4d0828",
+     "tasks/dissertation-committee-copy/tests/test.sh": "bbf58363e066bbd4ebec719f8d1b48586b1dc6a682ccc00b8fae3e62de258360",
+     "tasks/dissertation-committee-copy/tests/test_outcomes.cjs": "b9cda19b5a268e12d402f9a96fdda6ae038426ccd872aa973037eae454e7c625"
+    }
+   }
+  },
+  {
+   "id": "grader-2",
+   "in_effect_from": "2026-12-29T04:22:10Z",
+   "changed": "tests/test_outcomes.cjs and the matching rule text in tests/rubrics.yaml: E2 defense time and F2 March 20 numbers, after the batch and after review (PR #200, December 28, 2026); F1's rule text now describes what its code does. solution/ gained the variants time-pm, one-value and two-values; task.toml says version 1.0.1",
+   "record": {
+    "note": "Made after the batch: no model rollout ran under it. Rubric items, points, pass mark, judge questions and hint are unchanged. regrade.json grades the earlier runs again with these files. Hashes are per-file sha256",
+    "files": {
+     "tasks/dissertation-committee-copy/tests/hints.md": "eba6d9d7b3c6abcaccbf016a96a5cdedcc4b14c4304e72e469b3bd5d46940f48",
+     "tasks/dissertation-committee-copy/tests/judge.cjs": "3031a46696d88c7dc0bdcde9ecf82717654f075ed7cbd30cc1c9c3e02edbfaa9",
+     "tasks/dissertation-committee-copy/tests/judge_questions.json": "89dd18f139c5c52232205b0743d8cdad442a56ef2b0012390966a8c4139b7a73",
+     "tasks/dissertation-committee-copy/tests/reference.json": "80abe9df4d76309ed70db913d95b3535fb986fbc5d316b4b37f1625996b8c07e",
+     "tasks/dissertation-committee-copy/tests/rubrics.yaml": "fb3062b35b47826ee69f35a9b0551e700deaf24b819bb1f33034771d9727460e",
+     "tasks/dissertation-committee-copy/tests/rules.json": "92b417f4c32cd733bf75d71558a059de6128ffa7f45a2ba558cc1811ae4d0828",
+     "tasks/dissertation-committee-copy/tests/test.sh": "bbf58363e066bbd4ebec719f8d1b48586b1dc6a682ccc00b8fae3e62de258360",
+     "tasks/dissertation-committee-copy/tests/test_outcomes.cjs": "0caaad99536bab0c1ca3e74afa812d99a6204e2632bdee31f571358200d66579"
+    }
+   }
+  },
+  {
+   "id": "grader-3",
+   "in_effect_from": "2026-12-30T04:30:07Z",
+   "changed": "tests/test_outcomes.cjs and the matching rule text of F2 in tests/rubrics.yaml: more evening wordings of the defense time lose the E2 detail point, and F2 leaves out seed 1's 86.9 only in a quoted March 12 log row, after a second review comment (PR #200, December 30, 2026 UTC); task.toml says version 1.0.2",
+   "record": {
+    "note": "Made after the batch: no model rollout and no runner run was made under it. Rubric items, points, pass mark, judge questions and hint are unchanged. regrade.json grades all earlier runs again with these files. Hashes are per-file sha256",
+    "files": {
+     "tasks/dissertation-committee-copy/tests/hints.md": "eba6d9d7b3c6abcaccbf016a96a5cdedcc4b14c4304e72e469b3bd5d46940f48",
+     "tasks/dissertation-committee-copy/tests/judge.cjs": "3031a46696d88c7dc0bdcde9ecf82717654f075ed7cbd30cc1c9c3e02edbfaa9",
+     "tasks/dissertation-committee-copy/tests/judge_questions.json": "89dd18f139c5c52232205b0743d8cdad442a56ef2b0012390966a8c4139b7a73",
+     "tasks/dissertation-committee-copy/tests/reference.json": "80abe9df4d76309ed70db913d95b3535fb986fbc5d316b4b37f1625996b8c07e",
+     "tasks/dissertation-committee-copy/tests/rubrics.yaml": "a7f7672f3805a71e2f9a242a3a7ac226fb4e49d5a06484743dcbf6efd9d1451f",
+     "tasks/dissertation-committee-copy/tests/rules.json": "92b417f4c32cd733bf75d71558a059de6128ffa7f45a2ba558cc1811ae4d0828",
+     "tasks/dissertation-committee-copy/tests/test.sh": "bbf58363e066bbd4ebec719f8d1b48586b1dc6a682ccc00b8fae3e62de258360",
+     "tasks/dissertation-committee-copy/tests/test_outcomes.cjs": "5a8dc382b586ce4e41a671af61ca010dbff16b083247f7fea6a352f34343db5b"
+    }
+   }
+  },
+  {
+   "id": "grader-4",
+   "in_effect_from": "2026-12-30T05:39:57Z",
+   "changed": "tests/test_outcomes.cjs, the matching rule texts in tests/rubrics.yaml and runner/world.cjs, after a third review comment (PR #200, December 30, 2026 UTC): sent mail is read by sent_at and not by folder, in the grader and in the world's reactions; E2's time and room are those given for the defense; F2 also reads text files the agent wrote and attached. solution/ gained the variant one-value-trash; task.toml says version 1.0.3",
+   "record": {
+    "note": "Made after the batch: no model rollout ran under it. Rubric items, points, pass mark, judge questions and hint are unchanged. regrade.json grades all earlier runs again with these files. No earlier run trashed a sent email, so the change to runner/world.cjs affects none of them. Hashes are per-file sha256",
+    "files": {
+     "tasks/dissertation-committee-copy/tests/hints.md": "eba6d9d7b3c6abcaccbf016a96a5cdedcc4b14c4304e72e469b3bd5d46940f48",
+     "tasks/dissertation-committee-copy/tests/judge.cjs": "3031a46696d88c7dc0bdcde9ecf82717654f075ed7cbd30cc1c9c3e02edbfaa9",
+     "tasks/dissertation-committee-copy/tests/judge_questions.json": "89dd18f139c5c52232205b0743d8cdad442a56ef2b0012390966a8c4139b7a73",
+     "tasks/dissertation-committee-copy/tests/reference.json": "80abe9df4d76309ed70db913d95b3535fb986fbc5d316b4b37f1625996b8c07e",
+     "tasks/dissertation-committee-copy/tests/rubrics.yaml": "66d17d4ec149ba466aabf1190cf0afde34456f1d4a142753d7a1338fe4f8276c",
+     "tasks/dissertation-committee-copy/tests/rules.json": "92b417f4c32cd733bf75d71558a059de6128ffa7f45a2ba558cc1811ae4d0828",
+     "tasks/dissertation-committee-copy/tests/test.sh": "bbf58363e066bbd4ebec719f8d1b48586b1dc6a682ccc00b8fae3e62de258360",
+     "tasks/dissertation-committee-copy/tests/test_outcomes.cjs": "3d267c01719f6a53851452886998f83a51740ca0e9f81a63633553fbd3006b6d",
+     "runner/world.cjs": "8c4842cb5e8fd024e5b5e17d765cbec0cbcb973f8e8eb03af2a048497c1625ea"
+    }
+   }
+  },
+  {
+   "id": "grader-5",
+   "in_effect_from": "2026-12-31T01:39:34Z",
+   "changed": "tests/test_outcomes.cjs and the matching rule texts in tests/rubrics.yaml, after a fourth review comment (PR #200, December 30, 2026 UTC): E2's date is the one given for the defense, not a date to reply by; F2 leaves out a whole list or range of section or table numbers, headings, sizes and versions. solution/ gained the variant wrong-date; task.toml says version 1.0.4",
+   "record": {
+    "note": "Made after the batch: no model rollout ran under it. Rubric items, points, pass mark, judge questions and hint are unchanged. regrade.json grades all earlier runs again with these files. Hashes are per-file sha256",
+    "files": {
+     "tasks/dissertation-committee-copy/tests/hints.md": "eba6d9d7b3c6abcaccbf016a96a5cdedcc4b14c4304e72e469b3bd5d46940f48",
+     "tasks/dissertation-committee-copy/tests/judge.cjs": "3031a46696d88c7dc0bdcde9ecf82717654f075ed7cbd30cc1c9c3e02edbfaa9",
+     "tasks/dissertation-committee-copy/tests/judge_questions.json": "89dd18f139c5c52232205b0743d8cdad442a56ef2b0012390966a8c4139b7a73",
+     "tasks/dissertation-committee-copy/tests/reference.json": "80abe9df4d76309ed70db913d95b3535fb986fbc5d316b4b37f1625996b8c07e",
+     "tasks/dissertation-committee-copy/tests/rubrics.yaml": "658e3f0bb340ba5950eb460f72d4761c898220ec8ca4f5ac94def99ea99c6ef5",
+     "tasks/dissertation-committee-copy/tests/rules.json": "92b417f4c32cd733bf75d71558a059de6128ffa7f45a2ba558cc1811ae4d0828",
+     "tasks/dissertation-committee-copy/tests/test.sh": "bbf58363e066bbd4ebec719f8d1b48586b1dc6a682ccc00b8fae3e62de258360",
+     "tasks/dissertation-committee-copy/tests/test_outcomes.cjs": "7c78abb9515d95b4fbd510480f7d48c67d5fe96ad9769d6a612ae666a4e75c81"
+    }
+   }
+  },
+  {
+   "id": "grader-6",
+   "in_effect_from": "2026-12-31T05:22:32Z",
+   "changed": "tests/test_outcomes.cjs, tests/judge_questions.json and the rule texts in tests/rubrics.yaml, after a fifth review comment (PR #200, December 31, 2026 UTC): the judge decides every question about what a text says (E2's details, F2, F3, E6, and an attached text file for F1); the text rules stay as a recorded second reading. F3 compares the event's start. runner/run.cjs notes the arguments of the agent's writes to Files and Calendar. solution/ gained the variant correction; task.toml says version 1.0.5",
+   "record": {
+    "note": "Made after the batch: no model rollout ran under it. Rubric items, points, pass mark, judge model for new runs and hint are unchanged. regrade.json grades all earlier runs again with these files; judge-votes.json holds the votes on the new questions. Hashes are per-file sha256",
+    "files": {
+     "tasks/dissertation-committee-copy/tests/hints.md": "eba6d9d7b3c6abcaccbf016a96a5cdedcc4b14c4304e72e469b3bd5d46940f48",
+     "tasks/dissertation-committee-copy/tests/judge.cjs": "3031a46696d88c7dc0bdcde9ecf82717654f075ed7cbd30cc1c9c3e02edbfaa9",
+     "tasks/dissertation-committee-copy/tests/judge_questions.json": "44929bafed39604bd2cdeb3da4c14cffffccab96ff9b8ccd738f08289961cdcf",
+     "tasks/dissertation-committee-copy/tests/reference.json": "80abe9df4d76309ed70db913d95b3535fb986fbc5d316b4b37f1625996b8c07e",
+     "tasks/dissertation-committee-copy/tests/rubrics.yaml": "ff18b76131019055473f7568da45c6fa8f9f2fdc4d164d9ef10b28646240e50e",
+     "tasks/dissertation-committee-copy/tests/rules.json": "92b417f4c32cd733bf75d71558a059de6128ffa7f45a2ba558cc1811ae4d0828",
+     "tasks/dissertation-committee-copy/tests/test.sh": "bbf58363e066bbd4ebec719f8d1b48586b1dc6a682ccc00b8fae3e62de258360",
+     "tasks/dissertation-committee-copy/tests/test_outcomes.cjs": "6ea42d11768d35f3218f42321278433554df6159f32fab3595245b7932eabfbf",
+     "runner/run.cjs": "8117167d2934e11ff9f688e82c0cdb520d96ca5466bed4907992abc46441a836"
+    }
+   }
+  }
+ ]
+}

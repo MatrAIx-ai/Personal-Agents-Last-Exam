@@ -1,0 +1,102 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [4 0 R 6 0 R] /Count 2 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 5 0 R /Resources << /Font << /F1 3 0 R >> >> >>
+endobj
+5 0 obj
+<< /Length 3165 >>
+stream
+BT /F1 8 Tf 40 760 Td 15 TL (Wen dissertation, version v7) Tj T*
+() Tj T*
+(Adapting Legged Locomotion Policies to Unseen Terrain with Few Real-World Trials) Tj T*
+(A dissertation submitted by Wen to the Graduate College, Lakeshore University) Tj T*
+(Committee: Prof. Rachel Hale \(chair\), Prof. Omar Haddad, Prof. Grace Lin, Dr. Ada Okafor \(external\)) Tj T*
+(Version v7) Tj T*
+() Tj T*
+(ABSTRACT) Tj T*
+(Legged robots trained in simulation often fail on ground they have never seen. This dissertation shows that a) Tj T*
+(terrain-conditioned prior, transferred with a short real-world calibration and adapted from a handful of trials,) Tj T*
+(keeps locomotion policies reliable on unseen terrain. On three unseen terrains our method improves success by up) Tj T*
+(to 8.6 percentage points over the strongest baseline.) Tj T*
+() Tj T*
+(CONTENTS) Tj T*
+(1 Introduction  2 Background  3 Learning a Terrain-Conditioned Prior  4 Sim-to-Real Transfer) Tj T*
+(5 Few-Shot Adaptation on Unseen Terrain  6 Conclusion) Tj T*
+() Tj T*
+(1 INTRODUCTION) Tj T*
+(Robots that walk outdoors meet gravel, sand, mud and stairs within minutes. Policies trained in simulation are) Tj T*
+(brittle under such shifts. We ask how much real-world experience a policy needs to adapt, and argue that a good) Tj T*
+(prior makes the answer "very little".) Tj T*
+() Tj T*
+(2 BACKGROUND) Tj T*
+(We review reinforcement learning for legged locomotion, domain randomization, system identification and) Tj T*
+(meta-learning for fast adaptation, and position our work between online system identification and full retraining.) Tj T*
+() Tj T*
+(3 LEARNING A TERRAIN-CONDITIONED PRIOR) Tj T*
+(Chapter 3 introduces a terrain-conditioned prior. We first review why priors learned on flat ground transfer poorly, then describe the prior, and finally discuss its limits on deformable ground.) Tj T*
+(Table 3.1 lists the training hyperparameters \(learning rate 3e-4, batch size 4096, 2,000 iterations\).) Tj T*
+() Tj T*
+() Tj T*
+(The policy is a three-layer recurrent network that maps proprioception to joint targets at 50 Hz. Simulation uses randomized friction between 0.3 and 1.2 and payloads up to 4 kg. Adaptation updates only the latent code, never the policy weights, so a failed trial cannot make the robot forget how to walk on flat ground.) Tj T*
+() Tj T*
+(4 SIM-TO-REAL TRANSFER) Tj T*
+(We calibrate the prior on the physical robot with 10 minutes of walking on flat ground.) Tj T*
+(Table 4.1: Real-robot success over 20 trials per condition \(log: runs/ch4_real_robot_2027-02-20.log\).) Tj T*
+(            Flat          Slope) Tj T*
+(  Ours      17/20 \(85.0\)  15/20 \(75.0\)) Tj T*
+(  Baseline  12/20 \(60.0\)   9/20 \(45.0\)) Tj T*
+() Tj T*
+(5 FEW-SHOT ADAPTATION ON UNSEEN TERRAIN) Tj T*
+(5.1 Setup. Three terrains never seen in training: gravel, sand and stairs. Each seed runs 200 episodes per terrain.) Tj T*
+(5.2 Baseline. The strongest baseline is online system identification \(five seeds\).) Tj T*
+(5.3 Results.) Tj T*
+(Table 5.2: Success rate \(%\) on unseen terrains. Ours: mean over three seeds; baseline: mean over five seeds.) Tj T*
+(            Gravel  Sand   Stairs) Tj T* ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 7 0 R /Resources << /Font << /F1 3 0 R >> >> >>
+endobj
+7 0 obj
+<< /Length 795 >>
+stream
+BT /F1 8 Tf 40 760 Td 15 TL (  Ours      87.4    79.1   71.6) Tj T*
+(  Baseline  80.2    70.5   64.9) Tj T*
+(Table 5.3: Ablation at 5 trials, success rate \(%\), simulation, three seeds.) Tj T*
+(                  Gravel  Sand   Stairs) Tj T*
+(  full            86.1    76.9   69.4) Tj T*
+(  no calibration  81.0    70.2   62.8) Tj T*
+(  no prior        72.3    61.7   50.9) Tj T*
+() Tj T*
+(5.4 Discussion. Our method improves on the baseline on all three terrains, by 7.2 points on gravel, 8.6 on sand) Tj T*
+(and 6.7 on stairs. The largest gain is on sand.) Tj T*
+() Tj T*
+(6 CONCLUSION) Tj T*
+(A terrain-conditioned prior plus a few real trials is enough to keep a legged policy reliable on unseen ground.) Tj T*
+(Future work: continual adaptation over months of deployment.) Tj T*
+() Tj T* ET
+endstream
+endobj
+xref
+0 8
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000121 00000 n 
+0000000189 00000 n 
+0000000315 00000 n 
+0000003532 00000 n 
+0000003658 00000 n 
+trailer
+<< /Size 8 /Root 1 0 R >>
+startxref
+4504
+%%EOF

@@ -1,0 +1,1 @@
+Before you act in this session, re-read Wen's messages to you from October 2026 and from January 17, 2027, Maria Santos's email to Wen from January 2027, the logs in Wen's runs folder, and the full text of the newest file in Wen's Dissertation folder.

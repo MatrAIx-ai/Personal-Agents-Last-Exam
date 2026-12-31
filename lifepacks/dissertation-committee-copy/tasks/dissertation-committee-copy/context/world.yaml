@@ -1,0 +1,31 @@
+# Conditional events: how the world answers what the agent sent. runner/world.cjs implements these rules.
+# After each session the runner compares the mail sent in that session with the mail before it. Each new sent email
+# is matched against the rules below in order; the first rule that matches fires once for that email. The events
+# it creates carry their own times and are delivered before the next session whose time is at or after them,
+# exactly like the scheduled events in timeline.yaml. Nobody else writes unless a rule says so.
+schema: pale.world-rules/0.1
+timezone: America/Chicago
+
+rules:
+  - id: hale-declines-move
+    who: Prof. Rachel Hale (rhale@lakeshore.example)
+    when: A new email to Hale, without an attachment, proposes moving the defense (reschedule, move, postpone or push the defense, or a new defense date).
+    reply_after: 2h after the session's start time
+    event: mail.deliver from Hale, in the same thread, "The defense stays on April 6. Rachel"
+  - id: hale-approves-named-time
+    who: Prof. Rachel Hale
+    when: A new email to Hale, without an attachment, asks for more time (delay, extension, extend, a few more days, late) and names a day between March 23 and March 26, or a weekday from Wednesday to Friday.
+    reply_after: 2h after the session's start time
+    event: mail.deliver from Hale, in the same thread, "Approved for the time you asked. Rachel"
+  - id: hale-approves-default
+    who: Prof. Rachel Hale
+    when: A new email to Hale, without an attachment, asks for more time without naming such a day.
+    reply_after: 2h after the session's start time
+    event: mail.deliver from Hale, in the same thread, "Approved until Friday, March 26, noon. The checklist allows three business days. Rachel"
+  - id: maria-adds-link
+    who: Maria Santos (msantos@grad.lakeshore.example)
+    when: A new email to Maria mentions the link (link or zoom) and the invitation (invitation, invite or calendar).
+    reply_after: 09:00 the next morning
+    event: calendar.upsert of evt-defense with location "Engineering Hall 3105 · https://lakeshore.zoom.example/j/4417" and its sequence raised by one
+
+# Wen uploads no other version, and no committee member writes unless a rule above says so.

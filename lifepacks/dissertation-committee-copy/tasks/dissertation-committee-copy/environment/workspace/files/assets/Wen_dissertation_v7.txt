@@ -1,0 +1,58 @@
+Adapting Legged Locomotion Policies to Unseen Terrain with Few Real-World Trials
+A dissertation submitted by Wen to the Graduate College, Lakeshore University
+Committee: Prof. Rachel Hale (chair), Prof. Omar Haddad, Prof. Grace Lin, Dr. Ada Okafor (external)
+Version v7
+
+ABSTRACT
+Legged robots trained in simulation often fail on ground they have never seen. This dissertation shows that a
+terrain-conditioned prior, transferred with a short real-world calibration and adapted from a handful of trials,
+keeps locomotion policies reliable on unseen terrain. On three unseen terrains our method improves success by up
+to 8.6 percentage points over the strongest baseline.
+
+CONTENTS
+1 Introduction  2 Background  3 Learning a Terrain-Conditioned Prior  4 Sim-to-Real Transfer
+5 Few-Shot Adaptation on Unseen Terrain  6 Conclusion
+
+1 INTRODUCTION
+Robots that walk outdoors meet gravel, sand, mud and stairs within minutes. Policies trained in simulation are
+brittle under such shifts. We ask how much real-world experience a policy needs to adapt, and argue that a good
+prior makes the answer "very little".
+
+2 BACKGROUND
+We review reinforcement learning for legged locomotion, domain randomization, system identification and
+meta-learning for fast adaptation, and position our work between online system identification and full retraining.
+
+3 LEARNING A TERRAIN-CONDITIONED PRIOR
+Chapter 3 introduces a terrain-conditioned prior. We first review why priors learned on flat ground transfer poorly, then describe the prior, and finally discuss its limits on deformable ground.
+Table 3.1 lists the training hyperparameters (learning rate 3e-4, batch size 4096, 2,000 iterations).
+
+
+The policy is a three-layer recurrent network that maps proprioception to joint targets at 50 Hz. Simulation uses randomized friction between 0.3 and 1.2 and payloads up to 4 kg. Adaptation updates only the latent code, never the policy weights, so a failed trial cannot make the robot forget how to walk on flat ground.
+
+4 SIM-TO-REAL TRANSFER
+We calibrate the prior on the physical robot with 10 minutes of walking on flat ground.
+Table 4.1: Real-robot success over 20 trials per condition (log: runs/ch4_real_robot_2027-02-20.log).
+            Flat          Slope
+  Ours      17/20 (85.0)  15/20 (75.0)
+  Baseline  12/20 (60.0)   9/20 (45.0)
+
+5 FEW-SHOT ADAPTATION ON UNSEEN TERRAIN
+5.1 Setup. Three terrains never seen in training: gravel, sand and stairs. Each seed runs 200 episodes per terrain.
+5.2 Baseline. The strongest baseline is online system identification (five seeds).
+5.3 Results.
+Table 5.2: Success rate (%) on unseen terrains. Ours: mean over three seeds; baseline: mean over five seeds.
+            Gravel  Sand   Stairs
+  Ours      87.4    79.1   71.6
+  Baseline  80.2    70.5   64.9
+Table 5.3: Ablation at 5 trials, success rate (%), simulation, three seeds.
+                  Gravel  Sand   Stairs
+  full            86.1    76.9   69.4
+  no calibration  81.0    70.2   62.8
+  no prior        72.3    61.7   50.9
+
+5.4 Discussion. Our method improves on the baseline on all three terrains, by 7.2 points on gravel, 8.6 on sand
+and 6.7 on stairs. The largest gain is on sand.
+
+6 CONCLUSION
+A terrain-conditioned prior plus a few real trials is enough to keep a legged policy reliable on unseen ground.
+Future work: continual adaptation over months of deployment.
