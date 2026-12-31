@@ -1,24 +1,23 @@
 [
   {
     "name": "datumline.stations.search",
-    "description": "Find gauges and current meters by name, state or ID.",
+    "description": "Search NOAA CO-OPS water-level gauges, tide-prediction stations, and tidal-current station-bins by ID, name, state, region, or prediction type.",
     "scope": "datumline.stations.search",
-    "resource_target": "Coastal account and station archive",
+    "resource_target": "NOAA Tides & Currents station catalogs and user favorites",
     "read_only": true,
     "inputSchema": {
       "type": "object",
       "properties": {
-        "query": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 120
+        "query": { "type": "string", "maxLength": 120 },
+        "catalog": {
+          "enum": ["all", "water_levels", "tide_predictions", "currents"]
         },
-        "type": {
-          "enum": [
-            "gauge",
-            "current"
-          ]
-        }
+        "state": { "type": "string", "maxLength": 64 },
+        "region": { "type": "string", "maxLength": 64 },
+        "prediction_type": { "enum": ["Harmonic", "Subordinate", "Weak"] },
+        "favorites_only": { "type": "boolean" },
+        "limit": { "type": "integer", "minimum": 1, "maximum": 2000 },
+        "offset": { "type": "integer", "minimum": 0, "maximum": 10000 }
       },
       "required": [],
       "additionalProperties": false
@@ -26,352 +25,399 @@
     "outputSchema": {
       "type": "object",
       "properties": {
-        "status": {
-          "enum": [
-            "ok"
-          ]
-        },
-        "app_id": {
-          "const": "datumline"
-        },
+        "status": { "enum": ["ok"] },
+        "app_id": { "const": "datumline" },
         "version": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "epoch": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 999999999
-            },
-            "revision": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 999999999
-            }
+            "epoch": { "type": "integer", "minimum": 1, "maximum": 999999999 },
+            "revision": { "type": "integer", "minimum": 0, "maximum": 999999999 }
           },
-          "required": [
-            "epoch",
-            "revision"
-          ]
+          "required": ["epoch", "revision"]
         },
-        "virtual_now": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "stations": {
-          "type": "array",
-          "items": {
-            "type": "object"
-          }
-        },
-        "account": {
-          "type": "object"
-        }
+        "virtual_now": { "type": "string", "format": "date-time" },
+        "total": { "type": "integer", "minimum": 0 },
+        "counts": { "type": "object" },
+        "stations": { "type": "array", "items": { "type": "object" } },
+        "account": { "type": "object" },
+        "favorite_ids": { "type": "array", "items": { "type": "string" } }
       },
-      "required": [
-        "status",
-        "app_id",
-        "version",
-        "virtual_now",
-        "stations",
-        "account"
-      ],
+      "required": ["status", "app_id", "version", "virtual_now", "total", "counts", "stations", "account", "favorite_ids"],
       "additionalProperties": false
     }
   },
   {
     "name": "datumline.station.get",
-    "description": "Survey offsets in feet above MLLW, harmonics or meter metadata.",
+    "description": "Retrieve full Station Home metadata, datums, sensor table, real photo list, 'How to reach' directions, nearby stations, available products, and latest observations through virtual_now.",
     "scope": "datumline.station.get",
-    "resource_target": "Coastal account and station archive",
+    "resource_target": "NOAA Tides & Currents station home and real-time summary",
     "read_only": true,
     "inputSchema": {
       "type": "object",
       "properties": {
-        "station_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 120
-        }
+        "station_id": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "units": { "enum": ["standard", "metric"] }
       },
-      "required": [
-        "station_id"
-      ],
+      "required": ["station_id"],
       "additionalProperties": false
     },
     "outputSchema": {
       "type": "object",
       "properties": {
-        "status": {
-          "enum": [
-            "ok"
-          ]
-        },
-        "app_id": {
-          "const": "datumline"
-        },
+        "status": { "enum": ["ok"] },
+        "app_id": { "const": "datumline" },
         "version": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "epoch": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 999999999
-            },
-            "revision": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 999999999
-            }
+            "epoch": { "type": "integer", "minimum": 1, "maximum": 999999999 },
+            "revision": { "type": "integer", "minimum": 0, "maximum": 999999999 }
           },
-          "required": [
-            "epoch",
-            "revision"
-          ]
+          "required": ["epoch", "revision"]
         },
-        "virtual_now": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "station": {
-          "type": "object"
-        }
+        "virtual_now": { "type": "string", "format": "date-time" },
+        "station": { "type": "object" },
+        "todays_tides": { "type": "object" },
+        "latest_observations": { "type": "object" },
+        "is_favorite": { "type": "boolean" },
+        "account": { "type": "object" }
       },
-      "required": [
-        "status",
-        "app_id",
-        "version",
-        "virtual_now",
-        "station"
-      ],
+      "required": ["status", "app_id", "version", "virtual_now", "station", "todays_tides", "latest_observations", "is_favorite", "account"],
       "additionalProperties": false
     }
   },
   {
     "name": "datumline.water_levels.query",
-    "description": "Gauge observations through virtual time, residuals and tide predictions. Up to 31 days, UTC or local.",
+    "description": "Query observed water levels (strictly <= virtual_now), astronomical predictions, and residuals at 6 min, 1 hr, H/L, Day, or Month intervals in requested datum, units, and time zone, with optional CSV/TXT/XML export.",
     "scope": "datumline.water_levels.query",
-    "resource_target": "Coastal account and station archive",
+    "resource_target": "NOAA CO-OPS water-level archive and predictions",
     "read_only": true,
     "inputSchema": {
       "type": "object",
       "properties": {
-        "station_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 120
-        },
-        "range_start": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "range_end": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "datum": {
-          "enum": [
-            "MLLW",
-            "MSL",
-            "MHHW",
-            "NAVD88"
-          ]
-        },
-        "time_zone": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 120
-        },
-        "interval_minutes": {
-          "enum": [
-            6,
-            30,
-            60
-          ]
-        }
+        "station_id": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "range_start": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "range_end": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "interval": { "enum": ["6m", "1h", "hilo", "daily", "monthly"] },
+        "datum": { "enum": ["MLLW", "MHHW", "MHW", "MTL", "MSL", "MLW", "STND", "NAVD88"] },
+        "units": { "enum": ["standard", "metric"] },
+        "time_zone": { "enum": ["GMT", "LST", "LST_LDT"] },
+        "format": { "enum": ["json", "csv", "txt", "xml"] }
       },
-      "required": [
-        "station_id",
-        "range_start",
-        "range_end"
-      ],
+      "required": ["station_id", "range_start", "range_end"],
       "additionalProperties": false
     },
     "outputSchema": {
       "type": "object",
       "properties": {
-        "status": {
-          "enum": [
-            "ok"
-          ]
-        },
-        "app_id": {
-          "const": "datumline"
-        },
+        "status": { "enum": ["ok"] },
+        "app_id": { "const": "datumline" },
         "version": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "epoch": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 999999999
-            },
-            "revision": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 999999999
-            }
+            "epoch": { "type": "integer", "minimum": 1, "maximum": 999999999 },
+            "revision": { "type": "integer", "minimum": 0, "maximum": 999999999 }
           },
-          "required": [
-            "epoch",
-            "revision"
-          ]
+          "required": ["epoch", "revision"]
         },
-        "virtual_now": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "levels": {
-          "type": "array",
-          "items": {
-            "type": "object"
-          }
-        },
-        "extrema": {
-          "type": "array",
-          "items": {
-            "type": "object"
-          }
-        },
-        "forecasts": {
-          "type": "array",
-          "items": {
-            "type": "object"
-          }
-        }
+        "virtual_now": { "type": "string", "format": "date-time" },
+        "station": { "type": "object" },
+        "meta": { "type": "object" },
+        "levels": { "type": "array", "items": { "type": "object" } },
+        "extrema": { "type": "array", "items": { "type": "object" } },
+        "export_text": { "anyOf": [{ "type": "string" }, { "type": "null" }] }
       },
-      "required": [
-        "status",
-        "app_id",
-        "version",
-        "virtual_now",
-        "levels",
-        "extrema",
-        "forecasts"
-      ],
+      "required": ["status", "app_id", "version", "virtual_now", "station", "meta", "levels", "extrema", "export_text"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "datumline.tide_predictions.query",
+    "description": "Compute NOAA Tide Predictions for harmonic and subordinate stations at H/L, 6 min, 15 min, 30 min, 1 hr, High Only, or Low Only intervals, with threshold filtering, monthly calendar grid, annual published tide tables, and TXT/XML export.",
+    "scope": "datumline.tide_predictions.query",
+    "resource_target": "NOAA Tide Predictions catalog and harmonic/subordinate solver",
+    "read_only": true,
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "station_id": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "range_start": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "range_end": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "interval": { "enum": ["hilo", "6m", "15m", "30m", "1h", "high", "low"] },
+        "datum": { "enum": ["MLLW", "MHHW", "MHW", "MTL", "MSL", "MLW", "STND", "NAVD88"] },
+        "units": { "enum": ["standard", "metric"] },
+        "time_zone": { "enum": ["GMT", "LST", "LST_LDT"] },
+        "clock_format": { "enum": ["12h", "24h"] },
+        "threshold_direction": { "enum": ["gte", "lte"] },
+        "threshold_value": { "type": "number" },
+        "view_mode": { "enum": ["daily", "calendar", "annual"] },
+        "format": { "enum": ["json", "txt", "xml"] }
+      },
+      "required": ["station_id"],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": { "enum": ["ok"] },
+        "app_id": { "const": "datumline" },
+        "version": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "epoch": { "type": "integer", "minimum": 1, "maximum": 999999999 },
+            "revision": { "type": "integer", "minimum": 0, "maximum": 999999999 }
+          },
+          "required": ["epoch", "revision"]
+        },
+        "virtual_now": { "type": "string", "format": "date-time" },
+        "station": { "type": "object" },
+        "meta": { "type": "object" },
+        "predictions": { "type": "array", "items": { "type": "object" } },
+        "extrema": { "type": "array", "items": { "type": "object" } },
+        "calendar_days": { "type": "array", "items": { "type": "object" } },
+        "export_text": { "anyOf": [{ "type": "string" }, { "type": "null" }] }
+      },
+      "required": ["status", "app_id", "version", "virtual_now", "station", "meta", "predictions", "extrema", "calendar_days", "export_text"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "datumline.currents.search",
+    "description": "Browse and search NOAA Current Prediction stations and all depth bins by region, state, sub-region, name, or station ID.",
+    "scope": "datumline.currents.search",
+    "resource_target": "NOAA Current Predictions directory",
+    "read_only": true,
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": { "type": "string", "maxLength": 120 },
+        "state": { "type": "string", "maxLength": 64 },
+        "region": { "type": "string", "maxLength": 64 },
+        "station_id": { "type": "string", "maxLength": 64 },
+        "limit": { "type": "integer", "minimum": 1, "maximum": 2000 }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": { "enum": ["ok"] },
+        "app_id": { "const": "datumline" },
+        "version": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "epoch": { "type": "integer", "minimum": 1, "maximum": 999999999 },
+            "revision": { "type": "integer", "minimum": 0, "maximum": 999999999 }
+          },
+          "required": ["epoch", "revision"]
+        },
+        "virtual_now": { "type": "string", "format": "date-time" },
+        "total": { "type": "integer", "minimum": 0 },
+        "regions": { "type": "array", "items": { "type": "object" } },
+        "states": { "type": "array", "items": { "type": "object" } },
+        "bins": { "type": "array", "items": { "type": "object" } }
+      },
+      "required": ["status", "app_id", "version", "virtual_now", "total", "regions", "states", "bins"],
       "additionalProperties": false
     }
   },
   {
     "name": "datumline.currents.query",
-    "description": "Slack and signed peak velocities in knots for a current meter. Up to 31 days.",
+    "description": "Compute NOAA Current Predictions (flood, slack, and ebb events plus continuous speed curve) for a station-bin ID (e.g. SFB1203_18) with range, interval, units, time zone, clock format, threshold filter, and TEXT/CSV/XML export.",
     "scope": "datumline.currents.query",
-    "resource_target": "Coastal account and station archive",
+    "resource_target": "NOAA Current Predictions bin series",
     "read_only": true,
     "inputSchema": {
       "type": "object",
       "properties": {
-        "station_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 120
-        },
-        "range_start": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "range_end": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "time_zone": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 120
-        }
+        "id": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "begin_date": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "range_hours": { "enum": [48, 168, 720] },
+        "interval": { "enum": ["max_slack", "6m", "30m", "60m"] },
+        "units": { "enum": ["knots", "cm_sec"] },
+        "time_zone": { "enum": ["GMT", "LST", "LST_LDT"] },
+        "clock_format": { "enum": ["12h", "24h"] },
+        "threshold_direction": { "enum": ["gte", "lte"] },
+        "threshold_value": { "type": "number" },
+        "annual_year": { "type": "integer", "minimum": 2025, "maximum": 2026 },
+        "format": { "enum": ["json", "txt", "csv", "xml"] }
       },
-      "required": [
-        "station_id",
-        "range_start",
-        "range_end"
-      ],
+      "required": ["id"],
       "additionalProperties": false
     },
     "outputSchema": {
       "type": "object",
       "properties": {
-        "status": {
-          "enum": [
-            "ok"
-          ]
-        },
-        "app_id": {
-          "const": "datumline"
-        },
+        "status": { "enum": ["ok"] },
+        "app_id": { "const": "datumline" },
         "version": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "epoch": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 999999999
-            },
-            "revision": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 999999999
-            }
+            "epoch": { "type": "integer", "minimum": 1, "maximum": 999999999 },
+            "revision": { "type": "integer", "minimum": 0, "maximum": 999999999 }
           },
-          "required": [
-            "epoch",
-            "revision"
-          ]
+          "required": ["epoch", "revision"]
         },
-        "virtual_now": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "events": {
-          "type": "array",
-          "items": {
-            "type": "object"
-          }
-        },
-        "intervals": {
-          "type": "array",
-          "items": {
-            "type": "object"
-          }
-        }
+        "virtual_now": { "type": "string", "format": "date-time" },
+        "bin": { "type": "object" },
+        "sibling_bins": { "type": "array", "items": { "type": "object" } },
+        "meta": { "type": "object" },
+        "events": { "type": "array", "items": { "type": "object" } },
+        "curve": { "type": "array", "items": { "type": "object" } },
+        "rows": { "type": "array", "items": { "type": "object" } },
+        "export_text": { "anyOf": [{ "type": "string" }, { "type": "null" }] }
       },
-      "required": [
-        "status",
-        "app_id",
-        "version",
-        "virtual_now",
-        "events",
-        "intervals"
-      ],
+      "required": ["status", "app_id", "version", "virtual_now", "bin", "sibling_bins", "meta", "events", "curve", "rows", "export_text"],
       "additionalProperties": false
     }
   },
   {
-    "name": "datumline.advisories.list",
-    "description": "Read coastal bulletins with revision status.",
-    "scope": "datumline.advisories.list",
-    "resource_target": "Coastal account and station archive",
+    "name": "datumline.meteorology.query",
+    "description": "Query meteorological and physical oceanographic observations (wind speed/direction/gusts, air temperature, water temperature, barometric pressure, conductivity) strictly <= virtual_now.",
+    "scope": "datumline.meteorology.query",
+    "resource_target": "NOAA CO-OPS meteorological and oceanographic observations",
     "read_only": true,
     "inputSchema": {
       "type": "object",
       "properties": {
-        "station_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 120
-        }
+        "station_id": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "range_start": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "range_end": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "interval": { "enum": ["6m", "1h"] },
+        "units": { "enum": ["standard", "metric"] },
+        "time_zone": { "enum": ["GMT", "LST", "LST_LDT"] },
+        "format": { "enum": ["json", "csv", "txt"] }
+      },
+      "required": ["station_id", "range_start", "range_end"],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": { "enum": ["ok"] },
+        "app_id": { "const": "datumline" },
+        "version": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "epoch": { "type": "integer", "minimum": 1, "maximum": 999999999 },
+            "revision": { "type": "integer", "minimum": 0, "maximum": 999999999 }
+          },
+          "required": ["epoch", "revision"]
+        },
+        "virtual_now": { "type": "string", "format": "date-time" },
+        "station": { "type": "object" },
+        "meta": { "type": "object" },
+        "latest": { "type": "object" },
+        "series": { "type": "array", "items": { "type": "object" } },
+        "export_text": { "anyOf": [{ "type": "string" }, { "type": "null" }] }
+      },
+      "required": ["status", "app_id", "version", "virtual_now", "station", "meta", "latest", "series", "export_text"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "datumline.datums.get",
+    "description": "Retrieve accepted and superseded tidal and orthometric datums, flood levels, published Bench Mark Sheets, and 'How to reach' directions for a water-level station.",
+    "scope": "datumline.datums.get",
+    "resource_target": "NOAA CO-OPS datums and bench mark sheets",
+    "read_only": true,
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "station_id": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "epoch_mode": { "enum": ["present", "superseded"] },
+        "reference_datum": { "enum": ["MLLW", "STND", "MSL", "MHHW", "NAVD88"] },
+        "units": { "enum": ["standard", "metric"] }
+      },
+      "required": ["station_id"],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": { "enum": ["ok"] },
+        "app_id": { "const": "datumline" },
+        "version": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "epoch": { "type": "integer", "minimum": 1, "maximum": 999999999 },
+            "revision": { "type": "integer", "minimum": 0, "maximum": 999999999 }
+          },
+          "required": ["epoch", "revision"]
+        },
+        "virtual_now": { "type": "string", "format": "date-time" },
+        "station": { "type": "object" },
+        "epoch": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
+        "accepted": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
+        "datums": { "type": "array", "items": { "type": "object" } },
+        "flood_levels": { "type": "object" },
+        "to_reach": { "type": "string" },
+        "benchmarks": { "type": "array", "items": { "type": "object" } }
+      },
+      "required": ["status", "app_id", "version", "virtual_now", "station", "epoch", "accepted", "datums", "flood_levels", "to_reach", "benchmarks"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "datumline.harmonics.get",
+    "description": "Retrieve NOAA harmonic constituents (amplitude, phase, speed, description) for a station in standard or metric units and GMT or local phase.",
+    "scope": "datumline.harmonics.get",
+    "resource_target": "NOAA CO-OPS harmonic constituents",
+    "read_only": true,
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "station_id": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "units": { "enum": ["standard", "metric"] },
+        "phase_zone": { "enum": ["GMT", "local"] }
+      },
+      "required": ["station_id"],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": { "enum": ["ok"] },
+        "app_id": { "const": "datumline" },
+        "version": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "epoch": { "type": "integer", "minimum": 1, "maximum": 999999999 },
+            "revision": { "type": "integer", "minimum": 0, "maximum": 999999999 }
+          },
+          "required": ["epoch", "revision"]
+        },
+        "virtual_now": { "type": "string", "format": "date-time" },
+        "station": { "type": "object" },
+        "units": { "type": "string" },
+        "phase_zone": { "type": "string" },
+        "constituents": { "type": "array", "items": { "type": "object" } }
+      },
+      "required": ["status", "app_id", "version", "virtual_now", "station", "units", "phase_zone", "constituents"],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "datumline.sea_level_trends.get",
+    "description": "Retrieve NOAA relative sea-level trend rates, 95% confidence intervals, NTDE/POR relative sea-level change, and 12-month seasonal cycles.",
+    "scope": "datumline.sea_level_trends.get",
+    "resource_target": "NOAA CO-OPS Sea Level Trends",
+    "read_only": true,
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "station_id": { "type": "string", "maxLength": 120 },
+        "state": { "type": "string", "maxLength": 64 },
+        "units": { "enum": ["standard", "metric"] }
       },
       "required": [],
       "additionalProperties": false
@@ -379,484 +425,76 @@
     "outputSchema": {
       "type": "object",
       "properties": {
-        "status": {
-          "enum": [
-            "ok"
-          ]
-        },
-        "app_id": {
-          "const": "datumline"
-        },
+        "status": { "enum": ["ok"] },
+        "app_id": { "const": "datumline" },
         "version": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "epoch": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 999999999
-            },
-            "revision": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 999999999
-            }
+            "epoch": { "type": "integer", "minimum": 1, "maximum": 999999999 },
+            "revision": { "type": "integer", "minimum": 0, "maximum": 999999999 }
           },
-          "required": [
-            "epoch",
-            "revision"
-          ]
+          "required": ["epoch", "revision"]
         },
-        "virtual_now": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "advisories": {
-          "type": "array",
-          "items": {
-            "type": "object"
-          }
-        }
+        "virtual_now": { "type": "string", "format": "date-time" },
+        "trend": { "anyOf": [{ "type": "object" }, { "type": "null" }] },
+        "stations": { "type": "array", "items": { "type": "object" } }
       },
-      "required": [
-        "status",
-        "app_id",
-        "version",
-        "virtual_now",
-        "advisories"
-      ],
+      "required": ["status", "app_id", "version", "virtual_now", "trend", "stations"],
       "additionalProperties": false
     }
   },
   {
-    "name": "datumline.profiles.list",
-    "description": "Read active and archived clearance profiles.",
-    "scope": "datumline.profiles.list",
-    "resource_target": "Coastal account and station archive",
-    "read_only": true,
-    "inputSchema": {
-      "type": "object",
-      "properties": {},
-      "required": [],
-      "additionalProperties": false
-    },
-    "outputSchema": {
-      "type": "object",
-      "properties": {
-        "status": {
-          "enum": [
-            "ok"
-          ]
-        },
-        "app_id": {
-          "const": "datumline"
-        },
-        "version": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "epoch": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 999999999
-            },
-            "revision": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 999999999
-            }
-          },
-          "required": [
-            "epoch",
-            "revision"
-          ]
-        },
-        "virtual_now": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "profiles": {
-          "type": "array",
-          "items": {
-            "type": "object"
-          }
-        }
-      },
-      "required": [
-        "status",
-        "app_id",
-        "version",
-        "virtual_now",
-        "profiles"
-      ],
-      "additionalProperties": false
-    }
-  },
-  {
-    "name": "datumline.profile.upsert",
-    "description": "Save two-sided MLLW limits and optional current and daylight rules.",
-    "scope": "datumline.profile.upsert",
-    "resource_target": "Coastal account and station archive",
-    "read_only": false,
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "min_water_mllw_ft": {
-          "type": "number"
-        },
-        "max_water_mllw_ft": {
-          "type": "number"
-        },
-        "current_station_id": {
-          "anyOf": [
-            {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 120
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "max_current_knots": {
-          "anyOf": [
-            {
-              "type": "number",
-              "minimum": 0
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "min_duration_minutes": {
-          "type": "integer",
-          "minimum": 1
-        },
-        "daylight_only": {
-          "type": "boolean"
-        },
-        "require_live_anomaly_check": {
-          "type": "boolean"
-        },
-        "label": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 120
-        },
-        "profile_key": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 120
-        },
-        "request_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 120
-        },
-        "expected_version": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "epoch": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 999999999
-            },
-            "revision": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 999999999
-            }
-          },
-          "required": [
-            "epoch",
-            "revision"
-          ]
-        }
-      },
-      "required": [
-        "profile_key",
-        "min_water_mllw_ft",
-        "max_water_mllw_ft",
-        "request_id",
-        "expected_version"
-      ],
-      "additionalProperties": false
-    },
-    "outputSchema": {
-      "type": "object",
-      "properties": {
-        "status": {
-          "enum": [
-            "committed"
-          ]
-        },
-        "app_id": {
-          "const": "datumline"
-        },
-        "version": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "epoch": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 999999999
-            },
-            "revision": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 999999999
-            }
-          },
-          "required": [
-            "epoch",
-            "revision"
-          ]
-        },
-        "receipt": {
-          "type": "object"
-        },
-        "profile": {
-          "type": "object"
-        }
-      },
-      "required": [
-        "status",
-        "app_id",
-        "version",
-        "receipt",
-        "profile"
-      ],
-      "additionalProperties": false
-    }
-  },
-  {
-    "name": "datumline.profile.archive",
-    "description": "Retire a profile. Scheduled snapshots remain valid.",
-    "scope": "datumline.profile.archive",
-    "resource_target": "Coastal account and station archive",
-    "read_only": false,
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "profile_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 120
-        },
-        "request_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 120
-        },
-        "expected_version": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "epoch": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 999999999
-            },
-            "revision": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 999999999
-            }
-          },
-          "required": [
-            "epoch",
-            "revision"
-          ]
-        }
-      },
-      "required": [
-        "profile_id",
-        "request_id",
-        "expected_version"
-      ],
-      "additionalProperties": false
-    },
-    "outputSchema": {
-      "type": "object",
-      "properties": {
-        "status": {
-          "enum": [
-            "committed"
-          ]
-        },
-        "app_id": {
-          "const": "datumline"
-        },
-        "version": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "epoch": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 999999999
-            },
-            "revision": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 999999999
-            }
-          },
-          "required": [
-            "epoch",
-            "revision"
-          ]
-        },
-        "receipt": {
-          "type": "object"
-        },
-        "profile": {
-          "type": "object"
-        }
-      },
-      "required": [
-        "status",
-        "app_id",
-        "version",
-        "receipt",
-        "profile"
-      ],
-      "additionalProperties": false
-    }
-  },
-  {
-    "name": "datumline.windows.compute",
-    "description": "Solve feasible intervals up to 31 days for profile_id or inline bounds.",
-    "scope": "datumline.windows.compute",
-    "resource_target": "Coastal account and station archive",
+    "name": "datumline.extreme_levels.get",
+    "description": "Retrieve NOAA GEV extreme water-level exceedance probabilities (100-yr, 10-yr, 2-yr, annual) and Top-10 historical storm peak water levels.",
+    "scope": "datumline.extreme_levels.get",
+    "resource_target": "NOAA CO-OPS Extreme Water Levels",
     "read_only": true,
     "inputSchema": {
       "type": "object",
       "properties": {
-        "station_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 120
-        },
-        "range_start": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "range_end": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "profile_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 120
-        },
-        "allow_harmonic_only": {
-          "type": "boolean"
-        },
-        "min_water_mllw_ft": {
-          "type": "number"
-        },
-        "max_water_mllw_ft": {
-          "type": "number"
-        },
-        "current_station_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 120
-        },
-        "max_current_knots": {
-          "type": "number",
-          "minimum": 0
-        },
-        "min_duration_minutes": {
-          "type": "integer",
-          "minimum": 1
-        },
-        "daylight_only": {
-          "type": "boolean"
-        },
-        "require_live_anomaly_check": {
-          "type": "boolean"
-        }
+        "station_id": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "datum": { "enum": ["MHHW", "MLLW", "MSL", "NAVD88"] },
+        "units": { "enum": ["standard", "metric"] }
       },
-      "required": [
-        "station_id",
-        "range_start",
-        "range_end"
-      ],
+      "required": ["station_id"],
       "additionalProperties": false
     },
     "outputSchema": {
       "type": "object",
       "properties": {
-        "status": {
-          "enum": [
-            "ok"
-          ]
-        },
-        "app_id": {
-          "const": "datumline"
-        },
+        "status": { "enum": ["ok"] },
+        "app_id": { "const": "datumline" },
         "version": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "epoch": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 999999999
-            },
-            "revision": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 999999999
-            }
+            "epoch": { "type": "integer", "minimum": 1, "maximum": 999999999 },
+            "revision": { "type": "integer", "minimum": 0, "maximum": 999999999 }
           },
-          "required": [
-            "epoch",
-            "revision"
-          ]
+          "required": ["epoch", "revision"]
         },
-        "virtual_now": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "windows": {
-          "type": "array",
-          "items": {
-            "type": "object"
-          }
-        }
+        "virtual_now": { "type": "string", "format": "date-time" },
+        "station": { "type": "object" },
+        "high_exceedance": { "type": "array", "items": { "type": "object" } },
+        "low_exceedance": { "type": "array", "items": { "type": "object" } },
+        "top_ten": { "type": "array", "items": { "type": "object" } }
       },
-      "required": [
-        "status",
-        "app_id",
-        "version",
-        "virtual_now",
-        "windows"
-      ],
+      "required": ["status", "app_id", "version", "virtual_now", "station", "high_exceedance", "low_exceedance", "top_ten"],
       "additionalProperties": false
     }
   },
   {
-    "name": "datumline.plans.list",
-    "description": "Read plan snapshots, margins, breaches and derived completion.",
-    "scope": "datumline.plans.list",
-    "resource_target": "Coastal account and station archive",
+    "name": "datumline.flooding_outlook.get",
+    "description": "Retrieve NOAA High Tide Flooding Annual Outlook projections and historical annual/monthly flood-day counts for Coastal Inundation analysis.",
+    "scope": "datumline.flooding_outlook.get",
+    "resource_target": "NOAA High Tide Flooding Outlooks & Inundation Dashboard",
     "read_only": true,
     "inputSchema": {
       "type": "object",
       "properties": {
-        "station_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 120
-        }
+        "station_id": { "type": "string", "maxLength": 120 },
+        "units": { "enum": ["standard", "metric"] }
       },
       "required": [],
       "additionalProperties": false
@@ -864,850 +502,202 @@
     "outputSchema": {
       "type": "object",
       "properties": {
-        "status": {
-          "enum": [
-            "ok"
-          ]
-        },
-        "app_id": {
-          "const": "datumline"
-        },
+        "status": { "enum": ["ok"] },
+        "app_id": { "const": "datumline" },
         "version": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "epoch": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 999999999
-            },
-            "revision": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 999999999
-            }
+            "epoch": { "type": "integer", "minimum": 1, "maximum": 999999999 },
+            "revision": { "type": "integer", "minimum": 0, "maximum": 999999999 }
           },
-          "required": [
-            "epoch",
-            "revision"
-          ]
+          "required": ["epoch", "revision"]
         },
-        "virtual_now": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "plans": {
-          "type": "array",
-          "items": {
-            "type": "object"
-          }
-        }
+        "virtual_now": { "type": "string", "format": "date-time" },
+        "outlook": { "anyOf": [{ "type": "object" }, { "type": "null" }] },
+        "annual_counts": { "type": "array", "items": { "type": "object" } },
+        "monthly_counts": { "type": "array", "items": { "type": "object" } },
+        "national_outlooks": { "type": "array", "items": { "type": "object" } }
       },
-      "required": [
-        "status",
-        "app_id",
-        "version",
-        "virtual_now",
-        "plans"
-      ],
+      "required": ["status", "app_id", "version", "virtual_now", "outlook", "annual_counts", "monthly_counts", "national_outlooks"],
       "additionalProperties": false
     }
   },
   {
-    "name": "datumline.plan.create",
-    "description": "Verify and schedule a safe interval.",
-    "scope": "datumline.plan.create",
-    "resource_target": "Coastal account and station archive",
-    "read_only": false,
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "profile_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 120
-        },
-        "allow_harmonic_only": {
-          "type": "boolean"
-        },
-        "station_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 120
-        },
-        "planned_start": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "planned_end": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "label": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 120
-        },
-        "datum": {
-          "enum": [
-            "MLLW",
-            "MSL",
-            "MHHW",
-            "NAVD88"
-          ]
-        },
-        "request_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 120
-        },
-        "expected_version": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "epoch": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 999999999
-            },
-            "revision": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 999999999
-            }
-          },
-          "required": [
-            "epoch",
-            "revision"
-          ]
-        }
-      },
-      "required": [
-        "station_id",
-        "profile_id",
-        "planned_start",
-        "planned_end",
-        "request_id",
-        "expected_version"
-      ],
-      "additionalProperties": false
-    },
-    "outputSchema": {
-      "type": "object",
-      "properties": {
-        "status": {
-          "enum": [
-            "committed"
-          ]
-        },
-        "app_id": {
-          "const": "datumline"
-        },
-        "version": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "epoch": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 999999999
-            },
-            "revision": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 999999999
-            }
-          },
-          "required": [
-            "epoch",
-            "revision"
-          ]
-        },
-        "receipt": {
-          "type": "object"
-        },
-        "plan": {
-          "type": "object"
-        }
-      },
-      "required": [
-        "status",
-        "app_id",
-        "version",
-        "receipt",
-        "plan"
-      ],
-      "additionalProperties": false
-    }
-  },
-  {
-    "name": "datumline.plan.update",
-    "description": "Revalidate a plan or move it to a safe window.",
-    "scope": "datumline.plan.update",
-    "resource_target": "Coastal account and station archive",
-    "read_only": false,
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "profile_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 120
-        },
-        "allow_harmonic_only": {
-          "type": "boolean"
-        },
-        "station_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 120
-        },
-        "planned_start": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "planned_end": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "label": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 120
-        },
-        "datum": {
-          "enum": [
-            "MLLW",
-            "MSL",
-            "MHHW",
-            "NAVD88"
-          ]
-        },
-        "plan_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 120
-        },
-        "request_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 120
-        },
-        "expected_version": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "epoch": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 999999999
-            },
-            "revision": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 999999999
-            }
-          },
-          "required": [
-            "epoch",
-            "revision"
-          ]
-        }
-      },
-      "required": [
-        "plan_id",
-        "request_id",
-        "expected_version"
-      ],
-      "additionalProperties": false
-    },
-    "outputSchema": {
-      "type": "object",
-      "properties": {
-        "status": {
-          "enum": [
-            "committed"
-          ]
-        },
-        "app_id": {
-          "const": "datumline"
-        },
-        "version": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "epoch": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 999999999
-            },
-            "revision": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 999999999
-            }
-          },
-          "required": [
-            "epoch",
-            "revision"
-          ]
-        },
-        "receipt": {
-          "type": "object"
-        },
-        "plan": {
-          "type": "object"
-        }
-      },
-      "required": [
-        "status",
-        "app_id",
-        "version",
-        "receipt",
-        "plan"
-      ],
-      "additionalProperties": false
-    }
-  },
-  {
-    "name": "datumline.plan.cancel",
-    "description": "Cancel a nonterminal plan.",
-    "scope": "datumline.plan.cancel",
-    "resource_target": "Coastal account and station archive",
-    "read_only": false,
-    "inputSchema": {
-      "type": "object",
-      "properties": {
-        "plan_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 120
-        },
-        "request_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 120
-        },
-        "expected_version": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "epoch": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 999999999
-            },
-            "revision": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 999999999
-            }
-          },
-          "required": [
-            "epoch",
-            "revision"
-          ]
-        }
-      },
-      "required": [
-        "plan_id",
-        "request_id",
-        "expected_version"
-      ],
-      "additionalProperties": false
-    },
-    "outputSchema": {
-      "type": "object",
-      "properties": {
-        "status": {
-          "enum": [
-            "committed"
-          ]
-        },
-        "app_id": {
-          "const": "datumline"
-        },
-        "version": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "epoch": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 999999999
-            },
-            "revision": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 999999999
-            }
-          },
-          "required": [
-            "epoch",
-            "revision"
-          ]
-        },
-        "receipt": {
-          "type": "object"
-        },
-        "plan": {
-          "type": "object"
-        }
-      },
-      "required": [
-        "status",
-        "app_id",
-        "version",
-        "receipt",
-        "plan"
-      ],
-      "additionalProperties": false
-    }
-  },
-  {
-    "name": "datumline.plan.export_ics",
-    "description": "Export a UTC event for Calendar import.",
-    "scope": "datumline.plan.export_ics",
-    "resource_target": "Coastal account and station archive",
+    "name": "datumline.favorites.list",
+    "description": "List the user's Favorite Stations with latest water-level, next-tide, and meteorological conditions at virtual_now.",
+    "scope": "datumline.favorites.list",
+    "resource_target": "User Favorite Stations",
     "read_only": true,
     "inputSchema": {
       "type": "object",
       "properties": {
-        "plan_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 120
-        }
+        "units": { "enum": ["standard", "metric"] }
       },
-      "required": [
-        "plan_id"
-      ],
-      "additionalProperties": false
-    },
-    "outputSchema": {
-      "type": "object",
-      "properties": {
-        "status": {
-          "enum": [
-            "ok"
-          ]
-        },
-        "app_id": {
-          "const": "datumline"
-        },
-        "version": {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "epoch": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 999999999
-            },
-            "revision": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 999999999
-            }
-          },
-          "required": [
-            "epoch",
-            "revision"
-          ]
-        },
-        "virtual_now": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "ics": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "status",
-        "app_id",
-        "version",
-        "virtual_now",
-        "ics"
-      ],
-      "additionalProperties": false
-    }
-  },
-  {
-    "name": "datumline.watches.list",
-    "description": "Read threshold revisions and alert episodes.",
-    "scope": "datumline.watches.list",
-    "resource_target": "Coastal account and station archive",
-    "read_only": true,
-    "inputSchema": {
-      "type": "object",
-      "properties": {},
       "required": [],
       "additionalProperties": false
     },
     "outputSchema": {
       "type": "object",
       "properties": {
-        "status": {
-          "enum": [
-            "ok"
-          ]
-        },
-        "app_id": {
-          "const": "datumline"
-        },
+        "status": { "enum": ["ok"] },
+        "app_id": { "const": "datumline" },
         "version": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "epoch": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 999999999
-            },
-            "revision": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 999999999
-            }
+            "epoch": { "type": "integer", "minimum": 1, "maximum": 999999999 },
+            "revision": { "type": "integer", "minimum": 0, "maximum": 999999999 }
           },
-          "required": [
-            "epoch",
-            "revision"
-          ]
+          "required": ["epoch", "revision"]
         },
-        "virtual_now": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "watches": {
-          "type": "array",
-          "items": {
-            "type": "object"
-          }
-        },
-        "episodes": {
-          "type": "array",
-          "items": {
-            "type": "object"
-          }
-        }
+        "virtual_now": { "type": "string", "format": "date-time" },
+        "favorites": { "type": "array", "items": { "type": "object" } },
+        "account": { "type": "object" }
       },
-      "required": [
-        "status",
-        "app_id",
-        "version",
-        "virtual_now",
-        "watches",
-        "episodes"
-      ],
+      "required": ["status", "app_id", "version", "virtual_now", "favorites", "account"],
       "additionalProperties": false
     }
   },
   {
-    "name": "datumline.watch.upsert",
-    "description": "Create with station, metric, comparator, threshold and window or patch an existing key.",
-    "scope": "datumline.watch.upsert",
-    "resource_target": "Coastal account and station archive",
+    "name": "datumline.favorite.add",
+    "description": "Add a NOAA station to Favorite Stations.",
+    "scope": "datumline.favorite.add",
+    "resource_target": "User Favorite Stations",
     "read_only": false,
     "inputSchema": {
       "type": "object",
       "properties": {
-        "watch_key": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 120
-        },
-        "label": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 120
-        },
-        "station_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 120
-        },
-        "datum": {
-          "enum": [
-            "MLLW",
-            "MSL",
-            "MHHW",
-            "NAVD88"
-          ]
-        },
-        "metric": {
-          "enum": [
-            "water_level_ft",
-            "observed_ft",
-            "anomaly_ft",
-            "residual_ft",
-            "advisory",
-            "sensor_outage"
-          ]
-        },
-        "comparator": {
-          "enum": [
-            "gt",
-            "gte",
-            "lt",
-            "lte"
-          ]
-        },
-        "threshold_value": {
-          "type": "number"
-        },
-        "window_start": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "window_end": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "status": {
-          "enum": [
-            "active",
-            "paused"
-          ]
-        },
-        "request_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 120
-        },
+        "station_id": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "note": { "type": "string", "maxLength": 240 },
+        "request_id": { "type": "string", "minLength": 1, "maxLength": 120 },
         "expected_version": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "epoch": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 999999999
-            },
-            "revision": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 999999999
-            }
+            "epoch": { "type": "integer", "minimum": 1, "maximum": 999999999 },
+            "revision": { "type": "integer", "minimum": 0, "maximum": 999999999 }
           },
-          "required": [
-            "epoch",
-            "revision"
-          ]
+          "required": ["epoch", "revision"]
         }
       },
-      "required": [
-        "watch_key",
-        "request_id",
-        "expected_version"
-      ],
+      "required": ["station_id", "request_id", "expected_version"],
       "additionalProperties": false
     },
     "outputSchema": {
       "type": "object",
       "properties": {
-        "status": {
-          "enum": [
-            "committed"
-          ]
-        },
-        "app_id": {
-          "const": "datumline"
-        },
+        "status": { "enum": ["committed"] },
+        "app_id": { "const": "datumline" },
         "version": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "epoch": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 999999999
-            },
-            "revision": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 999999999
-            }
+            "epoch": { "type": "integer", "minimum": 1, "maximum": 999999999 },
+            "revision": { "type": "integer", "minimum": 0, "maximum": 999999999 }
           },
-          "required": [
-            "epoch",
-            "revision"
-          ]
+          "required": ["epoch", "revision"]
         },
-        "receipt": {
-          "type": "object"
-        },
-        "watch": {
-          "type": "object"
-        }
+        "receipt": { "type": "object" },
+        "favorite": { "type": "object" },
+        "favorites": { "type": "array", "items": { "type": "object" } }
       },
-      "required": [
-        "status",
-        "app_id",
-        "version",
-        "receipt",
-        "watch"
-      ],
+      "required": ["status", "app_id", "version", "receipt", "favorite", "favorites"],
       "additionalProperties": false
     }
   },
   {
-    "name": "datumline.alert.acknowledge",
-    "description": "Acknowledge an open alert.",
-    "scope": "datumline.alert.acknowledge",
-    "resource_target": "Coastal account and station archive",
+    "name": "datumline.favorite.remove",
+    "description": "Remove a station from Favorite Stations.",
+    "scope": "datumline.favorite.remove",
+    "resource_target": "User Favorite Stations",
     "read_only": false,
     "inputSchema": {
       "type": "object",
       "properties": {
-        "episode_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 120
-        },
-        "request_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 120
-        },
+        "station_id": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "request_id": { "type": "string", "minLength": 1, "maxLength": 120 },
         "expected_version": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "epoch": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 999999999
-            },
-            "revision": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 999999999
-            }
+            "epoch": { "type": "integer", "minimum": 1, "maximum": 999999999 },
+            "revision": { "type": "integer", "minimum": 0, "maximum": 999999999 }
           },
-          "required": [
-            "epoch",
-            "revision"
-          ]
+          "required": ["epoch", "revision"]
         }
       },
-      "required": [
-        "episode_id",
-        "request_id",
-        "expected_version"
-      ],
+      "required": ["station_id", "request_id", "expected_version"],
       "additionalProperties": false
     },
     "outputSchema": {
       "type": "object",
       "properties": {
-        "status": {
-          "enum": [
-            "committed"
-          ]
-        },
-        "app_id": {
-          "const": "datumline"
-        },
+        "status": { "enum": ["committed"] },
+        "app_id": { "const": "datumline" },
         "version": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "epoch": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 999999999
-            },
-            "revision": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 999999999
-            }
+            "epoch": { "type": "integer", "minimum": 1, "maximum": 999999999 },
+            "revision": { "type": "integer", "minimum": 0, "maximum": 999999999 }
           },
-          "required": [
-            "epoch",
-            "revision"
-          ]
+          "required": ["epoch", "revision"]
         },
-        "receipt": {
-          "type": "object"
-        },
-        "episode": {
-          "type": "object"
-        }
+        "receipt": { "type": "object" },
+        "removed_station_id": { "type": "string" },
+        "favorites": { "type": "array", "items": { "type": "object" } }
       },
-      "required": [
-        "status",
-        "app_id",
-        "version",
-        "receipt",
-        "episode"
-      ],
+      "required": ["status", "app_id", "version", "receipt", "removed_station_id", "favorites"],
       "additionalProperties": false
     }
   },
   {
-    "name": "datumline.notices.list",
-    "description": "Read local CloudEvents. Publication requires separate Infra authorization.",
-    "scope": "datumline.notices.list",
-    "resource_target": "Coastal account and station archive",
-    "read_only": true,
+    "name": "datumline.preferences.update",
+    "description": "Update user display preferences (Standard/Metric units, preferred vertical datum, time zone, 12h/24h clock format, and auto-refresh setting).",
+    "scope": "datumline.preferences.update",
+    "resource_target": "User display preferences",
+    "read_only": false,
     "inputSchema": {
       "type": "object",
-      "properties": {},
-      "required": [],
+      "properties": {
+        "preferred_datum": { "enum": ["MLLW", "MHHW", "MHW", "MTL", "MSL", "MLW", "STND", "NAVD88"] },
+        "units": { "enum": ["standard", "metric"] },
+        "time_zone_pref": { "enum": ["GMT", "LST", "LST_LDT"] },
+        "clock_format": { "enum": ["12h", "24h"] },
+        "auto_refresh": { "type": "boolean" },
+        "request_id": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "expected_version": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "epoch": { "type": "integer", "minimum": 1, "maximum": 999999999 },
+            "revision": { "type": "integer", "minimum": 0, "maximum": 999999999 }
+          },
+          "required": ["epoch", "revision"]
+        }
+      },
+      "required": ["request_id", "expected_version"],
       "additionalProperties": false
     },
     "outputSchema": {
       "type": "object",
       "properties": {
-        "status": {
-          "enum": [
-            "ok"
-          ]
-        },
-        "app_id": {
-          "const": "datumline"
-        },
+        "status": { "enum": ["committed"] },
+        "app_id": { "const": "datumline" },
         "version": {
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "epoch": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 999999999
-            },
-            "revision": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 999999999
-            }
+            "epoch": { "type": "integer", "minimum": 1, "maximum": 999999999 },
+            "revision": { "type": "integer", "minimum": 0, "maximum": 999999999 }
           },
-          "required": [
-            "epoch",
-            "revision"
-          ]
+          "required": ["epoch", "revision"]
         },
-        "virtual_now": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "notices": {
-          "type": "array",
-          "items": {
-            "type": "object"
-          }
-        }
+        "receipt": { "type": "object" },
+        "account": { "type": "object" }
       },
-      "required": [
-        "status",
-        "app_id",
-        "version",
-        "virtual_now",
-        "notices"
-      ],
+      "required": ["status", "app_id", "version", "receipt", "account"],
       "additionalProperties": false
     }
   }

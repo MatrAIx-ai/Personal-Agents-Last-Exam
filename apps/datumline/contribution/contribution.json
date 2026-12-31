@@ -32,78 +32,68 @@
           "caller": "agent"
         },
         {
+          "name": "datumline.tide_predictions.query",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "datumline.currents.search",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
           "name": "datumline.currents.query",
           "effect": "read",
           "caller": "agent"
         },
         {
-          "name": "datumline.advisories.list",
+          "name": "datumline.meteorology.query",
           "effect": "read",
           "caller": "agent"
         },
         {
-          "name": "datumline.profiles.list",
+          "name": "datumline.datums.get",
           "effect": "read",
           "caller": "agent"
         },
         {
-          "name": "datumline.profile.upsert",
-          "effect": "write",
-          "caller": "agent"
-        },
-        {
-          "name": "datumline.profile.archive",
-          "effect": "write",
-          "caller": "agent"
-        },
-        {
-          "name": "datumline.windows.compute",
+          "name": "datumline.harmonics.get",
           "effect": "read",
           "caller": "agent"
         },
         {
-          "name": "datumline.plans.list",
+          "name": "datumline.sea_level_trends.get",
           "effect": "read",
           "caller": "agent"
         },
         {
-          "name": "datumline.plan.create",
-          "effect": "write",
-          "caller": "agent"
-        },
-        {
-          "name": "datumline.plan.update",
-          "effect": "write",
-          "caller": "agent"
-        },
-        {
-          "name": "datumline.plan.cancel",
-          "effect": "write",
-          "caller": "agent"
-        },
-        {
-          "name": "datumline.plan.export_ics",
+          "name": "datumline.extreme_levels.get",
           "effect": "read",
           "caller": "agent"
         },
         {
-          "name": "datumline.watches.list",
+          "name": "datumline.flooding_outlook.get",
           "effect": "read",
           "caller": "agent"
         },
         {
-          "name": "datumline.watch.upsert",
-          "effect": "write",
-          "caller": "agent"
-        },
-        {
-          "name": "datumline.alert.acknowledge",
-          "effect": "write",
-          "caller": "agent"
-        },
-        {
-          "name": "datumline.notices.list",
+          "name": "datumline.favorites.list",
           "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "datumline.favorite.add",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "datumline.favorite.remove",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "datumline.preferences.update",
+          "effect": "write",
           "caller": "agent"
         }
       ]
@@ -173,17 +163,12 @@
         "status": "implemented"
       },
       {
-        "type": "datumline.anomaly.forecast_issued",
+        "type": "datumline.met.observation_batch",
         "schema_ref": "schemas/events.schema.json",
         "status": "implemented"
       },
       {
-        "type": "datumline.station.sensor_outage",
-        "schema_ref": "schemas/events.schema.json",
-        "status": "implemented"
-      },
-      {
-        "type": "datumline.advisory.upserted",
+        "type": "datumline.station.status_updated",
         "schema_ref": "schemas/events.schema.json",
         "status": "implemented"
       }
@@ -229,16 +214,7 @@
     "max_bundle_bytes": 1048576
   },
   "messaging": {
-    "publishes": [
-      {
-        "channel": "channel.email",
-        "schema_id": "urn:pale:email-message:2",
-        "schema_ref": "schemas/router-message.schema.json",
-        "status": "implemented",
-        "event_type": "org.pale.mail.notification.v1",
-        "payload_schema_id": "urn:pale:email-payload:1"
-      }
-    ],
+    "publishes": [],
     "receives": [],
     "envelope": "cloudevents/1.0"
   }

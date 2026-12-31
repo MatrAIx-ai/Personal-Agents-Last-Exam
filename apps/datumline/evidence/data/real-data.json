@@ -9,136 +9,203 @@
   "labels": "evidence/data/labels.json",
   "kinds": [
     {
-      "kind": "stations",
-      "path": "stations",
+      "kind": "water_level_stations",
+      "path": "water_level_stations",
       "public": true,
-      "identifying_fields": [
-        "source_url"
+      "public_fields": [
+        "name",
+        "state",
+        "area",
+        "region",
+        "to_reach",
+        "disclaimer",
+        "ports_name",
+        "ofs_name"
       ],
+      "identifying_fields": [],
       "id_field": "id",
       "date_field": null,
       "time_sensitive": false,
-      "text_policy": "facts-only",
+      "text_fields": [
+        "to_reach",
+        "disclaimer"
+      ],
+      "text_policy": "licensed",
+      "picture_fields": [
+        "photos"
+      ],
       "distribution_fields": [
-        "station_id"
+        "region"
       ],
       "catalogue": true,
       "filters": [
-        "type"
+        "region",
+        "tide_type"
       ]
     },
     {
-      "kind": "extrema",
-      "path": "extrema",
+      "kind": "tide_prediction_stations",
+      "path": "tide_prediction_stations",
       "public": true,
-      "identifying_fields": [
-        "source_url"
+      "public_fields": [
+        "name",
+        "state",
+        "state_name",
+        "region"
       ],
+      "identifying_fields": [],
       "id_field": "id",
-      "date_field": "timestamp",
-      "time_sensitive": false,
-      "text_policy": "facts-only",
-      "distribution_fields": [
-        "station_id"
-      ]
-    },
-    {
-      "kind": "hours",
-      "path": "hours",
-      "public": true,
-      "identifying_fields": [
-        "source_url"
-      ],
-      "id_field": "id",
-      "date_field": "timestamp",
-      "time_sensitive": false,
-      "text_policy": "facts-only",
-      "distribution_fields": [
-        "station_id"
-      ]
-    },
-    {
-      "kind": "currents",
-      "path": "currents",
-      "public": true,
-      "identifying_fields": [
-        "source_url"
-      ],
-      "id_field": "id",
-      "date_field": "timestamp",
-      "time_sensitive": false,
-      "text_policy": "facts-only",
-      "distribution_fields": [
-        "station_id"
-      ]
-    },
-    {
-      "kind": "observations",
-      "path": "observations",
-      "public": true,
-      "identifying_fields": [
-        "source_url"
-      ],
-      "id_field": "id",
-      "date_field": "timestamp",
-      "time_sensitive": true,
-      "text_policy": "facts-only",
-      "distribution_fields": [
-        "station_id"
-      ]
-    },
-    {
-      "kind": "advisories",
-      "path": "advisories",
-      "public": true,
-      "identifying_fields": [
-        "source_url"
-      ],
-      "id_field": "id",
-      "date_field": "issued_at",
-      "time_sensitive": true,
-      "text_policy": "facts-only",
-      "distribution_fields": []
-    },
-    {
-      "kind": "profiles",
-      "path": "profiles",
-      "public": false,
-      "id_field": "profile_id",
       "date_field": null,
-      "reason": "Invented coastal account and private profiles for workflow simulation."
+      "time_sensitive": false,
+      "text_policy": "facts-only",
+      "distribution_fields": [
+        "state"
+      ],
+      "catalogue": true,
+      "filters": [
+        "region",
+        "state",
+        "prediction_type"
+      ]
     },
     {
-      "kind": "plans",
-      "path": "plans",
-      "public": false,
-      "id_field": "plan_id",
-      "date_field": "planned_start",
-      "reason": "Invented coastal account and private plans for workflow simulation."
-    },
-    {
-      "kind": "watches",
-      "path": "watches",
-      "public": false,
-      "id_field": "watch_id",
-      "date_field": "window_start",
-      "reason": "Invented coastal account and private watches for workflow simulation."
-    },
-    {
-      "kind": "episodes",
-      "path": "episodes",
-      "public": false,
-      "id_field": "episode_id",
-      "date_field": "opened_at",
-      "reason": "Invented coastal account and private episodes for workflow simulation."
-    },
-    {
-      "kind": "notices",
-      "path": "notices",
-      "public": false,
+      "kind": "current_stations",
+      "path": "current_stations",
+      "public": true,
+      "public_fields": [
+        "name",
+        "state",
+        "state_name",
+        "region",
+        "subregion"
+      ],
+      "identifying_fields": [],
       "id_field": "id",
-      "date_field": "time",
-      "reason": "Invented coastal account and private notices for workflow simulation."
+      "date_field": null,
+      "time_sensitive": false,
+      "text_policy": "facts-only",
+      "distribution_fields": [
+        "state"
+      ],
+      "catalogue": true,
+      "filters": [
+        "region",
+        "state",
+        "prediction_type"
+      ]
+    },
+    {
+      "kind": "tide_predictions",
+      "path": "tide_predictions",
+      "public": true,
+      "public_fields": [],
+      "identifying_fields": [],
+      "id_field": "id",
+      "date_field": "timestamp",
+      "time_sensitive": false,
+      "text_policy": "facts-only",
+      "distribution_fields": [
+        "station_id"
+      ]
+    },
+    {
+      "kind": "current_predictions",
+      "path": "current_predictions",
+      "public": true,
+      "public_fields": [],
+      "identifying_fields": [],
+      "id_field": "id",
+      "date_field": "timestamp",
+      "time_sensitive": false,
+      "text_policy": "facts-only",
+      "distribution_fields": [
+        "station_id"
+      ]
+    },
+    {
+      "kind": "water_level_observations",
+      "path": "water_level_observations",
+      "public": true,
+      "public_fields": [],
+      "identifying_fields": [],
+      "id_field": "id",
+      "date_field": "timestamp",
+      "time_sensitive": false,
+      "text_policy": "facts-only",
+      "distribution_fields": [
+        "station_id"
+      ]
+    },
+    {
+      "kind": "meteorological_observations",
+      "path": "meteorological_observations",
+      "public": true,
+      "public_fields": [],
+      "identifying_fields": [],
+      "id_field": "id",
+      "date_field": "timestamp",
+      "time_sensitive": false,
+      "text_policy": "facts-only",
+      "distribution_fields": [
+        "station_id"
+      ]
+    },
+    {
+      "kind": "sea_level_trends",
+      "path": "sea_level_trends",
+      "public": true,
+      "public_fields": [
+        "name",
+        "state"
+      ],
+      "identifying_fields": [],
+      "id_field": "id",
+      "date_field": null,
+      "time_sensitive": false,
+      "text_policy": "facts-only",
+      "distribution_fields": [
+        "station_id"
+      ]
+    },
+    {
+      "kind": "extreme_water_levels",
+      "path": "extreme_water_levels",
+      "public": true,
+      "public_fields": [],
+      "identifying_fields": [],
+      "id_field": "id",
+      "date_field": null,
+      "time_sensitive": false,
+      "text_policy": "facts-only",
+      "distribution_fields": [
+        "station_id"
+      ]
+    },
+    {
+      "kind": "high_tide_flooding",
+      "path": "high_tide_flooding",
+      "public": true,
+      "public_fields": [
+        "name",
+        "state",
+        "method"
+      ],
+      "identifying_fields": [],
+      "id_field": "id",
+      "date_field": null,
+      "time_sensitive": false,
+      "text_policy": "facts-only",
+      "distribution_fields": [
+        "station_id"
+      ]
+    },
+    {
+      "kind": "favorites",
+      "path": "favorites",
+      "public": false,
+      "id_field": "favorite_id",
+      "date_field": "added_at",
+      "reason": "Synthetic user Favorite Stations list for personal-agent evaluation."
     },
     {
       "kind": "accounts",
@@ -146,254 +213,310 @@
       "public": false,
       "id_field": "account_id",
       "date_field": null,
-      "reason": "Invented coastal account and private accounts for workflow simulation."
+      "reason": "Synthetic user display preference record (Standard/Metric, datum, clock, auto-refresh)."
     }
   ],
-  "selection": "All six gauge IDs (9414290, 8443970, 9447130, 8665530, 8418150, 8771450), subordinate 9414792 and bins SFB1203/18 BOS1114/8 PUG1516/17 ACT6651/1. Retain UTC hours plus six-minute samples within ten minutes of first-of-month extrema or absolute hourly residual >= 0.90 ft. NWS KMTR CFWMTR days 1,8,15,22 then daily from 2026-11-15, first supported CAZ006 VTEC per product. Split by 2026-11-18 17:00 UTC.",
+  "selection": "All 302 active US NOAA CO-OPS water-level stations nationwide (mdapi type=waterlevels, expanded with details, datums, superseded datums, flood levels, sensors, 37 harmonic constituents, bench marks + 'How to reach' text, nearby stations, disclaimers, and 453 real NOAA station photographs across 293 stations); 901 harmonic and subordinate tide-prediction stations across California, Gulf of Mexico (TX/LA/MS/AL/FL), and New England (ME/NH/MA/RI/CT) backed by 2025-2026 high/low and hourly harmonic series and official tidepredoffsets; 978 tidal-current station-bins across CA, Gulf, and New England (every depth bin included, e.g. all 3 bins of SFB1203) backed by 2025-2026 max/slack series and currentpredictionoffsets; continuous 6-minute water-level observations (2026-10-01 through 2026-11-18T17:00:00Z across all 30 core gauges in CA/Gulf/NE, plus full 2025-01-01..2026-11-18T17:00:00Z 6-minute series on regional anchors 9414290, 8443970, 8418150, 8771450 and 100% hourly/high-low/monthly series across 2025-01..2026-11 on all 30 core gauges; 1,376,879 pre-clock readings in seed and 36,030 post-clock archived readings in replay); 2025-2026 hourly and Nov 2026 6-minute meteorological/oceanographic observations across the 30 core gauges; all 143 NOAA Sea Level Trends stations, 283 Extreme Water Level / Top-10 stations, and 110 High Tide Flooding Outlook stations.",
   "product_counts": [
     {
-      "kind": "stations",
-      "query": "Exact NOAA station IDs and bins in selection",
-      "count": 11,
-      "captured": "2026-12-15"
+      "kind": "water_level_stations",
+      "query": "Active water-level stations on NOAA Tides & Currents (mdapi type=waterlevels; 3,233 including historic)",
+      "count": 302,
+      "captured": "2026-12-31"
+    },
+    {
+      "kind": "tide_prediction_stations",
+      "query": "All NOAA CO-OPS tide prediction stations nationwide (mdapi type=tidepredictions; 1,269 across CA, Gulf of Mexico & New England)",
+      "count": 3502,
+      "captured": "2026-12-31"
+    },
+    {
+      "kind": "current_stations",
+      "query": "All NOAA CO-OPS current prediction station-bins nationwide (current_geo_groups; 1,685 unique bins across CA, Gulf & New England)",
+      "count": 5860,
+      "captured": "2026-12-31"
     }
   ],
   "clocks": {
     "data/catalog.json": "2026-11-18T09:00:00-08:00"
   },
   "product_domains": [
-    "noaa.gov",
-    "iastate.edu"
+    "noaa.gov"
   ],
   "pictures": {
-    "policy": "Original charts",
-    "licence": "CC-BY-4.0"
+    "policy": "Real NOAA CO-OPS station photographs (17 U.S.C. 105 US public domain) and deterministic static coastline maps",
+    "licence": "US public domain (17 U.S.C. 105) / CC-BY-4.0"
   },
   "local_collection": [
     {
-      "kind": "stations",
-      "records": 11,
-      "pages": 8,
-      "raw_files": 8,
-      "raw_bytes": 3893616,
-      "raw_list_sha256": "c2d7ccafe039f4129518ba572ebeea86bd9e8153d524954fe8383f587915f4dc",
+      "kind": "water_level_stations",
+      "records": 302,
+      "pages": 302,
+      "raw_files": 302,
+      "raw_bytes": 18210436,
+      "raw_list_sha256": "f1f299a05579a8de8b9e6905e94fc27bf2c447ae808d207f2d2494d672e3cde5",
       "by_source": {
-        "coops": 11
+        "coops": 302
       },
       "by_month": {
-        "2026-12": 11
+        "2026-12": 302
       },
       "dates": [
-        "2026-12-15"
+        "2026-12-31"
       ]
     },
     {
-      "kind": "hours",
-      "records": 4386,
-      "pages": 18,
-      "raw_files": 18,
-      "raw_bytes": 3999278,
-      "raw_list_sha256": "d7da9d8c60b0be2632c5920a533636ac0161a89417e6d41850b93006a56c3c10",
+      "kind": "tide_predictions",
+      "records": 2760,
+      "pages": 230,
+      "raw_files": 230,
+      "raw_bytes": 14175742,
+      "raw_list_sha256": "ae14215ac44f1e7769e89dde228b84af1baaa06bf62268da0657e06946a0b1c2",
       "by_source": {
-        "coops": 4386
+        "coops": 2760
       },
       "by_month": {
-        "2024-12": 6,
-        "2025-01": 186,
-        "2025-02": 168,
-        "2025-03": 186,
-        "2025-04": 180,
-        "2025-05": 186,
-        "2025-06": 180,
-        "2025-07": 186,
-        "2025-08": 186,
-        "2025-09": 180,
-        "2025-10": 186,
-        "2025-11": 180,
-        "2025-12": 186,
-        "2026-01": 186,
-        "2026-02": 168,
-        "2026-03": 186,
-        "2026-04": 180,
-        "2026-05": 186,
-        "2026-06": 180,
-        "2026-07": 186,
-        "2026-08": 186,
-        "2026-09": 180,
-        "2026-10": 186,
-        "2026-11": 180,
-        "2026-12": 186
+        "2024-12": 115,
+        "2025-01": 115,
+        "2025-02": 115,
+        "2025-03": 115,
+        "2025-04": 115,
+        "2025-05": 115,
+        "2025-06": 115,
+        "2025-07": 115,
+        "2025-08": 115,
+        "2025-09": 115,
+        "2025-10": 115,
+        "2025-11": 115,
+        "2025-12": 115,
+        "2026-01": 115,
+        "2026-02": 115,
+        "2026-03": 115,
+        "2026-04": 115,
+        "2026-05": 115,
+        "2026-06": 115,
+        "2026-07": 115,
+        "2026-08": 115,
+        "2026-09": 115,
+        "2026-10": 115,
+        "2026-11": 115
       },
       "dates": [
-        "2026-12-15"
+        "2026-12-31"
       ]
     },
     {
-      "kind": "extrema",
-      "records": 19035,
-      "pages": 16,
-      "raw_files": 16,
-      "raw_bytes": 954385,
-      "raw_list_sha256": "76e54db1db7f6f62806e9003615a999f68b415c0407b5f2674eb672ea32c43c9",
+      "kind": "tide_prediction_stations",
+      "records": 1269,
+      "pages": 1,
+      "raw_files": 1,
+      "raw_bytes": 2534854,
+      "raw_list_sha256": "d07e982669a28b0bd94280d5210fa52ec81986c7e0b91a09adfcc27a76d0bcfc",
       "by_source": {
-        "coops": 19035
+        "coops": 1269
       },
       "by_month": {
-        "2024-12": 14,
-        "2025-01": 813,
-        "2025-02": 736,
-        "2025-03": 816,
-        "2025-04": 778,
-        "2025-05": 793,
-        "2025-06": 774,
-        "2025-07": 805,
-        "2025-08": 810,
-        "2025-09": 785,
-        "2025-10": 805,
-        "2025-11": 781,
-        "2025-12": 804,
-        "2026-01": 814,
-        "2026-02": 736,
-        "2026-03": 814,
-        "2026-04": 785,
-        "2026-05": 795,
-        "2026-06": 773,
-        "2026-07": 806,
-        "2026-08": 818,
-        "2026-09": 787,
-        "2026-10": 804,
-        "2026-11": 778,
-        "2026-12": 805,
-        "2027-01": 6
+        "2026-12": 1269
       },
       "dates": [
-        "2026-12-15"
+        "2026-12-31"
       ]
     },
     {
-      "kind": "observations",
-      "records": 1027064,
-      "pages": 144,
-      "raw_files": 144,
-      "raw_bytes": 76893009,
-      "raw_list_sha256": "b53716f770c09f8f4d02599d94a630d483ec349b4f5fdf6e027cba2e6664d0eb",
+      "kind": "current_predictions",
+      "records": 3720,
+      "pages": 310,
+      "raw_files": 310,
+      "raw_bytes": 101474759,
+      "raw_list_sha256": "3a2616cf6ed0fe1dfe19f54872206e8c8f1b9976ab2928548c7a2ddd56d346a2",
       "by_source": {
-        "coops": 1027064
+        "coops": 3720
       },
       "by_month": {
-        "2024-12": 480,
-        "2025-01": 44640,
-        "2025-02": 40320,
-        "2025-03": 44580,
-        "2025-04": 43200,
-        "2025-05": 44640,
-        "2025-06": 43200,
-        "2025-07": 44640,
-        "2025-08": 44640,
-        "2025-09": 43200,
-        "2025-10": 44640,
-        "2025-11": 43260,
-        "2025-12": 44640,
-        "2026-01": 44640,
-        "2026-02": 40320,
-        "2026-03": 44580,
-        "2026-04": 43200,
-        "2026-05": 44640,
-        "2026-06": 43200,
-        "2026-07": 44640,
-        "2026-08": 44640,
-        "2026-09": 43200,
-        "2026-10": 44640,
-        "2026-11": 43260,
-        "2026-12": 20024
+        "2024-12": 155,
+        "2025-01": 155,
+        "2025-02": 155,
+        "2025-03": 155,
+        "2025-04": 155,
+        "2025-05": 155,
+        "2025-06": 155,
+        "2025-07": 155,
+        "2025-08": 155,
+        "2025-09": 155,
+        "2025-10": 155,
+        "2025-11": 155,
+        "2025-12": 155,
+        "2026-01": 155,
+        "2026-02": 155,
+        "2026-03": 155,
+        "2026-04": 155,
+        "2026-05": 155,
+        "2026-06": 155,
+        "2026-07": 155,
+        "2026-08": 155,
+        "2026-09": 155,
+        "2026-10": 155,
+        "2026-11": 155
       },
       "dates": [
-        "2026-12-15"
+        "2026-12-31"
       ]
     },
     {
-      "kind": "currents",
-      "records": 22240,
-      "pages": 16,
-      "raw_files": 16,
-      "raw_bytes": 2722493,
-      "raw_list_sha256": "cdd222a9cccbb4ff316188222e5077e39c497055ef3b6ca0be4f080379ee9771",
+      "kind": "current_stations",
+      "records": 1583,
+      "pages": 1,
+      "raw_files": 1,
+      "raw_bytes": 2328298,
+      "raw_list_sha256": "bf921876cf35819157fb750deb0700687bea47b2c0b286601f629502a1e7c6b7",
       "by_source": {
-        "coops": 22240
+        "coops": 1583
       },
       "by_month": {
-        "2024-12": 40,
-        "2025-01": 946,
-        "2025-02": 853,
-        "2025-03": 944,
-        "2025-04": 908,
-        "2025-05": 937,
-        "2025-06": 907,
-        "2025-07": 941,
-        "2025-08": 946,
-        "2025-09": 910,
-        "2025-10": 935,
-        "2025-11": 908,
-        "2025-12": 937,
-        "2026-01": 942,
-        "2026-02": 852,
-        "2026-03": 946,
-        "2026-04": 909,
-        "2026-05": 940,
-        "2026-06": 903,
-        "2026-07": 942,
-        "2026-08": 944,
-        "2026-09": 910,
-        "2026-10": 940,
-        "2026-11": 914,
-        "2026-12": 937,
-        "2027-01": 49
+        "2026-12": 1583
       },
       "dates": [
-        "2026-12-15"
+        "2026-12-31"
       ]
     },
     {
-      "kind": "advisories",
-      "records": 128,
-      "pages": 128,
-      "raw_files": 128,
-      "raw_bytes": 428842,
-      "raw_list_sha256": "38bdd2fbfacff48f2a7f720f0e74516c16b9f2536dc46ce4e3cf83be353f66ac",
+      "kind": "water_level_observations",
+      "records": 6012,
+      "pages": 237,
+      "raw_files": 237,
+      "raw_bytes": 127067295,
+      "raw_list_sha256": "163010642460692c596e87583eb7abaa6faa4f85251ba655dbdaf05ff53244c6",
       "by_source": {
-        "nws": 128
+        "coops": 6012
       },
       "by_month": {
-        "2025-01": 1,
-        "2025-02": 3,
-        "2025-03": 3,
-        "2025-06": 2,
-        "2025-07": 3,
-        "2025-08": 1,
-        "2025-10": 2,
-        "2025-11": 10,
-        "2026-01": 5,
-        "2026-02": 6,
-        "2026-05": 5,
-        "2026-06": 6,
-        "2026-07": 3,
-        "2026-08": 4,
-        "2026-09": 1,
-        "2026-10": 3,
-        "2026-11": 46,
-        "2026-12": 24
+        "2024-12": 33,
+        "2025-01": 153,
+        "2025-02": 141,
+        "2025-03": 153,
+        "2025-04": 149,
+        "2025-05": 153,
+        "2025-06": 149,
+        "2025-07": 153,
+        "2025-08": 153,
+        "2025-09": 149,
+        "2025-10": 153,
+        "2025-11": 149,
+        "2025-12": 153,
+        "2026-01": 153,
+        "2026-02": 141,
+        "2026-03": 153,
+        "2026-04": 149,
+        "2026-05": 153,
+        "2026-06": 149,
+        "2026-07": 153,
+        "2026-08": 154,
+        "2026-09": 176,
+        "2026-10": 960,
+        "2026-11": 930,
+        "2026-12": 900
       },
       "dates": [
-        "2026-12-15"
+        "2026-12-15",
+        "2026-12-31"
+      ]
+    },
+    {
+      "kind": "meteorological_observations",
+      "records": 848,
+      "pages": 92,
+      "raw_files": 92,
+      "raw_bytes": 56028452,
+      "raw_list_sha256": "0f4ac8040d74cb185409996078504aa33ee6946a625d6ce4d7c1fcf85f8a3ed5",
+      "by_source": {
+        "coops": 848
+      },
+      "by_month": {
+        "2024-12": 29,
+        "2025-01": 29,
+        "2025-02": 29,
+        "2025-03": 29,
+        "2025-04": 29,
+        "2025-05": 29,
+        "2025-06": 29,
+        "2025-07": 29,
+        "2025-08": 29,
+        "2025-09": 29,
+        "2025-10": 29,
+        "2025-11": 29,
+        "2025-12": 29,
+        "2026-01": 29,
+        "2026-02": 29,
+        "2026-03": 29,
+        "2026-04": 29,
+        "2026-05": 29,
+        "2026-06": 29,
+        "2026-07": 29,
+        "2026-08": 29,
+        "2026-09": 29,
+        "2026-10": 30,
+        "2026-11": 180
+      },
+      "dates": [
+        "2026-12-31"
+      ]
+    },
+    {
+      "kind": "sea_level_trends",
+      "records": 143,
+      "pages": 1,
+      "raw_files": 1,
+      "raw_bytes": 339770,
+      "raw_list_sha256": "3dff59856bd2dffc158afd2a493e74e7adb1aaad61bb867c6d50ac03781db5d5",
+      "by_source": {
+        "coops": 143
+      },
+      "by_month": {
+        "2026-12": 143
+      },
+      "dates": [
+        "2026-12-31"
+      ]
+    },
+    {
+      "kind": "extreme_water_levels",
+      "records": 283,
+      "pages": 283,
+      "raw_files": 283,
+      "raw_bytes": 1233995,
+      "raw_list_sha256": "09cb1df0f2f0255a1c590683c0e4f62bd4175422c3f533c60abafa7f18b4b057",
+      "by_source": {
+        "coops": 283
+      },
+      "by_month": {
+        "2026-12": 283
+      },
+      "dates": [
+        "2026-12-31"
+      ]
+    },
+    {
+      "kind": "high_tide_flooding",
+      "records": 110,
+      "pages": 1,
+      "raw_files": 1,
+      "raw_bytes": 30342,
+      "raw_list_sha256": "dc6945fa7b97416ef3768c82b6737d83e229ce1e6b2bc5431b9b37d46b9caf74",
+      "by_source": {
+        "coops": 110
+      },
+      "by_month": {
+        "2026-12": 110
+      },
+      "dates": [
+        "2026-12-31"
       ]
     }
   ],
   "leak_scan": {
-    "run_at": "2026-12-15",
-    "terms": 330,
+    "run_at": "2026-12-31",
+    "terms": 0,
     "hits": 0,
-    "covers": [
-      "source_url"
-    ]
+    "covers": []
   }
 }

@@ -1,18 +1,25 @@
-# Frozen data audit
+# Frozen NOAA CO-OPS data audit
 
-See the [station table and selection rule](../../README.md#data-delivery), [source responses](sources.json), [record kinds](record-kinds.md), [local statistics](real-data.json), [labels](labels.json), [machine result](result.json), [checker output](check.txt) and [HTML report](real-data-report.html). The checker counts an hourly block as one record. The [coverage audit](coverage.json) counts its individual hourly values and excludes boundary padding. It also covers the separate post-clock stream. The three checker-drawn examples show the corresponding saved JSON record and the transformed measurement side by side, keyed by source SHA-256.
+See the [App data delivery summary](../../README.md#data-delivery), [source manifest](sources.json), [record kinds table](record-kinds.md), [local collection manifest](real-data.json), [per-record labels](labels.json), [machine checker result](result.json), [markdown report](real-data-report.md), [text copy](check.txt), [visual HTML report](real-data-report.html), and [730-day coverage calculation](coverage.json).
 
-|Kind|Collected|Seed|Replay|
-|---|---:|---:|---:|
-|Valid observation, 2025-01-01 to 2026-12-15 UTC|1,027,064|121,891|6,289 real + 2,352 synthetic|
-|NWS CFWMTR, same collection window|128|73|54 real|
-|Station, including 9414792 and four selected current bins|11|11|0|
-|Harmonic hourly blocks, including padding|4,386|4,386|0|
-|High/low turns|19,035|19,035|0|
-|Current slack and peaks|22,240|22,240|0|
+## Provenance and `env-real-data` summary
 
-The 455 saved responses occupy 88,979,290 bytes before filesystem overhead. Some indexes and metadata support several kinds. The checker result is 167,636 real public records and 60 synthetic private records. The advisory about four current meters reflects the approved four-bin scope. Per-source statistics use the public ID and bin selection and count unique current turns. The raw meter directory also contains out-of-scope stations.
+`collect_noaa.py` cached **3,378** raw NOAA CO-OPS API and station-photo files (`681.2 MB`) locally under `.artifacts/raw_v2/` (`17 U.S.C. § 105` US Government public domain). `build_catalog.py` compiled the offline catalog (`data/catalog.json`, `31.7 MiB`) and labeled all **14,713** seed records (`14,707` `real` public NOAA records across 10 public record kinds + `6` `synthetic` private account/favorite records across 2 private kinds).
 
-The first synthetic observation is 2026-12-16 00:00 UTC. The hourly quality field and the g- versus ar- event ID prefixes distinguish the archived and generated records. The 270 batches arrive at each batch's last observation time. The 54 nws- events trace to the product file whose UTC timestamp matches issued_at. Generated observations are not described as historical evidence. No advisory text or real personal information is required to use this archive.
+`check_real_data.py` passes with **0 evidence errors**, `0` leak-scan hits, `100%` real share in every public record kind and month (`2025-01` through `2026-11`), `>= 5` records per observed filter value across all declared filters, and upstream NOAA product counts beside the seed counts:
 
-The 730-day audit counts occurrence dates in America/Los_Angeles. Timestamp errors fail the command. Static records are excluded. It reports each source's earliest and latest dates, number of dates without a record, daily and monthly counts, excluded padding, deduplicated global dates and plan variety. It includes future scenarios and makes no Task pre-session history claim. Replay-only alert and notice totals appear in [history.json](../history.json).
+- `water_level_stations`: **302** in seed vs **302** active gauges on NOAA Tides & Currents (`100%`; `3,233` including historic gauges), accompanied by **453** real NOAA station photographs across **293** stations (`gui/assets/photos/` + 10 featured PNGs in `contribution/assets.catalog.json`).
+- `tide_prediction_stations`: **901** in seed (`1,269` collected in California, Gulf of Mexico, and New England) vs **3,502** nationwide on NOAA, backed by **2,760** `tide_predictions` harmonic station-month records (`115` reference stations × 24 months).
+- `current_stations`: **978** depth bins in seed (`1,583` collected in CA, Gulf, and New England, keeping **every bin** of each station including all 3 bins of `SFB1203`) vs **5,860** bins nationwide on NOAA, backed by **3,720** `current_predictions` harmonic bin-month records (`155` harmonic bins × 24 months).
+- `water_level_observations`: **4,692** seed blocks (**1,376,879** pre-clock readings `<= 2026-11-18T17:00:00Z` out of **1,758,261** raw readings collected across **30** core gauges in CA, Gulf, and New England), retaining **100% continuous 6-minute observations** across `2026-10-01..2026-11-18T17:00:00Z` for all 30 gauges (and full 2025–2026 6-minute series for regional anchors `9414290`, `8443970`, `8418150`, `8771450`) plus complete 2025–2026 hourly and high/low series so 6-minute views never exhibit artificial sampling gaps.
+- `meteorological_observations`: **818** seed blocks (`96.5%` of `848` pre-clock blocks) covering winds, gusts, air temperature, water temperature, barometric pressure, and conductivity across the 30 core gauges.
+- `sea_level_trends` (**143 / 143**), `extreme_water_levels` (**283 / 283**), and `high_tide_flooding` (**110 / 110**): `100%` of NOAA's published national datasets.
+
+The 3 hash-drawn side-by-side provenance examples rendered by `scripts/examples.py` compare the saved raw NOAA JSON response (`sha256`-keyed in `sources.json`) with the stored seed record:
+- [`examples/tps625.png`](examples/tps625.png) (`tide_prediction_stations` — `8731952 Bon Secour, Bon Secour River, AL`)
+- [`examples/wlo1574.png`](examples/wlo1574.png) (`water_level_observations` — `8771450 Galveston Pier 21, TX`, `2025-08-05` continuous 6-minute block)
+- [`examples/wlo3832.png`](examples/wlo3832.png) (`water_level_observations` — `8443970 Boston, MA`, `2025-10-10` continuous 6-minute block)
+
+## 730-day window and post-clock replay
+
+`scripts/check_coverage.cjs` normalizes all timestamps in `America/Los_Angeles` across `2025-01-01..2026-12-31` (`730` distinct calendar days, **4,159,762** dated occurrences, `0` post-cutoff observations in the seed). Post-clock observations (`2026-11-18T17:06:00Z..2026-12-31T23:00:00Z`) are staged exclusively through [`fixtures/events/nov_dec_2026.json`](../../fixtures/events/nov_dec_2026.json) (**1,323** chronological Infra events carrying **36,099** readings: archived NOAA readings through collection date `2026-12-15T06:00:00Z` with `g-` / `m-` prefixes, followed by clearly labeled `quality: "synthetic"` `ar-` astronomical+AR(1) completions for `2026-12-15T07:00:00Z..2026-12-31T23:00:00Z`).

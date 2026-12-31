@@ -4,9 +4,9 @@
   "core_api_version": "1.2.0",
   "app_id": "datumline",
   "app_version": "1.0.0",
-  "package_sha256": "e5f8de62f270d9843f40515ea1a00749556bc099cd0fa4a7e912106a1cb45399",
+  "package_sha256": "e7c06d6cd119ba3cd83852529ea5866877b1b7691e2f01b62535ab0c31a2acb7",
   "node": "v18.20.8",
-  "verified_at": "2026-12-15T06:52:45.648Z",
+  "verified_at": "2026-12-31T08:53:18.068Z",
   "checks": [
     {
       "name": "Manifest, schemas, seed, references, media and declarations load",
@@ -37,35 +37,43 @@
       "status": "passed"
     },
     {
+      "name": "Published input/output for datumline.tide_predictions.query",
+      "status": "passed"
+    },
+    {
+      "name": "Published input/output for datumline.currents.search",
+      "status": "passed"
+    },
+    {
       "name": "Published input/output for datumline.currents.query",
       "status": "passed"
     },
     {
-      "name": "Published input/output for datumline.advisories.list",
+      "name": "Published input/output for datumline.meteorology.query",
       "status": "passed"
     },
     {
-      "name": "Published input/output for datumline.profiles.list",
+      "name": "Published input/output for datumline.datums.get",
       "status": "passed"
     },
     {
-      "name": "Published input/output for datumline.windows.compute",
+      "name": "Published input/output for datumline.harmonics.get",
       "status": "passed"
     },
     {
-      "name": "Published input/output for datumline.plans.list",
+      "name": "Published input/output for datumline.sea_level_trends.get",
       "status": "passed"
     },
     {
-      "name": "Published input/output for datumline.plan.export_ics",
+      "name": "Published input/output for datumline.extreme_levels.get",
       "status": "passed"
     },
     {
-      "name": "Published input/output for datumline.watches.list",
+      "name": "Published input/output for datumline.flooding_outlook.get",
       "status": "passed"
     },
     {
-      "name": "Published input/output for datumline.notices.list",
+      "name": "Published input/output for datumline.favorites.list",
       "status": "passed"
     },
     {
@@ -194,14 +202,14 @@
       "name": "business",
       "status": "passed",
       "exit_code": 0,
-      "output": "TAP version 13\n# Subtest: 11 stations, 37 constituents and MHHW anchor\nok 1 - 11 stations, 37 constituents and MHHW anchor\n  ---\n  duration_ms: 7.86825\n  ...\n# Subtest: verified observation, local time, all offsets and exact high\nok 2 - verified observation, local time, all offsets and exact high\n  ---\n  duration_ms: 27.57725\n  ...\n# Subtest: subordinate missing geodetic datum and missing observation\nok 3 - subordinate missing geodetic datum and missing observation\n  ---\n  duration_ms: 2.035209\n  ...\n# Subtest: current bearings and signed velocities\nok 4 - current bearings and signed velocities\n  ---\n  duration_ms: 2.086333\n  ...\n# Subtest: bounds and active profile natural key\nok 5 - bounds and active profile natural key\n  ---\n  duration_ms: 0.97\n  ...\n# Subtest: solar twilight and two-sided slack-water intersections\nok 6 - solar twilight and two-sided slack-water intersections\n  ---\n  duration_ms: 5.348291\n  ...\n# Subtest: surge breaches frozen snapshot after archival, creates notice and recovers on downgrade\nok 7 - surge breaches frozen snapshot after archival, creates notice and recovers on downgrade\n  ---\n  duration_ms: 9.809875\n  ...\n# Subtest: live outage, explicit fallback and restore\nok 8 - live outage, explicit fallback and restore\n  ---\n  duration_ms: 1.962584\n  ...\n# Subtest: pause is not retroactive, material revision withdraws open only\nok 9 - pause is not retroactive, material revision withdraws open only\n  ---\n  duration_ms: 7.862917\n  ...\n# Subtest: batch enforces clock, residual and observation breach\nok 10 - batch enforces clock, residual and observation breach\n  ---\n  duration_ms: 2.714583\n  ...\n# Subtest: revision chain and expiry are read-only\nok 11 - revision chain and expiry are read-only\n  ---\n  duration_ms: 1.336291\n  ...\n# Subtest: ICS exact fields, reschedule and terminal cancellation\nok 12 - ICS exact fields, reschedule and terminal cancellation\n  ---\n  duration_ms: 4.78525\n  ...\n# Subtest: elapsed completion never writes and blocks both mutations\nok 13 - elapsed completion never writes and blocks both mutations\n  ---\n  duration_ms: 2.075458\n  ...\n# Subtest: all business contracts exercised, app-instance reset declared\nok 14 - all business contracts exercised, app-instance reset declared\n  ---\n  duration_ms: 0.692083\n  ...\n1..14\n# tests 14\n# suites 0\n# pass 14\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 450.952125\n",
+      "output": "TAP version 13\n# Subtest: nationwide active water-level gauges, 3-region tide & current catalogs, and real station photos\nok 1 - nationwide active water-level gauges, 3-region tide & current catalogs, and real station photos\n  ---\n  duration_ms: 69.592167\n  ...\n# Subtest: continuous 6-minute water-level curve without artificial sampling gaps, datum conversions & exports\nok 2 - continuous 6-minute water-level curve without artificial sampling gaps, datum conversions & exports\n  ---\n  duration_ms: 7.9555\n  ...\n# Subtest: subordinate station rejects unsurveyed NAVD88 datum and applies tidepredoffsets cleanly\nok 3 - subordinate station rejects unsurveyed NAVD88 datum and applies tidepredoffsets cleanly\n  ---\n  duration_ms: 1.292333\n  ...\n# Subtest: tide predictions interval control changes row counts across H/L, 1h, 30m, 15m, 6m, calendar & annual\nok 4 - tide predictions interval control changes row counts across H/L, 1h, 30m, 15m, 6m, calendar & annual\n  ---\n  duration_ms: 6.426792\n  ...\n# Subtest: multi-bin current predictions across SFB1203 bins, intervals, cm/sec conversion & exports\nok 5 - multi-bin current predictions across SFB1203 bins, intervals, cm/sec conversion & exports\n  ---\n  duration_ms: 7.421125\n  ...\n# Subtest: meteorology, datums, harmonics, sea-level trends, extreme water levels & high-tide flooding outlooks\nok 6 - meteorology, datums, harmonics, sea-level trends, extreme water levels & high-tide flooding outlooks\n  ---\n  duration_ms: 1.489792\n  ...\n# Subtest: favorites, display preferences, and all 3 Infra event handlers\nok 7 - favorites, display preferences, and all 3 Infra event handlers\n  ---\n  duration_ms: 153.647334\n  ...\n# Subtest: all 16 MCP tool contracts exercised and app_instance reset_scope declared\nok 8 - all 16 MCP tool contracts exercised and app_instance reset_scope declared\n  ---\n  duration_ms: 0.520291\n  ...\n1..8\n# tests 8\n# suites 0\n# pass 8\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 453.248333\n",
       "errors": ""
     },
     {
       "name": "event-example",
       "status": "passed",
       "exit_code": 0,
-      "output": "San Francisco degraded_harmonic_only\n",
+      "output": "9414290 San Francisco degraded\n",
       "errors": ""
     }
   ],

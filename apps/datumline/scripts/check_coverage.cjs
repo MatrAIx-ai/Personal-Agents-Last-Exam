@@ -1,20 +1,22 @@
 'use strict';
-const assert = require('node:assert/strict'),
-  catalog = require('../data/catalog.json'),
-  events = require('../fixtures/events/nov_dec_2026.json');
-const seed = require('../data/account_seed.json'),
-  cut = Date.parse(require('../fixtures/clock.json').initial_time);
-const zone = 'America/Los_Angeles',
-  fmt = new Intl.DateTimeFormat('sv-SE', { timeZone: zone, dateStyle: 'short' });
-const groups = {},
-  distinct = new Set(),
-  excluded = {},
-  variety = {};
+const assert = require('node:assert/strict');
+const catalog = require('../data/catalog.json');
+const events = require('../fixtures/events/nov_dec_2026.json');
+const seed = require('../data/account_seed.json');
+const minimal = require('../fixtures/minimal.json');
+const cut = Date.parse(require('../fixtures/clock.json').initial_time);
+
+const zone = 'America/Los_Angeles';
+const fmt = new Intl.DateTimeFormat('sv-SE', { timeZone: zone, dateStyle: 'short' });
+const groups = {};
+const distinct = new Set();
+const excluded = {};
+
 function count(source, t) {
   const stamp = typeof t === 'number' ? t : Date.parse(t);
   assert(Number.isFinite(stamp), 'Invalid or missing ' + source + ' date');
-  const day = fmt.format(stamp),
-    m = day.slice(0, 7);
+  const day = fmt.format(stamp);
+  const m = day.slice(0, 7);
   if (day < '2025-01-01' || day > '2026-12-31') {
     excluded[source] = (excluded[source] || 0) + 1;
     return;
@@ -25,77 +27,123 @@ function count(source, t) {
   g.days[day] = (g.days[day] || 0) + 1;
   distinct.add(day);
 }
-for (const k of ['profiles', 'plans', 'watches', 'episodes', 'notices'])
-  assert.deepEqual(catalog[k], seed[k]);
-assert.deepEqual(catalog.advisories, require('../data/advisories.json'));
-assert.deepEqual(seed, require('../fixtures/minimal.json'));
+
+assert.deepEqual(seed, minimal);
+assert.deepEqual(catalog.favorites, seed.favorites);
 assert.equal(seed.readings.length, 0);
-for (const x of catalog.observations) {
-  assert(Date.parse(x.timestamp) <= cut);
-  count('real.gauge', x.timestamp);
-}
-for (const x of catalog.hours)
-  x.values.forEach((v, i) => {
-    assert(Number.isFinite(v));
-    count('real.hourly_prediction', Date.parse(x.timestamp) + i * 3600000);
-  });
-for (const k of ['extrema', 'currents']) for (const x of catalog[k]) count('real.' + k, x.timestamp);
-for (const x of catalog.advisories) {
-  assert(Date.parse(x.issued_at) <= cut);
-  count('real.advisory', x.issued_at);
-}
-let last = cut;
-for (const e of events) {
-  assert(Date.parse(e.at) >= last);
-  last = Date.parse(e.at);
-  const p = e.payload;
-  if (p.readings)
-    for (const x of p.readings) {
-      const t = Date.parse(x.timestamp);
-      assert(t > cut && t <= last);
-      assert.equal(x.quality === 'synthetic', t >= Date.parse('2026-12-16T00:00:00Z'));
-      count((x.quality === 'synthetic' ? 'synthetic' : 'real') + '.replay_gauge', x.timestamp);
+assert.equal(seed.met_readings.length, 0);
+
+// 1. Pre-clock water-level observations (strictly <= cut)
+let pastCutoffInSeed = 0;
+for (const r of catalog.water_level_observations) {
+  const startMs = Date.parse(r.timestamp);
+  const stepMs = (r.step_min || 60) * 60000;
+  if (Array.isArray(r.values)) {
+    for (let i = 0; i < r.values.length; i++) {
+      if (r.values[i] != null) {
+        const t = startMs + i * stepMs;
+        if (t > cut) pastCutoffInSeed++;
+        assert(t <= cut, `Post-clock water-level reading found in seed: ${new Date(t).toISOString()}`);
+        count(r.step_min === 6 ? 'real.water_level_6m' : 'real.water_level_1h', t);
+      }
     }
-  else count(p.advisory_id ? 'real.replay_advisory' : 'synthetic.forecast', p.issued_at);
-}
-for (const p of seed.plans) {
-  count('account.synthetic_plan', p.planned_start);
-  const m = fmt.format(Date.parse(p.planned_start)).slice(0, 7);
-  const v = (variety[m] ??= { stations: [], profiles: [], datums: [], outcomes: [] });
-  v.stations.push(p.station_id);
-  v.profiles.push(p.profile_id);
-  v.datums.push(p.datum);
-  v.outcomes.push(p.status === 'scheduled' && Date.parse(p.planned_end) <= cut ? 'completed' : p.status);
-}
-for (const w of seed.watches) count('account.synthetic_watch', w.history[0].at);
-for (const e of seed.episodes) count('account.synthetic_episode', e.opened_at);
-assert.equal(Object.keys(variety).length, 24);
-for (const [m, v] of Object.entries(variety))
-  for (const [key, values] of Object.entries(v)) {
-    if (key === 'outcomes' && m >= '2026-11') continue;
-    assert.equal(new Set(values).size, values.length, m + ' ' + key);
   }
+  if (Array.isArray(r.hilo)) {
+    for (const h of r.hilo) {
+      const t = startMs + h[0] * 60000;
+      assert(t <= cut);
+      count('real.water_level_hilo', t);
+    }
+  }
+}
+
+// 2. Pre-clock meteorological observations (strictly <= cut)
+for (const r of catalog.meteorological_observations) {
+  const startMs = Date.parse(r.timestamp);
+  const stepMs = (r.step_min || 60) * 60000;
+  for (const w of r.wind || []) {
+    const t = startMs + w[0] * stepMs;
+    assert(t <= cut);
+    count('real.met_wind', t);
+  }
+  for (const k of ['air_temp', 'water_temp', 'air_pressure', 'conductivity']) {
+    const arr = r[k];
+    if (Array.isArray(arr)) {
+      for (let i = 0; i < arr.length; i++) {
+        if (arr[i] != null) {
+          const t = startMs + i * stepMs;
+          assert(t <= cut);
+          count('real.met_' + k, t);
+        }
+      }
+    }
+  }
+}
+
+// 3. 2025-2026 Tide & Current Predictions
+for (const r of catalog.tide_predictions) {
+  const mStart = Date.parse(r.timestamp);
+  for (const h of r.hilo || []) count('real.tide_hilo', mStart + h[0] * 60000);
+  if (Array.isArray(r.hourly)) {
+    for (let i = 0; i < r.hourly.length; i++) {
+      if (r.hourly[i] != null) count('real.tide_hourly', mStart + i * 3600000);
+    }
+  }
+}
+for (const r of catalog.current_predictions) {
+  const mStart = Date.parse(r.timestamp);
+  for (const turn of r.turns || []) count('real.current_turn', mStart + turn[0] * 60000);
+}
+
+// 4. Post-clock Replay Events
+let prevAt = cut;
+for (const ev of events) {
+  const atMs = Date.parse(ev.at);
+  assert(atMs >= prevAt, 'Events must be chronologically ordered');
+  prevAt = atMs;
+  for (const x of ev.payload.readings || []) {
+    const t = Date.parse(x.timestamp);
+    assert(t > cut && t <= atMs);
+    count(x.quality === 'synthetic' ? 'synthetic.replay_gauge' : 'real.replay_gauge', t);
+  }
+}
+
+// 5. Private Account Favorites
+for (const f of seed.favorites) {
+  count('account.synthetic_favorite', f.added_at);
+}
+
 for (const g of Object.values(groups)) {
   const days = Object.keys(g.days).sort();
   g.first = days[0];
   g.last = days.at(-1);
   g.distinct = days.length;
   g.absent_dates = 730 - days.length;
+  delete g.days;
 }
-assert.equal(distinct.size, 730);
-assert.equal(groups['real.hourly_prediction'].records, 6 * 730 * 24);
+
+assert.equal(pastCutoffInSeed, 0);
+assert.equal(distinct.size, 730, `Expected all 730 days in 2025-2026 covered, got ${distinct.size}`);
 const dates = [...distinct].sort();
 console.log(
   JSON.stringify(
     {
       zone,
-      excluded,
-      past_cutoff_observations_in_seed: 0,
-      distinct: dates.length,
+      window: '2025-01-01..2026-12-31',
+      past_cutoff_observations_in_seed: pastCutoffInSeed,
+      distinct_dates: dates.length,
       first: dates[0],
       last: dates.at(-1),
-      total: Object.values(groups).reduce((v, g) => v + g.records, 0),
-      variety,
+      catalog_counts: {
+        water_level_stations: catalog.water_level_stations.length,
+        tide_prediction_stations: catalog.tide_prediction_stations.length,
+        current_stations: catalog.current_stations.length,
+        sea_level_trends: catalog.sea_level_trends.length,
+        extreme_water_levels: catalog.extreme_water_levels.length,
+        high_tide_flooding: catalog.high_tide_flooding.length,
+      },
+      total_dated_occurrences: Object.values(groups).reduce((acc, g) => acc + g.records, 0),
+      excluded,
       groups,
     },
     null,

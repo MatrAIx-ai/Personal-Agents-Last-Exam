@@ -3,32 +3,92 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Datumline · Tides & Currents</title>
-    <link rel="icon" href="/assets/9414290.svg" />
+    <title>NOAA Tides &amp; Currents</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/style.css" />
     <script type="module" src="/app.js"></script>
   </head>
   <body>
-    <header>
-      <div>
-        <a class="brand" href="#/"
-          ><b>≈</b><span>DATUMLINE<small>TIDES &amp; CURRENTS</small></span></a
-        ><button id="menu" aria-label="Open navigation">☰</button>
-        <nav>
-          <a href="#/">Home</a><a href="#/station/9414290">Station Info</a
-          ><a href="#/station/9414290/water-levels">Water Levels</a
-          ><a href="#/station/9414290/predictions">Tide Predictions</a><a href="#/currents">Currents</a
-          ><a href="#/planner">Transit Planner</a><button id="refresh">Refresh</button>
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="noaa-brand" href="#/" aria-label="NOAA Tides and Currents Home">
+          <svg class="noaa-emblem" viewBox="0 0 64 64" width="52" height="52" aria-hidden="true">
+            <circle cx="32" cy="32" r="30" fill="#003087" />
+            <path d="M5 35 C16 26, 28 24, 38 32 C46 38, 54 36, 60 29 L60 46 C48 58, 16 58, 5 44 Z" fill="#0085ca" />
+            <path d="M12 31 C24 19, 41 21, 53 13 C44 24, 34 26, 22 35 Z" fill="#ffffff" />
+            <text x="32" y="16" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-size="9.5" font-weight="700">NOAA</text>
+          </svg>
+          <span class="brand-words">
+            <strong>TIDES<span>&amp;</span></strong>
+            <em>CURRENTS</em>
+          </span>
+        </a>
+        <button id="mobile-menu-btn" type="button" aria-label="Toggle navigation">☰</button>
+        <nav id="site-nav" aria-label="Site menu">
+          <a class="nav-top" href="#/">Home</a>
+          <div class="nav-dropdown">
+            <a class="nav-top" href="#/about">About <span class="caret">▾</span></a>
+            <div class="dropdown-menu">
+              <a href="#/about">Overview</a>
+              <a href="#/about?sec=navigation">Navigation Services</a>
+              <a href="#/about?sec=hazards">Coastal Hazards</a>
+              <a href="#/about?sec=charting">Mapping and Charting</a>
+              <a href="#/about?sec=contact">Contact Us</a>
+            </div>
+          </div>
+          <div class="nav-dropdown">
+            <a class="nav-top" href="#/products">Data and Products <span class="caret">▾</span></a>
+            <div class="dropdown-menu">
+              <a href="#/stations">Tides and Water Levels</a>
+              <a href="#/tide-predictions">NOAA Tide Predictions</a>
+              <a href="#/currents">Currents</a>
+              <a href="#/products?sec=ports">PORTS®</a>
+              <a href="#/products?sec=flooding">Sea Level and Coastal Flooding</a>
+              <a href="#/products?sec=met">Meteorological and Oceanographic Data</a>
+              <a href="#/products?sec=ofs">Coastal and Great Lakes Forecasts</a>
+              <a href="#/favorites">Favorite Stations</a>
+              <a href="#/products">All Tides &amp; Currents Products</a>
+            </div>
+          </div>
+          <a class="nav-top" href="#/news">News</a>
+          <div class="nav-dropdown">
+            <a class="nav-top" href="#/education">Education and Outreach <span class="caret">▾</span></a>
+            <div class="dropdown-menu">
+              <a href="#/education">User Guides &amp; Technical Assistance</a>
+              <a href="#/education?sec=pubs">CO-OPS Publications</a>
+              <a href="#/education?sec=glossary">Tide &amp; Current Glossary</a>
+              <a href="#/education?sec=faq">FAQs</a>
+            </div>
+          </div>
+          <form id="header-search-form" class="header-search" autocomplete="off">
+            <input id="header-search-input" name="q" type="search" placeholder="Search" aria-label="Search station ID, name, or state" />
+            <button type="submit" aria-label="Search">⌕</button>
+            <div id="search-suggest" class="search-suggest" hidden></div>
+          </form>
         </nav>
       </div>
     </header>
     <div id="message" role="status"></div>
-    <main>Connecting to coastal stations…</main>
-    <footer>
-      <div>
-        <strong>Datumline · Coastal station archive</strong>
-        <p>NOAA CO-OPS data and NWS bulletins • Offline simulation • Not for navigation</p>
-        <a href="#/">Station selection</a> &nbsp; | &nbsp; <a href="#/planner">Transit planner</a>
+    <main id="app-main">Loading NOAA Tides &amp; Currents…</main>
+    <div id="photo-modal" class="modal-backdrop" hidden></div>
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <div class="footer-owner"><strong>Website Owner:</strong> Center for Operational Oceanographic Products and Services</div>
+        <div class="footer-links">
+          <a href="#/about">National Oceanic and Atmospheric Administration</a>
+          <span>•</span>
+          <a href="#/about?sec=navigation">National Ocean Service</a>
+          <span>•</span>
+          <a href="#/about?sec=privacy">Privacy Policy</a>
+          <span>•</span>
+          <a href="#/about?sec=disclaimers">Disclaimers</a>
+          <span>•</span>
+          <a href="#/about?sec=survey">Take Our Survey</a>
+          <span>•</span>
+          <a href="#/about?sec=foia">Freedom of Information Act</a>
+          <span>•</span>
+          <a href="#/about?sec=contact">Contact Us</a>
+        </div>
       </div>
     </footer>
   </body>

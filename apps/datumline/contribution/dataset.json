@@ -1,84 +1,84 @@
 {
-  "schema_version":"pale.dataset.v1",
-  "dataset_id":"datumline-minimal",
-  "version":"1.0.0",
-  "description":"2025-01-01 through 2026-12-15 UTC. Collected 1,027,064 valid readings and 128 NWS products. Seed 121,891 readings and 73 advisories. Replay 6,289 archived readings and 54 advisories. See evidence/data/sources.json for request URLs, UTC timestamps and SHA-256; data/catalog.json for survey epochs.",
-  "record_source_ids":[
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "datumline-noaa-coops",
+  "version": "1.0.0",
+  "description": "2025-01-01 through 2026-12-31 evaluation mirror of NOAA Tides & Currents. 302 active nationwide water-level stations with real NOAA station photographs, 901 3-region tide-prediction stations, 978 3-region current station-bins, 30 core 6-minute/hourly water-level & meteorological stations (1,758,261 raw water-level measurements collected), 143 Sea Level Trends stations, 283 Extreme Water Level stations, and 110 High Tide Flooding Outlook stations.",
+  "record_source_ids": [
     "coops",
-    "nws",
-    "ui-generated"
+    "coops-photos",
+    "synthetic-account"
   ],
-  "sources":[
+  "sources": [
     {
-      "source_id":"ui-generated",
-      "kind":"synthetic",
-      "description":"Station traces, account and future scenario",
-      "uri":null,
-      "license":"CC-BY-4.0",
-      "usage":"permitted",
-      "collection":null,
-      "generation":{
-        "method":"Window solver, original diagrams and future AR(1)",
-        "tool":"scripts/generate_synthetic.cjs and scripts/evidence.py",
-        "tool_version":"1",
-        "seed":472,
-        "parameters":{}
+      "source_id": "coops",
+      "kind": "collected",
+      "description": "NOAA CO-OPS Metadata API (mdapi), Data Products API (dpapi), and DataGetter API (datagetter) across active water-level, tide-prediction, current-prediction, meteorological, sea-level, extreme-water, and high-tide-flooding products.",
+      "uri": "https://api.tidesandcurrents.noaa.gov/",
+      "license": "US public domain (17 U.S.C. 105, NOAA/NOS/CO-OPS)",
+      "usage": "permitted",
+      "generation": null,
+      "collection": {
+        "method": "Public NOAA CO-OPS HTTP JSON APIs",
+        "collected_at": "2026-12-31T08:18:37+00:00"
       }
     },
     {
-      "source_id":"coops",
-      "kind":"collected",
-      "description":"All six gauge IDs (9414290, 8443970, 9447130, 8665530, 8418150, 8771450), subordinate 9414792 and bins SFB1203/18 BOS1114/8 PUG1516/17 ACT6651/1. Retain UTC hours plus six-minute samples within ten minutes of first-of-month extrema or absolute hourly residual >= 0.90 ft. NWS KMTR CFWMTR days 1,8,15,22 then daily from 2026-11-15, first supported CAZ006 VTEC per product. Split by 2026-11-18 17:00 UTC.",
-      "uri":"https://api.tidesandcurrents.noaa.gov/",
-      "license":"US public domain (NOAA)",
-      "usage":"permitted",
-      "generation":null,
-      "collection":{
-        "method":"Public archive APIs",
-        "collected_at":"2026-12-15T06:22:27+00:00"
+      "source_id": "coops-photos",
+      "kind": "collected",
+      "description": "Official NOAA CO-OPS station photographs from cdn.tidesandcurrents.noaa.gov/assets/stationphotos/.",
+      "uri": "https://cdn.tidesandcurrents.noaa.gov/assets/stationphotos/",
+      "license": "US public domain (17 U.S.C. 105, NOAA/NOS/CO-OPS)",
+      "usage": "permitted",
+      "generation": null,
+      "collection": {
+        "method": "Public NOAA station photo CDN",
+        "collected_at": "2026-12-31T08:18:37+00:00"
       }
     },
     {
-      "source_id":"nws",
-      "kind":"collected",
-      "description":"All six gauge IDs (9414290, 8443970, 9447130, 8665530, 8418150, 8771450), subordinate 9414792 and bins SFB1203/18 BOS1114/8 PUG1516/17 ACT6651/1. Retain UTC hours plus six-minute samples within ten minutes of first-of-month extrema or absolute hourly residual >= 0.90 ft. NWS KMTR CFWMTR days 1,8,15,22 then daily from 2026-11-15, first supported CAZ006 VTEC per product. Split by 2026-11-18 17:00 UTC.",
-      "uri":"https://mesonet.agron.iastate.edu/api/1/",
-      "license":"US public domain (NOAA)",
-      "usage":"permitted",
-      "generation":null,
-      "collection":{
-        "method":"Public archive APIs",
-        "collected_at":"2026-12-15T06:22:48+00:00"
+      "source_id": "synthetic-account",
+      "kind": "synthetic",
+      "description": "Synthetic user account display preferences, Favorite Stations baseline, and post-collection Dec 31, 2026 AR(1) replay tail.",
+      "uri": null,
+      "license": "CC-BY-4.0",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "Deterministic account fixture and seeded AR(1) subtidal residual tail",
+        "tool": "apps/datumline/scripts/build_catalog.py",
+        "tool_version": "2.0",
+        "seed": 472,
+        "parameters": {}
       }
     }
   ],
-  "transformations":[
-    "All six gauge IDs (9414290, 8443970, 9447130, 8665530, 8418150, 8771450), subordinate 9414792 and bins SFB1203/18 BOS1114/8 PUG1516/17 ACT6651/1. Retain UTC hours plus six-minute samples within ten minutes of first-of-month extrema or absolute hourly residual >= 0.90 ft. NWS KMTR CFWMTR days 1,8,15,22 then daily from 2026-11-15, first supported CAZ006 VTEC per product. Split by 2026-11-18 17:00 UTC.",
-    "stations | 11 | real, public",
-    "extrema | 19035 | real, public",
-    "hours | 4386 | real, public",
-    "currents | 22240 | real, public",
-    "observations | 121891 | real, public",
-    "advisories | 73 | real, public",
-    "profiles | 3 | private, synthetic",
-    "plans | 42 | private, synthetic",
-    "watches | 14 | private, synthetic",
-    "episodes | 0 | private, synthetic",
-    "notices | 0 | private, synthetic",
+  "transformations": [
+    "All 302 active US NOAA CO-OPS water-level stations nationwide (mdapi type=waterlevels, expanded with details, datums, superseded datums, flood levels, sensors, 37 harmonic constituents, bench marks + 'How to reach' text, nearby stations, disclaimers, and 453 real NOAA station photographs across 293 stations); 901 harmonic and subordinate tide-prediction stations across California, Gulf of Mexico (TX/LA/MS/AL/FL), and New England (ME/NH/MA/RI/CT) backed by 2025-2026 high/low and hourly harmonic series and official tidepredoffsets; 978 tidal-current station-bins across CA, Gulf, and New England (every depth bin included, e.g. all 3 bins of SFB1203) backed by 2025-2026 max/slack series and currentpredictionoffsets; continuous 6-minute water-level observations (2026-10-01 through 2026-11-18T17:00:00Z across all 30 core gauges in CA/Gulf/NE, plus full 2025-01-01..2026-11-18T17:00:00Z 6-minute series on regional anchors 9414290, 8443970, 8418150, 8771450 and 100% hourly/high-low/monthly series across 2025-01..2026-11 on all 30 core gauges; 1,376,879 pre-clock readings in seed and 36,030 post-clock archived readings in replay); 2025-2026 hourly and Nov 2026 6-minute meteorological/oceanographic observations across the 30 core gauges; all 143 NOAA Sea Level Trends stations, 283 Extreme Water Level / Top-10 stations, and 110 High Tide Flooding Outlook stations.",
+    "water_level_stations | 302 | real, public",
+    "tide_prediction_stations | 901 | real, public",
+    "current_stations | 978 | real, public",
+    "tide_predictions | 2760 | real, public",
+    "current_predictions | 3720 | real, public",
+    "water_level_observations | 4692 | real, public",
+    "meteorological_observations | 818 | real, public",
+    "sea_level_trends | 143 | real, public",
+    "extreme_water_levels | 283 | real, public",
+    "high_tide_flooding | 110 | real, public",
+    "favorites | 5 | private, synthetic",
     "accounts | 1 | private, synthetic"
   ],
-  "expected_counts":{
-    "records":11,
-    "assets":8
+  "expected_counts": {
+    "records": 302,
+    "assets": 10
   },
-  "quality_policy":{
-    "duplicate_records":"reject",
-    "duplicate_assets":"reject",
-    "missing_assets":"allow_declared"
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
   },
-  "review":{
-    "status":"pending",
-    "reviewer":null,
-    "notes":"Pending human review of measurement coverage and scenario realism."
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Pending maintainer review of expanded NOAA Tides & Currents scale, station photographs, and layout comparison."
   }
 }

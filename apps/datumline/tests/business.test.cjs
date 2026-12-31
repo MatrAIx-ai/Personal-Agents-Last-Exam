@@ -1,246 +1,293 @@
 'use strict';
-const test = require('node:test'),
-  assert = require('node:assert/strict');
-const app = require('../plugin.cjs'),
-  o = require('../domain/ocean.cjs'),
-  seed = require('../fixtures/minimal.json');
-const clock = require('../fixtures/clock.json').initial_time,
-  station_id = '9414290',
-  profile_id = 'profile-1';
-const range_start = '2026-11-20T00:00:00Z',
-  range_end = '2026-11-20T23:59:00Z',
-  period = { station_id, range_start, range_end };
-const watch = {
-  watch_key: 'swell',
-  metric: 'anomaly_ft',
-  comparator: 'gte',
-  threshold_value: 1,
-  station_id,
-  window_start: clock,
-  window_end: range_end,
-};
-const surge = {
-  station_id,
-  issued_at: clock,
-  valid_from: range_start,
-  valid_until: range_end,
-  offset_ft: 1.65,
-};
-const used = new Set();
-function run() {
-  const data = structuredClone(seed),
-    ctx = { binding: require('../fixtures/binding.json'), virtual_now: clock };
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const app = require('../plugin.cjs');
+const seed = require('../fixtures/minimal.json');
+const binding = require('../fixtures/binding.json');
+const clock = require('../fixtures/clock.json').initial_time;
+const toolsSpec = require('../tools.json');
+
+const exercised = new Set();
+
+function createHarness() {
+  const data = structuredClone(seed);
+  const ctx = { binding, virtual_now: clock };
   app.validateSeed(ctx, data);
-  let index = 0;
-  function tool(op, args = {}) {
-    const name = 'datumline.' + op,
-      t = require('../tools.json').find((t) => t.name === name);
-    used.add(name);
-    const before = JSON.stringify(data),
-      request_id = 'test-' + ++index;
+  let seq = 0;
+
+  function call(op, args = {}) {
+    const name = 'datumline.' + op;
+    const spec = toolsSpec.find((t) => t.name === name);
+    assert(spec, 'Tool declared in tools.json: ' + name);
+    exercised.add(name);
+    const snapBefore = JSON.stringify(data);
+    const request_id = 'req-' + ++seq;
     try {
-      const { result } = app.handleTool(ctx, data, name, { ...args, request_id });
-      if (t.read_only) assert.equal(JSON.stringify(data), before);
-      else assert.equal(result.receipt.request_id, request_id);
+      const { result } = app.handleTool(ctx, data, name, {
+        ...args,
+        ...(spec.read_only ? {} : { request_id, expected_version: { epoch: 1, revision: seq } }),
+      });
+      if (spec.read_only) {
+        assert.equal(JSON.stringify(data), snapBefore, name + ' must not mutate state on read');
+      } else {
+        assert.equal(result.receipt.request_id, request_id);
+      }
       return result;
-    } catch (e) {
-      assert.equal(JSON.stringify(data), before);
-      throw e;
+    } catch (err) {
+      assert.equal(JSON.stringify(data), snapBefore, 'Failed operation must roll back cleanly');
+      throw err;
     }
   }
-  const event = (op, payload, at = clock) => {
+
+  function emit(op, payload, at = clock) {
     ctx.virtual_now = at;
-    app.applyEvent(ctx, data, { operation: 'datumline.' + op, at, payload, event_id: 'e-' + ++index });
-  };
-  function schedule() {
-    const w = tool('windows.compute', { ...period, profile_id }).windows[0];
-    return tool('plan.create', {
-      station_id,
-      profile_id,
-      planned_start: w.planned_start,
-      planned_end: w.planned_end,
-    }).plan;
-  }
-  return { ctx, data, tool, event, schedule };
-}
-test('11 stations, 37 constituents and MHHW anchor', () => {
-  const { tool } = run();
-  assert.equal(tool('stations.search').stations.length, 11);
-  const s = tool('station.get', { station_id }).station;
-  assert.equal(s.mhhw_ft, 5.84);
-  assert.equal(s.constituents.length, 37);
-});
-test('verified observation, local time, all offsets and exact high', () => {
-  const { tool } = run();
-  for (const datum of ['MLLW', 'MHHW', 'MSL', 'NAVD88']) {
-    const s = o.station(station_id);
-    const r = tool('water_levels.query', {
-      ...period,
-      range_start: '2026-11-15T08:00:00Z',
-      range_end: '2026-11-26T08:00:00Z',
-      time_zone: 'local',
-      datum,
+    app.applyEvent(ctx, data, {
+      event_id: 'evt-' + ++seq,
+      operation: 'datumline.' + op,
+      at,
+      payload,
     });
-    assert.equal(r.levels[0].timestamp, '2026-11-15T00:00:00-08:00');
-    assert.equal(r.levels[0].observed_ft, o.round(2.97 - o.shift(s, datum)));
-    assert(
-      r.extrema.some(
-        (x) =>
-          x.timestamp === '2026-11-25T10:49:00-08:00' && x.height_ft === o.round(7.029 - o.shift(s, datum)),
-      ),
-    );
-    assert(!r.levels.some((x) => Date.parse(x.timestamp) > Date.parse(clock) && 'observed_ft' in x));
   }
+
+  return { ctx, data, call, emit };
+}
+
+test('nationwide active water-level gauges, 3-region tide & current catalogs, and real station photos', () => {
+  const { call } = createHarness();
+  const wl = call('stations.search', { catalog: 'water_levels', limit: 500 });
+  assert(wl.total >= 290, `Expected ~302 active WL stations, got ${wl.total}`);
+  const tp = call('stations.search', { catalog: 'tide_predictions', limit: 2000 });
+  assert(tp.total >= 500, `Expected hundreds of 3-region TP stations, got ${tp.total}`);
+  const cp = call('currents.search', { query: 'SFB1203' });
+  assert.equal(cp.bins.filter((b) => b.station_id === 'SFB1203').length, 3, 'All 3 depth bins of SFB1203 present');
+
+  const sf = call('station.get', { station_id: '9414290' });
+  assert.equal(sf.station.datums_mllw_ft.MHHW, 5.84);
+  assert.equal(sf.station.constituents.length, 37);
+  assert(sf.station.photos.length >= 5, 'San Francisco carries real multi-photo NOAA gallery');
+  assert(sf.station.to_reach.includes('Golden Gate'), 'Real NOAA How to reach text present');
+  assert(sf.station.sensors.length >= 5, 'Full DCP sensor table loaded');
+  assert(sf.todays_tides.next_tide && sf.latest_observations.has_observations);
 });
-test('subordinate missing geodetic datum and missing observation', () => {
-  const { tool } = run(),
-    q = { ...period, station_id: '9414792', range_start: '2026-11-18T00:00:00Z' };
-  assert.throws(() => tool('water_levels.query', { ...q, datum: 'NAVD88' }), { code: 'datum_not_supported' });
-  assert(tool('water_levels.query', q).levels[0].observation_gap);
-});
-test('current bearings and signed velocities', () => {
-  const { tool } = run(),
-    r = tool('currents.query', { ...period, station_id: 'SFB1203' });
-  assert(r.events.some((x) => x.type === 'ebb' && x.velocity_knots < 0 && x.bearing === 257));
-  assert(r.events.some((x) => x.type === 'slack'));
-  assert.equal(r.intervals.length, r.events.length + 1);
-});
-test('bounds and active profile natural key', () => {
-  const { tool } = run(),
-    p = { profile_key: 'new', min_water_mllw_ft: 2, max_water_mllw_ft: 2 };
-  assert.throws(() => tool('profile.upsert', p), { code: 'impossible_clearance_bounds' });
-  p.max_water_mllw_ft = 5;
-  assert.equal(
-    tool('profile.upsert', p).profile.profile_id,
-    tool('profile.upsert', { ...p, label: 'Bar' }).profile.profile_id,
-  );
-  assert.equal(tool('profiles.list').profiles.length, 4);
-});
-test('solar twilight and two-sided slack-water intersections', () => {
-  const { tool } = run(),
-    s = o.station(station_id);
-  assert(o.daylight(Date.parse('2026-11-20T20:00Z'), s));
-  assert(!o.daylight(Date.parse('2026-11-20T08:00Z'), s));
-  const wins = tool('windows.compute', { ...period, profile_id: 'profile-2' }).windows;
-  assert(wins.length);
-  for (const { planned_start, planned_end } of wins) {
-    assert(o.daylight(Date.parse(planned_start), s) && o.daylight(Date.parse(planned_end), s));
-    tool('plan.create', { station_id, profile_id: 'profile-2', planned_start, planned_end });
+
+test('continuous 6-minute water-level curve without artificial sampling gaps, datum conversions & exports', () => {
+  const { call } = createHarness();
+  const r6 = call('water_levels.query', {
+    station_id: '9414290',
+    range_start: '2026-11-16',
+    range_end: '2026-11-17',
+    interval: '6m',
+    time_zone: 'GMT',
+    datum: 'MLLW',
+    format: 'csv',
+  });
+  assert.equal(r6.levels.length, 480, '480 six-minute steps over 2 days');
+  const gaps = r6.levels.filter((x) => x.observation_gap).length;
+  assert.equal(gaps, 0, `Expected 0 artificial observation_gap rows on 6-min view, got ${gaps}`);
+  assert(r6.export_text.startsWith('Date Time (GMT)'));
+
+  const r1h = call('water_levels.query', {
+    station_id: '9414290',
+    range_start: '2026-11-16',
+    range_end: '2026-11-17',
+    interval: '1h',
+    datum: 'MHHW',
+    units: 'metric',
+  });
+  assert.equal(r1h.levels.length, 48, '48 hourly steps over 2 days');
+
+  for (const interval of ['hilo', 'daily', 'monthly']) {
+    const res = call('water_levels.query', {
+      station_id: '9414290',
+      range_start: '2026-10-01',
+      range_end: '2026-11-17',
+      interval,
+    });
+    assert(res.levels.length > 0, `Non-empty ${interval} water-level view`);
   }
+
+  // Future window strictly hides observations > virtual_now
+  const fut = call('water_levels.query', {
+    station_id: '9414290',
+    range_start: '2026-11-18',
+    range_end: '2026-11-19',
+    interval: '1h',
+    time_zone: 'GMT',
+  });
+  assert(!fut.levels.some((x) => x.utc_ms > Date.parse(clock) && x.observed != null));
+});
+
+test('subordinate station rejects unsurveyed NAVD88 datum and applies tidepredoffsets cleanly', () => {
+  const { call } = createHarness();
   assert.throws(
     () =>
-      tool('plan.create', {
-        station_id,
-        profile_id: 'profile-2',
-        planned_start: range_start,
-        planned_end: range_end,
+      call('tide_predictions.query', {
+        station_id: '9414792',
+        range_start: '2026-11-18',
+        range_end: '2026-11-19',
+        datum: 'NAVD88',
       }),
-    { code: 'window_clearance_violated' },
+    { code: 'datum_not_supported' },
   );
-});
-test('surge breaches frozen snapshot after archival, creates notice and recovers on downgrade', () => {
-  const { tool, event, schedule } = run(),
-    p = schedule();
-  tool('profile.archive', { profile_id });
-  assert.throws(() => tool('plan.create', { ...p }), { code: 'profile_archived' });
-  event('anomaly.forecast_issued', surge);
-  assert.equal(p.breach_kind, 'max_water_exceeded');
-  assert.equal(p.profile_snapshot.status, 'active');
-  assert(tool('notices.list').notices.some((x) => x.subject === p.plan_id));
-  event('anomaly.forecast_issued', { ...surge, offset_ft: 0 });
-  assert.equal(tool('plan.update', { plan_id: p.plan_id }).plan.status, 'revalidated');
-});
-test('live outage, explicit fallback and restore', () => {
-  const { tool, event, schedule } = run(),
-    { plan_id } = schedule();
-  event('station.sensor_outage', { station_id, sensor_status: 'degraded_harmonic_only' });
-  assert.throws(() => tool('plan.update', { plan_id }), { code: 'live_gauge_unavailable' });
-  assert.equal(tool('plan.update', { plan_id, allow_harmonic_only: true }).plan.status, 'revalidated');
-  event('station.sensor_outage', { station_id, sensor_status: 'operational' });
-  assert.equal(tool('plan.update', { plan_id, allow_harmonic_only: false }).plan.confidence, 'operational');
-});
-test('pause is not retroactive, material revision withdraws open only', () => {
-  const { tool, event } = run();
-  const save = (patch) => tool('watch.upsert', { ...watch, ...patch }).watch;
-  const w = save({ status: 'paused' });
-  const alerts = () => tool('watches.list').episodes.filter((x) => x.watch_id === w.watch_id);
-  event('anomaly.forecast_issued', surge);
-  save({ status: 'active' });
-  assert.equal(alerts().length, 0);
-  event('anomaly.forecast_issued', surge);
-  save({ label: 'Swell' });
-  assert.equal(w.watch_revision, 1);
-  save({ threshold_value: 1.1 });
-  assert.equal(alerts()[0].status, 'withdrawn');
-  event('anomaly.forecast_issued', surge);
-  tool('alert.acknowledge', { episode_id: alerts()[1].episode_id });
-  save({ threshold_value: 1.2 });
-  assert.equal(alerts()[1].status, 'acknowledged');
-  assert.equal(w.history.length, 3);
-});
-test('batch enforces clock, residual and observation breach', () => {
-  const { tool, schedule, event } = run(),
-    p = schedule(),
-    timestamp = p.planned_start;
-  const payload = {
-    station_id,
-    datum: 'MLLW',
-    readings: [{ timestamp, observed_ft: 9, quality: 'preliminary' }],
-  };
-  assert.throws(() => event('gauge.observation_batch', payload), { code: 'invalid_event' });
-  event('gauge.observation_batch', payload, timestamp);
-  assert.equal(p.status, 'flagged_unsafe');
-  const x = tool('water_levels.query', period).levels.find((x) => x.timestamp === timestamp);
-  assert.equal(x.residual_ft, o.round(9 - x.predicted_ft));
-});
-test('revision chain and expiry are read-only', () => {
-  const { ctx, tool, event } = run();
-  const adv = {
-    advisory_id: 'test',
-    station_ids: [station_id],
-    effective_from: clock,
-    effective_until: range_end,
-    status: 'active',
-  };
-  for (const revision of [1, 2]) event('advisory.upserted', { ...adv, revision });
-  const list = () => tool('advisories.list', { station_id }).advisories;
-  assert.equal(list()[1].status, 'superseded');
-  ctx.virtual_now = '2026-12-01T00:00:00Z';
-  assert.equal(list()[0].status, 'expired');
-});
-test('ICS exact fields, reschedule and terminal cancellation', () => {
-  const { tool, schedule } = run(),
-    { plan_id } = schedule();
-  const text = () => tool('plan.export_ics', { plan_id }).ics;
-  assert.deepEqual(
-    text()
-      .split('BEGIN:VEVENT\r\n')[1]
-      .split('END:VEVENT')[0]
-      .trim()
-      .split('\r\n')
-      .map((x) => x.split(':')[0]),
-    'UID DTSTAMP DTSTART DTEND SUMMARY LOCATION SEQUENCE STATUS'.split(' '),
-  );
-  tool('plan.update', {
-    plan_id,
-    planned_start: '2026-11-20T17:00:00Z',
-    planned_end: '2026-11-20T18:00:00Z',
+
+  const sub = call('tide_predictions.query', {
+    station_id: '9414792',
+    range_start: '2026-11-18',
+    range_end: '2026-11-19',
+    interval: 'hilo',
   });
-  assert(text().includes('SEQUENCE:1\r\n'));
-  tool('plan.cancel', { plan_id });
-  for (const op of ['plan.update', 'plan.cancel'])
-    assert.throws(() => tool(op, { plan_id }), { code: 'plan_already_terminal' });
+  assert(sub.predictions.length >= 6 && sub.station.prediction_type === 'Subordinate');
 });
-test('elapsed completion never writes and blocks both mutations', () => {
-  const { ctx, tool, schedule } = run(),
-    p = schedule();
-  ctx.virtual_now = p.planned_end;
-  assert.equal(tool('plans.list').plans.at(-1).status, 'completed');
-  assert.equal(p.status, 'scheduled');
-  for (const op of ['plan.update', 'plan.cancel'])
-    assert.throws(() => tool(op, { plan_id: p.plan_id }), { code: 'plan_already_terminal' });
+
+test('tide predictions interval control changes row counts across H/L, 1h, 30m, 15m, 6m, calendar & annual', () => {
+  const { call } = createHarness();
+  const base = { station_id: '9414290', range_start: '2026-11-18', range_end: '2026-11-19', time_zone: 'GMT' };
+  const hilo = call('tide_predictions.query', { ...base, interval: 'hilo' });
+  const h1 = call('tide_predictions.query', { ...base, interval: '1h' });
+  const m30 = call('tide_predictions.query', { ...base, interval: '30m' });
+  const m15 = call('tide_predictions.query', { ...base, interval: '15m' });
+  const m6 = call('tide_predictions.query', { ...base, interval: '6m', clock_format: '24h', format: 'txt' });
+
+  assert(hilo.predictions.length >= 6 && hilo.predictions.length <= 10);
+  assert.equal(h1.predictions.length, 48);
+  assert.equal(m30.predictions.length, 96);
+  assert.equal(m15.predictions.length, 192);
+  assert.equal(m6.predictions.length, 480);
+  assert(m6.export_text.includes('NOAA/NOS/CO-OPS'));
+
+  const filtered = call('tide_predictions.query', {
+    ...base,
+    interval: 'hilo',
+    threshold_direction: 'gte',
+    threshold_value: 5.0,
+  });
+  assert(filtered.predictions.every((p) => p.predicted >= 5.0));
+
+  const cal = call('tide_predictions.query', { station_id: '9414290', range_start: '2026-11-01', view_mode: 'calendar' });
+  assert.equal(cal.calendar_days.length, 30);
+
+  const ann = call('tide_predictions.query', { station_id: '9414290', range_start: '2026-01-01', view_mode: 'annual', format: 'xml' });
+  assert(ann.predictions.length > 1300 && ann.export_text.includes('<data station="9414290"'));
 });
-test('all business contracts exercised, app-instance reset declared', () => {
-  assert.equal(used.size, 18);
+
+test('multi-bin current predictions across SFB1203 bins, intervals, cm/sec conversion & exports', () => {
+  const { call } = createHarness();
+  const b18 = call('currents.query', { id: 'SFB1203_18', begin_date: '2026-11-18', range_hours: 48, format: 'csv' });
+  const b5 = call('currents.query', { id: 'SFB1203_5', begin_date: '2026-11-18', range_hours: 48 });
+  assert.equal(b18.sibling_bins.length, 3);
+  assert.equal(b18.bin.depth_ft, 30);
+  assert.equal(b5.bin.depth_ft, 200);
+  assert(b18.events.some((e) => e.event === 'flood' && e.speed > 0));
+  assert(b18.events.some((e) => e.event === 'ebb' && e.speed < 0));
+  assert(b18.events.some((e) => e.event === 'slack' && e.speed === 0));
+  assert(b18.export_text.includes('Speed (knots)'));
+
+  const c6m = call('currents.query', {
+    id: 'SFB1203_18',
+    begin_date: '2026-11-18',
+    range_hours: 48,
+    interval: '6m',
+    units: 'cm_sec',
+    format: 'xml',
+  });
+  assert(c6m.rows.length >= 480 && c6m.export_text.includes('cm/sec'));
+});
+
+test('meteorology, datums, harmonics, sea-level trends, extreme water levels & high-tide flooding outlooks', () => {
+  const { call } = createHarness();
+  const met = call('meteorology.query', {
+    station_id: '9414290',
+    range_start: '2026-11-17',
+    range_end: '2026-11-18',
+    interval: '6m',
+    format: 'csv',
+  });
+  assert(met.series.length > 100 && met.export_text.includes('Wind Speed'));
+
+  const dat = call('datums.get', { station_id: '9414290', epoch_mode: 'present' });
+  const sup = call('datums.get', { station_id: '9414290', epoch_mode: 'superseded' });
+  assert(dat.datums.some((d) => d.name === 'MHHW' && d.value === 5.84));
+  assert(sup.datums.length > 5 && dat.benchmarks.length > 0);
+
+  const hc = call('harmonics.get', { station_id: '9414290', units: 'metric', phase_zone: 'GMT' });
+  assert.equal(hc.constituents.length, 37);
+  assert.equal(hc.constituents[0].name, 'M2');
+
+  const slt = call('sea_level_trends.get', { station_id: '9414290' });
+  assert(slt.trend && slt.stations.length >= 140);
+
+  const ewl = call('extreme_levels.get', { station_id: '9414290', datum: 'MHHW' });
+  assert(ewl.high_exceedance.length > 0 && ewl.top_ten.length > 0);
+
+  const htf = call('flooding_outlook.get', { station_id: '9414290' });
+  assert(htf.outlook && htf.national_outlooks.length >= 100 && htf.annual_counts.length > 10);
+});
+
+test('favorites, display preferences, and all 3 Infra event handlers', () => {
+  const { call, emit } = createHarness();
+  const initialFavs = call('favorites.list').favorites.length;
+  call('favorite.add', { station_id: '9414290', note: 'Primary Bay gate gauge' });
+  assert.equal(call('favorites.list').favorites.length, initialFavs + 1);
+  assert.equal(call('station.get', { station_id: '9414290' }).is_favorite, true);
+
+  call('favorite.remove', { station_id: '9414290' });
+  assert.equal(call('favorites.list').favorites.length, initialFavs);
+  assert.throws(() => call('favorite.remove', { station_id: '9414290' }), { code: 'favorite_not_found' });
+
+  const pref = call('preferences.update', { units: 'metric', clock_format: '24h', auto_refresh: false });
+  assert.equal(pref.account.units, 'metric');
+  assert.equal(pref.account.auto_refresh, false);
+
+  // Reject future reading in gauge.observation_batch
+  assert.throws(
+    () =>
+      emit(
+        'gauge.observation_batch',
+        {
+          station_id: '9414290',
+          datum: 'MLLW',
+          readings: [{ timestamp: '2026-11-19T00:00:00Z', observed_ft: 6.12, quality: 'preliminary' }],
+        },
+        clock,
+      ),
+    { code: 'invalid_event' },
+  );
+
+  // Commit valid post-clock gauge, met, and status events
+  emit(
+    'gauge.observation_batch',
+    {
+      station_id: '9414290',
+      datum: 'MLLW',
+      readings: [{ timestamp: '2026-11-18T18:00:00Z', observed_ft: 6.12, quality: 'preliminary' }],
+    },
+    '2026-11-18T18:00:00Z',
+  );
+  emit(
+    'met.observation_batch',
+    {
+      station_id: '9414290',
+      readings: [{ timestamp: '2026-11-18T18:00:00Z', wind_speed_kn: 14.5, wind_dir_deg: 290, air_temp_f: 58.2, air_pressure_mb: 1016.8, quality: 'preliminary' }],
+    },
+    '2026-11-18T18:00:00Z',
+  );
+  emit(
+    'station.status_updated',
+    {
+      station_id: '9414290',
+      sensor_status: 'degraded',
+      notice: 'Scheduled acoustic leveling check',
+    },
+    '2026-11-18T18:05:00Z',
+  );
+
+  const after = call('station.get', { station_id: '9414290', units: 'standard' });
+  assert.equal(after.station.sensor_status, 'degraded');
+  assert.equal(after.latest_observations.water_level.observed, 6.12);
+});
+
+test('all 16 MCP tool contracts exercised and app_instance reset_scope declared', () => {
+  assert.equal(exercised.size, 16);
   assert.equal(require('../contribution/contribution.json').state.reset_scope, 'app_instance');
+  assert.deepEqual(require('../contribution/contribution.json').messaging.publishes, []);
 });

@@ -1,530 +1,582 @@
 'use strict';
 const {
-  solve,
-  query,
-  sensor,
-  station,
-  stations,
-  shift,
-  model,
-  bounds,
-  range,
+  catalog,
+  wlStations,
+  tpStations,
+  cpStations,
+  wlById,
+  cpByStationId,
+  slTrendsById,
+  ewlById,
+  htfById,
   fail,
-  parse,
-  iso,
-  round,
-  currents,
+  parseMs,
+  round2,
+  getWaterStation,
+  findAnyStation,
+  datumShiftFt,
+  convertLen,
+  getStationSummaryView,
+  queryWaterLevels,
+  queryTidePredictions,
+  queryCurrents,
+  queryMeteorology,
 } = require('./domain/ocean.cjs');
-const archive = require('./data/advisories.json');
-const sha = (s) => require('node:crypto').createHash('sha256').update(s).digest('hex').slice(0, 24);
-const find = (rows, k, id) => rows.find((r) => r[k] === id) || fail('not_found', 'No matching ' + k);
-const terminal = (p, t) => p.status === 'cancelled' || parse(p.planned_end) <= t;
-const criteria = [
-  'station_id',
-  'metric',
-  'datum',
-  'comparator',
-  'threshold_value',
-  'window_start',
-  'window_end',
-];
-const advisories = (d) => archive.concat(d.advisories);
+
+const DATUM_DESCRIPTIONS = {
+  MHHW: 'Mean Higher-High Water',
+  MHW: 'Mean High Water',
+  MTL: 'Mean Tide Level',
+  MSL: 'Mean Sea Level',
+  DTL: 'Mean Diurnal Tide Level',
+  MLW: 'Mean Low Water',
+  MLLW: 'Mean Lower-Low Water',
+  NAVD88: 'North American Vertical Datum of 1988',
+  STND: 'Station Datum',
+  GT: 'Great Diurnal Range',
+  MN: 'Mean Range of Tide',
+  DHQ: 'Mean Diurnal High Water Inequality',
+  DLQ: 'Mean Diurnal Low Water Inequality',
+};
+
+const RANGE_KEYS = new Set(['GT', 'MN', 'DHQ', 'DLQ']);
+
 function validateSeed(ctx, d) {
   if (
     !ctx.binding.accounts.some(
-      (x) =>
-        x.app_id === 'datumline' && x.account_id === d.account_id && x.owner_person_id === d.owner_person_id,
+      (x) => x.app_id === 'datumline' && x.account_id === d.account_id && x.owner_person_id === d.owner_person_id,
     )
-  )
+  ) {
     fail('invalid_seed', 'Unbound account');
-  for (const [rows, key] of [
-    [d.profiles, 'profile_id'],
-    [d.profiles, 'profile_key'],
-    [d.plans, 'plan_id'],
-    [d.watches, 'watch_key'],
-    [d.watches, 'watch_id'],
-    [d.episodes, 'episode_id'],
-    [d.notices, 'id'],
-  ]) {
-    if (rows.some((r) => !r[key]) || new Set(rows.map((r) => r[key])).size !== rows.length)
-      fail('invalid_seed', 'Missing or duplicate ' + key);
   }
-  d.profiles.forEach(bounds);
-  for (const [id, value] of Object.entries(d.sensors)) {
-    station(id, 'gauge');
-    if (!['operational', 'degraded_harmonic_only'].includes(value))
-      fail('invalid_seed', 'Unknown sensor state');
+  const favIds = new Set();
+  const favStations = new Set();
+  for (const f of d.favorites || []) {
+    if (!f.favorite_id || favIds.has(f.favorite_id) || favStations.has(f.station_id)) {
+      fail('invalid_seed', 'Duplicate or missing favorite station entry');
+    }
+    findAnyStation(f.station_id);
+    favIds.add(f.favorite_id);
+    favStations.add(f.station_id);
   }
-  for (const w of d.watches) {
-    if (w.history?.length !== w.watch_revision || !['active', 'paused'].includes(w.status))
-      fail('invalid_seed', 'Invalid watch history');
+  for (const [sid, ov] of Object.entries(d.station_overrides || {})) {
+    getWaterStation(sid);
+    if (!['operational', 'degraded'].includes(ov.sensor_status)) {
+      fail('invalid_seed', 'Invalid station override status');
+    }
   }
-  for (const e of d.episodes) {
-    const w = find(d.watches, 'watch_id', e.watch_id);
-    if (!['open', 'withdrawn', 'acknowledged'].includes(e.status) || e.watch_revision > w.watch_revision)
-      fail('invalid_seed', 'Invalid alert');
+  const now = parseMs(ctx.virtual_now);
+  for (const r of d.readings || []) {
+    getWaterStation(r.station_id);
+    if (!Number.isFinite(r.observed_ft) || parseMs(r.timestamp) > now) {
+      fail('invalid_seed', 'Future or invalid water-level reading in seed');
+    }
   }
-  for (const p of d.plans) {
-    if (
-      p.profile_snapshot?.profile_id !== p.profile_id ||
-      !Number.isInteger(p.ics_sequence) ||
-      p.ics_sequence < 0 ||
-      !['scheduled', 'flagged_unsafe', 'revalidated', 'cancelled'].includes(p.status)
-    )
-      fail('invalid_seed', 'Invalid plan snapshot or state');
-    find(d.profiles, 'profile_id', p.profile_id);
-    bounds(p.profile_snapshot);
-    shift(station(p.station_id, 'gauge'), p.datum);
-    range(p.planned_start, p.planned_end);
+  for (const m of d.met_readings || []) {
+    getWaterStation(m.station_id);
+    if (parseMs(m.timestamp) > now) {
+      fail('invalid_seed', 'Future meteorological reading in seed');
+    }
   }
-  for (const w of d.watches) checkWatch(w);
-  for (const r of d.readings)
-    if (!(
-      Number.isFinite(r.observed_ft) &&
-      station(r.station_id, 'gauge') &&
-      parse(r.timestamp) <= parse(ctx.virtual_now)
-    ))
-      fail('invalid_seed', 'Future gauge reading');
 }
-function checkWatch(w) {
-  shift(station(w.station_id, 'gauge'), w.datum);
-  if (
-    !Number.isFinite(w.threshold_value) ||
-    !w.metric ||
-    !w.comparator ||
-    !(parse(w.window_start) < parse(w.window_end))
-  )
-    fail('invalid_arguments', 'Supply metric, comparator, threshold and increasing watch dates.');
-}
-function calendar(p, now) {
-  const stamp = (t) => iso(parse(t)).replace(/[-:]/g, '');
-  const esc = (s) => s.replace(/([\\,;])/g, '\\$1').replace(/[\r\n]+/g, '\\n');
-  const meter = p.profile_snapshot.current_station_id || station(p.station_id).current_station_id;
-  const slack = currents
-    .filter(
-      (c) =>
-        c.station_id === meter &&
-        c.type === 'slack' &&
-        Math.abs(parse(c.timestamp) - parse(p.planned_start)) < 21600000,
-    )
-    .map((c) => stamp(c.timestamp));
-  return [
-    'BEGIN:VCALENDAR',
-    'VERSION:2.0',
-    'PRODID:-//Datumline//Transit//EN',
-    'BEGIN:VEVENT',
-    'UID:' + p.plan_id + '@datumline.test',
-    'DTSTAMP:' + stamp(now),
-    'DTSTART:' + stamp(p.planned_start),
-    'DTEND:' + stamp(p.planned_end),
-    'SUMMARY:' +
-      esc(p.label + ' · ' + p.datum + ' min/max margins ' + p.min_margin_ft + '/' + p.max_margin_ft + ' ft'),
-    'LOCATION:' +
-      esc(station(p.station_id).name + ' ' + p.station_id + ' slack UTC ' + (slack.join(' / ') || 'N/A')),
-    'SEQUENCE:' + p.ics_sequence,
-    'STATUS:' + (p.status === 'cancelled' ? 'CANCELLED' : 'CONFIRMED'),
-    'END:VEVENT',
-    'END:VCALENDAR',
-    '',
-  ].join('\r\n');
-}
-function handleTool(ctx, data, name, args) {
-  const { expected_version, request_id, ...a } = args,
-    now = parse(ctx.virtual_now),
-    id = a.station_id;
-  const op = name.slice(10),
-    d = data;
-  const getProfile = () => find(d.profiles, 'profile_id', a.profile_id);
-  const getPlan = () => find(d.plans, 'plan_id', a.plan_id);
-  const show = (s) => (s.type === 'current' ? { ...s } : { ...s, sensor_status: sensor(d, s.station_id) });
+
+function handleTool(ctx, data, name, args = {}) {
+  const { expected_version, request_id, ...a } = args;
+  const now = parseMs(ctx.virtual_now);
+  const op = name.slice('datumline.'.length);
+  const favSet = new Set((data.favorites || []).map((f) => f.station_id));
+
   const read = (result) => ({ data, result: { ...result, virtual_now: ctx.virtual_now } });
-  const write = (key, record) => ({
+  const write = (objectId, payload) => ({
     data,
     result: {
-      [key]: record,
-      receipt: { request_id, operation: name, at: ctx.virtual_now, object_id: record[key + '_id'] },
+      ...payload,
+      receipt: {
+        request_id,
+        operation: name,
+        at: ctx.virtual_now,
+        object_id: objectId,
+      },
     },
   });
+
   switch (op) {
-    case 'stations.search':
-      return read({
-        stations: stations
-          .filter(
-            (s) =>
-              (!a.type || s.type === a.type) &&
-              [s.station_id, s.name, s.state]
-                .join(' ')
-                .toLowerCase()
-                .includes((a.query || '').toLowerCase()),
-          )
-          .map(show),
-        account: d.account,
+    case 'stations.search': {
+      const cat = a.catalog || 'all';
+      const q = (a.query || '').trim().toLowerCase();
+      const stFilter = (a.state || '').trim().toLowerCase();
+      const regFilter = (a.region || '').trim().toLowerCase();
+      const predFilter = a.prediction_type || null;
+
+      let pool = [];
+      if (cat === 'all' || cat === 'water_levels') {
+        pool.push(
+          ...wlStations.map((s) => ({
+            catalog: 'water_levels',
+            station_id: s.station_id,
+            name: s.name,
+            state: s.state,
+            area: s.area,
+            region: s.region,
+            latitude: s.latitude,
+            longitude: s.longitude,
+            tide_type: s.tide_type,
+            prediction_type: s.tidal ? 'Harmonic' : 'Non-tidal',
+            sensor_status: data.station_overrides?.[s.station_id]?.sensor_status || s.sensor_status,
+            has_photos: s.photos?.length > 0,
+            photo: s.photos?.[0] || null,
+            has_core_obs: !!s.has_core_obs,
+            is_favorite: favSet.has(s.station_id),
+          })),
+        );
+      }
+      if (cat === 'all' || cat === 'tide_predictions') {
+        const seen = cat === 'all' ? new Set(pool.map((x) => x.station_id)) : new Set();
+        for (const s of tpStations) {
+          if (seen.has(s.station_id)) continue;
+          pool.push({
+            catalog: 'tide_predictions',
+            station_id: s.station_id,
+            name: s.name,
+            state: s.state,
+            area: s.state_name || s.state,
+            region: s.region,
+            latitude: s.latitude,
+            longitude: s.longitude,
+            prediction_type: s.prediction_type,
+            ref_station_id: s.ref_station_id,
+            is_favorite: favSet.has(s.station_id),
+          });
+        }
+      }
+      if (cat === 'all' || cat === 'currents') {
+        for (const c of cpStations) {
+          pool.push({
+            catalog: 'currents',
+            station_id: c.bin_id,
+            base_station_id: c.station_id,
+            bin: c.bin,
+            depth_ft: c.depth_ft,
+            name: c.name,
+            state: c.state,
+            area: c.state_name,
+            region: c.region,
+            subregion: c.subregion,
+            latitude: c.latitude,
+            longitude: c.longitude,
+            prediction_type: c.prediction_type,
+            flood_bearing: c.flood_bearing,
+            ebb_bearing: c.ebb_bearing,
+            is_favorite: favSet.has(c.bin_id) || favSet.has(c.station_id),
+          });
+        }
+      }
+
+      const matches = pool.filter((x) => {
+        if (a.favorites_only && !x.is_favorite) return false;
+        if (predFilter && x.prediction_type !== predFilter) return false;
+        if (stFilter && ![x.state, x.area].some((v) => String(v || '').toLowerCase() === stFilter)) return false;
+        if (regFilter && !String(x.region || '').toLowerCase().includes(regFilter) && !String(x.area || '').toLowerCase().includes(regFilter)) {
+          return false;
+        }
+        if (q) {
+          const hay = [x.station_id, x.base_station_id, x.name, x.state, x.area, x.region, x.subregion]
+            .filter(Boolean)
+            .join(' ')
+            .toLowerCase();
+          return hay.includes(q);
+        }
+        return true;
       });
-    case 'station.get':
-      return read({ station: show(station(id)) });
+
+      const offset = a.offset || 0;
+      const limit = a.limit || 500;
+      return read({
+        total: matches.length,
+        counts: {
+          active_water_levels: wlStations.length,
+          historic_water_levels: catalog.meta?.historic_wl_count || 2931,
+          tide_predictions_3regions: tpStations.length,
+          national_tide_predictions: catalog.meta?.national_tp_count || 3502,
+          current_bins_3regions: cpStations.length,
+          national_current_bins: catalog.meta?.national_cp_bins_count || 5860,
+        },
+        stations: matches.slice(offset, offset + limit),
+        account: data.account,
+        favorite_ids: [...favSet],
+      });
+    }
+
+    case 'station.get': {
+      const units = a.units || data.account.units || 'standard';
+      const view = getStationSummaryView(data, a.station_id, now, units);
+      return read({
+        ...view,
+        is_favorite: favSet.has(view.station.station_id) || (view.station.bin_id ? favSet.has(view.station.bin_id) : false),
+        account: data.account,
+      });
+    }
+
     case 'water_levels.query':
-    case 'currents.query':
-      return read(query(d, a, now, op === 'currents.query'));
-    case 'advisories.list': {
-      const rows = advisories(d).filter(
-        (r) => parse(r.issued_at) <= now && (!id || r.station_ids.includes(id)),
-      );
-      return read({
-        advisories: rows
-          .map((r) => ({
-            ...r,
-            status: rows.some((v) => v.advisory_id === r.advisory_id && v.revision > r.revision)
-              ? 'superseded'
-              : r.status === 'cancelled'
-                ? 'cancelled'
-                : parse(r.effective_until) < now
-                  ? 'expired'
-                  : parse(r.effective_from) > now
-                    ? 'upcoming'
-                    : 'active',
-          }))
-          .reverse(),
-      });
-    }
-    case 'profiles.list':
-      return read({ profiles: d.profiles });
-    case 'profile.upsert': {
-      const old = d.profiles.find((r) => r.profile_key === a.profile_key);
-      if (old?.status === 'archived') fail('profile_archived', 'Use a new profile key.');
-      const p = bounds({
-        profile_id: 'profile-' + (d.profiles.length + 1),
-        label: a.profile_key,
-        status: 'active',
-        min_duration_minutes: 15,
-        require_live_anomaly_check: false,
-        daylight_only: false,
-        ...old,
-        ...a,
-      });
-      if (old) Object.assign(old, p);
-      else d.profiles.push(p);
-      return write('profile', p);
-    }
-    case 'profile.archive': {
-      const p = getProfile();
-      p.status = 'archived';
-      return write('profile', p);
-    }
-    case 'windows.compute':
-      return read({
-        windows: solve(
-          d,
-          id,
-          a.profile_id ? getProfile() : a,
-          a.range_start,
-          a.range_end,
-          now,
-          a.allow_harmonic_only,
-        ),
-      });
-    case 'plans.list':
-      return read({
-        plans: d.plans
-          .filter((p) => !id || p.station_id === id)
-          .map((p) =>
-            ['scheduled', 'revalidated'].includes(p.status) && terminal(p, now)
-              ? { ...p, status: 'completed' }
-              : p,
-          ),
-      });
-    case 'plan.export_ics':
-      return read({ ics: calendar(getPlan(), ctx.virtual_now) });
-    case 'plan.create':
-    case 'plan.update':
-    case 'plan.cancel': {
-      const old = op === 'plan.create' ? null : getPlan();
-      if (old && terminal(old, now)) fail('plan_already_terminal', 'Cancelled or elapsed plans are final.');
-      if (op === 'plan.cancel') {
-        old.status = 'cancelled';
-        return write('plan', old);
-      }
-      const profile = a.profile_id ? getProfile() : old.profile_snapshot;
-      if (a.profile_id && profile.status === 'archived')
-        fail('profile_archived', 'Choose an active profile.');
-      const p = {
-        plan_id: 'plan-' + (d.plans.length + 1),
-        ics_sequence: 0,
-        label: profile.label,
-        datum: 'MLLW',
-        allow_harmonic_only: false,
-        ...old,
-        ...a,
-        profile_snapshot: structuredClone(profile),
-      };
-      shift(station(p.station_id, 'gauge'), p.datum);
-      if (parse(p.planned_start) < now && (!old || p.planned_start !== old.planned_start))
-        fail('invalid_range', 'Cannot start in the past.');
-      const [w] = solve(
-        d,
-        p.station_id,
-        profile,
-        p.planned_start,
-        p.planned_end,
-        now,
-        p.allow_harmonic_only,
-        true,
-      );
-      if (!w) fail('window_clearance_violated', 'No feasible interval');
-      Object.assign(p, w);
-      p.status = 'scheduled';
-      delete p.breach;
-      delete p.breach_kind;
-      if (old) {
-        if (
-          parse(old.planned_start) !== parse(p.planned_start) ||
-          parse(old.planned_end) !== parse(p.planned_end)
-        )
-          p.ics_sequence++;
-        else p.status = 'revalidated';
-        d.plans[d.plans.indexOf(old)] = p;
-      } else d.plans.push(p);
-      return write('plan', p);
-    }
-    case 'watches.list':
-      return read({ watches: d.watches, episodes: d.episodes });
-    case 'watch.upsert': {
-      const old = d.watches.find((w) => w.watch_key === a.watch_key);
-      const w = {
-        watch_id: 'watch-' + (d.watches.length + 1),
-        label: a.watch_key,
-        watch_revision: 1,
-        history: [],
-        status: 'active',
-        datum: 'MLLW',
-        ...old,
-        ...a,
-      };
-      checkWatch(w);
-      const material = old && criteria.some((k) => w[k] !== old[k]);
-      if (material) {
-        w.watch_revision++;
-        for (const e of d.episodes)
-          if (e.watch_id === w.watch_id && e.status === 'open') e.status = 'withdrawn';
-      }
-      if (!old || material)
-        w.history = [
-          ...w.history,
+      return read(
+        queryWaterLevels(
+          data,
           {
-            ...Object.fromEntries(criteria.map((k) => [k, w[k]])),
-            watch_revision: w.watch_revision,
-            at: ctx.virtual_now,
+            ...a,
+            units: a.units || data.account.units || 'standard',
+            datum: a.datum || data.account.preferred_datum || 'MLLW',
           },
-        ];
-      if (w.status === 'active' && (!old || material || old.status === 'paused'))
-        w.activated_at = ctx.virtual_now;
-      if (old) Object.assign(old, w);
-      else d.watches.push(w);
-      return write('watch', w);
+          now,
+        ),
+      );
+
+    case 'tide_predictions.query':
+      return read(
+        queryTidePredictions(
+          {
+            ...a,
+            units: a.units || data.account.units || 'standard',
+            clock_format: a.clock_format || data.account.clock_format || '12h',
+          },
+          now,
+        ),
+      );
+
+    case 'currents.search': {
+      const q = (a.query || '').trim().toLowerCase();
+      const st = (a.state || '').trim().toLowerCase();
+      const reg = (a.region || '').trim().toLowerCase();
+      const sid = (a.station_id || '').trim().toLowerCase();
+
+      const stateCounts = new Map();
+      const regionCounts = new Map();
+      for (const c of cpStations) {
+        const sk = `${c.state}|${c.state_name}|${c.group_id}`;
+        stateCounts.set(sk, (stateCounts.get(sk) || 0) + 1);
+        regionCounts.set(c.region, (regionCounts.get(c.region) || 0) + 1);
+      }
+      const states = [...stateCounts.entries()]
+        .map(([k, count]) => {
+          const [code, state_name, group_id] = k.split('|');
+          return { state: code, state_name, group_id, count };
+        })
+        .sort((x, y) => x.state_name.localeCompare(y.state_name));
+      const regions = [...regionCounts.entries()].map(([region, count]) => ({ region, count }));
+
+      let filtered = cpStations;
+      if (sid) filtered = filtered.filter((c) => c.station_id.toLowerCase() === sid || c.bin_id.toLowerCase() === sid);
+      if (st) {
+        filtered = filtered.filter(
+          (c) => c.state.toLowerCase() === st || c.state_name.toLowerCase() === st || c.group_id === st,
+        );
+      }
+      if (reg) filtered = filtered.filter((c) => c.region.toLowerCase().includes(reg));
+      if (q) {
+        filtered = filtered.filter((c) =>
+          [c.station_id, c.bin_id, c.name, c.state, c.state_name, c.subregion].join(' ').toLowerCase().includes(q),
+        );
+      }
+      return read({
+        total: filtered.length,
+        regions,
+        states,
+        bins: filtered.slice(0, a.limit || 500),
+      });
     }
-    case 'alert.acknowledge': {
-      const e = find(d.episodes, 'episode_id', a.episode_id);
-      if (e.status !== 'open') fail('episode_closed', 'Only open episodes can be acknowledged.');
-      e.status = 'acknowledged';
-      e.acknowledged_at = ctx.virtual_now;
-      return write('episode', e);
+
+    case 'currents.query':
+      return read(
+        queryCurrents(
+          {
+            ...a,
+            clock_format: a.clock_format || data.account.clock_format || '12h',
+          },
+          now,
+        ),
+      );
+
+    case 'meteorology.query':
+      return read(
+        queryMeteorology(
+          data,
+          {
+            ...a,
+            units: a.units || data.account.units || 'standard',
+          },
+          now,
+        ),
+      );
+
+    case 'datums.get': {
+      const s = getWaterStation(a.station_id);
+      const units = a.units || data.account.units || 'standard';
+      const mode = a.epoch_mode || 'present';
+      const rawMap = mode === 'superseded' && s.superseded_mllw_ft && Object.keys(s.superseded_mllw_ft).length
+        ? s.superseded_mllw_ft
+        : s.datums_mllw_ft || {};
+      const refDatum = (a.reference_datum || 'MLLW').toUpperCase();
+      const refOff = refDatum === 'MLLW' ? 0 : rawMap[refDatum] ?? datumShiftFt(s, refDatum);
+
+      const order = ['MHHW', 'MHW', 'MTL', 'MSL', 'DTL', 'MLW', 'MLLW', 'NAVD88', 'STND', 'GT', 'MN', 'DHQ', 'DLQ'];
+      const datums = [];
+      for (const k of order) {
+        if (rawMap[k] == null) continue;
+        const valFt = RANGE_KEYS.has(k) ? rawMap[k] : rawMap[k] - refOff;
+        datums.push({
+          name: k,
+          value: convertLen(valFt, units),
+          units: units === 'metric' ? 'm' : 'ft',
+          is_range: RANGE_KEYS.has(k),
+          description: DATUM_DESCRIPTIONS[k] || k,
+        });
+      }
+      const flood = {};
+      for (const [fk, fv] of Object.entries(s.flood_mllw_ft || {})) {
+        flood[fk] = fv != null ? convertLen(fv - refOff, units) : null;
+      }
+      return read({
+        station: s,
+        epoch: mode === 'superseded' ? s.superseded_epoch || s.epoch : s.epoch,
+        accepted: mode === 'superseded' ? s.superseded_accepted || s.accepted_date : s.accepted_date,
+        datums,
+        flood_levels: flood,
+        to_reach: s.to_reach || '',
+        benchmarks: s.benchmarks || [],
+      });
     }
-    case 'notices.list':
-      return read({ notices: d.notices });
+
+    case 'harmonics.get': {
+      const s = getWaterStation(a.station_id);
+      const units = a.units || data.account.units || 'standard';
+      const phaseZone = a.phase_zone || 'local';
+      const constituents = (s.constituents || []).map((c) => ({
+        number: c[0],
+        name: c[1],
+        amplitude: convertLen(c[2], units),
+        phase: phaseZone === 'GMT' ? c[3] : c[4],
+        phase_gmt: c[3],
+        phase_local: c[4],
+        speed: c[5],
+        description: c[6],
+      }));
+      return read({
+        station: s,
+        units: units === 'metric' ? 'meters' : 'feet',
+        phase_zone: phaseZone,
+        constituents,
+      });
+    }
+
+    case 'sea_level_trends.get': {
+      const units = a.units || data.account.units || 'standard';
+      const convertTrend = (r) => ({
+        ...r,
+        display_rate:
+          units === 'metric'
+            ? `${r.trend_mm_yr} ± ${r.trend_err_mm_yr} mm/yr`
+            : `${round2((r.trend_mm_yr / 304.8) * 100)} ± ${round2((r.trend_err_mm_yr / 304.8) * 100)} ft/century`,
+        seasonal_cycle: (r.seasonal_ft || []).map((v, idx) => ({
+          month: idx + 1,
+          value: convertLen(v, units),
+        })),
+      });
+      const trend = a.station_id && slTrendsById.has(a.station_id) ? convertTrend(slTrendsById.get(a.station_id)) : null;
+      let list = catalog.sea_level_trends || [];
+      if (a.state) list = list.filter((x) => String(x.state || '').toLowerCase() === a.state.toLowerCase());
+      return read({
+        trend,
+        stations: list.map(convertTrend),
+      });
+    }
+
+    case 'extreme_levels.get': {
+      const s = getWaterStation(a.station_id);
+      const units = a.units || data.account.units || 'standard';
+      const datum = (a.datum || 'MHHW').toUpperCase();
+      const targetOff = datumShiftFt(s, datum);
+      const mhhwOff = s.datums_mllw_ft?.MHHW ?? 0;
+      const rec = ewlById.get(s.station_id) || { high_mhhw: [], low_mllw: [], top_ten_mhhw: [] };
+
+      const high = (rec.high_mhhw || []).map((x) => ({
+        return_period_yr: x[0],
+        probability: x[1],
+        level: convertLen(x[2] + mhhwOff - targetOff, units),
+      }));
+      const low = (rec.low_mllw || []).map((x) => ({
+        return_period_yr: x[0],
+        probability: x[1],
+        level: convertLen(x[2] - targetOff, units),
+      }));
+      const topTen = (rec.top_ten_mhhw || []).map((x, idx) => ({
+        rank: idx + 1,
+        date: x.date,
+        time: x.time,
+        height: convertLen(x.height_mhhw_ft + mhhwOff - targetOff, units),
+        datum,
+        category: x.category,
+        event: x.event,
+      }));
+      return read({
+        station: s,
+        high_exceedance: high,
+        low_exceedance: low,
+        top_ten: topTen,
+      });
+    }
+
+    case 'flooding_outlook.get': {
+      const rec = a.station_id ? htfById.get(a.station_id) || null : null;
+      const all = (catalog.high_tide_flooding || []).map((x) => ({
+        station_id: x.station_id,
+        name: x.name,
+        state: x.state,
+        met_year: x.met_year,
+        low_conf_days: x.low_conf,
+        high_conf_days: x.high_conf,
+        method: x.method,
+      }));
+      return read({
+        outlook: rec
+          ? {
+              station_id: rec.station_id,
+              name: rec.name,
+              state: rec.state,
+              met_year: rec.met_year,
+              low_conf_days: rec.low_conf,
+              high_conf_days: rec.high_conf,
+              project_date: rec.project_date,
+              method: rec.method,
+            }
+          : null,
+        annual_counts: rec?.annual_counts || [],
+        monthly_counts: rec?.monthly_counts || [],
+        national_outlooks: all,
+      });
+    }
+
+    case 'favorites.list': {
+      const units = a.units || data.account.units || 'standard';
+      const favorites = (data.favorites || []).map((f) => {
+        const summary = getStationSummaryView(data, f.station_id, now, units);
+        return {
+          ...f,
+          name: summary.station.name,
+          state: summary.station.state,
+          station_kind: summary.station.station_kind,
+          next_tide: summary.todays_tides.next_tide,
+          water_level: summary.latest_observations.water_level,
+          wind: summary.latest_observations.wind,
+          air_temp: summary.latest_observations.air_temp,
+          water_temp: summary.latest_observations.water_temp,
+          air_pressure: summary.latest_observations.air_pressure,
+        };
+      });
+      return read({ favorites, account: data.account });
+    }
+
+    case 'favorite.add': {
+      const found = findAnyStation(a.station_id);
+      const canonicalId = found.record.bin_id || found.record.station_id;
+      let existing = data.favorites.find((f) => f.station_id === canonicalId);
+      if (existing) {
+        if (a.note !== undefined) existing.note = a.note;
+      } else {
+        existing = {
+          favorite_id: 'fav-' + canonicalId,
+          station_id: canonicalId,
+          added_at: ctx.virtual_now,
+          ...(a.note ? { note: a.note } : {}),
+        };
+        data.favorites.push(existing);
+      }
+      return write(existing.favorite_id, { favorite: existing, favorites: data.favorites });
+    }
+
+    case 'favorite.remove': {
+      const idx = data.favorites.findIndex((f) => f.station_id === a.station_id || f.favorite_id === a.station_id);
+      if (idx === -1) fail('favorite_not_found', 'Station ' + a.station_id + ' is not in Favorite Stations');
+      const [removed] = data.favorites.splice(idx, 1);
+      return write(removed.favorite_id, { removed_station_id: removed.station_id, favorites: data.favorites });
+    }
+
+    case 'preferences.update': {
+      for (const k of ['preferred_datum', 'units', 'time_zone_pref', 'clock_format', 'auto_refresh']) {
+        if (a[k] !== undefined) data.account[k] = a[k];
+      }
+      return write(data.account_id, { account: data.account });
+    }
+
     default:
-      fail('not_found', 'Unknown operation');
+      fail('not_found', 'Unknown operation ' + name);
   }
 }
+
 function applyEvent(ctx, d, event) {
-  const { event_id, operation, at, payload: p } = event,
-    now = parse(at),
-    ids = p.station_ids || [p.station_id];
-  for (const id of ids) station(id, 'gauge');
-  function notify(type, id, title, text) {
-    d.notices.push({
-      specversion: '1.0',
-      id: 'datumline-' + sha([d.account_id, event_id, type, id].join(':')),
-      source: 'urn:pale:app:datumline:account:' + d.account_id,
-      type: 'org.pale.mail.notification.v1',
-      time: at,
-      subject: id,
-      datacontenttype: 'application/json',
-      dataschema: 'urn:pale:email-payload:1',
-      data: {
-        channel: 'channel.email',
-        recipient: { kind: 'person_ref', id: d.owner_person_id },
-        source_object: { app_id: 'datumline', account_id: d.account_id, object_type: type, object_id: id },
-        content: {
-          title,
-          body: { format: 'text/plain', text },
-          asset_ids: [],
-          deep_link: { app_id: 'datumline', route_id: 'planner', object_id: id },
-        },
-        subscription_ref: d.account_id + '-safety-alerts',
-        extensions: [],
-      },
-    });
-  }
-  let from = now,
-    to = now;
+  const { operation, at, payload: p } = event;
+  const now = parseMs(at);
+  getWaterStation(p.station_id);
+
   switch (operation) {
-    case 'datumline.station.sensor_outage':
-      if (
-        !station(p.station_id).constituents.length ||
-        !['operational', 'degraded_harmonic_only'].includes(p.sensor_status)
-      )
-        fail('invalid_event', 'Invalid sensor state');
-      d.sensors[p.station_id] = p.sensor_status;
-      to = Infinity;
-      break;
     case 'datumline.gauge.observation_batch': {
-      if (!station(p.station_id).constituents.length || p.datum !== 'MLLW' || !p.readings?.length)
-        fail('invalid_event', 'Supply MLLW observations');
-      const timestamps = new Set();
+      if (p.datum !== 'MLLW' || !Array.isArray(p.readings) || !p.readings.length) {
+        fail('invalid_event', 'Supply MLLW water-level readings');
+      }
+      const seen = new Set();
       for (const r of p.readings) {
-        const t = parse(r.timestamp);
-        if (!(t <= now && t >= parse('2025-01-01')) || !Number.isFinite(r.observed_ft) || timestamps.has(t))
-          fail('invalid_event', 'Duplicate, future or invalid reading.');
-        timestamps.add(t);
-        from = Math.min(from, t);
+        const t = parseMs(r.timestamp);
+        if (!Number.isFinite(t) || t > now || t < Date.parse('2025-01-01T00:00:00Z') || !Number.isFinite(r.observed_ft) || seen.has(t)) {
+          fail('invalid_event', 'Duplicate, future, or invalid reading timestamp');
+        }
+        seen.add(t);
       }
       d.readings = d.readings
-        .filter((r) => r.station_id !== p.station_id || !timestamps.has(parse(r.timestamp)))
+        .filter((r) => r.station_id !== p.station_id || !seen.has(parseMs(r.timestamp)))
         .concat(p.readings.map((r) => ({ ...r, station_id: p.station_id })));
       break;
     }
-    case 'datumline.anomaly.forecast_issued':
-      [from, to] = range(p.valid_from, p.valid_until);
-      if (!(parse(p.issued_at) <= now && Number.isFinite(p.offset_ft)))
-        fail('invalid_event', 'Invalid forecast');
-      d.forecasts.push(p);
-      break;
-    case 'datumline.advisory.upserted': {
-      const last = advisories(d)
-        .filter((r) => r.advisory_id === p.advisory_id)
-        .at(-1);
-      if (
-        !(parse(p.effective_from) <= parse(p.effective_until)) ||
-        p.revision !== (last?.revision || 0) + 1 ||
-        parse(p.issued_at || at) > now
-      )
-        fail('invalid_event', 'Require the next advisory revision');
-      d.advisories.push({ issued_at: at, ...p });
-      from = parse(p.effective_from);
-      to = parse(p.effective_until);
-      break;
-    }
-    default:
-      fail('invalid_event', 'Unknown event');
-  }
-  for (const plan of d.plans) {
-    if (
-      operation === 'datumline.advisory.upserted' ||
-      !ids.includes(plan.station_id) ||
-      plan.status === 'cancelled' ||
-      plan.status === 'flagged_unsafe' ||
-      parse(plan.planned_end) < from ||
-      parse(plan.planned_start) > to
-    )
-      continue;
-    try {
-      solve(
-        d,
-        plan.station_id,
-        plan.profile_snapshot,
-        plan.planned_start,
-        plan.planned_end,
-        now,
-        plan.allow_harmonic_only,
-        true,
-      );
-    } catch (e) {
-      if (!['window_clearance_violated', 'live_gauge_unavailable'].includes(e.code)) throw e;
-      plan.status = 'flagged_unsafe';
-      plan.breach_kind = e.code === 'live_gauge_unavailable' ? e.code : e.message.split(' ')[0];
-      plan.breach = e.message;
-      notify(
-        'transit_plan',
-        plan.plan_id,
-        'Transit plan flagged unsafe: ' +
-          plan.label +
-          (p.offset_ft ? ' (' + (p.offset_ft > 0 ? '+' : '') + p.offset_ft + ' ft anomaly)' : ''),
-        plan.station_id + ' MLLW · ' + e.message,
-      );
-    }
-  }
-  for (const w of d.watches) {
-    const id = w.station_id,
-      l = Math.max(from, parse(w.window_start)),
-      r = Math.min(to, parse(w.window_end));
-    if (w.status !== 'active' || !ids.includes(id) || l > r) continue;
-    const { at: sample, s } = model(d, id, now);
-    let hit;
-    const test = (t, value) => {
-      if (t < l || t > r || hit || !Number.isFinite(value)) return;
-      const v = w.threshold_value;
-      if ({ gte: value >= v, lte: value <= v, gt: value > v, lt: value < v }[w.comparator])
-        hit = { timestamp: iso(t), value: round(value) };
-    };
-    if (w.metric === 'sensor_outage' && p.sensor_status) test(l, Number(p.sensor_status !== 'operational'));
-    if (w.metric === 'advisory' && p.advisory_id && p.status === 'active') test(l, 1);
-    if (p.readings || p.offset_ft != null) {
-      const times = p.readings
-        ? p.readings.map((x) => parse(x.timestamp))
-        : [
-            l,
-            r,
-            ...require('./data/catalog.json')
-              .extrema.filter(
-                (x) => x.station_id === id && parse(x.timestamp) >= l && parse(x.timestamp) <= r,
-              )
-              .map((x) => parse(x.timestamp)),
-          ];
-      if (!p.readings) for (let t = Math.ceil(l / 3600000) * 3600000; t <= r; t += 3600000) times.push(t);
-      for (const t of times.sort((a, b) => a - b)) {
-        const x = sample(t);
-        test(
-          t,
-          {
-            anomaly_ft: p.offset_ft ?? round(x.effective - x.harmonic),
-            residual_ft: p.readings ? round(x.effective - x.harmonic) : undefined,
-            water_level_ft: x.effective - shift(s, w.datum),
-            observed_ft: x.reading ? x.reading.observed_ft - shift(s, w.datum) : undefined,
-          }[w.metric],
-        );
+
+    case 'datumline.met.observation_batch': {
+      if (!Array.isArray(p.readings) || !p.readings.length) {
+        fail('invalid_event', 'Supply meteorological readings');
       }
+      const seen = new Set();
+      for (const r of p.readings) {
+        const t = parseMs(r.timestamp);
+        if (!Number.isFinite(t) || t > now || t < Date.parse('2025-01-01T00:00:00Z') || seen.has(t)) {
+          fail('invalid_event', 'Duplicate, future, or invalid meteorological timestamp');
+        }
+        seen.add(t);
+      }
+      d.met_readings = d.met_readings
+        .filter((r) => r.station_id !== p.station_id || !seen.has(parseMs(r.timestamp)))
+        .concat(p.readings.map((r) => ({ ...r, station_id: p.station_id })));
+      break;
     }
-    if (
-      hit &&
-      !d.episodes.some(
-        (e) => e.watch_id === w.watch_id && e.watch_revision === w.watch_revision && e.status === 'open',
-      )
-    ) {
-      const episode_id = 'alert-' + (d.episodes.length + 1);
-      d.episodes.push({
-        episode_id,
-        event_id,
-        watch_id: w.watch_id,
-        watch_revision: w.watch_revision,
-        status: 'open',
-        opened_at: at,
-        ...hit,
-      });
-      notify(
-        'alert_episode',
-        episode_id,
-        'Threshold reached: ' + w.label,
-        id + ' ' + w.metric + ' ' + hit.value + ' at ' + hit.timestamp,
-      );
+
+    case 'datumline.station.status_updated': {
+      if (!['operational', 'degraded'].includes(p.sensor_status)) {
+        fail('invalid_event', 'Invalid sensor_status');
+      }
+      d.station_overrides[p.station_id] = {
+        sensor_status: p.sensor_status,
+        ...(p.notice ? { notice: p.notice } : {}),
+        updated_at: at,
+      };
+      break;
     }
+
+    default:
+      fail('invalid_event', 'Unknown event operation ' + operation);
   }
   return d;
 }
+
 module.exports = {
   validateSeed,
   handleTool,
   applyEvent,
-  objects: () => stations.map((s) => s.station_id),
-  records: () => stations,
+  objects: () => wlStations.map((s) => s.station_id),
+  records: () => wlStations,
   references: () => [],
   assetReferences: () => [],
 };

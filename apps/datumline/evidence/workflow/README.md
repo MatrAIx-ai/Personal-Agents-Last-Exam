@@ -1,44 +1,29 @@
-# Browser sequence
+# Ordered browser sequence
 
-Captured in execution order at 1280 × 800. The [receipt log](../browser.json) carries the route, visible version and last Core decision at each step. Repeated versions indicate pure reads or rejected actions.
+Captured in execution order at `1280 × 800` by [`tests/browser.cjs`](../../tests/browser.cjs) on Google Chrome `159.0.8154.113` against the unmodified public Web Host (`runtime/web/server.cjs`). Every step correlates the live browser route and rendered `main[data-version]` with the authoritative Core audit log in [`../browser.json`](../browser.json), verifying **0 console/page errors**, **0 failed network requests**, and **HTTP 403 (`Business operation not permitted`)** when attempting to invoke `env.snapshot` through `/api/call`.
 
-|Step|App epoch.revision|Feedback|
-|---|---|---|
-|[W1-01-directory](W1-01-directory.jpg)|2.0|See visible record|
-|[W1-02-filter](W1-02-filter.jpg)|2.0|See visible record|
-|[W1-03-station](W1-03-station.jpg)|2.0|See visible record|
-|[W1-04-residual](W1-04-residual.jpg)|2.0|See visible record|
-|[W1-05-reload](W1-05-reload.jpg)|2.0|See visible record|
-|[W1-06-unsupported](W1-06-unsupported.jpg)|2.0|datum_not_supported · NAVD88 is unavailable at 9414792|
-|[W1-07-extrema](W1-07-extrema.jpg)|2.0|See visible record|
-|[W1-08-turns](W1-08-turns.jpg)|2.0|See visible record|
-|[W2-01-profiles](W2-01-profiles.jpg)|2.0|See visible record|
-|[W2-02-invalid](W2-02-invalid.jpg)|2.0|impossible_clearance_bounds · Minimum water must be below maximum water.|
-|[W2-03-edit](W2-03-edit.jpg)|2.0|impossible_clearance_bounds · Minimum water must be below maximum water.|
-|[W2-04-persisted](W2-04-persisted.jpg)|2.1|See visible record|
-|[W3-01-search](W3-01-search.jpg)|2.1|See visible record|
-|[W3-02-windows](W3-02-windows.jpg)|2.1|See visible record|
-|[W3-03-preview](W3-03-preview.jpg)|2.1|See visible record|
-|[W3-04-persisted](W3-04-persisted.jpg)|2.2|See visible record|
-|[W3-05-export](W3-05-export.jpg)|2.2|See visible record|
-|[W4-01-watch](W4-01-watch.jpg)|2.2|See visible record|
-|[W4-02-active](W4-02-active.jpg)|2.3|Saved · watch-15 · revision 3|
-|[W4-03-unsafe](W4-03-unsafe.jpg)|2.4|See visible record|
-|[W4-04-episode](W4-04-episode.jpg)|2.4|See visible record|
-|[W4-05-acknowledged](W4-05-acknowledged.jpg)|2.5|Saved · alert-1 · revision 5|
-|[W4-06-blocked](W4-06-blocked.jpg)|2.5|window_clearance_violated · max_water_exceeded at 2026-11-20T13:00:00Z deficit 0.144 ft|
-|[W6-01-reschedule](W6-01-reschedule.jpg)|2.5|window_clearance_violated · max_water_exceeded at 2026-11-20T13:00:00Z deficit 0.144 ft|
-|[W6-02-moved](W6-02-moved.jpg)|2.6|Saved · plan-43 · revision 6|
-|[W5-01-start](W5-01-start.jpg)|2.6|See visible record|
-|[W5-02-stale](W5-02-stale.jpg)|2.7|stale_version · The observed version is stale; read the current state before retrying.|
-|[W5-03-degraded](W5-03-degraded.jpg)|2.7|See visible record|
-|[W5-04-blocked](W5-04-blocked.jpg)|2.7|live_gauge_unavailable · Live residual required. Choose another gauge or allow harmonic-only.|
-|[W5-05-restored](W5-05-restored.jpg)|2.9|See visible record|
-|[W6-03-archived](W6-03-archived.jpg)|2.10|Saved · profile-4 · revision 10|
-|[W6-04-cancelled](W6-04-cancelled.jpg)|2.11|See visible record|
-|[W6-05-terminal](W6-05-terminal.jpg)|2.11|plan_already_terminal · Cancelled or elapsed plans are final.|
-|[W4-07-paused](W4-07-paused.jpg)|2.12|See visible record|
-|[W4-08-resumed](W4-08-resumed.jpg)|2.14|Saved · watch-15 · revision 14|
-|[W4-09-batch](W4-09-batch.jpg)|2.14|See visible record|
-|[W4-10-advisory](W4-10-advisory.jpg)|2.15|See visible record|
-|[W6-06-completed](W6-06-completed.jpg)|2.15|plan_already_terminal · Cancelled or elapsed plans are final.|
+| Step | Route | `epoch.revision` | Action & verified outcome |
+| --- | --- | :---: | --- |
+| [W1-01-home](W1-01-home.jpg) | `#/` | `2.0` | Open NOAA Tides & Currents Home Page via Host access URL; US regional map, 5 product cards, and Featured News photo banner render. |
+| [W1-02-stations-directory](W1-02-stations-directory.jpg) | `#/stations` | `2.0` | Navigate to Water Levels directory; toggle **"Active & Historic Stations"** banner showing `302` active of `3,233` total NWLON gauges across 39 areas, then filter `9414290`. |
+| [W2-01-station-home](W2-01-station-home.jpg) | `#/station/9414290` | `2.0` | Open `9414290 San Francisco, CA` Station Home; verify 12-row survey table, Today's Tides *"next tide at"* wave widget, real Crissy Field NOAA photo, full DCP sensor table, and all 4 live observation plots. |
+| [W2-02-photo-gallery](W2-02-photo-gallery.jpg) | `#/station/9414290` | `2.0` | Click `"5 more station photos available, click to view."`; verify all 6 real NOAA station photographs (`9414290A..G`) load in the gallery modal. |
+| [W2-03-favorited-persisted](W2-03-favorited-persisted.jpg) | `#/station/9414290` | `2.1` | Click breadcrumb `☆` Favorite star (`datumline.favorite.add` commits `2.0 -> 2.1`), confirm `datumline.favorites.list` parity over MCP, reload page, and verify `★` persists. |
+| [W2-04-nearby-stations](W2-04-nearby-stations.jpg) | `#/station/9414290` | `2.4` | Switch `Standard -> Metric`, toggle `"Turn off refresh"` (`datumline.preferences.update` confirmed via MCP `station.get`), restore `Standard`, and expand `"Show nearby stations"`. |
+| [W3-01-water-levels-6min](W3-01-water-levels-6min.jpg) | `#/station/9414290/water-levels` | `2.4` | Open Water Levels; verify continuous 480-point 6-minute curve (`0` artificial gaps), interval **buttons** (`6 min`, `1 hr`, `H/L`, `Day`, `Month`), and `"Show Data Listing (480 rows)"` collapsed by default. |
+| [W3-02-water-levels-expanded](W3-02-water-levels-expanded.jpg) | `#/station/9414290/water-levels` | `2.4` | Click `"Show Data Listing"`; verify `480` six-minute rows expand in the data table. |
+| [W3-03-water-levels-1hr](W3-03-water-levels-1hr.jpg) | `#/station/9414290/water-levels?...&interval=1h` | `2.4` | Click the `1 hr` interval button; verify plot and data table switch from `480` rows to `48` hourly rows, download `CSV` (`Date Time` header verified), and apply Infra `datumline.gauge.observation_batch` (`2.4 -> 2.5`). |
+| [W4-01-tide-predictions-dir](W4-01-tide-predictions-dir.jpg) | `#/tide-predictions` | `2.5` | Open NOAA Tide Predictions directory showing `901` packaged harmonic and subordinate stations grouped across California, New England, and Gulf Coast states. |
+| [W4-02-tide-predictions-hilo](W4-02-tide-predictions-hilo.jpg) | `#/station/9414290/predictions` | `2.5` | Open Station Tide Predictions at default `High/Low` interval (`7` high/low turns over 48 hours, vertical `Current Time` line, Today's Tides card). |
+| [W4-03-tide-predictions-6min](W4-03-tide-predictions-6min.jpg) | `#/station/9414290/predictions?...&interval=6m` | `2.5` | Switch Data Interval to `1 hour` (`48` rows asserted) and then `6 min` (`480` rows asserted), proving interval changes recompute the curve and listing. |
+| [W4-04-tide-calendar](W4-04-tide-calendar.jpg) | `#/station/9414290/predictions?...&view=calendar` | `2.5` | Click `Plot Calendar`; verify 30-day November 2026 monthly tide calendar grid renders. |
+| [W4-05-annual-tide-table](W4-05-annual-tide-table.jpg) | `#/station/9414290/predictions?...&view=annual` | `2.5` | Click `Click Here for Annual Published Tide Tables`; verify full-year 2026 High/Low published table view renders with TXT/XML downloads. |
+| [W4-06-datum-not-supported](W4-06-datum-not-supported.jpg) | `#/station/9414792/predictions` | `2.5` | Open subordinate station `9414792 Alcatraz Island, CA`, request unsurveyed `NAVD88` datum, and verify Core records `deny: datum_not_supported` (`version` unchanged at `2.5`) with visible error banner. |
+| [W5-01-currents-search-bins](W5-01-currents-search-bins.jpg) | `#/currents?q=SFB1203` | `2.5` | Search `SFB1203` on Currents Directory; verify all 3 depth bins (`Bin 18` at 30 ft, `Bin 15` at 69 ft, `Bin 5` at 200 ft) render in the 6-column table. |
+| [W5-02-current-predictions-page](W5-02-current-predictions-page.jpg) | `#/currents/predictions?id=SFB1203_18` | `2.5` | Click `SFB1203` bin 18; verify navigation to the dedicated Current Predictions page with sibling bin switcher, Flood/Ebb speed curve, and verified `CSV` download. |
+| [W6-01-meteorological](W6-01-meteorological.jpg) | `#/station/9414290/meteorological` | `2.5` | Open Meteorological Observations (6-minute Winds/Gusts, Air Temp, Barometric Pressure curves) and also verify Physical Oceanography (`#/station/9414290/physocean`). |
+| [W6-02-harmonics](W6-02-harmonics.jpg) | `#/station/9414290/harcon` | `2.5` | Open Harmonic Constituents showing all 37 published NOAA amplitude and phase constituents. |
+| [W6-03-datums](W6-03-datums.jpg) | `#/station/9414290/datums` | `2.5` | Open Datums elevation diagram & accepted/superseded epoch tables (and verify `#/station/9414290/benchmarks` and `#/station/9414290/reports`). |
+| [W6-04-inundation](W6-04-inundation.jpg) | `#/station/9414290/inundation` | `2.5` | Open Coastal Inundation Dashboard (`1 - 3 Flood Days` 2026–2027 outlook, NOS Minor/Moderate/Major thresholds, 1995–2026 flood-days chart, 110-station national table; also verify `htf`). |
+| [W6-05-sltrends](W6-05-sltrends.jpg) | `#/station/9414290/sltrends` | `2.5` | Open Sea Level Trends (`2.02 ± 0.18 mm/yr` 1897–2025 linear trend + 143-station table; also verify `extremes`, `ports`, `ofs`, and `inventory`). |
+| [W6-06-favorites](W6-06-favorites.jpg) | `#/favorites` | `2.5` | Open persisted Favorite Stations table (showing `9414290` added in `W2-03` alongside the 5 baseline gauges) and verify top-nav `products`, `about`, `news`, and `education` routes. |

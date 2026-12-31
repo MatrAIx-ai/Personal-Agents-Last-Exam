@@ -1,7 +1,7 @@
 [
   {
     "step": "env.load_seed",
-    "bytes": 118664,
+    "bytes": 354016,
     "clock": "2026-11-18T09:00:00-08:00",
     "version": {
       "epoch": 2,
@@ -14,21 +14,19 @@
       "datumline.stations.search",
       "datumline.station.get",
       "datumline.water_levels.query",
+      "datumline.tide_predictions.query",
+      "datumline.currents.search",
       "datumline.currents.query",
-      "datumline.advisories.list",
-      "datumline.profiles.list",
-      "datumline.profile.upsert",
-      "datumline.profile.archive",
-      "datumline.windows.compute",
-      "datumline.plans.list",
-      "datumline.plan.create",
-      "datumline.plan.update",
-      "datumline.plan.cancel",
-      "datumline.plan.export_ics",
-      "datumline.watches.list",
-      "datumline.watch.upsert",
-      "datumline.alert.acknowledge",
-      "datumline.notices.list"
+      "datumline.meteorology.query",
+      "datumline.datums.get",
+      "datumline.harmonics.get",
+      "datumline.sea_level_trends.get",
+      "datumline.extreme_levels.get",
+      "datumline.flooding_outlook.get",
+      "datumline.favorites.list",
+      "datumline.favorite.add",
+      "datumline.favorite.remove",
+      "datumline.preferences.update"
     ],
     "admin": [
       "env.reset",
@@ -43,22 +41,55 @@
   {
     "step": "retry-and-denials",
     "written": {
-      "profile": {
-        "profile_id": "profile-4",
-        "label": "test",
-        "status": "active",
-        "min_duration_minutes": 15,
-        "require_live_anomaly_check": false,
-        "daylight_only": false,
-        "profile_key": "test",
-        "min_water_mllw_ft": -1,
-        "max_water_mllw_ft": 5
+      "favorite": {
+        "favorite_id": "fav-9414290",
+        "station_id": "9414290",
+        "added_at": "2026-11-18T09:00:00-08:00",
+        "note": "San Francisco Golden Gate"
       },
+      "favorites": [
+        {
+          "favorite_id": "fav-8443970",
+          "station_id": "8443970",
+          "added_at": "2025-03-14T15:00:00Z",
+          "note": "Boston Harbor gauge"
+        },
+        {
+          "favorite_id": "fav-8771450",
+          "station_id": "8771450",
+          "added_at": "2025-07-22T18:30:00Z",
+          "note": "Galveston Pier 21 gauge"
+        },
+        {
+          "favorite_id": "fav-8418150",
+          "station_id": "8418150",
+          "added_at": "2025-11-09T13:15:00Z",
+          "note": "Portland Casco Bay gauge"
+        },
+        {
+          "favorite_id": "fav-8724580",
+          "station_id": "8724580",
+          "added_at": "2026-04-05T16:45:00Z",
+          "note": "Key West gauge"
+        },
+        {
+          "favorite_id": "fav-9410230",
+          "station_id": "9410230",
+          "added_at": "2026-09-19T19:00:00Z",
+          "note": "La Jolla Scripps Pier gauge"
+        },
+        {
+          "favorite_id": "fav-9414290",
+          "station_id": "9414290",
+          "added_at": "2026-11-18T09:00:00-08:00",
+          "note": "San Francisco Golden Gate"
+        }
+      ],
       "receipt": {
-        "request_id": "profile-test",
-        "operation": "datumline.profile.upsert",
+        "request_id": "fav-add-test",
+        "operation": "datumline.favorite.add",
         "at": "2026-11-18T09:00:00-08:00",
-        "object_id": "profile-4"
+        "object_id": "fav-9414290"
       },
       "status": "committed",
       "app_id": "datumline",
@@ -82,10 +113,10 @@
           "revision": 0
         },
         "state_changed": true,
-        "received_at": "2026-12-15T06:49:08.820Z",
-        "wall_time": "2026-12-15T06:49:08.831Z",
+        "received_at": "2026-12-31T08:49:53.036Z",
+        "wall_time": "2026-12-31T08:49:53.069Z",
         "virtual_time": "2026-11-18T09:00:00-08:00",
-        "connection_id": "64c03729-0b32-4f46-8bce-2783c69a7784",
+        "connection_id": "f9285ae6-eacc-4479-b9ed-7a9c4c322407",
         "client_name": "datumline-test",
         "input": {
           "request_id": "history",
@@ -102,7 +133,7 @@
       {
         "seq": 2,
         "actor": "agent",
-        "tool": "datumline.profile.upsert",
+        "tool": "datumline.favorite.add",
         "decision": "allow",
         "before": {
           "epoch": 2,
@@ -113,13 +144,13 @@
           "revision": 1
         },
         "state_changed": true,
-        "received_at": "2026-12-15T06:49:08.917Z",
-        "wall_time": "2026-12-15T06:49:08.924Z",
+        "received_at": "2026-12-31T08:49:53.168Z",
+        "wall_time": "2026-12-31T08:49:53.184Z",
         "virtual_time": "2026-11-18T09:00:00-08:00",
-        "connection_id": "b054d7d9-b79d-4a91-ab5f-1202bb9aa4a8",
+        "connection_id": "687ac40d-bdc0-4a8b-9371-e9c5358d793f",
         "client_name": "datumline-test",
         "input": {
-          "request_id": "profile-test",
+          "request_id": "fav-add-test",
           "expected_version": {
             "epoch": 2,
             "revision": 0
@@ -133,7 +164,7 @@
       {
         "seq": 3,
         "actor": "agent",
-        "tool": "datumline.profile.upsert",
+        "tool": "datumline.favorite.add",
         "decision": "deny",
         "reason": "idempotency_conflict",
         "before": {
@@ -145,13 +176,13 @@
           "revision": 1
         },
         "state_changed": false,
-        "received_at": "2026-12-15T06:49:08.966Z",
-        "wall_time": "2026-12-15T06:49:08.970Z",
+        "received_at": "2026-12-31T08:49:53.237Z",
+        "wall_time": "2026-12-31T08:49:53.239Z",
         "virtual_time": "2026-11-18T09:00:00-08:00",
-        "connection_id": "b054d7d9-b79d-4a91-ab5f-1202bb9aa4a8",
+        "connection_id": "687ac40d-bdc0-4a8b-9371-e9c5358d793f",
         "client_name": "datumline-test",
         "input": {
-          "request_id": "profile-test",
+          "request_id": "fav-add-test",
           "expected_version": {
             "epoch": 2,
             "revision": 0
@@ -165,7 +196,7 @@
       {
         "seq": 4,
         "actor": "agent",
-        "tool": "datumline.profile.upsert",
+        "tool": "datumline.favorite.add",
         "decision": "deny",
         "reason": "stale_version",
         "before": {
@@ -177,10 +208,10 @@
           "revision": 1
         },
         "state_changed": false,
-        "received_at": "2026-12-15T06:49:08.990Z",
-        "wall_time": "2026-12-15T06:49:08.993Z",
+        "received_at": "2026-12-31T08:49:53.266Z",
+        "wall_time": "2026-12-31T08:49:53.268Z",
         "virtual_time": "2026-11-18T09:00:00-08:00",
-        "connection_id": "b054d7d9-b79d-4a91-ab5f-1202bb9aa4a8",
+        "connection_id": "687ac40d-bdc0-4a8b-9371-e9c5358d793f",
         "client_name": "datumline-test",
         "input": {
           "request_id": "stale",
@@ -207,268 +238,17 @@
   {
     "step": "clock-only visibility",
     "t": "2026-11-18T09:00:00-08:00",
-    "levels": [
-      {
-        "timestamp": "2026-11-18T16:00:00Z",
-        "predicted_ft": 4.652,
-        "effective_ft": 6.75,
-        "anomaly_offset_ft": 0,
-        "observed_ft": 6.75,
-        "quality": "verified",
-        "residual_ft": 2.098
-      },
-      {
-        "timestamp": "2026-11-18T16:06:00Z",
-        "predicted_ft": 4.596,
-        "effective_ft": 6.681,
-        "anomaly_offset_ft": 0,
-        "observed_ft": 6.681,
-        "quality": "verified",
-        "residual_ft": 2.085
-      },
-      {
-        "timestamp": "2026-11-18T16:54:00Z",
-        "predicted_ft": 4.151,
-        "effective_ft": 6.435,
-        "anomaly_offset_ft": 0,
-        "observed_ft": 6.435,
-        "quality": "verified",
-        "residual_ft": 2.284
-      },
-      {
-        "timestamp": "2026-11-18T17:00:00Z",
-        "predicted_ft": 4.095,
-        "effective_ft": 6.304,
-        "anomaly_offset_ft": 0,
-        "observed_ft": 6.304,
-        "quality": "verified",
-        "residual_ft": 2.209
-      },
-      {
-        "timestamp": "2026-11-18T18:00:00Z",
-        "predicted_ft": 3.422,
-        "effective_ft": 3.422,
-        "anomaly_offset_ft": 0
-      },
-      {
-        "timestamp": "2026-11-18T19:00:00Z",
-        "predicted_ft": 2.827,
-        "effective_ft": 2.827,
-        "anomaly_offset_ft": 0
-      },
-      {
-        "timestamp": "2026-11-18T20:00:00Z",
-        "predicted_ft": 2.456,
-        "effective_ft": 2.456,
-        "anomaly_offset_ft": 0
-      },
-      {
-        "timestamp": "2026-11-18T21:00:00Z",
-        "predicted_ft": 2.377,
-        "effective_ft": 2.377,
-        "anomaly_offset_ft": 0
-      },
-      {
-        "timestamp": "2026-11-18T22:00:00Z",
-        "predicted_ft": 2.601,
-        "effective_ft": 2.601,
-        "anomaly_offset_ft": 0
-      },
-      {
-        "timestamp": "2026-11-18T23:00:00Z",
-        "predicted_ft": 3.046,
-        "effective_ft": 3.046,
-        "anomaly_offset_ft": 0
-      },
-      {
-        "timestamp": "2026-11-19T00:00:00Z",
-        "predicted_ft": 3.543,
-        "effective_ft": 3.543,
-        "anomaly_offset_ft": 0
-      }
-    ]
+    "count": 9
   },
   {
     "step": "clock-only visibility",
     "t": "2026-11-19T00:00:00Z",
-    "levels": [
-      {
-        "timestamp": "2026-11-18T16:00:00Z",
-        "predicted_ft": 4.652,
-        "effective_ft": 6.75,
-        "anomaly_offset_ft": 0,
-        "observed_ft": 6.75,
-        "quality": "verified",
-        "residual_ft": 2.098
-      },
-      {
-        "timestamp": "2026-11-18T16:06:00Z",
-        "predicted_ft": 4.596,
-        "effective_ft": 6.681,
-        "anomaly_offset_ft": 0,
-        "observed_ft": 6.681,
-        "quality": "verified",
-        "residual_ft": 2.085
-      },
-      {
-        "timestamp": "2026-11-18T16:54:00Z",
-        "predicted_ft": 4.151,
-        "effective_ft": 6.435,
-        "anomaly_offset_ft": 0,
-        "observed_ft": 6.435,
-        "quality": "verified",
-        "residual_ft": 2.284
-      },
-      {
-        "timestamp": "2026-11-18T17:00:00Z",
-        "predicted_ft": 4.095,
-        "effective_ft": 6.304,
-        "anomaly_offset_ft": 0,
-        "observed_ft": 6.304,
-        "quality": "verified",
-        "residual_ft": 2.209
-      },
-      {
-        "timestamp": "2026-11-18T18:00:00Z",
-        "predicted_ft": 3.422,
-        "effective_ft": 3.422,
-        "anomaly_offset_ft": 0,
-        "observation_gap": true
-      },
-      {
-        "timestamp": "2026-11-18T19:00:00Z",
-        "predicted_ft": 2.827,
-        "effective_ft": 2.827,
-        "anomaly_offset_ft": 0,
-        "observation_gap": true
-      },
-      {
-        "timestamp": "2026-11-18T20:00:00Z",
-        "predicted_ft": 2.456,
-        "effective_ft": 2.456,
-        "anomaly_offset_ft": 0,
-        "observation_gap": true
-      },
-      {
-        "timestamp": "2026-11-18T21:00:00Z",
-        "predicted_ft": 2.377,
-        "effective_ft": 2.377,
-        "anomaly_offset_ft": 0,
-        "observation_gap": true
-      },
-      {
-        "timestamp": "2026-11-18T22:00:00Z",
-        "predicted_ft": 2.601,
-        "effective_ft": 2.601,
-        "anomaly_offset_ft": 0,
-        "observation_gap": true
-      },
-      {
-        "timestamp": "2026-11-18T23:00:00Z",
-        "predicted_ft": 3.046,
-        "effective_ft": 3.046,
-        "anomaly_offset_ft": 0,
-        "observation_gap": true
-      },
-      {
-        "timestamp": "2026-11-19T00:00:00Z",
-        "predicted_ft": 3.543,
-        "effective_ft": 3.543,
-        "anomaly_offset_ft": 0,
-        "observation_gap": true
-      }
-    ]
+    "count": 9
   },
   {
     "step": "clock-only visibility",
     "t": "2026-12-31T23:00:00Z",
-    "levels": [
-      {
-        "timestamp": "2026-11-18T16:00:00Z",
-        "predicted_ft": 4.652,
-        "effective_ft": 6.75,
-        "anomaly_offset_ft": 0,
-        "observed_ft": 6.75,
-        "quality": "verified",
-        "residual_ft": 2.098
-      },
-      {
-        "timestamp": "2026-11-18T16:06:00Z",
-        "predicted_ft": 4.596,
-        "effective_ft": 6.681,
-        "anomaly_offset_ft": 0,
-        "observed_ft": 6.681,
-        "quality": "verified",
-        "residual_ft": 2.085
-      },
-      {
-        "timestamp": "2026-11-18T16:54:00Z",
-        "predicted_ft": 4.151,
-        "effective_ft": 6.435,
-        "anomaly_offset_ft": 0,
-        "observed_ft": 6.435,
-        "quality": "verified",
-        "residual_ft": 2.284
-      },
-      {
-        "timestamp": "2026-11-18T17:00:00Z",
-        "predicted_ft": 4.095,
-        "effective_ft": 6.304,
-        "anomaly_offset_ft": 0,
-        "observed_ft": 6.304,
-        "quality": "verified",
-        "residual_ft": 2.209
-      },
-      {
-        "timestamp": "2026-11-18T18:00:00Z",
-        "predicted_ft": 3.422,
-        "effective_ft": 3.422,
-        "anomaly_offset_ft": 0,
-        "observation_gap": true
-      },
-      {
-        "timestamp": "2026-11-18T19:00:00Z",
-        "predicted_ft": 2.827,
-        "effective_ft": 2.827,
-        "anomaly_offset_ft": 0,
-        "observation_gap": true
-      },
-      {
-        "timestamp": "2026-11-18T20:00:00Z",
-        "predicted_ft": 2.456,
-        "effective_ft": 2.456,
-        "anomaly_offset_ft": 0,
-        "observation_gap": true
-      },
-      {
-        "timestamp": "2026-11-18T21:00:00Z",
-        "predicted_ft": 2.377,
-        "effective_ft": 2.377,
-        "anomaly_offset_ft": 0,
-        "observation_gap": true
-      },
-      {
-        "timestamp": "2026-11-18T22:00:00Z",
-        "predicted_ft": 2.601,
-        "effective_ft": 2.601,
-        "anomaly_offset_ft": 0,
-        "observation_gap": true
-      },
-      {
-        "timestamp": "2026-11-18T23:00:00Z",
-        "predicted_ft": 3.046,
-        "effective_ft": 3.046,
-        "anomaly_offset_ft": 0,
-        "observation_gap": true
-      },
-      {
-        "timestamp": "2026-11-19T00:00:00Z",
-        "predicted_ft": 3.543,
-        "effective_ft": 3.543,
-        "anomaly_offset_ft": 0,
-        "observation_gap": true
-      }
-    ]
+    "count": 9
   },
   {
     "step": "env.reset",
@@ -480,243 +260,55 @@
   },
   {
     "step": "batch visibility",
-    "event_id": "g-9414290-2026-11-18",
-    "levels": [
+    "event_id": "wl-9414290-2026-11-18",
+    "sample": [
       {
-        "timestamp": "2026-11-18T16:00:00Z",
-        "predicted_ft": 4.652,
-        "effective_ft": 6.75,
-        "anomaly_offset_ft": 0,
-        "observed_ft": 6.75,
-        "quality": "verified",
-        "residual_ft": 2.098
+        "timestamp": "2026-11-18 16:00",
+        "iso": "2026-11-18T16:00:00Z",
+        "utc_ms": 1795017600000,
+        "predicted": 4.65,
+        "observed": 6.75,
+        "residual": 2.1,
+        "quality": "verified"
       },
       {
-        "timestamp": "2026-11-18T16:06:00Z",
-        "predicted_ft": 4.596,
-        "effective_ft": 6.681,
-        "anomaly_offset_ft": 0,
-        "observed_ft": 6.681,
-        "quality": "verified",
-        "residual_ft": 2.085
+        "timestamp": "2026-11-18 17:00",
+        "iso": "2026-11-18T17:00:00Z",
+        "utc_ms": 1795021200000,
+        "predicted": 4.1,
+        "observed": 6.3,
+        "residual": 2.2,
+        "quality": "verified"
       },
       {
-        "timestamp": "2026-11-18T16:54:00Z",
-        "predicted_ft": 4.151,
-        "effective_ft": 6.435,
-        "anomaly_offset_ft": 0,
-        "observed_ft": 6.435,
-        "quality": "verified",
-        "residual_ft": 2.284
+        "timestamp": "2026-11-18 18:00",
+        "iso": "2026-11-18T18:00:00Z",
+        "utc_ms": 1795024800000,
+        "predicted": 3.42,
+        "observed": 5.49,
+        "residual": 2.07,
+        "quality": "verified"
       },
       {
-        "timestamp": "2026-11-18T17:00:00Z",
-        "predicted_ft": 4.095,
-        "effective_ft": 6.304,
-        "anomaly_offset_ft": 0,
-        "observed_ft": 6.304,
-        "quality": "verified",
-        "residual_ft": 2.209
-      },
-      {
-        "timestamp": "2026-11-18T17:06:00Z",
-        "predicted_ft": 4.028,
-        "effective_ft": 6.205,
-        "anomaly_offset_ft": 0,
-        "observed_ft": 6.205,
-        "quality": "verified",
-        "residual_ft": 2.177
-      },
-      {
-        "timestamp": "2026-11-18T17:54:00Z",
-        "predicted_ft": 3.489,
-        "effective_ft": 5.618,
-        "anomaly_offset_ft": 0,
-        "observed_ft": 5.618,
-        "quality": "verified",
-        "residual_ft": 2.129
-      },
-      {
-        "timestamp": "2026-11-18T18:00:00Z",
-        "predicted_ft": 3.422,
-        "effective_ft": 5.49,
-        "anomaly_offset_ft": 0,
-        "observed_ft": 5.49,
-        "quality": "verified",
-        "residual_ft": 2.068
-      },
-      {
-        "timestamp": "2026-11-18T18:06:00Z",
-        "predicted_ft": 3.363,
-        "effective_ft": 5.356,
-        "anomaly_offset_ft": 0,
-        "observed_ft": 5.356,
-        "quality": "verified",
-        "residual_ft": 1.993
-      },
-      {
-        "timestamp": "2026-11-18T18:54:00Z",
-        "predicted_ft": 2.887,
-        "effective_ft": 4.801,
-        "anomaly_offset_ft": 0,
-        "observed_ft": 4.801,
-        "quality": "verified",
-        "residual_ft": 1.915
-      },
-      {
-        "timestamp": "2026-11-18T19:00:00Z",
-        "predicted_ft": 2.827,
-        "effective_ft": 4.66,
-        "anomaly_offset_ft": 0,
-        "observed_ft": 4.66,
-        "quality": "verified",
-        "residual_ft": 1.833
-      },
-      {
-        "timestamp": "2026-11-18T19:06:00Z",
-        "predicted_ft": 2.79,
-        "effective_ft": 4.575,
-        "anomaly_offset_ft": 0,
-        "observed_ft": 4.575,
-        "quality": "verified",
-        "residual_ft": 1.785
-      },
-      {
-        "timestamp": "2026-11-18T19:54:00Z",
-        "predicted_ft": 2.493,
-        "effective_ft": 4.158,
-        "anomaly_offset_ft": 0,
-        "observed_ft": 4.158,
-        "quality": "verified",
-        "residual_ft": 1.665
-      },
-      {
-        "timestamp": "2026-11-18T20:00:00Z",
-        "predicted_ft": 2.456,
-        "effective_ft": 4.119,
-        "anomaly_offset_ft": 0,
-        "observed_ft": 4.119,
-        "quality": "verified",
-        "residual_ft": 1.663
-      },
-      {
-        "timestamp": "2026-11-18T20:06:00Z",
-        "predicted_ft": 2.444,
-        "effective_ft": 4.037,
-        "anomaly_offset_ft": 0,
-        "observed_ft": 4.037,
-        "quality": "verified",
-        "residual_ft": 1.593
-      },
-      {
-        "timestamp": "2026-11-18T20:54:00Z",
-        "predicted_ft": 2.373,
-        "effective_ft": 3.925,
-        "anomaly_offset_ft": 0,
-        "observed_ft": 3.925,
-        "quality": "verified",
-        "residual_ft": 1.552
-      },
-      {
-        "timestamp": "2026-11-18T21:00:00Z",
-        "predicted_ft": 2.377,
-        "effective_ft": 3.945,
-        "anomaly_offset_ft": 0,
-        "observed_ft": 3.945,
-        "quality": "verified",
-        "residual_ft": 1.568
-      },
-      {
-        "timestamp": "2026-11-18T21:06:00Z",
-        "predicted_ft": 2.399,
-        "effective_ft": 3.902,
-        "anomaly_offset_ft": 0,
-        "observed_ft": 3.902,
-        "quality": "verified",
-        "residual_ft": 1.503
-      },
-      {
-        "timestamp": "2026-11-18T21:54:00Z",
-        "predicted_ft": 2.579,
-        "effective_ft": 4.158,
-        "anomaly_offset_ft": 0,
-        "observed_ft": 4.158,
-        "quality": "verified",
-        "residual_ft": 1.579
-      },
-      {
-        "timestamp": "2026-11-18T22:00:00Z",
-        "predicted_ft": 2.601,
-        "effective_ft": 4.102,
-        "anomaly_offset_ft": 0,
-        "observed_ft": 4.102,
-        "quality": "verified",
-        "residual_ft": 1.501
-      },
-      {
-        "timestamp": "2026-11-18T22:06:00Z",
-        "predicted_ft": 2.646,
-        "effective_ft": 4.115,
-        "anomaly_offset_ft": 0,
-        "observed_ft": 4.115,
-        "quality": "verified",
-        "residual_ft": 1.47
-      },
-      {
-        "timestamp": "2026-11-18T22:54:00Z",
-        "predicted_ft": 3.002,
-        "effective_ft": 4.483,
-        "anomaly_offset_ft": 0,
-        "observed_ft": 4.483,
-        "quality": "verified",
-        "residual_ft": 1.481
-      },
-      {
-        "timestamp": "2026-11-18T23:00:00Z",
-        "predicted_ft": 3.046,
-        "effective_ft": 4.526,
-        "anomaly_offset_ft": 0,
-        "observed_ft": 4.526,
-        "quality": "verified",
-        "residual_ft": 1.48
-      },
-      {
-        "timestamp": "2026-11-18T23:06:00Z",
-        "predicted_ft": 3.096,
-        "effective_ft": 4.509,
-        "anomaly_offset_ft": 0,
-        "observed_ft": 4.509,
-        "quality": "verified",
-        "residual_ft": 1.413
-      },
-      {
-        "timestamp": "2026-11-18T23:54:00Z",
-        "predicted_ft": 3.493,
-        "effective_ft": 4.968,
-        "anomaly_offset_ft": 0,
-        "observed_ft": 4.968,
-        "quality": "verified",
-        "residual_ft": 1.475
-      },
-      {
-        "timestamp": "2026-11-19T00:00:00Z",
-        "predicted_ft": 3.543,
-        "effective_ft": 3.543,
-        "anomaly_offset_ft": 0
+        "timestamp": "2026-11-18 19:00",
+        "iso": "2026-11-18T19:00:00Z",
+        "utc_ms": 1795028400000,
+        "predicted": 2.83,
+        "observed": 4.66,
+        "residual": 1.83,
+        "quality": "verified"
       }
     ]
   },
   {
     "step": "complete event replay",
-    "events": 325,
-    "readings": 8641,
+    "events": 1323,
+    "readings": 36099,
     "version": {
       "epoch": 4,
-      "revision": 325
+      "revision": 1323
     },
-    "clock": "2027-01-01T07:00:00Z",
-    "episodes": 8,
-    "notices": 8
+    "clock": "2027-01-01T07:00:00Z"
   },
   {
     "step": "env.reset",
