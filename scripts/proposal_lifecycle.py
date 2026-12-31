@@ -32,7 +32,7 @@ COMMAND = re.compile(r"^/(approve-plan|start-implementation|submit-implementatio
 SHA = re.compile(r"^[0-9a-f]{40}$")
 LABELS = {
     "plan-approved": ("0E8A16", "Design approved; implementation and validation still required"),
-    "plan-needs-review": ("D93F0B", "Approved proposal content changed or approval was revoked"),
+    "plan-needs-review": ("D93F0B", "No active plan approval is recorded"),
     "in-progress": ("1D76DB", "Implementing the approved plan in this PR"),
     "validation": ("5319E7", "Implementation and evidence submitted for review"),
     "ready-to-merge": ("0E8A16", "Maintainer acceptance recorded for the current commit; checks still apply"),
@@ -69,6 +69,14 @@ def load_state(comments, number):
             raise ValueError("Malformed trusted lifecycle record; maintainer intervention required")
         if state.get("version") != 1 or state.get("number") != number:
             raise ValueError("Lifecycle record identity mismatch")
+        approval = state.get("approval")
+        if approval is not None and not (
+                isinstance(approval, dict) and approval.get("by") and approval.get("at")
+                and SHA.fullmatch(str(approval.get("head_sha")))
+                and SHA.fullmatch(str(approval.get("blob_sha")))
+                and PROPOSAL_PATH.fullmatch(str(approval.get("path")))
+                and approval["path"].split("/")[1] == state.get("track")):
+            raise ValueError("Incomplete plan approval record; maintainer intervention required")
         found.append((state, comment["id"]))
     if len(found) > 1:
         raise ValueError("Multiple trusted lifecycle records; refusing to choose one")
@@ -86,7 +94,7 @@ def due_status(state, now):
     return "Overdue" if now > timestamp(due) else "Awaiting v1"
 
 
-def render_state(state, now):
+def render_state(state, now, context=None):
     lines = [MARKER + json.dumps(state, sort_keys=True) + "\n-->",
              "### Contribution progress", "",
              "This record tracks design approval and delivery. It does not merge this PR.", ""]
@@ -95,6 +103,12 @@ def render_state(state, now):
         lines += [f"- **Plan approved by:** @{approval['by']} at {approval['at']}",
                   f"- **Approved commit:** `{approval['head_sha']}`",
                   f"- **Scope:** the complete proposal at `{approval['path']}` in that commit."]
+        if context and context.get("issue"):
+            lines.append("- **Implementation blocked.** " + html.escape(context["issue"]) + ". The original approval is retained.")
+        elif context and context["blob"] != approval["blob_sha"]:
+            comparison = f"https://github.com/{state['repository']}/compare/{approval['head_sha']}..{context['pr']['head']['sha']}"
+            lines.append(f"- **Proposal updated during implementation.** [Review changes since approval]({comparison}) "
+                         "with the implementation evidence. No new plan approval is needed.")
     else:
         lines += ["- **Plan:** awaiting design approval."]
     if state.get("environment_v1_due_at"):
@@ -103,6 +117,8 @@ def render_state(state, now):
     for key, label in [("submission", "Implementation submission"), ("acceptance", "Maintainer acceptance")]:
         record = state.get(key)
         if record:
+            if context and not current_record(state, key, context["pr"]["head"]["sha"], context["blob"]):
+                label += " (previous version)"
             lines += [f"- **{label}:** @{record['by']} at {record['at']}, commit `{record['head_sha']}`",
                       f"  Evidence: <{html.escape(record['evidence'], quote=True)}>"]
     if state.get("extensions"):
@@ -149,6 +165,8 @@ def classify(pr, files, state, documentation_examples=(), rules=None):
         return kind, paths[0], "PR track and proposal directory disagree"
     if state.get("track") and state["track"] != kind:
         return kind, paths[0], "Track changed after lifecycle review began"
+    if state.get("approval") and state["approval"]["path"] != paths[0]:
+        return kind, paths[0], "Restore the original approved proposal path in this PR"
     return kind, paths[0], ""
 
 
@@ -160,8 +178,30 @@ def has_implementation(files, kind, rules):
 
 
 def approval_valid(state, path, blob):
+    """An active approval covers implementation in the same proposal, including edits."""
     approval = state.get("approval") or {}
-    return bool(path and blob and approval.get("path") == path and approval.get("blob_sha") == blob)
+    return bool(path and blob and approval.get("path") == path and approval.get("blob_sha"))
+
+
+def current_record(state, key, head, blob):
+    # Before editable plans, every submission and acceptance required the original blob.
+    record = state.get(key) or {}
+    original = (state.get("approval") or {}).get("blob_sha")
+    return bool(blob and record.get("head_sha") == head and record.get("proposal_blob_sha", original) == blob)
+
+
+def implementation_stage(context):
+    state = context["state"]
+    head, blob = context["pr"]["head"]["sha"], context["blob"]
+    if context.get("issue") or not approval_valid(state, context["path"], blob):
+        return "in-progress"
+    if current_record(state, "submission", head, blob):
+        return "ready-to-merge" if current_record(state, "acceptance", head, blob) else "validation"
+    # Older reapprovals cleared the submission but retained the first delivery.
+    if (state.get("stage") == "plan-approved" and not state.get("first_submission")
+            and blob == state["approval"]["blob_sha"]):
+        return "plan-approved"
+    return "in-progress"
 
 
 def parse_command(body):
@@ -245,14 +285,14 @@ def apply_command(state, command, args, *, actor, maintainer, assigned, author, 
             _, evidence = checked_sha(args, head, evidence=True)
             if pr["draft"] or not has_implementation(files, kind, rules):
                 raise ValueError("A ready PR must include implementation changes under " + ", ".join(rules["implementation_roots"][kind]))
-            record = {"by": actor, "at": iso(now), "head_sha": head, "evidence": evidence}
+            record = {"by": actor, "at": iso(now), "head_sha": head, "proposal_blob_sha": blob, "evidence": evidence}
             if command == "submit-implementation":
                 state["submission"] = record
                 state.setdefault("first_submission", record)
                 state.pop("acceptance", None)
                 state["stage"] = "validation"
             else:
-                if (state.get("submission") or {}).get("head_sha") != head:
+                if not current_record(state, "submission", head, blob):
                     raise ValueError("Submit implementation and evidence for this commit before acceptance")
                 state["acceptance"] = record
                 state["stage"] = "ready-to-merge"
@@ -269,13 +309,13 @@ def gate(pr, files, state, kind, path, blob, issue, rules, checks):
     if issue:
         return "pending", issue
     if not approval_valid(state, path, blob):
-        return "pending", "Design approval is missing or the approved proposal changed"
+        return "pending", "An active plan approval is required for this proposal"
     head = pr["head"]["sha"]
     if not has_implementation(files, kind, rules):
         return "pending", "Proposal only: implementation and validation are required"
-    if (state.get("submission") or {}).get("head_sha") != head:
+    if not current_record(state, "submission", head, blob):
         return "pending", "Submit implementation and evidence for the current commit"
-    if (state.get("acceptance") or {}).get("head_sha") != head:
+    if not current_record(state, "acceptance", head, blob):
         return "pending", "A maintainer must accept implementation for the current commit"
     required = rules["environment_checks"] if kind == "environment" else []
     for name in required:
@@ -307,6 +347,8 @@ class Lifecycle:
             data = self.api.contents(path, pr["head"]["sha"])
             if data:
                 blob, text = data["sha"], decode_file(data, 200_000)
+                if not text.strip() and not issue:
+                    issue = "Restore the proposal content in this PR"
             else:
                 issue = "Proposal file cannot be read at the current commit"
         return {"pr": pr, "files": files, "comments": comments, "state": state, "comment_id": comment_id,
@@ -346,7 +388,7 @@ class Lifecycle:
 
     def write_state(self, context, state):
         state["repository"] = self.api.repository
-        body = render_state(state, self.now)
+        body = render_state(state, self.now, context)
         if len(body.encode()) > 60_000:
             raise ValueError("Lifecycle audit record is full; maintainer intervention required")
         if context["comment_id"]:
@@ -364,15 +406,11 @@ class Lifecycle:
         if not state.get("track"):
             return
         wanted = set()
-        if approval_valid(state, context["path"], context["blob"]):
+        if state.get("approval"):
             wanted.add("plan-approved")
-            stage = state.get("stage")
-            if stage in {"in-progress", "validation", "ready-to-merge"}:
-                wanted.add(stage)
+            wanted.add(implementation_stage(context))
         else:
             wanted.add("plan-needs-review")
-        if (state.get("acceptance") or {}).get("head_sha") != pr["head"]["sha"]:
-            wanted.discard("ready-to-merge")
         if due_status(state, self.now) == "Overdue":
             wanted.add("v1-overdue")
         current = {x["name"] for x in pr.get("labels", [])}
@@ -494,6 +532,8 @@ class Lifecycle:
             if current["head"]["sha"] != pr["head"]["sha"]:
                 raise RuntimeError("PR changed during reconciliation; retry against the new commit")
             state = context["state"]
+            if state.get("approval"):
+                state["stage"] = implementation_stage(context)
             self.update_labels(context)
             if context["comment_id"]:
                 self.write_state(context, state)
