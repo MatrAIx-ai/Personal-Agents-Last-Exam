@@ -255,7 +255,13 @@ html.rail-compact .nav-spark { display: none; }
 select, input[type="number"], input[type="text"], input[type="date"], input[type="time"], textarea {
   min-height: 36px; padding: 6px 9px; border: 1px solid var(--control); border-radius: 4px; background: var(--zebra);
 }
-input[type="checkbox"], input[type="radio"] { accent-color: var(--orange); }
+/* Ticks and dots are drawn as the reference draws them: orange, with the mark in white. */
+input[type="checkbox"]:not([role="switch"]), input[type="radio"] { width: 20px; height: 20px; margin: 0; flex: none; border: 1px solid var(--control); border-radius: 4px; background: #fff center / 100% no-repeat; appearance: none; cursor: pointer; }
+input[type="radio"] { border-radius: 50%; }
+input[type="checkbox"]:not([role="switch"]):checked { border-color: var(--orange); background-color: var(--orange); background-image: url(/icons/tick-white.svg); }
+input[type="radio"]:checked { border: 6px solid var(--orange); }
+input[type="checkbox"]:disabled, input[type="radio"]:disabled { opacity: .5; cursor: not-allowed; }
+@media print { input[type="checkbox"], input[type="radio"] { print-color-adjust: exact; } }
 select:disabled, input:disabled { background: var(--grey-1); color: var(--muted); }
 textarea { width: 100%; resize: vertical; line-height: 1.45; }
 .field { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
@@ -347,7 +353,7 @@ textarea { width: 100%; resize: vertical; line-height: 1.45; }
 .diary-toolbar { display: flex; align-items: center; gap: 4px; padding: 4px 4px 12px; }
 .tool {
   display: inline-flex; align-items: center; gap: 5px; padding: 7px 11px; border: 0; border-radius: 8px; background: none;
-  color: var(--ink); font-size: 15.5px; font-weight: 700; cursor: pointer;
+  color: var(--ink); font-size: 15.5px; font-weight: 700; white-space: nowrap; cursor: pointer;
 }
 .tool:hover:not(:disabled) { background: var(--grey-1); }
 .tool:disabled { opacity: .42; cursor: not-allowed; }
@@ -427,6 +433,9 @@ textarea { width: 100%; resize: vertical; line-height: 1.45; }
 .gold-text p { margin: 2px 0 0; font-size: 15px; font-weight: 500; }
 .gold-white .gold-text strong { font-size: 17px; letter-spacing: 0; }
 .gold-white .gold-text p { font-size: 14px; }
+.recipes-page > .gold-card, .editor-page > .gold-card, .sharing-page > .gold-card { margin: 0 0 24px; }
+.editor-page > .gold-card { margin: 18px 0 8px; }
+.bio-picker .gold-card { margin: 0 0 14px; }
 .answer-text { margin: 4px 0 10px; }
 .score-title { margin: 0 0 4px; font-weight: 600; font-size: 16px; }
 .score-text { margin: 0; font-size: 13.5px; color: var(--ink-2); }
@@ -815,6 +824,12 @@ dialog.modal-bio { position: fixed; inset: 15px 0 auto; margin: 0 auto; width: m
 /* Phones: the same information in the same order, one column wide. */
 @media (max-width: 640px) {
   .account-chip .account-name { display: none; }
+  .gold-card { flex-wrap: wrap; gap: 12px 14px; padding: 16px; }
+  .gold-picture { width: 42px; height: 42px; }
+  .gold-text { flex-basis: calc(100% - 60px); }
+  .gold-text strong { font-size: 17px; }
+  .gold-text p { font-size: 14px; }
+  .gold-card .btn { flex: 1 1 100%; }
   .today-chip { padding: 4px 9px; font-size: 12px; white-space: nowrap; }
   .card { padding: 16px 14px; }
   .card-head { flex-wrap: wrap; }

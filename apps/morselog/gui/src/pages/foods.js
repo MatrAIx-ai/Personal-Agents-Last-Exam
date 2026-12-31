@@ -12,6 +12,7 @@ import {starButton, sourceBadge, kindLabel} from '../food-search.js';
 import {openCustomFood} from '../dialogs/custom-food.js';
 import {openRepeat} from '../dialogs/repeat.js';
 import {openImport} from '../dialogs/import-recipe.js';
+import {goldCard, helpMark} from '../dialogs/answer.js';
 
 // Both lists are one morselog.foods.search call (scope custom or recipes) in the order the App returns: the latest
 // change first (sort: recent) or by name (sort: name). The search box sends its words as the query.
@@ -39,7 +40,7 @@ export function listPage({title, desc, banner, actions, searchLabel, searchHint,
   };
   sortSel.addEventListener('change', () => go(q, sortSel.value));
   return h('div', {class: 'list-page'},
-    h('h1', {class: 'page-title'}, title), h('p', {class: 'page-desc'}, desc),
+    h('h1', {class: 'page-title'}, title, title === 'Custom Recipes' ? helpMark('recipe', 'recipes') : helpMark('not-found', 'custom foods')), h('p', {class: 'page-desc'}, desc),
     banner,
     h('section', {class: 'card list-card'},
       h('div', {class: 'card-actions'}, actions),
@@ -86,6 +87,7 @@ export async function recipesPage(ctx) {
     empty: 'You have no recipes yet. Create one from its ingredients, or import one you have written down.',
     foot: countText(total, items.length, 'recipe', 'recipes', q)});
   node.classList.add('recipes-page');
+  node.querySelector('.card').before(goldCard({picture: 'gold-recipe', title: 'Bring in recipes with Gold', text: 'Gold reads a recipe straight from its web page. Here you can paste the text of any recipe instead.'}));
   return {title: 'Custom Recipes', node};
 }
 

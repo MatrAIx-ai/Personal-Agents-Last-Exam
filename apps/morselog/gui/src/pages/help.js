@@ -20,6 +20,10 @@ const TOPICS = [
     ['missing-values', 'What does “not reported” mean?', ['The source of that food gives no figure for that nutrient. Morselog leaves it out of the total and says how many foods were left out, so a total can be lower than what you ate. It never counts a gap as zero.'], null],
     ['recipe', 'How do I add a recipe?', ['List the ingredients and the number of servings, and Morselog works out one serving. You can also paste a recipe as text and check what it matched.'], ['Custom Recipes', '/foods/recipes']],
     ['recipe-change', 'If I edit a recipe, do old days change?', ['No. Each logged food keeps the version it was logged with. Only new entries use the edited one.'], ['Custom Recipes', '/foods/recipes']]]],
+  ['Finding foods', [
+    ['suggest', 'What does Suggest Food do?', ['It looks at what the day still lacks and proposes foods that fill the gaps without passing a maximum. Choose one gap to see foods for that nutrient alone.'], ['Suggest Food', '/foods/suggest']],
+    ['oracle', 'What can I ask the Oracle?', ['Which foods hold the most, or the least, of a nutrient: in 100 g, in a serving or for 100 kcal. Narrow it to a category, or to your own foods.'], ['Ask the Oracle', '/foods/finder']],
+    ['source-name', 'Where does a food’s name come from?', ['Morselog shows a short name. Open the food to see the name its source uses, and which source that is.'], ['Search Foods', '/foods/search']]]],
   ['Targets', [
     ['defaults', 'Where do my targets come from?', ['Until you set one, a target follows public guidance for your age, sex and life stage. The Targets + Profile page names the source of each.'], ['Targets + Profile', '/targets']],
     ['professional-limit', 'A target says “Professional”. What is that?', ['A dietitian or clinician set it. You can always make it stricter. To loosen it, Morselog asks for a reason and marks the change.'], ['Targets + Profile', '/targets']],
@@ -32,6 +36,10 @@ const TOPICS = [
     ['stop-sharing', 'How do I stop sharing?', ['Choose End access. It works at once. A share also ends by itself after its last day.'], ['Sharing', '/more/sharing']],
     ['proposal', 'A professional proposed a target. Do I have to take it?', ['No. It waits until you accept or decline, for as long as you like, and changes nothing in the meantime.'], ['Sharing', '/more/sharing']]]],
   ['Reports and account', [
+    ['dashboard', 'What is on the Dashboard?', ['Today so far, your fast, your streak, your weight and its goal, and last week’s nutrients. Fold the cards you do not need; the page remembers them in its address.'], ['Dashboard', '/dashboard']],
+    ['charts', 'How do I follow one nutrient over time?', ['Open Charts, pick a period and add the nutrient or measure you want to see. Point at a column for that day’s number.'], ['Charts', '/trends/charts']],
+    ['report', 'What does the Nutrition Report average?', ['It averages the days with food in the period you choose, or only the completed ones, and compares them with the targets that applied on each day.'], ['Nutrition Report', '/trends/report']],
+    ['snapshots', 'What is a snapshot?', ['Two days or two periods side by side: energy, nutrients and body readings, with the change between them.'], ['Snapshots', '/trends/snapshots']],
     ['plans', 'What is Gold, and do I need it?', ['Gold is the plan with every extra. You do not need it here: whatever Morselog has from Gold already works in your account, and nothing can be bought.'], ['Plans', '/plans']],
     ['export', 'How do I get my records out?', ['Your Account saves foods, daily totals, readings or exercise as a CSV file. For paper, use Print Report.'], ['Your Account', '/more/account']],
     ['units', 'How do I switch to pounds or milliliters?', ['Every unit is set under Display Settings. Readings you already have are shown in the new unit; what was measured stays as it was.'], ['Display Settings', '/more/display']],

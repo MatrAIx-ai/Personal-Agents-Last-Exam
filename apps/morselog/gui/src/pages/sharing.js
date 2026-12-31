@@ -7,6 +7,7 @@ import {timeChart} from '../charts.js';
 import {toast} from '../dialog.js';
 import {addDays, dateDay, dateMedium, dateNoYear, foodName, grouped, instant, instantDay, isDate, isMass, num} from '../format.js';
 import {SCOPES, STATUS, accessText, avatar, daysText, isOpen, limitText, openDecision, openEndShare, openRecipeText, openShare, roleName, scopeLabels} from '../dialogs/share.js';
+import {goldCard, helpMark} from '../dialogs/answer.js';
 
 const button = (label, onclick, cls = 'btn btn-small', more = {}) => h('button', {type: 'button', class: cls, onclick, ...more}, label);
 // An invitation taken back before it was answered never gave access, so it is not called an ended share.
@@ -66,8 +67,9 @@ export async function sharingPage(ctx) {
   }});
 
   const node = h('div', {class: 'sharing-page'},
-    h('div', {class: 'page-head'}, h('div', {}, h('h1', {class: 'page-title'}, 'Sharing'),
+    h('div', {class: 'page-head'}, h('div', {}, h('h1', {class: 'page-title'}, 'Sharing', helpMark('invite', 'sharing with a professional')),
       h('p', {class: 'page-desc'}, 'Your diary is private. Nobody can read it until you invite them here, and you choose what each person sees.'))),
+    goldCard({picture: 'gold-sharing', title: 'Good recipes travel', text: 'With Gold, friends find your recipes in their own search. Here a recipe is passed on as text.'}),
     waiting.length ? h('div', {class: 'banner banner-info share-waiting'}, icon('professional', 'banner-icon'), h('p', {}, h('strong', {class: 'banner-title'},
       waiting.length === 1 ? waiting[0].person.name + ' proposed a new target' : waiting.length + ' proposed targets are waiting'), 'Nothing changes until you accept.'),
       h('button', {type: 'button', class: 'btn', onclick: () => { const row = node.querySelector('.proposal-row[data-status="pending"]'); row.scrollIntoView({block: 'center'}); row.focus({preventScroll: true}); }}, 'Review')) : null,

@@ -6,6 +6,7 @@ import {MEALS, NUTRIENTS, NUTRIENT_GROUPS, nutrientName} from '../meta.js';
 import {select, toast} from '../dialog.js';
 import {pageForms, setRow, toggle, choice} from '../forms.js';
 import {isShown} from './targets-nutrients.js';
+import {helpMark} from '../dialogs/answer.js';
 
 const MAX_KEY = 8;
 
@@ -85,6 +86,6 @@ export async function displayPage(ctx) {
     return [...NUTRIENT_GROUPS.map(group), h('div', {class: 'key-foot'}, h('button', {type: 'button', class: 'btn', onclick: save}, 'SAVE NUTRIENTS'), link('/targets', {class: 'link-btn'}, 'EDIT THEIR TARGETS'))];
   });
 
-  return {title: 'Display Settings', node: h('div', {class: 'display-page'}, h('div', {class: 'page-head'}, h('div', {}, h('h1', {class: 'page-title'}, 'Display Settings'),
+  return {title: 'Display Settings', node: h('div', {class: 'display-page'}, h('div', {class: 'page-head'}, h('div', {}, h('h1', {class: 'page-title'}, 'Display Settings', helpMark('units', 'units and display')),
     h('p', {class: 'page-desc'}, 'What the diary shows, in which order and in which units.'))), h('div', {class: 'display-grid'}, h('div', {class: 'display-col'}, units, diary), h('div', {class: 'display-col'}, groups, keys, shown)))};
 }

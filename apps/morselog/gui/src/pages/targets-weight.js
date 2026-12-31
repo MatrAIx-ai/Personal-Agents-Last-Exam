@@ -26,7 +26,7 @@ export function weightCard({o, date, refresh}) {
   const addWeight = () => openBiometric({date, kind: 'weight', refresh, syncUrl: false}), setGoal = () => openWeightGoal({o, date, refresh});
   const weights = goals.weights.map(x => ({date: x.date, value: Number(fromKg(x.kg, unit).toFixed(1))})), from = [addDays(date, -89), ...weights.map(x => x.date)].sort()[0];
   const ahead = g && progress?.expected_on ? Math.min(60, daysApart(date, progress.expected_on) + 7) : g ? 14 : 0, to = addDays(date, ahead);
-  const series = [{name: 'Weight', color: 1, points: weights}, ...(g ? [{name: 'Plan', color: 2, points: planned(g, from, to).map(x => ({date: x.date, value: Number(fromKg(x.value, unit).toFixed(2))}))}] : [])];
+  const series = [{name: 'Weight', color: 2, points: weights}, ...(g ? [{name: 'Plan', color: 1, points: planned(g, from, to).map(x => ({date: x.date, value: Number(fromKg(x.value, unit).toFixed(2))}))}] : [])];
   // The energy the goal set, once the weight or the settings behind it have moved on.
   const drift = g && goals.suggested_kcal !== null && g.energy_kcal !== null && Math.abs(goals.suggested_kcal - g.energy_kcal) >= 20;
 

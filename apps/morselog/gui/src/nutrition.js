@@ -29,23 +29,62 @@ const percent = (a, id, of = DAILY_VALUE) => (known(a.value) && of[id] ? Math.ro
 // The U.S. label before the 2016 rule: its Daily Values, energy from fat, and only the percentages of four vitamins and
 // minerals. It counts vitamin A in international units: 0.3 µg of retinol, 0.6 µg of beta-carotene or 1.2 µg of the other
 // two carotenoids each.
-export const LABEL_STYLES = [['current', 'U.S. label, current'], ['older', 'U.S. label, before 2016']];
+export const LABEL_STYLES = [['current', 'U.S. label, current'], ['older', 'U.S. label, before 2016'], ['europe', 'European label'], ['anz', 'Australia and New Zealand label'], ['canada', 'Canadian label']];
+// Daily Values of the Canadian label (Health Canada, table of daily values, ages 4 and over).
+const CANADA = {fat: 75, saturated: 20, sodium: 2300, fiber: 28, sugars: 100, potassium: 3400, calcium: 1300, iron: 18};
 const OLDER = {fat: 65, saturated: 20, cholesterol: 300, sodium: 2400, carbs: 300, fiber: 25, vitamin_a_iu: 5000, vitamin_c: 60, calcium: 1000, iron: 18};
 function vitaminAIU(amounts) {
   const parts = [['retinol', 0.3], ['beta_carotene', 0.6], ['alpha_carotene', 1.2], ['beta_cryptoxanthin', 1.2]].map(([id, per]) => ({a: amounts.get(id), per})), given = parts.filter(p => known(p.a.value));
   return given.length ? {value: given.reduce((sum, p) => sum + p.a.value / p.per, 0), missing: Math.max(...parts.map(p => p.a.missing || 0)), partial: given.length < parts.length || given.some(p => p.a.partial)} : {value: null, missing: 0};
 }
 
-export function factsLabel({title, serving, amounts, style = 'current'}) {
+// The European and the Australian and New Zealand label: plain amounts, for the serving and for 100 g where its weight is
+// known, energy in kilojoules first, and in Europe salt (2.5 times the sodium) in place of sodium.
+const ROWS = {
+  europe: [['fat', 'Fat'], ['saturated', 'of which saturates', 1], ['carbs', 'Carbohydrate'], ['sugars', 'of which sugars', 1], ['fiber', 'Fibre'], ['protein', 'Protein'], ['salt', 'Salt']],
+  anz: [['protein', 'Protein'], ['fat', 'Fat, total'], ['saturated', '– saturated', 1], ['carbs', 'Carbohydrate'], ['sugars', '– sugars', 1], ['fiber', 'Dietary fibre'], ['sodium', 'Sodium']]
+};
+function amountsLabel({title, serving, amounts, style, grams}) {
+  const columns = [['Per serving', 1], ...(grams > 0 ? [['Per 100 g', 100 / grams]] : [])];
+  const cell = (a, id, by) => {
+    if (!known(a.value)) return 'n/a';
+    const sign = a.partial ? '≥ ' : '';
+    if (id === 'energy') return sign + grouped(a.value * by * KJ) + ' kJ / ' + grouped(a.value * by) + ' kcal';
+    return sign + (id === 'salt' ? grouped(a.value * by * 2.5 / 1000, 2) + ' g' : grouped(a.value * by, 1) + ' ' + nutrientUnit(id));
+  };
+  const row = ([id, label, sub]) => { const a = amounts.get(id === 'salt' ? 'sodium' : id);
+    return h('tr', {class: sub ? 'facts-under' : null, title: gap(a, amounts), dataset: {nutrient: id}}, h('td', {}, label), columns.map(([, by]) => h('td', {class: 'num'}, cell(a, id, by)))); };
+  return h('section', {class: 'card facts-card facts-metric', 'aria-label': 'Nutrition facts'}, h('h2', {class: 'facts-title'}, style === 'europe' ? 'Nutrition Declaration' : 'Nutrition Information'),
+    h('p', {class: 'facts-serving'}, h('span', {}, 'Serving size '), h('strong', {}, serving)),
+    h('table', {class: 'facts-table'}, h('thead', {}, h('tr', {}, h('th', {}), columns.map(([name]) => h('th', {class: 'num'}, name)))), h('tbody', {}, row(['energy', 'Energy']), ROWS[style].map(row))),
+    h('p', {class: 'facts-note'}, 'Amounts only: this label gives no share of a daily amount.'));
+}
+
+export function factsLabel({title, serving, amounts, style = 'current', grams = null}) {
+  if (ROWS[style]) return amountsLabel({title, serving, amounts, style, grams});
+  const canada = style === 'canada', values = style === 'older' ? OLDER : canada ? CANADA : DAILY_VALUE;
   const energy = amounts.get('energy'), older = style === 'older', fat = amounts.get('fat');
   const line = (id, label, cls = '') => {
     const a = amounts.get(id);
     return h('div', {class: 'facts-line ' + cls, title: gap(a, amounts), dataset: {nutrient: id}}, h('span', {}, label || nutrientName(id)), h('span', {class: 'facts-amount'}, written(a, id, 1)),
-      h('span', {class: 'facts-dv'}, id === 'protein' ? '' : percent(a, id, older ? OLDER : DAILY_VALUE)));
+      h('span', {class: 'facts-dv'}, id === 'protein' ? '' : percent(a, id, values)));
   };
   // A vitamin or mineral of the older label: its percentage alone.
   const share = (id, label, a = amounts.get(id)) => h('div', {class: 'facts-line', title: gap(a, amounts), dataset: {nutrient: id}}, h('span', {}, label || nutrientName(id)), h('span', {class: 'facts-amount'}), h('span', {class: 'facts-dv'}, known(a.value) ? (a.partial ? '≥ ' : '') + percent(a, id, OLDER) : 'n/a'));
   const gaps = NUTRIENTS.filter(n => !known(amounts.get(n.id).value)).length, partial = NUTRIENTS.some(n => amounts.get(n.id).partial);
+  if (canada) {
+    // Saturated and trans fat share one percentage there.
+    const [sat, trans] = ['saturated', 'trans'].map(amounts.get), both = {value: known(sat.value) ? sat.value + (trans.value || 0) : null};
+    const plusTrans = line('trans', '+ Trans', 'facts-sub');
+    plusTrans.querySelector('.facts-dv').textContent = percent(both, 'saturated', CANADA);
+    const saturated = line('saturated', 'Saturated', 'facts-sub');
+    saturated.querySelector('.facts-dv').textContent = '';
+    return h('section', {class: 'card facts-card', 'aria-label': 'Nutrition facts'}, h('h2', {class: 'facts-title'}, title), h('p', {class: 'facts-serving'}, h('span', {}, 'Per '), h('strong', {}, serving)),
+      h('div', {class: 'facts-energy'}, h('span', {}, 'Calories'), h('strong', {}, known(energy.value) ? grouped(energy.value) : 'n/a')), h('p', {class: 'facts-dvhead'}, '% Daily Value'),
+      line('fat', 'Fat', 'facts-major'), saturated, plusTrans, line('carbs', 'Carbohydrate', 'facts-major'), line('fiber', 'Fibre', 'facts-sub'), line('sugars', 'Sugars', 'facts-sub'), line('protein', 'Protein', 'facts-major'),
+      line('cholesterol', 'Cholesterol', 'facts-major'), line('sodium', 'Sodium', 'facts-major'), line('potassium'), line('calcium'), line('iron'),
+      h('p', {class: 'facts-note'}, 'On this label, 5% or less is a little and 15% or more is a lot.'));
+  }
   return h('section', {class: 'card facts-card', 'aria-label': 'Nutrition facts'},
     h('h2', {class: 'facts-title'}, title),
     h('p', {class: 'facts-serving'}, h('span', {}, 'Serving size '), h('strong', {}, serving)),

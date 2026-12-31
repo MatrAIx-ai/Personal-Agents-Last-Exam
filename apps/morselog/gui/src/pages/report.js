@@ -6,6 +6,7 @@ import {openExport, EXPORT_KINDS} from '../dialogs/export.js';
 import {NUTRIENTS, NUTRIENT_GROUPS} from '../meta.js';
 import {grouped, dateShort, num} from '../format.js';
 import {periodOf, address, readSummary, filterBar, errorCard, emptyCard, rangeText, tile, plural, waterText, figure, reading, signed, targetText, comparison, scoreRings, balanceList} from './report-parts.js';
+import {helpMark} from '../dialogs/answer.js';
 
 const MACROS = [['protein', 'Protein', 4, 'fill-protein'], ['carbs', 'Carbs', 4, 'fill-carbs'], ['fat', 'Fat', 9, 'fill-fat'], ['alcohol', 'Alcohol', 7, 'fill-grey']];
 export const ALL = NUTRIENTS.map(n => n.id);
@@ -57,7 +58,7 @@ export async function reportPage(ctx) {
   const {s, error} = await readSummary(ctx, {...p.args, nutrients: ALL, daily: false});
   const go = params => ctx.navigate(address('/trends/report', {...params, ...(all ? {all: '1'} : {})}));
   const exportNow = kind => openExport({from: s.from, to: s.to, kind});
-  const head = h('div', {class: 'page-head'}, h('div', {}, h('h1', {class: 'page-title'}, 'Nutrition Report'), h('p', {class: 'page-desc'}, 'Your daily averages beside the targets that applied on each day.')),
+  const head = h('div', {class: 'page-head'}, h('div', {}, h('h1', {class: 'page-title'}, 'Nutrition Report', helpMark('report', 'the Nutrition Report')), h('p', {class: 'page-desc'}, 'Your daily averages beside the targets that applied on each day.')),
     s ? h('div', {class: 'card-actions'}, h('button', {type: 'button', class: 'btn', onclick: () => exportNow('diary')}, icon('download', 'icon inline-icon'), 'EXPORT'), link(address('/trends/print', p.params), {class: 'btn'}, icon('print', 'icon inline-icon'), 'PRINT')) : null);
   const page = (...body) => ({title: 'Nutrition Report', node: h('div', {class: 'report-page'}, head, filterBar({p, s, go}), body)});
   if (!s) return page(errorCard(error));

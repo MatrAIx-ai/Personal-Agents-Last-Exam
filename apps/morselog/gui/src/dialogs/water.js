@@ -27,6 +27,7 @@ function glass(level) {
     s('path', {class: 'glass-line', d: 'M4 3h16l-2 24H6z'}));
 }
 
+let noteHidden = false;      // the note under the glasses, closed for as long as the page stays open
 export function waterCard({water, date, refresh, locked = false, total = null}) {
   let form = writeForm(), view = water;
   const error = h('p', {class: 'inline-error', role: 'alert', hidden: true});
@@ -73,13 +74,14 @@ export function waterCard({water, date, refresh, locked = false, total = null}) 
       h('div', {class: 'water-head'}, icon('water', 'icon'), h('h3', {class: 'water-title'}, 'Water'),
         h('span', {class: 'water-sum'}, shown(ml, unit) + ' / ' + waterText(goal_ml, unit))),
       h('div', {class: 'glasses'}, row),
+      noteHidden || locked ? null : h('div', {class: 'water-note'}, h('p', {}, view.count_in_totals === false ? 'Water logged here is kept apart from the day’s total water.' : 'Water logged here counts toward the day’s total water.'), h('button', {type: 'button', class: 'icon-btn', 'aria-label': 'Hide this note', title: 'Hide this note', onclick: () => { noteHidden = true; draw(); }}, icon('close'))),
       locked ? null : h('div', {class: 'water-sizes'}, sizes_ml.map(x => h('button', {type: 'button', class: 'chip', 'aria-label': 'Add ' + waterText(x, unit),
         onclick: () => add(x)}, '+ ' + waterText(x, unit)))),
       line('Goal for the day', ml, goal_ml, ml >= goal_ml ? 'fill-green' : 'fill-grey'),
       total && total.target_ml ? line('With food: ' + shown(total.ml ?? 0, unit) + ' / ' + waterText(total.target_ml, unit), total.ml ?? 0, total.target_ml, (total.ml ?? 0) >= total.target_ml ? 'fill-green' : 'fill-grey') : null,
       locked ? null : h('div', {class: 'water-links'},
-        h('button', {type: 'button', class: 'link-btn', onclick: () => openWater({water: view, date, refresh})}, icon('plus', 'icon inline-icon'), 'OTHER AMOUNT'),
-        h('button', {type: 'button', class: 'link-btn', onclick: () => openWaterSettings({refresh})}, icon('settings', 'icon inline-icon'), 'SETTINGS')));
+        h('button', {type: 'button', class: 'link-btn', onclick: () => openWater({water: view, date, refresh})}, icon('plus', 'icon inline-icon'), 'ADD CUSTOM'),
+        h('button', {type: 'button', class: 'link-btn', onclick: () => openWaterSettings({refresh})}, icon('settings', 'icon inline-icon'), 'WATER SETTINGS')));
   }
   draw();
   return card;

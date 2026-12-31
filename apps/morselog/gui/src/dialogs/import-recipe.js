@@ -17,8 +17,13 @@ export function openImport({navigate}) {
   const text = h('textarea', {class: 'import-text', rows: '14', maxlength: '20000', 'aria-label': 'Recipe text', placeholder: EXAMPLE});
   let lines = [], found = null;
 
+  // Reading a web page needs the internet: the field is there, and says so.
+  const address = h('input', {type: 'text', class: 'text-input', inputmode: 'url', 'aria-label': 'Address of the recipe’s page', placeholder: 'https://…'}), answer = h('p', {class: 'banner banner-info import-answer', role: 'status', hidden: true});
+  const fromWeb = h('form', {class: 'import-web', onsubmit: ev => { ev.preventDefault(); answer.hidden = false; answer.textContent = address.value.trim() ? 'Morselog runs without the internet, so it cannot open this page. Open it in another tab, copy the recipe’s text and paste it below.' : 'Morselog runs without the internet, so it cannot open web pages. Paste the recipe’s text below instead.'; text.focus(); }},
+    field('From a web page', address), h('button', {type: 'submit', class: 'btn'}, 'GET RECIPE'));
+
   function askText() {
-    clear(m.body, field('Recipe text', text), h('p', {class: 'form-note'}, 'One ingredient to a line, with its amount first: “2 cups cooked rice”. Morselog works offline, so it cannot open a web address; copy the text from the page instead.'));
+    clear(m.body, fromWeb, answer, field('Recipe text', text), h('p', {class: 'form-note'}, 'One ingredient to a line, with its amount first: “2 cups cooked rice”.'));
     m.foot.replaceChildren(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.close()}, 'CANCEL'), h('button', {type: 'button', class: 'btn btn-primary', onclick: run}, 'FIND THE FOODS'));
     text.focus();
   }

@@ -8,6 +8,7 @@ import {pageForms, linkButton} from '../forms.js';
 import {MACROS, WEEKDAYS, KCAL} from '../body-format.js';
 import {openMacroTemplate} from '../dialogs/macro-template.js';
 import {openDayTarget, templateText} from '../dialogs/day-target.js';
+import {helpMark} from '../dialogs/answer.js';
 
 const SOURCE = {day: 'chosen for this day', schedule: 'weekly schedule'};
 const HELD = {energy: 'the energy target', macros: 'the macros', protein: 'protein', carbs: 'carbs', fat: 'fat'};
@@ -86,6 +87,6 @@ export async function macrosPage(ctx) {
       h('td', {class: 'act'}, linkButton('CHANGE', () => change(d), 'Change the targets of ' + dateMedium(d.date)))))))),
     o.day_targets.some(d => d.date > o.days[13].date) ? h('p', {class: 'form-note'}, 'Later days with their own template: ', o.day_targets.filter(d => d.date > o.days[13].date).map(d => dateDay(d.date) + ' (' + d.name + ')').join(', ') + '.') : null);
 
-  return {title: 'Macro Scheduler', node: h('div', {class: 'macros-page'}, h('div', {class: 'page-head'}, h('div', {}, h('h1', {class: 'page-title'}, 'Macro Scheduler'),
+  return {title: 'Macro Scheduler', node: h('div', {class: 'macros-page'}, h('div', {class: 'page-head'}, h('div', {}, h('h1', {class: 'page-title'}, 'Macro Scheduler', helpMark('weekday-macros', 'the Macro Scheduler')),
     h('p', {class: 'page-desc'}, 'Eat differently on different days: give weekdays, or a single date, their own energy and macro targets.'))), week, templates, ahead)};
 }

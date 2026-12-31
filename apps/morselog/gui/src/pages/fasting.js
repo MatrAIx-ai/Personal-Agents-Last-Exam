@@ -7,6 +7,7 @@ import {ring, bar} from '../charts.js';
 import {modal, writer, toast} from '../dialog.js';
 import {instant, localParts, dateMedium, time} from '../format.js';
 import {openFast, openEndFast, hoursText, planName, goalAt, hoursUntil} from '../dialogs/fast.js';
+import {helpMark} from '../dialogs/answer.js';
 
 const PAGE = 20;
 const longWhen = iso => dateMedium(localParts(iso).date) + ', ' + time(iso);
@@ -80,7 +81,7 @@ export async function fastingPage(ctx) {
   const refresh = () => ctx.refresh();
   const more = () => { ctx.setQuery({show: String(show + PAGE)}); return refresh(); };
   const node = h('div', {class: 'fasting-page'},
-    h('div', {class: 'page-head'}, h('div', {}, h('h1', {class: 'page-title'}, 'Fasting'), h('p', {class: 'page-desc'}, 'Time a fast, plan the next one, and look back at the ones you finished.')),
+    h('div', {class: 'page-head'}, h('div', {}, h('h1', {class: 'page-title'}, 'Fasting', helpMark('fasting', 'the fasting timer')), h('p', {class: 'page-desc'}, 'Time a fast, plan the next one, and look back at the ones you finished.')),
       view.current ? null : h('button', {type: 'button', class: 'btn btn-primary', onclick: () => openFast({refresh})}, 'START A FAST')),
     h('div', {class: 'fasting-grid'}, h('div', {class: 'fasting-col'}, currentCard({view, refresh}), statsCard(view.stats)), historyCard({list, refresh, more})),
     h('p', {class: 'footnote'}, 'A pattern such as 16:8 means 16 hours without food and 8 hours in which you eat. Morselog only keeps the time: it does not advise for or against fasting. If you have a health condition, are pregnant or take medicine, ask a health professional first.'));

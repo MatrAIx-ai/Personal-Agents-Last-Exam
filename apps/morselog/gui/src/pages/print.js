@@ -5,6 +5,7 @@ import {NUTRIENT_GROUPS, mealName} from '../meta.js';
 import {num, grouped, dateDay, dateNoYear, unitText, foodName, isMass} from '../format.js';
 import {periodOf, address, readSummary, filterBar, errorCard, rangeText, figure, scoreRings, balanceList, plural} from './report-parts.js';
 import {ALL, overview, energySplit, nutrientTable, measureTable} from './report.js';
+import {helpMark} from '../dialogs/answer.js';
 
 const FOOD_DAYS = 31;
 const PARTS = [['overview', 'Overview'], ['nutrients', 'Nutrient averages'], ['scores', 'Scores and balances'], ['measures', 'Body measures'], ['days', 'Daily totals'], ['foods', 'Foods and notes']];
@@ -34,7 +35,7 @@ export async function printPage(ctx) {
     const on = parts.includes(id), last = on && parts.length === 1;
     return h('label', {class: 'switch-line'}, h('input', {type: 'checkbox', checked: on, disabled: last, title: last ? 'A report needs at least one part' : null, value: id, onchange: ev => open(p.params, PARTS.map(([x]) => x).filter(x => (x === id ? ev.target.checked : parts.includes(x))))}), name);
   }));
-  const head = h('div', {class: 'page-head no-print'}, h('div', {}, h('h1', {class: 'page-title'}, 'Print Report'), h('p', {class: 'page-desc'}, 'Choose a period and what to include. Only the sheet below is printed.')),
+  const head = h('div', {class: 'page-head no-print'}, h('div', {}, h('h1', {class: 'page-title'}, 'Print Report', helpMark('export', 'reports on paper and files')), h('p', {class: 'page-desc'}, 'Choose a period and what to include. Only the sheet below is printed.')),
     s ? h('button', {type: 'button', class: 'btn btn-primary', onclick: () => window.print()}, icon('print', 'icon inline-icon'), 'PRINT') : null);
   const page = body => ({title: 'Print Report', node: h('div', {class: 'print-page'}, head, filterBar({p, s, go: params => open(params), extra: boxes}), body)});
   if (!s) return page(errorCard(error));

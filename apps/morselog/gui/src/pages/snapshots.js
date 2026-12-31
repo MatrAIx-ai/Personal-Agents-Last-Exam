@@ -5,6 +5,7 @@ import {read} from '../bridge.js';
 import {field, select} from '../dialog.js';
 import {num, grouped, dateDay, dateShort, addDays, isDate, parseDate} from '../format.js';
 import {address, PERIODS, rangeText, figure, reading, waterText, fluid, tile} from './report-parts.js';
+import {helpMark} from '../dialogs/answer.js';
 
 const NUTRIENTS = ['energy', 'protein', 'carbs', 'fat', 'fiber', 'sugars', 'saturated', 'sodium', 'potassium', 'calcium', 'iron'];
 const LENGTHS = PERIODS.filter(([id]) => Number(id) <= 92).map(([id, name]) => [id, name.replace('Last ', '')]);
@@ -64,7 +65,7 @@ export async function snapshotsPage(ctx) {
   const card = (s, name, label) => h('section', {class: 'card snap-card'}, h('p', {class: 'mini-title'}, label), h('h2', {class: 'card-title'}, name), h('div', {class: 'snap-tiles'}, tile('Weight', weight(s)), tile('Energy', energy(s)),
     tile('Water', s.water.average_ml === null ? 'none logged' : waterText(s.water.average_ml, s.water.unit) + (mode === 'day' ? '' : ' a day')), tile('Exercise', s.exercise.entries ? grouped(s.exercise.minutes) + ' min' + (mode === 'day' ? '' : ' in all') : 'none logged')), mode === 'day' ? link('/diary/' + s.to, {class: 'link-btn'}, 'OPEN THIS DAY') : link(address('/trends/report', {from: s.from, to: s.to}), {class: 'link-btn'}, 'FULL REPORT'));
   const node = h('div', {class: 'snapshots-page'},
-    h('div', {class: 'page-head'}, h('div', {}, h('h1', {class: 'page-title'}, 'Snapshots'), h('p', {class: 'page-desc'}, 'Set two days or two periods side by side and see what changed.'))),
+    h('div', {class: 'page-head'}, h('div', {}, h('h1', {class: 'page-title'}, 'Snapshots', helpMark('snapshots', 'Snapshots')), h('p', {class: 'page-desc'}, 'Set two days or two periods side by side and see what changed.'))),
     h('form', {class: 'card filter-card', onsubmit: ev => { ev.preventDefault(); go(mode); }}, h('div', {class: 'segments', role: 'tablist', 'aria-label': 'What to compare'}, tab('day', 'Two days'), tab('period', 'Two periods')),
       h('div', {class: 'filter-line'}, field(ends[0], first), field(ends[1], second), mode === 'period' ? field('Length', size) : null, h('button', {type: 'submit', class: 'btn'}, 'Compare')), problem),
     h('div', {class: 'snap-pair'}, card(a, names[0], 'First'), card(b, names[1], 'Second')),

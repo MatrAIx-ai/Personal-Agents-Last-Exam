@@ -9,12 +9,13 @@ import {read} from '../bridge.js';
 import {modal, writer, toast, field, select, confirm} from '../dialog.js';
 import {appWords} from '../forms.js';
 import {setQuery} from '../router.js';
+import {goldCard} from './answer.js';
 import {GLUCOSE_CONTEXT, errorText} from '../meta.js';
 import {grouped, instant, localParts, localInstant, dateMedium, addDays} from '../format.js';
 
 const LABEL = {weight: 'Weight', systolic: 'Systolic', diastolic: 'Diastolic', pulse: 'Pulse', glucose: 'Glucose'};
-const TABS = [['recent', 'Recently used'], ['all', 'All measures']];
-const CATEGORIES = [['body', 'Body'], ['cardio', 'Heart and Fitness'], ['labs', 'Lab Results'], ['mental', 'Mind and Sleep']];
+const TABS = [['recent', 'MOST RECENT'], ['all', 'BROWSE ALL']];
+const CATEGORIES = [['body', 'Body'], ['cardio', 'Cardio'], ['labs', 'Labs'], ['mental', 'Mental']];
 const DAYS = 92;   // the longest range morselog.biometrics.list reads
 const ICONS = {weight: 'weight', body_fat: 'composition', lean_mass: 'composition', body_water: 'composition', body_temperature: 'temperature', blood_pressure: 'blood-pressure',
   oxygen_saturation: 'lungs', respiratory_rate: 'lungs', vo2_max: 'lungs', steps: 'steps', glucose: 'glucose', sleep: 'sleep', sleep_quality: 'sleep', pain: 'pain'};
@@ -72,12 +73,13 @@ export function openBiometric({date, reading, refresh, kind, tab, query = '', sy
   const tabs = h('div', {class: 'tabs', role: 'tablist', 'aria-label': 'Measures'}, TABS.map(([id, label]) =>
     h('button', {type: 'button', role: 'tab', class: 'tab', id: 'bio-tab-' + id, dataset: {tab: id}, 'aria-controls': 'bio-panel',
       onclick: () => { state.tab = id; remember(); drawList(); }}, label)));
-  const custom = h('button', {type: 'button', class: 'link-btn', onclick: () => show('custom')}, icon('plus', 'icon inline-icon'), 'CUSTOM MEASURE');
-  const chips = h('div', {class: 'bio-chips', role: 'group', 'aria-label': 'Category'}, [['', 'Everything'], ...CATEGORIES].map(([id, label]) =>
+  const custom = h('button', {type: 'button', class: 'link-btn', onclick: () => show('custom')}, icon('plus', 'icon inline-icon'), 'ADD CUSTOM BIOMETRIC');
+  const chips = h('div', {class: 'bio-chips', role: 'group', 'aria-label': 'Category'}, [['', 'All categories'], ...CATEGORIES].map(([id, label]) =>
     h('button', {type: 'button', class: 'chip', dataset: {category: id}, onclick: () => { state.category = id; remember(); drawList(); }}, label)));
   const panel = h('div', {class: 'bio-panel', id: 'bio-panel', role: 'tabpanel'});
   const picker = h('div', {class: 'bio-picker'},
     h('div', {class: 'search-box bio-search'}, icon('search', 'icon search-icon'), search),
+    goldCard({picture: 'gold-biometric', title: 'More with Morselog Gold', text: 'Measures of your own are a Gold feature. Your account can already add them.'}),
     h('div', {class: 'bio-tabrow'}, tabs, h('div', {class: 'bio-custom'}, custom)), chips, panel);
 
   const row = (x, detail) => h('li', {}, h('button', {type: 'button', class: 'measure-row', dataset: {kind: x.kind}, onclick: () => choose(x.kind)},

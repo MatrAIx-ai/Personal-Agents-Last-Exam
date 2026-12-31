@@ -11,6 +11,7 @@ import {foodSearch, starButton, sourceBadge, sourceLabel, toQuery, fromQuery, TA
 import {amountForm, openAddFood} from '../dialogs/add-food.js';
 import {openRepeat} from '../dialogs/repeat.js';
 import {factsLabel, ofFood} from '../nutrition.js';
+import {helpMark} from '../dialogs/answer.js';
 
 const SOURCES = [['common', 'Common foods'], ['branded', 'Branded foods'], ['restaurant', 'Restaurant foods'], ['custom', 'Your custom foods'], ['recipes', 'Your recipes'], ['favorites', 'Your favorites']];
 const CATEGORY_OPTIONS = [['', 'Any category'], ...CATEGORIES.map(c => [c.id, c.name])];
@@ -41,7 +42,7 @@ export async function suggestPage(ctx) {
       h('ul', {class: 'sg-closes'}, f.closes.slice(0, 8).map(c => h('li', {title: num(c.amount, 2) + ' ' + nutrientUnit(c.nutrient)}, nutrientName(c.nutrient) + ' ' + Math.round(c.share * 100) + '%'))),
       f.unknown.length ? h('p', {class: 'sg-unknown'}, 'Not reported for this food: ' + f.unknown.map(nutrientName).join(', ') + '.') : null),
     h('button', {type: 'button', class: 'btn btn-small', 'aria-label': 'Add ' + foodName(f.name) + ' to the diary', onclick: () => openAddFood({date: r.date, food: f, refresh})}, 'Add'));
-  const node = h('div', {class: 'finder-page'}, h('h1', {class: 'page-title'}, 'Suggest Food'), h('p', {class: 'page-desc'}, 'Foods that bring this day closer to its nutrient minimums, one serving at a time, without passing a maximum.'),
+  const node = h('div', {class: 'finder-page'}, h('h1', {class: 'page-title'}, 'Suggest Food', helpMark('suggest', 'Suggest Food')), h('p', {class: 'page-desc'}, 'Foods that bring this day closer to its nutrient minimums, one serving at a time, without passing a maximum.'),
     h('div', {class: 'ff-grid'},
       h('section', {class: 'card', 'aria-label': 'Suggestions'}, h('div', {class: 'ff-controls'}, field('Day', day), picker('Look in', SOURCES, source, v => go({source: v === 'common' ? '' : v})), picker('Category', CATEGORY_OPTIONS, category, v => go({cat: v}))),
         focus ? h('p', {class: 'banner banner-info'}, h('span', {}, 'Showing foods for ', h('strong', {}, nutrientName(focus)), ' only.'), h('button', {type: 'button', class: 'link-btn', onclick: () => go({n: ''})}, 'Show all gaps')) : null,
@@ -63,7 +64,7 @@ export async function finderPage(ctx) {
   const go = goWith(ctx, '/foods/finder', {n, per: per === '100g' ? '' : per, order: order === 'highest' ? '' : order, source: source === 'common' ? '' : source, cat: category, q: words});
   const input = h('input', {type: 'search', class: 'text-input', 'aria-label': 'Name contains', value: words, placeholder: 'e.g. bread'}), top = Math.max(...r.foods.map(f => f.amount), 0);
   const today = async () => (await read('repeats.list', {})).date;
-  const node = h('div', {class: 'finder-page'}, h('h1', {class: 'page-title'}, 'Ask the Oracle'), h('p', {class: 'page-desc'}, 'Pick a nutrient and see which foods hold the most of it, or the least.'),
+  const node = h('div', {class: 'finder-page'}, h('h1', {class: 'page-title'}, 'Ask the Oracle', helpMark('oracle', 'Ask the Oracle')), h('p', {class: 'page-desc'}, 'Pick a nutrient and see which foods hold the most of it, or the least.'),
     h('section', {class: 'card'},
       h('form', {class: 'ff-controls', role: 'search', onsubmit: ev => { ev.preventDefault(); go({q: input.value.trim()}); }}, picker('Nutrient', NUTRIENTS.map(x => [x.id, x.name]), n, v => go({n: v})), picker('Compare by', PER, per, v => go({per: v === '100g' ? '' : v})),
         picker('Order', ORDER, order, v => go({order: v === 'highest' ? '' : v})), picker('Look in', SOURCES, source, v => go({source: v === 'common' ? '' : v})), picker('Category', CATEGORY_OPTIONS, category, v => go({cat: v})), field('Name contains', input),
@@ -106,7 +107,7 @@ export async function searchPage(ctx) {
     if (scroll) detail.scrollIntoView({block: 'start'});
   }
   const search = foodSearch({tabs: TABS.filter(t => t[0] !== 'meals'), state, remember, onPick: item => show(item, innerWidth <= 1120), start: 'Type a food and press Search, or open a tab to browse.'});
-  const node = h('div', {class: 'finder-page search-page'}, h('h1', {class: 'page-title'}, 'Search Foods'), h('p', {class: 'page-desc'}, 'Look up any food, product, dish or recipe, with all its nutrients.'),
+  const node = h('div', {class: 'finder-page search-page'}, h('h1', {class: 'page-title'}, 'Search Foods', helpMark('log-food', 'finding a food')), h('p', {class: 'page-desc'}, 'Look up any food, product, dish or recipe, with all its nutrients.'),
     h('div', {class: 'fs-grid'}, h('section', {class: 'card'}, search.el), detail));
   return {title: 'Search Foods', node, after() {
     if (state.query || state.filter || state.category || state.scope !== 'all') search.search(); else if (!state.food) search.input.focus();

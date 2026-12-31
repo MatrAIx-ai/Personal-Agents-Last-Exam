@@ -7,6 +7,7 @@ import {select, toast} from '../dialog.js';
 import {NUTRIENTS, NUTRIENT, NUTRIENT_GROUPS} from '../meta.js';
 import {grouped} from '../format.js';
 import {periodOf, address, readSummary, filterBar, errorCard, rangeText, limitLines, figure, reading, plural, fluid, signed} from './report-parts.js';
+import {helpMark} from '../dialogs/answer.js';
 
 const STANDARD = ['energy', 'm:weight', 'protein', 'fiber', 'sodium', 'm:blood_pressure', 'exercise', 'water-logged'];
 const ACTIVITY = [['exercise', 'Exercise energy', 'kcal'], ['exercise-minutes', 'Exercise time', 'min'], ['water-logged', 'Water logged', null]];
@@ -47,7 +48,7 @@ export async function chartsPage(ctx) {
   const wanted = chosen.filter(id => NUTRIENT.has(id));
   const {s, error} = await readSummary(ctx, {...p.args, nutrients: wanted.length ? wanted : ['energy']});
   const open = (params, list = chosen) => ctx.navigate(address('/trends/charts', {...params, ...(list.join() === STANDARD.join() ? {} : {charts: list.join(',')})}));
-  const head = h('div', {class: 'page-head'}, h('div', {}, h('h1', {class: 'page-title'}, 'Charts'), h('p', {class: 'page-desc'}, 'Follow any nutrient, body measure or activity over time.')));
+  const head = h('div', {class: 'page-head'}, h('div', {}, h('h1', {class: 'page-title'}, 'Charts', helpMark('charts', 'charts')), h('p', {class: 'page-desc'}, 'Follow any nutrient, body measure or activity over time.')));
   const go = params => open(params);
   if (!s) return {title: 'Charts', node: h('div', {class: 'charts-page'}, head, filterBar({p, s, go}), errorCard(error))};
 

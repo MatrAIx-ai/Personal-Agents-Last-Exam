@@ -16,6 +16,7 @@ import {draftOf, keepDraft, dropDraft} from '../drafts.js';
 import {openPickFood} from '../dialogs/add-food.js';
 import {openLogMeal, openSaveMeal} from '../dialogs/saved-meal.js';
 import {openRepeat, daysText} from '../dialogs/repeat.js';
+import {helpMark} from '../dialogs/answer.js';
 
 const DESC = 'Foods you often eat together. Log them all at once; each becomes its own diary entry.';
 const back = () => link('/foods/meals', {class: 'back-link'}, icon('chevron-left', 'icon inline-icon'), 'Custom Meals');
@@ -130,7 +131,7 @@ export async function repeatPage(ctx) {
     await form.submit('repeats.stop', {repeat_id: x.id}, async () => { toast('Stopped repeating ' + foodName(x.food.name)); await refresh(); });
   };
   const add = () => openPickFood({title: 'Choose a food to repeat', button: 'NEXT', onPick: ({food, amount: a, unit}) => setTimeout(() => openRepeat({food, amount: a, unit, today: date, refresh}))});
-  const node = h('div', {class: 'repeat-page'}, h('h1', {class: 'page-title'}, 'Repeat Items'), h('p', {class: 'page-desc'}, 'Foods you eat on fixed days. Morselog offers them on those days; you decide when to log them.'),
+  const node = h('div', {class: 'repeat-page'}, h('h1', {class: 'page-title'}, 'Repeat Items', helpMark('copy-day', 'repeat items')), h('p', {class: 'page-desc'}, 'Foods you eat on fixed days. Morselog offers them on those days; you decide when to log them.'),
     form.el,
     h('section', {class: 'card'}, h('div', {class: 'card-head due-head'}, h('h2', {class: 'card-title'}, 'Due on ' + dateMedium(date)), day),
       due.length ? h('ul', {class: 'due-list'}, due.map(x => h('li', {dataset: {repeatId: x.id}, class: x.logged ? 'is-logged' : ''}, icon(x.logged ? 'check' : 'repeat', 'icon'), h('span', {class: 'due-food'}, h('strong', {}, foodName(x.food.name)), h('span', {class: 'muted'}, mealName(x.meal) + ' · ' + amount(x))),

@@ -13,6 +13,7 @@ import {factsLabel, LABEL_STYLES, nutrientTables, energySplit, ofSums} from '../
 import {openPickFood} from '../dialogs/add-food.js';
 import {openImport} from '../dialogs/import-recipe.js';
 import {draftOf, keepDraft, dropDraft} from '../drafts.js';
+import {goldCard} from '../dialogs/answer.js';
 
 const FEWEST = 0.1, MOST = 1000, HEAVIEST = 10000;      // servings of a recipe, grams of a serving size (src/recipes.cjs)
 const blank = () => ({name: '', servings: '1', basis: 'count', weight: '', serving_name: '', sizes: [], note: '', rows: [], based: null});
@@ -95,11 +96,11 @@ export async function recipeEditorPage(ctx) {
     const n = servings(), wrong = total() > 0 && servingProblem(), ok = total() > 0 && !wrong;
     sizeNote.textContent = !total() ? 'The weight of a serving follows from the ingredients.' : wrong ? wrong
       : draft.basis === 'count' ? 'One ' + unitName() + ' weighs ' + weightText(total() / n) + '.' : 'The recipe makes ' + num(n, 2) + ' × ' + weightText(Number(draft.weight)) + '.';
-    if (!totals) { for (const box of [labelBox, panel]) clear(box, h('p', {class: 'detail-empty'}, 'The nutrition appears here once there is an ingredient.')); return; }
+    if (!totals) { for (const box of [labelBox, panel]) clear(box, h('p', {class: 'detail-empty'}, draft.rows.length ? 'Working out the nutrition…' : 'The nutrition appears here once there is an ingredient.')); return; }
     const amounts = ofSums(totals.nutrients, totals.missing, totals.items.length, whole || !ok ? 1 : 1 / n);
     const pick = (v, t) => h('button', {type: 'button', class: 'seg', 'aria-pressed': String(whole === v), disabled: !v && !ok, onclick: () => { whole = v; sync(); }}, t);
     const serving = whole || !ok ? 'whole recipe (' + weightText(total()) + ')' : '1 ' + unitName() + ' (' + weightText(total() / n) + ')';
-    clear(labelBox, factsLabel({title: 'Nutrition Facts', serving, amounts, style}));
+    clear(labelBox, factsLabel({title: 'Nutrition Facts', serving, amounts, style, grams: whole || !ok ? total() : total() / n}));
     clear(panel, h('div', {class: 'editor-row'}, h('div', {class: 'editor-label'}, h('strong', {}, 'Amounts for')),
       h('div', {class: 'segments', role: 'group', 'aria-label': 'Nutrition of'}, pick(false, 'One serving'), pick(true, 'Whole recipe'))),
       h('h3', {class: 'sub-title'}, 'Energy by source'), energySplit(amounts), nutrientTables(amounts, {stacked: true}));
@@ -142,6 +143,7 @@ export async function recipeEditorPage(ctx) {
   const node = h('div', {class: 'editor-page'},
     h('h1', {class: 'page-title'}, id ? 'Edit recipe' : 'Create a recipe'),
     h('p', {class: 'page-desc'}, id ? 'Saving makes version ' + (recipe.version + 1) + '. Days logged earlier keep the version they were logged with.' : 'List what goes in and how many servings it makes; Morselog works out the rest.'),
+    goldCard({picture: 'gold-recipe', title: 'Bring in recipes with Gold', text: 'Gold reads a recipe straight from its web page. Here you can paste the text of any recipe instead.'}),
     link(back, {class: 'back-link'}, icon('chevron-left', 'icon inline-icon'), id ? recipe.name : 'Custom Recipes'),
     h('section', {class: 'card editor-card'},
       h('div', {class: 'card-head'}, title, buttons()), form.el, state,

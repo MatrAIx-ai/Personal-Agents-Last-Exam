@@ -13,6 +13,7 @@ import {openFast, planName, hoursText} from '../dialogs/fast.js';
 import {num, grouped, dateDay, dateMedium, addDays, instant} from '../format.js';
 import {askReopen} from './diary.js';
 import {address, plural, figure, signed} from './report-parts.js';
+import {helpMark} from '../dialogs/answer.js';
 
 const ENERGY = [['consumed', 'Consumed'], ['burned', 'Burned'], ['net', 'Net'], ['combined', 'Consumed and burned']];
 const ENERGY_DAYS = [['7', 'Last 7 days'], ['14', 'Last 2 weeks'], ['28', 'Last 4 weeks'], ['56', 'Last 8 weeks']];
@@ -206,7 +207,7 @@ export async function dashboardPage(ctx) {
     save({folded: (target.open ? folded().filter(id => id !== target.dataset.card) : [...folded(), target.dataset.card]).join(',')});
   }, true);
   const node = h('div', {class: 'dashboard-page'},
-    h('div', {class: 'page-head'}, h('div', {}, h('h1', {class: 'page-title'}, 'Dashboard'), h('p', {class: 'page-desc'}, 'Where you stand today, and how the last weeks went.'))),
+    h('div', {class: 'page-head'}, h('div', {}, h('h1', {class: 'page-title'}, 'Dashboard', helpMark('dashboard', 'the Dashboard')), h('p', {class: 'page-desc'}, 'Where you stand today, and how the last weeks went.'))),
     quick.node, grid);
   return {title: 'Dashboard', node, after: () => { const add = ctx.query.get('add'); if (!Object.hasOwn(quick.open, add)) show(); else if (!document.querySelector('dialog[open]')) quick.open[add](); }};
 }

@@ -11,6 +11,7 @@ import {energyCard, expenditureCard} from './targets-energy.js';
 import {weightCard} from './targets-weight.js';
 import {nutrientsCard, setByBadge} from './targets-nutrients.js';
 import {profileCard} from './targets-profile.js';
+import {helpMark} from '../dialogs/answer.js';
 
 function changeLines(v) {
   const out = [];
@@ -53,7 +54,7 @@ export async function targetsPage(ctx) {
 
   const dateInput = h('input', {type: 'date', class: 'date-input', 'aria-label': 'Show targets in effect on', value: date});
   const node = h('div', {class: 'targets-page'},
-    h('div', {class: 'page-head'}, h('div', {}, h('h1', {class: 'page-title'}, 'Targets + Profile'),
+    h('div', {class: 'page-head'}, h('div', {}, h('h1', {class: 'page-title'}, 'Targets + Profile', helpMark('defaults', 'where targets come from')),
       h('p', {class: 'page-desc'}, 'Your profile and weight goal decide the starting numbers; you can change any of them.'),
       h('p', {class: 'page-desc'}, 'Each change is a dated version, so past days keep the targets they had.')),
     h('form', {class: 'date-form', onsubmit: ev => { ev.preventDefault(); if (isDate(dateInput.value)) ctx.navigate('/targets?date=' + dateInput.value); }},
