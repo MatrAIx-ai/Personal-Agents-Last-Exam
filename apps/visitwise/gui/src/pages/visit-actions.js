@@ -35,7 +35,7 @@ export async function reschedulePage(ctx) {
   const household = await ctx.household();
   const {appointment: a} = await read('appointments.get', {appointment_id: id});
   if (!a.upcoming) return tooLate(a, 'Reschedule a visit');
-  const today = await ctx.today(), tz = a.tz_label, homeTz = (household.metro && household.metro.tz_label) || tz;
+  const today = await ctx.today(), tz = a.tz_label;
   const from = isDate(q.get('from')) && q.get('from') >= today ? q.get('from') : today, to = addDays(from, DAYS - 1);
   const prov = await read('providers.get', {provider_id: a.provider.id, patient_id: a.patient.id});
   const locs = prov.locations || [], locId = locs.some(l => l.id === q.get('loc')) ? q.get('loc') : a.location.id;
@@ -72,7 +72,7 @@ export async function reschedulePage(ctx) {
     const confirm = h('button', {type: 'button', class: 'btn btn-primary btn-lg', onclick: () => w.submit('appointments.reschedule', {appointment_id: id, hold_id: held.hold_id}, r => ctx.navigate(visitHref(r.appointment.id) + '?done=moved'))}, 'Move the visit');
     if (!allowed('appointments.reschedule')) denied(confirm);
     card.append(h('h2', {class: 'ap-card-title'}, 'Move your visit to this time?'), h('dl', {class: 'review-list'}, h('dt', {}, 'Now'), h('dd', {}, instantLong(a.start, tz)), h('dt', {}, 'New time'), h('dd', {}, h('b', {}, instantLong(held.start, held.tz_label || tz))),
-      h('dt', {}, 'Where'), h('dd', {}, a.visit_type === 'video' ? 'Video visit' : addressText(locs.find(l => l.id === held.location_id) || a.location))), h('p', {class: 'policy-note'}, 'We hold this time for you until ' + timeTz(held.expires_at, homeTz) + '. Moving a visit costs nothing.'),
+      h('dt', {}, 'Where'), h('dd', {}, a.visit_type === 'video' ? 'Video visit' : addressText(locs.find(l => l.id === held.location_id) || a.location))), h('p', {class: 'policy-note'}, 'We hold this time for you until ' + timeTz(held.expires_at, held.tz_label || tz) + '. Moving a visit costs nothing.'),
     ui.conflictBox, ui.errorBox, h('div', {class: 'btn-row'}, confirm, h('button', {type: 'button', class: 'btn btn-outline', onclick: () => w.submit('slots.release', {hold_id: held.hold_id}, () => setQ({hold: ''}))}, 'Pick another time')));
   } else {
     card.append(...[h('h2', {class: 'ap-card-title'}, 'Pick a new time'), q.get('hold') ? h('p', {class: 'np-note'}, 'The time you picked is not held any more. Pick one again.') : null, locs.length > 1 && a.visit_type !== 'video' ? place : null,
@@ -84,7 +84,7 @@ export async function reschedulePage(ctx) {
   return shell(a, 'Reschedule', 'Reschedule your visit', card, 'reschedule');
 }
 
-const REASONS = [['schedule_conflict', 'Something else came up'], ['feeling_better', 'I’m feeling better'], ['found_another_provider', 'I found another doctor'], ['cost_or_insurance', 'Cost or insurance'], ['booked_by_mistake', 'I booked it by mistake'], ['other', 'Another reason']];
+const REASONS = [['schedule_conflict', 'I have a schedule conflict'], ['feeling_better', 'I’m feeling better'], ['found_another_provider', 'I found another doctor'], ['cost_or_insurance', 'Cost or insurance'], ['booked_by_mistake', 'I booked it by mistake'], ['other', 'Another reason']];
 
 export async function cancelPage(ctx) {
   const id = ctx.params.id, {appointment: a} = await read('appointments.get', {appointment_id: id});

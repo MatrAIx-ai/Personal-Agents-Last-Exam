@@ -22,7 +22,8 @@ import {practiceMark} from '../marks.js';
 import {inline, writer} from '../dialog.js';
 import {addressText, catalog} from '../parts.js';
 import {searchBar} from '../searchbar.js';
-import {dateLong, dateMedium, time, timeTz, instant, localDate, money, plural, addDays, age as ageOf} from '../format.js';
+import {dateLong, dateMedium, time, timeTz, instant, localDate, money, plural, addDays, age as ageOf, fitsAges} from '../format.js';
+import {answerPlace} from '../places.js';
 import {ERRORS, slotIdsIn, relationshipLabel, visitTypeLabel, planType, planText, eligibleText, TERMS_NOTE} from '../meta.js';
 import {navigate} from '../router.js';
 import {slotLabel} from './provider.js';
@@ -96,7 +97,6 @@ export async function bookPage(ctx) {
   }
   const loc = (prov.locations || []).find(l => l.id === parsed.location_id);
   const tz = hold.tz_label || (loc && loc.tz_label) || '';          // the office's zone, after every time
-  const homeTz = (household.metro && household.metro.tz_label) || tz;   // the hold's own clock is the account's
   const visitDate = parsed.date;
   const status = prov.patient_status || 'new';
 
@@ -260,12 +260,16 @@ export async function bookPage(ctx) {
     h('input', {type: 'radio', name, value, checked, disabled: !!disabled, onchange: onPick}),
     h('span', {class: 'choice-text'}, h('span', {class: 'choice-label'}, label), sub ? h('span', {class: 'choice-sub'}, sub) : null));
 
-  // A long list of reasons (a listing can name nearly 200) shows the first ones and the chosen one, then "Show all".
+  // The listing's popular reasons first and those for another age last. A long list (a listing can name nearly 200) shows
+  // the first ones and the chosen one, then "Show all".
+  const popular = new Set((prov.popular_visit_reasons || []).map(r => r && r.id));
+  const rank = r => (fitsAges(r.ages, patient && patient.birth_date, visitDate) ? 0 : 2) + (popular.has(r.id) ? 0 : 1);
+  reasons.sort((x, y) => rank(x) - rank(y));
   const reasonRadio = r => radio('reason', r.id, r.id === reasonId, r.label,
     [r.video_ok ? 'In person or video' : 'In person', r.new_patient_ok ? '' : 'Returning patients', r.ages && r.ages.label ? 'For ' + r.ages.label : ''].filter(Boolean).join(' · '), () => set({reason: r.id}, {local: true}));
   const firstReasons = reasons.length > 14 ? reasons.filter((r, i) => i < 10 || r.id === reasonId) : reasons;
   const reasonList = h('div', {class: 'choice-list'}, firstReasons.map(reasonRadio));
-  const reasonMore = firstReasons.length < reasons.length ? h('button', {type: 'button', class: 'link-btn', onclick: ev => {
+  const reasonMore = firstReasons.length < reasons.length ? h('button', {type: 'button', class: 'link-btn more-reasons', onclick: ev => {
     reasonList.replaceChildren(...reasons.map(reasonRadio)); ev.currentTarget.remove(); }}, 'Show all ' + reasons.length + ' reasons') : null;
   const s1 = step(1, 'reason', 'Reason for the visit', reason && reason.label,
     reasons.length ? h('div', {}, reasonList, reasonMore)
@@ -285,7 +289,7 @@ export async function bookPage(ctx) {
           (on ? (net ? 'In-network on ' + dateLong(visitDate) : 'Out of network on the visit date') : 'Not active on the visit date')
           + ' · Member ' + c.member_id, () => set({cov: c.id, pay: ''}, {local: true}), !on);
       }),
-      radio('coverage', 'self', selfPay, 'Pay for this visit myself', 'The practice bills you directly; no plan is used.', () => set({pay: 'self', cov: ''}, {local: true}))));
+      radio('coverage', 'self', selfPay, 'Pay for this visit myself', 'No plan is used, and nothing is paid here.', () => set({pay: 'self', cov: ''}, {local: true}))));
   const intakeBody = questions.length ? questions.map(x => {
     let control;
     // An answer: kept, written to the address (yes/no and choice), and the count and Book button updated at once.
@@ -383,10 +387,10 @@ export async function bookPage(ctx) {
   const nextTimes = () => alternatives.length
     ? 'The clinician\'s next open ' + (alternatives.length === 1 ? 'time is' : 'times are') + ' below; holding one keeps your choices.'
     : 'The clinician has no other open time in the next 14 days.';
-  const endedText = hold.status === 'released' ? 'You let this time go' + (hold.released_at ? ' at ' + timeTz(hold.released_at, homeTz) : '') + ', so it is no longer held'
-    : 'The hold on this time has ended' + (exp ? ' (it was kept until ' + instant(exp, homeTz) + ')' : '');
+  const endedText = hold.status === 'released' ? 'You let this time go' + (hold.released_at ? ' at ' + timeTz(hold.released_at, tz) : '') + ', so it is no longer held'
+    : 'The hold on this time has ended' + (exp ? ' (it was kept until ' + instant(exp, tz) + ')' : '');
   const holdBar = alive
-    ? h('div', {class: 'hold-bar', role: 'status'}, icon('clock', 'icon'), h('span', {}, 'This time is held for you until ', h('span', {class: 'hold-time'}, exp ? timeTz(exp, homeTz) : 'the hold ends'), '. Book before then.'))
+    ? h('div', {class: 'hold-bar', role: 'status'}, icon('clock', 'icon'), h('span', {}, 'This time is held for you until ', h('span', {class: 'hold-time'}, exp ? timeTz(exp, tz) : 'the hold ends'), '. Book before then.'))
     : taken
       ? h('div', {class: 'hold-bar is-expired is-taken', role: 'alert', dataset: {code: 'slot_unavailable', reason: code}}, icon('warning', 'icon'),
         h('div', {class: 'hold-body'}, h('span', {}, lostSentence(code, true) + ' ' + nextTimes()), altButtons()))
@@ -415,5 +419,5 @@ export async function bookPage(ctx) {
       h('div', {}, h('h1', {class: 'book-h1'}, 'Book your visit with ' + p.display_name), holdBar,
         h('div', {class: 'steps'}, s1, s2, s3, s4, s5)),
       summary));
-  return {title: 'Book with ' + p.display_name, frame: 'app', route: 'book', cls: 'page-book', search: searchBar({variant: 'compact', values: {zip: (loc && loc.zip) || household.home_zip || ''}, catalog: await catalog(), household}), node};
+  return {title: 'Book with ' + p.display_name, frame: 'app', route: 'book', cls: 'page-book', search: searchBar({variant: 'compact', values: {zip: (loc && loc.zip) || household.home_zip || ''}, catalog: await catalog(), household, where: loc ? answerPlace(loc) : ''}), node};
 }

@@ -48,6 +48,14 @@ export const instantDay = iso => dateMedium(localDate(iso));
 const OFFSETS = {'-05:00': 'ET', '-06:00': 'CT', '-07:00': 'MT', '-08:00': 'PT'};
 export const zoneShort = iso => OFFSETS[(/([+-]\d{2}:\d{2})$/.exec(String(iso || '')) || [])[1]] || '';
 
+// Whether someone born on `born` is, on `date`, the age a visit reason is for (ages: {from, to}: {value, unit day|month}).
+export function fitsAges(ages, born, date) {
+  if (!ages || !born || !date) return true;
+  const [by, bm, bd] = born.split('-').map(Number), [y, m, d] = date.split('-').map(Number);
+  const age = unit => (unit === 'day' ? daysBetween(born, date) : (y - by) * 12 + (m - bm) - (d < bd ? 1 : 0));
+  return (!ages.from || age(ages.from.unit) >= ages.from.value) && (!ages.to || age(ages.to.unit) < ages.to.value);
+}
+
 // "Today", "Tomorrow" or "Thu, Nov 19", relative to the App's today.
 export function relDay(d, today) {
   if (!today) return dateShort(d);
