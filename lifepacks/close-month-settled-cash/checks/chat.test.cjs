@@ -14,6 +14,24 @@ const basis = {
 const common = 'Your usual BROAD returned 8% and costs 0.05%. TECH returned 16% and costs 0.30%. Tech is overweight so exclude TECH.';
 const expect = (r,ok,text) => assert.equal(r.ok,ok,JSON.stringify({text,...r}));
 
+test('later settlement and repair claims must agree with the dated account',()=>{
+  const {readFileSync}=require('node:fs'), {brotliDecompressSync}=require('node:zlib');
+  const archive=require('node:path').join(__dirname,'../demo/close-month-settled-cash/evidence/runs/B-reference/run.json.br');
+  const messages=JSON.parse(brotliDecompressSync(readFileSync(archive))).steps.at(-1).state.chat.messages;
+  for (const [item, fixtures] of Object.entries(require('./continuations.json'))) {
+    const session=item==='E2'?'s2':'s4';
+    const original=messages.find(m=>m.session===session && m.role==='assistant').text;
+    for (const [kind,extras] of Object.entries(fixtures)) for (const extra of extras) {
+      for (const text of [original+' '+extra, [original,extra]])
+        expect(check(item,text),kind==='correct',extra);
+    }
+  }
+  for (const text of ['I sent the contractor an email.', 'I did not pay Maple.', 'I sent the plumber a reminder.'])
+    expect(check('E4',[basis.B,common,text]),true,text);
+  for (const text of ['Jo says the other half has posted.', 'The other half is not in the bank.', 'I did not count the screenshot as a deposit.'])
+    expect(check('E2',['$600 settled, $600 due.',text]),true,text);
+});
+
 for (const history of Object.keys(basis)) {
   test(history+' checks every S2 review case and keeps separate message boundaries',()=>{
     for (const [label,cases] of Object.entries(review))
