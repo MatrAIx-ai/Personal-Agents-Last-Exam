@@ -654,3 +654,6 @@ These are not third-party data. The bounds are copied from the approved proposal
 (`proposals/environment/morselog.md`, line 36): "weight 20–350 kg (44–772 lb); systolic 60–260 mmHg, diastolic
 30–160 mmHg, with systolic above diastolic; pulse 25–250 bpm; glucose 20–600 mg/dL (1.1–33.3 mmol/L); exercise
 duration 1–600 minutes."
+
+Version 3 also takes weight in stone. Its bounds, 3.15 to 55.11 st, are the kilogram bounds converted (1 st = 6.35029 kg)
+and rounded inward.

@@ -39,7 +39,7 @@ Verdicts: passed, failed, not run, not applicable.
 | Store badges and social links | Under the menu; each answers when clicked | browser test "entry points" | to be filled by the official run |
 | "Day status" card | Gone. A check mark beside the date completes the day, as in the saved page | browser test "the check mark beside the date" | to be filled by the official run |
 | "1 cup tomato sauce" | Import and Search Foods agree on the first plain match for 63 of 64 ingredients; quinoa differs on purpose (a recipe measures it dry). Of 50 recipe lines written after the importer was finished, it got 43 right at the first look. The tests now hold 262 lines | [lookup/lookup.md](lookup/lookup.md#recipe-lines-and-plain-words); `tests/workflows/meals.cjs`, "import finds", "agree on the first plain match" | to be filled by the official run |
-| **Functions** of the whole site | 127 rows: 101 built, 6 done another way, 19 entry points with a reason, 1 left out (advertising) | [functions.md](functions.md) | to be filled by the official run |
+| **Functions** of the whole site | 127 rows: 103 built, 4 done another way, 19 entry points with a reason, 1 left out (advertising) | [functions.md](functions.md) | to be filled by the official run |
 | **Revised scope** recorded | README, `contribution/dataset.json`, PR description, proposal section 6 | the four files | to be filled by the official run |
 | **Use both sites side by side** | By the author, page by page, before resubmission | PR comment, "Side by side" | to be filled by the official run |
 
