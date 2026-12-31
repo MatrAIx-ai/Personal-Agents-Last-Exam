@@ -150,7 +150,7 @@ Dates after the clock: tv-0009 takes effect on 2026-11-30; tv-0010 takes effect 
 
 ## The food catalog
 
-`data/catalog.json`: 31,797 foods, 11,714,392 bytes, SHA-256 `20be3c50a09793a5a8dcde36053680e90ce33b1ce2e245a04a0b10d6080e17de`. Every Foundation, SR Legacy and Survey (FNDDS) food that passes the rules (no baby food or formula, a food group, nothing industrial, energy, protein, fat and carbohydrate present and not negative; of foods with the same name the one with household portions is kept). Then 6,098 Branded Foods: 366 of the 397 widely sold products of tools/known-products.txt, and a sample spread over FDC's branded categories and the brands in each. And 12,924 dishes and drinks of 96 restaurant chains, from the 44,936 items of New York City's MenuStat tables. Details: data/PROVENANCE.md and data/catalog-manifest.json (tools/build-catalog.cjs).
+`data/catalog.json`: 31,797 foods, 11,714,629 bytes, SHA-256 `481b119e9236c1bf7cd424116d45f268e0e373a819f07d88bd6500ea273ea5f4`. Every Foundation, SR Legacy and Survey (FNDDS) food that passes the rules (no baby food or formula, a food group, nothing industrial, energy, protein, fat and carbohydrate present and not negative; of foods with the same name the one with household portions is kept). Then 6,098 Branded Foods: 366 of the 397 widely sold products of tools/known-products.txt, and a sample spread over FDC's branded categories and the brands in each. And 12,924 dishes and drinks of 96 restaurant chains, from the 44,936 items of New York City's MenuStat tables. Details: data/PROVENANCE.md and data/catalog-manifest.json (tools/build-catalog.cjs).
 
 | Release | Published | The source's own count | In the file | Eligible | In our catalog | File SHA-256 |
 | :--- | :--- | ---: | ---: | ---: | ---: | :--- |
@@ -269,39 +269,39 @@ The App carries 94 nutrients: every row of the nutrient tables in the Cronometer
 
 **2026-11-16** - Cronometer comparison day (Mon): the 14 captured foods, in order. 14 entries, 1720.5 kcal, 458 mg sodium; day open.
 
-- breakfast: 1 × cup · Oatmeal, regular or quick, cooked with water; 1 × medium (7" to 7-7/8" long) · Banana, fresh; 1 × cup (8 fl oz) · Coffee, brewed, made with tap water; 0.25 × cup · Milk, 2% reduced fat, with added vitamin A and vitamin D
+- breakfast: 1 × cup · Oatmeal, regular or quick, cooked with water; 1 × medium (7" to 7-7/8" long) · Banana, fresh; 1 × cup (8 fl oz) · Coffee, brewed with tap water; 0.25 × cup · Milk, 2% reduced fat
 - lunch: 150 g · Chicken breast, no skin, roasted; 1 × cup · Brown rice, long-grain, cooked; 2 × 0.5 cup, chopped · Broccoli, boiled; 1 × tablespoon · Olive oil, salad or cooking
 - dinner: 150 g · Salmon, Atlantic, wild, cooked; 1 × medium (2" dia, 5" long, raw) · Sweet potato, cooked, baked in skin, no skin; 2 × cup · Spinach, raw
 - snacks: 170 g · Greek yogurt, plain, fat free; 28 g · Almonds; 1 × medium (3" dia) · Apple, fresh, with skin
 
 **2026-11-18** - Clock day (Wed): breakfast only, logged before 09:00. 6 entries, 515.8 kcal, 508 mg sodium; day open.
 
-- breakfast: 2 × egg, whole without shell · Egg, whole, raw, large; 2 × slice · Whole-wheat bread, homemade, toasted; 1 × cup · Spinach, raw; 120 g · Blueberries, fresh; 2 × cup (8 fl oz) · Coffee, brewed, made with tap water; 0.25 × cup · Milk, 2% reduced fat, with added vitamin A and vitamin D
+- breakfast: 2 × egg, whole without shell · Egg, whole, raw, large; 2 × slice · Whole-wheat bread, homemade, toasted; 1 × cup · Spinach, raw; 120 g · Blueberries, fresh; 2 × cup (8 fl oz) · Coffee, brewed with tap water; 0.25 × cup · Milk, 2% reduced fat
 
 **2026-10-15** - Cardiology visit: the professional 1,500 mg sodium cap starts. 19 entries, 1790.8 kcal, 959 mg sodium; day completed; note: "Cardiology appointment. Sodium cap 1,500 mg from today. Need to read labels.".
 
-- breakfast: 2 × egg, whole without shell · Egg, whole, raw, large; 1 × slice · Whole-wheat bread, homemade, toasted; 1 × cup · Spinach, raw; 1 × cup (8 fl oz) · Coffee, brewed, made with tap water; 0.25 × cup · Milk, 2% reduced fat, with added vitamin A and vitamin D
-- lunch: 90 g · Romaine lettuce, green, raw; 2 × egg, whole without shell · Egg, whole, raw, large; 2 × 5 tomatoes · Grape tomatoes, raw; 60 g · Cucumber, with peel, raw; 25 g · Feta cheese, whole milk, crumbled; 65 g · Avocado, Hass, peeled, fresh; 1 × tablespoon · Olive oil, salad or cooking
-- dinner: 2 × thigh, bone and skin removed · Chicken thigh, no skin, stewed; 1 × potato (2-1/2" dia, sphere) · Potatoes, boiled, cooked in skin, no skin; 200 g · Bok choy cabbage, raw; 2 × serving (5 fl oz) · Red wine, Pinot Noir
-- snacks: 1 × bar · Protein Bar (homemade); 1 × medium · Apple, Fuji, fresh, with skin; 1 × cup (8 fl oz) · Herb tea, other than chamomile, brewed
+- breakfast: 2 × egg, whole without shell · Egg, whole, raw, large; 1 × slice · Whole-wheat bread, homemade, toasted; 1 × cup · Spinach, raw; 1 × cup (8 fl oz) · Coffee, brewed with tap water; 0.25 × cup · Milk, 2% reduced fat
+- lunch: 90 g · Romaine lettuce, green, raw; 2 × egg, whole without shell · Egg, whole, raw, large; 2 × 5 tomatoes · Grape tomatoes, raw; 60 g · Cucumber, with peel, raw; 25 g · Feta cheese, crumbled; 65 g · Avocado, Hass, peeled, fresh; 1 × tablespoon · Olive oil, salad or cooking
+- dinner: 2 × thigh, bone and skin removed · Chicken thigh, no skin, stewed; 1 × potato (2-1/2" dia, sphere) · Potatoes, boiled, cooked in skin, no skin; 200 g · Bok choy, raw; 2 × serving (5 fl oz) · Red wine, Pinot Noir
+- snacks: 1 × bar · Protein Bar (homemade); 1 × medium · Apple, Fuji, fresh, with skin; 1 × cup (8 fl oz) · Herbal tea, brewed
 
 **2025-11-27** - Thanksgiving. 13 entries, 1883.8 kcal, 2,529 mg sodium; day open; note: "Thanksgiving at Aunt May's. Not counting the second slice of pie.".
 
-- breakfast: 1 × cup (8 fl oz) · Coffee, brewed, made with tap water; 1 × medium (7" to 7-7/8" long) · Banana, fresh
+- breakfast: 1 × cup (8 fl oz) · Coffee, brewed with tap water; 1 × medium (7" to 7-7/8" long) · Banana, fresh
 - lunch: 1 × container · Greek yogurt, plain, fat free; 1 × medium (3" dia) · Apple, fresh, with skin
 - dinner: 130 g · Turkey, dark meat, roasted; 1 × cup · Grandma's Cornbread Stuffing; 0.75 × cup · Mashed potatoes, homemade, whole milk and butter added; 4 × tbsp · Turkey gravy, canned; 2 × slice (1/2" thick, approx 8 slices per can) · Cranberry sauce, canned, sweetened; 0.5 × cup · Green beans, canned; 1 × piece (2-1/2" x 2" dia) · Sweet potato, cooked, candied, homemade; 1 × serving (5 fl oz) · Red wine, Pinot Noir
 - snacks: 1 × slice (1/8 pie) · Pumpkin Pie (homemade)
 
 **2026-05-20** - Boston trip (sparse logging, -04:00 timestamps). 5 entries, 1027.5 kcal, 1,519 mg sodium; day open; note: "Lobster roll by the harbor. Worth it.".
 
-- breakfast: 2 × egg, whole without shell · Egg, whole, raw, large; 2 × slice · Whole-wheat bread, homemade, toasted; 1 × cup (8 fl oz) · Coffee, brewed, made with tap water
+- breakfast: 2 × egg, whole without shell · Egg, whole, raw, large; 2 × slice · Whole-wheat bread, homemade, toasted; 1 × cup (8 fl oz) · Coffee, brewed with tap water
 - dinner: 1 × roll · Lobster Roll (restaurant); 1 × can · Lager Beer, 12 oz Can
 
 **2025-03-12** - An ordinary weekday. 17 entries, 1526.8 kcal, 2,047 mg sodium; day open.
 
-- breakfast: 1 × egg, whole without shell · Egg, whole, raw, large; 2 × slice · Whole-wheat bread, homemade, toasted; 50 g · Avocado, Hass, peeled, fresh; 1 × each, 2-7/8" dia · Oranges, raw, navels; 1 × cup (8 fl oz) · Coffee, brewed, made with tap water; 0.5 × cup · Milk, 2% reduced fat, with added vitamin A and vitamin D
-- lunch: 60 g · Romaine lettuce, green, raw; 1 × can, drained solids · Fish, tuna, light, canned in water, drained solids; 0.5 × cup · Grape tomatoes, raw; 75 g · Cucumber, with peel, raw; 25 g · Feta cheese, whole milk, crumbled; 1 × tablespoon · Olive oil, salad or cooking
-- dinner: 2 × cup spaghetti not packed · Pasta, cooked, with salt; 1 × serving 1/2 cup · Pasta sauce, spaghetti/marinara; 2 × tbsp · Parmesan cheese, grated
+- breakfast: 1 × egg, whole without shell · Egg, whole, raw, large; 2 × slice · Whole-wheat bread, homemade, toasted; 50 g · Avocado, Hass, peeled, fresh; 1 × each, 2-7/8" dia · Oranges, raw, navels; 1 × cup (8 fl oz) · Coffee, brewed with tap water; 0.5 × cup · Milk, 2% reduced fat
+- lunch: 60 g · Romaine lettuce, green, raw; 1 × can, drained solids · Fish, tuna, light, canned in water, drained solids; 0.5 × cup · Grape tomatoes, raw; 75 g · Cucumber, with peel, raw; 25 g · Feta cheese, crumbled; 1 × tablespoon · Olive oil, salad or cooking
+- dinner: 2 × cup spaghetti not packed · Pasta, cooked, with salt; 1 × serving 1/2 cup · Marinara or spaghetti sauce; 2 × tbsp · Parmesan cheese, grated
 - snacks: 100 g · Mandarin, seedless, peeled, fresh; 0.5 × oz (approx 60 pcs) · Semisweet chocolate, made with butter
 
 ## Commands
