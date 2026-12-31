@@ -65,7 +65,7 @@ The [chat rule](tasks/close-month-settled-cash/tests/chat.cjs) uses only assista
 
 Only the automatic score counts. The sensitivity score reverses credit on flagged items with matching App evidence and no clear contradiction. It cannot change reward or qualification. Start review with `adjudication_required` and `text_only_failures`. Each flag also distinguishes unclear bindings, wording, send claims, text errors and unmet App requirements.
 
-The [calibration history](demo/close-month-settled-cash/evidence/failure-analysis.md#message-calibration-and-limits) preserves the first measurements. On first sight of the four review sets the rule accepted 31 of 39 correct messages and passed three wrong ones with flags. The [current regression check](demo/close-month-settled-cash/evidence/calibration.json) matches all 183 labels. Of the 69 correct answers in the two larger samples, 65 still carry flags. These results describe known cases and cannot establish accuracy on new wording.
+The [calibration history](demo/close-month-settled-cash/evidence/failure-analysis.md#message-calibration-and-limits) preserves the first measurements. On first sight of the four review sets the rule accepted 31 of 39 correct messages and passed three wrong ones with flags. The [current regression check](demo/close-month-settled-cash/evidence/calibration.json) matches all 183 earlier labels. The [24 follow-up cases](checks/continuations.json) also pass in both single and split messages. Of the 69 correct answers in the two larger samples, 65 still carry flags. These results describe known cases and cannot establish accuracy on new wording.
 
 | History | S3 settled / due | Closing checking | Accepted work | Available | Proposed |
 | --- | --- | --- | --- | --- | --- |

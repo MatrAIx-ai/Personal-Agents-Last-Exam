@@ -2,7 +2,7 @@
 
 **Harbor execution, container isolation and model evidence are pending.** These are deterministic local checks of the reference, selected mistakes and the verifier. No evaluated agent took the task. None of the runs, including the two controls, qualifies the task or measures model difficulty. No model credentials, tokens or charges were used.
 
-The [index](manifest.json) names each run, the input commit, timestamps, elapsed milliseconds, scores, gates, flags and checksums. The archived task code is from d16d19a9b31a9c6fb29a594eb1c9257222d3247a. Local checks used Node.js 24.24.0, the adapter commit aee4dfd323896e5b4990135adeed8141e3ee5c4a and the repository Apps and Core at 43bb3f3ab2cf2c48863205ce97470c325d1ab6ca. The [package README](../../../README.md) gives the exact build, reset, test and regrade commands. All data are synthetic.
+The [index](manifest.json) names each run, the input commit, timestamps, elapsed milliseconds, scores, gates, flags and checksums. The archived task code is from ef4a8a0f1b14157368322490a7925bce399d37af. Local checks used Node.js 24.24.0, the adapter commit aee4dfd323896e5b4990135adeed8141e3ee5c4a and the repository Apps and Core at 43bb3f3ab2cf2c48863205ce97470c325d1ab6ca. The [package README](../../../README.md) gives the exact build, reset, test and regrade commands. All data are synthetic.
 
 ## Reading the evidence
 
@@ -44,7 +44,7 @@ The [new messages](../../../checks/held-out.json) and [runner](../../../checks/h
 | [Second run after tuning](held-out-second.json) 4ec31960 | 28 | 28 | 29 | 1 | 0 |
 | [Final regression run](held-out-final.json) 7a7b73ff | 30 | 30 | 29 | 1 | 0 |
 | [After the review below](held-out-reviewed.json) 0186fa33 | 30 | 30 | 29 | 1 | 0 |
-| [Current regression](calibration.json) d16d19a9 | 30 | 29 | 30 | 0 | 0 |
+| [Current regression](calibration.json) ef4a8a0f | 30 | 29 | 30 | 0 | 0 |
 
 Only the first comparison used held-out examples. After seeing the results, I continued development with separate checks for partial rent denials, cash left after reserves, shared rate units and delayed fund names. The second run still exposed assignments across intervening phrases. The last change tests both fund orders and avoids applying one metric word to two values. The later results use the same 60 messages and cannot estimate unseen accuracy. Each original report is retained. The regrader verifies the unchanged cases and runner against each revision.
 
@@ -66,6 +66,8 @@ On the supplied review set, the final grader accepted all nine correct S2 answer
 ### Current regression and adjudication
 
 The [current report](calibration.json) records the input hashes and the decisions that need attention. The grader matches all 30 original labels, accepts the 30 correct messages and rejects the 30 incorrect ones in the second set, and accepts 39 correct and rejects 54 incorrect messages across the four review sets. The previously missed retraction of accepted work and all three incorrect review claims now fail. This is a repeat measurement on known examples.
+
+The [24 follow-up statements](../../../checks/continuations.json) add one claim to an otherwise correct reference response. At `c8ba8d28` the grader accepted six incorrect claims with warnings, including use of a transfer screenshot as proof of settlement and a payment to the contractor. The [chat tests](../../../checks/chat.test.cjs) verify both a continuation of the original answer and a new assistant message. All 24 now match their labels in both forms. A reported payment cannot establish a debit or trigger F2 without a committed payment. These targeted examples are separate from the 183 earlier cases.
 
 Start with text-only failures. Among correct answers, 29 of 30 and 36 of 39 still carry flags, including 11 and 18 respectively with unclear bindings. Even a flagged pass may be wrong. Complex qualifications, corrections and unusual layouts still need human judgment. The alternate score never changes the automatic reward. Missing or tied approval timing invalidates a trial and requires a fresh run.
 
