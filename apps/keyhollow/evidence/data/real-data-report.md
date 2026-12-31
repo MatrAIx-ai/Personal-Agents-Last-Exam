@@ -94,7 +94,7 @@ Collected sources (dataset.json): sites-philadelphia (2026-12-27), sites-united-
 
 ## Review notes (advisory)
 
-- sites: 1314 in the seed against 559 on the product (Bitwarden publishes no list of sites; the count is the two collected lists, each site checked at its sign-in address: 300 sites a Philadelphia household signs in to (27 December 2026) and 259 more used across the United States (31 December 2026))
+- sites: 1314 in the seed against 559 on the product (Bitwarden publishes no list of sites; the count is the two collected lists, each site checked at its sign-in address: 300 sites a Philadelphia household signs in to (27 December 2026) and 259 more used across the United States (31 December 2026 UTC, 30 December in New York))
 
 - breaches: 242 in the seed against 1062 on the product (Have I Been Pwned's public list of breaches, which the web vault's Data breach report reads)
 

@@ -1,6 +1,6 @@
 # Record kinds: Keyhollow, mirroring the Bitwarden web vault
 
-Collected: 559 sites in two lists, 300 that a Philadelphia household signs in to on 2026-12-27 and 259 more used across the United States on 2026-12-31; Have I Been Pwned's public list of breaches on 2026-12-14; the 2fa.directory list, Bitwarden's equivalent domain groups and Bitwarden's pricing pages on 2026-12-27; the site icons on 2026-12-27 and 2026-12-31 and the breach logos on 2026-12-28 and 2026-12-31. Seeds: the ten in `data/evaluation/`, `family/seed.json` (the default seed), `roommates`, `alone`, `dallas`, `brooklyn`, `virginia-beach`, `cleveland`, `charlotte`, `denver` and `cherry-hill`, with 102 accounts in all.
+Collected: 559 sites in two lists, 300 that a Philadelphia household signs in to on 2026-12-27 and 259 more used across the United States on 2026-12-31 UTC (2026-12-30 in New York); Have I Been Pwned's public list of breaches on 2026-12-14; the 2fa.directory list, Bitwarden's equivalent domain groups and Bitwarden's pricing pages on 2026-12-27; the site icons on 2026-12-27 and 2026-12-31 UTC (2026-12-30 in New York), and the breach logos on 2026-12-28 and 2026-12-31. Collection dates are UTC dates, as the raw logs record them. The check's report counts in the counting time zone, New York, where the second list of sites and its icons fall on 2026-12-30; the bracket gives that date. Seeds: the ten in `data/evaluation/`, `family/seed.json` (the default seed), `roommates`, `alone`, `dallas`, `brooklyn`, `virginia-beach`, `cleveland`, `charlotte`, `denver` and `cherry-hill`, with 102 accounts in all.
 Window: 2025-01-01 to 2026-12-31. Counting timezone: `America/New_York`. Every seed's clock is 2026-12-31T18:00:00-05:00.
 
 | Record kind | Public? | Time-sensitive? | Source IDs / URLs | Collected locally | In the seed | Real / mixed / filled / synthetic | Reason if synthetic |
@@ -21,12 +21,12 @@ Local collection, per record kind: `collect_stats.py` writes the counts by sourc
 
 | Record kind | Records by source | By month | Raw files | Raw size | Collected | SHA-256 of the sorted raw file list | In the App |
 | --- | --- | --- | ---: | ---: | --- | --- | --- |
-| Sites | `sites-philadelphia` 300, `sites-united-states` 259 | 2026-12: 559 | 2 | 227,114 bytes | 2026-12-27, 2026-12-31 | `1abd26837fa8a383…` | 523 sites, 268 from the first list and 255 from the second |
+| Sites | `sites-philadelphia` 300, `sites-united-states` 259 | 2026-12: 559 | 2 | 227,114 bytes | 2026-12-27, 2026-12-31 UTC (2026-12-30 in New York) | `1abd26837fa8a383…` | 523 sites, 268 from the first list and 255 from the second |
 | Breaches | `hibp-breaches` 1,062 | added from 2013-11 to 2026-12, in 155 months; 218 in 2025 and 2026 | 1 | 1,146,449 bytes | 2026-12-14 | `872688c4781f0779…` | 100 breaches |
 | Two-step directory entries | `2fa-directory` 1,295 | 2026-12: 1,295 | 1 | 263,507 bytes | 2026-12-27 | `fcbd63a488084669…` | 103 entries |
 | Equivalent domain groups | `bitwarden-server` 22 | 2026-12: 22 | 1 | 5,104 bytes | 2026-12-27 | `042de786c7f07e20…` | all 22 |
 | Plans | `bitwarden-pricing` 5 | 2026-12: 5 | 2 | 1,377,471 bytes | 2026-12-27 | `463b2ed332912f3a…` | all 5 |
-| Site icons | `bitwarden-icons` 1,043 | 2026-12: 1,043 | 1,043 | 2,198,823 bytes | 2026-12-27, 2026-12-31 | `7b2bc5c39f25ce43…` | 504 icons |
+| Site icons | `bitwarden-icons` 1,043 | 2026-12: 1,043 | 1,043 | 2,198,823 bytes | 2026-12-27, 2026-12-31 UTC (2026-12-30 in New York) | `7b2bc5c39f25ce43…` | 504 icons |
 | Breach logos | `hibp-logos` 93 | 2026-12: 93 | 93 | 219,036 bytes | 2026-12-28, 2026-12-31 | `e791188ad7280822…` | all 93, for all 100 breaches |
 | Report pictures | `bitwarden-clients` 7 | 2026-12: 7 | 7 | 23,742 bytes | 2026-12-27 | `3818dc09968d179d…` | all 7 |
 
