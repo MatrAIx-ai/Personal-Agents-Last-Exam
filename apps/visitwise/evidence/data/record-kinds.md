@@ -26,11 +26,14 @@ Written by `tools/real-data.cjs`; do not edit. The check's own output is [real-d
 | the accounts' own reviews (`own_reviews`) | no | ours |  | 10 | 0 / 0 / 0 / 10 | all: reviews of completed visits. The pages show them as "Your review" and never count them |
 | notices (`notices`) | no | ours |  | 599 | 0 / 0 / 0 / 599 | all: confirmations, reminders and other notices the App wrote |
 | password resets (`password_resets`) | no | ours |  | 0 | 0 / 0 / 0 / 0 | all |
+| changes to a clinician (`provider_changes`) | no | ours |  | 0 | 0 / 0 / 0 / 0 | all: simulated, seen by one account only |
+| times opened or closed (`slot_overrides`) | no | ours |  | 0 | 0 / 0 / 0 / 0 | all: simulated, seen by one account only |
 
+- **The share on the first line of the HTML report** is that low only because it counts the weekly hours as a public kind. Every other public kind is at 93% real or mixed, or more.
 - **Private kinds** are the accounts' own records. No source publishes them, so all are invented; a visit names a real clinician, but no such visit took place.
 - **Practices collected** are the CMS group practices of a city, plus one for each clinician or care site without a group.
 - **Offices collected** are the different street addresses of a city.
-- Holds, slot changes, changes to a clinician and simulated reviews are made during a run; no account starts with one. Specialties (72, Zocdoc's list) and visit reasons are package data without a label per record.
+- Holds and simulated reviews are made during a run; no account starts with one. Specialties (72, Zocdoc's list) and visit reasons are package data without a label per record.
 
 ## Collected and shipped, by city and source
 

@@ -20,6 +20,8 @@ Collected sources (dataset.json): zocdoc-pages (2026-12-18), cms-ndf-2026-12-04 
 | own_reviews | all | 0 | 0 | 0 | 10 | private |
 | notices | all | 0 | 0 | 0 | 599 | private |
 | password_resets | all | 0 | 0 | 0 | 0 | private |
+| provider_changes | all | 0 | 0 | 0 | 0 | private |
+| slot_overrides | all | 0 | 0 | 0 | 0 | private |
 
 ## Local collection against the seed
 

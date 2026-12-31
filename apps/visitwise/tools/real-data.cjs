@@ -73,7 +73,7 @@ const NAMED_BY_US = new Set(['cigna-ppo', 'unitedhealthcare-ppo', 'cigna-dental-
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Record kinds.
-const OWN = 'The account\'s own records. No source publishes them, so all are invented (tools/users/)';
+const OWN = 'an invented household\'s own records (tools/users/)';
 const own = (kind, title, what, more = {}) => ({kind, title, what, id_field: 'id', date_field: null, public: false, reason: OWN, public_fields: [], identifying_fields: [], ...more});
 const pub = (kind, title, more) => ({kind, title, id_field: 'id', date_field: null, public: true, identifying_fields: [], ...more});
 const OF_PROVIDER = {public_references: {provider_id: 'providers.id'}};
@@ -97,9 +97,11 @@ const KINDS = [
   own('saved', 'saved clinicians', 'all', {date_field: 'saved_at', ...OF_PROVIDER}),
   own('own_reviews', 'the accounts\' own reviews', 'all: reviews of completed visits. The pages show them as "Your review" and never count them', {date_field: 'submitted_at', ...OF_PROVIDER}),
   own('notices', 'notices', 'all: confirmations, reminders and other notices the App wrote', {date_field: 'created_at'}),
-  own('password_resets', 'password resets', 'all', {date_field: 'requested_at'})
+  own('password_resets', 'password resets', 'all', {date_field: 'requested_at'}),
+  own('provider_changes', 'changes to a clinician', 'all: simulated, seen by one account only', {...OF_PROVIDER}),
+  own('slot_overrides', 'times opened or closed', 'all: simulated, seen by one account only', {...OF_PROVIDER})
 ].map(k => ({...k, path: k.kind}));
-const RUN_STATE = ['holds', 'slot_overrides', 'provider_changes', 'simulated_reviews'];   // made during a run; empty in every account
+const RUN_STATE = ['holds', 'simulated_reviews'];   // made during a run; empty in every account
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Inputs.
@@ -136,7 +138,8 @@ function exportOf(input) {
     accounts: accounts.map(a => ({id: a.id, city: a.city, home_zip: a.data.home_zip, ...a.data.account})),
     patients: mine(d => d.household.patients), appointments: mine(d => d.appointments.map(v => without(v, 'slot_id', 'location_id', 'history', 'moved_by_practice'))),
     fees: mine(d => d.fees), saved: mine(d => d.saved), own_reviews: mine(d => d.reviews),
-    notices: mine(d => d.notices.map(n => without(n, 'body', 'mail_event_id', 'recipient_person_id'))), password_resets: mine(d => d.password_resets || [])
+    notices: mine(d => d.notices.map(n => without(n, 'body', 'mail_event_id', 'recipient_person_id'))), password_resets: mine(d => d.password_resets || []), provider_changes: mine(d => d.provider_changes || []),
+    slot_overrides: mine(d => (d.slot_overrides || []).map((o, i) => ({id: 'override-' + (i + 1), ...without(o, 'slot_id', 'location_id')})))
   };
 }
 const exportText = x => '{\n' + Object.entries(x).map(([k, rows]) => JSON.stringify(k) + ': [' + (rows.length ? '\n' + rows.map(r => JSON.stringify(r)).join(',\n') + '\n' : '') + ']').join(',\n') + '\n}\n';
@@ -306,10 +309,11 @@ function recordKinds(input, labels, man, x, verdict) {
       templates: 'all: no source we may use publishes office hours. Collected: the open-slot counts per day on the saved Zocdoc pages'}[k.kind] || k.what;
     return [k.title + ' (`' + k.kind + '`)', k.public ? 'yes' : 'no', src(k.kind), lc[k.kind] ? fmt(lc[k.kind].records) : '', fmt(x[k.kind].length), [n.real, n.mixed, n.filled, n.synthetic].map(fmt).join(' / '), why];
   })), '');
+  L.push('- **The share on the first line of the HTML report** is that low only because it counts the weekly hours as a public kind. Every other public kind is at 93% real or mixed, or more.');
   L.push('- **Private kinds** are the accounts\' own records. No source publishes them, so all are invented; a visit names a real clinician, but no such visit took place.');
   L.push('- **Practices collected** are the CMS group practices of a city, plus one for each clinician or care site without a group.');
   L.push('- **Offices collected** are the different street addresses of a city.');
-  L.push('- Holds, slot changes, changes to a clinician and simulated reviews are made during a run; no account starts with one. Specialties (72, Zocdoc\'s list) and visit reasons are package data without a label per record.', '');
+  L.push('- Holds and simulated reviews are made during a run; no account starts with one. Specialties (72, Zocdoc\'s list) and visit reasons are package data without a label per record.', '');
 
   L.push('## Collected and shipped, by city and source', '');
   L.push('Collected: clinicians and care sites whose practice address is in the city\'s ZIP codes, one per NPI. CMS is the Doctors and Clinicians file, NPPES the national registry for people CMS lacks. Eligible: those that pass the rules under "How the records were chosen".', '');
