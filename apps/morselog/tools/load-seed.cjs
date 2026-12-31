@@ -30,7 +30,8 @@ const crypto = require('node:crypto');
 
 const APP_DIR = path.join(__dirname, '..');
 const REPO = path.join(APP_DIR, '..', '..');
-const {Client} = require(path.join(REPO, 'runtime', 'client.cjs'));
+// The repository's runtime is needed only to connect: counting or describing a seed works in a copy of the App alone.
+const runtimeClient = () => require(path.join(REPO, 'runtime', 'client.cjs')).Client;
 const plugin = require('../plugin.cjs');
 
 const readJson = file => JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -68,6 +69,7 @@ async function load({seed: seedFile, run, state_dir: stateDir, registry, profile
   const policies = readJson(path.join(APP_DIR, 'fixtures', 'policies.json'));
   const virtualNow = readJson(path.join(APP_DIR, 'fixtures', 'clock.json')).initial_time;
   const bundle = bundleFor(seed, name);
+  const Client = runtimeClient();
   const client = new Client('morselog', 'infra', run, path.resolve(stateDir), 'morselog-load-seed',
     {registry: path.resolve(registry), initialProfile: profile || 'sandbox'});
   try {

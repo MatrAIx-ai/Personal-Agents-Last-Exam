@@ -19,7 +19,8 @@ const crypto = require('node:crypto');
 
 const APP_DIR = path.join(__dirname, '..');
 const REPO = path.join(APP_DIR, '..', '..');
-const {Client} = require(path.join(REPO, 'runtime', 'client.cjs'));
+// The repository's runtime is needed only to connect: counting or describing a seed works in a copy of the App alone.
+const runtimeClient = () => require(path.join(REPO, 'runtime', 'client.cjs')).Client;
 const {load} = require('./load-seed.cjs');
 const {addDays, localDate, MAX_RANGE_DAYS} = require('../src/common.cjs');
 const packageData = require('../src/data.cjs');
@@ -158,6 +159,7 @@ async function countAgent(seed, seedFile) {
     const copies = Array.from({length: 8}, (_, i) => path.join(stateDir, 'copy-' + i));
     const run = fs.readdirSync(stateDir);
     for (const dir of copies) for (const name of run) fs.cpSync(path.join(stateDir, name), path.join(dir, name), {recursive: true});
+    const Client = runtimeClient();
     const agents = copies.map(dir => new Client('morselog', 'agent', 'coverage', dir, 'morselog-coverage', {registry: REGISTRY}));
     try {
       await Promise.all(agents.map(a => a.initialize()));
