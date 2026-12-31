@@ -1,5 +1,5 @@
-// Custom Meals (/foods/meals) and Repeating Items (/foods/repeat).
-// A saved meal opens at ?meal=<id>, its editor at ?meal=<id>&edit=1 and a new one at ?new=1. Repeating Items takes
+// Custom Meals (/foods/meals) and Repeat Items (/foods/repeat).
+// A saved meal opens at ?meal=<id>, its editor at ?meal=<id>&edit=1 and a new one at ?new=1. Repeat Items takes
 // ?date=YYYY-MM-DD, the day whose due items it shows.
 import {h, icon, link} from '../dom.js';
 import {read} from '../bridge.js';
@@ -130,7 +130,7 @@ export async function repeatPage(ctx) {
     await form.submit('repeats.stop', {repeat_id: x.id}, async () => { toast('Stopped repeating ' + foodName(x.food.name)); await refresh(); });
   };
   const add = () => openPickFood({title: 'Choose a food to repeat', button: 'NEXT', onPick: ({food, amount: a, unit}) => setTimeout(() => openRepeat({food, amount: a, unit, today: date, refresh}))});
-  const node = h('div', {class: 'repeat-page'}, h('h1', {class: 'page-title'}, 'Repeating Items'), h('p', {class: 'page-desc'}, 'Foods you eat on fixed days. Morselog offers them on those days; you decide when to log them.'),
+  const node = h('div', {class: 'repeat-page'}, h('h1', {class: 'page-title'}, 'Repeat Items'), h('p', {class: 'page-desc'}, 'Foods you eat on fixed days. Morselog offers them on those days; you decide when to log them.'),
     form.el,
     h('section', {class: 'card'}, h('div', {class: 'card-head due-head'}, h('h2', {class: 'card-title'}, 'Due on ' + dateMedium(date)), day),
       due.length ? h('ul', {class: 'due-list'}, due.map(x => h('li', {dataset: {repeatId: x.id}, class: x.logged ? 'is-logged' : ''}, icon(x.logged ? 'check' : 'repeat', 'icon'), h('span', {class: 'due-food'}, h('strong', {}, foodName(x.food.name)), h('span', {class: 'muted'}, mealName(x.meal) + ' · ' + amount(x))),
@@ -143,5 +143,5 @@ export async function repeatPage(ctx) {
           h('td', {class: 'fl-act'}, x.status === 'stopped' ? null : [h('button', {type: 'button', class: 'btn btn-small', 'aria-label': 'Change ' + foodName(x.food.name), onclick: () => openRepeat({repeat: x, today: date, refresh})}, 'Change'),
             h('button', {type: 'button', class: 'btn btn-small btn-danger-ghost', 'aria-label': 'Stop ' + foodName(x.food.name), onclick: () => stop(x)}, 'Stop')])))))) : h('p', {class: 'list-empty'}, 'Nothing repeats yet. Add a food such as a daily coffee or a Friday lunch.'),
       h('p', {class: 'list-foot'}, active.length + ' active. ', h('button', {type: 'button', class: 'link-btn', onclick: () => go(isDate(asked) ? date : '', !stopped)}, stopped ? 'Hide stopped items' : 'Show stopped items'))));
-  return {title: 'Repeating Items', node};
+  return {title: 'Repeat Items', node};
 }

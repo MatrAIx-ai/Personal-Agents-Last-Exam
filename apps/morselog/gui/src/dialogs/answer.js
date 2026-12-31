@@ -1,0 +1,37 @@
+// Entry points for what this App cannot do: each one opens and says plainly what is missing and what works instead.
+import {h, icon, link} from '../dom.js';
+import {modal} from '../dialog.js';
+import {navigate} from '../router.js';
+
+// {title, lines, go: [address, button text]}
+const APP = ['Morselog has no app for phones. It runs in a browser, and this page fits a phone’s screen.', 'The diary is the same everywhere: open it in the phone’s browser.'];
+const SOCIAL = name => ({title: 'Morselog on ' + name, lines: ['This copy of Morselog runs without the internet, so ' + name + ' cannot be opened from here.', 'Questions about the App are answered under Support.'], go: ['/support', 'OPEN SUPPORT']});
+const ANSWERS = {
+  appstore: {title: 'Morselog for iPhone', lines: APP}, playstore: {title: 'Morselog for Android', lines: APP},
+  x: SOCIAL('X'), facebook: SOCIAL('Facebook'), instagram: SOCIAL('Instagram'), youtube: SOCIAL('YouTube'),
+  cookies: {title: 'Cookies', lines: ['Morselog sets one cookie: it keeps you signed in until the browser closes. There are no advertising or tracking cookies, so there is nothing to switch off.'], go: ['/about/privacy', 'READ PRIVACY']},
+  gold: {title: 'Pay for Gold', lines: ['Paying is not available here, and no card details are asked for.', 'You lose nothing by it: everything Morselog has from Gold already works in your account.'], go: ['/plans', 'SEE THE PLANS']},
+  pro: {title: 'Morselog Pro', lines: ['Accounts for professionals are not available here.', 'A dietitian or a clinician can still see your diary: share it with them, and choose what they see.'], go: ['/more/sharing', 'OPEN SHARING']},
+  logout: {title: 'Log out', lines: ['This browser is signed in through the link that opened Morselog, and there is no password to sign in again. So logging out is not available here.', 'Closing the browser ends the session.']}
+};
+
+// Leaves every open dialog and goes to a page.
+const leaveTo = href => { for (const d of document.querySelectorAll('dialog.modal')) d.dispatchEvent(new Event('cancel')); return navigate(href); };
+export function openAnswer(id) { return openPlain(ANSWERS[id]); }
+export function openPlain({title, lines, go}) {
+  if (document.querySelector('dialog.modal-answer')) return null;
+  const m = modal({title, cls: 'modal-small modal-answer'});
+  m.body.append(lines.map(t => h('p', {class: 'answer-text'}, t)));
+  m.foot.append(go && location.pathname !== go[0] ? h('button', {type: 'button', class: 'btn', onclick: () => leaveTo(go[0])}, go[1]) : null,
+    h('button', {type: 'button', class: 'btn btn-primary', onclick: () => m.close()}, 'OK'));
+  return m;
+}
+
+// A Gold card, as the reference shows them: pale yellow, or white inside a card. UPGRADE leads to the plans.
+export function goldCard({title, text, picture, white = false}) {
+  return h('aside', {class: 'gold-card' + (white ? ' gold-white' : ''), 'aria-label': 'Morselog Gold'}, picture ? icon(picture, 'gold-picture') : null,
+    h('div', {class: 'gold-text'}, h('strong', {}, title), h('p', {}, text)),
+    h('button', {type: 'button', class: 'btn btn-dark', onclick: () => leaveTo('/plans')}, 'UPGRADE'));
+}
+// The small question mark beside a title: it opens the topic in Support.
+export const helpMark = (topic, about) => link('/support?topic=' + topic, {class: 'help-mark', 'aria-label': 'Help: ' + about, title: 'Help: ' + about}, icon('help'));

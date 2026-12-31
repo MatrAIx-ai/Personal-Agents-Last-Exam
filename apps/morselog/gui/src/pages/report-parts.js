@@ -83,13 +83,13 @@ export function targetText(n) {
 export function comparison(n) {
   const base = n.minimum ?? n.maximum;
   if (n.average === null || !base) return {percent: null, color: 'fill-grey'};
-  const color = n.nutrient === 'energy' ? 'fill-amber' : n.maximum !== null && n.average > n.maximum ? 'fill-red' : n.minimum === null || n.average >= n.minimum ? 'fill-green' : 'fill-grey';
+  const color = n.nutrient === 'energy' ? 'fill-energy' : n.maximum !== null && n.average > n.maximum ? 'fill-red' : n.minimum === null || n.average >= n.minimum ? 'fill-green' : 'fill-grey';
   return {percent: Math.round(n.average / base * 100), color};
 }
 export const comparisonBar = n => { const c = comparison(n); return c.percent === null ? null : bar(c.percent / 100, c.color); };
 
 export const scoreRings = scores => h('div', {class: 'highlights group-scores'}, scores.map(x => ring({size: 72, stroke: 6, fraction: x.score === null ? 0 : x.score / 100,
-  color: 'ring-teal', value: x.score === null ? '–' : x.score + '%', label: x.name, title: x.name + ': ' + (x.score === null ? 'too few foods report these nutrients' : x.score + '%')})));
+  color: 'ring-score', value: x.score === null ? '–' : x.score + '%', label: x.name, title: x.name + ': ' + (x.score === null ? 'too few foods report these nutrients' : x.score + '%')})));
 // A scale from scale_min to scale_max with the usual range shaded and a mark at the value.
 export function balanceList(balances) {
   return h('div', {class: 'balances'}, balances.map(b => {

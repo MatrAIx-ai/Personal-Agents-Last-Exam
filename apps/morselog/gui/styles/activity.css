@@ -3,13 +3,13 @@
 /* small shared controls */
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip {
-  min-height: 32px; padding: 4px 12px; border: 1px solid #c9d3ce; border-radius: 16px; background: #fff; color: var(--accent-dark);
+  min-height: 32px; padding: 4px 12px; border: 1px solid var(--box); border-radius: 16px; background: #fff; color: var(--accent-dark);
   font-size: 13.5px; font-weight: 600; white-space: nowrap; cursor: pointer;
 }
 .chip:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); }
 .chip:disabled { opacity: .5; cursor: not-allowed; }
 .check-row { display: flex; align-items: flex-start; gap: 9px; margin: 12px 0; font-size: 14px; cursor: pointer; }
-.check-row input { width: 17px; height: 17px; margin: 2px 0 0; flex: none; accent-color: var(--accent); }
+.check-row input { width: 17px; height: 17px; margin: 2px 0 0; flex: none; accent-color: var(--orange); }
 .moment { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0; }
 
 /* exercise dialog: the picker, then the form */
@@ -33,12 +33,12 @@ dialog.modal-exercise .modal-body { display: flex; flex-direction: column; }
 .ex-back { grid-column: 1 / -1; justify-self: start; }
 .ex-kind { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
 .ex-form .chips { padding-bottom: 2px; }
-.ex-burn { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; margin: 4px 0 2px; padding: 14px 18px; border-radius: 6px; background: #fcf3e2; font-size: 13.5px; }
+.ex-burn { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; margin: 4px 0 2px; padding: 14px 18px; border-radius: 6px; background: #fff1eb; font-size: 13.5px; }
 .ex-burn-label { font-weight: 600; }
 .ex-burn-value { font-size: 21px; }
 /* Nothing logged before: the form has the whole width. */
 .ex-past:empty { display: none; }
-.ex-past { padding: 14px 18px; border-radius: 6px; background: #f6f8f5; }
+.ex-past { padding: 14px 18px; border-radius: 6px; background: var(--zebra); }
 .ex-past-list { margin: 0; padding: 0; list-style: none; font-size: 13.5px; }
 .ex-past-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; padding: 5px 0; }
 .ex-past-list li > :not(:first-child) { text-align: right; }
@@ -54,16 +54,15 @@ button.glass { cursor: pointer; }
 button.glass:hover:not(:disabled) { background: var(--accent-soft); }
 button.glass:disabled { cursor: progress; }
 .glass-svg { width: 26px; height: 33px; }
-.glass-line { fill: none; stroke: #5f7f8c; stroke-width: 1.5; stroke-linejoin: round; }
-.glass-water { fill: #8fcdec; }
-.glass-sign { position: absolute; font-size: 17px; font-weight: 700; line-height: 1; color: #22566e; opacity: 0; }
+.glass-line { fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-linejoin: round; }
+.glass-water { fill: #91e1e9; }
+.glass-sign { position: absolute; font-size: 17px; font-weight: 700; line-height: 1; color: var(--ink); opacity: 0; }
 /* The sign shows on the next glass to fill, and on any glass pointed at or focused. */
 .glass-remove + .glass-add .glass-sign, .glass-add:first-child .glass-sign, .glass:hover .glass-sign, .glass:focus-visible .glass-sign { opacity: 1; }
 .water-sizes { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
 .water-sizes .chip { padding: 4px 10px; font-size: 13px; }
 .water-line { margin-bottom: 10px; }
 .water-nums { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 4px; font-size: 13px; }
-.fill-water { background: #5cb3dc; }
 .water-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; padding-top: 2px; }
 .water-links .link-btn { font-size: 12.5px; }
 
@@ -72,7 +71,6 @@ button.glass:disabled { cursor: progress; }
 .water-list { margin: 0; padding: 0; list-style: none; }
 .water-list li { display: flex; align-items: center; gap: 12px; padding: 5px 0; border-bottom: 1px solid var(--line-2); font-size: 14px; }
 .water-list li .icon-btn { margin-left: auto; }
-.water-form .seg[aria-checked="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, .12); }
 .water-fieldset { margin: 16px 0 0; padding: 0; border: 0; min-width: 0; }
 .water-fieldset legend { padding: 0; }
 .water-fieldset .field-hint { margin: 2px 0 8px; }
@@ -95,14 +93,14 @@ button.glass:disabled { cursor: progress; }
 .fast-clock { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 18px 0 0; padding-top: 12px; border-top: 1px solid var(--line-2); font-size: 13px; }
 .quick-plans { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
 .quick-plan {
-  display: flex; flex-direction: column; gap: 3px; min-height: 76px; padding: 12px 14px; border: 1px solid #d3dcd6; border-radius: var(--radius);
+  display: flex; flex-direction: column; gap: 3px; min-height: 76px; padding: 12px 14px; border: 1px solid var(--box); border-radius: var(--radius);
   background: #fff; text-align: left; cursor: pointer;
 }
 .quick-plan:hover { border-color: var(--accent); background: var(--accent-soft); }
 .quick-plan strong { font-size: 17px; }
 .quick-plan span { font-size: 13px; color: var(--ink-2); }
 .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-.stat { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border-radius: 6px; background: #f6f8f5; }
+.stat { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border-radius: 6px; background: var(--zebra); }
 .stat-label { font-size: 13px; font-weight: 600; color: var(--ink-2); }
 .stat-value { font-size: 23px; font-weight: 700; }
 .stat-detail { font-size: 12.5px; color: var(--muted); }
@@ -118,13 +116,13 @@ button.glass:disabled { cursor: progress; }
 /* fasting dialogs */
 .plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; padding: 0; border: 0; }
 .plans legend { margin-bottom: 6px; padding: 0; }
-.plan { display: flex; align-items: flex-start; gap: 9px; padding: 9px 11px; border: 1px solid #d3dcd6; border-radius: 6px; cursor: pointer; }
+.plan { display: flex; align-items: flex-start; gap: 9px; padding: 9px 11px; border: 1px solid var(--box); border-radius: 6px; cursor: pointer; }
 .plan:hover { border-color: var(--accent); }
 .plan:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
-.plan input { margin: 3px 0 0; accent-color: var(--accent); }
+.plan input { margin: 3px 0 0; accent-color: var(--orange); }
 .plan-text { display: flex; flex-direction: column; min-width: 0; font-size: 12.5px; line-height: 1.35; color: var(--ink-2); }
 .plan-text strong { font-size: 14.5px; color: var(--ink); }
-.fast-summary { margin: 14px 0; padding: 11px 14px; border-radius: 6px; background: #eef6f3; font-weight: 600; font-size: 14px; }
+.fast-summary { margin: 14px 0; padding: 11px 14px; border-radius: 6px; background: var(--tip); font-weight: 600; font-size: 14px; }
 .fast-foot { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 10px; flex: 1; }
 
 @media (min-width: 1500px) {

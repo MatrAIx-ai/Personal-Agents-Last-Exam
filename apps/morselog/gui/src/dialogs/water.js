@@ -75,8 +75,8 @@ export function waterCard({water, date, refresh, locked = false, total = null}) 
       h('div', {class: 'glasses'}, row),
       locked ? null : h('div', {class: 'water-sizes'}, sizes_ml.map(x => h('button', {type: 'button', class: 'chip', 'aria-label': 'Add ' + waterText(x, unit),
         onclick: () => add(x)}, '+ ' + waterText(x, unit)))),
-      line('Goal for the day', ml, goal_ml, 'fill-water'),
-      total && total.target_ml ? line('With food: ' + shown(total.ml ?? 0, unit) + ' / ' + waterText(total.target_ml, unit), total.ml ?? 0, total.target_ml, 'fill-teal') : null,
+      line('Goal for the day', ml, goal_ml, ml >= goal_ml ? 'fill-green' : 'fill-grey'),
+      total && total.target_ml ? line('With food: ' + shown(total.ml ?? 0, unit) + ' / ' + waterText(total.target_ml, unit), total.ml ?? 0, total.target_ml, (total.ml ?? 0) >= total.target_ml ? 'fill-green' : 'fill-grey') : null,
       locked ? null : h('div', {class: 'water-links'},
         h('button', {type: 'button', class: 'link-btn', onclick: () => openWater({water: view, date, refresh})}, icon('plus', 'icon inline-icon'), 'OTHER AMOUNT'),
         h('button', {type: 'button', class: 'link-btn', onclick: () => openWaterSettings({refresh})}, icon('settings', 'icon inline-icon'), 'SETTINGS')));

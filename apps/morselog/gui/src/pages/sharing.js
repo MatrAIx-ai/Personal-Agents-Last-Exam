@@ -55,7 +55,7 @@ export async function sharingPage(ctx) {
   const rows = items => h('ul', {class: 'share-list'}, items.map(s => shareRow(s, list, refresh)));
 
   const form = writeForm(), researchError = h('p', {class: 'inline-error', role: 'alert', hidden: true});
-  const research = h('input', {type: 'checkbox', role: 'switch', class: 'share-switch', id: 'research-switch', checked: list.research_opt_in, onchange: async () => {
+  const research = h('input', {type: 'checkbox', role: 'switch', class: 'switch', id: 'research-switch', checked: list.research_opt_in, onchange: async () => {
     const wanted = research.checked;
     research.disabled = true;
     try { await form.submit('settings.update', {research_opt_in: wanted}); toast(wanted ? 'Noted: you would take part' : 'Noted: you would not take part'); await refresh(); }

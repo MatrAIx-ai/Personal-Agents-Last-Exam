@@ -84,7 +84,7 @@ export function nutrientTables(amounts, {per100, stacked} = {}) {
 }
 
 // Where the energy comes from, by the usual 4, 4, 9 and 7 kcal per gram: one bar and its legend.
-const PARTS = [['protein', 4, 'blue'], ['carbs', 4, 'teal'], ['fat', 9, 'pink'], ['alcohol', 7, 'amber']];
+const PARTS = [['protein', 4, 'protein'], ['carbs', 4, 'carbs'], ['fat', 9, 'fat'], ['alcohol', 7, 'alcohol']];
 export function energySplit(amounts) {
   const parts = PARTS.map(([id, kcal, color]) => ({id, color, grams: amounts.get(id).value || 0, kcal: (amounts.get(id).value || 0) * kcal})), all = parts.reduce((a, p) => a + p.kcal, 0);
   let x = 0;

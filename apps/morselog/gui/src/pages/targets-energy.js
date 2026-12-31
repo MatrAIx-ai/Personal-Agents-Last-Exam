@@ -136,7 +136,7 @@ function macroBox({o, date, form, refresh, query, setQuery}) {
       grams: ['Fixed Targets', 'Each macro is a number of grams and stays the same when the energy target changes.'], keto: ['Keto Split', '']}[mode];
     body.replaceChildren(...[h('p', {class: 'box-title'}, text[0]), text[1] ? h('p', {class: 'box-text'}, text[1]) : null,
       fromPlan ? [h('p', {class: 'banner banner-info'}, h('span', {}, 'On this day the macros come from ' + planText(t.plan) + ' (' + MACROS.map(([id, label]) => label.toLowerCase() + ' ' + num(m.grams[id], 0) + ' g').join(', ') +
-        '). What you save here applies to days without a template. ', link('/more/macros', {}, 'Open the Macro Schedule')))] : null,
+        '). What you save here applies to days without a template. ', link('/more/macros', {}, 'Open the Macro Scheduler')))] : null,
       heldNote(t), mode === 'keto' ? keto() : numbers(mode === 'percent')].flat(Infinity).filter(Boolean));
   }
   draw();

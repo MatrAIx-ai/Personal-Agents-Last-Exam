@@ -36,7 +36,7 @@ function currentCard({view, refresh}) {
   const edit = h('button', {type: 'button', class: 'btn', onclick: () => openFast({fast, refresh})}, icon('edit', 'icon inline-icon'), 'EDIT');
   return h('section', {class: 'card fast-card', 'aria-label': 'Current fast'},
     h('div', {class: 'fast-now'},
-      ring({size: 200, stroke: 15, fraction: waiting ? 0 : fast.hours / fast.goal_hours, color: met ? 'ring-green' : 'ring-teal', value: hoursText(waiting ? hoursUntil(now, fast.start_at) : fast.hours),
+      ring({size: 200, stroke: 15, fraction: waiting ? 0 : fast.hours / fast.goal_hours, color: met ? 'ring-green' : 'ring-fast', value: hoursText(waiting ? hoursUntil(now, fast.start_at) : fast.hours),
         unit: waiting ? 'until it starts' : 'of ' + hoursText(fast.goal_hours), title: waiting ? 'Starts in ' + hoursText(hoursUntil(now, fast.start_at)) : hoursText(fast.hours) + ' of ' + hoursText(fast.goal_hours)}),
       h('div', {class: 'fast-info'},
         h('h2', {class: 'card-title card-title-lg'}, waiting ? 'Your next fast' : met ? 'Goal reached' : 'You are fasting'),
@@ -64,7 +64,7 @@ function historyCard({list, refresh, more}) {
     return h('li', {class: 'fast-row', dataset: {fastId: f.id}},
       h('div', {class: 'fast-when'}, h('strong', {}, longWhen(f.start_at)), h('span', {}, 'to ' + longWhen(f.end_at)), f.note ? h('span', {class: 'fast-row-note'}, f.note) : null),
       h('span', {class: 'fast-plan'}, planName(f)), h('strong', {class: 'fast-hours'}, hoursText(f.hours)),
-      h('div', {class: 'fast-goal'}, bar(share, met ? 'fill-green' : 'fill-amber'), h('span', {}, Math.round(share * 100) + '% of the goal')),
+      h('div', {class: 'fast-goal'}, bar(share, met ? 'fill-green' : 'fill-short'), h('span', {}, Math.round(share * 100) + '% of the goal')),
       h('button', {type: 'button', class: 'icon-btn', 'aria-label': 'Edit the fast of ' + longWhen(f.start_at), title: 'Edit or delete', onclick: () => openFast({fast: f, refresh})}, icon('edit')));
   };
   return h('section', {class: 'card fast-history', 'aria-label': 'History'}, h('h2', {class: 'card-title card-title-lg'}, 'History'),

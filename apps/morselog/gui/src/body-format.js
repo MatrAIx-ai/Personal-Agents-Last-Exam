@@ -13,7 +13,7 @@ export function feetInches(cm) {
 export const fromFeet = (feet, inches) => Number(((feet * 12 + inches) * CM_PER_IN).toFixed(1));
 
 export const KCAL = {protein: 4, carbs: 4, fat: 9};
-export const MACROS = [['protein', 'Protein', 'dot-blue'], ['carbs', 'Carbs', 'dot-teal'], ['fat', 'Fat', 'dot-pink']];
+export const MACROS = [['protein', 'Protein', 'dot-protein'], ['carbs', 'Carbs', 'dot-carbs'], ['fat', 'Fat', 'dot-fat']];
 export const carbsName = settings => (settings.carbs === 'net' ? 'Net Carbs' : 'Carbs');
 export const macroLabel = (id, settings) => (id === 'carbs' ? carbsName(settings) : MACROS.find(m => m[0] === id)[1]);
 export const macrosText = m => (m.mode === 'percent' ? m.protein + '% protein, ' + m.carbs + '% carbs, ' + m.fat + '% fat'

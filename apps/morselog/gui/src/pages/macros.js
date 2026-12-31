@@ -1,4 +1,4 @@
-// Macro Schedule (/more/macros): templates (energy and macros for a kind of day), which weekday uses which, and what the
+// Macro Scheduler (/more/macros): templates (energy and macros for a kind of day), which weekday uses which, and what the
 // next two weeks look like, day by day. One read, morselog.macros.list.
 import {h, icon, link, clear} from '../dom.js';
 import {read} from '../bridge.js';
@@ -86,6 +86,6 @@ export async function macrosPage(ctx) {
       h('td', {class: 'act'}, linkButton('CHANGE', () => change(d), 'Change the targets of ' + dateMedium(d.date)))))))),
     o.day_targets.some(d => d.date > o.days[13].date) ? h('p', {class: 'form-note'}, 'Later days with their own template: ', o.day_targets.filter(d => d.date > o.days[13].date).map(d => dateDay(d.date) + ' (' + d.name + ')').join(', ') + '.') : null);
 
-  return {title: 'Macro Schedule', node: h('div', {class: 'macros-page'}, h('div', {class: 'page-head'}, h('div', {}, h('h1', {class: 'page-title'}, 'Macro Schedule'),
+  return {title: 'Macro Scheduler', node: h('div', {class: 'macros-page'}, h('div', {class: 'page-head'}, h('div', {}, h('h1', {class: 'page-title'}, 'Macro Scheduler'),
     h('p', {class: 'page-desc'}, 'Eat differently on different days: give weekdays, or a single date, their own energy and macro targets.'))), week, templates, ahead)};
 }

@@ -1,27 +1,24 @@
 /* The reports area: dated charts, Dashboard, Charts, Nutrition Report, Print Report and Snapshots. Shared pieces and variables are in style.css. */
 
-/* The colour of fat in rings (the other ring colours are in style.css). */
-.ring-arc.ring-pink { stroke: var(--pink); }
-
 /* ---------- dated charts ---------- */
 .time-figure { margin: 0; }
 .chart-plot { position: relative; min-height: 120px; }
 .time-chart { display: block; max-width: 100%; touch-action: pan-y; }
 .time-chart .chart-axis { font-variant-numeric: tabular-nums; }
-.chart-base { stroke: #b9c4be; stroke-width: 1; }
+.chart-base { stroke: #9da0ad; stroke-width: 1; }
 .chart-hover { stroke: var(--ink-2); stroke-width: 1; pointer-events: none; }
 .time-chart .col { fill: var(--accent); }
 .time-chart .col.ser-2 { fill: var(--blue); }
-.time-chart .line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.time-chart .line { fill: none; stroke: var(--orange); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .time-chart .line.ser-2 { stroke: var(--blue); }
-.time-chart .point { fill: var(--accent); stroke: var(--card); stroke-width: 2; }
+.time-chart .point { fill: var(--orange); stroke: var(--card); stroke-width: 2; }
 .time-chart .point.ser-2 { fill: var(--blue); }
 .chart-limit { fill: none; stroke: var(--ink-2); stroke-width: 1.5; stroke-dasharray: 6 4; }
 .chart-limit-text { font-size: 11px; fill: var(--ink-2); }
 .chart-limit-text .limit-value { font-weight: 700; fill: var(--ink); }
 .chart-tip {
   position: absolute; top: 4px; z-index: 3; display: flex; flex-direction: column; gap: 2px; max-width: 230px; padding: 8px 11px; pointer-events: none;
-  background: var(--card); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 4px 14px rgba(20, 40, 35, .16); font-size: 12.5px; color: var(--ink-2);
+  background: var(--card); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 4px 14px rgba(38, 42, 59, .16); font-size: 12.5px; color: var(--ink-2);
 }
 .tip-date { color: var(--ink); }
 .tip-row { display: block; white-space: nowrap; }
@@ -33,6 +30,7 @@
 .key-mark { display: inline-block; margin-right: 7px; background: var(--accent); }
 .key-mark.ser-2 { background: var(--blue); }
 .key-box { width: 11px; height: 11px; border-radius: 3px; vertical-align: -1px; }
+.key-line:not(.ser-2) { background: var(--orange); }
 .key-line { width: 16px; height: 3px; border-radius: 2px; vertical-align: 4px; }
 .chart-note { margin: 6px 0 0; font-size: 12.5px; color: var(--muted); }
 .chart-table { margin-top: 8px; font-size: 13px; }
@@ -56,7 +54,7 @@
 .export-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 0; }
 .modal-export .form-note { margin-top: 6px; }
 .switch-line { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
-.switch-line input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+.switch-line input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--orange); }
 .switch-line:has(input:disabled) { color: var(--muted); cursor: default; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 20px; }
 .tile { display: flex; flex-direction: column; gap: 1px; min-width: 0; padding: 14px 18px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }

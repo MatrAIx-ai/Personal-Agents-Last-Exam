@@ -7,7 +7,7 @@ import {NUTRIENTS, NUTRIENT_GROUPS} from '../meta.js';
 import {grouped, dateShort, num} from '../format.js';
 import {periodOf, address, readSummary, filterBar, errorCard, emptyCard, rangeText, tile, plural, waterText, figure, reading, signed, targetText, comparison, scoreRings, balanceList} from './report-parts.js';
 
-const MACROS = [['protein', 'Protein', 4, 'fill-blue'], ['carbs', 'Carbs', 4, 'fill-teal'], ['fat', 'Fat', 9, 'fill-pink'], ['alcohol', 'Alcohol', 7, 'fill-grey']];
+const MACROS = [['protein', 'Protein', 4, 'fill-protein'], ['carbs', 'Carbs', 4, 'fill-carbs'], ['fat', 'Fat', 9, 'fill-fat'], ['alcohol', 'Alcohol', 7, 'fill-grey']];
 export const ALL = NUTRIENTS.map(n => n.id);
 
 export function overview(s) {

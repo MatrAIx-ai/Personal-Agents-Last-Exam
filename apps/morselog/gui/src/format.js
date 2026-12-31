@@ -26,6 +26,7 @@ export const dateMedium = d => utc({weekday: 'short', month: 'short', day: 'nume
 export const dateNoYear = d => utc({weekday: 'short', month: 'short', day: 'numeric'}).format(parseDate(d));
 export const dateShort = d => utc({month: 'short', day: 'numeric'}).format(parseDate(d));
 export const dateDay = d => utc({month: 'short', day: 'numeric', year: 'numeric'}).format(parseDate(d));
+export const weekdayShort = d => utc({weekday: 'short'}).format(parseDate(d));
 export const monthYear = d => utc({month: 'long', year: 'numeric'}).format(parseDate(d));
 export const weekday = d => parseDate(d).getUTCDay();
 

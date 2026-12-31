@@ -1,6 +1,6 @@
 // A repeating item: a food with an amount, eaten in one meal on some weekdays from a day on (morselog.repeats.save).
 // Used for a new item (food given) and for a change (repeat given). Nothing is logged by itself; the diary and the
-// Repeating Items page offer what is due.
+// Repeat Items page offer what is due.
 import {h, icon} from '../dom.js';
 import {read} from '../bridge.js';
 import {modal, writer, toast, field, select} from '../dialog.js';

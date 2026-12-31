@@ -87,7 +87,7 @@ function quickAdd(d, ctx, giveBack) {
 function todayCard(d) {
   const t = d.today, over = t.remaining !== null && t.remaining < 0;
   return card('today', 'Today, ' + dateMedium(d.date),
-    h('div', {class: 'today-row'}, ring({size: 96, fraction: t.target ? t.consumed / t.target : 0, color: over ? 'ring-red' : 'ring-amber', value: grouped(t.consumed), unit: 'kcal', label: 'Consumed'}),
+    h('div', {class: 'today-row'}, ring({size: 96, fraction: t.target ? t.consumed / t.target : 0, color: over ? 'ring-red' : 'ring-energy', value: grouped(t.consumed), unit: 'kcal', label: 'Consumed'}),
       h('dl', {class: 'facts'}, pair('Target', t.target === null ? 'Not set' : grouped(t.target) + ' kcal'),
         t.remaining === null ? null : pair(over ? 'Over target' : 'Left to eat', grouped(Math.abs(t.remaining)) + ' kcal'),
         pair('Burn, whole day', t.burned === null ? 'Add a weight to see it' : grouped(t.burned) + ' kcal'), pair('Foods logged', grouped(t.entries)))),
@@ -97,7 +97,7 @@ function todayCard(d) {
 function fastingCard(d, open) {
   const f = d.fasting, now = f.current, waiting = now && now.hours === 0;
   return card('fasting', 'Fasting',
-    now ? [h('p', {class: 'dash-lead'}, h('strong', {}, waiting ? 'Scheduled: ' + planName(now) : hoursText(now.hours) + ' of ' + hoursText(now.goal_hours))), bar(now.hours / now.goal_hours, now.hours >= now.goal_hours ? 'fill-green' : 'fill-teal'),
+    now ? [h('p', {class: 'dash-lead'}, h('strong', {}, waiting ? 'Scheduled: ' + planName(now) : hoursText(now.hours) + ' of ' + hoursText(now.goal_hours))), bar(now.hours / now.goal_hours, now.hours >= now.goal_hours ? 'fill-green' : 'fill-fast'),
       h('p', {class: 'muted dash-small'}, (waiting ? 'Starts ' : 'Started ') + instant(now.start_at))] : h('p', {class: 'dash-lead'}, 'You are not fasting right now.'),
     h('dl', {class: 'facts facts-box'}, pair('Finished fasts', grouped(f.completed)), pair('Longest', hoursText(f.longest_hours)), pair('Time fasted in all', hoursText(f.total_hours)),
       pair('Average, last seven', f.average_hours === null ? '—' : hoursText(f.average_hours))),

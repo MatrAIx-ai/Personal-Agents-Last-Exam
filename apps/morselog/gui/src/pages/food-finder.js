@@ -1,4 +1,4 @@
-// Three ways to look for a food: Suggest Food (/foods/suggest?date=…) for what a day still lacks, Nutrient Finder
+// Three ways to look for a food: Suggest Food (/foods/suggest?date=…) for what a day still lacks, Ask the Oracle
 // (/foods/finder) for the foods that hold most or least of one nutrient, and Search Foods (/foods/search) with the full
 // details of any food. Each keeps its choices in the query, so a link or a reload shows the same.
 import {h, icon, link, clear} from '../dom.js';
@@ -49,12 +49,12 @@ export async function suggestPage(ctx) {
       h('div', {class: 'ff-side'},
         h('section', {class: 'card'}, h('h2', {class: 'card-title'}, 'Still missing'), h('p', {class: 'card-desc'}, r.energy_left === null ? 'No energy target is set.' : r.energy_left >= 0 ? grouped(r.energy_left) + ' kcal are left for ' + dateMedium(r.date) + '.' : 'This day is ' + grouped(-r.energy_left) + ' kcal over its energy target, so only small foods are suggested.'),
           r.gaps.length ? h('ul', {class: 'gap-list'}, r.gaps.map(g => h('li', {}, h('button', {type: 'button', class: 'gap', 'aria-pressed': String(g.nutrient === focus), onclick: () => go({n: g.nutrient === focus ? '' : g.nutrient})},
-            h('span', {class: 'gap-line'}, h('strong', {}, nutrientName(g.nutrient)), h('span', {}, num(g.total, 1) + ' / ' + amountOf(g.nutrient, g.minimum))), bar(g.total / g.minimum, 'fill-teal'))))) : h('p', {class: 'detail-empty'}, 'Nothing: every minimum is met.')),
+            h('span', {class: 'gap-line'}, h('strong', {}, nutrientName(g.nutrient)), h('span', {}, num(g.total, 1) + ' / ' + amountOf(g.nutrient, g.minimum))), bar(g.total / g.minimum, 'fill-accent'))))) : h('p', {class: 'detail-empty'}, 'Nothing: every minimum is met.')),
         near.length ? h('section', {class: 'card'}, h('h2', {class: 'card-title'}, 'Little room left'), h('ul', {class: 'gap-list'}, near.map(x => h('li', {class: 'gap-line'}, h('strong', {}, nutrientName(x.nutrient)), h('span', {}, x.left > 0 ? amountOf(x.nutrient, x.left) + ' left of ' + amountOf(x.nutrient, x.maximum) : 'maximum of ' + amountOf(x.nutrient, x.maximum) + ' reached'))))) : null)));
   return {title: 'Suggest Food', node};
 }
 
-// ---- Nutrient Finder ----
+// ---- Ask the Oracle ----
 const PER = [['100g', '100 g'], ['serving', 'one serving'], ['100kcal', '100 kcal']], ORDER = [['highest', 'Highest first'], ['lowest', 'Lowest first']];
 export async function finderPage(ctx) {
   const q = ctx.query, n = NUTRIENT.has(q.get('n')) ? q.get('n') : 'fiber', per = one(PER, q.get('per'), '100g'), order = one(ORDER, q.get('order'), 'highest');
@@ -63,18 +63,18 @@ export async function finderPage(ctx) {
   const go = goWith(ctx, '/foods/finder', {n, per: per === '100g' ? '' : per, order: order === 'highest' ? '' : order, source: source === 'common' ? '' : source, cat: category, q: words});
   const input = h('input', {type: 'search', class: 'text-input', 'aria-label': 'Name contains', value: words, placeholder: 'e.g. bread'}), top = Math.max(...r.foods.map(f => f.amount), 0);
   const today = async () => (await read('repeats.list', {})).date;
-  const node = h('div', {class: 'finder-page'}, h('h1', {class: 'page-title'}, 'Nutrient Finder'), h('p', {class: 'page-desc'}, 'Pick a nutrient and see which foods hold the most of it, or the least.'),
+  const node = h('div', {class: 'finder-page'}, h('h1', {class: 'page-title'}, 'Ask the Oracle'), h('p', {class: 'page-desc'}, 'Pick a nutrient and see which foods hold the most of it, or the least.'),
     h('section', {class: 'card'},
       h('form', {class: 'ff-controls', role: 'search', onsubmit: ev => { ev.preventDefault(); go({q: input.value.trim()}); }}, picker('Nutrient', NUTRIENTS.map(x => [x.id, x.name]), n, v => go({n: v})), picker('Compare by', PER, per, v => go({per: v === '100g' ? '' : v})),
         picker('Order', ORDER, order, v => go({order: v === 'highest' ? '' : v})), picker('Look in', SOURCES, source, v => go({source: v === 'common' ? '' : v})), picker('Category', CATEGORY_OPTIONS, category, v => go({cat: v})), field('Name contains', input),
         h('button', {type: 'submit', class: 'btn'}, 'Find')),
       r.foods.length ? h('div', {class: 'table-scroll'}, h('table', {class: 'data-table finder-table'}, h('thead', {}, h('tr', {}, h('th', {class: 'num'}, '#'), h('th', {}, 'Food'), h('th', {class: 'num'}, nutrientName(n) + ' in ' + PER.find(p => p[0] === per)[1]), h('th', {class: 'ft-bar'}, h('span', {class: 'visually-hidden'}, 'Compared with the top food')), h('th', {class: 'ft-serving'}, 'Serving'), h('th', {class: 'fl-act'}, h('span', {class: 'visually-hidden'}, 'Add')))),
         h('tbody', {}, r.foods.map((f, i) => h('tr', {dataset: {foodId: f.id}}, h('td', {class: 'num ft-rank'}, String(i + 1)), h('td', {class: 'ft-food'}, detailLink(f), h('span', {class: 'row-sub'}, [f.category ? categoryName(f.category) : null, sourceLabel(f)[0]].filter(Boolean).join(' · '))),
-          h('td', {class: 'num ft-amount'}, num(f.amount, 2) + ' ' + r.unit), h('td', {class: 'ft-bar'}, bar(top ? f.amount / top : 0, 'fill-teal')), h('td', {class: 'ft-serving'}, servingText(f.serving) + ', ' + grouped(f.energy_per_serving) + ' kcal'),
+          h('td', {class: 'num ft-amount'}, num(f.amount, 2) + ' ' + r.unit), h('td', {class: 'ft-bar'}, bar(top ? f.amount / top : 0, 'fill-accent')), h('td', {class: 'ft-serving'}, servingText(f.serving) + ', ' + grouped(f.energy_per_serving) + ' kcal'),
           h('td', {class: 'fl-act'}, h('button', {type: 'button', class: 'btn btn-small', 'aria-label': 'Add ' + foodName(f.name) + ' to the diary', onclick: async () => openAddFood({date: await today(), pickDate: true, food: f, refresh: () => ctx.refresh()})}, 'Add'))))))) : h('p', {class: 'detail-empty ff-empty'}, 'No food here reports ' + nutrientName(n) + '. Try another source or category.'),
       h('p', {class: 'list-foot'}, r.total ? 'Showing ' + r.foods.length + ' of ' + grouped(r.total) + (r.total === 1 ? ' food' : ' foods') + ' that report ' + nutrientName(n) + (r.not_reported ? '; ' + grouped(r.not_reported) + ' more do not report it' : '') + '. ' : '',
         !all && r.total > r.foods.length ? h('button', {type: 'button', class: 'link-btn', onclick: () => go({more: '1'})}, 'Show the first ' + Math.min(100, r.total)) : null)));
-  return {title: 'Nutrient Finder', node};
+  return {title: 'Ask the Oracle', node};
 }
 
 // ---- Search Foods ----
