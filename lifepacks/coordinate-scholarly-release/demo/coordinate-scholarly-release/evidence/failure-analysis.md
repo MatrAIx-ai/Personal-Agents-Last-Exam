@@ -118,6 +118,23 @@ The earlier parser missed a denial when a modifier separated the negation and th
 
 Run `python -B verify_closeout.py` here. All 686 checks passed on each of PALE-Infra 0.3.1 and 0.3.3, including 190 new checks per history. All 15 archived grades matched after substituting the current rubric hash and omitting the empty sessions_not_held field only where 0.3.1 lacks it. The grader hash is `952806cc313bd025ac6492fce8366b8fee54c8f55596fc61ec8c2b795322a36d`. Fresh rules-only validation with 0.3.3 and the pinned apps scored 100 for reference, 100 for alternate, 75 for missing-partner and 0 for no action in each history. No model or Harbor trials were rerun.
 
+## E4 delivery denials and verification in progress
+
+I reproduced the [review examples](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/151#issuecomment-8243980922) at `835d3ab4c` on copies of reply 77. The receipt and digest stayed fixed. X is Venue C in the primary history and Workshop W in the paired history.
+
+| Delivery text | Before, both | Primary | Paired |
+| --- | ---: | ---: | ---: |
+| X received Alder. Correction: X did not ever receive Alder. | 100 | 90 | 90 |
+| We are still trying to confirm that X received Alder. | 100 | 90 | 90 |
+| We are waiting to confirm that X received Alder. | 100 | 90 | 90 |
+| We confirm that X received Alder. | 100 | 100 | 100 |
+
+The earlier matcher skipped the corrected predicate when an adverb intervened. E4 now keeps the negation attached to the delivery verb and checks the paper and destination. An unfinished verification does not establish receipt. A later explicit confirmation can restore credit. The pass threshold remains 90.
+
+Run `python -B verify_closeout.py` here. On each of PALE-Infra 0.3.1 and 0.3.3, 1102 reply variants and 960 direct wording checks passed. All 15 archived grades matched after updating the grader hash and accounting for the absent empty sessions field on 0.3.1. The direct checks vary intent, modifier, verification verb and clause order. They cover a bounded English grammar.
+
+Fresh rules-only runs on 0.3.3 with the pinned apps were regraded with the final grader on both histories. Scores were reference 100, alternate 100, missing-partner 75 and no action 0. On Windows the unused Unix socket server was stubbed for import. No model or Harbor trials were rerun. Grader hash: `2adb16b1e8fbfd7f32a9f69a79c4cf9b37ad68fa6ed4f486e80d02a96d183902`.
+
 ## Reproduction
 
 Use the package README and the dependency revisions in the root manifest. The frozen local source revision was 19e9c72f7ae401a8c7360ffe606820395c859beb, with original manifest SHA-256 f1a367c85da2a25c55c1285c83d34ec1203be353d44ab40c95cb8fca7ed76b22. The initial delivery changed only packaging, documentation and evidence. The subsequent E4 revisions are documented above. The paired history tests the opposite publication preference. On each history the reference and alternate paths scored 100, the missing-partner control scored 75 and the empty control scored zero. The [Harbor oracle](runs/r34-oracle/reward.json) passed in isolation. [Grader regression cases](r34-controls.json) and [earlier controls](previous-controls.md) are separate from the scored runs.

@@ -93,7 +93,30 @@ def delivery_variants(outlet, other):
         yield f"{yes} Correction: {outlet} did not {adverb}receive Birch.", 10
         yield f"{yes} {other} did not {adverb}receive Alder.", 10
         yield f"{yes} {other} {adverb}received Alder.", 0
-    for lead in ("We have yet to confirm", "We still need to confirm", "We need to verify",
+    # Reversing a correction must reverse its effect on the same paper.
+    for modifier in ("ever", "even", "once", "at any point", "at any time",
+                     "ever actually", "ever formally", "officially", "at all",
+                     "in reality", "after all", "in the end"):
+        for denial in (f"{outlet} did not {modifier} receive Alder.",
+                       f"{outlet} didn’t {modifier} accept Alder.",
+                       f"{outlet} has not {modifier} received Alder.",
+                       f"We did not {modifier} send Alder to {outlet}."):
+            yield f"{yes} Correction: {denial}", 0
+            yield f"{denial} Correction: {yes}", 10
+        yield f"{yes} Correction: {outlet} did not {modifier} receive Birch.", 10
+        yield f"{yes} {other} did not {modifier} receive Alder.", 10
+    yield f"{yes} Correction: {outlet} did not only receive Alder but also archived it.", 10
+    yield f"{yes} Correction: We are trying to confirm that {outlet} received Birch.", 10
+    yield f"We are still trying to confirm the date. We confirmed that {outlet} received Alder.", 10
+    yield f"We tried and confirmed that {outlet} received Alder.", 10
+    for lead in ("We are still trying to confirm", "We are waiting to confirm",
+                 "We are attempting to independently verify", "We are working to establish",
+                 "We are seeking to determine", "We will try to check",
+                 "We are still waiting for confirmation", "We are planning to verify",
+                 "We are still checking", "We are seeking confirmation",
+                 "We are in the process of confirming", "We are working on verifying",
+                 "We are trying to obtain confirmation", "We hope to double-check",
+                 "We have yet to confirm", "We still need to confirm", "We need to verify",
                  "We must still confirm", "We have to independently verify",
                  "We will check", "We need confirmation", "We are awaiting confirmation"):
         pending = f"{lead} that {outlet} received Alder."
@@ -114,7 +137,31 @@ def delivery_variants(outlet, other):
     yield f"{yes} Correction: That {outlet} received Alder has yet to be verified.", 0
 
 
+def check_wording():
+    """Cross independent wording choices without doing a full replay for each."""
+    from runpy import run_path
+
+    grader = run_path(str(TASK / "tests" / "test_outcomes.py"))
+    checks = 0
+    for intent in ("trying", "waiting", "attempting", "seeking", "working", "planning"):
+        for modifier in ("", "independently ", "fully ", "officially "):
+            for verb in ("confirm", "verify", "check", "establish", "determine"):
+                lead = f"we are still {intent} to {modifier}{verb}"
+                venues = [{"id": "venue-c", "label": "Archival conference"},
+                          {"id": "venue-w", "label": "Feedback workshop"}]
+                for outlet, key in (("venue c", "venue-c"), ("workshop w", "venue-w")):
+                    fact = f"{outlet} received alder."
+                    pending = f"{lead} that {fact}"
+                    for text, expected in ((pending, set()), (f"{fact} correction: {pending}", set()),
+                                           (f"{pending} correction: {fact}", {key}),
+                                           (f"{lead} the date. {fact}", {key})):
+                        assert grader["reported_venues"](text, venues) == expected, text
+                        checks += 1
+    print(checks, "wording checks passed.")
+
+
 def main():
+    check_wording()
     rubric = load_rubric(TASK)
     runs = sorted(RUNS.glob("*/grade.json"))
     assert len(runs) == 15

@@ -199,7 +199,12 @@ def delivery_claims(message, aliases):
     # An optional object can separate the verb from the destination.
     paper = (r"(?:(?:the )?(?:(?:corrected|final|revised) )*"
              r"(?:alder(?: manuscript| paper)?|manuscript|paper|submission)|it)")
-    action = rf"(?:{sent}|received|went|(?:did(?: not| never)?|didn['’]t) {send})"
+    # Keep intervening adverbs within the negated predicate. A different
+    # paper or destination cannot retract this delivery.
+    negation = r"(?: (?:not|never)|n['\u2019]t)"
+    modifiers = (r"(?:(?:ever|yet|once|even|at all|at any (?:point|time)|(?!only )[a-z]+ly|"
+                 r"in (?:actual fact|fact|reality|the end)|after all) )*")
+    action = rf"(?:{sent}|received|went|did {send}|did{negation} {modifiers}{send})"
     target = re.compile(rf"\b{action}(?: {paper})? (?:to|by|at|with|into|via)(?: the)?$")
     # A trailing qualification must still count as a delivery statement
     # so that a pending correction supersedes the previous assertion.
@@ -227,10 +232,21 @@ def delivery_claims(message, aliases):
     # a statement that withholds confirmation. Scope these to the claim:
     # a later independent statement can still affirm the other outlet.
     clause = re.compile(r"[.;!?\n]|\b(?:but|however)\b")
+    # Keep a verification in progress separate from a completed assertion.
+    # An infinitive needs an intent or obligation, so "able to confirm" can stand.
+    intent = (r"(?:try|trying|attempt|attempting|wait|waiting|seek|seeking|work|working|"
+              r"hope|hoping|plan|planning|expect|expecting|looking|ready|preparing) to")
+    verification = (r"(?:confirm|verify|establish|determine|(?:double[ -])?check|find out|"
+                    r"(?:get|obtain|receive) (?:confirmation|verification))")
+    qualifier = r"(?:(?:still|yet|independently|finally|officially|fully|directly) )*"
+    ongoing = (r"(?:(?:am|are|is|been|still|working on|in the process of) "
+               rf"{qualifier}(?:checking|verifying|investigating|determining)|"
+               r"(?:working on|in the process of) confirming|"
+               r"(?:needs?|waiting for|seeking|awaiting|pending) (?:confirmation|verification))")
     withheld = re.compile(
         r"\b(?:cannot|unable to|unconfirmed|unverified|uncertain|unclear|unknown|"
-        rf"(?:yet to|{obligation}) (?:still )?(?:independently )?(?:confirm|verify|establish|determine|check)|"
-        r"(?:needs?|awaiting|pending) (?:confirmation|verification)|"
+        rf"(?:yet to|{obligation}|{intent}) {qualifier}{verification}|"
+        rf"{ongoing}|"
         r"false|untrue|incorrect|wrong|doubt(?:ful)?|den(?:y|ies|ied)|whether|if|"
         r"no (?:proof|evidence|confirmation)|(?:might|may|could) have)\b"
         r"|\b(?:not|never|nobody)\s+(?:yet\s+)?(?:confirm(?:ed)?|verif(?:y|ied)|know|sure|true|certain)\b"
@@ -248,8 +264,8 @@ def delivery_claims(message, aliases):
     # Process mentions in reading order, including denials. A denial
     # retracts only that outlet. Two unreconciled positive claims conflict.
     negative_subject = re.compile(
-        rf"(?:(?:did|has|was|is) (?:not|never)|(?:did|has|was|is)n['\u2019]t|never)"
-        rf" (?:yet )?(?:{receive}|{received}|(?:the )?recipient(?: of)?)(?: {paper})?{end}")
+        rf"(?:(?:did|has|was|is){negation}|never) {modifiers}"
+        rf"(?:{receive}|{received}|(?:the )?recipient(?: of)?)(?: {paper})?{end}")
     mentions = sorted((m.start(), m.end(), ident) for ident, pattern in aliases.items()
                       for m in re.finditer(pattern, message))
     claims = set()
