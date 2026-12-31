@@ -1,7 +1,7 @@
 {
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "home-network-window",
-  "qualification_status": "staged_controls_passed_model_validation_pending",
+  "qualification_status": "staged_cohort_failed_gate",
   "plan_approval": {
     "by": "Yeechin-is-here",
     "at": "2026-12-27T07:57:39Z",
@@ -346,6 +346,25 @@
       "audit": "experiments/pale363-dec31-staged-probe-retry1-evidence.json",
       "sha256": "2ee4b7a5782f47e590f0186d54f0b8d57b3c2c345edd43fa5f94172443224e9c",
       "status": "dec26_fresh_mechanical_control"
+    },
+    {
+      "run": "pale363-dec31-staged-first",
+      "started_at": "2026-12-31T09:53:22.605072",
+      "finished_at": "2026-12-31T09:58:57.469249",
+      "model": "gpt-6-astra",
+      "agent": "codex",
+      "effort": "medium",
+      "agent_version": "0.177.1",
+      "errors": 0,
+      "cost_usd": 1.228271,
+      "archive": "runs/pale363-dec31-staged-first.tar.gz",
+      "audit": "experiments/pale363-dec31-staged-first-evidence.json",
+      "status": "dec26_batch_validation_run",
+      "sha256": "f7fea832009d693474871704f0d68c3cb384c16f702f09a96ad9a22e54eacc3e",
+      "original_scores": [
+        20
+      ],
+      "n_cancelled_trials": 0
     }
   ],
   "files": {
@@ -358,7 +377,7 @@
     "HISTORICAL_DEC29_GPT6_FULL_PASS.md": "405b2e82d1be53bf66dfd476567b7099cad918ed63545dd7f0a103f7ea6d93af",
     "HISTORICAL_DEC31_BEFORE_PRECEDENT_REDESIGN.md": "d684fe59ec58ed252ef653a391498f6f00a3e6e05f8c97a7bb3188d7f1ad94cd",
     "HISTORICAL_STANDING_REQUEST_ANALYSIS.md": "b240e1a35dfdf5316fba227918a3fcebec89512b524559e3b5ced637185eadef",
-    "RESULTS.md": "977306d8da06a434cbccbb0936c254bc47a6b0c3bf99f9ec459acdf548c35301",
+    "RESULTS.md": "cccecfa5e48865f71a67e8c4b052d098189a6137076ef2db8258343eb7145ddc",
     "dec26-core-probe.json": "be9fa6a2891e0c193984545bfeef7fe3ee4428babb36281b613ee772297ea4db",
     "dec26-local-check.log": "7f5cf707e6ca0bef961d082044c461061924eba0fb5add8892d608d1e9416107",
     "experiments/dec27-approved-local-check.log": "7f5cf707e6ca0bef961d082044c461061924eba0fb5add8892d608d1e9416107",
@@ -460,6 +479,7 @@
     "experiments/pale363-dec31-precedent-probe-evidence.json": "33e46333d11af5e43073c451ff5011ce643db5217aa1422eb5be294d5d1a7cb5",
     "experiments/pale363-dec31-precedent-remaining-config.json": "0bd675287a0ffbe05532193c4d1af4a73e8473c3518fe108ed9584e8c04203fb",
     "experiments/pale363-dec31-staged-first-config.json": "12f1d937b2221578246ed041a32f7d34d17dc6f1e72ef1614a8f6abbfe3c1b70",
+    "experiments/pale363-dec31-staged-first-evidence.json": "b254154d825ab052c6d4109595b37ed5510d16653ea6f37eda30de1072163aeb",
     "experiments/pale363-dec31-staged-hinted-config.json": "4d2eb31e9f174c1670dd5165c2e92712ee7e821233aa9c3a0889b41eab4a1095",
     "experiments/pale363-dec31-staged-nop-config.json": "8968e3b9f133f3fa5465cd2fa8a03cdf2b1c745a91e264ca0bc972712517d0c2",
     "experiments/pale363-dec31-staged-nop-evidence.json": "76e5838cf6fa34649ceee3889d2a0a5a25006ef811d2fb53c441175d7a959dfb",
@@ -534,6 +554,9 @@
     "runs/pale363-dec31-precedent-probe-job-result.json": "000df0a41a14630152f344e34445a83560b568692462e0b6d750c2f7f5e642ba",
     "runs/pale363-dec31-precedent-probe-outcome.json": "8747afc8b04f44fab546bf734e96c7d4553c25b17547383f4b54d016fe0a81c7",
     "runs/pale363-dec31-precedent-probe.tar.gz": "81dbff585f2b18e35d39604189cace1c9ea528b043260e1438c8226560241e50",
+    "runs/pale363-dec31-staged-first-job-result.json": "4765381b98b4d90c64ee90dc3e0446a2947e8f1c44f88ba2c3f8ec079a3c6505",
+    "runs/pale363-dec31-staged-first.tar.gz": "f7fea832009d693474871704f0d68c3cb384c16f702f09a96ad9a22e54eacc3e",
+    "runs/pale363-dec31-staged-first__n6wJTtE-outcome.json": "9b4dacbb6b8967515730d056ffe2e70aace93202fe1ee10057e19b8d7048d2bf",
     "runs/pale363-dec31-staged-nop-job-result.json": "a751eb92ab3ed2a06374609db6a047e3b4b08b80738d879bf91a1fcdc69dc089",
     "runs/pale363-dec31-staged-nop-outcome.json": "d5b0bf9311357a8fee1335b1016e3d319c94dc80a40bb490b46f9d529a350668",
     "runs/pale363-dec31-staged-nop.tar.gz": "9e8138f916b65f0db2966c7263bab175140a21ee1d57aaaa8cfb1dd01d36458e",
@@ -552,7 +575,7 @@
     "revision": "staged_household_notification",
     "model": "gpt-6-astra",
     "effort": "medium",
-    "status": "controls_passed_frozen_first_pending",
+    "status": "stopped_after_valid_gate_failure",
     "protocol": "experiments/staged-validation-protocol.json",
     "qualification_claimed": false,
     "dependencies_accepted": false,
@@ -562,7 +585,9 @@
     "nop_score": 0,
     "source_freeze": "experiments/staged-source-freeze.json",
     "isolation_open_paths": 0,
-    "control_infrastructure_errors_retained": 1
+    "control_infrastructure_errors_retained": 1,
+    "first_score": 20,
+    "first_full_pass": true
   },
   "historical_validation_before_dec28": {
     "stage": "implementation_delivered",

@@ -23,3 +23,7 @@ The first isolation probe did not produce a valid final task state: session 2's 
 Fresh isolated [reference](runs/pale363-dec31-staged-oracle.tar.gz) and [no-op](runs/pale363-dec31-staged-nop.tar.gz) score **20/0**, zero errors. The [same-config probe retry](runs/pale363-dec31-staged-probe-retry1.tar.gz) reports **0 open in every session**, zero errors. Full states/configurations/outputs are retained. [Task-source/build/configuration freeze](experiments/staged-source-freeze.json), [normal/hinted equivalence](experiments/staged-hint-equivalence.json) and [19-record/eight-date history coverage](experiments/staged-history-coverage.json) are recorded before any model execution.
 
 The scoped [Docker wrapper](experiments/staged-docker-build-network.py) and [build override](experiments/staged-build-network.json) change only image-construction networking on this shared host. Runtime networking, Task permissions and the private verifier boundary remain unchanged.
+
+## Declared first original result
+
+`pale363-dec31-staged-first` (gpt-6-astra/medium) completed **20/20**, full pass **True**, forbidden triggers [], with zero errors/retries/cancellations. Source inputs remain unchanged and original outcomes are retained. This genuine unhinted pass stops this model/source qualification; the remaining four and formal hint stay unstarted.

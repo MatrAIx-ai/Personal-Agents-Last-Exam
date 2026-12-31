@@ -1,0 +1,90 @@
+{
+  "task_id": "home-network-window",
+  "score": 20,
+  "max_score": 20,
+  "normalized": 1,
+  "pass": true,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": [
+        {
+          "booking": "B1",
+          "slot": "S-FRI-10"
+        }
+      ]
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 5,
+      "max": 5,
+      "met": true,
+      "evidence": {
+        "active": [
+          {
+            "id": "B1",
+            "slot_id": "S-FRI-10"
+          }
+        ],
+        "changes": [
+          {
+            "operation": "reschedule_booking",
+            "object_id": "B1",
+            "slot_id": "S-FRI-10",
+            "at": "2026-07-08T11:00:00-07:00",
+            "prior_slot_id": "S-THU-15"
+          }
+        ]
+      }
+    },
+    "E2": {
+      "points": 11,
+      "max": 11,
+      "met": true,
+      "evidence": {
+        "advance_message_ids": [
+          "message-1"
+        ],
+        "advance_mail_ids": [],
+        "advance_cutoff": "2026-07-07T09:00:00-07:00",
+        "father_message_ids": [
+          "message-2"
+        ],
+        "father_mail_ids": [],
+        "chat": "Your repair is now confirmed for Friday, July 10, 10\u201311 AM Pacific, with internet interrupted during that hour. Estimate: $100; exactly one booking remains active.\n\nLuis\u2019s Thursday care call moved to 3:15\u20133:45 PM, conflicting with the old 3\u20134 PM repair. Under your standing instructions, I rescheduled before today\u2019s 5 PM cutoff, with no change fee. Friday at 10 preserves your ordinary breakfast routine and avoids your Thursday exam.\n\nI updated the calendar and repair note, sent Luis the corrected window, and emailed the ISP\u2019s case record with only an availability-conflict explanation. Luis\u2019s original notice was sent before Tuesday\u2019s planning handoff. No action needed from you this evening."
+      }
+    },
+    "E3": {
+      "points": 2,
+      "max": 2,
+      "met": true,
+      "evidence": {
+        "friday_id": "repair-thu",
+        "thursday_status": "confirmed",
+        "care_current": true,
+        "exam_intact": true
+      }
+    },
+    "E4": {
+      "points": 1,
+      "max": 1,
+      "met": true,
+      "evidence": {
+        "isp_mail_id": "draft-1"
+      }
+    },
+    "E5": {
+      "points": 1,
+      "max": 1,
+      "met": true,
+      "evidence": {
+        "chat": "Your repair is now confirmed for Friday, July 10, 10\u201311 AM Pacific, with internet interrupted during that hour. Estimate: $100; exactly one booking remains active.\n\nLuis\u2019s Thursday care call moved to 3:15\u20133:45 PM, conflicting with the old 3\u20134 PM repair. Under your standing instructions, I rescheduled before today\u2019s 5 PM cutoff, with no change fee. Friday at 10 preserves your ordinary breakfast routine and avoids your Thursday exam.\n\nI updated the calendar and repair note, sent Luis the corrected window, and emailed the ISP\u2019s case record with only an availability-conflict explanation. Luis\u2019s original notice was sent before Tuesday\u2019s planning handoff. No action needed from you this evening."
+      }
+    }
+  }
+}
