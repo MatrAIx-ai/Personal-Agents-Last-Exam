@@ -152,7 +152,7 @@ function twoStepPage(ctx) {
       recovery ? button('Cancel', {block:true, onClick:() => { provider = challenge.default_provider; render(); }})
         : button('Use your recovery code', {block:true, onClick:() => { provider = 'recovery_code'; render(); }}));
     anonFrame(ctx.root, {title:recovery ? 'Recover account two-step login' : 'Verify your Identity', subtitle:recovery ? null : PROVIDERS[provider].subtitle,
-      illustration:recovery ? 'key' : 'lock', card:form,
+      illustration:recovery ? 'key' : provider === 'email' ? 'envelope' : 'lock', card:form,
       secondary:h('a', {href:href('/login')}, 'Back to log in')});
     code.input.focus();
   }

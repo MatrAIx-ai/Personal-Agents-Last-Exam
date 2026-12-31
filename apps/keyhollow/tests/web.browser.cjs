@@ -16,7 +16,7 @@ const os = require('node:os');
 const path = require('node:path');
 const {chromium} = require('playwright');
 const keyCrypto = require('../src/core/crypto.cjs');
-const {MASTER, ZONE} = require('./support.cjs');
+const {MASTER, ZONE, seedWith} = require('./support.cjs');
 const settingsChecks = require('./web.settings.cjs');
 const adminChecks = require('./web.admin.cjs');
 const functionChecks = require('./web.functions.cjs');
@@ -823,6 +823,31 @@ const EMAIL = 'rina.okafor@mail.example';
     await phone.getByRole('navigation', {name:'Side navigation'}).getByText('Trash', {exact:true}).click();
     await phone.waitForURL(/#\/vault\/trash$/);
     record('It closes after a navigation', !(await phone.locator('.layout').getAttribute('class')).includes('nav-open'));
+
+    // Two-step verification shows the envelope for an emailed code, as the web vault does, and the
+    // authenticator's picture for an authenticator code. This run is not used after here, so it
+    // loads the fixture with both providers on and logs in through the page.
+    const bothProviders = seedWith(s => Object.assign(s.account.two_step, {
+      authenticator:{enabled:true, key:'KRSXG5CTMVRXEZLUKN2XAZLTORSXG5DT', since:'2026-12-01T09:00:00-05:00'},
+      email:{enabled:true, email:EMAIL, since:'2026-12-01T09:00:00-05:00'}, recovery_code:'RINA2STEPRECOVERY4K8N6W3HTB7Q2M9'}));
+    assert.equal((await infra.call('env.load_seed', {expected_version:(await infra.call('env.snapshot')).version, data:bothProviders,
+      binding:require('../fixtures/binding.json'), virtual_now:require('../fixtures/minimal.clock.json').initial_time,
+      request_id:'browser-two-step-email', bundle:require('../dev/bundles.cjs').smokeBundle()})).status, 'ready');
+    await go('#/login');
+    await page.getByLabel('Email address').fill(EMAIL);
+    await button('Continue').click();
+    await page.getByLabel('Master password').fill(MASTER);
+    await button('Log in').click();
+    await page.getByRole('heading', {name:'Verify your Identity'}).waitFor();
+    await button('Select another method').click();
+    await dialog('Select two-step login method').getByRole('button', {name:/^Email/}).click();
+    await page.getByText('Enter the code sent to your email').waitFor();
+    record('Two-step verification by email shows an envelope', await drawn('email-code.svg'));
+    await shot('two-step-email');
+    await button('Select another method').click();
+    await dialog('Select two-step login method').getByRole('button', {name:/^Authenticator app/}).click();
+    await page.getByText('Enter the code from your authenticator app').waitFor();
+    record('Choosing the authenticator again shows its picture', await drawn('authenticator.svg'));
 
     // The Admin Console: tests/web.admin.cjs uses every area on a fresh run of the fixture.
     await adminChecks({browser, record, errors, out, start, Client, registry, stateDir});
