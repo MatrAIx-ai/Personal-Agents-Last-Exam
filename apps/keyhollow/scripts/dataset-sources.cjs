@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-// Chooses the real public records the three evaluation datasets carry and writes them,
+// Chooses the real public records the ten evaluation datasets carry and writes them,
 // with each source file's hash and collection time, to scripts/dataset-sources.json,
 // which the dataset generator reads. The raw folder stays on the author's machine; this
 // file holds only the records the seeds use, every field as published.
@@ -13,13 +13,13 @@
 // The selection rule, per household: the sites its people's logins, in every account, its people's other accounts
 // and the logins of the vaults it may view in an emergency belong to; every breach whose domain is one of those sites' domains, or shares a
 // Bitwarden global equivalent domain group with one, and the breaches its people are
-// linked to in dataset-households.cjs; the two-step directory entries that the Inactive
+// linked to in dataset-households.cjs and dataset-people.cjs; the two-step directory entries that the Inactive
 // two-step login report would find for its logins' websites; all equivalent domain
 // groups; and all plans.
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const records = require('./public-records.cjs');
 const domains = require('../src/domains.cjs');
-const households = require('./dataset-households.cjs');
+const households = require('./dataset-people.cjs');
 
 const args = process.argv.slice(2), arg = name => { const i = args.indexOf(name); return i < 0 ? null : args[i + 1]; };
 const sources = arg('--sources') && path.resolve(arg('--sources'));

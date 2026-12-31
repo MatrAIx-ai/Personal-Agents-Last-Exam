@@ -1,44 +1,45 @@
 'use strict';
-// The people of the evaluation seeds beyond the three households' account holders: at
-// least 100 synthetic people with their own Keyhollow accounts, in ten seeds of about ten
-// accounts each, so that no single load passes the 2 MiB limit of env.load_seed. Every
-// person, address, email address, username, secret and note is invented; the sites their
-// logins belong to are real records from either collection of sites (sites/sites.json or
-// sites/sites-2.json in the raw folder), named here by their ID.
+// The people of the ten evaluation seeds: 102 synthetic people with their own Keyhollow
+// accounts, about ten to a seed, so that no single load passes the 2 MiB limit of
+// env.load_seed. Every person, address, email address, username, secret and note is
+// invented; the sites their logins belong to are real records from either collection of
+// sites (sites/sites.json or sites/sites-2.json in the raw folder), named here by their ID.
 //
-// The data takes the form scripts/dataset-households.cjs uses for a household, with the
-// account holder at the top level and every other person who keeps an account under
-// members, so that scripts/generate-dataset.cjs can replay it the same way:
-//   existing   accounts for people the three households already describe, by household,
-//              to join each household's members;
-//   seeds      seven new seeds, each a group that plausibly shares one Keyhollow instance.
-// Times are local wall-clock times in America/New_York, as in the households; time_zone
-// gives the zone each seed's accounts would choose in their settings.
+// The module exports every seed's spec in the form scripts/dataset-households.cjs uses for
+// a household, with the account holder at the top level and every other person who keeps
+// an account under members, and scripts/generate-dataset.cjs replays each one:
+//   the three households, each joined by the accounts in `existing` for people its story
+//   already names, then seven new seeds, each a group that plausibly shares one Keyhollow
+//   instance. Times are local wall-clock times in America/New_York, as in the households.
 //
 // Each person also carries what the design varies, for review: born, job, city when it
 // differs from the seed's, care ('careful', 'average' or 'careless'), plan (the plan state
 // of their account) and history: 'full' for an account with a full vault and history from
 // January 2025 to December 2026, as Lauren Castillo's in the family seed. A seed's people
-// carry them; the existing households' people are in dataset-households.cjs, so their new
-// accounts carry them in profile.
+// carry them; the households' people are in dataset-households.cjs, so the accounts in
+// `existing` carry them in profile.
 //
-// Beyond the households' form, the seeds use these fields, which the generator gains when
-// it replays them:
-//   organizations[].owner  the person whose account founds the organization (default the
-//                          holder); organizations[].trial starts it on the plan's free trial.
-//   'c:<shared folder>'    shared folder names are unique within a seed, so the name finds
-//                          its organization.
-//   members[].premium      a member's own Premium, as the holder's premium.
-//   members[].two_step    may start after the account is created; a member who turns it
-//                          on only then is revoked by a two-step login policy set before.
-// Story steps take `by`, the person whose account acts (default the holder), and these
-// further operations:
-//   plan.change {org, plan, card}            upgrades an organization, with a synthetic
-//                                            card when it has none on file;
-//   plan.cancel {org, reason, feedback}      cancels its subscription with the survey;
-//   storage {org, gb}                        adds storage;
-//   restore {org, person}                    restores a revoked member;
-//   pin {org, name}                          pins a shared folder for the acting account.
+// Beyond the households' form, the new seeds use these fields:
+//   time_zone (of a seed or a person)  the zone the person's account chooses in its settings;
+//   members[].address                  the address of a member who lives apart from the holder;
+//   members[].premium                  a member's own Premium, as the holder's premium;
+//   organizations[]                    created with keyhollow.organization.create by owner
+//                                      (default the holder), with payment_method for a paid
+//                                      plan, which starts with the plan's free trial;
+//   'c:<shared folder>'                shared folder names are unique within a seed, so the
+//                                      name finds its organization;
+//   members[].two_step                 may start after the account is created; a member who
+//                                      turns it on only then is revoked by a two-step login
+//                                      policy set before.
+// Story steps take `by`, the person whose account acts (default the holder). A collection
+// step with `from` renames that shared folder, such as the Default collection a new
+// organization starts with, instead of creating one. The further operations are:
+//   plan.change {org, plan, card}        upgrades an organization, with a synthetic card when
+//                                        it has none on file;
+//   plan.cancel {org, reason, feedback}  cancels its subscription with the survey;
+//   storage {org, gb}                    adds storage;
+//   restore {org, person}                restores a revoked member;
+//   pin {org, name}                      pins a shared folder for the acting account.
 
 const L = (site, where, o = {}) => ({type:'login', site, where, ...o});
 const C = (name, where, o = {}) => ({type:'card', name, where, ...o});
@@ -57,7 +58,8 @@ const existing = {
   family:{
     // Lauren's mother, who lets Lauren view her vault from April 2025 and joins the organization in December 2026.
     rosa:{account_id:'keyhollow-rosa', created:'2025-04-05T18:00', master_password:'kh-test-Geranium-Stoop-1952', hint:'Mother\'s flower and my year',
-      avatar_color:'#b45309', profile:{born:'1952-07-12', job:'retired seamstress', care:'careless', plan:'Free, then a Families member from December 2026'},
+      avatar_color:'#b45309', profile:{born:'1952-07-12', job:'retired seamstress', care:'careless', plan:'Premium, for emergency access; a Families member from December 2026'},
+      premium:{start:'2025-04-05T18:10', card:{number:'9133602784151907', exp_month:4, exp_year:2028, security_code:'271', country:'US', postal_code:'19148'}},
       devices:[['web_chrome', '2025-04-05T18:00', '192.0.2.140']],
       folders:[['2025-04-05T18:20', 'Doctors']],
       items:[
@@ -97,7 +99,8 @@ const existing = {
       background:{rotations:2, generated:2}},
     // Lauren's aunt, who invites Lauren as her contact for takeover in December 2026, the day after she opens her account.
     teresa:{account_id:'keyhollow-teresa', created:'2026-12-14T15:00', master_password:'kh-test-Palmetto-Porch-1949', hint:'The tree by my porch and my year',
-      avatar_color:'#7e22ce', profile:{born:'1949-03-28', city:'Boca Raton, Florida', job:'retired bookkeeper', care:'average', plan:'Free'},
+      avatar_color:'#7e22ce', profile:{born:'1949-03-28', city:'Boca Raton, Florida', job:'retired bookkeeper', care:'average', plan:'Premium from December 2026'},
+      premium:{start:'2026-12-14T15:10', card:{number:'9248850136620794', exp_month:12, exp_year:2030, security_code:'608', country:'US', postal_code:'33432'}},
       two_step:{email:'2026-12-14T15:20'},
       devices:[['web_safari', '2026-12-14T15:00', '203.0.113.88']],
       items:[...S('2026-12-14T15:30', '', 'fpl publix medicare ssa humana'), L('facebook', '', {created:'2026-12-16T10:00', opened:'2011-06', pw:'weak', exposed:14})],
@@ -124,7 +127,8 @@ const existing = {
       background:{rotations:0, generated:6}},
     // Jordan's mother: Jordan's contact for view access and Jordan's grantor for takeover.
     diane:{account_id:'keyhollow-diane', created:'2025-02-01T20:00', master_password:'kh-test-Quilt-Amish-1962', hint:'What I sew and my year',
-      avatar_color:'#9d174d', profile:{born:'1962-10-30', city:'Lancaster, Pennsylvania', job:'school nurse', care:'average', plan:'Free'},
+      avatar_color:'#9d174d', profile:{born:'1962-10-30', city:'Lancaster, Pennsylvania', job:'school nurse', care:'average', plan:'Premium'},
+      premium:{start:'2025-02-01T20:20', card:{number:'9361174482095516', exp_month:2, exp_year:2029, security_code:'934', country:'US', postal_code:'17603'}},
       two_step:{email:'2025-02-01T20:10'},
       devices:[['web_chrome', '2025-02-01T20:00', '203.0.113.102'], ['mobile_ios', '2025-02-02T09:20', '198.51.100.180']],
       folders:[['2025-02-02T10:00', 'Bills']],
@@ -133,7 +137,8 @@ const existing = {
       background:{rotations:10, generated:4}},
     // Jordan's father, who lets Jordan view his vault from July 2025.
     chris:{account_id:'keyhollow-chris', created:'2025-07-09T19:00', master_password:'kh-test-Bluegill-Canoe-1960', hint:'The lake fish and my year',
-      avatar_color:'#4d7c0f', profile:{born:'1960-08-08', city:'Media, Pennsylvania', job:'semi-retired electrician', care:'average', plan:'Free'},
+      avatar_color:'#4d7c0f', profile:{born:'1960-08-08', city:'Media, Pennsylvania', job:'semi-retired electrician', care:'average', plan:'Premium'},
+      premium:{start:'2025-07-09T19:05', card:{number:'9472286613350028', exp_month:7, exp_year:2028, security_code:'157', country:'US', postal_code:'19063'}},
       devices:[['desktop_windows', '2025-07-09T19:00', '203.0.113.110']],
       items:[L('xfinity', '', {created:'2025-07-09T19:10', user:'chris'}),
         N('Cat care', '', 'Feed twice a day; the vet is in the shared calendar. Spare key with the neighbour at 12.', {created:'2025-07-09T19:15'}),
@@ -151,7 +156,8 @@ const existing = {
       background:{rotations:6, generated:3}},
     // A neighbour who lets Daniel view her vault from March 2025.
     grace:{account_id:'keyhollow-grace', created:'2025-03-07T16:00', master_password:'kh-test-Peony-Library-1950', hint:'The flower by the library and my year',
-      avatar_color:'#0f766e', profile:{born:'1950-04-02', job:'retired librarian', care:'average', plan:'Free'},
+      avatar_color:'#0f766e', profile:{born:'1950-04-02', job:'retired librarian', care:'average', plan:'Premium'},
+      premium:{start:'2025-03-07T16:05', card:{number:'9583317740168145', exp_month:3, exp_year:2028, security_code:'482', country:'US', postal_code:'19125'}},
       devices:[['web_safari', '2025-03-07T16:00', '192.0.2.201']],
       items:[L('peco', '', {created:'2025-03-07T16:10', user:'grace'}), L('fidelity', '', {created:'2025-03-07T16:15', user:'grace'}),
         N('Bills on autopay', '', 'Electric, gas and water are on autopay from the checking account; the car insurance renews in May.', {created:'2025-03-07T16:20'}),
@@ -159,7 +165,8 @@ const existing = {
       background:{rotations:2, generated:1}},
     // Daniel's father, who invites Daniel as his contact for takeover in December 2026.
     paul:{account_id:'keyhollow-paul', created:'2026-12-17T10:00', master_password:'kh-test-Anchor-Tarpon-1948', hint:'Ship and fish',
-      avatar_color:'#1e40af', profile:{born:'1948-06-06', city:'Clearwater, Florida', job:'retired Navy machinist', care:'average', plan:'Free'},
+      avatar_color:'#1e40af', profile:{born:'1948-06-06', city:'Clearwater, Florida', job:'retired Navy machinist', care:'average', plan:'Premium from December 2026'},
+      premium:{start:'2026-12-17T10:15', card:{number:'9694428851279262', exp_month:12, exp_year:2030, security_code:'725', country:'US', postal_code:'33755'}},
       two_step:{email:'2026-12-17T10:10'},
       devices:[['web_chrome', '2026-12-17T10:00', '203.0.113.131']],
       items:[...S('2026-12-17T10:20', '', 'vagov mypay usaa duke frontierinternet medicare centerwell')],
@@ -238,7 +245,7 @@ const existing = {
 const dallas = {
   name:'dallas', group:'family', location:'Richardson, Texas', time_zone:'America/Chicago',
   description:'A blended family near Dallas: a nurse, her partner who runs a heating and cooling business, two teenagers and her mother, on a Families organization that starts as a trial, with the business on a free organization that becomes Teams when he hires an apprentice',
-  account_id:'keyhollow-monique', holder:'monique', start:'2025-01-03T20:00', account_created:'2025-01-03T20:05',
+  account_id:'keyhollow-monique', holder:'monique', start:'2025-01-02T18:00', account_created:'2025-01-02T18:05',
   master_password:'kh-test-Bluebonnet-Porch-1983', hint:'The porch flower and my birth year', avatar_color:'#be123c',
   address:{address1:'612 Example Drive', city:'Richardson', state:'TX', postal_code:'75080', country:'US'},
   people:{
@@ -251,23 +258,23 @@ const dallas = {
     lucia:{name:'Lucia Dominguez', email:'lucia.dominguez@inbox.example', since:2022, handle:'lucia_dmz', born:'2011-10-07', job:'ninth grader', care:'careless', plan:'Families member'},
     emilio:{name:'Emilio Dominguez', email:null, handle:'emilio_d14', born:'2014-06-03'},
     gloria:{name:'Gloria Harris', email:'gloria.harris@post.example', since:2009, born:'1953-01-25', phone:'214-555-0163', job:'retired school secretary', care:'careless',
-      plan:'Free, then a Families member from July 2026'},
-    kendra:{name:'Kendra Bell', email:'kendra.bell@mail.example', since:2008, work:'kbell@gulfcoast-pharmacy.example', born:'1987-11-30', city:'Houston, Texas', job:'pharmacist', care:'careful', plan:'Premium'},
+      plan:'Premium, which Monique buys for her; accepted the Families invitation in December 2026, awaiting confirmation'},
+    kendra:{name:'Kendra Bell', email:'kendra.bell@mail.example', since:2008, work:'kbell@gulfcoast-pharmacy.example', born:'1987-11-30', city:'Houston, Texas', job:'pharmacist', care:'careful', plan:'Premium; invited to the Families organization in December 2026'},
     ava:{name:'Ava Nguyen', email:'ava.nguyen@inbox.example', since:2018, born:'2004-02-11', job:'college student and babysitter', care:'average', plan:'Families member until June 2026'},
     denise:{name:'Denise Park', email:'denise.park@mail.example', since:2001, born:'1969-07-08', job:'freelance bookkeeper', care:'careful', plan:'Free; member of the business organization'},
     hector:{name:'Hector Dominguez', email:'hector.dominguez@post.example', since:2006, born:'1975-09-12', city:'Fort Worth, Texas', job:'auto mechanic', care:'careless', plan:'Free'},
     tyrell:{name:'Tyrell Jackson', email:'tyrell.jackson@mail.example', since:2017, work:'tyrell@dominguez-air.example', born:'2005-10-02', city:'Garland, Texas',
       job:'apprentice heating and cooling technician from March 2026', care:'careless', plan:'Teams member of the business organization from March 2026'}
   },
-  devices:[['web_chrome', '2025-01-03T20:05', '192.0.2.61'], ['mobile_ios', '2025-01-04T07:30', '198.51.100.101'], ['extension_chrome', '2025-01-04T21:00', '192.0.2.61'],
+  devices:[['web_chrome', '2025-01-02T18:05', '192.0.2.61'], ['mobile_ios', '2025-01-04T07:30', '198.51.100.101'], ['extension_chrome', '2025-01-04T21:00', '192.0.2.61'],
     ['desktop_windows', '2025-06-14T10:00', '192.0.2.61']],
   two_step:{authenticator:'2025-01-10T21:15'},
   premium:{start:'2025-01-03T20:20', card:{number:'9412558703316620', exp_month:9, exp_year:2028, security_code:'317', country:'US', postal_code:'75080'},
     cancel:['2025-03-23T20:00', 'other']},
   organizations:[
-    {key:'family', name:'Harris Dominguez Family', plan:'families', seats:6, created:'2025-03-15T19:00', trial:true, billing_email:'monique.harris@inbox.example',
-      card:{brand:'Visa', last4:'9620', exp_month:9, exp_year:2028}},
-    {key:'hvac', name:'Dominguez Comfort Air', plan:'free', seats:2, created:'2025-01-06T07:30', owner:'ray', billing_email:'ray@dominguez-air.example'}],
+    {key:'family', name:'Harris Dominguez Family', plan:'families', created:'2025-03-15T19:00', billing_email:'monique.harris@inbox.example',
+      payment_method:{card_number:'9412558703316620', exp_month:9, exp_year:2028, security_code:'317', country:'US', postal_code:'75080'}},
+    {key:'hvac', name:'Dominguez Comfort Air', plan:'free', created:'2025-01-06T07:30', owner:'ray', billing_email:'ray@dominguez-air.example'}],
   folders:[['2025-01-03T20:30', 'Finance'], ['2025-01-03T20:31', 'Health'], ['2025-01-03T20:32', 'Work'], ['2025-01-03T20:33', 'Kids'], ['2025-01-03T20:34', 'Home'],
     ['2025-06-20T21:00', 'Travel'], ['2025-09-13T15:00', 'Mom']],
   items:[
@@ -292,7 +299,7 @@ const dallas = {
     L('deltadental', 'f:Health', {created:'2025-01-11T09:20'}), L('eyemed', 'f:Health', {created:'2025-01-11T09:25'}),
     L('mdlive', 'f:Health', {created:'2025-02-22T23:10', notes:'Used when Lucia had strep on a Saturday night.'}),
     ...S('2025-08-16T14:00', 'f:Kids', 'clever parentsquare remind ixl'), L('gamechanger', 'f:Kids', {created:'2026-02-21T18:00', notes:'Lucia\'s softball team.'}),
-    L('hm', '', {created:'2025-03-29T13:00'}), L('nordstrom', '', {created:'2025-11-28T21:00'}), L('zola', '', {created:'2026-01-08T21:10', name:'Zola (wedding)', archive:'2026-11-15T10:00'}),
+    L('hm', '', {created:'2025-03-29T13:00'}), L('nordstrom', '', {created:'2025-11-28T21:00', trash:'2026-12-18T20:00'}), L('zola', '', {created:'2026-01-08T21:10', name:'Zola (wedding)', archive:'2026-11-15T10:00'}),
     L('southwest', 'f:Travel', {created:'2025-06-20T21:05', opened:'2011-03'}), L('aa', 'f:Travel', {created:'2025-06-20T21:10'}),
     L('disneyworld', 'f:Travel', {created:'2025-06-20T21:20', archive:'2025-09-01T20:00'}), L('hotelscom', 'f:Travel', {created:'2025-06-20T21:25'}),
     L('carnival', 'f:Travel', {created:'2025-11-09T20:00', notes:'Honeymoon cruise in May 2026.'}), L('national', 'f:Travel', {created:'2026-04-30T19:00'}),
@@ -305,7 +312,8 @@ const dallas = {
     I('Monique Harris', '', {created:'2025-01-04T11:00', person:'monique', kind:'full'}),
     I('Monique\'s driver\'s license', 'f:Finance', {created:'2025-01-04T11:05', person:'monique', kind:'license'}),
     I('Monique\'s passport', 'f:Travel', {created:'2025-11-09T20:10', person:'monique', kind:'passport', reprompt:true}),
-    N('Nursing license', 'f:Work', 'Texas RN license {core}; renewal every two years in August.', {created:'2025-01-06T07:00'}),
+    N('Nursing license', 'f:Work', 'Texas RN license {core}; renewal every two years in August.', {created:'2025-01-06T07:00',
+      attach:['rn-license-summary.txt', 'Registered nurse license (summary)\nState: Texas\nRenewal: every two years in August\n']}),
     N('Badge and locker', 'f:Work', 'Hospital locker {code}; parking garage card {core}.', {created:'2025-01-06T07:05', archive:'2026-06-01T19:00'}),
     N('Mom\'s pharmacy and doctors', 'f:Mom', 'CenterWell refills ship on the 3rd; Humana member number {core}.', {created:'2025-09-13T15:20', reprompt:true}),
     // The family organization's shared folders.
@@ -315,6 +323,7 @@ const dallas = {
     L('nationwide', 'c:Household', {created:'2025-03-15T19:55', user:'ray', name:'Nationwide (home and both cars)'}),
     L('freedommortgage', 'c:Household', {created:'2025-03-15T20:00', user:'monique', reprompt:true}),
     L('ecobee', 'c:Household', {created:'2025-03-16T11:00', user:'ray', pw:'reuse:ray'}), L('townsq', 'c:Household', {created:'2025-03-16T11:05', user:'monique'}),
+    L('router', 'c:Household', {created:'2025-03-16T11:10', name:'Home router', user:'admin', uri:'http://localhost/', pw:'weak'}),
     L('ahs', 'c:Household', {created:'2025-07-07T19:00', user:'monique', trash:'2026-07-08T20:00'}),
     N('Home Wi-Fi', 'c:Household', 'Network HarrisDominguez. Guests use the second network.', {created:'2025-03-15T20:05',
       fields:[['Network', 'HarrisDominguez', 'text'], ['Password', 'hidden'], ['Guest password', 'hidden']]}),
@@ -338,13 +347,13 @@ const dallas = {
   story:[
     ['2025-01-03T20:40', 'prefs', {theme:'light', default_uri_match:'domain', session_timeout:{timeout:'30', action:'lock'}}],
     // Ray's business organization, which he founds from his own account.
-    ['2025-01-06T07:40', 'collection', {by:'ray', org:'hvac', name:'Books', access:{}}],
+    ['2025-01-06T07:40', 'collection', {by:'ray', org:'hvac', name:'Books', from:'Default collection', access:{}}],
     ['2025-01-06T07:42', 'collection', {by:'ray', org:'hvac', name:'Suppliers', access:{}}],
     ['2025-01-06T07:50', 'invite', {by:'ray', org:'hvac', person:'denise', collections:{Books:'edit', Suppliers:'view'}}],
     ['2025-01-07T09:00', 'accepted', {org:'hvac', person:'denise'}],
     ['2025-01-07T18:30', 'confirm', {by:'ray', org:'hvac', person:'denise'}],
     // The Families trial starts in March; Monique cancels her own Premium, which runs to its renewal.
-    ['2025-03-15T19:20', 'collection', {org:'family', name:'Household', access:{}}],
+    ['2025-03-15T19:20', 'collection', {org:'family', name:'Household', from:'Default collection', access:{}}],
     ['2025-03-15T19:21', 'collection', {org:'family', name:'Streaming', access:{}}],
     ['2025-03-15T19:22', 'collection', {org:'family', name:'Kids', access:{}}],
     ['2025-03-15T19:30', 'invite', {org:'family', person:'ray', role:'admin', collections:{Household:'manage', Streaming:'edit', Kids:'edit'}}],
@@ -370,7 +379,7 @@ const dallas = {
     ['2025-10-11T20:00', 'domains', {custom:[['paycomonline.net', 'paycom.com']]}],
     ['2026-01-08T21:00', 'folder', {name:'Wedding'}],
     // After a fall at work, Ray names his brother as his own emergency contact.
-    ['2026-02-21T20:00', 'em.invite', {by:'ray', person:'hector', type:'view', wait:3}],
+    ['2026-02-21T20:00', 'em.invite', {by:'ray', person:'hector', type:'view', wait:2}],
     ['2026-02-22T10:00', 'em.accepted', {by:'ray', person:'hector'}],
     ['2026-02-22T19:00', 'em.confirm', {by:'ray', person:'hector'}],
     ['2026-03-02T19:30', 'pin', {by:'jalen', org:'family', name:'Streaming'}],
@@ -379,15 +388,16 @@ const dallas = {
     ['2026-03-05T06:50', 'accepted', {org:'hvac', person:'tyrell'}],
     ['2026-03-05T07:00', 'confirm', {by:'ray', org:'hvac', person:'tyrell'}],
     ['2026-06-15T19:00', 'revoke', {org:'family', person:'ava'}],
-    ['2026-07-02T19:00', 'invite', {org:'family', person:'gloria', collections:{Household:'view'}}],
-    ['2026-07-03T10:15', 'accepted', {org:'family', person:'gloria'}],
-    ['2026-07-03T19:00', 'confirm', {org:'family', person:'gloria'}],
     // Gloria's knee surgery: Monique asks to view her vault and reads it once the wait ends.
     ['2026-08-10T07:00', 'em.request', {person:'gloria'}],
     ['2026-08-12T08:30', 'em.view', {person:'gloria'}],
     ['2026-11-15T10:05', 'folder.delete', {name:'Wedding'}],
-    ['2026-12-12T20:00', 'em.invite', {person:'ray', type:'view', wait:3}],
-    ['2026-12-14T07:30', 'em.accepted', {person:'ray'}]
+    ['2026-12-12T20:00', 'em.invite', {person:'ray', type:'view', wait:2}],
+    ['2026-12-14T07:30', 'em.accepted', {person:'ray'}],
+    // Gloria joins the family organization at Christmas; Monique confirms her after the holidays.
+    ['2026-12-26T19:00', 'invite', {org:'family', person:'gloria', collections:{Household:'view'}}],
+    ['2026-12-28T10:15', 'accepted', {org:'family', person:'gloria'}],
+    ['2026-12-29T20:00', 'invite', {org:'family', person:'kendra', collections:{Streaming:'view'}}]
   ],
   sends:[
     ['2025-03-21T17:00', {type:'text', name:'Garage code for Ava', text:'Garage keypad {secret}. Emilio\'s inhaler is in the hall closet.', deletion:'7 days', max:2}, [['2025-03-21T18:10']]],
@@ -396,7 +406,10 @@ const dallas = {
     ['2026-02-10T19:00', {type:'file', name:'Tax documents for the preparer', file:['2025-tax-documents.txt', 'Tax documents for 2025\nW-2 forms: one\n1099-NEC: one for the business\n1098 mortgage interest: one\n'],
       deletion:'14 days', password:'kh-test-Return-Lantern-2026', hide_email:true}, [['2026-02-11T10:30']]],
     ['2026-05-08T09:00', {type:'text', name:'House code for the pet sitter', text:'Front door {secret}. Biscuit eats twice a day; the vet is Banfield on the card by the fridge.', deletion:'14 days', max:6}, [['2026-05-09T07:45'], ['2026-05-12T07:50']]],
-    ['2026-09-03T21:00', {type:'text', name:'Mom\'s refill numbers for Kendra', text:'CenterWell order numbers {secret} and {secret}.', deletion:'3 days', max:1, hide_text:true}, [['2026-09-04T08:15']]]
+    ['2026-09-03T21:00', {type:'text', name:'Mom\'s refill numbers for Kendra', text:'CenterWell order numbers {secret} and {secret}.', deletion:'3 days', max:1, hide_text:true}, [['2026-09-04T08:15']]],
+    ['2026-12-23T18:00', {type:'text', name:'Christmas Eve gate code', text:'Community gate {secret}; park on the cul-de-sac after 16:00.', deletion:'14 days', max:8}, [['2026-12-24T14:20'], ['2026-12-24T15:05']]],
+    ['2026-12-29T21:00', {type:'file', name:'Winter camp forms for Lucia', file:['winter-camp-forms.txt', 'Winter softball camp (summary)\nCamper: Lucia Dominguez\nDates: 2 to 4 January 2027\nMedical form signed by a parent\n'],
+      deletion:'7 days', password:'kh-test-Camp-Pitch-2026'}, [['2026-12-30T08:40']]]
   ],
   member_changes:[['ray', 'spectrum', '2025-08-03T10:00'], ['jalen', 'commonapp', '2025-10-12T21:00'], ['ray', 'ecobee', '2026-05-20T18:00']],
   background:{rotations:210, generated:90, exports:[['2025-12-28T15:00', 'encrypted_json']]},
@@ -457,7 +470,8 @@ const dallas = {
       folders:[['2025-08-25T10:10', 'College']],
       items:[L('instagram', '', {created:'2025-03-16T16:45', opened:'2021-03', pw:'reuse:jalen'}), L('snapchat', '', {created:'2025-03-16T16:47', pw:'reuse:jalen'}),
         ...S('2025-03-16T16:50', '', 'tiktok discord steam riot twitch'), L('doordash', '', {created:'2025-04-02T22:00', pw:'reuse:jalen'}),
-        ...S('2025-08-25T10:15', 'f:College', 'canvas handshake studentaid'), ...S('2025-11-29T13:00', '', 'nike dicks')],
+        ...S('2025-08-25T10:15', 'f:College', 'canvas handshake studentaid'), ...S('2025-11-29T13:00', '', 'nike dicks'),
+        K('Programming class key', 'f:College', {created:'2025-09-10T21:00'})],
       background:{rotations:6, generated:4}},
     lucia:{account_id:'keyhollow-lucia', created:'2025-03-16T17:00', master_password:'kh-test-Softball-Comet-2011', hint:'My sport and my year',
       avatar_color:'#db2777',
@@ -467,6 +481,7 @@ const dallas = {
         L('tiktok', '', {created:'2025-06-20T14:00', pw:'reuse:lucia'}), L('ixl', '', {created:'2025-08-18T16:00', user:'h:lucia'})],
       background:{rotations:1, generated:1}},
     gloria:{account_id:'keyhollow-gloria', created:'2025-09-13T14:30', master_password:'kh-test-Pecan-Choir-1953', hint:'Pie and church',
+      premium:{start:'2025-09-13T15:30', card:{number:'9705539962380389', exp_month:9, exp_year:2029, security_code:'318', country:'US', postal_code:'75243'}},
       avatar_color:'#7c2d12',
       devices:[['web_chrome', '2025-09-13T14:30', '192.0.2.71'], ['mobile_android', '2025-09-20T11:00', '198.51.100.119']],
       items:[L('facebook', '', {created:'2025-09-13T14:40', opened:'2012-02', pw:'weak', exposed:25}), L('yahoomail', '', {created:'2025-09-13T14:42', opened:'2003-06', pw:'reuse:gloria'}),
@@ -526,25 +541,29 @@ const brooklyn = {
     kenji:{name:'Kenji Watanabe', email:'kenji.watanabe@post.example', since:2007, handle:'kwatanabe', born:'1993-01-19', city:'Sunnyside, Queens', job:'data analyst', care:'careful',
       plan:'Premium until he joins the Families organization, ending at its renewal; Families member and admin'},
     sara:{name:'Sara Lindqvist', email:'sara.lindqvist@mail.example', since:2011, born:'1995-12-08', city:'Bushwick, Brooklyn, then Boston from August 2026', job:'freelance photographer',
-      care:'average', plan:'Families member'},
-    marco:{name:'Marco Bianchi', email:'marco.bianchi@inbox.example', since:2009, born:'1994-04-14', job:'bartender and actor', care:'careless', plan:'Families member until June 2026, then Free'},
+      care:'average', plan:'Families member until she leaves in August 2026'},
+    marco:{name:'Marco Bianchi', email:'marco.bianchi@inbox.example', since:2009, born:'1994-04-14', job:'bartender and actor', care:'careless',
+      plan:'Families member until his access is revoked in June 2026, then Free'},
     theo:{name:'Theo Adebayo', email:'theo.adebayo@mail.example', since:2008, born:'1992-11-05', job:'architect', care:'careful', plan:'Premium'},
-    malik:{name:'Malik Johnson', email:'malik.johnson@post.example', since:2006, born:'1991-03-27', city:'Crown Heights, Brooklyn', job:'city bus operator', care:'careless', plan:'Free'},
+    malik:{name:'Malik Johnson', email:'malik.johnson@post.example', since:2006, born:'1991-03-27', city:'Crown Heights, Brooklyn', job:'city bus operator', care:'careless',
+      plan:'Free; invited to the Families organization in November 2026'},
     ruby:{name:'Ruby Castellanos', email:'ruby.castellanos@inbox.example', since:2013, born:'1997-08-11', city:'Sunnyside, Queens', job:'graduate student in public health', care:'average',
-      plan:'Free, then a Families member from July 2026'},
+      plan:'Free; accepted the Families invitation in November 2026, awaiting confirmation'},
     nina:{name:'Nina Lindqvist', email:'nina.lindqvist@post.example', since:2015, born:'1999-05-23', city:'Boston, Massachusetts', job:'paralegal', care:'average', plan:'Free'},
-    hiro:{name:'Hiro Watanabe', email:'hiro.watanabe@mail.example', since:2004, born:'1962-10-01', city:'Seattle, Washington', job:'ferry engineer', care:'average', plan:'Free'}
+    hiro:{name:'Hiro Watanabe', email:'hiro.watanabe@mail.example', since:2004, born:'1962-10-01', city:'Seattle, Washington', job:'ferry engineer', care:'average', plan:'Free',
+      time_zone:'America/Los_Angeles'}
   },
   devices:[['web_firefox', '2025-01-02T21:05', '192.0.2.81'], ['mobile_ios', '2025-01-02T21:40', '198.51.100.131'], ['extension_firefox', '2025-01-03T08:30', '192.0.2.81'],
     ['desktop_macos', '2025-05-11T10:00', '192.0.2.81']],
   two_step:{authenticator:'2025-01-02T21:30'},
   premium:{start:'2025-01-02T21:20', card:{number:'9530118847206635', exp_month:11, exp_year:2028, security_code:'264', country:'US', postal_code:'11215'},
     cancel:['2025-01-16T20:00', 'other']},
-  organizations:[{key:'friends', name:'Sunday Supper Club', plan:'families', seats:6, created:'2025-01-12T19:00', trial:true, billing_email:'priya.raman@post.example',
-    card:{brand:'Mastercard', last4:'9135', exp_month:11, exp_year:2028}}],
+  organizations:[{key:'friends', name:'Sunday Supper Club', plan:'families', created:'2025-01-12T19:00', billing_email:'priya.raman@post.example',
+    payment_method:{card_number:'9530118847206635', exp_month:11, exp_year:2028, security_code:'264', country:'US', postal_code:'11215'}}],
   folders:[['2025-01-02T22:00', 'Money'], ['2025-01-02T22:01', 'Work'], ['2025-01-02T22:02', 'Health'], ['2025-01-02T22:03', 'Home'], ['2025-01-02T22:04', 'Travel']],
   items:[
-    ...['amazon', 'etsy', 'nordstrom', 'sephora', 'urbanoutfitters', 'sweetgreen', 'starbucks', 'resy', 'eventbrite', 'pinterest', 'reddit'].map(site => L(site, '', {created:'import'})),
+    ...['amazon', 'etsy', 'nordstrom', 'sephora', 'urbanoutfitters', 'sweetgreen', 'starbucks', 'resy', 'pinterest', 'reddit'].map(site => L(site, '', {created:'import'})),
+    L('eventbrite', '', {created:'import', trash:'2026-12-14T20:00'}),
     L('instagram', '', {created:'import', opened:'2012-03'}), L('tumblr', '', {created:'import', opened:'2011-09', archive:'2025-02-09T09:00'}),
     L('grubhub', '', {created:'import', trash:'2025-08-09T20:00', purge:'2025-09-01T20:00'}),
     L('meetup', '', {created:'import', trash:'2025-04-02T21:00', restore:'2025-04-20T10:00'}),
@@ -554,7 +573,9 @@ const brooklyn = {
     L('freetaxusa', 'f:Money', {created:'2025-03-08T14:00'}), L('irs', 'f:Money', {created:'2025-03-08T14:10', reprompt:true}),
     L('figma', 'f:Work', {created:'2025-01-06T09:00', user:'w:priya', totp:true}), ...S('2025-01-06T09:05', 'f:Work', 'miro notion slack zoom rippling concur', {user:'w:priya'}),
     L('linkedin', 'f:Work', {created:'2025-01-06T09:30', opened:'2015-09', passkey:'2025-09-21T20:00'}),
-    L('coned', 'f:Home', {created:'2025-01-04T11:00', fav:true}), ...S('2025-01-04T11:05', 'f:Home', 'verizon lemonade ikea'),
+    L('coned', 'f:Home', {created:'2025-01-04T11:00', fav:true}), ...S('2025-01-04T11:05', 'f:Home', 'verizon ikea'),
+    L('lemonade', 'f:Home', {created:'2025-01-18T10:00', name:'Lemonade (renters)', attach:['renters-policy.txt', 'Renters insurance (summary)\nInsured: Priya Raman\nPersonal property and liability limits as on the policy page\n']}),
+    L('printer', 'f:Home', {created:'2025-01-18T10:10', name:'Printer admin page', user:'admin', uri:'http://localhost:631/'}),
     L('wayfair', 'f:Home', {created:'2026-05-04T21:00'}), L('taskrabbit', 'f:Home', {created:'2026-05-20T19:00', notes:'Movers for 30 May.'}),
     ...S('2025-01-11T10:00', 'f:Health', 'oscar zocdoc cvs headspace'), L('talkspace', 'f:Health', {created:'2025-02-27T20:30', reprompt:true}),
     L('classpass', 'f:Health', {created:'2025-01-11T10:20', archive:'2026-03-01T08:00'}),
@@ -572,20 +593,21 @@ const brooklyn = {
     N('Laptop recovery key', 'f:Work', 'FileVault recovery key {core}-{core}.', {created:'2025-05-11T10:10', reprompt:true}),
     N('Home Wi-Fi', 'f:Home', 'Network Stoop-3R.', {created:'2025-01-04T11:25', fields:[['Network', 'Stoop-3R', 'text'], ['Password', 'hidden']]}),
     // The friends' shared folders.
-    L('netflix', 'c:Streaming', {created:'2025-01-12T19:30', user:'priya', fav:true}), L('hulu', 'c:Streaming', {created:'2025-01-12T19:32', user:'owen'}),
+    L('netflix', 'c:Streaming', {created:'2025-01-12T19:30', user:'priya', fav:true}),
     L('hbomax', 'c:Streaming', {created:'2025-01-12T19:34', user:'tasha'}), L('peacock', 'c:Streaming', {created:'2025-01-12T19:36', user:'marco', trash:'2026-06-13T11:00'}),
     L('criterion', 'c:Streaming', {created:'2025-02-02T20:00', user:'kenji'}), L('shudder', 'c:Streaming', {created:'2025-10-01T21:00', user:'sara', notes:'October only.'}),
     L('britbox', 'c:Streaming', {created:'2025-11-16T19:00', user:'priya'}),
     ...S('2025-01-12T19:45', 'c:Trips', 'vrbo recreationgov kayak', {user:'priya'}),
     N('Cabin door code', 'c:Trips', 'Catskills cabin, door code {code}; the hot tub cover key is on the hook.', {created:'2025-07-17T20:00'}),
-    L('boardgamearena', 'c:Game night', {created:'2025-01-12T20:00', user:'priya'}), L('lichess', 'c:Game night', {created:'2025-01-12T20:03', user:'h:priya'})
+    L('lichess', 'c:Game night', {created:'2025-01-12T20:03', user:'h:priya'})
   ],
   accounts:[['owen', 'facebook', '2008-05'], ['sara', 'vimeo', '2015-03'], ['tasha', 'linkedin', '2016-02']],
   linked_breaches:[['Fnatic', 'owen', '2019-03'], ['Crunchbase', 'priya', '2018-07'], ['RalphLauren', 'marco', '2016-02'], ['MadisonSquareGardenSports', 'malik', '2015-10'],
-    ['TroyHuntMailchimpList', 'kenji', '2020-01'], ['Harvard', 'nina', '2021-09']],
+    ['TroyHuntMailchimpList', 'kenji', '2020-01'], ['GlendaleCommunityCollege', 'nina', '2018-08']],
   story:[
     ['2025-01-02T21:45', 'prefs', {theme:'dark', default_uri_match:'domain', session_timeout:{timeout:'15', action:'lock'}}],
-    ['2025-01-12T19:10', 'collection', {org:'friends', name:'Streaming', access:{}}],
+    ['2025-01-06T09:40', 'domains', {custom:[['concursolutions.com', 'concur.com']]}],
+    ['2025-01-12T19:10', 'collection', {org:'friends', name:'Streaming', from:'Default collection', access:{}}],
     ['2025-01-12T19:11', 'collection', {org:'friends', name:'Trips', access:{}}],
     ['2025-01-12T19:12', 'collection', {org:'friends', name:'Game night', access:{}}],
     ['2025-01-12T20:10', 'invite', {org:'friends', person:'kenji', role:'admin', collections:{Streaming:'manage', Trips:'edit', 'Game night':'manage'}}],
@@ -613,30 +635,36 @@ const brooklyn = {
     ['2025-05-03T21:00', 'em.invite', {by:'tasha', person:'malik', type:'view', wait:1}],
     ['2025-05-03T21:30', 'em.accepted', {by:'tasha', person:'malik'}],
     ['2025-05-04T08:00', 'em.confirm', {by:'tasha', person:'malik'}],
-    ['2025-06-14T12:00', 'em.invite', {by:'sara', person:'nina', type:'view', wait:3}],
+    ['2025-06-14T12:00', 'em.invite', {by:'sara', person:'nina', type:'view', wait:2}],
     ['2025-06-14T13:00', 'em.accepted', {by:'sara', person:'nina'}],
     ['2025-06-14T18:00', 'em.confirm', {by:'sara', person:'nina'}],
     ['2026-01-10T20:00', 'folder', {name:'Apartment hunt'}],
     ['2026-03-02T23:00', 'pin', {by:'owen', org:'friends', name:'Streaming'}],
     ['2026-03-03T08:00', 'pin', {by:'tasha', org:'friends', name:'Trips'}],
-    ['2026-06-12T22:00', 'left', {org:'friends', person:'marco'}],
-    ['2026-07-01T19:00', 'invite', {by:'kenji', org:'friends', person:'ruby', collections:{'Game night':'edit', Streaming:'view'}}],
-    ['2026-07-01T21:30', 'accepted', {org:'friends', person:'ruby'}],
-    ['2026-07-02T08:00', 'confirm', {by:'kenji', org:'friends', person:'ruby'}],
+    // Marco moves to Los Angeles and stops answering; Kenji revokes his access to the shared logins.
+    ['2026-06-12T22:00', 'revoke', {by:'kenji', org:'friends', person:'marco'}],
     ['2026-07-04T10:00', 'folder.delete', {name:'Apartment hunt'}],
+    ['2026-08-20T21:00', 'left', {org:'friends', person:'sara'}],
     // Theo is away on a site visit; Priya asks to view his vault for the insurance papers.
     ['2026-11-20T09:00', 'em.request', {person:'theo'}],
     ['2026-11-27T09:30', 'em.view', {person:'theo'}],
-    ['2026-12-05T20:00', 'plan.cancel', {org:'friends', reason:'not_using_enough', feedback:'Two of us moved away and we each pay for our own streaming now.'}]
+    ['2026-11-28T12:00', 'invite', {by:'kenji', org:'friends', person:'ruby', collections:{'Game night':'edit', Streaming:'view'}}],
+    ['2026-11-29T10:30', 'accepted', {org:'friends', person:'ruby'}],
+    ['2026-11-30T19:00', 'invite', {by:'kenji', org:'friends', person:'malik', collections:{'Game night':'view'}}],
+    ['2026-12-05T20:00', 'plan.cancel', {org:'friends', reason:'not_using_enough', feedback:'Two of us moved away and we each pay for our own streaming now.'}],
+    ['2026-12-28T11:00', 'em.invite', {person:'sara', type:'view', wait:7}]
   ],
   sends:[
     ['2025-02-22T19:00', {type:'text', name:'Wi-Fi for the party', text:'Stoop-3R / {secret}', deletion:'1 day', max:15}, [['2025-02-22T20:05'], ['2025-02-22T21:30'], ['2025-02-22T22:10']]],
     ['2025-07-18T09:00', {type:'text', name:'Cabin door code', text:'Door code {secret}. Check-in after 16:00.', deletion:'7 days', max:6}, [['2025-07-18T11:00'], ['2025-07-18T12:40'], ['2025-07-19T09:10']]],
     ['2026-03-01T20:00', {type:'file', name:'Lease for the guarantor', file:['lease-summary.txt', 'Lease summary\nUnit: 2F, Prospect Heights\nTerm: 1 June 2026 to 31 May 2027\nGuarantor form attached separately\n'],
       deletion:'7 days', password:'kh-test-Lease-Garnet-2026', hide_email:true}, [['2026-03-02T10:20']]],
-    ['2026-05-29T18:00', {type:'text', name:'Moving day building access', text:'Freight elevator code {secret}, Saturday 08:00 to 14:00.', deletion:'3 days', max:4}, [['2026-05-30T07:40']]]
+    ['2026-05-29T18:00', {type:'text', name:'Moving day building access', text:'Freight elevator code {secret}, Saturday 08:00 to 14:00.', deletion:'3 days', max:4}, [['2026-05-30T07:40']]],
+    ['2026-12-20T19:00', {type:'text', name:'New Year\'s Eve door code', text:'Building door {secret}; we are on the roof from 22:00.', deletion:'14 days', max:12}, [['2026-12-21T10:30'], ['2026-12-22T18:10']]],
+    ['2026-12-27T14:00', {type:'file', name:'Cabin booking for January', file:['cabin-booking.txt', 'Cabin booking (summary)\nDates: 15 to 17 January 2027\nSix guests, split six ways\n'],
+      deletion:'7 days', password:'kh-test-Cabin-Ember-2026', hide_email:true}, [['2026-12-27T16:00'], ['2026-12-28T09:20']]]
   ],
-  member_changes:[['kenji', 'criterion', '2025-08-10T22:00'], ['owen', 'hulu', '2026-02-01T23:30'], ['sara', 'shudder', '2026-10-02T20:00']],
+  member_changes:[['kenji', 'criterion', '2025-08-10T22:00'], ['tasha', 'netflix', '2026-02-01T23:30'], ['kenji', 'shudder', '2026-10-02T20:00']],
   background:{rotations:200, generated:100, exports:[['2026-05-01T20:00', 'encrypted_json']]},
   members:{
     owen:{account_id:'keyhollow-owen', created:'2025-01-12T22:30', master_password:'kh-test-Saucepan-Ferry-1993', hint:'Kitchen pan and the boat',
@@ -644,7 +672,9 @@ const brooklyn = {
       devices:[['mobile_android', '2025-01-12T22:30', '198.51.100.133']],
       items:[L('facebook', '', {created:'2025-01-12T22:50', opened:'2008-05', pw:'reuse:owen', exposed:33}), L('instagram', '', {created:'2025-01-12T22:52', pw:'reuse:owen'}),
         L('venmo', '', {created:'2025-01-12T22:54', pw:'weak'}), ...S('2025-01-14T01:00', '', 'cashapp steam ubisoft discord twitch capitalone optimum totalwireless'),
-        L('doordash', '', {created:'2025-03-10T01:30', opened:'2020-06', pw:'reuse:owen'})],
+        L('doordash', '', {created:'2025-03-10T01:30', opened:'2020-06', pw:'reuse:owen'}),
+        L('hulu', 'c:Streaming', {created:'2025-01-14T01:30', pw:'reuse:owen'}), L('paramountplus', 'c:Streaming', {created:'2025-09-07T13:00', pw:'reuse:owen'}),
+        L('boardgamearena', 'c:Game night', {created:'2025-01-14T01:40', pw:'weak'})],
       background:{rotations:2, generated:1}},
     tasha:{account_id:'keyhollow-tasha', created:'2025-01-13T07:00', master_password:'kh-test-Chalkboard-Plantain-1994', hint:'Classroom and lunch',
       avatar_color:'#16a34a', two_step:{email:'2025-01-13T07:05'},
@@ -725,27 +755,32 @@ const virginiaBeach = {
       job:'retired Navy nurse who volunteers at a hospital', care:'careful', plan:'Owner of the Families organization', history:'full'},
     gary:{name:'Gary Whitaker', email:'gary.whitaker@post.example', since:2000, handle:'chiefwhit', born:'1953-11-20', phone:'757-555-0111', job:'retired Navy chief petty officer',
       care:'careless', plan:'Premium until he joins the Families organization, ending at its renewal; Families member'},
-    megan:{name:'Megan Cho', email:'megan.cho@mail.example', since:2004, born:'1982-07-03', city:'Seattle, Washington', job:'software quality engineer', care:'careful', plan:'Families member'},
-    kevin:{name:'Kevin Cho', email:'kevin.cho@inbox.example', since:2003, born:'1981-02-26', city:'Seattle, Washington', job:'high school counselor', care:'average', plan:'Free'},
-    ella:{name:'Ella Cho', email:'ella.cho@post.example', since:2019, born:'2007-09-22', city:'Seattle, Washington', job:'first-year university student', care:'average', plan:'Free'},
+    megan:{name:'Megan Cho', email:'megan.cho@mail.example', since:2004, born:'1982-07-03', city:'Seattle, Washington', job:'software quality engineer', care:'careful', plan:'Families member',
+      time_zone:'America/Los_Angeles'},
+    kevin:{name:'Kevin Cho', email:'kevin.cho@inbox.example', since:2003, born:'1981-02-26', city:'Seattle, Washington', job:'high school counselor', care:'average', plan:'Free',
+      time_zone:'America/Los_Angeles'},
+    ella:{name:'Ella Cho', email:'ella.cho@post.example', since:2019, born:'2007-09-22', city:'Seattle, Washington', job:'first-year university student', care:'average',
+      plan:'Free; accepted the Families invitation in December 2026, awaiting confirmation', time_zone:'America/Los_Angeles'},
     ryan:{name:'Ryan Whitaker', email:'ryan.whitaker@mail.example', since:2005, work:'rwhitaker@lakeside-resort.example', born:'1985-12-12', city:'Orlando, Florida', job:'IT support technician at a resort', care:'average', plan:'Families member'},
-    ashley:{name:'Ashley Whitaker', email:'ashley.whitaker@inbox.example', since:2008, born:'1988-06-17', city:'Orlando, Florida', job:'real estate agent', care:'careless', plan:'Free'},
-    kelly:{name:'Kelly Whitaker', email:'kelly.whitaker@post.example', since:2007, born:'1990-05-30', city:'Chicago, Illinois', job:'middle school teacher', care:'average', plan:'Families member'},
-    morgan:{name:'Morgan Lee', email:'morgan.lee@mail.example', since:2009, born:'1989-01-08', city:'Chicago, Illinois', job:'restaurant chef', care:'careless', plan:'Free'},
+    ashley:{name:'Ashley Whitaker', email:'ashley.whitaker@inbox.example', since:2008, born:'1988-06-17', city:'Orlando, Florida', job:'real estate agent', care:'careless', plan:'Free; invited to the Families organization in December 2026'},
+    kelly:{name:'Kelly Whitaker', email:'kelly.whitaker@post.example', since:2007, born:'1990-05-30', city:'Chicago, Illinois', job:'middle school teacher', care:'average',
+      plan:'Families member until she leaves in September 2026, then Free', time_zone:'America/Chicago'},
+    morgan:{name:'Morgan Lee', email:'morgan.lee@mail.example', since:2009, born:'1989-01-08', city:'Chicago, Illinois', job:'restaurant chef', care:'careless', plan:'Free',
+      time_zone:'America/Chicago'},
     carol:{name:'Carol Benson', email:'carol.benson@post.example', since:2006, born:'1950-08-15', phone:'757-555-0114', city:'Norfolk, Virginia', job:'retired school librarian',
-      care:'careless', plan:'Families member'}
+      care:'careless', plan:'Families member until her access is revoked in October 2026'}
   },
   devices:[['web_edge', '2025-01-04T10:05', '192.0.2.91'], ['mobile_ios', '2025-01-04T10:40', '198.51.100.151'], ['desktop_windows', '2025-01-05T09:00', '192.0.2.91']],
   two_step:{authenticator:'2025-01-04T10:30'},
-  organizations:[{key:'family', name:'Whitaker Family', plan:'families', seats:6, created:'2025-01-19T14:00', billing_email:'linda.whitaker@inbox.example',
-    card:{brand:'Visa', last4:'9071', exp_month:5, exp_year:2029}}],
+  organizations:[{key:'family', name:'Whitaker Family', plan:'families', created:'2025-01-19T14:00', billing_email:'linda.whitaker@inbox.example',
+    payment_method:{card_number:'9071552210334809', exp_month:5, exp_year:2029, security_code:'552', country:'US', postal_code:'23454'}}],
   folders:[['2025-01-04T11:00', 'Banking'], ['2025-01-04T11:01', 'Health'], ['2025-01-04T11:02', 'Navy and VA'], ['2025-01-04T11:03', 'Volunteering'], ['2025-01-04T11:04', 'Shopping']],
   items:[
     ...['amazon', 'target', 'kroger', 'harristeeter', 'nextdoor', 'pinterest', 'wapo', 'audible', 'goodreads'].map(site => L(site, '', {created:'import'})),
     L('facebook', '', {created:'import', opened:'2009-12'}),
     L('usaa', 'f:Banking', {created:'2025-01-04T11:10', opened:'1990-04', fav:true, totp:true}), ...S('2025-01-04T11:15', 'f:Banking', 'navyfederal penfed truist paypal'),
     L('edwardjones', 'f:Banking', {created:'2025-01-04T11:30', reprompt:true}), L('treasurydirect', 'f:Banking', {created:'2025-01-04T11:35', reprompt:true}),
-    L('newyorklife', 'f:Banking', {created:'2025-02-09T15:00'}), L('irs', 'f:Banking', {created:'2025-02-09T15:05', reprompt:true}), L('hrblock', 'f:Banking', {created:'2025-02-09T15:10'}),
+    L('prudential', 'f:Banking', {created:'2025-02-09T15:00', name:'Prudential (life insurance)'}), L('irs', 'f:Banking', {created:'2025-02-09T15:05', reprompt:true}), L('hrblock', 'f:Banking', {created:'2025-02-09T15:10'}),
     L('vagov', 'f:Navy and VA', {created:'2025-01-05T10:00', totp:true}), L('mypay', 'f:Navy and VA', {created:'2025-01-05T10:05', reprompt:true, notes:'Retired pay statements.'}),
     L('logingov', 'f:Navy and VA', {created:'2025-01-05T10:10', totp:true}),
     ...S('2025-01-06T09:00', 'f:Health', 'medicare ssa humana centerwell deltadental vsp labcorp'),
@@ -758,7 +793,7 @@ const virginiaBeach = {
     L('zocdoc', 'f:Health', {created:'2025-08-14T08:00', trash:'2025-12-01T19:00', purge:'2025-12-20T19:00'}),
     L('quest', 'f:Health', {created:'2025-08-14T08:05', trash:'2026-04-02T19:00', restore:'2026-04-03T08:00'}),
     L('alltrails', '', {created:'2025-07-04T09:00'}), L('vrbo', '', {created:'2025-10-18T19:00', notes:'Thanksgiving house for the whole family.'}),
-    L('etsy', 'f:Shopping', {created:'2025-12-06T15:00'}), L('fandango', '', {created:'2026-01-10T18:00'}), L('garmin', '', {created:'2026-03-21T10:00'}),
+    L('etsy', 'f:Shopping', {created:'2025-12-06T15:00'}), L('fandango', '', {created:'2026-01-10T18:00', trash:'2026-12-19T19:00'}), L('garmin', '', {created:'2026-03-21T10:00'}),
     L('mdlive', 'f:Health', {created:'2026-06-02T21:00'}), L('southwest', '', {created:'2026-11-14T19:00'}),
     C('USAA Visa', 'f:Banking', {created:'2025-01-04T11:12', brand:'Visa', holder:'linda', fav:true}),
     C('Navy Federal debit', 'f:Banking', {created:'2025-01-04T11:20', brand:'Mastercard', holder:'linda'}),
@@ -768,8 +803,7 @@ const virginiaBeach = {
     N('Retiree ID card', 'f:Navy and VA', 'Uniformed services ID {core}; DoD benefits number {core}.', {created:'2025-01-05T10:15', reprompt:true}),
     N('Volunteer badge', 'f:Volunteering', 'Hospital volunteer badge {core}; locker {code}.', {created:'2025-01-08T13:10'}),
     // The family organization's shared folders.
-    L('dominion', 'c:Household', {created:'2025-01-19T14:20', user:'linda', fav:true}), L('cox', 'c:Household', {created:'2025-01-19T14:22', user:'gary'}),
-    L('aaa', 'c:Household', {created:'2025-01-19T14:24', user:'gary'}), L('router', 'c:Household', {created:'2025-01-19T14:26', name:'Home router', user:'admin', uri:'http://localhost/'}),
+    L('dominion', 'c:Household', {created:'2025-01-19T14:20', user:'linda', fav:true}),
     N('House alarm', 'c:Household', 'Alarm code {code}; duress code {code}.', {created:'2025-01-19T14:28', reprompt:true}),
     N('Home Wi-Fi', 'c:Household', 'Network Whitaker-Shore.', {created:'2025-01-19T14:30', fields:[['Network', 'Whitaker-Shore', 'text'], ['Password', 'hidden']]}),
     L('humana', 'c:Medical', {created:'2025-01-19T14:40', user:'gary', name:'Humana (Gary)'}), L('medicare', 'c:Medical', {created:'2025-01-19T14:42', user:'gary', name:'Medicare (Gary)'}),
@@ -777,7 +811,8 @@ const virginiaBeach = {
     N('Medication list', 'c:Medical', 'Gary: blood pressure tablet each morning. Linda: thyroid tablet before breakfast. Pharmacy PIN {pin}.', {created:'2025-01-19T14:46'}),
     ...S('2025-01-19T15:00', 'c:Streaming', 'netflix hulu disneyplus paramountplus', {user:'linda'}),
     ...S('2025-03-01T20:00', 'c:Streaming', 'acorntv mgmplus curiositystream philo', {user:'linda'}),
-    L('royalcaribbean', 'c:Travel and photos', {created:'2025-04-20T19:00', user:'linda'}), L('recreationgov', 'c:Travel and photos', {created:'2025-04-20T19:05', user:'linda'}),
+    L('royalcaribbean', 'c:Travel and photos', {created:'2025-04-20T19:00', user:'linda',
+      attach:['cruise-booking.txt', 'Cruise booking (summary)\nSailing: October 2025, seven nights\nTwo cabins, dining as booked\n']}), L('recreationgov', 'c:Travel and photos', {created:'2025-04-20T19:05', user:'linda'}),
     L('shutterfly', 'c:Travel and photos', {created:'2025-04-20T19:10', user:'linda', name:'Shutterfly (family albums)'}),
     N('Reunion cabin', 'c:Travel and photos', 'Blue Ridge cabin for July 2026; door code {code}; the owner\'s number is in the booking.', {created:'2026-05-10T20:00'})
   ],
@@ -786,7 +821,7 @@ const virginiaBeach = {
     ['Charter', 'ryan', '2017-08'], ['Sharecare', 'kelly', '2021-01'], ['7-Eleven', 'morgan', '2018-09']],
   story:[
     ['2025-01-04T10:45', 'prefs', {theme:'light', default_uri_match:'domain', session_timeout:{timeout:'60', action:'lock'}}],
-    ['2025-01-19T14:05', 'collection', {org:'family', name:'Household', access:{}}],
+    ['2025-01-19T14:05', 'collection', {org:'family', name:'Household', from:'Default collection', access:{}}],
     ['2025-01-19T14:06', 'collection', {org:'family', name:'Medical', access:{}}],
     ['2025-01-19T14:07', 'collection', {org:'family', name:'Streaming', access:{}}],
     ['2025-01-19T14:50', 'invite', {org:'family', person:'gary', role:'admin', collections:{Household:'manage', Medical:'edit', Streaming:'edit'}}],
@@ -815,7 +850,7 @@ const virginiaBeach = {
     ['2025-02-15T11:30', 'em.grantor_confirms', {person:'gary'}],
     ['2025-04-20T18:50', 'collection', {org:'family', name:'Travel and photos', access:{gary:'edit', megan:'edit', ryan:'view', kelly:'edit', carol:'view'}}],
     ['2025-06-07T10:00', 'domains', {custom:[['centerwellpharmacy.com', 'centerwell.com']]}],
-    ['2025-09-02T20:00', 'em.invite', {by:'megan', person:'kevin', type:'takeover', wait:3}],
+    ['2025-09-02T20:00', 'em.invite', {by:'megan', person:'kevin', type:'takeover', wait:2}],
     ['2025-09-02T21:00', 'em.accepted', {by:'megan', person:'kevin'}],
     ['2025-09-03T07:00', 'em.confirm', {by:'megan', person:'kevin'}],
     ['2026-03-14T19:00', 'em.invite', {by:'ryan', person:'ashley', type:'takeover', wait:7}],
@@ -825,8 +860,14 @@ const virginiaBeach = {
     // Gary's knee replacement: Linda reads his vault for the insurance and pharmacy logins.
     ['2026-09-08T06:30', 'em.request', {person:'gary'}],
     ['2026-09-09T07:00', 'em.view', {person:'gary'}],
+    // Kelly moves her streaming to Morgan's accounts; Carol moves in with her daughter, who now handles her logins.
+    ['2026-09-12T20:00', 'left', {org:'family', person:'kelly'}],
+    ['2026-10-03T11:00', 'revoke', {org:'family', person:'carol'}],
     ['2026-12-20T15:00', 'em.invite', {person:'ella', type:'view', wait:14}],
-    ['2026-12-21T12:00', 'em.accepted', {person:'ella'}]
+    ['2026-12-21T12:00', 'em.accepted', {person:'ella'}],
+    ['2026-12-22T10:00', 'invite', {org:'family', person:'ella', collections:{'Travel and photos':'view'}}],
+    ['2026-12-23T19:30', 'accepted', {org:'family', person:'ella'}],
+    ['2026-12-24T09:00', 'invite', {org:'family', person:'ashley', collections:{'Travel and photos':'view'}}]
   ],
   sends:[
     ['2025-03-08T09:00', {type:'text', name:'Wi-Fi for the house sitter', text:'Whitaker-Shore / {secret}. Water the ferns on Thursday.', deletion:'14 days', max:3}, [['2025-03-08T15:30']]],
@@ -835,9 +876,12 @@ const virginiaBeach = {
     ['2026-07-10T08:00', {type:'text', name:'Reunion cabin door code', text:'Cabin door {secret}. Check-in after 15:00 on 17 July.', deletion:'14 days', max:9},
       [['2026-07-10T09:30'], ['2026-07-11T18:20'], ['2026-07-17T14:00']]],
     ['2026-09-10T20:00', {type:'text', name:'Gary\'s medication schedule', text:'Pain tablet every six hours until Friday; antibiotic twice a day. Pharmacy PIN {secret}.', deletion:'7 days', max:2, hide_text:true},
-      [['2026-09-10T21:15']]]
+      [['2026-09-10T21:15']]],
+    ['2026-12-22T11:00', {type:'text', name:'Christmas dinner gate code', text:'Gate code {secret}. Dinner at 15:00; Ryan brings the ham.', deletion:'14 days', max:10}, [['2026-12-22T13:40'], ['2026-12-23T09:00']]],
+    ['2026-12-28T10:00', {type:'file', name:'Medicare plan letter for Megan', file:['medicare-plan-letter.txt', 'Medicare Advantage plan letter (summary)\nMember: Gary Whitaker\nPlan year: 2027\nChanges: pharmacy network and copays as listed\n'],
+      deletion:'7 days', password:'kh-test-Plan-Letter-2026', hide_email:true}, [['2026-12-28T13:30']]]
   ],
-  member_changes:[['gary', 'dominion', '2025-05-05T10:00'], ['gary', 'cox', '2025-11-11T09:30'], ['carol', 'acorntv', '2026-04-14T20:00']],
+  member_changes:[['gary', 'dominion', '2025-05-05T10:00'], ['gary', 'netflix', '2025-11-11T09:30'], ['gary', 'acorntv', '2026-04-14T20:00']],
   background:{rotations:190, generated:70, exports:[['2025-12-30T11:00', 'encrypted_json'], ['2026-12-29T11:00', 'encrypted_json']]},
   members:{
     gary:{account_id:'keyhollow-gary', created:'2025-01-05T15:00', master_password:'kh-test-Bosun-Whistle-1953', hint:'What a chief carries',
@@ -848,7 +892,9 @@ const virginiaBeach = {
       items:[L('facebook', '', {created:'2025-01-05T15:25', opened:'2010-07', pw:'weak', exposed:48}), L('aol', '', {created:'2025-01-05T15:27', opened:'2001-09', pw:'reuse:gary', exposed:12}),
         L('linkedin', '', {created:'2025-01-05T15:29', opened:'2012-01', pw:'reuse:gary'}), ...S('2025-01-05T15:31', '', 'usaa navyfederal vagov mypay espn pandora tubi'),
         L('ghin', 'f:Golf', {created:'2025-03-01T10:10', pw:'reuse:gary'}), L('ancestry', '', {created:'2025-03-01T10:15', opened:'2013-06', pw:'reuse:gary'}),
-        N('Passwords', '', 'Bank and email passwords are on the yellow card in the desk drawer.', {created:'2025-03-01T10:20', trash:'2025-03-02T09:00', purge:'2025-03-02T09:05'})],
+        N('Passwords', '', 'Bank and email passwords are on the yellow card in the desk drawer.', {created:'2025-03-01T10:20', trash:'2025-03-02T09:00', purge:'2025-03-02T09:05'}),
+        L('cox', 'c:Household', {created:'2025-01-20T10:00', user:'gary', pw:'reuse:gary'}), L('aaa', 'c:Household', {created:'2025-01-20T10:05', user:'gary', pw:'reuse:gary'}),
+        L('router', 'c:Household', {created:'2025-01-20T10:10', name:'Home router', user:'admin', uri:'http://localhost/', pw:'weak'})],
       background:{rotations:3, generated:1}},
     megan:{account_id:'keyhollow-megan', created:'2025-01-19T18:00', master_password:'kh-test-Regression-Madrona-1982', hint:'What I test and the tree',
       avatar_color:'#0f766e', two_step:{authenticator:'2025-01-19T18:05'},
@@ -856,7 +902,8 @@ const virginiaBeach = {
       folders:[['2025-01-19T18:30', 'Work'], ['2025-01-19T18:31', 'Kids']],
       items:[L('github', 'f:Work', {created:'2025-01-19T18:35', totp:true, passkey:'2025-07-01T20:00'}), ...S('2025-01-19T18:40', 'f:Work', 'atlassian microsoft365 linkedin'),
         L('udemy', 'f:Work', {created:'2025-01-19T18:50', opened:'2019-04'}), ...S('2025-01-20T20:00', '', 'safeway xfinity peloton oura'),
-        L('commonapp', 'f:Kids', {created:'2025-01-25T20:00', user:'ella'}), L('studentaid', 'f:Kids', {created:'2025-02-01T20:00', reprompt:true, name:'Federal Student Aid (parent)'})],
+        L('commonapp', 'f:Kids', {created:'2025-01-25T20:00', user:'ella'}), L('studentaid', 'f:Kids', {created:'2025-02-01T20:00', reprompt:true, name:'Federal Student Aid (parent)'}),
+        K('Test server key', 'f:Work', {created:'2025-03-04T21:00'})],
       background:{rotations:30, generated:20}},
     kevin:{account_id:'keyhollow-kevin', created:'2025-09-02T20:40', master_password:'kh-test-Transcript-Ferry-1981', hint:'What I read all day and the boat',
       avatar_color:'#7c2d12', two_step:{email:'2025-09-02T20:45'},
@@ -933,14 +980,16 @@ const cleveland = {
     aisha:{name:'Aisha Rahman', email:'aisha.rahman@mail.example', since:2016, work:'arahman@eastside-pantry.example', born:'2002-06-16', job:'AmeriCorps member, September 2025 to August 2026',
       care:'average', plan:'Enterprise member until August 2026, then Free'},
     mei:{name:'Mei Chen', email:'mei.chen@inbox.example', since:2002, born:'1958-03-14', city:'Shaker Heights, Ohio', job:'board treasurer and retired accountant', care:'average',
-      plan:'Enterprise member with view access'},
-    darnell:{name:'Darnell Price', email:'darnell.price@post.example', since:2008, born:'1990-12-29', job:'board secretary and city planner', care:'average', plan:'Enterprise member with view access'}
+      plan:'Enterprise member with view access until her board term ends in December 2026'},
+    darnell:{name:'Darnell Price', email:'darnell.price@post.example', since:2008, born:'1990-12-29', job:'board secretary and city planner', care:'average', plan:'Enterprise member with view access'},
+    victor:{name:'Victor Hale', email:'victor.hale@mail.example', job:'incoming board treasurer, invited in December 2026'},
+    imani:{name:'Imani Reed', email:'imani.reed@inbox.example', job:'AmeriCorps member starting in January 2027'}
   },
   devices:[['web_chrome', '2025-01-02T08:05', '203.0.113.30'], ['mobile_ios', '2025-01-02T08:30', '198.51.100.171'], ['desktop_windows', '2025-01-08T08:00', '203.0.113.31'],
     ['extension_chrome', '2025-01-08T08:20', '203.0.113.31']],
   two_step:{email:'2025-01-02T08:20'},
   organizations:[{key:'pantry', name:'Eastside Community Pantry', plan:'teams', seats:6, created:'2025-01-08T09:00', billing_email:'abrooks@eastside-pantry.example',
-    card:{brand:'Visa', last4:'9418', exp_month:10, exp_year:2028}}],
+    payment_method:{card_number:'9418660371125504', exp_month:10, exp_year:2028, security_code:'903', country:'US', postal_code:'44113'}}],
   folders:[['2025-01-02T08:40', 'Bills'], ['2025-01-02T08:41', 'Health'], ['2025-01-02T08:42', 'Pantry'], ['2025-01-02T08:43', 'Church'], ['2025-01-02T08:44', 'Travel']],
   items:[
     ...['amazon', 'target', 'kohls', 'menards', 'homedepot', 'aldi', 'pinterest', 'audible', 'netflix'].map(site => L(site, '', {created:'import'})),
@@ -948,21 +997,22 @@ const cleveland = {
     L('keybank', 'f:Bills', {created:'2025-01-02T09:00', opened:'2001-03', fav:true, totp:true}), ...S('2025-01-02T09:05', 'f:Bills', 'dominion spectrum progressive tmobile'),
     L('freedommortgage', 'f:Bills', {created:'2025-01-02T09:20', reprompt:true}), L('creditkarma', 'f:Bills', {created:'2025-04-06T19:00'}),
     L('irs', 'f:Bills', {created:'2025-02-22T10:00', reprompt:true}), L('turbotax', 'f:Bills', {created:'2025-02-22T10:05'}), L('ssa', 'f:Bills', {created:'2026-01-17T10:00'}),
-    ...S('2025-01-03T19:00', 'f:Health', 'anthem clevelandclinic cvs'), L('mdlive', 'f:Health', {created:'2025-12-28T22:00'}),
+    ...S('2025-01-03T19:00', 'f:Health', 'anthem clevelandclinic cvs'), L('mdlive', 'f:Health', {created:'2025-12-28T22:00', pw:'weak'}),
     L('planningcenter', 'f:Church', {created:'2025-01-05T13:30', notes:'Choir and the food drive schedule.'}), L('signupgenius', 'f:Church', {created:'2025-01-05T13:35'}),
-    L('southwest', 'f:Travel', {created:'2025-04-11T21:00'}), L('hilton', 'f:Travel', {created:'2025-04-11T21:05'}), L('amtrak', 'f:Travel', {created:'2026-06-05T20:00'}),
+    L('southwest', 'f:Travel', {created:'2025-04-11T21:00'}), L('hilton', 'f:Travel', {created:'2025-04-11T21:05'}), L('amtrak', 'f:Travel', {created:'2026-06-05T20:00', archive:'2026-09-01T19:00'}),
     L('nyt', '', {created:'2025-03-09T07:30'}), L('substack', '', {created:'2025-03-09T07:35', opened:'2022-04'}), L('ancestry', '', {created:'2025-11-27T20:00'}),
     L('gofundme', 'f:Pantry', {created:'2025-02-03T09:30', user:'w:angela', name:'GoFundMe (pantry van)'}),
     L('eventbrite', 'f:Pantry', {created:'2025-02-03T09:35', user:'w:angela', trash:'2026-01-10T09:00', restore:'2026-01-12T09:00'}),
     L('instacart', '', {created:'2025-05-17T10:00'}), L('hulu', '', {created:'2025-07-19T20:00'}), L('dicks', '', {created:'2025-08-30T12:00', notes:'Nephew\'s football gear.'}),
     L('fandango', '', {created:'2025-10-25T19:00'}), L('zocdoc', 'f:Health', {created:'2026-03-14T09:00'}), L('shutterfly', '', {created:'2026-05-09T20:00'}),
-    L('nordstrom', '', {created:'2026-09-19T13:00'}), L('peloton', 'f:Health', {created:'2026-11-07T08:00'}),
+    L('nordstrom', '', {created:'2026-09-19T13:00'}), L('peloton', 'f:Health', {created:'2026-11-07T08:00', trash:'2026-12-20T09:00'}),
     C('KeyBank debit', 'f:Bills', {created:'2025-01-02T09:02', brand:'Mastercard', holder:'angela'}),
     C('Capital One Quicksilver', 'f:Bills', {created:'2025-01-02T09:30', brand:'Mastercard', holder:'angela', trash:'2026-10-04T19:00'}),
     I('Angela Brooks', '', {created:'2025-01-02T10:00', person:'angela', kind:'full'}),
     I('Angela\'s driver\'s license', '', {created:'2025-01-02T10:05', person:'angela', kind:'license'}),
     N('Choir robe locker', 'f:Church', 'Locker {code} by the side door.', {created:'2025-01-05T13:40'}),
-    N('Board resolution numbers', 'f:Pantry', 'Signing authority resolution {core}; banking resolution {core}.', {created:'2025-02-20T17:00', reprompt:true}),
+    N('Board resolution numbers', 'f:Pantry', 'Signing authority resolution {core}; banking resolution {core}.', {created:'2025-02-20T17:00', reprompt:true,
+      attach:['tax-exempt-determination.txt', 'Tax-exempt determination (summary)\nOrganization: Eastside Community Pantry\nStatus: public charity\n']}),
     // The pantry's shared folders.
     ...S('2025-01-08T09:30', 'c:Development', 'salesforce hubspot gofundme', {user:'w:angela'}), L('square', 'c:Development', {created:'2025-01-08T09:40', user:'w:angela', notes:'Card reader for the spring gala.'}),
     L('keybank', 'c:Finance', {created:'2025-01-08T09:50', user:'w:angela', name:'KeyBank (pantry operating account)', totp:true, reprompt:true}),
@@ -975,6 +1025,7 @@ const cleveland = {
     L('microsoft365', 'c:IT', {created:'2025-01-08T11:00', user:'w:angela', name:'Microsoft 365 (admin)', totp:true}), ...S('2025-01-08T11:05', 'c:IT', 'godaddy squarespace', {user:'w:angela'}),
     N('Office Wi-Fi', 'c:IT', 'Network Pantry-Office; volunteers use Pantry-Guest.', {created:'2025-01-08T11:15', fields:[['Network', 'Pantry-Office', 'text'], ['Password', 'hidden'], ['Guest password', 'hidden']]}),
     K('Website deploy key', 'c:IT', {created:'2025-09-15T10:00'}),
+    L('router', 'c:IT', {created:'2025-01-08T11:20', name:'Office firewall', user:'admin', uri:'http://localhost:8080/'}),
     ...S('2025-01-08T11:30', 'c:Board', 'docusign box zoom', {user:'w:angela'}),
     N('Board portal', 'c:Board', 'Minutes archive passcode {core}.', {created:'2025-01-08T11:40'})
   ],
@@ -983,7 +1034,8 @@ const cleveland = {
     ['Paidwork', 'jamal', '2024-05']],
   story:[
     ['2025-01-02T08:50', 'prefs', {theme:'light', default_uri_match:'domain', session_timeout:{timeout:'30', action:'lock'}}],
-    ['2025-01-08T09:10', 'collection', {org:'pantry', name:'Development', access:{}}],
+    ['2025-01-02T09:30', 'domains', {custom:[['spectrum.net', 'spectrum.com']]}],
+    ['2025-01-08T09:10', 'collection', {org:'pantry', name:'Development', from:'Default collection', access:{}}],
     ['2025-01-08T09:11', 'collection', {org:'pantry', name:'Finance', access:{}}],
     ['2025-01-08T09:12', 'collection', {org:'pantry', name:'Operations', access:{}}],
     ['2025-01-08T09:13', 'collection', {org:'pantry', name:'IT', access:{}}],
@@ -1034,15 +1086,23 @@ const cleveland = {
     ['2026-02-03T09:30', 'restore', {by:'terrence', org:'pantry', person:'jamal'}],
     ['2026-02-04T08:15', 'restore', {by:'terrence', org:'pantry', person:'frank'}],
     ['2026-02-10T10:00', 'pin', {by:'frank', org:'pantry', name:'Operations'}],
+    ['2026-04-14T08:55', 'policy', {by:'luis', org:'pantry', type:3, enabled:true, data:{}}],
     ['2026-04-14T09:00', 'policy', {by:'luis', org:'pantry', type:9, enabled:true, data:{type:'custom', minutes:120, action:'lock'}}],
     // Angela's surgery: Terrence asks for access to her vault for the pantry's accounts; she approves and ends it once back.
     ['2026-06-08T07:30', 'em.initiated', {person:'terrence'}],
     ['2026-06-08T09:00', 'em.approve', {person:'terrence'}],
     ['2026-06-22T08:00', 'em.reject', {person:'terrence'}],
     ['2026-08-21T16:00', 'left', {org:'pantry', person:'aisha'}],
-    ['2026-09-01T09:00', 'collection.update', {org:'pantry', name:'Holiday drive', access:{jamal:'manage', kayla:'edit'}}],
+    ['2026-09-01T09:00', 'collection.update', {org:'pantry', name:'Holiday drive', access:{jamal:'manage', kayla:'manage'}}],
     ['2026-11-30T09:00', 'payment', {org:'pantry', card:{card_number:'9418772530614028', exp_month:10, exp_year:2031, security_code:'207', country:'US', postal_code:'44113'}}],
-    ['2026-12-15T18:00', 'em.invited', {person:'luis', type:'view', wait:7}]
+    // Mei's board term ends; her successor is invited, and the next AmeriCorps member accepts before starting.
+    ['2026-12-15T10:00', 'revoke', {org:'pantry', person:'mei'}],
+    ['2026-12-15T18:00', 'em.invited', {person:'luis', type:'view', wait:7}],
+    ['2026-12-16T09:00', 'invite', {org:'pantry', person:'victor', groups:['Board'], collections:{Board:'edit'}}],
+    ['2026-12-20T19:00', 'em.invite', {person:'nora', type:'takeover', wait:7}],
+    ['2026-12-21T08:30', 'em.accepted', {person:'nora'}],
+    ['2026-12-22T09:00', 'invite', {by:'terrence', org:'pantry', person:'imani', groups:['Staff'], collections:{Operations:'edit'}}],
+    ['2026-12-29T11:00', 'accepted', {org:'pantry', person:'imani', two_step:true}]
   ],
   sends:[
     ['2025-03-28T15:00', {type:'file', name:'Grant report draft', file:['grant-report-draft.txt', 'Grant report draft (summary)\nPeriod: 2024 program year\nHouseholds served: as in the attached table\nBudget variance: under 5 percent\n'],
@@ -1050,7 +1110,10 @@ const cleveland = {
     ['2025-11-20T12:00', {type:'text', name:'Warehouse door code for Saturday volunteers', text:'Dock door {secret}; turn the cooler alarm off first.', deletion:'2 days', max:5}, [['2025-11-22T07:30'], ['2025-11-22T07:45']]],
     ['2026-05-14T17:00', {type:'file', name:'Board packet for May', file:['board-packet-may.txt', 'Board packet, May 2026\nAgenda, minutes of April, finance report, holiday drive plan\n'],
       deletion:'7 days', password:'kh-test-Packet-Maple-2026', hide_email:true}, [['2026-05-15T08:20'], ['2026-05-16T19:00']]],
-    ['2026-12-11T10:00', {type:'text', name:'Gala Wi-Fi', text:'Pantry-Guest / {secret}', deletion:'1 day', max:40}, [['2026-12-12T18:05'], ['2026-12-12T18:40']]]
+    ['2026-12-11T10:00', {type:'text', name:'Gala Wi-Fi', text:'Pantry-Guest / {secret}', deletion:'2 days', max:40}, [['2026-12-12T18:05'], ['2026-12-12T18:40']]],
+    ['2026-12-21T16:00', {type:'file', name:'Year-end donor report', file:['donor-report-2026.txt', 'Donor report, 2026 (summary)\nGifts received: as in the attached ledger\nHoliday drive: goal reached on 18 December\n'],
+      deletion:'14 days', password:'kh-test-Donor-Ledger-2026'}, [['2026-12-22T09:15'], ['2026-12-23T11:30']]],
+    ['2026-12-26T09:00', {type:'text', name:'Warehouse code for the New Year shift', text:'Dock door {secret}. Cooler alarm off first.', deletion:'7 days', max:4}, [['2026-12-30T07:20']]]
   ],
   member_changes:[['terrence', 'samsclub', '2025-06-02T08:30'], ['nora', 'xero', '2025-10-01T09:00'], ['luis', 'godaddy', '2026-03-03T11:00'], ['kayla', 'hubspot', '2026-07-21T14:00']],
   background:{rotations:170, generated:80, staff_logins:true, exports:[['2025-12-31T12:00', 'encrypted_json'], ['2026-06-30T15:00', 'json', 'pantry']]},
@@ -1140,16 +1203,18 @@ const charlotte = {
       plan:'Teams member (admin)'},
     tyler:{name:'Tyler Hughes', email:'tyler.hughes@mail.example', since:2013, work:'tyler@kapoorwalsh.example', born:'1998-08-24', job:'product designer', care:'average', plan:'Teams member'},
     samir:{name:'Samir Haddad', email:'samir.haddad@inbox.example', since:2006, born:'1984-12-02', city:'Oakland, California', job:'contract mobile developer', care:'average',
-      plan:'Teams member until his contract ends in November 2025, then Free'},
+      plan:'Teams member until his access is revoked in November 2025, then Free', time_zone:'America/Los_Angeles'},
     zoe:{name:'Zoe Bennett', email:'zoe.bennett@post.example', since:2018, work:'zoe@kapoorwalsh.example', born:'2004-03-30', city:'Chapel Hill, North Carolina', job:'summer intern in 2026',
       care:'average', plan:'Teams member, June to August 2026, then Free'},
-    arjun:{name:'Arjun Mehta', email:'arjun.mehta@mail.example', since:2005, born:'1987-01-12', job:'cardiologist', care:'average', plan:'Free'}
+    arjun:{name:'Arjun Mehta', email:'arjun.mehta@mail.example', since:2005, born:'1987-01-12', job:'cardiologist', care:'average', plan:'Free'},
+    noor:{name:'Noor Siddiqui', email:'noor.siddiqui@post.example', job:'account executive starting in January 2027'},
+    lucas:{name:'Lucas Ferreira', email:'lucas.ferreira@mail.example', job:'contract quality engineer from January 2027'}
   },
   devices:[['desktop_macos', '2025-01-02T07:35', '192.0.2.101'], ['mobile_ios', '2025-01-02T07:50', '198.51.100.191'], ['extension_chrome', '2025-01-02T08:10', '192.0.2.101'],
     ['web_chrome', '2025-02-03T09:00', '203.0.113.50']],
   two_step:{authenticator:'2025-01-02T07:45'},
   organizations:[{key:'labs', name:'Kapoor Walsh Labs', plan:'teams', seats:4, created:'2025-01-06T08:00', billing_email:'neha@kapoorwalsh.example',
-    card:{brand:'Amex', last4:'9006', exp_month:6, exp_year:2028}}],
+    payment_method:{card_number:'9006218450091188', exp_month:6, exp_year:2028, security_code:'4417', country:'US', postal_code:'28203'}}],
   folders:[['2025-01-02T08:00', 'Money'], ['2025-01-02T08:01', 'Company'], ['2025-01-02T08:02', 'Health'], ['2025-01-02T08:03', 'Travel'], ['2025-01-02T08:04', 'Home']],
   items:[
     ...['amazon', 'target', 'nordstrom', 'lululemon', 'sephora', 'harristeeter', 'instacart', 'ubereats', 'starbucks', 'reddit'].map(site => L(site, '', {created:'import'})),
@@ -1165,13 +1230,14 @@ const charlotte = {
     ...S('2025-01-07T21:00', '', 'economist ft bloomberg wsj'), L('ft', '', {created:'2026-05-01T07:00', name:'Financial Times (team plan)', user:'w:neha'}),
     L('etsy', '', {created:'2025-06-14T15:00'}), L('resy', '', {created:'2025-10-11T19:00'}), L('wayfair', 'f:Home', {created:'2025-11-28T21:00'}),
     L('ikea', 'f:Home', {created:'2026-01-24T12:00'}), L('eventbrite', 'f:Company', {created:'2026-04-18T09:00', user:'w:neha'}), L('vrbo', 'f:Travel', {created:'2026-07-11T20:00'}),
-    L('zappos', '', {created:'2026-09-05T13:00'}), L('ticketmaster', '', {created:'2026-11-14T10:00'}),
+    L('zappos', '', {created:'2026-09-05T13:00', trash:'2026-12-16T20:00'}), L('ticketmaster', '', {created:'2026-11-14T10:00'}),
     C('Chase Sapphire Reserve', 'f:Money', {created:'2025-01-02T08:22', brand:'Visa', holder:'neha', fav:true}),
     C('Amex Business Platinum', 'f:Company', {created:'2025-01-06T08:30', brand:'Amex', holder:'neha'}),
     I('Neha Kapoor', '', {created:'2025-01-02T09:00', person:'neha', kind:'full'}),
     I('Neha\'s passport', 'f:Travel', {created:'2025-01-05T19:30', person:'neha', kind:'passport', reprompt:true}),
     I('Neha\'s driver\'s license', '', {created:'2025-01-02T09:05', person:'neha', kind:'license'}),
-    N('Cap table and stock', 'f:Company', 'The cap table is kept by counsel; option grant numbers {core} and {core}.', {created:'2025-02-01T20:00', reprompt:true}),
+    N('Cap table and stock', 'f:Company', 'The cap table is kept by counsel; option grant numbers {core} and {core}.', {created:'2025-02-01T20:00', reprompt:true,
+      attach:['incorporation-summary.txt', 'Certificate of incorporation (summary)\nCompany: Kapoor Walsh Labs\nAuthorized shares as filed\n']}),
     N('Home alarm', 'f:Home', 'Alarm {code}; the dog walker uses the side door code {code}.', {created:'2025-08-02T12:10'}),
     // The company's shared folders.
     L('github', 'c:Engineering', {created:'2025-01-06T08:20', user:'w:ethan', totp:true, name:'GitHub (organization owner)'}),
@@ -1179,7 +1245,6 @@ const charlotte = {
     N('Cloud root account recovery codes', 'c:Engineering', 'Recovery codes {core}, {core}, {core}. Kept only here.', {created:'2025-01-06T08:35', reprompt:true}),
     ...S('2025-01-06T08:40', 'c:Finance', 'firstcitizens rippling xero eftps', {user:'w:neha'}),
     L('firstcitizens', 'c:Finance', {created:'2025-01-06T08:55', user:'w:neha', name:'First Citizens (treasury)', totp:true, reprompt:true}),
-    ...S('2025-03-03T09:00', 'c:Sales', 'salesforce hubspot', {user:'w:jake'}),
     L('duke', 'c:Office', {created:'2025-04-01T09:00', user:'w:maria', name:'Duke Energy (office)'}), L('spectrum', 'c:Office', {created:'2025-04-01T09:05', user:'w:maria', name:'Spectrum Business'}),
     N('Office door', 'c:Office', 'Suite door {code}; building after-hours code {code}.', {created:'2025-04-01T09:10'}),
     N('Office Wi-Fi', 'c:Office', 'Network KWL-Office.', {created:'2025-04-01T09:15', fields:[['Network', 'KWL-Office', 'text'], ['Password', 'hidden'], ['Guest password', 'hidden']]})
@@ -1188,7 +1253,8 @@ const charlotte = {
   linked_breaches:[['RingCentral', 'jake', '2019-04'], ['CodeStepByStep', 'zoe', '2022-09'], ['Figure', 'neha', '2021-06'], ['Abrigo', 'maria', '2017-03'], ['SplitVPN', 'samir', '2023-02']],
   story:[
     ['2025-01-02T08:15', 'prefs', {theme:'dark', default_uri_match:'host', session_timeout:{timeout:'15', action:'lock'}}],
-    ['2025-01-06T08:05', 'collection', {org:'labs', name:'Engineering', access:{}}],
+    ['2025-01-02T08:30', 'domains', {custom:[['ml.com', 'merrilledge.com']]}],
+    ['2025-01-06T08:05', 'collection', {org:'labs', name:'Engineering', from:'Default collection', access:{}}],
     ['2025-01-06T08:06', 'collection', {org:'labs', name:'Finance', access:{}}],
     ['2025-01-06T09:00', 'invite', {org:'labs', person:'ethan', role:'admin', collections:{Engineering:'manage', Finance:'view'}}],
     ['2025-01-06T09:02', 'invite', {org:'labs', person:'chloe', collections:{Engineering:'edit'}}],
@@ -1211,7 +1277,7 @@ const charlotte = {
     ['2025-03-03T11:00', 'confirm', {by:'maria', org:'labs', person:'darius'}], ['2025-03-03T11:01', 'confirm', {by:'maria', org:'labs', person:'jake'}],
     ['2025-03-03T11:10', 'group', {by:'ethan', org:'labs', name:'Engineering', members:['ethan', 'chloe', 'darius'], collections:{Engineering:'edit'}}],
     ['2025-03-03T11:12', 'group', {org:'labs', name:'Go to market', members:['jake', 'maria'], collections:{Sales:'edit'}}],
-    ['2025-04-01T08:55', 'collection', {by:'maria', org:'labs', name:'Office', access:{}}],
+    ['2025-04-01T08:55', 'collection', {org:'labs', name:'Office', access:{maria:'manage'}}],
     ['2025-05-05T09:00', 'invite', {by:'maria', org:'labs', person:'wei', groups:['Engineering']}],
     ['2025-05-05T09:40', 'accepted', {org:'labs', person:'wei', two_step:true}],
     ['2025-05-05T10:00', 'confirm', {by:'maria', org:'labs', person:'wei'}],
@@ -1221,7 +1287,7 @@ const charlotte = {
     ['2025-08-11T09:00', 'invite', {by:'maria', org:'labs', person:'tyler', groups:['Go to market'], collections:{Engineering:'view'}}],
     ['2025-08-11T10:15', 'accepted', {org:'labs', person:'tyler'}],
     ['2025-08-11T10:30', 'confirm', {by:'maria', org:'labs', person:'tyler'}],
-    ['2025-08-11T10:35', 'group.update', {by:'ethan', org:'labs', name:'Engineering', members:['ethan', 'chloe', 'darius', 'wei']}],
+    ['2025-08-11T10:35', 'group.update', {by:'ethan', org:'labs', name:'Engineering', members:['ethan', 'chloe', 'darius', 'wei', 'samir']}],
     ['2025-11-14T17:00', 'revoke', {by:'ethan', org:'labs', person:'samir'}],
     ['2026-01-15T09:00', 'pin', {by:'chloe', org:'labs', name:'Engineering'}],
     ['2026-03-02T10:00', 'storage', {org:'labs', gb:5}],
@@ -1231,7 +1297,11 @@ const charlotte = {
     ['2026-08-21T17:00', 'left', {org:'labs', person:'zoe'}],
     ['2026-10-05T09:00', 'payment', {org:'labs', card:{card_number:'9006218450097731', exp_month:6, exp_year:2031, security_code:'7712', country:'US', postal_code:'28203'}}],
     ['2026-12-02T08:00', 'em.request', {person:'ethan'}],
-    ['2026-12-09T08:30', 'em.view', {person:'ethan'}]
+    ['2026-12-09T08:30', 'em.view', {person:'ethan'}],
+    ['2026-12-28T09:00', 'invite', {by:'maria', org:'labs', person:'noor', groups:['Go to market']}],
+    ['2026-12-28T09:30', 'em.invite', {person:'ethan', type:'takeover', wait:7}],
+    ['2026-12-29T10:00', 'invite', {by:'ethan', org:'labs', person:'lucas', collections:{Engineering:'view'}}],
+    ['2026-12-30T14:00', 'accepted', {org:'labs', person:'lucas', two_step:true}]
   ],
   sends:[
     ['2025-03-01T18:00', {type:'file', name:'Offer letter for Darius', file:['offer-letter.txt', 'Offer letter (summary)\nRole: frontend engineer, remote\nStart date: 3 March 2025\nEquity and salary as discussed on the call\n'],
@@ -1239,12 +1309,15 @@ const charlotte = {
     ['2025-03-31T17:00', {type:'text', name:'Office door code for the movers', text:'Suite door {secret}; loading dock opens at 07:00.', deletion:'2 days', max:3}, [['2025-04-01T07:10']]],
     ['2025-10-01T16:00', {type:'file', name:'Investor update, third quarter', file:['investor-update-q3.txt', 'Investor update, Q3 2025\nRevenue up on the quarter\nTwo hires: data engineer, product designer\n'],
       deletion:'14 days', password:'kh-test-Quarter-Lantern-2025', hide_email:true}, [['2025-10-01T18:20'], ['2025-10-02T09:05']]],
-    ['2026-12-18T15:00', {type:'text', name:'Holiday party venue code', text:'Back room door {secret}; we have it from 18:00.', deletion:'3 days', max:12}, [['2026-12-18T17:50']]]
+    ['2026-12-18T15:00', {type:'text', name:'Holiday party venue code', text:'Back room door {secret}; we have it from 18:00.', deletion:'14 days', max:12}, [['2026-12-18T17:50'], ['2026-12-18T18:20']]],
+    ['2026-12-27T10:00', {type:'file', name:'Offer letter for Noor', file:['offer-letter-noor.txt', 'Offer letter (summary)\nRole: account executive\nStart date: 4 January 2027\nSalary and commission as discussed\n'],
+      deletion:'7 days', password:'kh-test-Offer-Harbor-2026', notes:'Password sent by text.'}, [['2026-12-27T15:45']]]
   ],
-  member_changes:[['ethan', 'github', '2025-09-12T22:00'], ['jake', 'salesforce', '2025-12-01T10:00'], ['maria', 'rippling', '2026-04-15T09:30'], ['wei', 'atlassian', '2026-10-20T14:00']],
+  member_changes:[['ethan', 'github', '2025-09-12T22:00'], ['maria', 'duke#2', '2025-12-01T10:00'], ['maria', 'rippling', '2026-04-15T09:30'], ['wei', 'atlassian', '2026-10-20T14:00']],
   background:{rotations:230, generated:120, staff_logins:true, exports:[['2025-12-31T10:00', 'encrypted_json'], ['2026-06-30T10:00', 'encrypted_json', 'labs']]},
   members:{
     ethan:{account_id:'keyhollow-ethan', created:'2025-01-02T09:00', master_password:'kh-test-Bytecode-Heron-1987', hint:'What I write and the river bird',
+      address:{address1:'902 Example Row', city:'Charlotte', state:'NC', postal_code:'28205', country:'US'},
       avatar_color:'#0f172a', two_step:{authenticator:'2025-01-02T09:02'},
       premium:{start:'2025-01-02T09:05', card:{number:'9744120355890217', exp_month:12, exp_year:2029, security_code:'508', country:'US', postal_code:'28205'}},
       devices:[['desktop_linux', '2025-01-02T09:00', '192.0.2.105'], ['cli_linux', '2025-01-02T09:30', '192.0.2.105'], ['mobile_android', '2025-01-02T09:40', '198.51.100.193'],
@@ -1308,14 +1381,16 @@ const charlotte = {
       devices:[['mobile_ios', '2025-03-03T10:30', '198.51.100.201'], ['web_chrome', '2025-03-04T08:00', '203.0.113.50']],
       items:[L('linkedin', '', {created:'2025-03-03T10:40', opened:'2010-02', pw:'reuse:jake', exposed:11}), L('facebook', '', {created:'2025-03-03T10:42', opened:'2007-09', pw:'reuse:jake'}),
         L('espn', '', {created:'2025-03-03T10:44', pw:'reuse:jake'}), L('factor', '', {created:'2025-03-03T10:46', pw:'weak'}),
-        ...S('2025-03-04T21:00', '', 'ticketmaster ubereats doordash')],
+        ...S('2025-03-04T21:00', '', 'ticketmaster ubereats doordash'),
+        L('salesforce', 'c:Sales', {created:'2025-03-03T12:00', user:'w:jake', pw:'reuse:jake'}), L('hubspot', 'c:Sales', {created:'2025-03-03T12:05', user:'w:jake', pw:'reuse:jake'})],
       background:{rotations:2, generated:1}},
     maria:{account_id:'keyhollow-maria', created:'2025-01-06T09:55', master_password:'kh-test-Onboard-Tamarind-1985', hint:'My job and the candy',
       avatar_color:'#0d9488', two_step:{email:'2025-01-06T10:00'},
       devices:[['web_chrome', '2025-01-06T09:55', '203.0.113.50'], ['mobile_android', '2025-01-06T18:00', '198.51.100.203']],
       folders:[['2025-01-06T18:10', 'Kids']],
       items:[...S('2025-01-06T18:15', 'f:Kids', 'powerschool scouting'), ...S('2025-01-06T18:25', '', 'ncsecu harristeeter costco pinterest'),
-        L('facebook', '', {created:'2025-01-06T18:45', pw:'reuse:maria'})],
+        L('facebook', '', {created:'2025-01-06T18:45', pw:'reuse:maria'}),
+        L('nas', 'c:Office', {created:'2025-04-01T09:20', name:'Office file server', user:'admin', uri:'http://localhost:5000/', pw:'weak'})],
       background:{rotations:9, generated:5}},
     tyler:{account_id:'keyhollow-tyler', created:'2025-08-11T10:05', master_password:'kh-test-Kerning-Sweettea-1998', hint:'Type spacing and the drink',
       avatar_color:'#a21caf', two_step:{email:'2025-08-11T10:08'},
@@ -1325,7 +1400,7 @@ const charlotte = {
     samir:{account_id:'keyhollow-samir', created:'2025-06-02T12:15', master_password:'kh-test-Swiftlet-Fig-1984', hint:'Bird and fruit',
       avatar_color:'#713f12', two_step:{authenticator:'2025-06-02T12:20'},
       devices:[['desktop_macos', '2025-06-02T12:15', '203.0.113.60']],
-      items:[...S('2025-06-02T12:30', '', 'upwork github pge cadmv wise')],
+      items:[...S('2025-06-02T12:30', '', 'upwork github pge wise')],
       background:{rotations:6, generated:8}},
     zoe:{account_id:'keyhollow-zoe', created:'2026-06-01T09:30', master_password:'kh-test-Intern-Dogwood-2004', hint:'My summer and the state flower',
       avatar_color:'#f472b6', two_step:{authenticator:'2026-06-01T09:35'},
@@ -1354,11 +1429,15 @@ const denver = {
       care:'careless', plan:'Free; member of the shared organization, Families from April 2026'},
     baby:{name:'Noa Moreno Stein', email:null, born:'2026-04-09'},
     david:{name:'David Stein', email:'david.stein@mail.example', since:2001, born:'1958-11-02', city:'Delray Beach, Florida', job:'retired accountant', care:'careful',
-      plan:'Premium; Families member from May 2026'},
-    ruth:{name:'Ruth Stein', email:'ruth.stein@inbox.example', since:2004, born:'1960-02-14', city:'Delray Beach, Florida', job:'retired social worker', care:'average', plan:'Families member from May 2026'},
-    elena:{name:'Elena Moreno', email:'elena.moreno@post.example', since:2010, born:'1963-06-05', city:'Albuquerque, New Mexico', job:'school cafeteria manager', care:'careless', plan:'Free'},
+      plan:'Premium; Families member from May 2026', time_zone:'America/New_York'},
+    ruth:{name:'Ruth Stein', email:'ruth.stein@inbox.example', since:2004, born:'1960-02-14', city:'Delray Beach, Florida', job:'retired social worker', care:'average',
+      plan:'Free; accepted the Families invitation in December 2026, awaiting confirmation', time_zone:'America/New_York'},
+    elena:{name:'Elena Moreno', email:'elena.moreno@post.example', since:2010, born:'1963-06-05', city:'Albuquerque, New Mexico', job:'school cafeteria manager', care:'careless',
+      plan:'Free; invited to the Families organization in December 2026'},
     ramon:{name:'Ramon Moreno', email:'ramon.moreno@inbox.example', since:2009, born:'1961-03-17', city:'Albuquerque, New Mexico', job:'retired bus mechanic', care:'average', plan:'Free'},
-    nico:{name:'Nico Moreno', email:'nico.moreno@mail.example', since:2011, born:'1995-09-09', city:'Long Beach, California', job:'design student and bike courier', care:'average', plan:'Free'},
+    nico:{name:'Nico Moreno', email:'nico.moreno@mail.example', since:2011, born:'1995-09-09', city:'Long Beach, California', job:'design student and bike courier', care:'average', plan:'Free',
+      time_zone:'America/Los_Angeles'},
+    tamara:{name:'Tamara Wells', email:'tamara.wells@post.example', job:'postpartum doula, April to June 2026'},
     lily:{name:'Lily Tran', email:'lily.tran@inbox.example', since:2015, born:'2000-11-18', job:'nanny from June 2026', care:'average', plan:'Families member from June 2026'},
     jess:{name:'Jess Kaplan', email:'jess.kaplan@post.example', since:2007, born:'1991-04-03', job:'emergency physician', care:'careful', plan:'Premium'}
   },
@@ -1366,7 +1445,7 @@ const denver = {
   two_step:{email:'2025-01-09T21:20'},
   premium:{start:'2025-01-10T20:00', card:{number:'9186033419957402', exp_month:1, exp_year:2029, security_code:'226', country:'US', postal_code:'80211'},
     cancel:['2026-05-02T21:00', 'other']},
-  organizations:[{key:'home', name:'Stein Moreno Home', plan:'free', seats:2, created:'2025-03-01T20:00', billing_email:'rachel.stein@inbox.example'}],
+  organizations:[{key:'home', name:'Stein Moreno Home', plan:'free', created:'2025-03-01T20:00', billing_email:'rachel.stein@inbox.example'}],
   folders:[['2025-01-09T21:40', 'Money'], ['2025-01-09T21:41', 'Work'], ['2025-01-09T21:42', 'Health'], ['2025-01-09T21:43', 'Outdoors'], ['2025-01-09T21:44', 'Home']],
   items:[
     ...['amazon', 'target', 'costco', 'safeway', 'rei', 'instacart', 'etsy', 'pinterest', 'youtube'].map(site => L(site, '', {created:'import'})),
@@ -1380,16 +1459,18 @@ const denver = {
     ...S('2025-01-20T19:00', '', 'southwest united frontier airbnb'), L('nyt', '', {created:'2025-02-02T08:00'}), L('audible', '', {created:'2025-02-02T08:05'}),
     L('babylist', 'f:Baby', {created:'2025-10-12T20:00'}), L('kindercare', 'f:Baby', {created:'2026-02-15T20:00', archive:'2026-05-01T20:00', notes:'Tour booked; we chose the nanny instead.'}),
     L('lillio', 'f:Baby', {created:'2026-08-20T19:00', notes:'Infant room updates from September.'}), L('care', 'f:Baby', {created:'2026-03-01T20:00'}),
-    L('chewy', 'f:Home', {created:'2026-07-03T11:00'}), L('ikea', 'f:Home', {created:'2026-09-12T12:00'}), L('nordstrom', '', {created:'2026-11-28T21:00'}),
+    L('chewy', 'f:Home', {created:'2026-07-03T11:00'}), L('ikea', 'f:Home', {created:'2026-09-12T12:00'}), L('nordstrom', '', {created:'2026-11-28T21:00', trash:'2026-12-21T20:00'}),
     C('US Bank debit', 'f:Money', {created:'2025-01-10T19:02', brand:'Visa', holder:'rachel'}), C('Chase Freedom', 'f:Money', {created:'2025-01-10T19:08', brand:'Visa', holder:'rachel', fav:true}),
     I('Rachel Stein', '', {created:'2025-01-10T20:30', person:'rachel', kind:'full'}), I('Rachel\'s driver\'s license', '', {created:'2025-01-10T20:35', person:'rachel', kind:'license'}),
     I('Rachel\'s passport', '', {created:'2025-07-05T20:00', person:'rachel', kind:'passport', reprompt:true}),
-    N('Physical therapy license', 'f:Work', 'Colorado PT license {core}; renewal in the spring of odd years.', {created:'2025-01-13T07:40'}),
+    N('Physical therapy license', 'f:Work', 'Colorado PT license {core}; renewal in the spring of odd years.', {created:'2025-01-13T07:40',
+      attach:['pt-license-summary.txt', 'Physical therapist license (summary)\nState: Colorado\nRenewal: spring of odd years\n']}),
     N('Birth plan and hospital', 'f:Baby', 'Hospital preregistration number {core}. Bag is in the hall closet.', {created:'2026-03-01T20:10', trash:'2026-06-01T20:00'}),
     // The shared organization: free for two until April 2026, then Families.
     L('xcel', 'c:House', {created:'2025-03-01T20:20', user:'rachel', fav:true}), L('centurylink', 'c:House', {created:'2025-03-01T20:22', user:'alex', pw:'reuse:alex'}),
     L('progressive', 'c:House', {created:'2025-03-01T20:24', user:'alex'}), L('rocketmortgage', 'c:House', {created:'2025-03-01T20:26', user:'rachel', reprompt:true}),
     N('House codes', 'c:House', 'Garage {code}; side gate lock {code}.', {created:'2025-03-01T20:28'}),
+    L('router', 'c:House', {created:'2025-03-01T20:30', name:'Home router', user:'admin', uri:'http://localhost/', pw:'weak'}),
     L('netflix', 'c:Streaming', {created:'2025-03-01T20:35', user:'rachel'}), L('hulu', 'c:Streaming', {created:'2025-03-01T20:37', user:'alex', pw:'reuse:alex'}),
     L('espn', 'c:Streaming', {created:'2025-09-07T12:00', user:'alex'}),
     L('kaiser', 'c:Baby care', {created:'2026-04-20T20:00', user:'rachel', name:'Kaiser (Noa\'s pediatrician)'}),
@@ -1400,12 +1481,13 @@ const denver = {
   linked_breaches:[['Edmunds', 'alex', '2019-08'], ['InfiniteCampus', 'alex', '2020-08'], ['Carhartt', 'alex', '2021-11'], ['Neogen', 'david', '2014-03'], ['Hallmark', 'ruth', '2009-05']],
   story:[
     ['2025-01-09T21:50', 'prefs', {theme:'system', default_uri_match:'domain', session_timeout:{timeout:'60', action:'lock'}}],
-    ['2025-03-01T20:05', 'collection', {org:'home', name:'House', access:{}}],
+    ['2025-01-11T10:30', 'domains', {custom:[['kaiserpermanente.org', 'kp.org']]}],
+    ['2025-03-01T20:05', 'collection', {org:'home', name:'House', from:'Default collection', access:{}}],
     ['2025-03-01T20:06', 'collection', {org:'home', name:'Streaming', access:{}}],
     ['2025-03-01T20:10', 'invite', {org:'home', person:'alex', role:'admin', collections:{House:'manage', Streaming:'edit'}}],
     ['2025-03-01T20:40', 'accepted', {org:'home', person:'alex'}],
     ['2025-03-01T21:00', 'confirm', {org:'home', person:'alex'}],
-    ['2025-03-15T19:00', 'em.invite', {person:'jess', type:'takeover', wait:3}],
+    ['2025-03-15T19:00', 'em.invite', {person:'jess', type:'takeover', wait:2}],
     ['2025-03-15T22:30', 'em.accepted', {person:'jess'}],
     ['2025-03-16T09:00', 'em.confirm', {person:'jess'}],
     ['2025-05-10T20:00', 'em.invited', {person:'david', type:'view', wait:7}],
@@ -1415,10 +1497,13 @@ const denver = {
     // Noa is born on 9 April 2026; the free organization becomes Families, starting with the trial.
     ['2026-04-12T21:00', 'plan.change', {org:'home', plan:'families', card:{card_number:'9186033419957402', exp_month:1, exp_year:2029, security_code:'226', country:'US', postal_code:'80211'}}],
     ['2026-04-12T21:10', 'collection', {org:'home', name:'Baby care', access:{alex:'manage'}}],
+    ['2026-04-14T09:00', 'invite', {org:'home', person:'tamara', collections:{'Baby care':'view'}}],
+    ['2026-04-14T12:30', 'accepted', {org:'home', person:'tamara'}],
+    ['2026-04-14T13:00', 'confirm', {org:'home', person:'tamara'}],
     ['2026-05-02T20:00', 'invite', {org:'home', person:'david', collections:{'Baby care':'view'}}],
     ['2026-05-02T20:02', 'invite', {org:'home', person:'ruth', collections:{'Baby care':'view'}}],
-    ['2026-05-02T21:30', 'accepted', {org:'home', person:'david', two_step:true}], ['2026-05-03T09:15', 'accepted', {org:'home', person:'ruth'}],
-    ['2026-05-03T10:00', 'confirm', {org:'home', person:'david'}], ['2026-05-03T10:01', 'confirm', {org:'home', person:'ruth'}],
+    ['2026-05-02T21:30', 'accepted', {org:'home', person:'david', two_step:true}],
+    ['2026-05-03T10:00', 'confirm', {org:'home', person:'david'}],
     ['2026-05-20T19:00', 'em.invite', {by:'alex', person:'nico', type:'view', wait:7}],
     ['2026-05-21T11:00', 'em.accepted', {by:'alex', person:'nico'}],
     ['2026-05-21T19:00', 'em.confirm', {by:'alex', person:'nico'}],
@@ -1426,13 +1511,21 @@ const denver = {
     ['2026-06-01T08:20', 'accepted', {org:'home', person:'lily'}],
     ['2026-06-01T08:30', 'confirm', {org:'home', person:'lily'}],
     ['2026-06-02T07:00', 'pin', {by:'lily', org:'home', name:'Baby care'}],
+    ['2026-06-05T18:00', 'revoke', {org:'home', person:'tamara'}],
+    ['2026-08-15T21:00', 'storage', {org:'home', gb:1}],
     // David's hip surgery: Rachel looks after his bills from Denver.
     ['2026-10-06T08:00', 'em.request', {person:'david'}],
     ['2026-10-13T09:00', 'em.view', {person:'david'}],
-    ['2026-11-21T20:00', 'em.invited', {person:'elena', type:'view', wait:14}],
-    ['2026-11-22T11:00', 'em.invite', {by:'elena', person:'ramon', type:'takeover', wait:7}],
-    ['2026-11-22T11:30', 'em.accepted', {by:'elena', person:'ramon'}],
-    ['2026-11-22T12:00', 'em.confirm', {by:'elena', person:'ramon'}]
+    // At Thanksgiving Alex sets up accounts for his parents and names his father as his contact.
+    ['2026-11-22T11:00', 'em.invite', {by:'alex', person:'ramon', type:'takeover', wait:7}],
+    ['2026-11-22T11:30', 'em.accepted', {by:'alex', person:'ramon'}],
+    ['2026-11-22T12:00', 'em.confirm', {by:'alex', person:'ramon'}],
+    // Ruth finally sets up her account at Christmas after Rachel sends the invitation again.
+    ['2026-12-24T10:00', 'reinvite', {org:'home', person:'ruth'}],
+    ['2026-12-26T15:10', 'accepted', {org:'home', person:'ruth'}],
+    ['2026-12-27T11:05', 'invite', {org:'home', person:'elena', collections:{'Baby care':'view'}}],
+    ['2026-12-30T20:00', 'em.invite', {person:'alex', type:'view', wait:2}],
+    ['2026-12-30T21:15', 'em.accepted', {person:'alex'}]
   ],
   sends:[
     ['2025-06-14T10:00', {type:'text', name:'Garage code for the dog sitter', text:'Garage {secret}; leash on the hook.', deletion:'7 days', max:4}, [['2025-06-14T16:00']]],
@@ -1441,10 +1534,13 @@ const denver = {
     ['2026-05-30T19:00', {type:'file', name:'Nanny agreement', file:['nanny-agreement.txt', 'Nanny agreement (summary)\nStart: 1 June 2026\nHours: weekdays 07:30 to 16:30\nPaid time off as agreed\n'],
       deletion:'7 days', password:'kh-test-Nanny-Aspen-2026'}, [['2026-05-31T10:00']]],
     ['2026-10-07T20:00', {type:'text', name:'Dad\'s bills, what is paid', text:'FPL and the condo fee are paid for October; the pharmacy refill ships on the 15th.', deletion:'3 days', password:'kh-test-Paid-Condo-2026'},
-      [['2026-10-08T08:00']]]
+      [['2026-10-08T08:00']]],
+    ['2026-12-24T09:00', {type:'text', name:'Christmas morning plans', text:'Brunch at 10:00; the side gate code is {secret}.', deletion:'14 days', max:6}, [['2026-12-24T11:10'], ['2026-12-25T08:40']]],
+    ['2026-12-29T20:00', {type:'file', name:'Daycare forms for Noa', file:['daycare-forms.txt', 'Daycare enrollment (summary)\nChild: Noa Moreno Stein\nStart: 4 January 2027, infant room\nImmunization record attached separately\n'],
+      deletion:'7 days', password:'kh-test-Infant-Room-2026'}, [['2026-12-30T08:05']]]
   ],
-  member_changes:[['alex', 'centurylink', '2025-09-15T21:00'], ['alex', 'hulu', '2026-01-04T20:00'], ['lily', 'kaiser', '2026-07-08T13:00']],
-  background:{rotations:160, generated:60, exports:[['2026-04-01T21:00', 'encrypted_json']]},
+  member_changes:[['alex', 'rocketmortgage', '2025-09-15T21:00'], ['alex', 'espn', '2026-01-04T20:00'], ['lily', 'kaiser#2', '2026-07-08T13:00']],
+  background:{rotations:230, generated:110, exports:[['2026-04-01T21:00', 'encrypted_json']]},
   members:{
     alex:{account_id:'keyhollow-alex', created:'2025-03-01T20:30', master_password:'kh-test-Beaker-Chile-1990', hint:'Lab glass and the green kind',
       avatar_color:'#c2410c', two_step:{email:'2026-04-20T21:00'},
@@ -1452,7 +1548,8 @@ const denver = {
       folders:[['2025-03-02T09:10', 'School']],
       items:[...S('2025-03-02T09:15', 'f:School', 'googleclassroom powerschool remind khanacademy tpt', {user:'w:alex'}),
         L('facebook', '', {created:'2025-03-02T09:40', opened:'2007-11', pw:'reuse:alex', exposed:26}), L('instagram', '', {created:'2025-03-02T09:42', pw:'reuse:alex'}),
-        L('steam', '', {created:'2025-03-02T09:44', pw:'weak'}), ...S('2025-03-02T09:46', '', 'reddit xbox capitalone cashapp')],
+        L('steam', '', {created:'2025-03-02T09:44', pw:'weak'}), ...S('2025-03-02T09:46', '', 'reddit xbox capitalone cashapp'),
+        K('Classroom Raspberry Pi key', 'f:School', {created:'2025-09-20T16:00'})],
       background:{rotations:5, generated:2}},
     david:{account_id:'keyhollow-david', created:'2025-05-10T19:30', master_password:'kh-test-Ledger-Pelican-1958', hint:'My old work and the bird outside',
       avatar_color:'#1e40af', two_step:{authenticator:'2025-05-10T19:35'},
@@ -1461,10 +1558,10 @@ const denver = {
       folders:[['2025-05-10T20:30', 'Investments']],
       items:[...S('2025-05-10T20:35', 'f:Investments', 'schwab morganstanley treasurydirect', {reprompt:true}), ...S('2025-05-10T20:50', '', 'fpl medicare accredo ft wsj jetblue consumerreports')],
       background:{rotations:20, generated:20}},
-    ruth:{account_id:'keyhollow-ruth', created:'2026-05-03T09:00', master_password:'kh-test-Grandma-Seashell-1960', hint:'What Noa will call me and the beach',
-      avatar_color:'#be185d', two_step:{email:'2026-05-03T09:05'},
-      devices:[['mobile_ios', '2026-05-03T09:00', '198.51.100.217']],
-      items:[...S('2026-05-03T09:30', '', 'publix shutterfly facebook netflix'), L('pinterest', '', {created:'2026-05-03T09:45', pw:'weak'})],
+    ruth:{account_id:'keyhollow-ruth', created:'2026-12-26T15:00', master_password:'kh-test-Grandma-Seashell-1960', hint:'What Noa will call me and the beach',
+      avatar_color:'#be185d', two_step:{email:'2026-12-26T15:05'},
+      devices:[['mobile_ios', '2026-12-26T15:00', '198.51.100.217']],
+      items:[...S('2026-12-26T15:30', '', 'publix shutterfly facebook netflix'), L('pinterest', '', {created:'2026-12-26T15:45', pw:'weak'})],
       background:{rotations:0, generated:1}},
     elena:{account_id:'keyhollow-elena', created:'2026-11-21T19:30', master_password:'kh-test-Chile-Ristra-1963', hint:'What hangs by my door',
       avatar_color:'#9a3412',
@@ -1480,7 +1577,7 @@ const denver = {
     nico:{account_id:'keyhollow-nico', created:'2026-05-21T10:45', master_password:'kh-test-Courier-Jacaranda-1995', hint:'My bike job and the purple tree',
       avatar_color:'#7c3aed', two_step:{email:'2026-05-21T10:50'},
       devices:[['web_firefox', '2026-05-21T10:45', '203.0.113.70'], ['mobile_android', '2026-05-21T11:30', '198.51.100.221']],
-      items:[...S('2026-05-21T11:40', '', 'sce cadmv schoolsfirst itchio discord twitch squarespace metro uber')],
+      items:[...S('2026-05-21T11:40', '', 'sce schoolsfirst itchio discord twitch squarespace metro uber')],
       background:{rotations:2, generated:4}},
     lily:{account_id:'keyhollow-lily', created:'2026-06-01T08:10', master_password:'kh-test-Lullaby-Magpie-2000', hint:'Song and bird',
       avatar_color:'#db2777', two_step:{email:'2026-06-01T08:15'},
@@ -1500,7 +1597,7 @@ const denver = {
 const cherryHill = {
   name:'cherry-hill', group:'small business', location:'Cherry Hill, New Jersey', time_zone:'America/New_York',
   description:'A dental practice in Cherry Hill, New Jersey, with staff from South Jersey, Philadelphia and Delaware, on a Teams organization with extra storage; a billing contractor leaves and an associate dentist joins in 2026, and the owner\'s husband and daughter keep their own accounts',
-  account_id:'keyhollow-karen', holder:'karen', start:'2025-01-11T19:00', account_created:'2025-01-11T19:05',
+  account_id:'keyhollow-karen', holder:'karen', start:'2025-01-05T19:00', account_created:'2025-01-05T19:05',
   master_password:'kh-test-Molar-Lighthouse-1975', hint:'What I fix and the shore light', avatar_color:'#0e7490',
   address:{address1:'48 Example Lane', city:'Cherry Hill', state:'NJ', postal_code:'08002', country:'US'},
   people:{
@@ -1522,14 +1619,16 @@ const cherryHill = {
       care:'careful', plan:'Teams member from February 2026'},
     greg:{name:'Greg Hoffman', email:'greg.hoffman@mail.example', since:2001, work:'greg@hoffman-it.example', born:'1978-01-31', city:'Haddonfield, New Jersey', job:'IT consultant',
       care:'careful', plan:'Premium; Teams member (admin)'},
-    steven:{name:'Steven Liu', email:'steven.liu@inbox.example', since:2001, born:'1973-06-19', job:'electrical engineer', care:'average', plan:'Free'},
-    mia:{name:'Mia Liu', email:'mia.liu@post.example', since:2020, born:'2008-02-02', job:'high school senior, then a first-year university student', care:'average', plan:'Free'}
+    steven:{name:'Steven Liu', email:'steven.liu@inbox.example', since:2001, born:'1973-06-19', job:'electrical engineer', care:'average', plan:'Premium from April 2025'},
+    mia:{name:'Mia Liu', email:'mia.liu@post.example', since:2020, born:'2008-02-02', job:'high school senior, then a first-year university student', care:'average', plan:'Free'},
+    dana:{name:'Dana Whitfield', email:'dana.whitfield@mail.example', job:'dental hygienist starting in January 2027'},
+    luz:{name:'Luz Romero', email:'luz.romero@inbox.example', job:'part-time bookkeeper from January 2027'}
   },
-  devices:[['web_chrome', '2025-01-11T19:05', '192.0.2.121'], ['mobile_ios', '2025-01-11T19:30', '198.51.100.231'], ['desktop_windows', '2025-01-13T07:00', '203.0.113.80']],
+  devices:[['web_chrome', '2025-01-05T19:05', '192.0.2.121'], ['mobile_ios', '2025-01-11T19:30', '198.51.100.231'], ['desktop_windows', '2025-01-13T07:00', '203.0.113.80']],
   two_step:{authenticator:'2025-01-11T19:20'},
   organizations:[{key:'practice', name:'Liu Family Dental', plan:'teams', seats:8, created:'2025-01-13T07:30', billing_email:'karen@liu-dental.example',
-    card:{brand:'Visa', last4:'9442', exp_month:7, exp_year:2028}}],
-  folders:[['2025-01-11T19:40', 'Money'], ['2025-01-11T19:41', 'Practice'], ['2025-01-11T19:42', 'Mia'], ['2025-01-11T19:43', 'Home'], ['2025-01-11T19:44', 'Fun']],
+    payment_method:{card_number:'9442071156638820', exp_month:7, exp_year:2028, security_code:'381', country:'US', postal_code:'08002'}}],
+  folders:[['2025-01-05T19:40', 'Money'], ['2025-01-05T19:41', 'Practice'], ['2025-01-05T19:42', 'Mia'], ['2025-01-05T19:43', 'Home'], ['2025-01-05T19:44', 'Fun']],
   items:[
     ...['amazon', 'costco', 'nordstrom', 'macys', 'wayfair', 'inquirer', 'nyt', 'netflix', 'pinterest', 'shoprite'].map(site => L(site, '', {created:'import'})),
     L('facebook', '', {created:'import', opened:'2009-01', pw:'reuse:old', exposed:5}), L('dropbox', 'f:Practice', {created:'import', opened:'2011-10', pw:'reuse:old'}),
@@ -1544,7 +1643,7 @@ const cherryHill = {
     L('patco', 'f:Fun', {created:'2025-03-02T20:05'}), L('united', 'f:Fun', {created:'2025-06-01T21:00'}), L('hyatt', 'f:Fun', {created:'2025-06-01T21:05'}),
     L('marriott', 'f:Fun', {created:'2025-06-01T21:10', trash:'2026-01-20T20:00', purge:'2026-02-15T20:00'}), L('disneyplus', '', {created:'2025-12-24T20:00'}),
     L('etsy', '', {created:'2025-05-10T15:00'}), L('airbnb', 'f:Fun', {created:'2025-07-19T20:00'}), L('ticketmaster', 'f:Fun', {created:'2025-09-06T12:00'}),
-    L('turbotax', 'f:Money', {created:'2026-03-14T14:00'}), L('vrbo', 'f:Fun', {created:'2026-07-11T20:00'}), L('sephora', '', {created:'2026-10-17T13:00'}),
+    L('turbotax', 'f:Money', {created:'2026-03-14T14:00'}), L('vrbo', 'f:Fun', {created:'2026-07-11T20:00'}), L('sephora', '', {created:'2026-10-17T13:00', trash:'2026-12-22T20:00'}),
     C('Citi Premier', 'f:Money', {created:'2025-01-12T10:02', brand:'Mastercard', holder:'karen', fav:true}),
     C('Practice Visa', 'f:Practice', {created:'2025-01-13T07:10', brand:'Visa', holder:'karen'}),
     I('Karen Liu', '', {created:'2025-01-12T12:00', person:'karen', kind:'full'}), I('Karen\'s driver\'s license', '', {created:'2025-01-12T12:05', person:'karen', kind:'license'}),
@@ -1557,19 +1656,22 @@ const cherryHill = {
     ...S('2025-01-13T08:05', 'c:Practice', 'square paychex eftps thehartford unum', {user:'w:karen'}),
     ...S('2025-01-13T08:20', 'c:Supplies', 'staples ups fedex samsclub', {user:'w:tina'}),
     L('xfinity', 'c:Office IT', {created:'2025-01-13T08:40', user:'w:karen', name:'Comcast Business'}), L('pseg', 'c:Office IT', {created:'2025-01-13T08:42', user:'w:karen', name:'PSE&G (office)'}),
-    L('godaddy', 'c:Office IT', {created:'2025-01-13T08:44', user:'w:karen'}), L('router', 'c:Office IT', {created:'2025-01-13T08:46', name:'Office firewall', user:'admin', uri:'http://localhost:4443/'}),
+    L('godaddy', 'c:Office IT', {created:'2025-01-13T08:44', user:'w:karen'}),
+    L('router', 'c:Office IT', {created:'2025-01-13T08:46', name:'Office firewall', user:'admin', uri:'http://localhost:4443/', pw:'weak'}),
     N('Office Wi-Fi', 'c:Office IT', 'Network LiuDental-Staff; patients use LiuDental-Guest.', {created:'2025-01-13T08:48', fields:[['Network', 'LiuDental-Staff', 'text'], ['Password', 'hidden'], ['Guest password', 'hidden']]}),
     N('Server closet', 'c:Office IT', 'Closet lock {code}; backup drive passphrase {core}.', {created:'2025-01-13T08:50', reprompt:true}),
     L('yelp', 'c:Front desk', {created:'2025-01-13T09:00', user:'w:karen', name:'Yelp for Business'}),
     N('Phone system', 'c:Front desk', 'Voicemail PIN {code}; after-hours message is recorded by Tina.', {created:'2025-01-13T09:05'}),
-    N('Door and alarm', 'c:Front desk', 'Back door {code}; alarm {code}.', {created:'2025-01-13T09:10', reprompt:true})
+    N('Door and alarm', 'c:Front desk', 'Back door {code}; alarm {code}.', {created:'2025-01-13T09:10', reprompt:true}),
+    N('Malpractice policy', 'c:Practice', 'Professional liability policy {core}; it renews each March.', {created:'2025-01-20T12:00',
+      attach:['malpractice-declarations.txt', 'Professional liability (summary)\nInsured: Liu Family Dental\nRenewal: March each year\n']})
   ],
   accounts:[['andre', 'instagram', '2014-06'], ['brianna', 'snapchat', '2015-02']],
   linked_breaches:[['FrameAndOptic', 'karen', '2021-05'], ['PitneyBowes', 'tina', '2015-09'], ['CanadaGoose', 'brianna', '2022-12'], ['Decathlon', 'erin', '2019-07'],
     ['InterConSecurity', 'greg', '2016-04']],
   story:[
     ['2025-01-11T19:50', 'prefs', {theme:'light', default_uri_match:'domain', session_timeout:{timeout:'15', action:'lock'}}],
-    ['2025-01-13T07:35', 'collection', {org:'practice', name:'Insurance portals', access:{}}],
+    ['2025-01-13T07:35', 'collection', {org:'practice', name:'Insurance portals', from:'Default collection', access:{}}],
     ['2025-01-13T07:36', 'collection', {org:'practice', name:'Practice', access:{}}],
     ['2025-01-13T07:37', 'collection', {org:'practice', name:'Supplies', access:{}}],
     ['2025-01-13T07:38', 'collection', {org:'practice', name:'Office IT', access:{}}],
@@ -1593,6 +1695,7 @@ const cherryHill = {
     ['2025-02-03T08:00', 'invite', {org:'practice', person:'greg', role:'admin', collections:{'Office IT':'manage'}}],
     ['2025-02-03T08:20', 'accepted', {org:'practice', person:'greg', two_step:true}],
     ['2025-02-03T08:30', 'confirm', {org:'practice', person:'greg'}],
+    ['2025-02-08T09:20', 'domains', {custom:[['myvirtua.org', 'virtua.org']]}],
     ['2025-02-16T20:00', 'em.invite', {person:'steven', type:'takeover', wait:7}],
     ['2025-02-16T21:00', 'em.accepted', {person:'steven'}],
     ['2025-02-17T07:00', 'em.confirm', {person:'steven'}],
@@ -1603,7 +1706,7 @@ const cherryHill = {
     ['2025-04-10T21:10', 'em.accept', {person:'steven'}],
     ['2025-04-11T07:00', 'em.grantor_confirms', {person:'steven'}],
     ['2025-06-02T08:00', 'pin', {by:'brianna', org:'practice', name:'Front desk'}],
-    ['2025-09-12T19:00', 'em.invite', {by:'tina', person:'karen', type:'view', wait:3}],
+    ['2025-09-12T19:00', 'em.invite', {by:'tina', person:'karen', type:'view', wait:2}],
     ['2025-09-12T19:30', 'em.accepted', {by:'tina', person:'karen'}],
     ['2025-09-13T08:00', 'em.confirm', {by:'tina', person:'karen'}],
     ['2026-02-02T08:00', 'invite', {org:'practice', person:'omar', collections:{'Insurance portals':'view', 'Front desk':'view'}}],
@@ -1611,25 +1714,33 @@ const cherryHill = {
     ['2026-02-02T09:00', 'confirm', {org:'practice', person:'omar'}],
     ['2026-02-02T09:05', 'group.update', {by:'tina', org:'practice', name:'Clinical', members:['jasmine', 'erin', 'andre', 'omar']}],
     ['2026-03-31T17:00', 'revoke', {by:'tina', org:'practice', person:'rick'}],
-    ['2026-04-01T09:00', 'collection.update', {by:'tina', org:'practice', name:'Insurance portals', access:{tina:'manage', brianna:'edit'}}],
+    ['2026-04-01T09:00', 'collection.update', {by:'tina', org:'practice', name:'Insurance portals', access:{brianna:'edit'}}],
     ['2026-05-04T08:00', 'storage', {org:'practice', gb:2}],
     ['2026-07-14T07:30', 'em.initiated', {person:'tina'}],
     ['2026-07-14T08:00', 'em.approve', {person:'tina'}],
     ['2026-07-28T08:00', 'em.reject', {person:'tina'}],
     ['2026-09-01T19:00', 'em.invite', {person:'mia', type:'view', wait:14}],
     ['2026-09-02T21:00', 'em.accepted', {person:'mia'}],
-    ['2026-12-10T08:00', 'seats', {org:'practice', seats:10}]
+    ['2026-12-10T08:00', 'seats', {org:'practice', seats:10}],
+    ['2026-12-28T08:00', 'em.request', {person:'steven'}],
+    ['2026-12-28T12:00', 'invite', {by:'tina', org:'practice', person:'luz', collections:{'Insurance portals':'edit'}}],
+    ['2026-12-29T08:30', 'invite', {by:'tina', org:'practice', person:'dana', groups:['Clinical']}],
+    ['2026-12-30T10:00', 'accepted', {org:'practice', person:'luz'}]
   ],
   sends:[
     ['2025-02-01T12:00', {type:'text', name:'Alarm code for the cleaning crew', text:'Back door {secret}; alarm off within 30 seconds.', deletion:'30 days', max:10}, [['2025-02-01T20:10'], ['2025-02-08T20:05']]],
     ['2026-01-28T18:00', {type:'file', name:'Associate agreement for Omar', file:['associate-agreement.txt', 'Associate agreement (summary)\nStart: 2 February 2026\nDays: Tuesday to Friday\nCompensation as agreed\n'],
       deletion:'7 days', password:'kh-test-Associate-Pier-2026', notes:'Password given in person.'}, [['2026-01-28T20:40']]],
-    ['2026-08-25T20:00', {type:'text', name:'Dorm move-in details for Mia', text:'Move-in at 09:00 on 1 September; parking pass number {secret}.', deletion:'7 days', max:2}, [['2026-08-25T21:00']]]
+    ['2026-08-25T20:00', {type:'text', name:'Dorm move-in details for Mia', text:'Move-in at 09:00 on 1 September; parking pass number {secret}.', deletion:'7 days', max:2}, [['2026-08-25T21:00']]],
+    ['2026-12-23T17:00', {type:'text', name:'Holiday coverage', text:'Emergency line forwards to my phone 24 to 26 December; alarm code for Omar {secret}.', deletion:'14 days', max:3}, [['2026-12-24T09:30']]],
+    ['2026-12-29T10:00', {type:'file', name:'Welcome packet for Dana', file:['welcome-packet.txt', 'Welcome packet (summary)\nStart: 4 January 2027\nSchedule: Tuesday to Friday\nParking and uniform details inside\n'],
+      deletion:'7 days', password:'kh-test-Welcome-Molar-2026'}, [['2026-12-29T19:00']]]
   ],
   member_changes:[['tina', 'deltadental', '2025-04-01T08:30'], ['rick', 'cigna', '2025-08-04T10:00'], ['greg', 'godaddy', '2026-01-12T12:00'], ['brianna', 'yelp', '2026-10-06T09:30']],
   background:{rotations:180, generated:70, staff_logins:true, exports:[['2025-12-30T19:00', 'encrypted_json'], ['2026-12-30T19:00', 'json', 'practice']]},
   members:{
     tina:{account_id:'keyhollow-tina', created:'2025-01-06T20:00', master_password:'kh-test-Schedule-Cannoli-1980', hint:'What I build each week and the pastry',
+      address:{address1:'17 Example Avenue', city:'Haddon Township', state:'NJ', postal_code:'08108', country:'US'},
       avatar_color:'#7c2d12', two_step:{authenticator:'2025-01-06T20:05'},
       devices:[['web_chrome', '2025-01-06T20:00', '192.0.2.125'], ['mobile_ios', '2025-01-06T20:20', '198.51.100.233'], ['desktop_windows', '2025-01-13T08:10', '203.0.113.80']],
       folders:[['2025-01-06T20:30', 'Money'], ['2025-01-06T20:31', 'Kids'], ['2025-01-06T20:32', 'Home'], ['2025-01-06T20:33', 'Work']],
@@ -1700,7 +1811,7 @@ const cherryHill = {
     omar:{account_id:'keyhollow-omar', created:'2026-02-02T08:30', master_password:'kh-test-Enamel-Saffron-1984', hint:'What I protect and the spice',
       avatar_color:'#0369a1', two_step:{authenticator:'2026-02-02T08:35'},
       devices:[['mobile_ios', '2026-02-02T08:30', '198.51.100.243'], ['web_firefox', '2026-02-03T20:00', '203.0.113.90']],
-      items:[...S('2026-02-03T20:10', '', 'pals sju septakey pennmedicine chase'), L('doximity', '', {created:'2026-02-03T20:30', passkey:'2026-02-03T20:32'})],
+      items:[...S('2026-02-03T20:10', '', 'sju septakey pennmedicine chase'), L('doximity', '', {created:'2026-02-03T20:30', passkey:'2026-02-03T20:32'})],
       background:{rotations:4, generated:6}},
     greg:{account_id:'keyhollow-greg', created:'2025-02-03T08:10', master_password:'kh-test-Patchcable-Lantern-1978', hint:'What I crimp and the porch light',
       avatar_color:'#1f2937', two_step:{authenticator:'2025-02-03T08:12'},
@@ -1711,9 +1822,10 @@ const cherryHill = {
         K('Client backup server key', 'f:Clients', {created:'2025-02-03T09:20'})],
       background:{rotations:25, generated:30}},
     steven:{account_id:'keyhollow-steven', created:'2025-02-16T20:45', master_password:'kh-test-Transformer-Dumpling-1973', hint:'What I design and the New Year food',
+      premium:{start:'2025-04-10T20:50', card:{number:'9816640073491406', exp_month:4, exp_year:2029, security_code:'561', country:'US', postal_code:'08002'}},
       avatar_color:'#065f46', two_step:{email:'2025-02-16T20:50'},
       devices:[['desktop_windows', '2025-02-16T20:45', '192.0.2.121']],
-      items:[...S('2025-02-16T21:10', '', 'citi pseg espn newyorklife costco united')],
+      items:[...S('2025-02-16T21:10', '', 'citi pseg espn hippo costco united')],
       background:{rotations:6, generated:3}},
     mia:{account_id:'keyhollow-mia', created:'2025-08-20T19:30', master_password:'kh-test-Knight-Boardwalk-2008', hint:'The college mascot and the shore',
       avatar_color:'#dc2626', two_step:{email:'2025-08-20T19:35'},
@@ -1725,4 +1837,6 @@ const cherryHill = {
   }
 };
 
-module.exports = {existing, seeds:[dallas, brooklyn, virginiaBeach, cleveland, charlotte, denver, cherryHill]};
+// Every seed: the three households, each joined by the accounts above, then the seven new seeds.
+const households = require('./dataset-households.cjs').map(h => ({...h, members:{...h.members, ...existing[h.name]}}));
+module.exports = [...households, dallas, brooklyn, virginiaBeach, cleveland, charlotte, denver, cherryHill];

@@ -10,20 +10,22 @@
 //     <folder>/site-icons/<host>.png with fetch-log.json and fetch-log-2.json, the logs of
 //     the icons of the first and the second collection of sites, and
 //     <folder>/breach-logos/<file> with fetch-log.json, are read. Without --seed, the smoke
-//     fixture and the three evaluation datasets are read.
+//     fixture and every evaluation dataset in data/evaluation/index.json are read.
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
+const accounts = require('../src/accounts.cjs');
 
 const ROOT = path.join(__dirname, '..'), OUT = path.join(ROOT, 'gui/public/site-icons'), LOGOS = path.join(ROOT, 'gui/public/breach-logos');
 const args = process.argv.slice(2), raw = args[args.indexOf('--raw') + 1];
 const seeds = args.flatMap((a, i) => a === '--seed' ? [args[i + 1]] : []);
 if (!args.includes('--raw') || !raw) { console.error('Usage: node scripts/site-icons.cjs --raw <folder> [--seed <seed.json> ...]'); process.exit(2); }
-const DEFAULT = ['fixtures/minimal.json', ...['family', 'roommates', 'alone'].map(n => 'data/evaluation/' + n + '/seed.json')];
+const DEFAULT = ['fixtures/minimal.json', ...require('../data/evaluation/index.json').datasets.map(d => 'data/evaluation/' + d.name + '/seed.json')];
 
 const hosts = new Set(), logos = new Set();
 for (const seed of seeds.length ? seeds : DEFAULT) {
   const data = JSON.parse(fs.readFileSync(path.resolve(ROOT, seed), 'utf8'));
-  // The websites of the logins, their earlier revisions and the vaults shown in an emergency.
-  const logins = [...data.items.flatMap(i => [i, ...i.revisions.map(r => r.content)]), ...data.emergency.granted.flatMap(g => g.vault_snapshot?.items || [])];
+  // The websites of every account's and organization's logins, their earlier revisions and the vaults shown in an emergency.
+  const logins = [...accounts.allItems(data).flatMap(i => [i, ...i.revisions.map(r => r.content)]),
+    ...data.accounts.flatMap(a => a.emergency.granted).flatMap(g => g.vault_snapshot?.items || [])];
   for (const item of logins) {
     for (const u of item.login?.uris || []) { try { const host = new URL(u.uri).hostname; if (host !== 'localhost') hosts.add(host); } catch { /* not a web address */ } }
   }

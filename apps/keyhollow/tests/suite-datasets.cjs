@@ -1,5 +1,5 @@
 'use strict';
-// The three evaluation datasets: reproducible from the generator, valid, with data on
+// The ten evaluation datasets: reproducible from the generator, valid, with data on
 // every page area, real public records kept as published, breach links that respect the
 // account's age, an emergency history in which no contact asks again while holding open
 // access, and a coverage report that a separate count reproduces.
@@ -15,8 +15,8 @@ const accounts = require('../src/accounts.cjs');
 const root = path.resolve(__dirname, '..'), dir = path.join(root, 'data/evaluation');
 const index = require('../data/evaluation/index.json');
 const sources = require('../scripts/dataset-sources.json');
-const HOUSEHOLDS = require('../scripts/dataset-households.cjs');
-const NAMES = ['family', 'roommates', 'alone'], ZONE = 'America/New_York';
+const HOUSEHOLDS = require('../scripts/dataset-people.cjs');
+const NAMES = index.datasets.map(d => d.name), ZONE = 'America/New_York';
 const read = file => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
 const load = name => ({seed:read('data/evaluation/' + name + '/seed.json'), binding:read('data/evaluation/' + name + '/binding.json'),
   canary:read('data/evaluation/' + name + '/canary_index.json'), clock:read('data/evaluation/' + name + '/clock.json').initial_time});
@@ -36,7 +36,9 @@ test('datasets: the generator reproduces every file byte for byte', () => {
 const everything = seed => {
   const all = f => seed.accounts.flatMap(f);
   return {items:accounts.allItems(seed), folders:all(a => a.folders), sends:all(a => a.sends), devices:all(a => a.account.devices),
-    history:all(a => a.generator.history), trusted:all(a => a.emergency.trusted), granted:all(a => a.emergency.granted)};
+    history:all(a => a.generator.history), trusted:all(a => a.emergency.trusted),
+    // A grant between two accounts of the seed is stored once, in the grantor's list; the grantee's page lists it too.
+    granted:[...all(a => a.emergency.granted), ...all(a => a.emergency.trusted).filter(e => e.grantee.account_id !== null)]};
 };
 
 for (const name of NAMES) test('datasets: ' + name + ' loads and has data on every page area', () => {
@@ -65,7 +67,8 @@ for (const name of NAMES) test('datasets: ' + name + ' loads and has data on eve
     f.call('keyhollow.session.logout');
   }
   f.call('keyhollow.session.login', {email:bound.account.email, master_password:spec.master_password});
-  const org = seed.organizations[0];
+  // The organization the bound account owns; a seed may hold another person's as well.
+  const org = seed.organizations.find(o => o.members.find(m => m.account_id === seed.account_id)?.role === 'owner');
   assert.deepEqual(new Set(org.members.map(m => m.status)), new Set(['invited', 'accepted', 'confirmed', 'revoked']), name + ': every member status');
   assert.ok(org.collections.length >= 3 && new Set(org.collections.flatMap(c => c.access.map(a => a.level))).size >= 3, name + ': shared folders with access levels');
   assert.ok(org.billing.invoices.length >= 2, name + ': billing history');
