@@ -275,11 +275,11 @@ Foods that report each nutrient:
 | Sodium | 267 | 7,306 | 5,104 | 5,988 |
 | Zinc | 267 | 7,002 | 5,104 | 155 |
 
-Nutrient fallbacks used (registry id from a later FDC id): vitamin_d from 1110: 876; folate from 1177: 481; ala from 1270: 9,799; la from 1269: 10,029; energy from 2047: 233; cystine from 1232: 78; sugars from 1063: 88.
+Nutrient fallbacks used (registry id from a later FDC id): vitamin_d from 1110: 876; ala from 1270: 9,799; la from 1269: 10,029; folate from 1177: 481; energy from 2047: 233; cystine from 1232: 78; sugars from 1063: 88.
 Folate left absent (added folic acid or label data without a DFE value, so total folate would understate it): 250 foods.
-Portions: 31,816 on 17,406 foods; dropped 5,394 (not a household measure), 3,330 (mass unit (always available)), 11 (duplicate label), 16 (amount missing or 0).
+Portions: 31,823 on 17,407 foods; dropped 5,394 (not a household measure), 3,330 (mass unit (always available)), 11 (duplicate label), 16 (amount missing or 0).
 Label values given per 100 ml: 831 branded foods; their servings are exact, and a weight typed in grams or ounces counts 1 ml as 1 g.
-`catalog.json`: 7,083,170 bytes, SHA-256 `b3f4b6ec80dfb16e8a1bf9aa8bf8dc86e8bc614afee71f1665632e459ec40edd`.
+`catalog.json`: 7,760,851 bytes, SHA-256 `731352507ff7f1a29240ae8aaec5da0f1ae80138b7705fcb04e7c93b2766001d`.
 <!-- catalog-stats:end -->
 
 ### Must-include foods

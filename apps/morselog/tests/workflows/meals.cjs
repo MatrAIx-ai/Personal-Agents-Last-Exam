@@ -118,7 +118,7 @@ test('meals: recipes.import reads a pasted recipe, converts amounts through the 
   assert.deepEqual(out.left_out, ['Brown the beef for 10 minutes.', '2 cups of patience']);
   const item = start => out.items.find(i => i.line.includes(start));
   const is = (start, re) => assert.match(item(start).food.name, re);
-  is('ground beef', /beef.*ground/i); is('onion', /onion.*raw/i); is('black beans', /beans, black|black beans/i); is('chicken broth', /chicken broth.*low sodium/i);
+  is('ground beef', /beef.*ground/i); is('onion', /onion.*raw/i); is('black beans', /beans, black|black beans/i); is('chicken broth', /chicken broth.*(low|reduced) sodium/i);
   is('salt', /^salt/i); is('olive oil', /olive/i); is('eggs', /^egg, whole/i);
   assert.deepEqual([item('ground beef').amount, item('ground beef').unit], [1, 'lb']);
   assert.deepEqual([item('black beans').amount, item('black beans').unit], [30, 'oz'], 'two cans of 15 oz');
@@ -152,10 +152,46 @@ test('meals: import tells cooking steps from ingredients without a heading, and 
   assert.equal(f.call(T('recipes.import'), {text: '1 cup rice\nsalt to taste'}).name, null, 'a line after the first ingredient is not the name');
   // A plain word means the usual kind, and a dish with a second food is not the plain food.
   const plain = f.call(T('recipes.import'), {text: '1 cup flour\n2 cups rice\n4 slices bread\n1 cup greek yogurt'}).items.map(i => i.food.name);
-  assert.match(plain[0], /^(Wheat flour|Flour, wheat)/);
-  assert.match(plain[1], /^Rice, (?!.*with corn)/);
-  assert.match(plain[2], /^Bread, white/);
-  assert.match(plain[3], /^Yogurt, Greek, .*plain/);
+  assert.match(plain[0], /^Wheat flour/);
+  assert.match(plain[1], /^White rice(?!.*with corn)/);
+  assert.match(plain[2], /^White bread/);
+  assert.match(plain[3], /^Greek yogurt, .*plain/);
+});
+
+// tests/workflows/ingredient-lines.txt: common recipe lines, each with the food it means.
+test('meals: import finds the food that a common ingredient line means, with an amount', t => {
+  const rows = require('node:fs').readFileSync(require('node:path').join(__dirname, 'ingredient-lines.txt'), 'utf8').split('\n').filter(l => l && !l.startsWith('#')).map(l => {
+    const [line, must, not] = l.split(' | ');
+    return {line: line.replace(/^~ /, ''), free: line.startsWith('~'), must: new RegExp(must.trim(), 'i'), not: not ? new RegExp(not.trim(), 'i') : null};
+  });
+  assert.ok(rows.length >= 150);
+  const f = fixture(), wrong = [];
+  for (let i = 0; i < rows.length; i += 80) {
+    const part = rows.slice(i, i + 80), {items} = f.call(T('recipes.import'), {text: ['Ingredients:', ...part.map(x => x.line)].join('\n')});
+    assert.equal(items.length, part.length);
+    part.forEach((x, k) => {
+      const {food, amount} = items[k];
+      if (!food || !x.must.test(food.name) || (x.not && x.not.test(food.name)) || (!x.free && amount === null)) wrong.push([x.line, food && food.name, amount]);
+    });
+  }
+  t.diagnostic(rows.length - wrong.length + ' of ' + rows.length + ' lines');
+  assert.deepEqual(wrong, []);
+});
+
+test('meals: import and Search Foods agree on the first plain match', () => {
+  const f = fixture(), wrong = [];
+  // Of what the search lists, the first food that can be measured by the cup. (A dry grain is the exception: a recipe
+  // measures quinoa dry, the diary logs it cooked.)
+  const cup = food => food.portions.some(p => /^(serving )?([\d./]+ )?(cup|tbsp|tablespoon|tsp|teaspoon|fl oz|quart|pint)\b/i.test(p.label));
+  for (const w of ['tomato sauce', 'tomato paste', 'soy sauce', 'barbecue sauce', 'ketchup', 'salsa', 'olive oil', 'canola oil', 'sesame oil', 'butter', 'honey', 'maple syrup', 'molasses', 'cornstarch', 'brown sugar', 'sour cream', 'cream cheese', 'buttermilk',
+    'cottage cheese', 'peanut butter', 'mayonnaise', 'applesauce', 'orange juice', 'lemon juice', 'apple juice', 'black beans', 'chickpeas', 'blueberries', 'strawberries', 'raspberries', 'pineapple', 'mango', 'broccoli', 'cauliflower', 'spinach', 'kale', 'zucchini',
+    'cucumber', 'carrots', 'onion', 'mushrooms', 'green beans', 'asparagus', 'eggplant', 'cabbage', 'walnuts', 'pecans', 'almonds', 'raisins', 'hummus', 'chicken broth', 'vegetable broth', 'milk', 'cocoa powder', 'garlic', 'celery', 'avocado', 'cherries', 'grapes',
+    'watermelon', 'cantaloupe', 'tofu', 'granola']) {
+    const [item] = f.call(T('recipes.import'), {text: 'Ingredients:\n1 cup ' + w}).items, listed = f.call(T('foods.search'), {query: w, source: 'common', limit: 8}).items;
+    const first = listed.find(i => cup(catalog().foods.get(i.id)));
+    if (!item.food || !first || item.food.id !== first.id) wrong.push([w, item.food && item.food.name, first && first.name]);
+  }
+  assert.deepEqual(wrong, []);
 });
 
 test('meals: import reads the usual ways to write an amount', () => {

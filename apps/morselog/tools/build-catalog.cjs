@@ -15,6 +15,7 @@
 //   1. every Foundation, SR Legacy and Survey (FNDDS) food that passes the rules below, in that order;
 //   2. then Branded Foods: the widely sold products of tools/known-products.txt, and a sample spread over FDC's
 //      branded categories and over the brands in each (see BRANDED_TOTAL and pickBranded).
+// Each food gets a short display name (tools/short-names.cjs); its source's description is kept unchanged as `s`.
 // Rules: no baby foods, infant formula or human milk (the App's targets start at age 19); no "industrial" items;
 // energy, protein, fat and carbohydrate present and not negative; names unique (case- and space-insensitive; of the
 // generic foods that share a name the one with household portions is kept, then the one with more nutrients, then the
@@ -23,6 +24,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
 const crypto = require('node:crypto');
+const {names: shortNames} = require('./short-names.cjs');
 
 const APP_DIR = path.join(__dirname, '..');
 const DATA_DIR = path.join(APP_DIR, 'data');
@@ -621,7 +623,7 @@ async function pickBranded(raw, rel, names, log) {
       if (names.has(nameKey(name))) { bump('duplicate name'); continue; }
       // Mixed meat aisles ("Other Meats", "Frozen Poultry, Chicken & Turkey") are filed by what the product says it is.
       const meat = /poultry|beef|pork/.test(r.category) ? (/\bpork|\bribs?\b|\bham\b/i.test(name) ? 'pork' : /\b(chicken|turkey|duck)\b/i.test(name) ? 'poultry' : /\b(beef|steak|angus)\b/i.test(name) ? 'beef' : /\b(lamb|veal|bison|venison)\b/i.test(name) ? 'lamb-veal-game' : r.category) : r.category;
-      const built = toFood(src, {...r, category: meat, fdc_id: r.id, description: name, group: x.cat, portions: []}), n = built.food.nutrients;
+      const built = toFood(src, {...r, category: meat, fdc_id: r.id, description: name, source: r.description, group: x.cat, portions: []}), n = built.food.nutrients;
       if (built.meta.negative || !MACROS.every(m => m in n)) { bump('missing energy, protein, fat or carbohydrate'); continue; }
       if (n.energy > 905 || n.protein + n.fat + n.carbs > 105) { bump('label values that cannot be right (over 105 g or 905 kcal per 100)'); continue; }
       // Label energy under half of what the macros give (4 kcal per g of protein and net carbs, 9 of fat) is a typing error,
@@ -688,7 +690,7 @@ function toFood(src, f) {
     portionRows.push(Number(row.id));
   }
   return {
-    food: {id: 'fdc-' + f.fdc_id, version: 1, fdc_id: f.fdc_id, release: src.rel.id, name: tidy(f.description), category: f.category, nutrients, portions},
+    food: {id: 'fdc-' + f.fdc_id, version: 1, fdc_id: f.fdc_id, release: src.rel.id, name: tidy(f.description), source: (f.source || f.description).trim(), category: f.category, nutrients, portions},
     meta: {group: f.group, published: f.published, row: f.row, nutrientRows: used, portionRows, negative, fallback, dropped, folateWithheld}
   };
 }
@@ -721,6 +723,8 @@ async function build(raw, log) {
       eligible++;
       const key = nameKey(built.food.name);
       const had = best.get(key);
+      // Household portions that only the dropped one of two foods with the same name has are kept with the food.
+      if (had) { const [stays, goes] = better(built, had) <= 0 ? [had, built] : [built, had]; if (!stays.food.portions.length && goes.food.portions.length) { stays.food.portions = goes.food.portions; stats.portionsShared = [...(stats.portionsShared || []), {id: stays.food.id, from: goes.food.id}]; } }
       if (had && better(built, had) <= 0) { bump('duplicate name'); continue; }
       if (had) stats.exclusions[had.food.release]['duplicate name'] = (stats.exclusions[had.food.release]['duplicate name'] || 0) + 1;
       best.set(key, built);
@@ -744,6 +748,17 @@ async function build(raw, log) {
   const missingMust = MUST_INCLUDE.filter(m => !metaById.has('fdc-' + m.fdc));
   if (missingMust.length) throw new Error('must-include foods not selected (excluded or duplicate): ' + missingMust.map(m => m.key + ' ' + m.fdc).join(', '));
 
+  // The names above decide which foods are kept; from here on a food goes by its short name.
+  const before = new Map(selected.map(f => [f.id, f.name]));
+  const named = shortNames(selected.map(f => ({id: f.id, group: f.release === brandedRel.id ? 'branded' : 'generic', category: f.category, order: RELEASES.findIndex(r => r.id === f.release), name: f.name, source: f.source})));
+  const shortOf = new Map(named.map(x => [x.food.id, x.name]));
+  for (const f of selected) f.name = shortOf.get(f.id);
+  const lengths = list => { const l = list.map(s => s.length).sort((a, b) => a - b), n = l.length; return {mean: Math.round(l.reduce((a, b) => a + b, 0) / n * 10) / 10, median: l[n >> 1], p90: l[Math.floor(n * 0.9)], longest: l[n - 1], over_60: l.filter(x => x > 60).length}; };
+  stats.names = {by_hand: named.filter(x => x.fixed).length, kept_source_words: named.filter(x => x.last).length, length: Object.fromEntries([...RELEASES.map(r => r.id), 'all'].map(id => {
+    const list = selected.filter(f => id === 'all' || f.release === id);
+    return [id, {before: lengths(list.map(f => before.get(f.id))), after: lengths(list.map(f => f.name))}];
+  }))};
+
   selected.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : a.fdc_id - b.fdc_id));
   for (const src of sources) stats.releases[src.rel.id].selected = selected.filter(f => f.release === src.rel.id).length;
   for (const f of selected) {
@@ -757,11 +772,12 @@ async function build(raw, log) {
 // ---------------------------------------------------------------------------------------------------------
 // Output. A stored food holds its nutrients as one comma-separated text in the order of `nutrient_ids` (an empty field =
 // not reported, trailing commas dropped) and its portions as [label, grams]: about a third of the size, and quick to load.
-// src/data.cjs turns both back into objects when the App starts.
+// `s` is the source's own description, left out when the display name is the same. src/data.cjs turns both lists back into
+// objects when the App starts.
 const NUTRIENT_IDS = NUTRIENTS.map(n => n.id);
 function pack(f) {
   const n = NUTRIENT_IDS.map(id => (f.nutrients[id] === undefined ? '' : String(f.nutrients[id]))).join(',').replace(/,+$/, '');
-  return {id: f.id, r: RELEASES.findIndex(r => r.id === f.release), name: f.name, c: f.category, ...(f.per ? {per: f.per} : {}), n, p: f.portions.map(p => [p.label, p.grams])};
+  return {id: f.id, r: RELEASES.findIndex(r => r.id === f.release), name: f.name, ...(f.source === f.name ? {} : {s: f.source}), c: f.category, ...(f.per ? {per: f.per} : {}), n, p: f.portions.map(p => [p.label, p.grams])};
 }
 
 function outputs(result) {
@@ -798,10 +814,12 @@ function outputs(result) {
     exclusions: stats.exclusions,
     categories: categories.map(c => ({id: c.id, name: c.name, fdc_groups: CATEGORIES.find(x => x.id === c.id).groups, ...byCategory[c.id],
       total: Object.values(byCategory[c.id]).reduce((a, b) => a + b, 0)})),
+    names: stats.names,
     nutrient_foods: reported,
     nutrient_fallbacks: stats.fallbacks,
     folate_withheld: selected.filter(f => metaById.get(f.id).folateWithheld).length,
-    portions: {foods_with_portions: selected.filter(f => f.portions.length).length, total: selected.reduce((a, f) => a + f.portions.length, 0), dropped: stats.portionsDropped},
+    portions: {foods_with_portions: selected.filter(f => f.portions.length).length, total: selected.reduce((a, f) => a + f.portions.length, 0), dropped: stats.portionsDropped,
+      from_a_dropped_duplicate: stats.portionsShared || []},
     per_100_ml: selected.filter(f => f.per === 'ml').length,
     branded_strata: brandedStrata,
     known_products: known,
@@ -813,7 +831,7 @@ function outputs(result) {
   const parsed = selected.map(f => {
     const rel = RELEASES.find(r => r.id === f.release), m = metaById.get(f.id), dir = path.dirname(rel.archive) + '/' + rel.root;
     return JSON.stringify({kind: PARSED_KIND, source_id: rel.id, collected_at: rel.retrieved, page: dir + 'food.csv', date: null,
-      fields: {id: f.id, fdc_id: f.fdc_id, name: f.name, category: f.category, fdc_food_group: m.group, fdc_publication_date: m.published,
+      fields: {id: f.id, fdc_id: f.fdc_id, source_name: f.source, name: f.name, category: f.category, fdc_food_group: m.group, fdc_publication_date: m.published,
         nutrients: Object.keys(f.nutrients).length, portions: f.portions.length},
       source: {archive: rel.archive, archive_sha256: rel.sha256, member_root: rel.root,
         rows: {'food.csv': m.row ?? 'fdc_id ' + f.fdc_id, 'food_nutrient.csv': m.nutrientRows, 'food_portion.csv': m.portionRows},
@@ -891,7 +909,9 @@ function check(catalogText, nutrientsText, log) {
     const k = nameKey(f.name);
     if (names.has(k)) err('duplicate name ' + f.name);
     names.add(k);
-    if (f.name.length > 300) err(f.id + ': name over 300 characters');
+    if (f.name.length > 160) err(f.id + ': display name over 160 characters');
+    if (f.s !== undefined && (!f.s || f.s.length > 300 || f.s === f.name)) err(f.id + ': empty, long or repeated source name');
+    if (/\bNFS\b|\bNS as to\b|\(FDC \d/.test(f.name) && f.r !== 3) err(f.id + ': the display name holds a USDA code: ' + f.name);
     if (!cat.releases[f.r]) err(f.id + ': unknown release ' + f.r);
     if (!cats.has(f.c)) err(f.id + ': unknown category ' + f.c);
     const values = f.n.split(',').map(x => (x === '' ? null : Number(x)));

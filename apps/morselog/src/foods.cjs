@@ -146,36 +146,47 @@ const formsOf = w => [w, ...(w.length > 3 && w.endsWith('s') ? [w.slice(0, -1)] 
   ...(w.length > 4 && w.endsWith('ies') ? [w.slice(0, -3) + 'y'] : []), ...(/[^aeiou]y$/.test(w) ? [w.slice(0, -1) + 'ies'] : [])];
 const wordsOf = s => s.split(/[\s,()/&;:"]+/).filter(w => /[\p{L}\p{N}]/u.test(w));
 const escape = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// Two spellings of one word: a query with either finds both.
+const SPELLINGS = new Map([['donut', 'doughnut'], ['donuts', 'doughnut'], ['doughnuts', 'donut'], ['doughnut', 'donut'], ['yoghurt', 'yogurt'], ['catsup', 'ketchup'], ['omelette', 'omelet'], ['chile', 'chili'], ['bbq', 'barbecue'], ['barbeque', 'barbecue']]);
 // A query `q` is compared without case, accents, apostrophes and hyphens, and each of its words also in the singular
 // ("eggs" finds "Egg, whole"). Names are ranked by tiers:
-//   0  the name's first comma-separated segment is q or its simple plural or singular: "Apples, raw, with skin"
-//   1  the name starts with q as a whole word: "Apple juice, canned"; or its first two segments are the query's words
-//      in another order: "Yogurt, Greek, plain" for "greek yogurt". Of a branded food ("Brand, Product") the product
-//      counts as well: "General Mills, Cheerios"
-//   2  q is a whole word (or phrase) anywhere: "Pie, apple, prepared from recipe"; or its first two segments start with
-//      one query word and hold them all: "Milk, reduced fat (2%)" for "2% milk"
-//   3  anything else that matches: q is a substring, or every query word is a substring ("chicken breast" in
-//      "Chicken, broilers or fryers, breast, ..."). A name without every word does not match (-1).
-// "Whole word" means bounded by the ends of the name or by characters that are not letters or digits.
+//   0  the name's first comma-separated segment is q or its simple plural or singular: "Apple, fresh, with skin"
+//   1  the first segment ends with q, so q is what the food is: "White rice" for "rice"; or the first two segments are the
+//      query's words in another order: "Yogurt, Greek, plain" for "greek yogurt". Ranked together with 0, one word less plain:
+//      for "peas", "Green peas, raw" comes before "Peas, sprouted"
+//   2  the name starts with q as a whole word: "Apple juice, canned"; or its first two segments start with one query word and
+//      hold them all: "Milk, 2% reduced fat" for "2% milk"
+//   3  q is a whole word (or phrase) anywhere in the name: "Oatmeal, instant, with apple"
+//   4  every query word is a word of the name or of the source's own description of the food: "chicken roasted" for "Chicken
+//      breast, no skin, roasted", "bananas raw" for "Banana, fresh"
+//   5  anything else that matches: a query word is a part of a word there ("raw" in "strawberry")
+// Of a packaged or restaurant food ("Brand, Product") the product counts one tier later: "General Mills, Cheerios" is 1 for
+// "cheerios". A food without every word does not match (-1). "Whole word" means bounded by the ends of the name or by
+// characters that are not letters or digits.
 function matcher(query) {
   const q = searchText(query), words = wordsOf(q);
   if (!words.length) return () => 0;
-  const tokens = words.map(formsOf), stems = words.map(singular);
-  const last = q.lastIndexOf(' ') + 1, forms = new Set([q, q + 's', q + 'es', ...formsOf(q.slice(last)).map(f => q.slice(0, last) + f)]);
+  const tokens = words.map(w => [...formsOf(w), ...(SPELLINGS.has(w) ? [SPELLINGS.get(w)] : [])]), stems = words.map(singular), other = SPELLINGS.get(words[words.length - 1]);
+  const last = q.lastIndexOf(' ') + 1, forms = new Set([q, q + 's', q + 'es', ...[...formsOf(q.slice(last)), ...(other ? [other, other + 's'] : [])].map(f => q.slice(0, last) + f)]);
   const word = new RegExp('(?:^|[^\\p{L}\\p{N}])(?:' + [...forms].map(escape).join('|') + ')(?:$|[^\\p{L}\\p{N}])', 'u');
-  const leads = text => { for (const f of forms) if (text.startsWith(f) && !/[\p{L}\p{N}]/u.test(text.charAt(f.length))) return true; return false; };
-  return (n, branded) => {
-    if (!tokens.every(any => any.some(t => n.includes(t)))) return -1;
-    const phrase = word.test(n);
-    if (!phrase && words.length === 1) return 3;
-    const parts = n.split(',').map(x => x.trim());
+  const each = tokens.map(any => new RegExp('(?:^|[^\\p{L}\\p{N}])(?:' + any.map(escape).join('|') + ')(?:$|[^\\p{L}\\p{N}])', 'u'));
+  const edge = c => !/[\p{L}\p{N}]/u.test(c);
+  const leads = text => { for (const f of forms) if (text.startsWith(f) && edge(text.charAt(f.length))) return true; return false; };
+  const ends = text => { for (const f of forms) if (text.endsWith(f) && edge(text.charAt(text.length - f.length - 1))) return true; return false; };
+  const place = (parts, brand) => {      // the tier the first segments give, or 9; a brand is not what the food is ("True Lemon")
     if (forms.has(parts[0])) return 0;
-    if (leads(n) || (branded && parts.length > 1 && leads(parts.slice(1).join(', ')))) return 1;
-    if (words.length > 1) {
-      const lead = wordsOf(parts.slice(0, 2).join(' ')).map(singular);
-      if (stems.includes(lead[0]) && stems.every(w => lead.includes(w))) return lead.length === stems.length ? 1 : 2;
-    }
-    return phrase ? 2 : 3;
+    if (!brand && !/ (with|and|in|on) /.test(parts[0]) && ends(parts[0].replace(/\s*\(.*$/, ''))) return 1;
+    const lead = words.length > 1 ? wordsOf(parts.slice(0, 2).join(' ')).map(singular) : [], all = lead.length && stems.every(w => lead.includes(w));
+    if (all && lead.length === stems.length) return 1;
+    return leads(parts.join(', ')) || (all && stems.includes(lead[0])) ? 2 : 9;
+  };
+  return (n, branded, source = '') => {
+    const named = tokens.every(any => any.some(t => n.includes(t))), other = source && source !== n ? source : '';
+    if (!named && !(other && tokens.every(any => any.some(t => n.includes(t) || other.includes(t))))) return -1;
+    const phrase = named && word.test(n), rest = phrase ? 3 : each.every(re => re.test(n) || (other && re.test(other))) ? 4 : 5;
+    if (!named || (!phrase && words.length === 1)) return rest;
+    const parts = n.split(',').map(x => x.trim());
+    return branded && parts.length > 1 ? Math.min(place(parts, true), place(parts.slice(1)) + 1, rest) : Math.min(place(parts), rest);
   };
 }
 const compare = {lt: (a, b) => a < b, lte: (a, b) => a <= b, gt: (a, b) => a > b, gte: (a, b) => a >= b};
@@ -186,12 +197,13 @@ const byId = (a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 // Most recently updated first; catalog foods (updated_at null) after every custom food and recipe.
 const byRecent = (a, b) => (a.updated_at === b.updated_at ? 0 : a.updated_at === null ? 1 : b.updated_at === null ? -1 :
   Date.parse(b.updated_at) - Date.parse(a.updated_at));
-const segments = name => name.split(',').length;
 // Orders for `sort`. Everything found is one list: catalog foods, custom foods and recipes are ranked together by the
-// same keys. Within a tier branded products come after the generic foods, and the kind (custom, then recipe, then
-// catalog) only breaks a tie between equal names. With an empty query `relevance` lists by name (as `name` does).
+// same keys. Tiers 0 and 1 count as one. Within a tier packaged products come after the other foods, a chain's items between them, and the plainest name
+// is first; of two equally plain foods, the one that reports more nutrients. The kind (custom, then recipe, then catalog)
+// only breaks a tie between equal names. With an empty query `relevance` lists by name (as `name` does).
+const SHELF = {restaurant: 1, branded: 2}, NAMED = new Set(Object.keys(SHELF));      // groups whose names start with a brand
 const ORDERS = {
-  relevance: (a, b) => a.tier - b.tier || (a.group === 'branded') - (b.group === 'branded') || a.segments - b.segments ||
+  relevance: (a, b) => Math.max(a.tier, 1) - Math.max(b.tier, 1) || (SHELF[a.group] || 0) - (SHELF[b.group] || 0) || a.plain + a.tier - b.plain - b.tier || b.reported - a.reported ||
     a.name.length - b.name.length || byName(a, b) || KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || byId(a, b),
   name: (a, b) => byName(a, b) || KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || byId(a, b),
   recent: (a, b) => byRecent(a, b) || byName(a, b) || byId(a, b)
@@ -264,11 +276,11 @@ function search(state, args) {
   if (args.source && args.scope && args.scope !== 'all') fail('invalid_arguments', 'Give scope or source, not both.');
   if (args.category) checkCategory(args.category);
   const r = resolver(state), query = args.query || '', rank = matcher(query), empty = !wordsOf(searchText(query)).length;
-  const own = ['custom', 'recipes'].includes(args.source || args.scope);
+  const own = ['custom', 'recipes'].includes(args.source || args.scope), ix = catalog.index();
   const sort = args.sort || (empty && own ? 'recent' : 'relevance'), ok = passes(args.filters || [], r, valueReader(r, state)), matches = [];
   for (const c of pool(state, args)) {
-    const tier = rank(c.text, c.group === 'branded');
-    if (tier >= 0 && ok(c)) matches.push({...c, tier, segments: segments(c.name), ...recency(c.record)});
+    const tier = rank(c.text, NAMED.has(c.group), c.source_text);
+    if (tier >= 0 && ok(c)) matches.push({...c, tier, plain: c.i === undefined ? catalog.plainness(c.text, c.category) : ix.plain[c.i], reported: c.i === undefined ? 0 : ix.reported[c.i], ...recency(c.record)});
   }
   // Favourites with no query keep the order they were added in, the latest first.
   if (args.source === 'favorites' && empty && !args.sort) {

@@ -9,58 +9,57 @@ const GRANOLA = 'cf-0001', SOUP = 'cf-0002', OATS = 'rcp-0001';
 const bar = (extra = {}) => ({name: 'Trail mix bar', category: 'snacks', serving: {label: 'bar', grams: 30},
   nutrients: {energy: 130, protein: 3, fat: 5, carbs: 19, sodium: 140}, ...extra});
 
-// The ranking tiers of foods.search for a one-word query, written out independently: 0 first comma segment is q or its plural,
-// 1 starts with q as a word (of a branded food, the product after the brand counts too), 2 q is a word anywhere, 3 other.
-function tierOf(name, q, branded) {
-  const n = name.toLowerCase().replace(/[-\s]+/g, ' '), forms = [q, q + 's', q + 'es'], word = /[\p{L}\p{N}]/u;
+// The ranking tiers of foods.search for a one-word query, written out independently: 0 the first comma segment is q or its
+// plural, 1 the first segment ends with q ("White rice"), 2 the name starts with q as a word, 3 q is a word anywhere, 4 a word
+// of the source's own description, 5 a part of a word. Of a packaged or restaurant food the product counts one tier later.
+function tierOf(item, q) {
+  const branded = ['branded', 'restaurant'].includes(item.source_group), n = item.name.toLowerCase().replace(/[-\s]+/g, ' '), forms = [q, q + 's', q + 'es'], word = /[\p{L}\p{N}]/u;
   const starts = text => forms.some(f => text.startsWith(f) && !word.test(text.charAt(f.length)));
-  if (forms.includes(n.split(',')[0].trim())) return 0;
-  if (starts(n) || (branded && n.includes(',') && starts(n.slice(n.indexOf(',') + 1).trim()))) return 1;
-  for (const f of forms) for (let i = n.indexOf(f); i >= 0; i = n.indexOf(f, i + 1)) {
-    if ((i === 0 || !word.test(n[i - 1])) && !word.test(n.charAt(i + f.length))) return 2;
-  }
-  return 3;
+  const place = (text, brand) => {
+    const first = text.split(',')[0].trim();
+    if (forms.includes(first)) return 0;
+    if (!brand && !/ (with|and|in|on) /.test(first) && forms.some(f => first.replace(/\s*\(.*$/, '').endsWith(' ' + f))) return 1;
+    return starts(text) ? 2 : 9;
+  };
+  const holds = text => forms.some(f => { for (let i = text.indexOf(f); i >= 0; i = text.indexOf(f, i + 1)) if ((i === 0 || !word.test(text[i - 1])) && !word.test(text.charAt(i + f.length))) return true; return false; });
+  const anywhere = holds(n) ? 3 : holds((item.source_name || '').toLowerCase().replace(/[-\s]+/g, ' ')) ? 4 : 5;
+  return Math.min(anywhere, place(n, branded && n.includes(',')), branded && n.includes(',') ? place(n.slice(n.indexOf(',') + 1).trim()) + 1 : 9);
 }
 
-test('foods: search ranks by tier (first segment, leading word, word, substring), then fewer segments and shorter names', () => {
+test('foods: search ranks by tier (what the food is, leading word, word, part of a word, source name), then the plainest name', () => {
   const f = fixture();
   const exact = f.call(T('foods.search'), {query: 'homemade MAPLE granola'});
   assert.equal(exact.items[0].id, GRANOLA);
   assert.deepEqual(Object.keys(exact.items[0]), ['id', 'version', 'kind', 'name', 'source_name', 'category', 'source_group', 'per', 'favorite', 'serving',
     'energy_per_serving', 'energy_per_100g', 'created_at', 'updated_at', 'source']);
   assert.deepEqual([exact.items[0].source, exact.items[0].source_name], [null, null], 'custom foods have no source');
-  // "apple": foods that are apples come before juices, sauces, pies and branded products; the plain raw apple is first.
+  // "apple": foods that are apples come before juices, sauces, pies and branded products; the plain fresh apple is first.
   const apple = f.call(T('foods.search'), {query: '  Apple ', scope: 'catalog', limit: 50});
-  const ids = apple.items.map(i => i.id);
-  const isApple = i => /^apples?$/i.test(i.name.split(',')[0]), at = ids.indexOf('fdc-171688');
-  assert.equal(apple.items[0].name, 'Apple, raw');
-  assert.ok(at > 0 && apple.items.slice(0, at).every(isApple), 'only apples rank above Apples, raw, with skin (at ' + at + ')');
+  const isApple = i => /\bapples?$/i.test(i.name.split(',')[0]);
+  assert.equal(apple.items[0].name, 'Apple, fresh');
+  assert.ok(apple.items.slice(0, 5).some(i => i.id === 'fdc-171688'), 'Apple, fresh, with skin');
   const firstOther = apple.items.findIndex(i => !isApple(i));
-  assert.ok(apple.items.slice(firstOther).every(i => !isApple(i)), 'every apple comes before every other food');
+  assert.ok(firstOther > 5 && apple.items.slice(firstOther).every(i => i.source_group !== 'common' || !isApple(i)), 'every apple comes before every other food');
   // Each catalog item names its FDC dataset and release, so near-identical names can be told apart.
   for (const i of apple.items) {
     const food = catalog().foods.get(i.id) || [...catalog().foods.values()].find(x => x.id === i.id);
     assert.deepEqual(i.source, {dataset: catalog().releases.get(food.release).dataset, release: food.release, fdc_id: food.fdc_id});
   }
-  assert.equal(apple.total, catalog().foodList.filter(x => x.name.toLowerCase().includes('apple')).length);
-  // Tiers never go back down, and within a tier: generic foods before branded ones, fewer comma segments, then the shorter name.
-  const key = i => [tierOf(i.name, 'apple', i.source_group === 'branded'), i.source_group === 'branded' ? 1 : 0, i.name.split(',').length, i.name.length];
-  for (let k = 1; k < apple.items.length; k++) {
-    const [a, b] = [key(apple.items[k - 1]), key(apple.items[k])];
-    const cmp = a[0] - b[0] || a[1] - b[1] || a[2] - b[2] || a[3] - b[3] || apple.items[k - 1].name.localeCompare(apple.items[k].name, 'en');
-    assert.ok(cmp < 0, apple.items[k - 1].name + ' before ' + apple.items[k].name);
+  assert.equal(apple.total, catalog().foodList.filter(x => (x.name + ' ' + x.source_name).toLowerCase().includes('apple')).length);
+  // Tiers never go back down (0 and 1 are ranked together), and within a tier: common foods, then restaurants', then packaged ones.
+  const shelf = {restaurant: 1, branded: 2};
+  for (const q of ['apple', 'quinoa', 'soup', 'cheddar', 'pizza']) {
+    const keys = f.call(T('foods.search'), {query: q, scope: 'catalog', limit: 50}).items.map(i => [Math.max(tierOf(i, q), 1), shelf[i.source_group] || 0, i.name]);
+    for (let k = 1; k < keys.length; k++) assert.ok(keys[k - 1][0] < keys[k][0] || (keys[k - 1][0] === keys[k][0] && keys[k - 1][1] <= keys[k][1]), q + ': ' + keys[k - 1] + ' before ' + keys[k]);
   }
-  const quinoa = f.call(T('foods.search'), {query: 'quinoa', scope: 'catalog', limit: 50}).items.map(i => tierOf(i.name, 'quinoa', i.source_group === 'branded'));
-  assert.deepEqual(quinoa, [...quinoa].sort(), 'tiers never go back down for "quinoa"');
-  const greek = f.call(T('foods.search'), {query: 'greek yogurt', scope: 'catalog', limit: 10}).items.map(i => i.name);
-  assert.ok(greek.slice(0, 5).some(n => n.startsWith('Yogurt, Greek')), 'words in another order rank with the leading matches: ' + greek);
+  const greek = f.call(T('foods.search'), {query: 'yogurt greek', scope: 'catalog', limit: 10}).items.map(i => i.name);
+  assert.ok(greek.slice(0, 5).every(n => /^(Greek yogurt|Yogurt, Greek)/.test(n)), 'words in another order rank with the leading matches: ' + greek);
   for (const i of apple.items) assert.deepEqual([i.created_at, i.updated_at], [null, null], 'catalog foods have no recency');
-  // The plural rule ("Bananas, raw" for "banana"), and multi-word queries still match every word anywhere.
+  // The plural rule, and multi-word queries still match every word anywhere, in the name or in the source's description.
   const banana = f.call(T('foods.search'), {query: 'banana', scope: 'catalog'}).items.map(i => i.name);
-  assert.equal(banana[0], 'Banana, raw');
-  assert.ok(banana.indexOf('Bananas, raw') > 0 && banana.indexOf('Bananas, raw') < 5, 'the plural first segment counts: ' + banana);
+  assert.deepEqual(banana.slice(0, 2), ['Banana, fresh', 'Banana, raw'], 'of two equally plain foods, the one with more nutrients: ' + banana);
   const words = f.call(T('foods.search'), {query: 'chicken breast', scope: 'catalog', limit: 50});
-  assert.ok(words.total > 0 && words.items.every(i => ['chicken', 'breast'].every(w => i.name.toLowerCase().includes(w))));
+  assert.ok(words.total > 0 && words.items.every(i => ['chicken', 'breast'].every(w => (i.name + ' ' + i.source_name).toLowerCase().includes(w))));
   const all = f.call(T('foods.search'), {});
   assert.equal(all.total, catalog().foodList.length + 2 + 1, 'every catalog food, both custom foods and the recipe');
   assert.equal(all.items.length, 20, 'the default limit is 20');
@@ -73,10 +72,43 @@ test('foods: search ranks by tier (first segment, leading word, word, substring)
   schemaRefuses(f, T('foods.search'), {sort: 'newest'});
 });
 
+// What a person means by a bare word. The first result must be that food, as it is usually bought or eaten.
+const PLAIN = {banana: /^Banana, fresh$/, apple: /^Apple, fresh$/, strawberries: /^Strawberries, fresh$/, lemon: /^Lemon, fresh/, rice: /^Rice, cooked$/, 'white rice': /^White rice.*cooked/, 'brown rice': /^Brown rice.*cooked/, pasta: /^Pasta, cooked$/,
+  bread: /^Bread$/, bagel: /^Bagel$/, oatmeal: /^Oatmeal$/, quinoa: /^Quinoa, cooked$/, coffee: /^Coffee/, tea: /^Tea, hot/, water: /^Water$/, milk: /^Milk$/, 'orange juice': /^Orange juice/, beer: /^Beer$/, egg: /^Egg, whole/, eggs: /^Egg, whole/,
+  chicken: /^Chicken$/, 'chicken breast': /^Chicken breast/, turkey: /^Turkey$/, beef: /^Beef$/, 'ground beef': /^Beef, ground$/, bacon: /^Bacon, cooked$/, ham: /^Ham$/, salmon: /^Salmon$/, tuna: /^Tuna$/, shrimp: /^Shrimp$/, cheese: /^Cheese$/,
+  cheddar: /^Cheddar cheese$/, yogurt: /^Yogurt, plain$/, 'greek yogurt': /^Greek yogurt$/, butter: /^Butter/, 'ice cream': /^Ice cream$/, potato: /^Potato$/, 'sweet potato': /^Sweet potato$/, tomato: /^Tomatoes, raw$/, 'tomato sauce': /^Tomato sauce, canned$/,
+  onion: /^Onions, raw$/, garlic: /^Garlic, raw$/, carrots: /^Carrots, raw$/, broccoli: /^Broccoli, raw$/, spinach: /^Spinach, raw$/, peas: /^Green peas/, 'green beans': /^Green beans/, 'black beans': /^Black beans$/, chickpeas: /^Chickpeas$/, lentils: /^Lentils$/,
+  almonds: /^Almonds$/, walnuts: /^Walnuts, English$/, 'peanut butter': /^Peanut butter$/, 'olive oil': /^Olive oil$/, honey: /^Honey$/, sugar: /^Sugar/, salt: /^Salt, table$/, ketchup: /^Ketchup$/, soup: /^Soup$/, hamburger: /^Hamburger$/, burrito: /^Burrito$/,
+  taco: /^Taco$/, sushi: /^Sushi$/, cookie: /^Cookie$/, donut: /^Doughnut$/, popcorn: /^Popcorn$/, pancakes: /^Pancakes$/, waffle: /^Waffle$/};
+test('foods: a plain word finds the plain food first, and a source\'s own words still find it', () => {
+  const f = fixture(), first = (query, extra = {}) => f.call(T('foods.search'), {query, limit: 5, ...extra}).items;
+  const wrong = Object.entries(PLAIN).map(([q, re]) => [q, first(q)[0].name, re]).filter(([, name, re]) => !re.test(name));
+  assert.deepEqual(wrong, []);
+  assert.equal(first('bananas raw').some(i => i.id === 'fdc-173944'), true, 'USDA calls it "Bananas, raw"');
+  assert.ok(first('cereals oats regular and quick unenriched cooked with water').some(i => i.id === 'fdc-173905'));
+  assert.deepEqual(first('doughnut').map(i => i.id), first('donut').map(i => i.id), 'two spellings of one word');
+});
+
+test('data: display names are short, plain and one to a food; the source\'s own name stays beside each', () => {
+  const foods = catalog().foodList, seen = new Map(), lengths = foods.map(x => x.name.length).sort((a, b) => a - b);
+  for (const x of foods) {
+    const key = x.name.toLowerCase();
+    assert.ok(!seen.has(key), x.id + ' and ' + seen.get(key) + ' share the name ' + x.name);
+    seen.set(key, x.id);
+    assert.ok(x.source_name && x.name.length <= 160 && x.name === x.name.trim(), x.id);
+    if (!/branded/i.test(catalog().releases.get(x.release).dataset)) assert.doesNotMatch(x.name, /\bNFS\b|\bNS as to\b|separable|mature seeds|Includes foods for USDA|\bfdc\b/i, x.id);
+  }
+  assert.ok(lengths[lengths.length >> 1] <= 40 && lengths[Math.floor(lengths.length * 0.9)] <= 65, 'half within 40 letters, nine in ten within 65');
+  const named = id => { const x = catalog().foods.get(id); return [x.name, x.source_name]; };
+  assert.deepEqual(named('fdc-173944'), ['Banana, fresh', 'Bananas, raw']);
+  assert.deepEqual(named('fdc-173905'), ['Oatmeal, regular or quick, cooked with water', 'Cereals, oats, regular and quick, unenriched, cooked with water (includes boiling and microwaving), without salt']);
+  assert.deepEqual(named('fdc-171477')[0], 'Chicken breast, no skin, roasted');
+});
+
 test('foods: search ignores case, accents, apostrophes and hyphens, and matches singular with plural', () => {
   const f = fixture(), names = (query, extra = {}) => f.call(T('foods.search'), {query, limit: 50, ...extra}).items.map(i => i.name);
   assert.deepEqual(names('EGGS'), names('eggs'));
-  assert.ok(names('eggs').slice(0, 5).every(n => /^eggs?\b/i.test(n)), 'eggs finds the foods named Egg first: ' + names('eggs').slice(0, 5));
+  assert.ok(names('eggs').slice(0, 5).every(n => /\beggs?\b/i.test(n.split(',')[0])), 'eggs finds the foods named Egg first: ' + names('eggs').slice(0, 5));
   assert.ok(names('blackberry').some(n => n.startsWith('Blackberries')));
   assert.ok(names('coca cola').some(n => /coca-cola/i.test(n)));
   assert.ok(names('mcdonalds').some(n => /McDonald's/i.test(n)));

@@ -79,6 +79,17 @@ const RESTAURANT = new RegExp('\\b(fast foods?|restaurants?)\\b|\\((mcdonalds|bu
 // What people take as a supplement and USDA lists: protein powders and shakes, nutrition drinks and powders, meal
 // replacements, electrolyte and hydration mixes. FoodData Central has no vitamin or mineral pills.
 const SUPPLEMENT = /\b(protein (powder|shake|supplement|isolate|drink)s?|nutrition(al)? (supplement|powder|drink|shake)s?|meal (replacement|supplement)s?|electrolytes? (drink|solution|mix|beverage|balance)|hydration|balancing electrolyte|protein [\d.]+ ?g\b.*\b(powder|shake|drink))/;
+// How plain a name is: what someone means by a bare word ("banana", "rice", "egg") is the food as it is usually bought or
+// eaten, and its name adds few words, and ordinary ones. An unusual word (dried, powder, imitation, low sodium) costs most.
+// Search Foods and the recipe importer both use this, so they agree on the first plain match.
+const ORDINARY = new Set(('cooked whole plain brewed boiled baked roasted regular white black green brown hot large medium with no not skin in on made water and or of the to for salt salted unsalted granulated table tap ' +
+  'mature ripe added fat store bought homemade enriched long grain rolled stick yellow english food potato chicken beef cheddar vanilla chocolate chip').split(' '));
+const UNUSUAL = new Set(('dried dry dehydrated powder powdered canned frozen instant imitation substitute replacement low reduced light diet free less nonfat skim baby infant restaurant school cafeteria overripe decaffeinated fried ' +
+  'puffed sprouted creamed deviled candied pickled glazed stuffed flavored smoked cured native navajo tail ears feet rump shank wild goat sheep buffalo duck goose quail gluten condensed mix unprepared dough spread nectar concentrate ' +
+  'overcooked meatless vegetarian fortified malted cuban turkish survey foundation reference muscadine freeze parboiled glutinous precooked fermented blanched toppings sandwich seedless wine vitamin supplement babyfood producer stated dessert human spinach').split(' '));
+// Fruit, vegetables, eggs and milk are first thought of as they are bought; grains, beans and meat as they are eaten.
+const FRESH_FIRST = new Set(['fruits', 'vegetables', 'dairy-eggs']);
+const plainness = (text, category) => text.split(/[^\p{L}\p{N}%]+/u).reduce((cost, w) => cost + (!w ? 0 : w === 'raw' || w === 'fresh' ? (FRESH_FIRST.has(category) ? 0.1 : 0.6) : ORDINARY.has(w) ? 0.3 : UNUSUAL.has(w) ? 3 : 1), 0);
 function sourceGroup(food, text) {
   if (food.id.startsWith('rst-')) return 'restaurant';
   const dataset = data.get().releases.get(food.release).dataset;
@@ -87,10 +98,12 @@ function sourceGroup(food, text) {
 function index() {
   if (foodIndex) return foodIndex;
   const list = data.get().foodList, survey = new Set([...data.get().releases.values()].filter(r => /survey/i.test(r.dataset)).map(r => r.id));
-  const text = list.map(f => searchText(f.name));
-  // `serving` holds grams, NaN for a food without a published weight.
-  foodIndex = {list, text, group: list.map((f, i) => sourceGroup(f, text[i])), survey: list.map(f => survey.has(f.release)), supplements: text.map(t => SUPPLEMENT.test(t)),
-    source_text: list.map((f, i) => (f.source_name === f.name ? text[i] : searchText(f.source_name))),
+  const text = list.map(f => searchText(f.name)), source_text = list.map((f, i) => (f.source_name === f.name ? text[i] : searchText(f.source_name)));
+  // Groups go by the source's own words ("from fast food / restaurant"), which a short name says in fewer. `serving` holds
+  // grams, NaN for a food without a published weight; `reported` counts a food's nutrients.
+  foodIndex = {list, text, source_text, group: list.map((f, i) => sourceGroup(f, source_text[i])), survey: list.map(f => survey.has(f.release)),
+    supplements: text.map((t, i) => SUPPLEMENT.test(t) || SUPPLEMENT.test(source_text[i])),
+    plain: Float64Array.from(list, (f, i) => plainness(text[i], f.category)), reported: Uint8Array.from(list, f => f.packed.split(',').filter(Boolean).length),
     serving: Float64Array.from(list, f => { const p = f.portions[0]; return !p ? 100 : p.grams ?? NaN; }), at: new Map(list.map((f, i) => [f.id, i]))};
   return foodIndex;
 }
@@ -121,4 +134,4 @@ function valueAt(i, nutrient) {
   return Number.isNaN(v) ? undefined : v;
 }
 
-module.exports = {base, isCatalogId, correctionIndex, catalogVersion, catalogServing, applyCorrection, index, valueAt, searchText, isSupplement: name => SUPPLEMENT.test(searchText(name))};
+module.exports = {plainness, base, isCatalogId, correctionIndex, catalogVersion, catalogServing, applyCorrection, index, valueAt, searchText, isSupplement: name => SUPPLEMENT.test(searchText(name))};
