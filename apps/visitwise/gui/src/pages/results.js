@@ -7,7 +7,7 @@ import {read} from '../bridge.js';
 import {portrait, offersVideo} from '../avatar.js';
 import {createMap} from '../map.js';
 import {searchBar, searchHref, pickPlan} from '../searchbar.js';
-import {answerPlace} from '../places.js';
+import {answerPlace, choicesIn} from '../places.js';
 import {menu} from '../shell.js';
 import {catalog, starsOf, networkLine, factLine, dayGrid, providerHref, addressText, reasonsFor, specialtyById, factItems, refusalPage, pager} from '../parts.js';
 import {addDays, rangeText, rangeWords, miles, count, localDate, dateShort, nextText, isDate} from '../format.js';
@@ -71,6 +71,12 @@ export function searchRefusal(e, st, {household, cat, navigate, hrefOf = searchH
     return refusalPage({code: e.code, title: 'These dates can’t be searched',
       line: 'A search covers at most 14 days, starting today or later. This link asks for ' + (st.from && st.to && isDate(st.from) && isDate(st.to) ? dateShort(st.from) + ' to ' + dateShort(st.to) : 'dates that are not on the calendar') + '.',
       actions: [['Search the two weeks from today', again({from: '', to: ''})]]});
+  }
+  // A name several of the cities have ("Glendale"): the choices, not an error.
+  if (e && e.code === 'ambiguous_place' && st.city) {
+    const xs = choicesIn(msg);
+    return refusalPage({code: 'ambiguous_place', title: 'Which ' + st.city + ' do you mean?', line: 'More than one of our cities has a place with that name.',
+      actions: xs.length ? xs.map(o => [o.label, again({city: o.city, metro: o.metro})]) : [['See the cities we cover', '/locations']]});
   }
   if (!e || e.code !== 'not_found') return null;
   if ((m = /^No plan has the id (.+)\.$/.exec(msg)) && st.plan === m[1]) {

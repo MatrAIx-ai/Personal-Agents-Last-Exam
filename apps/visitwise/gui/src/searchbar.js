@@ -8,7 +8,7 @@ import {modal} from './dialog.js';
 import {read, allowed} from './bridge.js';
 import {carrierLogo} from './marks.js';
 import {specialtyIcon, relationshipLabel, planText, planType} from './meta.js';
-import {placeLabel, parsePlace, suggestPlaces} from './places.js';
+import {placeLabel, parsePlace, suggestPlaces, choicesIn} from './places.js';
 import {signedIn} from './session.js';
 import {navigate} from './router.js';
 
@@ -138,7 +138,7 @@ export function searchBar({variant = 'hero', values = {}, catalog = {}, househol
     };
     const pick = it => { box.hidden = true; it.pick(); };
     input.addEventListener('focus', () => { hot = -1; draw(); if (!compact) input.select(); });
-    input.addEventListener('blur', () => setTimeout(() => { box.hidden = true; }, 120));
+    input.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== input) box.hidden = true; }, 120));
     input.addEventListener('keydown', ev => {
       if (box.hidden && ev.key === 'ArrowDown') { draw(); return; }
       if (ev.key === 'ArrowDown') { ev.preventDefault(); hot = Math.min(items.length - 1, hot + 1); draw(); }
@@ -178,17 +178,26 @@ export function searchBar({variant = 'hero', values = {}, catalog = {}, househol
       careList.draw();
     }, 260);
   });
-  const placeList = list(where, 'Places', value => [[value.trim() ? '' : 'Cities on Visitwise', suggestPlaces(typed ? value : '', metros).map(o => ({label: o.label, sub: o.sub, icon: 'pin',
-    pick: () => { where.value = o.label; typed = true; }}))]]);
-  let typed = false;
+  // `asking` holds the places of a name that several cities have: the list then asks which one, and the search goes on.
+  let typed = false, asking = null;
+  const placeList = list(where, 'Places', value => [[asking ? 'More than one place has this name. Which one?' : value.trim() ? '' : 'Cities on Visitwise',
+    (asking || suggestPlaces(typed ? value : '', metros)).map(o => ({label: o.label, sub: o.sub, icon: 'pin',
+      pick: () => { const go = !!asking; asking = null; where.value = o.label; typed = true; if (go) form.requestSubmit(); }}))]]);
   const err = h('div', {class: 'sb-error', role: 'alert', hidden: true});
-  where.addEventListener('focus', () => { typed = false; placeList.draw(); });
-  where.addEventListener('input', () => { typed = true; err.hidden = true; placeList.reset(); placeList.draw(); });
+  where.addEventListener('focus', () => { typed = false; if (!asking) placeList.draw(); });
+  where.addEventListener('input', () => { typed = true; asking = null; err.hidden = true; placeList.reset(); placeList.draw(); });
 
-  function submit(ev) {
+  // A place that is not in the list of places with clinicians: the App may still know it (a suburb with nobody listed, or a
+  // name several cities have).
+  async function lookUp(text) {
+    try { const p = (await read('search', {city: text})).place; return p && p.metro ? {zip: '', city: p.city || '', metro: p.metro.id} : null; }
+    catch (e) { const xs = e.code === 'ambiguous_place' ? choicesIn(e.message) : []; return xs.length ? {choices: xs} : null; }
+  }
+  async function submit(ev) {
     ev.preventDefault();
-    const place = parsePlace(where.value, metros);
+    const place = parsePlace(where.value, metros) || await lookUp(where.value.trim());
     if (!place) { err.textContent = 'Enter a ZIP code, or one of the ten cities we cover.'; err.hidden = false; where.focus(); placeList.box.hidden = true; return; }
+    if (place.choices) { asking = place.choices; where.focus(); placeList.reset(); placeList.draw(); return; }
     // Free text that names a specialty or a reason exactly searches by it.
     if (!v.specialty && !v.reason && care.value.trim()) {
       const t = norm(care.value);

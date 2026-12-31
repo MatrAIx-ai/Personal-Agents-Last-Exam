@@ -4,15 +4,15 @@ import {metroName} from './parts.js';
 
 const norm = t => String(t || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
 
-// Every place a visitor can pick: the ten city areas first, then their cities.
+// Every place a visitor can pick: the ten city areas first, then their cities, boroughs and neighborhoods, each name once a state.
 export function placeOptions(metros) {
   const out = metros.map(m => ({kind: 'metro', metro: m.id, label: metroName(m), sub: 'Whole city area', key: norm(m.name + ' ' + m.state)}));
   const seen = new Set(out.map(o => o.key));
-  for (const m of metros) for (const c of m.cities || []) {
+  for (const m of metros) for (const c of [...(m.cities || []), ...(m.neighborhoods || [])]) {
     const state = c.state || m.state, key = norm(c.name + ' ' + state);
     if (seen.has(key)) continue;
     seen.add(key);
-    out.push({kind: 'city', metro: m.id, city: c.name, zip: c.zip, label: c.name + ', ' + state, sub: 'Near ' + m.name, key});
+    out.push({kind: 'city', metro: m.id, city: c.name, n: c.provider_count || 0, zip: c.zip, label: c.name + ', ' + state, sub: 'Near ' + m.name, key});
   }
   return out;
 }
@@ -33,20 +33,29 @@ export function placeLabel(v, cat, household) {
 // The place an answer was searched from, as the box shows it: city, state and ZIP when there is one.
 export const answerPlace = p => (!p ? '' : p.city || p.zip ? [p.city, [p.state, p.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ') : p.metro ? metroName(p.metro) : p.label || '');
 
-// The search keys a typed place stands for, or null when it is none of ours: {zip}, {city, metro} or {metro}.
+// The search keys a typed place stands for: {zip}, {city, metro} or {metro}; {choices} when several places have the name
+// ("Glendale" is in California and in Arizona); null when it is none of ours.
 export function parsePlace(text, metros) {
   const t = String(text || '').trim();
   if (!t) return {zip: '', city: '', metro: ''};
   const zip = /(\d{5})(?:-\d{4})?\s*$/.exec(t);
   if (zip) return {zip: zip[1], city: '', metro: ''};
-  const key = norm(t), all = placeOptions(metros);
-  const hit = all.find(o => o.key === key) || all.find(o => o.key.replace(/ [a-z]{2}$/, '') === key) || (key.length > 2 ? all.find(o => o.key.startsWith(key)) : null);
-  if (!hit) return null;
+  const key = norm(t).replace(/^the (?=bronx)/, ''), all = placeOptions(metros);
+  const found = [o => o.key === key, o => o.key.replace(/ [a-z]{2}$/, '') === key, o => key.length > 2 && o.key.startsWith(key)].map(f => all.filter(f)).find(xs => xs.length);
+  if (!found) return null;
+  if (found.length > 1) return {choices: found};
+  const hit = found[0];
   return hit.kind === 'metro' ? {zip: '', city: '', metro: hit.metro} : {zip: '', city: hit.city, metro: hit.metro};
 }
+// The choices in the App's ambiguous_place message: "… Pasadena, CA (metro la); Pasadena, TX (metro houston). …".
+export const choicesIn = msg => [...String(msg || '').matchAll(/([^:;]+?), ([A-Z]{2}) \(metro ([\w-]+)\)/g)]
+  .map(m => ({kind: 'city', city: m[1].trim(), metro: m[3], label: m[1].trim() + ', ' + m[2], sub: ''}));
 export function suggestPlaces(text, metros, n = 8) {
   const t = norm(text), all = placeOptions(metros);
-  return (t ? all.filter(o => o.key.startsWith(t) || o.key.includes(' ' + t)) : all.filter(o => o.kind === 'metro')).slice(0, t ? n : 10);
+  if (!t) return all.filter(o => o.kind === 'metro').slice(0, 10);
+  // Names that begin with the text, the larger places first, then names with a later word that does.
+  const rank = o => (o.kind === 'metro' ? 0 : 1) + (o.key.startsWith(t) ? 0 : 2);
+  return all.filter(o => o.key.startsWith(t) || o.key.includes(' ' + t)).sort((a, b) => rank(a) - rank(b) || (b.n || 0) - (a.n || 0)).slice(0, n);
 }
 
 // The places of a city area for a page: New York's mailing places grouped under their borough (which the data gives as each
@@ -59,10 +68,10 @@ export function placeGroups(items, metroId) {
   const groups = new Map();
   for (const r of rows) {
     const name = r.hoods.length ? r.hoods[0].name : r.name;
-    if (!groups.has(name)) groups.set(name, {name, n: 0, linked: false, places: []});
+    if (!groups.has(name)) groups.set(name, {name, n: 0, linked: true, places: []});
     const g = groups.get(name);
     g.n += r.n;
-    if (r.name === name) g.linked = true; else g.places.push({name: r.name, n: r.n, zip: r.zip, city: r.name});
+    if (r.name !== name) g.places.push({name: r.name, n: r.n, zip: r.zip, city: r.name});
   }
   return [...groups.values()].sort((a, b) => b.n - a.n);
 }
