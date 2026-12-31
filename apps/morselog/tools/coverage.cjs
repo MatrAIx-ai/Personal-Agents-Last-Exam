@@ -50,6 +50,15 @@ const collectedAt = id => require('../contribution/dataset.json').sources.find(s
 const months = (() => { const out = []; for (let y = 2025; y <= 2026; y++) for (let m = 1; m <= 12; m++) out.push(y + '-' + String(m).padStart(2, '0')); return out; })();
 const datesIn = (from, to) => { const out = []; for (let d = from; d <= to; d = addDays(d, 1)) out.push(d); return out; };
 const windows = (from, to) => { const out = []; for (let d = from; d <= to; d = addDays(d, MAX_RANGE_DAYS)) { const end = addDays(d, MAX_RANGE_DAYS - 1); out.push([d, end < to ? end : to]); } return out; };
+// Where a food comes from: a catalog food (`fdc-` or `rst-`) by its release, else the account's own food or recipe. The
+// catalog decides, not the look of the id, and an id that is none of these stops the count.
+const isCatalogFood = id => packageData.get().foods.has(id);
+function foodSource(id) {
+  if (isCatalogFood(id)) return packageData.get().foods.get(id).release;
+  if (id.startsWith('cf-')) return 'custom-food';
+  if (id.startsWith('rcp-')) return 'recipe';
+  throw new Error('Not a catalog food, a custom food or a recipe: ' + id);
+}
 const isLive = e => !e.history || e.history[e.history.length - 1].change !== 'deleted';
 const ranges = dates => {
   const out = [];
@@ -65,9 +74,7 @@ const tally = (list, key) => list.reduce((m, x) => { const k = key(x); m[k] = (m
 // ---------------------------------------------------------------------------------------------------
 // Counts from the seed file itself.
 function countSeed(seed) {
-  const foods = packageData.get().foods, release = id => foods.get(id)?.release;
   const live = seed.entries.filter(isLive);
-  const foodSource = id => id.startsWith('fdc-') ? release(id) : id.startsWith('cf-') ? 'custom-food' : 'recipe';
   const versionRows = (list, kind) => list.flatMap(r => r.versions.map(v => ({kind, id: r.id, version: v.version, date: localDate(v.created_at, ZONE)})));
   // Dated records per kind (a versioned record counts once per version, on the local date it was created).
   const local = at => localDate(at, ZONE);
@@ -120,12 +127,12 @@ function countSeed(seed) {
     entries: {total: seed.entries.length, live: live.length, deleted: seed.entries.length - live.length,
       edited: seed.entries.filter(e => (e.history || []).some(h => h.change === 'edited')).length,
       history_rows: seed.entries.reduce((s, e) => s + (e.history || []).length, 0), by_meal: tally(live, e => e.meal),
-      food_refs: tally(live, e => foodSource(e.food.id)), distinct_catalog_foods: new Set(live.filter(e => e.food.id.startsWith('fdc-')).map(e => e.food.id)).size},
+      food_refs: tally(live, e => foodSource(e.food.id)), distinct_catalog_foods: new Set(live.filter(e => isCatalogFood(e.food.id)).map(e => e.food.id)).size},
     days: {records: seed.days.length, by_status: tally(seed.days, d => d.status), notes: seed.days.filter(d => d.note).length},
     custom_foods: {records: seed.custom_foods.length, versions: versionRows(seed.custom_foods).length, by_status: tally(seed.custom_foods, f => f.status)},
     recipes: {records: seed.recipes.length, versions: versionRows(seed.recipes).length, by_status: tally(seed.recipes, f => f.status),
       ingredient_rows: ingredientRows.length, ingredient_refs: tally(ingredientRows, i => foodSource(i.food.id)),
-      distinct_catalog_ingredients: new Set(ingredientRows.filter(i => i.food.id.startsWith('fdc-')).map(i => i.food.id)).size},
+      distinct_catalog_ingredients: new Set(ingredientRows.filter(i => isCatalogFood(i.food.id)).map(i => i.food.id)).size},
     target_versions: {records: seed.target_versions.length, by_set_by: tally(seed.target_versions, t => t.set_by)},
     biometrics: {records: seed.biometrics.length, by_kind: tally(seed.biometrics, b => b.kind), by_source: tally(seed.biometrics, b => b.source),
       by_unit: tally(seed.biometrics, b => b.unit)},
