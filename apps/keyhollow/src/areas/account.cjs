@@ -23,7 +23,7 @@ const RECOVERY = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 const MIN_MASTER_PASSWORD = 12;
 // The password forms with a strength meter: Change master password, Takeover and the export's file password.
 // signup is the Create account form, which counts the address and name being registered.
-const STRENGTH_FORMS = ['master_password', 'takeover', 'file_password', 'signup'];
+const STRENGTH_FORMS = ['master_password', 'takeover', 'file_password', 'signup', 'item'];
 // The five providers of the Two-step login tab, in display order.
 const TWO_STEP = [
   {provider:'email', name:'Email', description:'Enter a code sent to your email.', premium:false},
@@ -139,8 +139,8 @@ const READS = {
     // "Check known data breaches for this password" reads the household's exposure records,
     // which stand for Have I Been Pwned's list of exposed passwords.
     const exposure = args.check_breaches ? data.exposure.password_exposures.find(e => e.sha1 === crypto.sha1Hex(password)) : null;
-    // The file password's meter only informs; the master password forms ask before a weak save.
-    return {strength:strength.meter(score), warning:form !== 'file_password' && score < 3 ? {...strength.WEAK_WARNING} : null,
+    // The file password's meter and an item's breach check only inform; the master password forms ask before a weak save.
+    return {strength:strength.meter(score), warning:!['file_password', 'item'].includes(form) && score < 3 ? {...strength.WEAK_WARNING} : null,
       exposed_count:args.check_breaches ? exposure?.count ?? 0 : null};
   }
 };

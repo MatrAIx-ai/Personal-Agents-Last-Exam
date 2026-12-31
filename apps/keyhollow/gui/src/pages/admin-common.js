@@ -11,13 +11,13 @@
  *   guard(ctx, area, {plan})  true when the page may draw; plan:"gate" lets a page show its
  *                             own upgrade state for "plan_required".
  *   settingsCrumbs(ctx, label), reportsCrumbs(ctx, label)  header breadcrumbs.
- *   outsideLink(label)        a help link to an outside site, kept and disabled with its reason.
+ *   outsideLink(label)        a help link to an outside site; a click says it is not available here, and why.
  *   money(cents), longDate(iso), fileStamp(zone), csv(columns, rows), saveCsv(name, columns, rows)
  *   eventMessage(event, org, {onMember, onSend, hideSend})  the Event column as nodes.
  *   memberCell(event), clientIcon(event)
  *   openEntityEvents({ctx, subtitle, filter, showMember})  the "Event logs" dialog.
  */
-import {h, clear, withReason} from '../core/dom.js';
+import {h, clear} from '../core/dom.js';
 import {icon} from '../core/icons.js';
 import {read} from '../core/api.js';
 import {go, href, parse, setQuery} from '../core/router.js';
@@ -26,6 +26,7 @@ import {button} from '../components/controls.js';
 import {openDialog} from '../components/dialog.js';
 import {errorToast} from '../components/toast.js';
 import {download} from '/shared/client.js';
+import {notHere} from '../components/unavailable.js';
 
 export const DENIED = 'Access denied. You do not have permission to view this page.';
 export const OUTSIDE = 'This link opens Bitwarden\'s help centre, an outside site; Keyhollow runs without outside sites.';
@@ -69,7 +70,9 @@ export function guard(ctx, area, {plan = 'deny'} = {}) {
 export const settingsCrumbs = (ctx, label) => [{label:'Settings', icon:'cog', href:href(settingsHome(ctx.organization) || base(ctx.organization))}, {label}];
 export const reportsCrumbs = (ctx, label) => [{label:'Reports', icon:'sliders', href:href(base(ctx.organization) + '/reporting/reports')}, {label}];
 
-export const outsideLink = (label, reason = OUTSIDE) => withReason(h('button', {type:'button', class:'link-button'}, label), reason);
+// The reason stays out of the row, because a help link sits inside running text; the dialog gives it.
+export const outsideLink = (label, reason = OUTSIDE) => notHere(h('button', {type:'button', class:'link-button'}, label),
+  {feature:'The page this link opens', reason, quiet:true});
 
 export const money = cents => '$' + (Number(cents || 0) / 100).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
 

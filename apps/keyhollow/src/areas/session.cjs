@@ -39,14 +39,16 @@ function unlock(data, now) {
   currentDevice(data).last_activity_at = now;
 }
 // Finishes a log in once the master password, or another device, has vouched for it.
+// Each emailed code replaces the one before it, as Bitwarden's server keeps one email token per log in.
+function emailCode(data, now) {
+  const code = crypto.digits(draw(data, 'two-step-email'), 6);
+  notices.record(data, {type:'two_step_code', at:now, object_type:'account', object_id:data.account.id, ...notices.TEXTS.two_step_code(code)});
+  return code;
+}
 function startSession(data, now) {
   const providers = enabledProviders(data), remembered = data.session.two_step_remembered_until;
   if (providers.length && !(remembered && Date.parse(now) < Date.parse(remembered))) {
-    let code = null;
-    if (providers.includes('email')) {
-      code = crypto.digits(draw(data, 'two-step-email'), 6);
-      notices.record(data, {type:'two_step_code', at:now, object_type:'account', object_id:data.account.id, ...notices.TEXTS.two_step_code(code)});
-    }
+    const code = providers.includes('email') ? emailCode(data, now) : null;
     Object.assign(data.session, {account_id:data.account_id, challenge:{started_at:now, providers, email_code:code}});
     return;
   }
@@ -97,6 +99,13 @@ const WRITES = {
     unlock(data, now);
     orgEvents.recordUser(data, 1000, now);
     return {session:sessionView(data)};
+  },
+  'keyhollow.session.resend_code'(ctx, data) {
+    const challenge = data.session.challenge;
+    if (!challenge) fail('not_allowed_for_status', 'Your session has timed out. Please go back and try logging in again.');
+    if (!challenge.providers.includes('email')) fail('not_allowed_for_status', 'Two-step login by email is not set up on this account.');
+    challenge.email_code = emailCode(data, ctx.virtual_now);
+    return {session:sessionView(data), message:'Verification email sent to ' + data.account.email + '.'};
   },
   'keyhollow.session.unlock'(ctx, data, args) {
     if (data.session.status === 'unlocked') fail('not_allowed_for_status', 'Your vault is already unlocked.');

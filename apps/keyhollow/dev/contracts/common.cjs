@@ -31,9 +31,14 @@ const paymentMethod = {oneOf:[
 // A synthetic test card as the payment forms take it.
 const paymentInput = obj({card_number:any, exp_month:{type:'integer'}, exp_year:{type:'integer'}, security_code:any, country:any, postal_code:any},
   ['card_number', 'exp_month', 'exp_year', 'security_code', 'country', 'postal_code']);
+// An organization's billing address, as "Add billing address" takes it. Seeds may leave it out,
+// because a billing record made before the address existed has none.
+const billingAddress = obj({country:{type:'string', pattern:'^[A-Z]{2}$'}, postal_code:str(1, 20), line1:nul(str(1, 100)), line2:nul(str(1, 100)),
+  city:nul(str(1, 100)), state:nul(str(1, 100)), tax_id:nul(str(1, 40))});
 const billing = obj({payment_method:nul(paymentMethod), credit_cents:int(0),
   invoices:arr(obj({id:kindId('invoice'), number:str(1, 40), date:dt, amount_cents:int(0), status:en('paid', 'unpaid'), description:str(1, 200)})),
-  transactions:arr(obj({id:kindId('transaction'), date:dt, type:en('charge', 'refund', 'credit'), amount_cents:int(0), method:str(1, 100), refunded:bool}))});
+  transactions:arr(obj({id:kindId('transaction'), date:dt, type:en('charge', 'refund', 'credit'), amount_cents:int(0), method:str(1, 100), refunded:bool})),
+  address:nul(billingAddress)}, ['payment_method', 'credit_cents', 'invoices', 'transactions']);
 
 // Item content: the parts a revision records.
 const text = (max = 1000) => nul(str(1, max));
@@ -68,5 +73,5 @@ function tool(name, read_only, description, input, output, required = []) {
 }
 const envelope = (operation, payload) => obj({event_id:ID, at:dt, operation:{const:operation}, payload});
 const message = {message:any};
-module.exports = {ID, kindId, str, any, dt, date, int, bool, nul, arr, obj, en, email, uuid, version, deviceType, loose, paymentMethod, paymentInput, billing,
+module.exports = {ID, kindId, str, any, dt, date, int, bool, nul, arr, obj, en, email, uuid, version, deviceType, loose, paymentMethod, paymentInput, billing, billingAddress,
   field, login, card, identity, sshKey, content, itemType, contentInput, uriInput, fieldInput, tool, envelope, message};

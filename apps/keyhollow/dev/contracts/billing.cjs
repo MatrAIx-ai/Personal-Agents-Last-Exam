@@ -17,7 +17,8 @@ const orgView = obj({organization_id:any, plan:any, plan_name:any, seats:int(0),
   subscription:nul(obj({title:any, status:any, status_label:nul(any), interval:any, started_at:dt, renews_on:nul(date), canceled_at:nul(dt), cancel_reason:nul(any),
     seat_limit:nul(int(1)), storage_gb:int(0), price:obj({amount_cents:int(0), basis:en('per_seat', 'flat'), interval:{const:'year'}}),
     storage:obj({base_gb:int(0), additional_gb:int(0), price_cents_per_gb:int(0), interval:{const:'year'}}), next_charge:nul(obj({amount_cents:int(0), date}))})),
-  cancel_reasons:arr(obj({value:any, label:any})), description:any, payment_method:nul(c.paymentMethod), credit_cents:int(0), invoices:c.billing.properties.invoices, transactions:c.billing.properties.transactions,
+  cancel_reasons:arr(obj({value:any, label:any})), description:any, payment_method:nul(c.paymentMethod), billing_address:nul(c.billingAddress), credit_cents:int(0),
+  invoices:c.billing.properties.invoices, transactions:c.billing.properties.transactions,
   upgrade_options:arr(obj({plan:en(...PLAN_ORDER), name:any, annual_price_cents:int(0), basis:en('per_seat', 'flat'), monthly_price_cents:int(0)}))});
 const org = {organization_id:any};
 const tools = [
@@ -35,6 +36,9 @@ const tools = [
     {...org, plan:any, payment_method:card}, {billing:orgView, ...c.message}, ['organization_id', 'plan']),
   tool('keyhollow.billing.payment_method.update', false, 'Change an organization\'s payment method to a synthetic test card (16 digits starting with 9); only its last four digits are kept.',
     {...org, payment_method:card}, {billing:orgView, ...c.message}, ['organization_id', 'payment_method']),
+  tool('keyhollow.billing.address.update', false, 'Add or change an organization\'s billing address ("Add billing address" or "Edit billing address" on Payment details, owners): country is the two-letter ISO code and postal_code is required; line1, line2, city, state and tax_id (the "VAT/GST Tax ID") are optional, each at most 100 characters (40 for the tax ID).',
+    {...org, address:obj({country:any, postal_code:any, line1:nul(any), line2:nul(any), city:nul(any), state:nul(any), tax_id:nul(any)}, ['country', 'postal_code'])},
+    {billing:orgView, ...c.message}, ['organization_id', 'address']),
   tool('keyhollow.billing.cancel', false, 'Cancel an organization\'s subscription with the cancellation survey ("Cancel subscription", owners): reason is one of billing.get\'s cancel_reasons, other_reason the text for "Other" and feedback the "Additional details", each at most 400 characters. The plan stays active, shown as "Pending cancellation", until the renewal date, or the end of a trial.',
     {...org, reason:any, other_reason:any, feedback:any}, {billing:orgView, ...c.message}, ['organization_id', 'reason']),
   tool('keyhollow.billing.reinstate', false, 'Keep a subscription that is pending cancellation ("Keep subscription", owners).', org, {billing:orgView, ...c.message}, ['organization_id']),

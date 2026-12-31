@@ -20,6 +20,7 @@ import {openDialog, confirm} from '../components/dialog.js';
 import {formField, textBox, selectBox, checkbox, MESSAGES} from '../components/forms.js';
 import {toast, errorToast} from '../components/toast.js';
 import {base, guard, money, longDate, NO_PAYMENT} from './admin-common.js';
+import {notHere} from '../components/unavailable.js';
 
 const FEATURES = {
   enterprise:['Advanced capabilities for larger organizations', ['Enterprise policies', 'Passwordless SSO', 'Account recovery', 'Custom roles']],
@@ -50,10 +51,10 @@ export function paymentForm() {
   const card = kind('card');
   const kinds = h('div', {class:'radio-row', role:'radiogroup', 'aria-label':'Payment method'},
     h('label', {class:'check-field'}, card, h('span', {}, 'Credit card')),
-    withReason(h('label', {class:'check-field'}, kind('bank'), h('span', {}, 'Bank account')),
-      'Bank accounts are verified with micro-deposits through a payment processor; Keyhollow takes no real payment.'),
-    withReason(h('label', {class:'check-field'}, kind('paypal'), h('span', {}, 'PayPal')), 'PayPal is an outside service; Keyhollow takes no real payment.'));
-  for (const label of kinds.querySelectorAll('.has-reason input')) label.disabled = true;
+    notHere(h('label', {class:'check-field'}, kind('bank'), h('span', {}, 'Bank account')), {feature:'Paying by bank account', quiet:true,
+      reason:'Bank accounts are verified with micro-deposits through a payment processor, an outside service; Keyhollow takes no real payment.'}),
+    notHere(h('label', {class:'check-field'}, kind('paypal'), h('span', {}, 'PayPal')), {feature:'PayPal', quiet:true,
+      reason:'PayPal is an outside service; Keyhollow takes no real payment.'}));
   const number = textBox({inputmode:'numeric', autocomplete:'off', placeholder:'9xxx xxxx xxxx xxxx'});
   const numberField = formField({label:'Card number', required:true, control:number.box, hint:'Use a test card number: 16 digits starting with 9.'});
   const expiry = textBox({placeholder:'MM / YY', autocomplete:'off'});
@@ -214,8 +215,10 @@ async function subscriptionPage(ctx) {
   if (['families', 'enterprise'].includes(org.plan)) {
     parts.push(h('section', {class:'billing-block'}, h('h2', {class:'section-title'}, 'Self-Hosting'),
       h('p', {}, 'To host Bitwarden on your own server, you will need to upload your license file. To support Free Families plans and advanced billing capabilities for your self-hosted organization, you will need to set up automatic sync in your self-hosted organization.'),
-      h('div', {class:'button-row'}, withReason(button('Download license'), 'A license file is for a self-hosted Bitwarden server, which Keyhollow does not run.'),
-        org.plan === 'enterprise' ? withReason(button('Set up billing sync'), 'Billing sync connects a self-hosted Bitwarden server to this subscription; Keyhollow runs no self-hosted server.') : null)));
+      h('div', {class:'button-row'}, notHere(button('Download license'), {feature:'The license file', quiet:true,
+        reason:'A license file is for a self-hosted Bitwarden server, which Keyhollow does not run.'}),
+        org.plan === 'enterprise' ? notHere(button('Set up billing sync'), {feature:'Billing sync', quiet:true,
+          reason:'Billing sync connects a self-hosted Bitwarden server to this subscription; Keyhollow runs no self-hosted server.'}) : null)));
   }
   const gb = s ? s.storage_gb : 0, percent = gb ? Math.min(100, Math.round(used / (gb * 1073741824) * 100)) : 0;
   const bar = h('div', {class:'storage-bar', role:'progressbar', 'aria-valuemin':'0', 'aria-valuemax':'100', 'aria-valuenow':String(percent), 'aria-label':'Storage used'},
@@ -382,11 +385,44 @@ async function paymentPage(ctx) {
     h('div', {class:'callout'}, icon('info'), h('div', {}, NO_PAYMENT)),
     h('section', {class:'billing-block'}, h('h2', {class:'section-title'}, 'Payment method'),
       h('p', {class:'method-line'}, m ? icon('credit-card') : null, methodLine(m)), change),
-    h('section', {class:'billing-block'}, h('h2', {class:'section-title'}, 'Billing address'), h('p', {}, 'No address on file.'),
-      withReason(button('Add billing address'), 'Keyhollow keeps no billing address for an organization; each test card carries only its country and postal code.')),
+    h('section', {class:'billing-block'}, h('h2', {class:'section-title'}, 'Billing address'), addressLines(billing.billing_address),
+      button(billing.billing_address ? 'Edit billing address' : 'Add billing address', {onClick:() => editAddress(ctx, billing.billing_address)})),
     h('section', {class:'billing-block'}, h('h2', {class:'section-title'}, 'Account credit: ' + money(billing.credit_cents)),
       h('p', {}, 'Any available credit will be automatically applied towards invoices generated for this account.'),
-      withReason(button('Add credit'), 'Credit is bought through PayPal or BitPay, which are outside services; Keyhollow takes no real payment.'))));
+      notHere(button('Add credit'), {feature:'Adding credit', reason:'Credit is bought through PayPal or BitPay, which are outside services; Keyhollow takes no real payment.'}))));
+}
+
+const addressLines = a => !a ? h('p', {}, 'No address on file.') : h('address', {class:'billing-address'},
+  [a.line1, a.line2, [a.city, a.state, a.postal_code].filter(Boolean).join(', '), new Intl.DisplayNames(['en'], {type:'region'}).of(a.country),
+    a.tax_id && 'VAT/GST Tax ID: ' + a.tax_id].filter(Boolean).map(line => h('div', {}, line)));
+
+function editAddress(ctx, current) {
+  const a = current || {country:'US'};
+  const country = selectBox({options:countries(), value:a.country});
+  const countryField = formField({label:'Country', required:true, control:country.box});
+  const text = (label, value, required = false) => { const box = textBox({value:value || '', autocomplete:'off'}); return {box, field:formField({label, required, control:box.box})}; };
+  const postal = text('Zip / Postal code', a.postal_code, true), line1 = text('Address 1', a.line1), line2 = text('Address 2', a.line2);
+  const city = text('City / Town', a.city), state = text('State / Province', a.state), tax = text('VAT/GST Tax ID', a.tax_id);
+  const save = button('Save', {variant:'primary', onClick:async event => {
+    let ok = true;
+    for (const [field, input] of [[countryField, country.select], [postal.field, postal.box.input]]) {
+      if (!input.value.trim()) { field.setError(MESSAGES.required); ok = false; } else field.clearError();
+    }
+    if (!ok) return;
+    await busy(event.currentTarget, async () => {
+      try {
+        const result = await write('keyhollow.billing.address.update', {organization_id:ctx.organization.id, address:{country:country.select.value,
+          postal_code:postal.box.input.value, line1:line1.box.input.value, line2:line2.box.input.value, city:city.box.input.value, state:state.box.input.value,
+          tax_id:tax.box.input.value}});
+        toast(result.message);
+        d.close();
+        ctx.refresh();
+      } catch (error) { errorToast(error); }
+    });
+  }});
+  const d = openDialog({title:current ? 'Edit billing address' : 'Add billing address', size:'default',
+    body:[h('div', {class:'field-row'}, countryField.el, postal.field.el), line1.field.el, line2.field.el, h('div', {class:'field-row'}, city.field.el, state.field.el), tax.field.el],
+    footer:[save, button('Cancel', {onClick:() => d.close()})]});
 }
 
 /* ---------------- Billing history (inventory 7.7) ---------------- */
@@ -396,10 +432,10 @@ async function historyPage(ctx) {
   ctx.shell.header({title:'Billing history'});
   let billing;
   try { billing = (await read('keyhollow.billing.get', {organization_id:ctx.organization.id})).billing; } catch (error) { return errorToast(error); }
-  const NO_DOCUMENT = 'Keyhollow\'s invoices are synthetic records, so there is no invoice document to open.';
+  const NO_DOCUMENT = 'Bitwarden\'s invoice documents are kept by Stripe, its payment processor, an outside service; Keyhollow\'s invoices are synthetic records with no document.';
   const invoiceTable = (list, empty, label) => list.length ? h('table', {class:'table plain-table history-table', 'aria-label':label}, h('tbody', {}, list.map(i => h('tr', {},
     h('td', {}, date(i.date)),
-    h('td', {}, h('span', {class:'invoice-link'}, withReason(h('button', {type:'button', class:'icon-button', 'aria-label':'Download invoice'}, icon('file-text')), NO_DOCUMENT),
+    h('td', {}, h('span', {class:'invoice-link'}, notHere(h('button', {type:'button', class:'icon-button', 'aria-label':'Download invoice'}, icon('file-text')), {feature:'The invoice document', reason:NO_DOCUMENT, quiet:true}),
       h('span', {title:i.description}, 'Invoice #' + i.number))),
     h('td', {}, money(i.amount_cents)),
     h('td', {}, i.status === 'paid' ? h('span', {class:'paid'}, icon('check'), 'Paid') : h('span', {class:'muted'}, icon('error'), 'Unpaid')))))) : h('p', {class:'muted'}, empty);

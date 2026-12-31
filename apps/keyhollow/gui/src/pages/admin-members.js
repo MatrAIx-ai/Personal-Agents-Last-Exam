@@ -25,6 +25,7 @@ import {toast, errorToast} from '../components/toast.js';
 import {accessSelector} from '../components/access-selector.js';
 import {guard, outsideLink, fileStamp, saveCsv, openEntityEvents, OUTSIDE} from './admin-common.js';
 import {openChangePlan} from './admin-billing.js';
+import {notHere} from '../components/unavailable.js';
 
 const ROLES = [['user', 'User', 'Access and add items to assigned shared folders'], ['admin', 'Admin', 'Manage all shared folders, members, reporting, and security settings'],
   ['owner', 'Owner', 'Manage all aspects of your organization, including billing and subscriptions'], ['custom', 'Custom', 'Grant customized permissions to members']];
@@ -92,7 +93,7 @@ function roleField(org, value = 'user') {
   const choice = selectBox({options:ROLES.map(([v, label]) => ({value:v, label, disabled:v === 'custom' && !org.abilities.custom_roles})), value});
   const field = formField({label:'Member role', control:choice.box, className:'with-help'});
   // The help link sits beside the label, outside it, so the select's name stays "Member role".
-  field.label.after(withReason(iconButton('question-circle', 'Learn more about member roles and permissions', {className:'label-help'}), OUTSIDE));
+  field.label.after(notHere(iconButton('question-circle', 'Learn more about member roles and permissions', {className:'label-help'}), {feature:'The page this link opens', reason:OUTSIDE, quiet:true}));
   const describe = () => field.setHint(ROLES.find(r => r[0] === choice.select.value)?.[2]);
   choice.select.addEventListener('change', describe);
   describe();

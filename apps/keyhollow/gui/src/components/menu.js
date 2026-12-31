@@ -6,7 +6,8 @@
  *     anchor   the button that opened it; it gets aria-expanded and keeps focus after.
  *     entries  [{label, icon, onSelect, danger, disabled, reason, description, check,
  *               chip, count}] plus {divider:true} and {header: node or text}.
- *              reason is shown as the tooltip of a disabled entry.
+ *              reason is shown as the tooltip of a disabled entry, or of an entry
+ *              that explains why its feature is not available.
  *     align    "start" or "end" (default) against the anchor; at = {x, y} opens it at
  *              a point instead, as a right click on a table row does.
  *   openPopover(anchor, content, {label, className, onClose})  the same surface with

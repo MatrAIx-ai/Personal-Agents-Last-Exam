@@ -29,6 +29,7 @@ import {openMenu, closeMenu} from './components/menu.js';
 import {confirm} from './components/dialog.js';
 import {toast, errorToast} from './components/toast.js';
 import {premiumRequired} from './components/upgrade.js';
+import {explainNotHere} from './components/unavailable.js';
 
 // What the navigation keeps for this page load only: which groups are open and whether it is collapsed.
 const memory = {groups:new Map(), collapsed:false};
@@ -235,6 +236,8 @@ function organizationSwitcher(data, organization) {
     children:others.map(o => navRow({label:o.name, tile:vaultTile(orgVault(o)), path:'/organizations/' + o.id, active:o.id === organization.id, end:warning(o)}))});
 }
 
+const HELP_REASON = 'The help centre is an outside site; Keyhollow runs without outside sites.';
+const APPS_REASON = 'The Bitwarden apps are downloads from an outside site; Keyhollow runs without outside sites.';
 function accountMenu(data) {
   const {account} = data;
   const name = account.name || account.email;
@@ -244,8 +247,8 @@ function accountMenu(data) {
     {header:[avatar(account), h('span', {}, 'Logged in as', h('strong', {}, name))]},
     {divider:true},
     {label:'Account settings', icon:'user', onSelect:() => go('/settings/account')},
-    {label:'Get help', icon:'question-circle', disabled:true, reason:'The help centre is an outside site; Keyhollow runs without outside sites.'},
-    {label:'Get the apps', icon:'download', disabled:true, reason:'The Bitwarden apps are downloads from an outside site; Keyhollow runs without outside sites.'},
+    {label:'Get help', icon:'question-circle', reason:HELP_REASON, onSelect:() => explainNotHere({feature:'Bitwarden\'s help centre', reason:HELP_REASON})},
+    {label:'Get the apps', icon:'download', reason:APPS_REASON, onSelect:() => explainNotHere({feature:'The Bitwarden apps', reason:APPS_REASON})},
     {divider:true},
     {label:'Lock now', icon:'lock', onSelect:() => sessionAction('keyhollow.session.lock', '/lock')},
     {label:'Log out', icon:'sign-out', onSelect:() => sessionAction('keyhollow.session.logout', '/login')}

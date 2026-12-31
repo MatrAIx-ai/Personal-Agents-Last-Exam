@@ -5,6 +5,7 @@
 // plan, through src/core/admin.cjs, and records the Event logs page's event types.
 const {fail, copy} = require('../domain-utils.cjs');
 const {nextId} = require('../core/ids.cjs');
+const {stream, draw} = require('../core/random.cjs');
 const crypto = require('../core/crypto.cjs');
 const {PLANS, myMember} = require('../core/plans.cjs');
 const access = require('../core/access.cjs');
@@ -411,7 +412,23 @@ function eventRange(data, args, now) {
   return {start, end, zone};
 }
 
+const ALPHANUMERIC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+// The public API belongs to Teams and Enterprise; its key is on Organization info, which only owners reach.
+function apiKeyOrganization(data, args) {
+  const org = admin.adminOrganization(data, args.organization_id, 'organization_info');
+  if (!['teams', 'enterprise'].includes(org.plan)) fail('plan_required', 'The public API is part of the Teams and Enterprise plans.');
+  needMasterPassword(data, args.master_password);
+  return org;
+}
+// A read cannot store a key, so a key never rotated is drawn from its own label, without the counter.
+const orgApiKey = (data, org) => ({client_id:'organization.' + org.id,
+  client_secret:org.api_key?.client_secret ?? crypto.randomText(stream(data.random_seed, 'organization-api-key:' + org.id), 30, ALPHANUMERIC),
+  scope:'api.organization', grant_type:'client_credentials', rotated_at:org.api_key?.rotated_at ?? null});
+
 const READS = {
+  'keyhollow.organization.api_key.view'(ctx, data, args) {
+    return {api_key:orgApiKey(data, apiKeyOrganization(data, args))};
+  },
   'keyhollow.organization.get'(ctx, data, args) {
     const org = access.needConfirmed(data, args.organization_id);
     if (!admin.reachesAdminConsole(org, myMember(org))) fail('organization_access_denied', admin.DENIED_PAGE);
@@ -557,6 +574,11 @@ const WRITES = {
     data.organizations = data.organizations.filter(o => o !== org);
     data.items = data.items.filter(i => i.organization_id !== org.id);
     return {id:org.id, message:'The organization and all associated data has been deleted.'};
+  },
+  'keyhollow.organization.api_key.rotate'(ctx, data, args) {
+    const org = apiKeyOrganization(data, args);
+    org.api_key = {client_secret:crypto.randomText(draw(data, 'organization-api-key'), 30, ALPHANUMERIC), rotated_at:ctx.virtual_now};
+    return {api_key:orgApiKey(data, org)};
   },
   // "Purge vault" in the danger zone: every item of the organization is deleted for good.
   'keyhollow.organization.purge_vault'(ctx, data, args) {

@@ -596,6 +596,208 @@
     }
   },
   {
+    "name": "keyhollow.session.resend_code",
+    "description": "Send a new two-step login code by email (\"Resend code\" on the Email page of a pending log in). The new code goes to the account holder's Mail and replaces the earlier one.",
+    "read_only": false,
+    "scope": "keyhollow.session.resend_code",
+    "resource_target": "bound account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "keyhollow"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "session": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "logged_out",
+                "locked",
+                "unlocked"
+              ]
+            },
+            "email": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "since": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "two_step": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "providers": {
+                      "type": "array",
+                      "items": {
+                        "enum": [
+                          "authenticator",
+                          "email"
+                        ]
+                      }
+                    },
+                    "default_provider": {
+                      "enum": [
+                        "authenticator",
+                        "email"
+                      ]
+                    },
+                    "started_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "email_code_sent": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "providers",
+                    "default_provider",
+                    "started_at",
+                    "email_code_sent"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "auth_request": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "fingerprint_phrase": {
+                      "type": "string"
+                    },
+                    "requested_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "fingerprint_phrase",
+                    "requested_at"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "device": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "status",
+            "email",
+            "since",
+            "two_step",
+            "auth_request",
+            "device"
+          ],
+          "additionalProperties": false
+        },
+        "message": {
+          "type": "string"
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "session",
+        "message"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
     "name": "keyhollow.session.unlock",
     "description": "Unlock a locked vault with the master password (\"Unlock\").",
     "read_only": false,
@@ -3125,7 +3327,7 @@
   },
   {
     "name": "keyhollow.password.strength",
-    "description": "Rate a typed password as the strength meter under it does: score 0 to 4 with the meter's label (\"Weak\", \"Good\" or \"Strong\") and colour, and warning, the dialog a master password form shows before saving a password that scores below 3. form is master_password (the default, Change master password, which counts the account's email and name against the password), takeover (the Takeover dialog; give emergency_id, and the grantor's email and name count) file_password (an export's file password, which has no warning) or signup (Create account; give email and name, which count against the password). check_breaches also returns exposed_count, how often the household's exposure records say the password was found in data breaches, for the \"Check known data breaches for this password\" box.",
+    "description": "Rate a typed password as the strength meter under it does: score 0 to 4 with the meter's label (\"Weak\", \"Good\" or \"Strong\") and colour, and warning, the dialog a master password form shows before saving a password that scores below 3. form is master_password (the default, Change master password, which counts the account's email and name against the password), takeover (the Takeover dialog; give emergency_id, and the grantor's email and name count) file_password (an export's file password, which has no warning), signup (Create account; give email and name, which count against the password) or item (an item's password, which has no warning). check_breaches also returns exposed_count, how often the household's exposure records say the password was found in data breaches, for the \"Check known data breaches for this password\" box and the item dialog's \"Check if password has been exposed\" button.",
     "read_only": true,
     "scope": "keyhollow.password.strength",
     "resource_target": "bound account",
@@ -7789,6 +7991,97 @@
                 }
               ]
             },
+            "billing_address": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "country": {
+                      "type": "string",
+                      "pattern": "^[A-Z]{2}$"
+                    },
+                    "postal_code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 20
+                    },
+                    "line1": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "line2": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "city": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "state": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "tax_id": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 40
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "country",
+                    "postal_code",
+                    "line1",
+                    "line2",
+                    "city",
+                    "state",
+                    "tax_id"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "credit_cents": {
               "type": "integer",
               "minimum": 0
@@ -7934,6 +8227,7 @@
             "cancel_reasons",
             "description",
             "payment_method",
+            "billing_address",
             "credit_cents",
             "invoices",
             "transactions",
@@ -8348,6 +8642,97 @@
                 }
               ]
             },
+            "billing_address": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "country": {
+                      "type": "string",
+                      "pattern": "^[A-Z]{2}$"
+                    },
+                    "postal_code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 20
+                    },
+                    "line1": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "line2": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "city": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "state": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "tax_id": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 40
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "country",
+                    "postal_code",
+                    "line1",
+                    "line2",
+                    "city",
+                    "state",
+                    "tax_id"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "credit_cents": {
               "type": "integer",
               "minimum": 0
@@ -8493,6 +8878,7 @@
             "cancel_reasons",
             "description",
             "payment_method",
+            "billing_address",
             "credit_cents",
             "invoices",
             "transactions",
@@ -8937,6 +9323,97 @@
                 }
               ]
             },
+            "billing_address": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "country": {
+                      "type": "string",
+                      "pattern": "^[A-Z]{2}$"
+                    },
+                    "postal_code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 20
+                    },
+                    "line1": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "line2": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "city": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "state": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "tax_id": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 40
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "country",
+                    "postal_code",
+                    "line1",
+                    "line2",
+                    "city",
+                    "state",
+                    "tax_id"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "credit_cents": {
               "type": "integer",
               "minimum": 0
@@ -9082,6 +9559,7 @@
             "cancel_reasons",
             "description",
             "payment_method",
+            "billing_address",
             "credit_cents",
             "invoices",
             "transactions",
@@ -9523,6 +10001,97 @@
                 }
               ]
             },
+            "billing_address": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "country": {
+                      "type": "string",
+                      "pattern": "^[A-Z]{2}$"
+                    },
+                    "postal_code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 20
+                    },
+                    "line1": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "line2": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "city": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "state": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "tax_id": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 40
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "country",
+                    "postal_code",
+                    "line1",
+                    "line2",
+                    "city",
+                    "state",
+                    "tax_id"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "credit_cents": {
               "type": "integer",
               "minimum": 0
@@ -9668,6 +10237,719 @@
             "cancel_reasons",
             "description",
             "payment_method",
+            "billing_address",
+            "credit_cents",
+            "invoices",
+            "transactions",
+            "upgrade_options"
+          ],
+          "additionalProperties": false
+        },
+        "message": {
+          "type": "string"
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "billing",
+        "message"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "keyhollow.billing.address.update",
+    "description": "Add or change an organization's billing address (\"Add billing address\" or \"Edit billing address\" on Payment details, owners): country is the two-letter ISO code and postal_code is required; line1, line2, city, state and tax_id (the \"VAT/GST Tax ID\") are optional, each at most 100 characters (40 for the tax ID).",
+    "read_only": false,
+    "scope": "keyhollow.billing.address.update",
+    "resource_target": "bound account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "organization_id": {
+          "type": "string"
+        },
+        "address": {
+          "type": "object",
+          "properties": {
+            "country": {
+              "type": "string"
+            },
+            "postal_code": {
+              "type": "string"
+            },
+            "line1": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "line2": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "city": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "state": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "tax_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "country",
+            "postal_code"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "organization_id",
+        "address"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "keyhollow"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "billing": {
+          "type": "object",
+          "properties": {
+            "organization_id": {
+              "type": "string"
+            },
+            "plan": {
+              "type": "string"
+            },
+            "plan_name": {
+              "type": "string"
+            },
+            "seats": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "occupied_seats": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "subscription": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "status_label": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "interval": {
+                      "type": "string"
+                    },
+                    "started_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "renews_on": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "canceled_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "cancel_reason": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "seat_limit": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "storage_gb": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "price": {
+                      "type": "object",
+                      "properties": {
+                        "amount_cents": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "basis": {
+                          "enum": [
+                            "per_seat",
+                            "flat"
+                          ]
+                        },
+                        "interval": {
+                          "const": "year"
+                        }
+                      },
+                      "required": [
+                        "amount_cents",
+                        "basis",
+                        "interval"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "storage": {
+                      "type": "object",
+                      "properties": {
+                        "base_gb": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "additional_gb": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "price_cents_per_gb": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "interval": {
+                          "const": "year"
+                        }
+                      },
+                      "required": [
+                        "base_gb",
+                        "additional_gb",
+                        "price_cents_per_gb",
+                        "interval"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "next_charge": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "amount_cents": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "date": {
+                              "type": "string",
+                              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                            }
+                          },
+                          "required": [
+                            "amount_cents",
+                            "date"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "status",
+                    "status_label",
+                    "interval",
+                    "started_at",
+                    "renews_on",
+                    "canceled_at",
+                    "cancel_reason",
+                    "seat_limit",
+                    "storage_gb",
+                    "price",
+                    "storage",
+                    "next_charge"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "cancel_reasons": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "value": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "value",
+                  "label"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "description": {
+              "type": "string"
+            },
+            "payment_method": {
+              "anyOf": [
+                {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "const": "card"
+                        },
+                        "brand": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 40
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "last4": {
+                          "type": "string",
+                          "pattern": "^[0-9]{4}$"
+                        },
+                        "exp_month": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 12
+                        },
+                        "exp_year": {
+                          "type": "integer",
+                          "minimum": 2000,
+                          "maximum": 2100
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "brand",
+                        "last4",
+                        "exp_month",
+                        "exp_year"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "const": "bank_account"
+                        },
+                        "bank_name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "last4": {
+                          "type": "string",
+                          "pattern": "^[0-9]{4}$"
+                        },
+                        "verified": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "bank_name",
+                        "last4",
+                        "verified"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "const": "paypal"
+                        },
+                        "email": {
+                          "type": "string",
+                          "minLength": 3,
+                          "maxLength": 256,
+                          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "email"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "billing_address": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "country": {
+                      "type": "string",
+                      "pattern": "^[A-Z]{2}$"
+                    },
+                    "postal_code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 20
+                    },
+                    "line1": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "line2": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "city": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "state": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "tax_id": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 40
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "country",
+                    "postal_code",
+                    "line1",
+                    "line2",
+                    "city",
+                    "state",
+                    "tax_id"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "credit_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "invoices": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^invoice-[1-9][0-9]{0,8}$"
+                  },
+                  "number": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  },
+                  "date": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "amount_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "status": {
+                    "enum": [
+                      "paid",
+                      "unpaid"
+                    ]
+                  },
+                  "description": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "id",
+                  "number",
+                  "date",
+                  "amount_cents",
+                  "status",
+                  "description"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "transactions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^transaction-[1-9][0-9]{0,8}$"
+                  },
+                  "date": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "type": {
+                    "enum": [
+                      "charge",
+                      "refund",
+                      "credit"
+                    ]
+                  },
+                  "amount_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "method": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "refunded": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "id",
+                  "date",
+                  "type",
+                  "amount_cents",
+                  "method",
+                  "refunded"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "upgrade_options": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "plan": {
+                    "enum": [
+                      "free",
+                      "families",
+                      "teams",
+                      "enterprise"
+                    ]
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "annual_price_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "basis": {
+                    "enum": [
+                      "per_seat",
+                      "flat"
+                    ]
+                  },
+                  "monthly_price_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "plan",
+                  "name",
+                  "annual_price_cents",
+                  "basis",
+                  "monthly_price_cents"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "organization_id",
+            "plan",
+            "plan_name",
+            "seats",
+            "occupied_seats",
+            "subscription",
+            "cancel_reasons",
+            "description",
+            "payment_method",
+            "billing_address",
             "credit_cents",
             "invoices",
             "transactions",
@@ -10086,6 +11368,97 @@
                 }
               ]
             },
+            "billing_address": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "country": {
+                      "type": "string",
+                      "pattern": "^[A-Z]{2}$"
+                    },
+                    "postal_code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 20
+                    },
+                    "line1": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "line2": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "city": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "state": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "tax_id": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 40
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "country",
+                    "postal_code",
+                    "line1",
+                    "line2",
+                    "city",
+                    "state",
+                    "tax_id"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "credit_cents": {
               "type": "integer",
               "minimum": 0
@@ -10231,6 +11604,7 @@
             "cancel_reasons",
             "description",
             "payment_method",
+            "billing_address",
             "credit_cents",
             "invoices",
             "transactions",
@@ -10639,6 +12013,97 @@
                 }
               ]
             },
+            "billing_address": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "country": {
+                      "type": "string",
+                      "pattern": "^[A-Z]{2}$"
+                    },
+                    "postal_code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 20
+                    },
+                    "line1": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "line2": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "city": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "state": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "tax_id": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 40
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "country",
+                    "postal_code",
+                    "line1",
+                    "line2",
+                    "city",
+                    "state",
+                    "tax_id"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "credit_cents": {
               "type": "integer",
               "minimum": 0
@@ -10784,6 +12249,7 @@
             "cancel_reasons",
             "description",
             "payment_method",
+            "billing_address",
             "credit_cents",
             "invoices",
             "transactions",
@@ -11196,6 +12662,97 @@
                 }
               ]
             },
+            "billing_address": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "country": {
+                      "type": "string",
+                      "pattern": "^[A-Z]{2}$"
+                    },
+                    "postal_code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 20
+                    },
+                    "line1": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "line2": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "city": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "state": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "tax_id": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 40
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "country",
+                    "postal_code",
+                    "line1",
+                    "line2",
+                    "city",
+                    "state",
+                    "tax_id"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "credit_cents": {
               "type": "integer",
               "minimum": 0
@@ -11341,6 +12898,7 @@
             "cancel_reasons",
             "description",
             "payment_method",
+            "billing_address",
             "credit_cents",
             "invoices",
             "transactions",
@@ -26220,6 +27778,223 @@
         "organization_id",
         "deleted_items",
         "message"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "keyhollow.organization.api_key.view",
+    "description": "Read an organization's API key for Bitwarden's public API after the master password (\"View API key\" on Organization info; owners of a Teams or Enterprise organization). rotated_at is null until the key is first rotated.",
+    "read_only": true,
+    "scope": "keyhollow.organization.api_key.view",
+    "resource_target": "bound account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "organization_id": {
+          "type": "string"
+        },
+        "master_password": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "organization_id",
+        "master_password"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "keyhollow"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "api_key": {
+          "type": "object",
+          "properties": {
+            "client_id": {
+              "type": "string"
+            },
+            "client_secret": {
+              "type": "string"
+            },
+            "scope": {
+              "const": "api.organization"
+            },
+            "grant_type": {
+              "const": "client_credentials"
+            },
+            "rotated_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "client_id",
+            "client_secret",
+            "scope",
+            "grant_type",
+            "rotated_at"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "api_key"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "keyhollow.organization.api_key.rotate",
+    "description": "Rotate an organization's API key after the master password (\"Rotate API key\"; owners of a Teams or Enterprise organization); the old secret stops working.",
+    "read_only": false,
+    "scope": "keyhollow.organization.api_key.rotate",
+    "resource_target": "bound account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "organization_id": {
+          "type": "string"
+        },
+        "master_password": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "organization_id",
+        "master_password"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "keyhollow"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "api_key": {
+          "type": "object",
+          "properties": {
+            "client_id": {
+              "type": "string"
+            },
+            "client_secret": {
+              "type": "string"
+            },
+            "scope": {
+              "const": "api.organization"
+            },
+            "grant_type": {
+              "const": "client_credentials"
+            },
+            "rotated_at": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "client_id",
+            "client_secret",
+            "scope",
+            "grant_type",
+            "rotated_at"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "api_key"
       ],
       "additionalProperties": false
     }

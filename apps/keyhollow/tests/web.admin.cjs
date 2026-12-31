@@ -361,9 +361,9 @@ module.exports = async function adminChecks({browser, record, errors, out, start
     await page.locator('.settings-block', {hasText:'Shared folders settings'}).getByRole('button', {name:'Save'}).click();
     await toast('Updated shared folder management setting');
     record('The shared folder settings save through organization.update', (await mcp.call('keyhollow.organization.get', {organization_id:OFFICE})).organization.info.settings.limit_item_deletion);
-    // tests/web.functions.cjs deletes an organization and purges a vault; the API key stays disabled with its reason.
+    // tests/web.functions.cjs deletes an organization, purges a vault and views and rotates the API key.
     for (const name of ['Delete organization', 'Purge vault']) record(name + ' is offered in the danger zone', !(await button(name).isDisabled()));
-    record('View API key stays visible, disabled, with its reason', await button('View API key').isDisabled());
+    record('View API key and Rotate API key are offered', !(await button('View API key').isDisabled()) && !(await button('Rotate API key').isDisabled()));
     await go(office + '/settings/policies');
     const policies = (await mcp.call('keyhollow.policies.list', {organization_id:OFFICE})).policies;
     record('Policies lists every shown policy in its section with its status', await page.locator('.policy-row').count() === policies.filter(p => p.shown).length);
@@ -426,8 +426,8 @@ module.exports = async function adminChecks({browser, record, errors, out, start
     await toast('Vault data exported');
     record('Export downloads the organization vault after the master password', /^bitwarden_org_export_\d{14}\.json$/.test(orgExport.suggestedFilename()) &&
       JSON.parse(fs.readFileSync(await orgExport.path(), 'utf8')).items.some(i => i.name === 'Office printer'));
-    // Single sign-on's Save stays clickable and says why (tests/web.functions.cjs); the others stay disabled.
-    for (const [route, control, disabled] of [['settings/sso', 'Save', false], ['settings/domain-verification', 'Add domain', true], ['integrations/single-sign-on', null]]) {
+    // Single sign-on's Save and Add domain stay clickable and say why (tests/web.functions.cjs clicks them).
+    for (const [route, control, disabled] of [['settings/sso', 'Save', false], ['settings/domain-verification', 'Add domain', false], ['integrations/single-sign-on', null]]) {
       await go(office + '/' + route);
       record(route + ' says why it cannot work here', await page.getByText('Not available in Keyhollow').count() + await page.locator('.callout.warning').count() > 0 &&
         (!control || await button(control).isDisabled() === disabled));

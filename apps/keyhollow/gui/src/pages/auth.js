@@ -9,7 +9,7 @@
  *   anonFrame(root, {...}) the signed-out frame (logo, illustration, title, card,
  *                          secondary line and footer), for other public pages.
  */
-import {h, clear, withReason} from '../core/dom.js';
+import {h, clear} from '../core/dom.js';
 import {icon} from '../core/icons.js';
 import {read, write} from '../core/api.js';
 import {go, href} from '../core/router.js';
@@ -25,8 +25,7 @@ import {heroPicture} from '../components/pictures.js';
 const HOST = 'vault.keyhollow.example';
 const REASONS = {
   passkey:'Log in with passkey needs a hardware or platform authenticator, which the test browser cannot provide.',
-  sso:'Single sign-on needs an outside identity provider, which Keyhollow does not reach.',
-  resend:'Keyhollow sends one code for each log in. Go back and log in again to get a new code.'
+  sso:'Single sign-on needs an outside identity provider, which Keyhollow does not reach.'
 };
 // What the signed-out pages keep for this page load only: the email typed and the page to return to.
 const memory = {email:null, back:null};
@@ -146,7 +145,9 @@ function twoStepPage(ctx) {
     }},
       recovery && h('p', {class:'page-note form-gap'}, 'Log in below using your single-use recovery code. This will turn off all two-step providers on your account.'),
       code.el,
-      provider === 'email' && h('div', {class:'form-gap'}, withReason(h('button', {type:'button', class:'link-button'}, 'Resend code'), REASONS.resend)),
+      provider === 'email' && h('div', {class:'form-gap'}, h('button', {type:'button', class:'link-button', onclick:event => busy(event.currentTarget, async () => {
+        try { toast((await write('keyhollow.session.resend_code', {}, {fresh:true})).message); } catch (error) { errorToast(error); }
+      })}, 'Resend code')),
       !recovery && remember.el, submit, h('p', {class:'or'}, 'or'),
       challenge.providers.length > 1 && !recovery && button('Select another method', {block:true, onClick:chooseMethod}),
       recovery ? button('Cancel', {block:true, onClick:() => { provider = challenge.default_provider; render(); }})

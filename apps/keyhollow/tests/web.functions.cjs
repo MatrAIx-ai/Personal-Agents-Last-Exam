@@ -7,7 +7,8 @@
 // account and the admin's Confirm;
 // pinning shared folders; Add plan; the Families trial and the account's payment method;
 // adding and removing storage, the cancellation survey and Keep subscription; Purge vault and
-// Delete organization; and the entry points that cannot work here, which say so when clicked.
+// Delete organization; the organization's API key and billing address; and the entry points
+// that cannot work here, which say so when clicked.
 // Each change is read back through Infra's snapshot, Back closes the dialogs these flows
 // open, and the new pages at 390 pixels must not overflow.
 const path = require('node:path');
@@ -354,6 +355,49 @@ module.exports = async function functionChecks({browser, record, errors, out, st
     record('The SCIM switch says it is not available here and stays off', await saysNotHere(scim, 'SCIM provisioning') && !(await scim.isChecked()));
     await go('#/organizations/organization-2/settings/two-factor');
     record('The organization\'s Duo says it is not available here', await saysNotHere(button('Manage'), 'Duo (Organization)'));
+    await go('#/organizations/organization-2/settings/domain-verification');
+    record('Add domain says it is not available here', await saysNotHere(button('Add domain'), 'Claiming a domain'));
+    // Outside help pages, payment processors and the account menu's outside links say so when clicked.
+    await go('#/organizations/organization-2/settings/account');
+    record('A help link says the page it opens is not available here', await saysNotHere(button('Learn more about shared folders'), 'The page this link opens'));
+    await page.getByRole('button', {name:/^Account menu/}).click();
+    await page.getByRole('menuitem', {name:'Get help'}).click();
+    const help = page.getByRole('alertdialog', {name:'Bitwarden\'s help centre is not available in Keyhollow'});
+    await help.waitFor();
+    await button('OK', help).click();
+    record('Get help in the account menu says the help centre is not available here', await help.count() === 0);
+
+    // Functions that need nothing outside the App: the organization's API key and its billing address.
+    const apiKey = async action => {
+      await button(action).click();
+      const box = dialog('API Key');
+      await box.getByLabel('Master password').fill(MASTER);
+      await button(action, box).click();
+      await box.getByText('OAuth 2.0 Client Credentials').waitFor();
+      const secret = (await box.locator('.api-line', {hasText:'client_secret:'}).locator('code').textContent()).trim();
+      const shown = await box.getByText('organization.organization-2').isVisible() && await box.getByText('api.organization').isVisible();
+      await button('Close', box).click();
+      return {secret, shown};
+    };
+    const viewed = await apiKey('View API key');
+    record('View API key shows the organization\'s client credentials after the master password', viewed.shown && /^[A-Za-z0-9]{30}$/.test(viewed.secret));
+    const rotated = await apiKey('Rotate API key');
+    const studio = async () => (await state()).organizations.find(o => o.id === 'organization-2');
+    record('Rotate API key replaces the secret, and the App keeps the new one', rotated.secret !== viewed.secret && (await studio()).api_key.client_secret === rotated.secret);
+    await go('#/organizations/organization-2/billing/payment-details');
+    await button('Add billing address').click();
+    const address = dialog('Add billing address');
+    await button('Save', address).click();
+    record('The billing address needs its postal code', await address.getByText(/required/i).first().isVisible());
+    await address.getByLabel('Zip / Postal code').fill('19146');
+    await address.getByLabel('Address 1').fill('1500 Example Street');
+    await address.getByLabel('City / Town').fill('Philadelphia');
+    await button('Save', address).click();
+    await toast('Your billing address has been updated.');
+    await settled();
+    record('Add billing address saves the address and the page shows it', (await studio()).billing.address.postal_code === '19146' &&
+      await page.getByText('1500 Example Street').isVisible() && await button('Edit billing address').isVisible());
+    record('Add credit says it is not available here', await saysNotHere(button('Add credit'), 'Adding credit'));
 
     // At 768 pixels, beside the navigation, each two-step login provider keeps room for its text,
     // with the reason of a provider that cannot work here under the text rather than beside it.

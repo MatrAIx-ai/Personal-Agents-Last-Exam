@@ -31,6 +31,7 @@ import {accessSelector} from '../components/access-selector.js';
 import {base, guard, OUTSIDE, openEntityEvents} from './admin-common.js';
 import {loadVaultContext, openCollectionDialog} from './vault.js';
 import {TYPE, itemIcon, openItemDialog, openAddItem, openAssign, openAttachments} from './item.js';
+import {notHere} from '../components/unavailable.js';
 
 const TYPES = [['login', 'Login', 'globe'], ['card', 'Card', 'credit-card'], ['identity', 'Identity', 'id-card'], ['note', 'Secure note', 'sticky-note'], ['sshKey', 'SSH key', 'key']];
 const MODEL_TYPE = {login:'login', card:'card', identity:'identity', note:'note', sshKey:'ssh_key'};
@@ -87,7 +88,7 @@ async function adminVaultPage(ctx) {
     searchInput.placeholder = PLACEHOLDER[view.type] || (view.kind === 'root' || view.kind === 'folder' ? 'Search shared folder' : 'Search vault');
     if (document.activeElement !== searchInput) searchInput.value = query.search || '';
     clear(panel, h('div', {class:'filter-head'}, h('span', {class:'filter-title'}, 'Filters'),
-      withReason(iconButton('question-circle', 'Learn more about searching your vault'), OUTSIDE)),
+      notHere(iconButton('question-circle', 'Learn more about searching your vault'), {feature:'The page this link opens', reason:OUTSIDE, quiet:true})),
     h('div', {class:'filter-body'}, h('div', {class:'search filter-search'}, icon('search'), searchInput),
       h('div', {class:'filter-group'}, h('div', {class:'filter-group-head'}, chevron, entry('All items', 'list', {type:'all'}, view.type === 'all')), typesList),
       entry('Shared folders', 'shared-folder', {}, view.kind === 'root' || view.kind === 'folder' || view.kind === 'unassigned'),

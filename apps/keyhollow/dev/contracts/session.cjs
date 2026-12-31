@@ -30,6 +30,8 @@ const tools = [
     {email:any, master_password:any, remember_email:bool}, session, ['email', 'master_password']),
   tool('keyhollow.session.two_step', false, 'Finish a two-step login with a code from the authenticator app or the email, or with the recovery code, which turns off every provider. remember skips two-step login on this device for 30 days.',
     {provider:en('authenticator', 'email', 'recovery_code'), code:any, remember:bool}, session, ['provider', 'code']),
+  tool('keyhollow.session.resend_code', false, 'Send a new two-step login code by email ("Resend code" on the Email page of a pending log in). The new code goes to the account holder\'s Mail and replaces the earlier one.',
+    {}, {...session, ...c.message}),
   tool('keyhollow.session.unlock', false, 'Unlock a locked vault with the master password ("Unlock").', {master_password:any}, session, ['master_password']),
   tool('keyhollow.session.lock', false, 'Lock the vault now ("Lock now" in the account menu).', {}, session),
   tool('keyhollow.session.logout', false, 'Log out ("Log out" in the account menu or on the lock page).', {}, session),

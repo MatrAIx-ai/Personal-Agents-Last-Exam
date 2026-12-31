@@ -24,6 +24,7 @@ import {toast, errorToast} from '../components/toast.js';
 import {callout, badge, outsideLink} from '../components/callout.js';
 import {settingsHeader, column, section, paragraph, dollars} from './settings-common.js';
 import {paymentForm} from './admin-billing.js';
+import {notHere} from '../components/unavailable.js';
 
 export const NO_REAL_PAYMENT = 'Keyhollow takes no real payment. Use a synthetic test card: 16 digits starting with 9, such as 9000 0000 0000 0001.';
 const REASONS = {
@@ -31,7 +32,7 @@ const REASONS = {
   bank:'A bank account is verified through a payment processor, and Keyhollow takes no real payment.',
   credit:'Adding credit hands the payment to PayPal or BitPay, outside services that Keyhollow does not reach.',
   paypal:'PayPal is an outside service that Keyhollow does not reach.',
-  accountCredit:'Keyhollow pays for Premium only with a synthetic test card.'
+  accountCredit:'Account credit is bought through PayPal or BitPay, outside services that Keyhollow does not reach, so Premium is paid with a synthetic test card.'
 };
 const CANCEL_REASONS = [['missing_features', 'Missing features'], ['moving_to_another_tool', 'Moving to another tool'], ['too_difficult', 'Too difficult to use'],
   ['not_using_enough', 'Not using enough'], ['switching_to_free', 'Switching to free plan'], ['other', 'Other']];
@@ -108,7 +109,7 @@ function membership(ctx, sub) {
       h('div', {class:'cost-summary'}, h('div', {class:'cost-head'}, h('span', {}, summary), toggle), detail), note),
     h('div', {class:'billing-card'}, h('h3', {}, 'Additional options'),
       paragraph('For additional help in managing your subscription, please contact Customer Support.'),
-      h('div', {class:'st-buttons'}, withReason(button('Download license'), REASONS.license),
+      h('div', {class:'st-buttons'}, notHere(button('Download license'), {feature:'The license file', reason:REASONS.license, quiet:true}),
         ended ? withReason(cancel, p.status === 'canceled' ? 'The subscription is already canceled.' : 'The subscription is already marked for cancellation.') : cancel))],
   {className:'billing-column'});
 }
@@ -162,9 +163,9 @@ function checkout(ctx, sub, kind = 'premium') {
   const ownsFree = ctx.data.account.organizations.some(o => o.plan === 'free' && o.role === 'owner' && o.status === 'confirmed');
   const group = uniqueId('payment');
   const choice = (value, label, reason) => {
-    const input = h('input', {type:'radio', name:group, value, checked:value === 'card', disabled:!!reason});
+    const input = h('input', {type:'radio', name:group, value, checked:value === 'card'});
     const option = h('label', {class:'radio-option inline'}, input, h('span', {class:'radio-label'}, label));
-    return reason ? withReason(option, reason) : option;
+    return reason ? notHere(option, {feature:label, reason, quiet:true}) : option;
   };
   const number = textField({label:'Card number', required:true, autocomplete:'off', inputmode:'numeric', placeholder:'9000 0000 0000 0001'});
   const expiry = textField({label:'Expiration', required:true, autocomplete:'off', placeholder:'MM / YY'});
@@ -259,7 +260,7 @@ function paymentDetails(ctx, sub) {
       button(m ? 'Change payment method' : 'Add payment method', {onClick:() => changeMethod(ctx, sub)})]),
     section('Account credit: ' + dollars(sub.credit_cents), [
       paragraph('Any available credit will be automatically applied towards invoices generated for this account.'),
-      withReason(button('Add credit'), REASONS.credit)]),
+      notHere(button('Add credit'), {feature:'Adding credit', reason:REASONS.credit})]),
     callout({text:'Keyhollow takes no real payment. The card on file is a synthetic test card, of which only the last four digits are kept.'})]);
 }
 

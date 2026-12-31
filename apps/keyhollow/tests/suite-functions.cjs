@@ -2,15 +2,18 @@
 // The functions that used to stay disabled: creating an organization (Add plan and the
 // Families trial), deleting an organization and purging its vault, cancelling and keeping
 // an organization's subscription, adding and removing storage with a simulated payment,
-// changing the account's payment method, and pinning shared folders.
+// changing the account's payment method, pinning shared folders, resending a two-step code,
+// the breach checks of a typed password, an organization's billing address and its API key.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {fixture, rejects, onPlan, MASTER, DEV_MASTER} = require('./support.cjs');
+const {fixture, rejects, onPlan, seedWith, MASTER, DEV_MASTER} = require('./support.cjs');
 const crypto = require('../src/core/crypto.cjs');
 
 const HOME = 'organization-1', OFFICE = 'organization-2';
 const CARD = {card_number:'9000 0000 0000 0001', exp_month:4, exp_year:2029, security_code:'123', country:'US', postal_code:'19146'};
 const billing = (f, id) => f.call('keyhollow.billing.get', {organization_id:id}).billing;
+// The office with Hannah Kowalski as its owner and the account holder as an admin.
+const officeAdmin = () => fixture({seed:seedWith(s => { const m = s.organizations[1].members; m[1].role = 'owner'; m[0].role = 'admin'; })});
 // The share of the billing year left, in whole days, as the App prorates.
 const share = (renews, today) => (Date.parse(renews) - Date.parse(today)) / 86400000 / 365;
 
@@ -145,4 +148,58 @@ test('collection.pin keeps each account\'s pins in its own state', () => {
   f.call('keyhollow.collection.delete', {organization_id:OFFICE, id:'collection-5'});
   assert.deepEqual(f.state.accounts[0].pinned_shared_folders, ['collection-2']);
   assert.equal(f.call('keyhollow.collection.pin', {organization_id:HOME, id:'collection-2', pinned:false}).message, 'Unpinned from sidebar');
+});
+
+test('session.resend_code emails a new two-step code, and only the newest code finishes the log in', () => {
+  const f = fixture(), email = f.data.account.email;
+  rejects(f, () => f.call('keyhollow.session.resend_code'), 'not_allowed_for_status', /timed out/);
+  f.call('keyhollow.account.two_step.set', {provider:'email', enabled:true, master_password:MASTER});
+  f.call('keyhollow.account.two_step.set', {provider:'email', enabled:true, master_password:MASTER, code:f.data.notices.at(-1).text.match(/\d{6}/)[0]});
+  f.call('keyhollow.session.login', {email, master_password:MASTER});
+  const first = f.data.notices.at(-1).text.match(/\d{6}/)[0];
+  const sent = f.call('keyhollow.session.resend_code');
+  const second = f.data.notices.at(-1);
+  assert.deepEqual([sent.message, sent.session.two_step.email_code_sent, second.type], ['Verification email sent to ' + email + '.', true, 'two_step_code']);
+  const code = second.text.match(/\d{6}/)[0];
+  assert.notEqual(code, first);
+  rejects(f, () => f.call('keyhollow.session.two_step', {provider:'email', code:first}), 'invalid_code');
+  assert.equal(f.call('keyhollow.session.two_step', {provider:'email', code}).session.status, 'unlocked');
+});
+
+test('password.strength checks an item\'s password against the exposure records, with no warning', () => {
+  const f = fixture(), check = password => f.call('keyhollow.password.strength', {password, form:'item', check_breaches:true});
+  assert.deepEqual([check('kh-meadow-ZR6JT3WK8B-glow').exposed_count, check('kh-meadow-ZR6JT3WK8B-glow').warning], [3, null]);
+  assert.deepEqual([check('Quiet-Lantern-Harbor-73').exposed_count, check('abc').warning], [0, null]);
+  // Change master password reads the same records when its breach check is on.
+  assert.equal(f.call('keyhollow.password.strength', {password:'kh-meadow-ZR6JT3WK8B-glow', check_breaches:true}).exposed_count, 3);
+});
+
+test('billing.address.update adds and changes an organization\'s billing address, for owners only', () => {
+  const f = fixture();
+  assert.equal(billing(f, OFFICE).billing_address, null);
+  rejects(f, () => f.call('keyhollow.billing.address.update', {organization_id:OFFICE, address:{country:'', postal_code:'19146'}}), 'invalid_value', /Country/);
+  rejects(f, () => f.call('keyhollow.billing.address.update', {organization_id:OFFICE, address:{country:'US', postal_code:' '}}), 'invalid_value', /Postal code/);
+  rejects(f, () => f.call('keyhollow.billing.address.update', {organization_id:OFFICE, address:{country:'US', postal_code:'19146', line1:'x'.repeat(101)}}), 'invalid_value', /100 characters/);
+  const r = f.call('keyhollow.billing.address.update', {organization_id:OFFICE, address:{country:'us', postal_code:'19146', line1:'1500 Example Street', city:'Philadelphia', state:'PA'}});
+  assert.deepEqual([r.message, r.billing.billing_address], ['Your billing address has been updated.',
+    {country:'US', postal_code:'19146', line1:'1500 Example Street', line2:null, city:'Philadelphia', state:'PA', tax_id:null}]);
+  f.call('keyhollow.billing.address.update', {organization_id:OFFICE, address:{country:'CA', postal_code:'M5V 2T6', tax_id:'123456789RT0001'}});
+  assert.deepEqual(billing(f, OFFICE).billing_address, {country:'CA', postal_code:'M5V 2T6', line1:null, line2:null, city:null, state:null, tax_id:'123456789RT0001'});
+  const helper = officeAdmin();
+  rejects(helper, () => helper.call('keyhollow.billing.address.update', {organization_id:OFFICE, address:{country:'US', postal_code:'19146'}}), 'organization_access_denied');
+});
+
+test('organization.api_key.view and rotate: owners of Teams and Enterprise see and replace the public API key', () => {
+  const f = fixture(), view = (id = OFFICE) => f.call('keyhollow.organization.api_key.view', {organization_id:id, master_password:MASTER}).api_key;
+  rejects(f, () => f.call('keyhollow.organization.api_key.view', {organization_id:OFFICE, master_password:'wrong-password'}), 'invalid_master_password');
+  rejects(f, () => view(HOME), 'plan_required', /Teams and Enterprise/);
+  const first = view();
+  assert.deepEqual([first.client_id, first.scope, first.grant_type, first.rotated_at], ['organization.' + OFFICE, 'api.organization', 'client_credentials', null]);
+  assert.match(first.client_secret, /^[A-Za-z0-9]{30}$/);
+  assert.deepEqual(view(), first, 'a key never rotated reads the same each time');
+  const rotated = f.call('keyhollow.organization.api_key.rotate', {organization_id:OFFICE, master_password:MASTER}).api_key;
+  assert.notEqual(rotated.client_secret, first.client_secret);
+  assert.deepEqual([rotated.rotated_at, view().client_secret], [f.ctx.virtual_now, rotated.client_secret]);
+  const helper = officeAdmin();
+  rejects(helper, () => helper.call('keyhollow.organization.api_key.view', {organization_id:OFFICE, master_password:MASTER}), 'organization_access_denied');
 });

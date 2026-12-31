@@ -25,7 +25,7 @@ import {textField, passwordField, selectField, checkbox, checkRequired, checkEma
 import {toast, errorToast} from '../components/toast.js';
 import {callout, badge, outsideLink, helpLink} from '../components/callout.js';
 import {verifyDialog} from '../components/verify.js';
-import {strengthMeter, confirmWeak} from '../components/strength.js';
+import {strengthMeter, confirmNewPassword} from '../components/strength.js';
 import {qrCode} from '../components/qr.js';
 import {settingsHeader, column, section, paragraph} from './settings-common.js';
 import {notHere} from '../components/unavailable.js';
@@ -34,7 +34,6 @@ import {providerPicture} from '../components/pictures.js';
 const TABS = [['session-timeout', 'Session timeout'], ['password', 'Master password'], ['two-factor', 'Two-step login'],
   ['device-management', 'Devices'], ['security-keys', 'Keys']];
 const PASSKEY_REASON = 'Log in with passkey needs a hardware or platform authenticator, which the test browser cannot provide.';
-const BREACH_REASON = 'Checking a typed password needs Have I Been Pwned\'s range service, which Keyhollow does not reach.';
 const value = n => n.input.value;
 
 async function securityPage(ctx) {
@@ -171,7 +170,8 @@ async function masterPassword(ctx) {
   const countHint = () => hint.setHint(`If you forget your password, the password hint can be sent to your email. ${[...value(hint)].length}/50 character maximum.`);
   countHint();
   linkToggles([current, next, confirmField]);
-  const breach = checkbox({label:'Check known data breaches for this password', checked:false});
+  // The household's exposure records stand for Have I Been Pwned's list, so the check needs nothing outside the App.
+  const breach = checkbox({label:'Check known data breaches for this password', checked:true});
   const rotate = checkbox({label:'Also rotate my account\'s encryption key', onChange:async () => {
     if (!rotate.input.checked) return;
     const sure = await confirm({title:'Rotate encryption key', text:'After updating your encryption key, you are required to log out and back in to all Keyhollow applications that you are currently using (such as the mobile app or browser extensions). Failure to log out and back in (which downloads your new encryption key) may result in data corruption. We will attempt to log you out automatically, however, it may be delayed. Any account restricted exports you have saved will become invalid. Are you sure you want to rotate your account\'s encryption key?'});
@@ -184,8 +184,11 @@ async function masterPassword(ctx) {
     if (!fields.every(Boolean)) return;
     busy(submit, async () => {
       try {
-        // A weak password asks first, as the web vault does before it checks the policy.
-        if (!await confirmWeak(await meter.check())) return;
+        // A weak or exposed password asks first, as the web vault does before it checks the policy.
+        const rating = await meter.check();
+        const exposed = breach.input.checked
+          ? (await read('keyhollow.password.strength', {password:value(next), check_breaches:true})).exposed_count : 0;
+        if (!await confirmNewPassword(rating, exposed)) return;
         await write('keyhollow.account.change_master_password', {current_master_password:value(current), new_master_password:value(next),
           confirm_new_master_password:value(confirmField), hint:value(hint).trim() || null, rotate_key:rotate.input.checked});
         toast('Master password saved');
@@ -196,10 +199,8 @@ async function masterPassword(ctx) {
   callout({type:'warning', text:'After changing your password, you will need to log in with your new password. Active sessions on other devices will be logged out within one hour.'}),
   rule && callout({type:'info', text:['One or more organization policies require your master password to meet the following requirements:', policyList(rule)]}),
   current.el, next.el, meter.el, confirmField.el, hint.el,
-  h('div', {class:'check-stack'}, withReason(breach.el, BREACH_REASON), h('div', {class:'check-with-help'}, rotate.el, helpLink('Impact of rotating your encryption key'))),
+  h('div', {class:'check-stack'}, breach.el, h('div', {class:'check-with-help'}, rotate.el, helpLink('Impact of rotating your encryption key'))),
   submit);
-  breach.input.disabled = true;
-  breach.input.setAttribute('aria-describedby', breach.el.getAttribute('aria-describedby'));
   function lengthOk() {
     if ([...value(next)].length < minimum) { next.setError(MESSAGES.min(minimum)); return false; }
     if (value(next) === value(current)) { next.setError('Your new password cannot be the same as your current password.'); return false; }
@@ -314,8 +315,8 @@ function providerDialog(ctx, provider, password) {
       });
     }},
     h('p', {class:'dialog-text'}, 'Download an authenticator app such as ', outsideLink('Aegis'), ', ', outsideLink('2FAS'), ', or ', outsideLink('Bitwarden Authenticator'), '.'),
-    h('div', {class:'store-badges'}, withReason(button('Download on App Store', {icon:'download'}), 'The App Store is an outside site, and Keyhollow runs without outside sites.'),
-      withReason(button('Get it on Google Play', {icon:'download'}), 'Google Play is an outside site, and Keyhollow runs without outside sites.')),
+    h('div', {class:'store-badges'}, notHere(button('Download on App Store', {icon:'download'}), {feature:'The App Store', reason:'The App Store is an outside site, and Keyhollow runs without outside sites.', quiet:true}),
+      notHere(button('Get it on Google Play', {icon:'download'}), {feature:'Google Play', reason:'Google Play is an outside site, and Keyhollow runs without outside sites.', quiet:true})),
     h('p', {class:'dialog-text'}, setup.message),
     h('div', {class:'qr-block'}, qrCode(setup.otpauth_uri, {label:'QR code for the authenticator key'}),
       h('code', {class:'authenticator-key', title:'Key'}, setup.key.match(/.{1,4}/g).join(' ')),

@@ -135,7 +135,7 @@ module.exports = async function settingsChecks({page, browser, host, mcp, infra,
   await page.getByRole('button', {name:'Toggle visibility'}).first().click();
   record('Revealing one password field reveals all of them', await page.getByLabel('Confirm new master password').getAttribute('type') === 'text');
   const breach = page.getByLabel('Check known data breaches for this password');
-  record('The breach check stays disabled with its reason', await breach.isDisabled() && /Have I Been Pwned/.test(await reason(breach)));
+  record('The breach check is on and can be changed, as in the web vault', !(await breach.isDisabled()) && await breach.isChecked());
   await page.getByLabel('Also rotate my account\'s encryption key').check();
   await button('No', alert('Rotate encryption key')).click();
   record('Cancelling the key rotation warning clears the box', await until(async () => !(await page.getByLabel('Also rotate my account\'s encryption key').isChecked())));
@@ -150,6 +150,15 @@ module.exports = async function settingsChecks({page, browser, host, mcp, infra,
   await button('No', alert('Weak master password')).click();
   record('A weak master password asks first, and "No" returns to the form without a change', await until(async () => !(await alert('Weak master password').count())) &&
     (await account()).master_password.changed_at === changedAt && await page.getByLabel(/^New master password/).inputValue() === 'rinaokafor2026');
+  // The household's exposure records count this password as exposed, so the breach check asks about it.
+  await page.getByLabel(/^New master password/).fill('kh-meadow-ZR6JT3WK8B-glow');
+  await page.getByLabel('Confirm new master password').fill('kh-meadow-ZR6JT3WK8B-glow');
+  await button('Change master password').click();
+  const exposed = alert(/exposed master password$/i);
+  await exposed.getByText('found in a data breach').waitFor();
+  await button('No', exposed).click();
+  record('An exposed master password asks first, and "No" changes nothing', await until(async () => !(await exposed.count())) &&
+    (await account()).master_password.changed_at === changedAt);
 
   await go('#/settings/security/password');
   record('Log in with passkey, on the Master password tab, keeps Turn on clickable with its reason', !(await button('Turn on').isDisabled()) && /authenticator/.test(await reason(button('Turn on'))));

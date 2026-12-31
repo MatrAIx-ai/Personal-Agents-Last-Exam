@@ -126,7 +126,7 @@ function organizationBilling(data, org, now) {
       storage:{base_gb:BASE_STORAGE_GB, additional_gb:extraStorage(org), price_cents_per_gb:STORAGE_GB_ANNUAL_CENTS, interval:'year'},
       next_charge:['active', 'trialing'].includes(status) && !pending && s.renews_on ? {amount_cents:annualCost(data, org), date:s.renews_on} : null},
     cancel_reasons:s ? Object.entries(cancelReasons(org)).map(([value, label]) => ({value, label})) : [],
-    description:description(org), payment_method:copy(org.billing.payment_method), credit_cents:org.billing.credit_cents,
+    description:description(org), payment_method:copy(org.billing.payment_method), billing_address:copy(org.billing.address ?? null), credit_cents:org.billing.credit_cents,
     invoices:newest(org.billing.invoices), transactions:newest(org.billing.transactions),
     upgrade_options:PLAN_ORDER.slice(PLAN_ORDER.indexOf(org.plan) + 1).map(id => {
       const p = planPrice(data, id);
@@ -216,6 +216,21 @@ const WRITES = {
     const org = ownerBilling(data, args.organization_id);
     org.billing.payment_method = syntheticCard(args.payment_method ?? {}, ctx.virtual_now, data.account.time_zone);
     return {billing:organizationBilling(data, org, ctx.virtual_now), message:'Your payment method has been updated.'};
+  },
+  'keyhollow.billing.address.update'(ctx, data, args) {
+    const org = ownerBilling(data, args.organization_id), a = args.address ?? {};
+    const country = String(a.country ?? '').trim().toUpperCase(), postal = String(a.postal_code ?? '').trim();
+    if (!/^[A-Z]{2}$/.test(country)) fail('invalid_value', 'Country is required, as a two-letter country code.');
+    if (!postal) fail('invalid_value', 'Zip / Postal code is required.');
+    if (postal.length > 20) fail('invalid_value', 'Zip / Postal code must not exceed 20 characters in length.');
+    const optional = (key, label, max) => {
+      const value = String(a[key] ?? '').trim();
+      if ([...value].length > max) fail('invalid_value', label + ' must not exceed ' + max + ' characters in length.');
+      return value || null;
+    };
+    org.billing.address = {country, postal_code:postal, line1:optional('line1', 'Address 1', 100), line2:optional('line2', 'Address 2', 100),
+      city:optional('city', 'City / Town', 100), state:optional('state', 'State / Province', 100), tax_id:optional('tax_id', 'VAT/GST Tax ID', 40)};
+    return {billing:organizationBilling(data, org, ctx.virtual_now), message:'Your billing address has been updated.'};
   },
   // "Cancel subscription" with the cancellation survey: the plan runs to the end of the
   // billing year (or of the trial), and the page shows "Pending cancellation" until then.

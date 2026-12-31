@@ -68,7 +68,6 @@ const IDENTITY_FORM = [
   ['Address', [['address1', 'Address 1'], ['address2', 'Address 2'], ['address3', 'Address 3'], ['city', 'City / Town'], ['state', 'State / Province'],
     ['postal_code', 'ZIP / Postal code'], ['country', 'Country']]]];
 const REASONS = {
-  exposed:'Checking a typed password needs Have I Been Pwned\'s range service, which Keyhollow does not reach; the Exposed passwords report checks saved passwords.',
   owner:'To move this item into an organization, use "Add to shared folder" in its options menu.',
   folders:'To change this item\'s shared folders, use "Add to shared folder" in its options menu.'
 };
@@ -372,7 +371,16 @@ function formMode(state, ui) {
       const value = await openGenerator('password');
       if (value !== null) { secrets.password.set(value); secrets.password.field.setHint('Secure password generated! Don\'t forget to also update your password on the website.'); }
     }});
-    const exposed = withReason(iconButton('check-circle', 'Check if password has been exposed.'), REASONS.exposed);
+    // The household's exposure records stand for Have I Been Pwned's list, as in the Exposed passwords report.
+    const exposed = iconButton('check-circle', 'Check if password has been exposed.', {disabled:lockContent, onClick:async () => {
+      const password = secrets.password.input.value;
+      if (!password) return;
+      try {
+        const {exposed_count:times} = await read('keyhollow.password.strength', {password, form:'item', check_breaches:true});
+        if (times > 0) toast(`This password has been exposed ${times} time(s) in data breaches. You should change it.`, {variant:'warning'});
+        else toast('This password was not found in any known data breaches. It should be safe to use.');
+      } catch (error) { errorToast(error); }
+    }});
     const login = [textInput('username', 'Username', l?.username, {suffix:[generateUser]}),
       item.permissions.view_password ? secretInput('password', 'Password', 'login.password', l?.password, {suffix:[exposed, generatePassword], hint:generatedHint})
         : textInput('password-hidden', 'Password', '', {disabled:true, hint:'Your access to this item hides its password.'})];
@@ -614,7 +622,8 @@ async function openGenerator(kind) {
   return new Promise(resolve => {
     let type = kind === 'username' ? 'username' : 'password', value = '', chosen = null;
     const output = h('div', {class:'generated-value', 'aria-live':'polite'}, 'Generating');
-    const use = button('', {variant:'primary', onClick:() => { chosen = value; dialog.close(); }});
+    // Until the first value arrives there is nothing to use, so an early click cannot empty the field.
+    const use = button('', {variant:'primary', disabled:true, onClick:() => { chosen = value; dialog.close(); }});
     const toggles = kind === 'username' ? null : h('div', {class:'segmented', role:'group', 'aria-label':'What would you like to generate?'},
       [['password', 'Password'], ['passphrase', 'Passphrase']].map(([t, text]) => h('button', {type:'button', 'aria-pressed':String(t === type), onclick:() => { type = t; draw(); generate(); }}, text)));
     const draw = () => {
@@ -624,7 +633,7 @@ async function openGenerator(kind) {
     async function generate() {
       try {
         const result = await write('keyhollow.generator.generate', {type}, {fresh:true});
-        value = result.value; type = result.type; output.textContent = value; draw();
+        value = result.value; type = result.type; output.textContent = value; use.disabled = false; draw();
       } catch (error) { output.textContent = error.message; }
     }
     const dialog = openDialog({title:kind === 'username' ? 'Username generator' : 'Password generator', alt:true,

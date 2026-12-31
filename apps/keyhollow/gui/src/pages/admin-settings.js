@@ -22,6 +22,8 @@ import {strengthMeter} from '../components/strength.js';
 import {base, guard, denied, settingsCrumbs, settingsHome, outsideLink} from './admin-common.js';
 import {download} from '/shared/client.js';
 import {notHere} from '../components/unavailable.js';
+import {verifyDialog} from '../components/verify.js';
+import {callout} from '../components/callout.js';
 
 const IDP = 'Single sign-on needs an outside identity provider, which Keyhollow does not reach.';
 
@@ -53,8 +55,8 @@ async function organizationInfo(ctx) {
     });
   }}, h('div', {class:'org-info-grid'}, h('div', {}, nameField.el, emailField.el),
     h('div', {class:'org-identity'}, avatar({name:org.name, avatar_color:'#5a6d91'}),
-      h('hr', {}), h('p', {}, 'Your organization\'s fingerprint phrase:', ' ', withReason(iconButton('question-circle', 'Learn about your account fingerprint phrase'),
-        'The fingerprint phrase article is on Bitwarden\'s help centre, an outside site; Keyhollow runs without outside sites.')),
+      h('hr', {}), h('p', {}, 'Your organization\'s fingerprint phrase:', ' ', notHere(iconButton('question-circle', 'Learn about your account fingerprint phrase'), {feature:'The page this link opens', quiet:true,
+        reason:'The fingerprint phrase article is on Bitwarden\'s help centre, an outside site; Keyhollow runs without outside sites.'})),
       h('code', {class:'fingerprint'}, info.fingerprint_phrase))), save);
   save.setAttribute('form', 'org-info-form');
   const SETTINGS = [['allow_admin_access_all', 'Allow owners and admins to manage all shared folders and items from the Admin Console'],
@@ -70,8 +72,7 @@ async function organizationInfo(ctx) {
   })});
   const api = ['teams', 'enterprise'].includes(org.plan) ? h('section', {class:'settings-block'}, h('h2', {}, 'API Key'),
     h('p', {}, 'Your API key can be used to authenticate to the Bitwarden public API.', ' ', outsideLink('Learn more about Bitwarden\'s API')),
-    h('div', {class:'button-row'}, ...['View API key', 'Rotate API key'].map(label => withReason(button(label),
-      'The organization API key opens Bitwarden\'s public API, a server Keyhollow does not run; agents reach the organization through Keyhollow\'s own tools.')))) : null;
+    h('div', {class:'button-row'}, button('View API key', {onClick:() => apiKeyDialog(org, 'view')}), button('Rotate API key', {onClick:() => apiKeyDialog(org, 'rotate')}))) : null;
   ctx.shell.body.append(h('div', {class:'settings-page'}, form, api,
     h('section', {class:'settings-block'}, h('h2', {}, 'Shared folders settings'),
       h('p', {}, 'Configure how shared folders behave within the organization vault.', ' ', outsideLink('Learn more about shared folders')),
@@ -533,6 +534,24 @@ function errorDialog(message) {
       h('tbody', {}, message.split('\n').map(line => h('tr', {}, h('td', {}), h('td', {}, line)))))]});
 }
 
+// "View API key" and "Rotate API key" ask for the master password, then show the client credentials, as Security, Keys does.
+function apiKeyDialog(org, action) {
+  const intro = 'Your API key can be used to authenticate to the Bitwarden public API.';
+  const show = (result, dialog) => {
+    const k = result.api_key;
+    const line = (label, text) => h('div', {class:'api-line'}, h('strong', {}, label), h('code', {}, text));
+    clear(dialog.body, callout({type:'warning', text:'Your API key is an alternative authentication mechanism. It should be kept secret.'}),
+      h('div', {class:'callout info api-key'}, icon('key'), h('div', {class:'callout-body'}, h('p', {class:'callout-title'}, 'OAuth 2.0 Client Credentials'),
+        line('client_id:', k.client_id), line('client_secret:', k.client_secret), line('scope:', k.scope), line('grant_type:', k.grant_type))));
+    clear(dialog.footer, button('Close', {onClick:() => dialog.close(result)}));
+  };
+  const rotate = action === 'rotate';
+  return verifyDialog({title:'API Key', label:rotate ? 'Rotate API key' : 'View API key',
+    body:h('p', {class:'dialog-text'}, rotate ? 'Rotating the API key will invalidate the previous key. You can rotate your API key if you believe that the current key is no longer safe to use.' : intro),
+    run:password => rotate ? write('keyhollow.organization.api_key.rotate', {organization_id:org.id, master_password:password})
+      : read('keyhollow.organization.api_key.view', {organization_id:org.id, master_password:password}), after:show});
+}
+
 /* ---------------- Export (inventory 8.5) ---------------- */
 
 async function exportPage(ctx) {
@@ -607,14 +626,15 @@ const enterpriseOnly = (ctx, roles = ['owner', 'admin']) => {
   if (org.plan !== 'enterprise' || !(roles.includes(org.me.role) || org.me.permissions.includes('manage_sso'))) { denied(ctx); return false; }
   return true;
 };
-const off = (control, reason) => withReason(control, reason);
+// The page's warning already gives the reason, so each control keeps it out of its row and the dialog gives it.
+const off = (control, reason, feature = 'This setting') => notHere(control, {feature, reason, quiet:true});
 
 function claimedDomains(ctx) {
   if (!enterpriseOnly(ctx)) return;
   const reason = 'Claiming a domain needs a DNS TXT record that Bitwarden\'s server checks on the internet; Keyhollow does not reach DNS.';
   unavailable(ctx, {title:'Claimed domains', reason,
     intro:h('p', {}, 'Claim a domain to own member accounts. The SSO identifier page will be skipped during login for members with claimed domains and administrators will be able to delete claimed accounts.'),
-    controls:[off(button('Add domain', {variant:'primary', icon:'plus'}), reason),
+    controls:[off(button('Add domain', {variant:'primary', icon:'plus'}), reason, 'Claiming a domain'),
       h('div', {class:'empty-state'}, h('div', {class:'illustration', 'aria-hidden':'true'}, icon('globe')), h('h2', {}, 'No domains'),
         h('p', {}, 'Connecting a domain allows members to skip the SSO identifier field during Login with SSO.'))]});
 }
@@ -640,7 +660,7 @@ function deviceApprovals(ctx) {
   unavailable(ctx, {title:'Device approvals', crumbs:false, reason,
     intro:h('p', {}, 'Approve login requests below to allow the requesting member to finish logging in. Unapproved requests expire after 1 week. Verify the member’s information before approving.'),
     controls:h('table', {class:'table plain-table', 'aria-label':'Device approvals'}, h('thead', {}, h('tr', {}, h('th', {}, 'Member'), h('th', {}, 'Device info'), h('th', {}, 'Time'),
-      h('th', {class:'align-end'}, off(iconButton('ellipsis-v', 'Options'), reason)))), h('tbody', {}, h('tr', {}, h('td', {colspan:'4', class:'muted'}, 'No device approval requests.'))))});
+      h('th', {class:'align-end'}, off(iconButton('ellipsis-v', 'Options'), reason, 'Device approvals')))), h('tbody', {}, h('tr', {}, h('td', {colspan:'4', class:'muted'}, 'No device approval requests.'))))});
 }
 function scim(ctx) {
   const org = ctx.organization;
@@ -679,7 +699,7 @@ function integrations(tab) {
     ctx.shell.body.append(h('div', {class:'settings-page'}, h('div', {class:'callout warning'}, icon('warning'), h('div', {}, reason)),
       sections.map(([heading, text, cards]) => h('section', {class:'settings-block'}, h('h2', {class:'section-title'}, heading), h('p', {}, text),
         h('div', {class:'integration-grid'}, cards.map(name => off(h('button', {type:'button', class:'integration-card', 'aria-label':'open ' + name + ' implementation guide in a new tab.'},
-          h('span', {class:'integration-logo', 'aria-hidden':'true'}, icon('external-link')), h('strong', {}, name)), guide)))))));
+          h('span', {class:'integration-logo', 'aria-hidden':'true'}, icon('external-link')), h('strong', {}, name)), guide, 'The ' + name + ' implementation guide')))))));
   };
 }
 

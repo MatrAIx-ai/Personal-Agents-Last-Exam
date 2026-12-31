@@ -8,7 +8,7 @@
  * vault writes them. The drawer is not part of the URL, as in the web vault. A file Send
  * needs Premium; without it, "File" opens the upgrade prompt.
  */
-import {h, clear, withReason} from '../core/dom.js';
+import {h, clear} from '../core/dom.js';
 import {icon} from '../core/icons.js';
 import {read, write} from '../core/api.js';
 import {href, setQuery} from '../core/router.js';
@@ -24,6 +24,7 @@ import {toast, errorToast} from '../components/toast.js';
 import {premiumNudge} from '../components/nudge.js';
 import {anonFrame} from './auth.js';
 import {transfer} from '/shared/client.js';
+import {notHere} from '../components/unavailable.js';
 
 const HOST = 'vault.keyhollow.example';
 const DELETION = ['1 hour', '1 day', '2 days', '3 days', '7 days', '14 days', '30 days'];
@@ -472,7 +473,7 @@ async function accessPage(ctx) {
   function show(result) {
     const s = result.send;
     const warning = s.warning ? h('div', {class:'callout warning'}, icon('warning'), h('div', {}, h('p', {class:'callout-title'}, 'Warning'), h('p', {}, s.warning, ' '),
-      withReason(h('button', {type:'button', class:'link-button'}, 'Learn more'), LEARN_MORE))) : null;
+      notHere(h('button', {type:'button', class:'link-button'}, 'Learn more'), {feature:'The page this link opens', reason:LEARN_MORE, quiet:true}))) : null;
     const body = [warning, h('p', {class:'send-access-name'}, s.name)];
     if (s.type === 'text') {
       let shown = !s.text.hidden;

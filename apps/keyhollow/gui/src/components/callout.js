@@ -6,11 +6,12 @@
  *   badge(text, variant)  a small status badge; variant is brand, success, warning or
  *     danger, or nothing for the grey badge.
  *   outsideLink(label, {iconName, reason})  a link the web vault points at an outside
- *     site, kept visible and disabled with its reason.
+ *     site; a click says that it is not available here, and why.
  *   helpLink(label, reason)  the same for a question-mark link beside a label.
  *   OUTSIDE  the reason those links give.
  */
-import {h, withReason} from '../core/dom.js';
+import {h} from '../core/dom.js';
+import {notHere} from './unavailable.js';
 import {icon} from '../core/icons.js';
 import {iconButton} from './controls.js';
 
@@ -26,8 +27,11 @@ export function callout({type = 'info', title, text, actions = [], className} = 
 
 export const badge = (text, variant) => h('span', {class:['badge', variant]}, text);
 
+// The reason stays out of the row, because these links sit inside running text; the dialog gives it.
 export function outsideLink(label, {iconName, reason = OUTSIDE} = {}) {
-  return withReason(h('button', {type:'button', class:'link-button'}, iconName && icon(iconName), h('span', {}, label)), reason);
+  return notHere(h('button', {type:'button', class:'link-button'}, iconName && icon(iconName), h('span', {}, label)),
+    {feature:'The page this link opens', reason, quiet:true});
 }
 
-export const helpLink = (label, reason = OUTSIDE) => withReason(iconButton('question-circle', label, {className:'help-link'}), reason);
+export const helpLink = (label, reason = OUTSIDE) => notHere(iconButton('question-circle', label, {className:'help-link'}),
+  {feature:'The page this link opens', reason, quiet:true});

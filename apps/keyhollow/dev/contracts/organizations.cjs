@@ -33,9 +33,13 @@ const organization = obj({id:kindId('organization'), name:str(1, 200), billing_e
     item_id:nul(kindId('item')), collection_id:nul(kindId('collection')), group_id:nul(kindId('group')), policy_type:nul(int(0, 99)),
     send_id:nul(kindId('send')), device_type:nul(c.deviceType), ip_address:nul(str(2, 45))}), {maxItems:100000}),
   items:arr(item, {maxItems:10000})});
+// The public API key is kept once it has been rotated. Until then the App derives it from the
+// seed's random_seed, so seeds may leave it out.
+organization.properties.api_key = obj({client_secret:{type:'string', pattern:'^[A-Za-z0-9]{30}$'}, rotated_at:dt});
 
 // Views.
 const org = {organization_id:any};
+const orgApiKey = obj({client_id:any, client_secret:any, scope:{const:'api.organization'}, grant_type:{const:'client_credentials'}, rotated_at:nul(dt)});
 const access = en('allowed', 'plan_required', 'denied');
 const organizationView = obj({id:any, name:any, plan:any, plan_name:any, seats:int(0), occupied_seats:int(0), enabled:bool, created_at:dt,
   me:obj({member_id:any, role, role_label:any, status, permissions:arr(any)}),
@@ -80,6 +84,10 @@ const tools = [
     {...org, master_password:any}, {id:any, ...c.message}, ['organization_id', 'master_password']),
   tool('keyhollow.organization.purge_vault', false, 'Purge an organization\'s vault (owners, "Purge vault" in the danger zone) after the master password: every item of the organization is deleted for good. Records "Purged <organization> vault.".',
     {...org, master_password:any}, {organization_id:any, deleted_items:int(0), ...c.message}, ['organization_id', 'master_password']),
+  tool('keyhollow.organization.api_key.view', true, 'Read an organization\'s API key for Bitwarden\'s public API after the master password ("View API key" on Organization info; owners of a Teams or Enterprise organization). rotated_at is null until the key is first rotated.',
+    {...org, master_password:any}, {api_key:orgApiKey}, ['organization_id', 'master_password']),
+  tool('keyhollow.organization.api_key.rotate', false, 'Rotate an organization\'s API key after the master password ("Rotate API key"; owners of a Teams or Enterprise organization); the old secret stops working.',
+    {...org, master_password:any}, {api_key:orgApiKey}, ['organization_id', 'master_password']),
   tool('keyhollow.members.list', true, 'List the Members page: status is all (every member but revoked ones), invited, needs_confirmation or revoked; search matches email, member ID or name. Rows sort by email and list each member\'s badge, role, groups or shared folders, two-step login and the row menu actions the account holder may take. Also gives the toggle counts, the seats and whether the "Confirm members" banner shows.',
     {...org, status:any, search:any}, {organization_id:any, status_filter:any, members:arr(memberRow), counts:obj({all:int(0), invited:int(0), needs_confirmation:int(0), revoked:int(0)}),
       seats:obj({total:int(0), occupied:int(0)}), user_management:bool, confirm_banner:bool}, ['organization_id']),
