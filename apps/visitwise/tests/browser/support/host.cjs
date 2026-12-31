@@ -45,11 +45,11 @@ async function connect(app, role, run, stateDir, name) {
 
 const versionText = v => v ? v.epoch + '.' + v.revision : '?';
 
-async function loadSeed(infra, data, requestId = 'browser-seed-' + crypto.randomUUID()) {
+async function loadSeed(infra, data, file, requestId = 'browser-seed-' + crypto.randomUUID()) {
   const snap = await infra.call('env.snapshot');
   const r = await infra.call('env.load_seed', {
     expected_version: snap.version, request_id: requestId, data,
-    binding: readJson(path.join(APP_DIR, 'fixtures', 'binding.json')),
+    binding: readJson(serve.bindingFile(file || path.join(APP_DIR, 'fixtures', 'minimal.json'))),
     policies: readJson(path.join(APP_DIR, 'fixtures', 'policies.json'))
   });
   if (!['ok', 'committed', 'ready', 'loaded'].includes(r.status)) throw new Error('env.load_seed failed: ' + JSON.stringify(r).slice(0, 400));
@@ -63,7 +63,7 @@ async function startVisitwise({seed = 'auto', events = [], run = 'vw-web-' + Dat
   const host = await start({app: 'visitwise', registry: REGISTRY, run, stateDir: dir, profile: 'sandbox', port});
   const extra = [];
   const infra = await connect('visitwise', 'infra', run, dir, 'visitwise-browser-infra');
-  const loaded = await loadSeed(infra, data);
+  const loaded = await loadSeed(infra, data, chosen.file);
   const applied = [];
   for (const event of events) applied.push(await applyEvent(event));
   const agent = await connect('visitwise', 'agent', run, dir, 'visitwise-browser-readback');

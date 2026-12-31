@@ -8,7 +8,8 @@
 //    --state-dir DIR --profile sandbox [--port PORT]`. The Host listens on 127.0.0.1 only.
 // 2. Loads the seed through the Infra MCP on the same run and state directory (runtime/mcp-server.cjs with
 //    `--role infra`, the server `node runtime/cli.cjs serve --role infra` starts): env.snapshot, then env.load_seed
-//    with fixtures/binding.json and fixtures/policies.json. The Infra connection then closes; the browser has no
+//    with the seed's identities (seeds/binding.json for a file in seeds/, fixtures/binding.json otherwise) and
+//    fixtures/policies.json. The Infra connection then closes; the browser has no
 //    Infra route.
 // 3. Prints the Host's access link. Open it once; Ctrl-C stops the Host.
 // --seed NAME loads seeds/NAME.json; --seed minimal loads fixtures/minimal.json. Without --seed it is seeds/default.json, or
@@ -44,7 +45,7 @@ function options(argv) {
 const SEEDS = path.join(APP_DIR, 'seeds'), MINIMAL = path.join(APP_DIR, 'fixtures', 'minimal.json');
 function loadable() {
   const schema = readJson(MINIMAL).schema;
-  return fs.readdirSync(SEEDS).filter(f => f.endsWith('.json') && !/\.(events|provenance)\.json$/.test(f) && readJson(path.join(SEEDS, f)).schema === schema)
+  return fs.readdirSync(SEEDS).filter(f => f.endsWith('.json') && f !== 'binding.json' && !/\.(events|provenance)\.json$/.test(f) && readJson(path.join(SEEDS, f)).schema === schema)
     .sort((a, b) => (b === 'default.json') - (a === 'default.json') || a.localeCompare(b, 'en', {numeric: true})).map(f => f.slice(0, -5));
 }
 function seedFile(name) {
@@ -54,7 +55,12 @@ function seedFile(name) {
   if (fs.existsSync(name)) return path.resolve(name);
   throw new Error('Unknown seed ' + name + ' (use a name in seeds/, minimal or a file path)');
 }
-module.exports = {seedFile, loadable};
+// Who the account holders of a seed are: seeds/binding.json names everyone in seeds/, fixtures/binding.json the fixture's.
+function bindingFile(file) {
+  const own = path.join(SEEDS, 'binding.json');
+  return path.dirname(path.resolve(file)) === SEEDS && fs.existsSync(own) ? own : path.join(APP_DIR, 'fixtures', 'binding.json');
+}
+module.exports = {seedFile, bindingFile, loadable};
 
 // The Host, started as its own command. Resolves {child, accessUrl} once it prints the access link.
 function startHost(o) {
@@ -72,7 +78,7 @@ function startHost(o) {
   });
 }
 
-async function loadSeed(o, data) {
+async function loadSeed(o, data, file) {
   const infra = new Client('visitwise', 'infra', o.run, o.stateDir, 'visitwise-review-infra', {registry: REGISTRY});
   await infra.initialize();
   try {
@@ -81,7 +87,7 @@ async function loadSeed(o, data) {
     if (snap.snapshot && snap.snapshot.epoch > 1) throw new Error('Run ' + o.run + ' has been loaded before (epoch ' + snap.snapshot.epoch + '); use a new --run.');
     const r = await infra.call('env.load_seed', {
       expected_version: snap.version, request_id: 'review-seed-' + crypto.randomUUID(), data,
-      binding: readJson(path.join(APP_DIR, 'fixtures', 'binding.json')),
+      binding: readJson(bindingFile(file)),
       policies: readJson(path.join(APP_DIR, 'fixtures', 'policies.json'))
     });
     if (!['ok', 'committed', 'ready', 'loaded'].includes(r.status)) throw new Error('env.load_seed failed: ' + JSON.stringify(r).slice(0, 400));
@@ -101,7 +107,7 @@ async function main() {
   const stop = () => { if (child.exitCode === null) child.kill('SIGTERM'); };
   for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, stop);
   try {
-    await loadSeed(o, data);
+    await loadSeed(o, data, file);
   } catch (e) {
     stop();
     throw e;
