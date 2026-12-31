@@ -46,8 +46,8 @@ test.after(async () => {
 });
 
 const PAGES = [['/more/sharing', 'Sharing', 'sharing'], ['/more/sharing/preview/' + SHARE + '?date=2026-11-16', 'What Ana Rivera Sees', 'sharing'], ['/more/account', 'Your Account', 'account'], ['/more/devices', 'Sync a Device', 'devices'],
-  ['/more/referrals', 'Referrals', 'referrals'], ['/plans', 'Plans', 'plans'], ['/support', 'Support', 'support'], ['/about/privacy', 'Privacy', 'privacy'], ['/about/terms', 'Terms of Use', 'terms'],
-  ['/about/sources', 'Data Sources', 'sources'], ['/about/morselog', 'About Morselog', 'about-us']];
+  ['/more/referrals', 'Referrals', 'referrals'], ['/plans', 'Plans', 'plans'], ['/support', 'Support', 'support'], ['/about/privacy', 'Privacy', 'privacy'], ['/about/terms', 'Terms of Service', 'terms'],
+  ['/about/sources', 'Data Sources', 'sources'], ['/about/morselog', 'About Us', 'about-us'], ['/about/blog', 'Blog', 'blog'], ['/about/forums', 'Forums', 'forums'], ['/about/support', 'Support', 'help']];
 test('sharing layout: every page fits 1920, 1280 and 390 px, with its title and its place in the rail', async () => {
   for (const [url, title, nav] of PAGES) {
     await visit(page, host.url, url);

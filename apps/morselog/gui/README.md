@@ -1,7 +1,7 @@
 # Morselog web GUI
 
-The reviewer-facing web interface of Morselog, a nutrition diary. Plain JavaScript ES modules, one stylesheet and SVG
-files. No build step, no dependencies, no remote fetches. It runs on the shared PALE Web Host
+The reviewer-facing web interface of Morselog, a nutrition diary. Plain JavaScript ES modules, stylesheets, SVG files and two
+open fonts. No build step, no dependencies, no remote fetches. It runs on the shared PALE Web Host
 (`runtime/web/server.cjs`), which serves these files and passes every business call to the Agent MCP tools
 (`agent-mcp-bridge`). The GUI holds no business data of its own: every page reads the App again when it opens, and
 every change is a `morselog.*` tool call.
@@ -23,7 +23,7 @@ token protect `/api/call`.
 
 - `contribution/gui.json` `pale.web`: page `gui/index.html`, controller `gui/app.js` (served as `/app.js`), style
   `gui/style.css` (`/style.css`), icon `gui/public/favicon.svg`, root `gui` (serves `/src/*.js`), public
-  `gui/public` (serves `/icons/*.svg`), `spa: true` (every path without an extension serves `index.html`).
+  `gui/public` (serves `/icons/*.svg` and `/fonts/*.woff2`), `spa: true` (every path without an extension serves `index.html`).
 - The Host's CSP (`default-src 'self'`, no inline script or style): every style is a class in `style.css`. Bar
   widths are set through the CSSOM, and the charts are SVG elements built in code.
 - Query strings are used on documents only (dialog state such as `?add=food&q=apple` or
@@ -37,27 +37,50 @@ The Host lists the audience as `agent` and `user`: the same pages work for a per
 The contribution declares it reviewer-only (`audience: ["reviewer"]`): it is the reference GUI a PALE reviewer
 opens next to the original product.
 
+## Look
+
+The colors follow Cronometer's, read from the style rules of the eight saved pages: a navy menu (`#272a3a`), a cream page
+(`#fffcf6`) with white cards, orange (`#ff6733`) for the active entry and accents, deep green (`#005c5c`) for buttons and
+links, and pale yellow (`#ffdfa3`) for the Gold cards; energy, protein, carbs and fat have one color each in every bar, ring
+and chart. All of them are variables at the top of `style.css`. The fonts are Manrope and Work Sans, both under the SIL Open
+Font License (`public/fonts/`). Name, logo, icons and words are Morselog's own. Text keeps a contrast of 4.5 to 1, or 3 to 1
+when it is large; `tests/browser/look.test.cjs` measures it on every page.
+
 ## Pages and dialogs
 
-Every rail item opens a page, and every control works. The rail follows the reference's order.
+Every rail item opens a page, and every control works or says plainly why it cannot. The rail has the reference's names and order.
 
 | Path | Page |
 |---|---|
-| `/dashboard` | Streaks, counts, energy history, weight with its goal and trend, fasting, last week's nutrients, quick add |
-| `/diary/YYYY-MM-DD` (`/`, `/diary` open today) | Toolbar (food, exercise, biometric, note, fast, day actions), meals whose headers sum their entries, exercise, biometrics, fasts and note rows; Day's Energy as rings or numbers (eaten, burned, left); nutrient targets with target scores, key nutrients, the nutrient tables and nutrient balances; date card with calendar, target for the day, water card, day status |
+| `/dashboard[?open=coach, ?open=checkin]` | Quick add, energy today and over time, the coach, streaks and counts, weight with its goal, check-in and trend, fasting, last week's nutrients, sleep |
+| `/diary/YYYY-MM-DD` (`/`, `/diary` open today) | Toolbar (food, exercise, biometric, note, fast, day actions), meals whose headers sum their entries, exercise, biometrics, fasts and note rows; Day's Energy as rings or numbers (eaten, burned, left); nutrient targets with target scores, key nutrients, the nutrient tables and nutrient balances; date card with the check mark that completes the day and the calendar, targets for the day, the cycle (when tracked), water |
 | `/trends/charts`, `/trends/report`, `/trends/print`, `/trends/snapshots` | Charts of any nutrient or measure; averages against targets with CSV export; the print view; two periods or days side by side |
 | `/foods/custom[/<id>]` | Custom foods: list, detail with nutrition facts and versions, create, edit, archive, log |
 | `/foods/recipes[/new, /<id>, /<id>/edit]` | Recipes: list, detail, the editor with live nutrition, import from pasted text |
-| `/foods/meals`, `/foods/repeat` | Saved meals; items that repeat on chosen weekdays |
-| `/foods/suggest`, `/foods/finder`, `/foods/search` | Foods that fill a day's unmet targets; foods ranked by a nutrient; search with full details of a food |
-| `/targets[?date=…&tab=…&macro=…]` | Energy and macros (ratios, fixed grams, keto split), weight goal, energy you use, nutrient targets with what the diary shows, profile, target history |
-| `/more/macros`, `/more/fasting`, `/more/display` | Macro templates by weekday; the fasting timer, history and statistics; display settings |
+| `/foods/meals`, `/foods/repeat` | Custom Meals; Repeat Items, foods eaten on chosen weekdays |
+| `/foods/suggest`, `/foods/finder`, `/foods/search` | Suggest Food fills a day's unmet targets; Ask the Oracle ranks foods by a nutrient; Search Foods shows every detail of a food |
+| `/targets[?date=…&tab=…&macro=…]` | Targets + Profile: energy and macros (Ratios, Fixed Targets, Keto Calculator), weight goal and weekly check-in, energy you use, nutrient targets with what the diary shows, profile, target history |
+| `/more/macros`, `/more/fasting`, `/more/display` | Macro Scheduler: templates by weekday; the fasting timer, history and statistics; display settings and the menstrual cycle |
 | `/more/devices`, `/more/sharing[/preview/<id>]`, `/more/referrals`, `/more/account` | Device readings; shares, their preview and proposals; an invitation to copy; the account and its data |
-| `/plans`, `/support`, `/about/privacy`, `/about/terms`, `/about/sources`, `/about/morselog` | What the account includes; help topics with search; about pages and data sources |
+| `/plans`, `/support` | Basic, Gold and Pro side by side; help topics with a search |
+| `/about/privacy`, `/terms`, `/blog`, `/forums`, `/support`, `/morselog`, `/sources` | The pages under About; blog, forums and help site are entry points |
 
 An unknown food or recipe shows a not-found page with the way back to its list; an unknown address shows "Page not found".
 
-A live device connection, a payment, a referral reward and progress photos cannot exist in an offline App. Their pages are there and say so.
+**Entry points.** What an offline App cannot do keeps its place and answers when it is pressed (`src/dialogs/answer.js`): the store
+badges, the social links and the cookie button under the menu, LOG OUT, buying Gold or Pro, a recipe's web address, a barcode, a
+translation, another language, a free conversation with the coach, a live device, a referral reward. No control leads out of the App.
+
+**Plans.** Names, prices and features are in `src/plans-data.js` alone. A value that is not known is `null` there: the page then says
+once that it gives no prices, leaves a plan without any known feature out of the comparison, and lists a feature without a known
+plan apart. Filling a value in makes its note go away. No price is ever guessed.
+
+**The coach** answers five questions from the diary itself (dashboard, report, suggestions, targets) and writes nothing. **The weekly
+check-in** (`morselog.goals.check_in`) compares the weight trend of four weeks with the plan and offers the energy that follows from
+the present weight, or from what was eaten and how the weight moved.
+
+**Foods without a weight.** Some restaurants publish no weight. Such a food is counted in servings: "Weight not listed" stands where a
+weight would, the label reads "Per serving", a meal that holds one has no total weight, and a recipe cannot use it.
 
 **Width.** Above 1420 px the diary has its right column; below, those cards sit above the diary. Below 1120 px the
 nutrient tables are one column. Below 900 px the rail is a menu behind the button in the top strip, and below 640 px rows
@@ -69,12 +92,12 @@ the browser's. A first visit to a page that reads neither reads today's diary on
 
 **Dialogs.** Add Food has the tabs All, Favorites, Common Foods, Beverages, Supplements, Branded, Restaurants, Custom, Meals and Recipes, a nutrient
 filter, a unit list limited to the food's own units and a live preview. It lists the first 20 matches, and Show more lists up
-to 50, the most `morselog.foods.search` returns. Add Biometric and Add Exercise open on a picker (search, tabs, groups) and
+to 50, the most `morselog.foods.search` returns. `Time eaten` is optional. Add Biometric and Add Exercise open on a picker (search, tabs, groups) and
 then a form, each with a way to add one of your own. Their state is in the address (`?add=food&q=…`,
 `?add=biometric&tab=…&kind=…`, `?add=exercise&…`), so a reload reopens the same step. While a dialog is open the whole
 page is dimmed. Escape closes a dialog and the calendar.
 
-How some values read. The Source column names the FoodData Central dataset, "USDA Foundation" or "USDA SR
+How some values read. A food has a short name; its details add its dataset and, where it differs, the name the source gives it. The Source column names the FoodData Central dataset, "USDA Foundation" or "USDA SR
 Legacy", when `morselog.foods.search` reports it for an item (field `source.dataset`), so near-identical names from
 the two datasets can be told apart; an item without it reads "USDA FDC". A portion whose label starts with a number
 reads "2 × 0.5 cup, chopped — 78 g" in the diary and in recipe ingredients. In the nutrient tables, protein, carbs
@@ -95,12 +118,14 @@ false children, so an optional part that is left out never shows as the text "nu
 - `index.html`, `app.js`: the document and the controller entry.
 - `src/router.js`: path routes; reload, back/forward and direct visits rebuild the same page from the URL, and Back, Forward and a reload return to the same place on it.
 - `src/bridge.js`: `/session` and `/api/call`, the call queue and versioned write forms.
+- `src/plans-data.js`: the plans, the only place where their names, prices and features are written.
 - `src/shell.js`, `src/pages/*.js`, `src/dialogs/*.js`, `src/dialog.js`: the navigation rail, the pages and the dialogs.
   `src/areas/*.js` lists each area's routes, and `styles/*.css` holds its styles beside the shared `style.css`.
 - `src/charts.js`: rings, bars and time charts, drawn as SVG.
 - `src/format.js`, `src/meta.js`: dates, times in the account's zone and numbers, plus display names for categories,
   meals, nutrients and error codes.
 - `public/icons/*.svg`, `public/favicon.svg`: original icons (22 food categories, meals, navigation, toolbar, actions).
+- `public/fonts/`: Manrope and Work Sans with their license texts.
 - Browser tests: `apps/morselog/tests/browser/` (`support/host.cjs` starts the Host, `support/browser.cjs` drives
   Chromium and writes the sequences, `support/png.cjs` re-encodes their screenshots losslessly,
   `support/wording-audit.py` checks the wording). Evidence: `apps/morselog/evidence/sequences/` and
@@ -108,7 +133,8 @@ false children, so an optional part that is left out never shows as the text "nu
 
 ## Wording
 
-The names, labels and sentences are Morselog's own; the layout follows Cronometer Basic, its words do not.
+The labels and sentences are Morselog's own; the colors, the layout and, as the review of 2026-12-31 asked, the menu's names
+follow Cronometer.
 `tests/browser/support/wording-audit.py` (Python standard library, run with `python3 -I`) checks this against the
 visible text of the Cronometer reference archives, which stay outside the repository:
 
@@ -117,8 +143,8 @@ python3 -I apps/morselog/tests/browser/support/wording-audit.py <captures> apps/
 ```
 
 A GUI string fails when it shares a run of 4 or more words with a reference page, or when it contains one of the
-distinctive Cronometer names the script lists ("Energy Summary", "Highlighted Nutrients", "Targets + Profile" and
-others). Generic one- or two-word labels such as Diary, Foods, Energy, Protein, Ratios and Fixed Targets are not
+distinctive Cronometer names the script lists ("Energy Summary", "Highlighted Nutrients" and others). The menu's names
+("Targets + Profile", "Macro Scheduler", "Repeat Items", "Ask the Oracle") are used on purpose and left out of that list. Generic one- or two-word labels such as Diary, Foods, Energy, Protein, Ratios and Fixed Targets are not
 names. The only allowed shared run is the USDA food category "Lamb, Veal and Game", which is FDC public data. The
 output of the last run is `evidence/layout/wording-audit.txt`.
 
@@ -127,6 +153,8 @@ output of the last run is `evidence/layout/wording-audit.txt`.
 | File | What it covers |
 |---|---|
 | `tests/browser/gui.test.cjs` | The diary, Add Food, biometrics, custom foods, recipes and targets; every rail item; every page at 1920, 1600, 1280, 1000 and 390 px; conflicts, outside changes, addresses, error codes and forbidden requests. It writes the evidence sequences |
+| `tests/browser/look.test.cjs` | The colors, the contrast and the width of every page at 1920, 1280 and 390 px; the menu's names; every entry point's answer; the check mark, calendar, folding and switches of the diary; Plans; the coach, the check-in, the cycle and the time eaten |
+| `tests/browser/no-weight.test.cjs` | A restaurant food without a weight, from logging it to the printed report |
 | `tests/browser/activity.test.cjs` | Exercise, water and fasting |
 | `tests/browser/body.test.cjs` | Macros, weight goal, energy use, nutrient targets, profile, macro schedule, display settings, custom measures |
 | `tests/browser/meals.test.cjs` | Recipe editor and import, saved meals, repeating items, food sources, suggestions, finder, search |
