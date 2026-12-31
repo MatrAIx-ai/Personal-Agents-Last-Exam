@@ -2,7 +2,7 @@
 // the sheet (gui/styles/reports.css, @media print). One morselog.reports.summary read.
 import {h, icon, stackable} from '../dom.js';
 import {NUTRIENT_GROUPS, mealName} from '../meta.js';
-import {num, grouped, dateDay, dateNoYear, unitText, foodName, isMass} from '../format.js';
+import {num, grouped, dateDay, dateNoYear, unitName, foodName} from '../format.js';
 import {periodOf, address, readSummary, filterBar, errorCard, rangeText, figure, scoreRings, balanceList, plural} from './report-parts.js';
 import {ALL, overview, energySplit, nutrientTable, measureTable} from './report.js';
 import {helpMark} from '../dialogs/answer.js';
@@ -22,7 +22,7 @@ function foodList(s) {
   if (!days.length) return h('p', {class: 'box-text'}, 'No food was logged in this period.');
   return days.map(d => h('div', {class: 'sheet-day'}, h('h3', {class: 'sheet-day-title'}, dateNoYear(d.date), h('span', {class: 'muted'}, ' ' + grouped(d.values.energy ?? 0) + ' kcal')),
     h('ul', {class: 'sheet-foods'}, d.foods.map((f, i) => h('li', {}, h('span', {class: 'sheet-meal'}, i && d.foods[i - 1].meal === f.meal ? '' : mealName(f.meal)), h('span', {class: 'sheet-food'}, foodName(f.name)),
-      h('span', {class: 'sheet-amount muted'}, num(f.amount, 2) + ' ' + (isMass(f.unit) ? f.unit : unitText(f.unit, 0).replace(/ —\s0\sg$/, ''))), h('span', {class: 'num'}, f.kcal === null ? 'n/a' : grouped(f.kcal))))),
+      h('span', {class: 'sheet-amount muted'}, num(f.amount, 2) + ' ' + unitName(f.unit)), h('span', {class: 'num'}, f.kcal === null ? 'n/a' : grouped(f.kcal))))),
     d.note ? h('p', {class: 'sheet-note'}, 'Note: ' + d.note) : null));
 }
 

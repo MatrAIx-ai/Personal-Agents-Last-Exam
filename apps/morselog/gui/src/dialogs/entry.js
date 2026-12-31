@@ -5,7 +5,7 @@ import {read} from '../bridge.js';
 import {modal, writer, toast, field, select, confirm} from '../dialog.js';
 import {MEALS, ERRORS, foodIcon, mealName, categoryName} from '../meta.js';
 import {num, foodName, instant, dateMedium} from '../format.js';
-import {unitOptions, gramsOf, preview, aboutFood, sourceNameLine} from './add-food.js';
+import {unitOptions, measureOf, weightLine, preview, aboutFood, sourceNameLine, noWeightNote} from './add-food.js';
 import {openRepeat} from './repeat.js';
 
 function historyLines(entry) {
@@ -40,9 +40,9 @@ export async function openEntry({view, entry, refresh, reopen = null}) {
     update();
   }
   function update() {
-    const g = gramsOf(food, Number(amount.value), unit.value);
-    grams.textContent = g === null ? '' : '= ' + num(g, 1) + ' g';
-    clear(box, preview(food, g));
+    const held = measureOf(food, Number(amount.value), unit.value);
+    grams.textContent = weightLine(held);
+    clear(box, preview(food, held));
   }
   amount.addEventListener('input', update); unit.addEventListener('change', update);
 
@@ -66,7 +66,7 @@ export async function openEntry({view, entry, refresh, reopen = null}) {
     reopen ? h('div', {class: 'banner banner-done'}, icon('lock', 'icon inline-icon'), h('span', {}, 'This day is marked complete. Reopen it to change this entry.'),
       h('button', {type: 'button', class: 'btn btn-small', onclick: () => { m.close(); reopen(); }}, 'Reopen day')) : null,
     note,
-    h('div', {class: 'fd-form'}, field('Amount', amount), field('Unit', unit), grams), box,
+    h('div', {class: 'fd-form'}, field('Amount', amount), field('Unit', unit), grams), noWeightNote(food), box,
     h('div', {class: 'fd-form fd-place'}, field('Meal', meal), field('Date', date, {hint: 'Change the date to move the entry'})), hist);
   fill(entry);
 

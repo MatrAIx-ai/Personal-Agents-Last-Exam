@@ -95,7 +95,11 @@ export async function searchPage(ctx) {
     } catch (e) { if (my === latest) clear(detail, h('p', {class: 'inline-error', dataset: {code: e.code || 'error'}}, e.code === 'not_found' ? 'Morselog has no food with the ID “' + item.id + '”.' : errorText(e))); return; }
     if (my !== latest) return;
     const label = h('div', {}), form = amountForm({food, item, between: label, onStar: on => { item.favorite = on; }});
-    const draw = () => { const g = form.grams(); clear(label, factsLabel({title: 'Nutrition Facts', serving: g === null ? 'enter an amount' : num(Number(form.amount.value), 2) + ' ' + form.unit.value + ' (' + num(g, 1) + ' g)', amounts: ofFood(food, g)})); };
+    const draw = () => {
+      const held = form.held(), n = Number(form.amount.value), open = held !== null && held.grams === null;
+      clear(label, factsLabel({title: 'Nutrition Facts', serving: held === null ? 'enter an amount' : open ? (n === 1 ? 'serving' : num(n, 2) + ' servings') : num(n, 2) + ' ' + form.unit.value + ' (' + num(held.grams, 1) + ' g)',
+        amounts: ofFood(food, held), noWeight: open}));
+    };
     form.amount.addEventListener('input', draw); form.unit.addEventListener('change', draw); draw();
     const own = food.kind === 'custom' ? '/foods/custom/' : food.kind === 'recipe' ? '/foods/recipes/' : null, today = async () => (await read('repeats.list', {})).date;
     const chosen = () => ({id: food.id, name: food.name, version: food.version, favorite: item.favorite, per: item.per});

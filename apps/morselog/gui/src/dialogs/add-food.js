@@ -6,18 +6,18 @@ import {read} from '../bridge.js';
 import {modal, writer, toast, field, select} from '../dialog.js';
 import {setQuery} from '../router.js';
 import {MEALS, NUTRIENTS, NUTRIENT, ERRORS, foodIcon, mealName, errorText, categoryName} from '../meta.js';
-import {num, grouped, foodName, isMass, dateMedium} from '../format.js';
-import {foodSearch, starButton, sourceLabel, unitOptions, gramsOf, toQuery, TABS} from '../food-search.js';
+import {num, grouped, foodName, isMass, dateMedium, mealWeight} from '../format.js';
+import {foodSearch, starButton, sourceLabel, unitOptions, measureOf, weightLine, hasWeight, toQuery, TABS} from '../food-search.js';
 import {nutrientTables, ofFood} from '../nutrition.js';
-export {unitOptions, gramsOf, sourceLabel};
+export {unitOptions, measureOf, weightLine, sourceLabel};
 
 const MOST = 10000;      // the largest amount of a food the App takes, in any unit (src/units.cjs)
 const PREVIEW = ['energy', 'protein', 'carbs', 'fat', 'fiber', 'sodium'];
-// The nutrients of `grams` of a food version (per-100 g values from morselog.foods.get), for the live preview only.
-export function preview(food, grams, ids = PREVIEW) {
+// The nutrients of an amount of a food version (measureOf), for the live preview only.
+export function preview(food, held, ids = PREVIEW) {
   return h('div', {class: 'preview', 'aria-live': 'polite'}, ids.map(id => {
-    const n = NUTRIENT.get(id), per100 = food.nutrients[id];
-    const value = grams === null ? null : per100 === undefined ? undefined : per100 * grams / 100;
+    const n = NUTRIENT.get(id), stored = food.nutrients[id];
+    const value = held === null ? null : stored === undefined ? undefined : stored * held.factor;
     return h('div', {class: 'preview-item preview-' + id}, h('span', {class: 'preview-label'}, n.name),
       h('strong', {class: 'preview-value'}, value === undefined ? 'n/a' : value === null ? '–' : (id === 'energy' ? grouped(value) : num(value, 1)) + ' ' + n.unit));
   }));
@@ -37,6 +37,9 @@ export function sourceNameLine(food) {
 // What a label value per 100 ml means for the grams shown.
 export const volumeNote = per => (per === 'ml' ? h('p', {class: 'fd-missing'}, 'The label gives this product’s values by volume. Morselog counts 1 ml as 1 g.') : null);
 
+// Why a restaurant food is counted in servings.
+export const noWeightNote = food => (hasWeight(food) ? null : h('p', {class: 'form-note no-weight'}, 'The restaurant does not publish what a serving weighs, so this food is counted in servings.'));
+
 // The chosen food: its name, an amount in one of its own units, any extra fields, and what that amount holds. `star: false`
 // leaves out the favourite star; `between` goes above the full list of nutrients.
 export function amountForm({food, item = {}, between, amount: startAmount, unit: startUnit, fields = [], star, onStar}) {
@@ -44,24 +47,24 @@ export function amountForm({food, item = {}, between, amount: startAmount, unit:
   const unit = select(unitOptions(food), startUnit ?? food.serving.unit, {'aria-label': 'Unit', class: 'unit-select'});
   const grams = h('span', {class: 'grams'}), box = h('div', {class: 'preview-box'}), all = h('div', {class: 'all-box'});
   const details = h('details', {class: 'fd-all'}, h('summary', {}, 'All nutrients in this amount'), all);
-  const now = () => gramsOf(food, Number(amount.value), unit.value);
+  const now = () => measureOf(food, Number(amount.value), unit.value);
   const update = () => {
-    const g = now();
-    grams.textContent = g === null ? '' : '= ' + num(g, 1) + ' g';
-    clear(box, preview(food, g));
-    if (details.open) clear(all, nutrientTables(ofFood(food, g)));
+    const held = now();
+    grams.textContent = weightLine(held);
+    clear(box, preview(food, held));
+    if (details.open) clear(all, nutrientTables(ofFood(food, held)));
   };
   for (const [el, ev] of [[amount, 'input'], [unit, 'change'], [details, 'toggle']]) el.addEventListener(ev, update);
   const node = h('div', {class: 'fd'},
     h('div', {class: 'fd-head'}, icon(foodIcon(food), 'food-icon-lg'), h('div', {class: 'fd-titles'}, h('h3', {class: 'fd-name'}, foodName(food.name)), h('p', {class: 'fd-src'}, aboutFood(food)), sourceNameLine(food)),
       star === false ? null : starButton({id: food.id, name: foodName(food.name), favorite: item.favorite, write: star, onchange: onStar})),
-    h('div', {class: 'fd-form'}, field('Amount', amount), field('Unit', unit), fields, grams), box, between, details, volumeNote(item.per),
+    h('div', {class: 'fd-form'}, field('Amount', amount), field('Unit', unit), fields, grams), noWeightNote(food), box, between, details, volumeNote(item.per),
     food.missing && food.missing.length ? h('p', {class: 'fd-missing'}, food.missing.length + ' of ' + NUTRIENTS.length + ' nutrients are not reported for ' + (food.kind === 'recipe' ? 'every ingredient' : 'this food') + ' and show as n/a.' +
       (food.kind === 'recipe' ? ' The recipe’s own page sums the ingredients that do report them.' : '')) : null);
   update();
   // An empty amount is the same mistake as 0: the same message, and nothing is sent.
   const ok = m => { if (amount.value.trim() !== '') return true; m.error({code: 'invalid_amount', message: ERRORS.invalid_amount}); amount.focus(); return false; };
-  return {node, amount, unit, ok, value: () => ({food_id: food.id, food_version: food.version, amount: Number(amount.value), unit: unit.value}), grams: now};
+  return {node, amount, unit, ok, value: () => ({food_id: food.id, food_version: food.version, amount: Number(amount.value), unit: unit.value}), held: now};
 }
 
 // The search on top and the chosen food below it. setAction(run) turns the main button on.
@@ -125,7 +128,7 @@ export function openAddFood({date, meal, refresh, query = '', scope = 'all', cat
     },
     chosenMeal(x, detail) {
       const times = h('input', {type: 'number', step: 'any', min: '0', class: 'amount-input', 'aria-label': 'Times', value: '1'}), sum = h('span', {class: 'grams'});
-      const update = () => { const n = Number(times.value); sum.textContent = n > 0 ? '= ' + num(x.grams * n, 1) + ' g, ' + grouped(x.energy * n) + ' kcal' : ''; };
+      const update = () => { const n = Number(times.value); sum.textContent = n > 0 ? (x.grams === null ? '' : '= ' + mealWeight(x.grams, n) + ', ') + grouped(x.energy * n) + ' kcal' + (x.grams === null ? ', ' + mealWeight(null) : '') : ''; };
       times.addEventListener('input', update); update();
       clear(detail, h('div', {class: 'fd-head'}, icon('saved-meal', 'food-icon-lg'), h('div', {class: 'fd-titles'}, h('h3', {class: 'fd-name'}, x.name), h('p', {class: 'fd-src'}, 'Saved meal · each food is logged as its own entry'))),
         h('div', {class: 'fd-form'}, field('Times', times), field('Meal', mealSelect()), dayField, sum),
@@ -143,8 +146,9 @@ export function openAddFood({date, meal, refresh, query = '', scope = 'all', cat
   return m;
 }
 
-// Choose a food and an amount. onPick({food, item, amount, unit, grams}) gets it; with `many` the dialog stays open for more.
-export function openPickFood({title, button, many = false, exclude, onPick, star}) {
+// Choose a food and an amount. onPick({food, item, amount, unit}) gets it; with `many` the dialog stays open for more. A recipe
+// is sized by the weight of its ingredients, so with `weighed` a food without a published weight cannot be chosen.
+export function openPickFood({title, button, many = false, exclude, weighed = false, onPick, star}) {
   if (document.querySelector('dialog.modal-food')) return;
   const {m, main} = dialog(title, many ? 'Add as many as you need, then press DONE.' : null, button);
   const state = {query: '', scope: 'all', category: '', filter: null, more: false}, added = h('span', {class: 'picked', role: 'status'});
@@ -152,13 +156,14 @@ export function openPickFood({title, button, many = false, exclude, onPick, star
   const c = chooser(m, {state, tabs: TABS.filter(t => t[0] !== 'meals'), hint: 'Search, then choose a food and its amount.',
     chosen(x, item, detail) {
       if (x.id === exclude) { clear(detail, h('p', {class: 'inline-error', dataset: {code: 'recipe_cycle'}}, 'A recipe cannot contain itself. Choose another food.')); return; }
+      if (weighed && !hasWeight(x)) { clear(detail, h('p', {class: 'inline-error', dataset: {code: 'no_conversion'}}, foodName(x.name) + ' has no published weight, so a recipe cannot use it. Choose another food, or log it in the diary by the serving.')); return; }
       const form = amountForm({food: x, item, star});
       clear(detail, form.node);
       m.action(() => {
         if (!form.ok(m)) return;
         // The App refuses such an amount when the recipe or meal is saved; say it here, next to the amount.
-        if (form.grams() === null || Number(form.amount.value) > MOST) { m.error({code: 'invalid_amount', message: ERRORS.invalid_amount}); form.amount.focus(); return; }
-        onPick({food: x, item, amount: Number(form.amount.value), unit: form.unit.value, grams: form.grams()});
+        if (form.held() === null || Number(form.amount.value) > MOST) { m.error({code: 'invalid_amount', message: ERRORS.invalid_amount}); form.amount.focus(); return; }
+        onPick({food: x, item, amount: Number(form.amount.value), unit: form.unit.value});
         if (!many) { m.close(); return; }
         m.clearError();
         count++;

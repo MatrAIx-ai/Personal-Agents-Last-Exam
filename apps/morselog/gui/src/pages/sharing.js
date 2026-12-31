@@ -93,7 +93,7 @@ export async function sharingPage(ctx) {
 
 // ---- preview ----
 // What was eaten, in one cell: the amount as logged and what it weighs.
-const eaten = f => num(f.amount, 2) + ' ' + f.unit + (isMass(f.unit) ? '' : ' (' + num(f.grams, 1) + ' g)');
+const eaten = f => num(f.amount, 2) + ' ' + f.unit + (isMass(f.unit) ? '' : f.grams === null ? ' (weight not listed)' : ' (' + num(f.grams, 1) + ' g)');
 const context = c => (c ? ', ' + (GLUCOSE_CONTEXT.find(x => x[0] === c)?.[1] || c).toLowerCase() : '');
 const readingText = r => (r.kind === 'blood_pressure' ? r.values.systolic + '/' + r.values.diastolic + ' ' + r.unit + (r.values.pulse ? ', pulse ' + r.values.pulse : '') : num(Object.values(r.values)[0], 2) + ' ' + r.unit) + context(r.context);
 const table = (heads, rows, cls = '') => {

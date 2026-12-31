@@ -135,7 +135,7 @@ export async function recipeEditorPage(ctx) {
   const say = (message, warnIt) => { state.hidden = false; state.className = 'banner editor-state ' + (warnIt ? 'banner-warn' : 'banner-info'); state.textContent = message; };
   if (kept) say(recipe && draft.based !== recipe.version ? 'Your unsaved edits are still here, but the recipe has moved on to version ' + recipe.version + ' since you started. Saving makes version ' + (recipe.version + 1) + ' from your edits.'
     : draft.said || 'Your unsaved edits are still here.', !!recipe && draft.based !== recipe.version);
-  const addBtn = h('button', {type: 'button', class: 'btn btn-text', onclick: () => openPickFood({title: 'Add Ingredients', button: 'ADD INGREDIENT', many: true, exclude: id,
+  const addBtn = h('button', {type: 'button', class: 'btn btn-text', onclick: () => openPickFood({title: 'Add Ingredients', button: 'ADD INGREDIENT', many: true, exclude: id, weighed: true,
     onPick: p => list.add(fromPick(p)), star})}, icon('plus', 'icon inline-icon'), 'ADD INGREDIENTS');
   const row = (head, hint, ...controls) => h('div', {class: 'editor-row'}, h('div', {class: 'editor-label'}, h('strong', {}, head), hint ? h('p', {}, hint) : null), h('div', {class: 'editor-control'}, controls));
   const buttons = () => h('div', {class: 'detail-actions'}, h('button', {type: 'button', class: 'btn btn-ghost', onclick: cancel}, 'CANCEL'),

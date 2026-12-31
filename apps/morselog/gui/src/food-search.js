@@ -28,22 +28,29 @@ export function sourceLabel(item) {
   return ['USDA FDC', 'source-usda'];
 }
 // A food without its dataset (an ingredient, a repeating item): only whose it is.
-export const kindLabel = food => ({custom: ['Custom', 'source-custom'], recipe: ['Recipe', 'source-recipe']})[food.kind] || ['USDA', 'source-usda'];
+export const kindLabel = food => ({custom: ['Custom', 'source-custom'], recipe: ['Recipe', 'source-recipe']})[food.kind] || (food.id.startsWith('rst-') ? ['Restaurant', 'source-brand'] : ['USDA', 'source-usda']);
 export const sourceBadge = ([text, cls]) => h('span', {class: 'source ' + cls}, text);
 
+// A restaurant food may have no published weight. Its one portion, the serving, then has none, its values are for one serving,
+// and it is measured in servings only.
+export const hasWeight = food => food.portions.every(p => p.grams !== null);
 export function unitOptions(food) {
-  const units = food.units || ['g', 'kg', 'oz', 'lb', ...food.portions.map(p => p.label)];
+  const units = food.units || [...(hasWeight(food) ? ['g', 'kg', 'oz', 'lb'] : []), ...food.portions.map(p => p.label)];
   return units.map(u => {
     const p = isMass(u) ? null : food.portions.find(x => x.label === u);
-    return [u, p && u !== 'ml' ? u + ' (' + num(p.grams, 1) + ' g)' : u];
+    return [u, p && p.grams !== null && u !== 'ml' ? u + ' (' + num(p.grams, 1) + ' g)' : u];
   });
 }
-export function gramsOf(food, amount, unit) {
+// An amount of a food as {grams, factor}, like the App's own units.measure: what it weighs (null without a published weight)
+// and how many times it holds the food's stored values. Null for an amount or a unit the food does not take.
+export function measureOf(food, amount, unit) {
   if (!(amount > 0)) return null;
-  if (isMass(unit)) return amount * massGrams(unit);
-  const p = food.portions.find(x => x.label === unit);
-  return p ? amount * p.grams : null;
+  const p = isMass(unit) ? {grams: massGrams(unit)} : food.portions.find(x => x.label === unit);
+  if (!p || (isMass(unit) && !hasWeight(food))) return null;
+  return p.grams === null ? {grams: null, factor: amount} : {grams: amount * p.grams, factor: amount * p.grams / 100};
 }
+// "= 468 g", or that there is no weight to show.
+export const weightLine = held => (held === null ? '' : held.grams === null ? 'Weight not listed' : '= ' + num(held.grams, 1) + ' g');
 
 // A star that marks or unmarks the food as a favourite at once. `write` sends it through the form of the page or dialog
 // around it, so that form moves on with the change; without one the star is a small form of its own.

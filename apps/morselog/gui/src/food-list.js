@@ -6,16 +6,19 @@ import {read} from './bridge.js';
 import {select, confirm} from './dialog.js';
 import {errorText} from './meta.js';
 import {num, grouped, foodName, unitText} from './format.js';
-import {unitOptions, gramsOf, kindLabel, sourceBadge} from './food-search.js';
+import {unitOptions, measureOf, kindLabel, sourceBadge} from './food-search.js';
 
 let keys = 0;
-// A row from an App item view ({food, amount, unit, grams, energy, portions}) or a picked food.
-export const toRow = i => ({key: ++keys, food: {id: i.food.id, version: i.food.version, latest_version: i.food.latest_version, kind: i.food.kind, name: i.food.name, status: i.food.status},
-  portions: i.portions || i.food.portions, amount: String(i.amount), unit: i.unit, perGram: i.energy !== null && i.energy !== undefined && i.grams ? i.energy / i.grams : null});
-export const fromPick = ({food, amount, unit}) => toRow({food, portions: food.portions, amount, unit, grams: 100, energy: food.nutrients.energy ?? null});
+// A row from an App item view ({food, amount, unit, energy, portions}), or from a food with `stored`, the energy its own values
+// give (for 100 g, or for one serving where no weight is known). `stored` is null when the food does not report energy.
+export const toRow = i => { const portions = i.portions || i.food.portions; return {key: ++keys, food: {id: i.food.id, version: i.food.version, latest_version: i.food.latest_version, kind: i.food.kind, name: i.food.name, status: i.food.status},
+  portions, amount: String(i.amount), unit: i.unit, stored: i.stored !== undefined ? i.stored : i.energy === null ? null : i.energy / measureOf({portions}, i.amount, i.unit).factor}; };
+export const fromPick = ({food, amount, unit}) => toRow({food, portions: food.portions, amount, unit, stored: food.nutrients.energy ?? null});
 export const toItem = r => ({food_id: r.food.id, food_version: r.food.version, amount: Number(r.amount), unit: r.unit});
-const gramsIn = r => gramsOf(r, Number(r.amount), r.unit);
-export const rowOk = r => gramsIn(r) !== null && Number(r.amount) <= 10000;
+const held = r => measureOf(r, Number(r.amount), r.unit);
+// The weight of the usable rows together, or null when one of them has none: never a part of the sum.
+const weightOf = rows => { const all = rows.filter(rowOk).map(r => held(r).grams); return all.includes(null) ? null : all.reduce((a, g) => a + g, 0); };
+export const rowOk = r => held(r) !== null && Number(r.amount) <= 10000;
 
 // foodList({rows, onChange, onTotals, label, empty}) -> {el, rows, add(row), refresh(), grams()}. `rows` is changed in place.
 export function foodList({rows, onChange = () => {}, onTotals, empty, label = 'Ingredients'}) {
@@ -26,9 +29,9 @@ export function foodList({rows, onChange = () => {}, onTotals, empty, label = 'I
   let seq = 0, timer;
 
   function drawFoot() {
-    const ok = rows.filter(rowOk), grams = ok.reduce((a, r) => a + gramsIn(r), 0), kcal = ok.reduce((a, r) => a + (r.perGram || 0) * gramsIn(r), 0);
+    const grams = weightOf(rows), kcal = rows.filter(rowOk).reduce((a, r) => a + (r.stored || 0) * held(r).factor, 0);
     clear(foot, rows.length ? h('tr', {}, h('td', {}, 'Total, ' + rows.length + (rows.length === 1 ? ' food' : ' foods')), h('td', {class: 'fl-src'}), h('td', {}), h('td', {}), h('td', {class: 'num'}, grouped(kcal, 1) + ' kcal'),
-      h('td', {class: 'num'}, grouped(grams, 1) + ' g'), h('td', {})) : null);
+      h('td', {class: 'num' + (grams === null ? ' fl-open' : '')}, grams === null ? 'Not available' : grouped(grams, 1) + ' g'), h('td', {})) : null);
   }
   function move(i, by) {
     const [r] = rows.splice(i, 1);
@@ -43,9 +46,11 @@ export function foodList({rows, onChange = () => {}, onTotals, empty, label = 'I
       const amount = h('input', {type: 'number', step: 'any', class: 'amount-input', 'aria-label': 'Amount of ' + name, value: r.amount});
       const unit = select(unitOptions(r), r.unit, {class: 'unit-select', 'aria-label': 'Unit of ' + name});
       const show = () => {
-        const g = gramsIn(r), ok = rowOk(r);
-        energy.textContent = !ok ? '–' : r.perGram === null ? 'n/a' : grouped(r.perGram * g, 1) + ' kcal';
-        weight.textContent = ok ? grouped(g, 1) + ' g' : '–';
+        const now = held(r), ok = rowOk(r);
+        energy.textContent = !ok ? '–' : r.stored === null ? 'n/a' : grouped(r.stored * now.factor, 1) + ' kcal';
+        weight.textContent = !ok ? '–' : now.grams === null ? 'Not listed' : grouped(now.grams, 1) + ' g';
+        weight.classList.toggle('fl-open', ok && now.grams === null);
+        weight.title = ok && now.grams === null ? 'The restaurant publishes no weight for this food' : '';
         amount.setAttribute('aria-invalid', String(!ok));
       };
       amount.addEventListener('input', () => { r.amount = amount.value; show(); changed(); });
@@ -90,5 +95,5 @@ export function foodList({rows, onChange = () => {}, onTotals, empty, label = 'I
     }, wait);
   }
   draw();
-  return {el, rows, draw, refresh, grams: () => rows.filter(rowOk).reduce((a, r) => a + gramsIn(r), 0), add(...more) { rows.push(...more); draw(); changed(); }};
+  return {el, rows, draw, refresh, grams: () => weightOf(rows), add(...more) { rows.push(...more); draw(); changed(); }};
 }

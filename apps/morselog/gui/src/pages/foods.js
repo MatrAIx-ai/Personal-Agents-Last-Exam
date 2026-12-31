@@ -8,7 +8,7 @@ import {pageForms} from '../forms.js';
 import {categoryName, foodIcon} from '../meta.js';
 import {num, grouped, foodName, instant, instantDay, unitText, portionText} from '../format.js';
 import {factsLabel, nutrientTables, energySplit, ofFood, ofSums} from '../nutrition.js';
-import {starButton, sourceBadge, kindLabel} from '../food-search.js';
+import {starButton, sourceBadge, kindLabel, measureOf} from '../food-search.js';
 import {openCustomFood} from '../dialogs/custom-food.js';
 import {openRepeat} from '../dialogs/repeat.js';
 import {openImport} from '../dialogs/import-recipe.js';
@@ -119,7 +119,7 @@ export async function customFoodPage(ctx) {
   try { food = (await read('foods.get', {food_id: ctx.params.id})).food; }
   catch (e) { if (e.code === 'not_found') return missingFood(ctx); throw e; }
   if (food.kind !== 'custom') return missingFood(ctx);
-  const archived = food.status === 'archived', grams = food.serving.grams, form = pageForms(() => ctx.refresh())(() => node);
+  const archived = food.status === 'archived', held = measureOf(food, food.serving.amount, food.serving.unit), form = pageForms(() => ctx.refresh())(() => node);
   const starred = (await read('foods.search', {source: 'favorites', query: food.name, limit: LIMIT})).items.some(i => i.id === food.id);
   const archive = async () => {
     if (!await confirm({title: 'Archive ' + food.name + '?', text: 'It stays on the diary days it was logged on, but it can no longer be logged, copied or changed.', yes: 'Archive', danger: true})) return;
@@ -139,8 +139,8 @@ export async function customFoodPage(ctx) {
         link('/diary?add=food&scope=custom&q=' + encodeURIComponent(food.name), {class: 'btn btn-primary'}, 'Log this food'))),
     archived ? h('p', {class: 'banner banner-info'}, icon('lock', 'icon inline-icon'), 'This food is archived. It stays on past diary days and cannot be logged or edited.') : null,
     form.el,
-    h('div', {class: 'detail-grid'}, factsLabel({title: 'Nutrition Facts', serving: portionText(food.serving), amounts: ofFood(food, grams)}),
-      h('div', {class: 'detail-col'}, nutrientsCard(ofFood(food, grams), ofFood(food, 100), 'In one serving, with the same values for 100 g.'), versionsCard(food.versions, food.version))));
+    h('div', {class: 'detail-grid'}, factsLabel({title: 'Nutrition Facts', serving: portionText(food.serving), amounts: ofFood(food, held)}),
+      h('div', {class: 'detail-col'}, nutrientsCard(ofFood(food, held), ofFood(food, {factor: 1}), 'In one serving, with the same values for 100 g.'), versionsCard(food.versions, food.version))));
   return {title: food.name + ' · Custom Foods', node};
 }
 

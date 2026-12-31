@@ -6,7 +6,7 @@ import {read} from '../bridge.js';
 import {modal, field} from '../dialog.js';
 import {num, grouped, foodName} from '../format.js';
 import {toRow} from '../food-list.js';
-import {unitOptions, gramsOf} from '../food-search.js';
+import {unitOptions, measureOf} from '../food-search.js';
 import {keepDraft} from '../drafts.js';
 import {openPickFood} from './add-food.js';
 
@@ -39,10 +39,10 @@ export function openImport({navigate}) {
   // The chosen food of a line, with its amount: the one the text states, or its own serving unit to complete.
   function take(l) {
     const c = l.choices[l.at];
-    return Object.assign(l, c ? {food: c.food, portions: c.portions, per100: c.energy_per_100g, unit: c.unit || (c.portions[0] ? c.portions[0].label : 'g'), amount: c.amount === null ? '' : String(c.amount)} : {food: null});
+    return Object.assign(l, c ? {food: c.food, portions: c.portions, stored: c.energy_per_100g, unit: c.unit || (c.portions[0] ? c.portions[0].label : 'g'), amount: c.amount === null ? '' : String(c.amount)} : {food: null});
   }
-  const grams = l => (l.food ? gramsOf(l, Number(l.amount), l.unit) : null);
-  const ready = l => grams(l) !== null && Number(l.amount) <= 10000;
+  const held = l => (l.food ? measureOf(l, Number(l.amount), l.unit) : null);
+  const ready = l => held(l) !== null && Number(l.amount) <= 10000;
   function review() {
     const count = h('p', {class: 'import-count', role: 'status'}), use = h('button', {type: 'button', class: 'btn btn-primary', onclick: finish}, 'USE THIS RECIPE');
     const sync = () => {
@@ -54,9 +54,9 @@ export function openImport({navigate}) {
     const item = l => {
       const box = h('li', {class: 'import-line'});
       const draw = () => {
-        const g = ready(l) ? grams(l) : null;
-        box.className = 'import-line' + (!l.keep ? ' is-out' : g === null ? ' is-open' : '');
-        sum.textContent = g === null ? (l.food ? 'Enter an amount' : 'No match') : num(g, 1) + ' g · ' + (l.per100 === null ? 'n/a' : grouped(l.per100 * g / 100) + ' kcal');
+        const now = ready(l) ? held(l) : null;
+        box.className = 'import-line' + (!l.keep ? ' is-out' : now === null ? ' is-open' : '');
+        sum.textContent = now === null ? (l.food ? 'Enter an amount' : 'No match') : num(now.grams, 1) + ' g · ' + (l.stored === null ? 'n/a' : grouped(l.stored * now.factor) + ' kcal');
         sync();
       };
       const sum = h('span', {class: 'import-sum'}), keep = h('input', {type: 'checkbox', checked: l.keep, 'aria-label': 'Use the line ' + l.line});
@@ -85,7 +85,7 @@ export function openImport({navigate}) {
       next.querySelector('.import-choice').focus();
     }
     function pick(l, box) {
-      openPickFood({title: 'Find a food', button: 'USE THIS FOOD', onPick: ({food, amount, unit}) => {
+      openPickFood({title: 'Find a food', button: 'USE THIS FOOD', weighed: true, onPick: ({food, amount, unit}) => {
         l.at = l.choices.push({food, amount, unit, portions: food.portions, energy_per_100g: food.nutrients.energy ?? null}) - 1;
         replace(Object.assign(take(l), {keep: true}), box);
       }});
@@ -97,7 +97,7 @@ export function openImport({navigate}) {
     sync();
   }
   function finish() {
-    const rows = lines.filter(l => l.keep && ready(l)).map(l => toRow({food: l.food, portions: l.portions, amount: l.amount, unit: l.unit, grams: 100, energy: l.per100}));
+    const rows = lines.filter(l => l.keep && ready(l)).map(l => toRow({food: l.food, portions: l.portions, amount: l.amount, unit: l.unit, stored: l.stored}));
     keepDraft('/foods/recipes/new', {name: found.name || '', servings: found.servings ? num(found.servings, 4) : '1', basis: 'count', weight: '', serving_name: '', note: '', rows, based: null,
       said: 'Imported. Check the amounts and the servings, then save the recipe.'});
     m.close();

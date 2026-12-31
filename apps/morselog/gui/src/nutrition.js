@@ -12,8 +12,9 @@ const DAILY_VALUE = {fat: 78, saturated: 20, cholesterol: 300, sodium: 2300, car
   potassium: 4700, choline: 550};
 const known = v => v !== null && v !== undefined;
 
-// Values of `grams` of one food version (per-100 g values of morselog.foods.get).
-export const ofFood = (food, grams) => ({of: 'food', get: id => ({value: food.nutrients[id] === undefined || grams === null ? null : food.nutrients[id] * grams / 100, missing: 0})});
+// Values of an amount of one food version: `held` is what measureOf (food-search.js) makes of it, or null. A food's own values
+// are for 100 g, or for one serving where no weight is known, and `held.factor` says how many times the amount holds them.
+export const ofFood = (food, held) => ({of: 'food', get: id => ({value: food.nutrients[id] === undefined || held === null ? null : food.nutrients[id] * held.factor, missing: 0})});
 // Values of several foods: `sums` over those that report each nutrient, `missing` how many do not, times `share` of the whole.
 export const ofSums = (sums, missing, count, share = 1) => ({of: 'foods', count,
   get: id => ({value: known(sums[id]) ? sums[id] * share : null, missing: missing[id] || 0, partial: !!missing[id] && known(sums[id])})});
@@ -60,7 +61,8 @@ function amountsLabel({title, serving, amounts, style, grams}) {
     h('p', {class: 'facts-note'}, 'Amounts only: this label gives no share of a daily amount.'));
 }
 
-export function factsLabel({title, serving, amounts, style = 'current', grams = null}) {
+// With `noWeight` the label reads "Per serving" and says that the weight is not listed.
+export function factsLabel({title, serving, amounts, style = 'current', grams = null, noWeight = false}) {
   if (ROWS[style]) return amountsLabel({title, serving, amounts, style, grams});
   const canada = style === 'canada', values = style === 'older' ? OLDER : canada ? CANADA : DAILY_VALUE;
   const energy = amounts.get('energy'), older = style === 'older', fat = amounts.get('fat');
@@ -87,7 +89,7 @@ export function factsLabel({title, serving, amounts, style = 'current', grams = 
   }
   return h('section', {class: 'card facts-card', 'aria-label': 'Nutrition facts'},
     h('h2', {class: 'facts-title'}, title),
-    h('p', {class: 'facts-serving'}, h('span', {}, 'Serving size '), h('strong', {}, serving)),
+    h('p', {class: 'facts-serving'}, noWeight ? [h('strong', {}, 'Per ' + serving), h('span', {class: 'facts-aside'}, 'Weight not listed')] : [h('span', {}, 'Serving size '), h('strong', {}, serving)]),
     h('div', {class: 'facts-energy'}, h('span', {}, 'Energy'), h('strong', {}, known(energy.value) ? grouped(energy.value) + ' kcal' : 'n/a')),
     older ? h('p', {class: 'facts-fromfat'}, 'Energy from fat ', h('strong', {}, known(fat.value) ? grouped(fat.value * 9) + ' kcal' : 'n/a')) : null,
     h('p', {class: 'facts-dvhead'}, '% DV'),
