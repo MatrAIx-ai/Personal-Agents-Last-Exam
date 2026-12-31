@@ -1,11 +1,11 @@
 'use strict';
-// W4: weather watches. A watch is a saved place, a time window, a weather source, an
-// air-quality source when it has an aqi condition, and one to six alternative conditions.
-// It is evaluated when it is created or edited and whenever new information arrives (an
-// issuance from one of its two sources for its place, or an alert message for its zones).
+// W4: weather watches. A watch is a saved place, a time window, a forecast source and one
+// to six alternative conditions. It is evaluated when it is created or edited and whenever
+// new information arrives (an issuance of its source for its place, or an alert message
+// for its zones).
 // Time alone only ends it, and that is never stored: a watch is open while the supplied
 // time is before its window end (model.watchOpen).
-const { DAY, fail, ms, isoAt, hoursBetween, datesBetween, spoken, nextId } = require('./util.cjs');
+const { DAY, fail, ms, isoAt, hoursBetween, spoken, nextId } = require('./util.cjs');
 const { index, objects, issuancesOf, latestMessage, effectiveMessage, alertOpen, sharesZone, watchOpen, watchStatus } = require('./model.cjs');
 const { hourlyRows } = require('./rows.cjs');
 const { VARIABLES, variableValue, defaultUnit, meets, round, severityRank } = require('./units.cjs');
@@ -30,10 +30,10 @@ function normalizeConditions(list, units) {
 function evaluate(data, watch, at, cause, previous) {
   const now = ms(at), ix = index(data), place = ix.places.get(watch.place_id), tz = place.timezone;
   const start = ms(watch.start), end = ms(watch.end);
-  const hourlyIdx = [], aqiIdx = [], alertIdx = [];
-  watch.conditions.forEach((c, i) => (c.variable === 'alert' ? alertIdx : c.variable === 'aqi' ? aqiIdx : hourlyIdx).push(i));
+  const hourlyIdx = [], alertIdx = [];
+  watch.conditions.forEach((c, i) => (c.variable === 'alert' ? alertIdx : hourlyIdx).push(i));
   const results = watch.conditions.map((c, i) => ({ index: i, evaluable: false, met: false, matches: [] }));
-  let issuanceRef = null, aqRef = null, hours = { considered: 0, missing: [] }, days = { considered: 0, missing: [] };
+  let issuanceRef = null, hours = { considered: 0, missing: [] };
 
   if (hourlyIdx.length) {
     const remaining = hoursBetween(start, end, tz).filter(h => h >= now);
@@ -67,21 +67,6 @@ function evaluate(data, watch, at, cause, previous) {
     }
   }
 
-  if (aqiIdx.length) {
-    const issuance = watch.aq_source_id === undefined ? undefined : issuancesOf(data, place.id, watch.aq_source_id)[0];
-    const from = Math.max(start, now), dates = from < end ? datesBetween(from, end, tz) : [];
-    const rows = new Map(((issuance && issuance.daily) ?? []).map(r => [r.date, r]));
-    const covered = dates.filter(d => rows.has(d));
-    if (issuance) aqRef = { id: issuance.id, issued_at: issuance.issued_at };
-    days = { considered: covered.length, missing: dates.filter(d => !rows.has(d)) };
-    for (const i of aqiIdx) {
-      const c = watch.conditions[i], r = results[i];
-      r.evaluable = covered.length > 0;
-      for (const d of covered) if (meets(c.op, rows.get(d).aqi, c.value)) r.matches.push({ date: d, value: rows.get(d).aqi, unit: 'index' });
-      r.met = r.matches.length > 0;
-    }
-  }
-
   if (alertIdx.length) {
     const threads = data.alerts.filter(a => {
       const eff = effectiveMessage(a);
@@ -100,15 +85,14 @@ function evaluate(data, watch, at, cause, previous) {
     }
   }
 
-  const forecast = [...hourlyIdx, ...aqiIdx];
-  const status = results.some(r => r.met) ? 'triggered' : forecast.length && forecast.every(i => !results[i].evaluable) ? 'no_data' : 'clear';
-  return { status, evaluated_at: at, cause, issuance: issuanceRef, aq_issuance: aqRef, hours, dates: days, conditions: results };
+  const status = results.some(r => r.met) ? 'triggered' : hourlyIdx.length && hourlyIdx.every(i => !results[i].evaluable) ? 'no_data' : 'clear';
+  return { status, evaluated_at: at, cause, issuance: issuanceRef, hours, conditions: results };
 }
 
 function present(data, ix, watch, now) {
   return {
     id: watch.id, label: watch.label, status: watchStatus(watch, now), place: placeRef(ix.places.get(watch.place_id)), source_id: watch.source_id,
-    aq_source_id: watch.aq_source_id ?? null, start: watch.start, end: watch.end, conditions: watch.conditions, linked_object: watch.linked_object ?? null,
+    start: watch.start, end: watch.end, conditions: watch.conditions, linked_object: watch.linked_object ?? null,
     created_at: watch.created_at, updated_at: watch.updated_at ?? null, cancelled_at: watch.cancelled_at ?? null, evaluation: watch.evaluation,
   };
 }
@@ -121,19 +105,6 @@ function checkWindow(start, end, now) {
   if (ms(start) >= ms(end)) fail('invalid_window', 'start must be before end.');
   if (ms(end) <= now) fail('invalid_window', 'The window is already over.');
   if (ms(end) - ms(start) > MAX_WINDOW) fail('invalid_window', 'A watch window can cover at most 10 days.');
-}
-// A watch names an air-quality source exactly when it has an aqi condition: the one named
-// in this call, else the one it already has (`kept`), else the account's default.
-function airSource(ix, data, conditions, named, kept) {
-  if (!conditions.some(c => c.variable === 'aqi')) {
-    if (named !== undefined) fail('invalid_arguments', 'aq_source_id applies only to a watch with an aqi condition.');
-    return undefined;
-  }
-  if (named !== undefined) return needSource(ix, data, named, 'air_quality').id;
-  if (kept !== undefined) return kept;
-  const fallback = data.preferences.default_air_source_id;
-  if (fallback === null) fail('not_found', 'This account has no default air-quality source. Pass aq_source_id (see sources.list) or set default_air_source_id with preferences.update.');
-  return fallback;
 }
 const cause = (kind, args) => ({ kind, ...(args.request_id === undefined ? {} : { request_id: args.request_id }) });
 
@@ -152,14 +123,13 @@ function get(ctx, data, args) {
 
 function create(ctx, data, args) {
   const ix = index(data), now = ms(ctx.virtual_now), { place, saved } = needSaved(ix, args.id);
-  const source = needSource(ix, data, args.source_id, 'weather');
+  const source = needSource(ix, data, args.source_id);
   const conditions = normalizeConditions(args.conditions, data.preferences.units);
-  const aq = airSource(ix, data, conditions, args.aq_source_id);
   checkWindow(args.start, args.end, now);
   if (data.watches.filter(w => watchOpen(w, now)).length >= MAX_OPEN) fail('limit_exceeded', 'An account can have at most ' + MAX_OPEN + ' open watches. Cancel one first.');
   const watch = {
     id: nextId(objects(data), 'w-'), seq: 0, label: args.label === undefined ? saved.label : cleanLabel(args.label),
-    place_id: place.id, source_id: source.id, ...(aq === undefined ? {} : { aq_source_id: aq }), start: args.start, end: args.end, conditions,
+    place_id: place.id, source_id: source.id, start: args.start, end: args.end, conditions,
     ...(args.linked_object === undefined ? {} : { linked_object: args.linked_object }), created_at: ctx.virtual_now,
   };
   watch.evaluation = evaluate(data, watch, ctx.virtual_now, cause('create', args));
@@ -173,10 +143,8 @@ function update(ctx, data, args) {
   if (!watchOpen(watch, now)) fail('invalid_state', 'Watch ' + watch.id + ' is ' + watchStatus(watch, now) + ' and can no longer be changed.');
   if (!changed.length) fail('invalid_arguments', 'patch names no field to change.');
   if (patch.label !== undefined) watch.label = cleanLabel(patch.label);
-  if (patch.source_id !== undefined) watch.source_id = needSource(ix, data, patch.source_id, 'weather').id;
+  if (patch.source_id !== undefined) watch.source_id = needSource(ix, data, patch.source_id).id;
   if (patch.conditions !== undefined) watch.conditions = normalizeConditions(patch.conditions, data.preferences.units);
-  const aq = airSource(ix, data, watch.conditions, patch.aq_source_id, watch.aq_source_id);
-  if (aq === undefined) delete watch.aq_source_id; else watch.aq_source_id = aq;
   if (patch.start !== undefined) watch.start = patch.start;
   if (patch.end !== undefined) watch.end = patch.end;
   checkWindow(watch.start, watch.end, now);
@@ -197,16 +165,15 @@ function cancel(ctx, data, args) {
 }
 
 // What met a condition, in words: "gusts of 41 mph at Fri Dec 5 2025, 3:00 PM MST meet gusts >= 40 mph".
-const WORDS = { pop: 'chance of precipitation', thunder_prob: 'chance of thunder', precip: 'precipitation', wind_gust: 'gusts', wind_speed: 'wind', temp: 'temperature', apparent_temp: 'feels-like temperature', aqi: 'air quality index' };
+const WORDS = { pop: 'chance of precipitation', thunder_prob: 'chance of thunder', precip: 'precipitation', wind_gust: 'gusts', wind_speed: 'wind', temp: 'temperature', apparent_temp: 'feels-like temperature' };
 function describe(data, watch, result, tz) {
   const c = watch.conditions[result.index], m = result.matches[0];
   if (c.variable === 'alert') {
     const thread = data.alerts.find(a => a.id === m.alert_id), eff = thread ? effectiveMessage(thread) : null;
     return 'the ' + (eff ? eff.event : 'alert') + ' (' + m.severity + ' ' + m.category.replace('_', ' ') + ') overlaps the watch window';
   }
-  const unit = c.unit === 'index' ? '' : c.unit === '%' ? '%' : ' ' + c.unit;
-  const when = m.start ? 'at ' + spoken(m.start, tz) : 'on ' + m.date;
-  return WORDS[c.variable] + ' of ' + m.value + unit + ' ' + when + ' meets ' + WORDS[c.variable] + (c.op === 'lte' ? ' <= ' : ' >= ') + c.value + unit;
+  const unit = c.unit === '%' ? '%' : ' ' + c.unit;
+  return WORDS[c.variable] + ' of ' + m.value + unit + ' at ' + spoken(m.start, tz) + ' meets ' + WORDS[c.variable] + (c.op === 'lte' ? ' <= ' : ' >= ') + c.value + unit;
 }
 
 // New information arrived for this watch at event time `at`. A change into `triggered`, or
@@ -223,14 +190,11 @@ function reevaluate(data, watch, at, kind, eventId, news) {
   // The notice names the information the evaluation used from the source that just spoke.
   let basis = 'Latest information';
   if (news.alert) basis = ix.sources.get(news.alert.source_id).name + ' ' + effectiveMessage(news.alert).event + ' message of ' + spoken(latestMessage(news.alert).sent_at, tz);
-  else {
-    const used = news.source_id === watch.aq_source_id ? next.aq_issuance : next.issuance;
-    if (used) basis = ix.sources.get(news.source_id).name + ' forecast issued ' + spoken(used.issued_at, tz);
-  }
+  else if (next.issuance) basis = ix.sources.get(news.source_id).name + ' forecast issued ' + spoken(next.issuance.issued_at, tz);
   const span = spoken(watch.start, tz) + ' to ' + spoken(watch.end, tz);
   if (next.status === 'triggered') {
     const met = next.conditions.filter(r => r.met), all = met.flatMap(r => r.matches);
-    const tally = [['hour', 'start'], ['day', 'date'], ['alert', 'alert_id']].map(([word, key]) => [word, new Set(all.filter(m => m[key] !== undefined).map(m => m[key])).size])
+    const tally = [['hour', 'start'], ['alert', 'alert_id']].map(([word, key]) => [word, new Set(all.filter(m => m[key] !== undefined).map(m => m[key])).size])
       .filter(([, n]) => n > 0).map(([word, n]) => n + ' ' + word + (n === 1 ? '' : 's')).join(' and ');
     const verb = all.length === 1 ? ' meets' : ' meet';
     createNotice(data, at, {

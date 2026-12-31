@@ -3,14 +3,14 @@
 // Authoring-time script, never run by the App or the host.
 //   node dev/noaa.cjs --raw DIR                   convert the raw folder into datasets/full-window/sources/noaa-records.json.gz
 //   node dev/noaa.cjs --raw DIR --check           exit 1 if the committed records differ from a fresh conversion
-//   node dev/noaa.cjs --raw DIR --parsed FILE     also write every record read from the raw pages, one JSON line each
 //                                                 (the input of the env-real-data skill's collect_stats.py)
 //
-// The raw folder holds the pages the account owner's browser fetched on 17 December 2026 (kept outside the
-// repository): NWS text products (Point Forecast Matrices, Zone Forecast Products, watches, warnings and advisories)
-// and ASOS reports from the Iowa Environmental Mesonet's archive, GFS MOS guidance, AirNow's reportingarea.dat files,
-// and the station, point, zone and county records of api.weather.gov. This script reads them into the App's records
-// as published: the names, units and words of the source, forecast rows only at the hours the source gives,
+// The raw folder holds the pages the account owner's browser fetched in December 2026 (kept outside the repository). This
+// script reads the first collection, for the six forecast points of the account of the monthly seeds: NWS text products
+// (Point Forecast Matrices, Zone Forecast Products, watches, warnings and advisories) and ASOS reports from the Iowa
+// Environmental Mesonet's archive, GFS MOS guidance, and the station, point, zone and county records of api.weather.gov,
+// fetched on 17 December 2026 and, for the days after, on 30 December (the folder r9/maya). It reads them into the
+// App's records as published: the names, units and words of the source, forecast rows only at the hours the source gives,
 // a gust only when one is forecast, a 12-hour chance of precipitation marked as covering 12 hours. What it cannot read
 // from a page it leaves out. Two things are not as published and are marked in the records' provenance: alert
 // messages' CAP severity, urgency and certainty (the archive keeps the text products, not their CAP messages, so
@@ -24,26 +24,28 @@ const ROOT = path.resolve(__dirname, '..'), OUT = path.join(ROOT, 'datasets/full
 const IEM = 'https://mesonet.agron.iastate.edu', NWS_API = 'https://api.weather.gov';
 const DENVER = 'America/Denver', LA = 'America/Los_Angeles';
 const HOUR = 3600000;
-// The real records reach the dataset clock, Thursday 17 December 2026 at 20:00 in Denver; the collection ran that
-// night (the first page at 23:40 MST). Records issued in between are left out.
-const REAL_END = Date.parse('2026-12-18T03:00:00Z'), START = Date.parse('2025-01-01T07:00:00Z');
+// The clock of the default seed is Thursday 17 December 2026 at 20:00 in Denver; the records reach the last seed's clock,
+// Wednesday 30 December at 20:00 in Denver, the evening they were collected. Nothing issued after it is in them.
+const DEFAULT_CLOCK = Date.parse('2026-12-18T03:00:00Z'), REAL_END = Date.parse('2026-12-31T03:00:00Z'), START = Date.parse('2025-01-01T07:00:00Z');
 
 // ---- the places: six forecast points of the two offices' Point Forecast Matrices ---------------------------------
 const POINTS = [
-  { id: 'pl-granby', pfm: 'Granby', wfo: 'BOU', station: 'KGNB', area: 'Rocky Mountain National Park' },
-  { id: 'pl-rocky-mountain-airport', pfm: 'Rocky Mountain Airport', wfo: 'BOU', station: 'KBJC', area: 'Denver-Boulder' },
-  { id: 'pl-copper-mountain', pfm: 'Copper Mountain, Red Cliff Pass', wfo: 'BOU', station: 'KCCU', area: 'Denver-Boulder' },
-  { id: 'pl-san-francisco-airport', pfm: 'San Francisco Airport', wfo: 'MTR', station: 'KSFO', area: 'San Francisco' },
-  { id: 'pl-oakland-airport', pfm: 'Oakland Airport', wfo: 'MTR', station: 'KOAK', area: 'Oakland' },
-  { id: 'pl-livermore-airport', pfm: 'Livermore Airport', wfo: 'MTR', station: 'KLVK', area: 'Livermore' },
+  { id: 'pl-granby', pfm: 'Granby', wfo: 'BOU', station: 'KGNB' },
+  { id: 'pl-rocky-mountain-airport', pfm: 'Rocky Mountain Airport', wfo: 'BOU', station: 'KBJC' },
+  { id: 'pl-copper-mountain', pfm: 'Copper Mountain, Red Cliff Pass', wfo: 'BOU', station: 'KCCU' },
+  { id: 'pl-san-francisco-airport', pfm: 'San Francisco Airport', wfo: 'MTR', station: 'KSFO' },
+  { id: 'pl-oakland-airport', pfm: 'Oakland Airport', wfo: 'MTR', station: 'KOAK' },
+  { id: 'pl-livermore-airport', pfm: 'Livermore Airport', wfo: 'MTR', station: 'KLVK' },
 ];
 // The alert zones: the eight public zones of the earlier dataset (whose events the review counted) and the fire
 // weather zones of the three Colorado points (in California the fire zones are the public ones).
 const PUBLIC_ZONES = ['COZ032', 'COZ033', 'COZ034', 'COZ039', 'CAZ508', 'CAZ509', 'CAZ510', 'CAZ515'], FIRE_ZONES = ['COZ212', 'COZ213', 'COZ239'];
+// The forecast office's own forecast (matrices and words), the weather service's digital forecast grid, which its hourly
+// graph and table are drawn from, and the statistics of a model for the airports.
 const SOURCES = [
-  { id: 'nws', name: 'National Weather Service', kind: 'weather' },
-  { id: 'gfs-mos', name: 'GFS MOS guidance', kind: 'weather' },
-  { id: 'airnow', name: 'AirNow', kind: 'air_quality' },
+  { id: 'nws', name: 'National Weather Service' },
+  { id: 'ndfd', name: 'National Digital Forecast Database' },
+  { id: 'gfs-mos', name: 'GFS MOS guidance' },
 ];
 
 // ---- reading the raw folder -----------------------------------------------------------------------------------------
@@ -57,9 +59,10 @@ let FETCHED = null;   // raw path -> { url, fetched_at }
 function fetchLog() {
   const out = {};
   for (const f of ['fetch-log.json', 'fetch-log-2.json']) if (exists(f)) for (const x of json(f).index) out[x.path] = { url: x.url, fetched_at: x.fetched_at };
-  // The collections of 27 December 2026 (dev/national.cjs reads them) are the folders r7 and r8 of the same raw folder.
-  if (exists('r7/fetch-log-3.json')) for (const x of json('r7/fetch-log-3.json').index) out['r7/' + x.path] = { url: x.url, fetched_at: x.fetched_at };
-  if (exists('r8/fetch-log-4.json')) for (const x of json('r8/fetch-log-4.json').index) out['r8/' + x.path] = { url: x.url, fetched_at: x.fetched_at };
+  // The collections of 27 and 30 December 2026 (dev/national.cjs and dev/cities.cjs read them) are the folders r7, r8 and
+  // r9 of the same raw folder.
+  for (const [dir, f] of [['r7/', 'fetch-log-3.json'], ['r8/', 'fetch-log-4.json'], ['r9/', 'fetch-log-5.json'], ['r9/', 'fetch-log-6.json'], ['r9/', 'fetch-log-7.json'], ['r9/', 'fetch-log-9.json'], ['r9/', 'fetch-log-11.json']])
+    if (exists(dir + f)) for (const x of json(dir + f).index) out[dir + x.path] = { url: x.url, fetched_at: x.fetched_at, ...(x.source_sha256 ?? x.sha256 ? { sha256: x.source_sha256 ?? x.sha256 } : {}) };
   return out;
 }
 function open(dir) { RAW = path.resolve(dir); FETCHED = fetchLog(); Object.assign(EVENT_NAMES, EVENT_TYPES); }
@@ -79,11 +82,11 @@ const CODE = /^[A-Z+]{1,3}$/;
 // ---- products --------------------------------------------------------------------------------------------------------
 function readProducts() {
   const out = [];
-  for (const f of list('products')) {
+  for (const dir of ['products', 'r9/maya/products']) for (const f of list(dir)) {
     if (!f.endsWith('.txt')) continue;
-    const text = read('products/' + f), h = T.header(text), id = f.slice(0, -4);
+    const text = read(dir + '/' + f), h = T.header(text), id = f.slice(0, -4);
     if (!h.at) continue;
-    out.push({ id, file: 'products/' + f, text, ...h, pil: id.split('-')[3] });
+    out.push({ id, file: dir + '/' + f, text, ...h, pil: id.split('-')[3] });
   }
   return out.sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1));
 }
@@ -223,8 +226,8 @@ function pfmDays(m, periods, tz) {
 // ---- GFS MOS guidance -> its issuances -----------------------------------------------------------------------------
 function mosIssuances() {
   const out = [];
-  for (const f of list('mos')) {
-    const rows = json('mos/' + f).data || [];
+  for (const dir of ['mos', 'r9/maya/mos']) for (const f of list(dir)) {
+    const rows = json(dir + '/' + f).data || [];
     if (!rows.length) continue;
     const station = rows[0].station, point = POINTS.find(p => p.station === station);
     if (!point) continue;
@@ -261,49 +264,23 @@ function mosIssuances() {
     out.push({
       place_id: point.id, source_id: 'gfs-mos', issued_at: isoAt(run, tz), elements: ['temp', 'dewpoint', 'wind', 'pop', 'thunder', 'sky'],
       products: [{ id: station + ' GFS MOS ' + new Date(run).toISOString().slice(0, 13).replace('T', ' ') + 'Z', title: 'GFS MOS guidance (MAV)', issued_at: isoAt(run, tz), issuer: 'National Weather Service, Meteorological Development Laboratory' }],
-      hourly, daily, pages: [page('mos/' + f)],
+      hourly, daily, pages: [page(dir + '/' + f)],
     });
-  }
-  return out;
-}
-
-// ---- AirNow -> air-quality forecasts --------------------------------------------------------------------------------
-const POLLUTANT = { 'PM2.5': 'pm25', PM10: 'pm10', OZONE: 'ozone', NO2: 'no2', SO2: 'so2', CO: 'co' };
-function airForecasts() {
-  const out = [];
-  for (const f of list('airnow')) {
-    const lines = read('airnow/' + f).split(/\r?\n/).filter(Boolean).map(l => l.split('|').map(x => x.trim()));
-    const area = lines[0]?.[7];
-    if (!area) continue;
-    const mdy = s => '20' + s.slice(6, 8) + '-' + s.slice(0, 2) + '-' + s.slice(3, 5);
-    const issueDate = mdy(lines[0][0]), byDate = new Map();
-    for (const l of lines) {
-      if (l[5] !== 'F' || l[6] !== 'Y') continue;
-      const date = mdy(l[1]), aqi = num(l[12]);
-      byDate.set(date, { date, aqi, category: l[13], pollutant: POLLUTANT[l[11]] ?? null, agency: l[16] });
-    }
-    for (const point of POINTS.filter(p => p.area === area)) {
-      const tz = tzOf(point.wfo), days = [...byDate.values()].sort((a, b) => (a.date < b.date ? -1 : 1));
-      out.push({
-        place_id: point.id, area, issue_date: issueDate, agency: days[0]?.agency ?? null,
-        rows: days.filter(d => d.aqi !== null).map(d => ({ date: d.date, aqi: d.aqi, ...(d.pollutant ? { pollutant: d.pollutant } : {}) })),
-        category_only: days.filter(d => d.aqi === null).map(d => ({ date: d.date, category: d.category })), pages: [page('airnow/' + f)], tz,
-      });
-    }
   }
   return out;
 }
 
 // ---- ASOS reports -> observations -----------------------------------------------------------------------------------
 function stationReports(station) {
-  const out = [];
-  for (const f of list('asos/' + station)) {
-    const rel = 'asos/' + station + '/' + f, lines = read(rel).split(/\r?\n/), head = lines[0].split(',');
+  const out = [], seen = new Set();
+  for (const rel of [...list('asos/' + station).map(f => 'asos/' + station + '/' + f), 'r9/maya/asos/' + station + '.csv'].filter(exists)) {
+    const lines = read(rel).split(/\r?\n/), head = lines[0].split(',');
     const iv = head.indexOf('valid'), im = head.indexOf('metar');
     for (const l of lines.slice(1)) {
       if (!l.trim()) continue;
       const cells = l.split(','), metar = cells.slice(im).join(',').trim(), t = Date.parse(cells[iv].replace(' ', 'T') + ':00Z');
-      if (!metar || isNaN(t)) continue;
+      if (!metar || isNaN(t) || seen.has(t + metar)) continue;
+      seen.add(t + metar);
       out.push({ t, metar, page: rel });
     }
   }
@@ -326,7 +303,7 @@ function observationOf(point, r) {
 // ---- watches, warnings and advisories -------------------------------------------------------------------------------
 const CATEGORY = { CF: 'flood', FA: 'flood', FL: 'flood', FF: 'flood', HY: 'flood', LS: 'flood', WS: 'winter', WW: 'winter', BZ: 'winter', IS: 'winter', LE: 'winter', ZR: 'winter',
   WI: 'wind', HW: 'wind', EW: 'wind', LW: 'wind', DU: 'wind', DS: 'wind', HT: 'temperature', EH: 'temperature', XH: 'temperature', FR: 'temperature', FZ: 'temperature', HZ: 'temperature',
-  CW: 'temperature', EC: 'temperature', WC: 'temperature', FW: 'fire', SV: 'storm', TO: 'storm', SQ: 'storm', AQ: 'air_quality', AS: 'air_quality', SM: 'air_quality' };
+  CW: 'temperature', EC: 'temperature', WC: 'temperature', FW: 'fire', SV: 'storm', TO: 'storm', SQ: 'winter', TS: 'flood', TR: 'storm', HU: 'storm', SS: 'flood', AQ: 'air_quality', AS: 'air_quality', SM: 'air_quality' };
 // CAP's severity, urgency and certainty: the text products do not carry them, so they are set from the event type.
 function capOf(phen, sig) {
   if (sig === 'W') return { severity: ['EC', 'BZ', 'EH', 'XH', 'EW', 'TO'].includes(phen) ? 'extreme' : 'severe', urgency: 'expected', certainty: 'likely' };
@@ -339,6 +316,12 @@ function unlink(text) {
   let changed = false;
   const out = text.replace(/\b(?:https?:\/\/)?www\.|\bhttps?:\/\//gi, () => { changed = true; return ''; });
   return { text: out, changed };
+}
+// The words of an alert besides without telephone numbers (the Texas road line, in the winter products of two offices): the
+// check admits none in the messages of a thread.
+function plainWords(text) {
+  const { text: words, changed } = unlink(text), out = words.replace(/(?<!\d)(?:\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}(?!\d)/g, '(number left out)');
+  return { text: out, changed: changed || out !== words };
 }
 const titleCase = s => s.toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase());
 // The threads of one event for a set of zones: one per group of zones that always share a segment. idOf names a thread
@@ -374,10 +357,11 @@ function threadsOf(e, ours, tz, { idOf, until = REAL_END, page: pageRel = null }
   return [...groups.values()].map(g => { const id = idOf(baseId(e), groups.size > 1, g.zones); return { id, thread: toThread(id, e, eventName, g, tz, until, pageRel) }; });
 }
 function alertThreads() {
-  const ours = new Set([...PUBLIC_ZONES, ...FIRE_ZONES]), out = [], skipped = [];
-  for (const f of list('vtec/events')) {
-    const e = json('vtec/events/' + f);
-    for (const { id, thread } of threadsOf(e, ours, tzOf(e.wfo), { idOf: (base, split, zones) => base + (split ? '-' + zones.slice().sort()[0].toLowerCase() : '') })) if (thread) out.push(thread); else skipped.push(id);
+  const ours = new Set([...PUBLIC_ZONES, ...FIRE_ZONES]), out = [], skipped = [], later = new Set(list('r9/maya/vtec/events'));
+  // An event that was still open on 17 December was fetched again on the 30th, with its later products.
+  for (const rel of [...list('vtec/events').filter(f => !later.has(f)).map(f => 'vtec/events/' + f), ...[...later].map(f => 'r9/maya/vtec/events/' + f)].sort((a, b) => (path.basename(a) < path.basename(b) ? -1 : 1))) {
+    const e = json(rel);
+    for (const { id, thread } of threadsOf(e, ours, tzOf(e.wfo), { page: rel, idOf: (base, split, zones) => base + (split ? '-' + zones.slice().sort()[0].toLowerCase() : '') })) if (thread) out.push(thread); else skipped.push(id);
   }
   return { threads: out.sort((a, b) => Date.parse(a.messages[0].sent_at) - Date.parse(b.messages[0].sent_at) || (a.id < b.id ? -1 : 1)), skipped };
 }
@@ -398,7 +382,7 @@ function toThread(id, e, eventName, g, tz, until = REAL_END, pageOf = null) {
     if (ends <= onset) ends = onset + HOUR;
     const want = eventName.toUpperCase();
     const headline = f.headlines.find(h => h.includes(want)) ?? f.headlines[0] ?? (eventName + (type === 'cancel' ? ' cancelled' : ''));
-    const d = unlink(f.description || headline), ins = unlink(f.instruction || '');
+    const d = plainWords(f.description || headline), ins = plainWords(f.instruction || '');
     if (d.changed) changed.add('messages.description');
     if (ins.changed) changed.add('messages.instruction');
     const message = {
@@ -448,23 +432,14 @@ function world(products) {
 }
 
 // ---- conversion -----------------------------------------------------------------------------------------------------
-function convert(rawDir, { parsedOut = null } = {}) {
+function convert(rawDir) {
   RAW = path.resolve(rawDir); FETCHED = fetchLog();
   for (const [code, words] of Object.entries(EVENT_TYPES)) EVENT_NAMES[code] = words;
   const products = readProducts(), w = world(products);
-  const pfo = pfoIssuances(products, w), mos = mosIssuances(), air = airForecasts(), { threads, skipped } = alertThreads(w);
+  const pfo = pfoIssuances(products, w), mos = mosIssuances(), { threads, skipped } = alertThreads(w);
   const reports = {};
   for (const p of POINTS) reports[p.id] = stationReports(p.station).filter(r => r.t <= REAL_END && r.t >= START);
-  const parsed = [];
-  const line = (kind, source_id, rel, date, fields) => parsed.push({ kind, source_id, collected_at: FETCHED[rel]?.fetched_at ?? null, page: rel, date, fields });
-  if (parsedOut) {
-    for (const i of [...pfo, ...mos]) line('issuances', 'noaa-nws-iem', i.pages[0].page, i.issued_at, { place_id: i.place_id, source_id: i.source_id, products: i.products.map(x => x.id).join(' ') });
-    for (const a of air) line('issuances', 'epa-airnow', a.pages[0].page, a.issue_date, { place_id: a.place_id, source_id: 'airnow', days: a.rows.length });
-    for (const [placeId, rs] of Object.entries(reports)) for (const r of rs) line('observations', 'noaa-nws-iem', r.page, isoAt(r.t, 'UTC'), { place_id: placeId, metar: r.metar.slice(0, 12) });
-    // One line per alert message (a product's segment for the thread): the seed's alert threads are made of them.
-    for (const t of threads) for (const m of t.messages) line('alerts', 'noaa-nws-iem', t.page, m.sent_at, { thread: t.id, event: m.event, action: m.action, product_id: m.product_id, zone_ids: t.zone_ids.join(' ') });
-  }
-  return { world: w, pfo, mos, air, threads, skipped, reports, parsed };
+  return { world: w, pfo, mos, threads, skipped, reports };
 }
 // The event names of VTEC codes as NWS writes them.
 const EVENT_TYPES = {
@@ -476,15 +451,17 @@ const EVENT_TYPES = {
   'CF.Y': 'Coastal Flood Advisory', 'CF.W': 'Coastal Flood Warning', 'CF.A': 'Coastal Flood Watch', 'CF.S': 'Coastal Flood Statement', 'FA.Y': 'Flood Advisory', 'FA.W': 'Flood Warning', 'FA.A': 'Flood Watch', 'FF.W': 'Flash Flood Warning', 'FF.A': 'Flash Flood Watch',
   'FL.W': 'Flood Warning', 'FL.Y': 'Flood Advisory', 'FL.A': 'Flood Watch', 'SU.Y': 'High Surf Advisory', 'SU.W': 'High Surf Warning', 'BH.S': 'Beach Hazards Statement', 'RP.S': 'Rip Current Statement',
   'SV.W': 'Severe Thunderstorm Warning', 'SV.A': 'Severe Thunderstorm Watch', 'TO.W': 'Tornado Warning', 'TO.A': 'Tornado Watch', 'AQ.Y': 'Air Quality Alert', 'AS.Y': 'Air Stagnation Advisory', 'LS.Y': 'Lakeshore Flood Advisory',
+  'LS.W': 'Lakeshore Flood Warning', 'LS.A': 'Lakeshore Flood Watch', 'LS.S': 'Lakeshore Flood Statement', 'SQ.W': 'Snow Squall Warning', 'DS.Y': 'Dust Advisory', 'ZF.Y': 'Freezing Fog Advisory', 'TS.W': 'Tsunami Warning', 'TS.A': 'Tsunami Watch', 'TS.Y': 'Tsunami Advisory',
+  'TR.W': 'Tropical Storm Warning', 'TR.A': 'Tropical Storm Watch', 'HU.W': 'Hurricane Warning', 'HU.A': 'Hurricane Watch', 'SS.W': 'Storm Surge Warning', 'SS.A': 'Storm Surge Watch',
 };
 
 // ---- which observations the dataset keeps -------------------------------------------------------------------------
 // Of the stations' reports: the one nearest local noon on every day; every report of the last three days before the
-// clock (15 to 17 December 2026, the three days of history a station page shows); one report an hour (the routine
-// one nearest :55) in the rest of that week (11 to 14 December) and in the week of 14 to 20 November 2026, the
-// scripted history's last detailed days; and every report from an hour before to an hour after each window the
-// account watched at that place (fixtures/minimal.json and the continuation).
-const LAST_DAYS = ['2026-12-15', '2026-12-17'], HOURLY = [['2026-11-14', '2026-11-20'], ['2026-12-11', '2026-12-14']];
+// default seed's clock and the last seed's (15 to 17 and 28 to 30 December 2026, the three days of history a station page
+// shows; by the hour for a mountain station that reports every twenty minutes); one report an hour (the routine one nearest
+// :55) in the last three days of every month, before the clock of its seed; and every report from an hour before to an hour
+// after each window the account watched at that place (fixtures/minimal.json and the account's own plans).
+const LAST_DAYS = [['2026-12-15', '2026-12-17'], ['2026-12-28', '2026-12-30']], HOURLY = Array.from({ length: 23 }, (_, m) => { const last = new Date(Date.UTC(2025, m + 1, 0)).toISOString().slice(0, 10); return [last.slice(0, 8) + String(+last.slice(8) - 2), last]; });
 const OLD_PLACE = { 'pl-wren-lake': 'pl-granby', 'pl-quillmere': 'pl-rocky-mountain-airport', 'pl-cinderhorn-pass': 'pl-copper-mountain', 'pl-port-brindle': 'pl-san-francisco-airport', 'pl-marrowby': 'pl-oakland-airport', 'pl-tamsin-heights': 'pl-livermore-airport' };
 const MORE_WINDOWS = [['pl-oakland-airport', '2026-11-26T10:00:00-08:00', '2026-11-26T12:00:00-08:00'], ['pl-copper-mountain', '2026-12-04T15:00:00-07:00', '2026-12-04T20:00:00-07:00']];
 function watchWindows() {
@@ -500,8 +477,10 @@ function selectObservations(reports, world) {
     for (const [date, ks] of byDate) {
       const noon = localToInstant(date, '12:00', tz);
       keep.add(ks.reduce((best, k) => (Math.abs(rs[k].t - noon) < Math.abs(rs[best].t - noon) ? k : best), ks[0]));
-      if (date >= LAST_DAYS[0] && date <= LAST_DAYS[1]) for (const k of ks) keep.add(k);
-      if (HOURLY.some(([a, b]) => date >= a && date <= b)) {
+      // A mountain station that reports every twenty minutes is kept by the hour.
+      const last = LAST_DAYS.some(([a, b]) => date >= a && date <= b), often = ks.length > 50;
+      if (last && !often) for (const k of ks) keep.add(k);
+      if ((last && often) || HOURLY.some(([a, b]) => date >= a && date <= b)) {
         const hours = new Map();
         for (const k of ks) { const h = Math.floor(localMinutes(rs[k].t, tz) / 60), off = Math.abs(localMinutes(rs[k].t, tz) % 60 - 55); if (!hours.has(h) || off < hours.get(h)[1]) hours.set(h, [k, off]); }
         for (const [k] of hours.values()) keep.add(k);
@@ -522,12 +501,11 @@ function records(out) {
   const ref = p => { const key = typeof p === 'string' ? p : p.page; if (!at.has(key)) { at.set(key, pages.length); pages.push(typeof p === 'string' ? page(p) : p); } return at.get(key); };
   const strip = ({ pages: ps, page: pg, place_name, tz, ...rest }) => rest;
   const issuances = [...out.pfo, ...out.mos].map(i => ({ ...strip(i), pages: i.pages.map(ref) }));
-  const air = out.air.map(a => ({ ...strip(a), pages: a.pages.map(ref) }));
   const threads = out.threads.map(t => ({ ...strip(t), page: ref(t.page) }));
   const observations = selectObservations(out.reports, out.world).map(o => ({ ...strip(o), page: ref(o.page) }));
-  const files = Object.entries(FETCHED).filter(([rel]) => !/^r[78]\//.test(rel));
+  const files = Object.entries(FETCHED).filter(([rel]) => !/^r\d\//.test(rel) || rel.startsWith('r9/maya/')).filter(([rel]) => !/^airnow/.test(rel));
   return {
-    schema: 'rainshadow.noaa-records.v2',
+    schema: 'rainshadow.noaa-records.v3',
     description: 'The real records of the full-window dataset as dev/noaa.cjs reads them from the raw pages (kept outside the repository). pages lists each raw page a record was read from with its SHA-256; records name them by index.',
     real_end: new Date(REAL_END).toISOString(),
     collection: {
@@ -535,20 +513,19 @@ function records(out) {
       stations_reports: Object.fromEntries(Object.entries(out.reports).map(([k, v]) => [k, v.length])), alert_events: new Set(out.threads.map(t => t.vtec)).size,
     },
     world: { ...out.world, zones: out.world.zones.map(z => ({ ...z, pages: z.pages.map(ref) })), places: out.world.places.map(x => ({ ...x, pages: x.pages.map(ref) })) },
-    issuances, air, threads, observations, skipped_threads: out.skipped, pages,
+    issuances, threads, observations, skipped_threads: out.skipped, pages,
   };
 }
 
-module.exports = { open, page, json, read, exists, list, threadsOf, placePeriods, unlink, EVENT_TYPES, HOUR,
-  convert, records, POINTS, PUBLIC_ZONES, FIRE_ZONES, SOURCES, REAL_END, START, OUT, observationOf, pfmRows, pfmDays };
+module.exports = { open, page, fetched: rel => FETCHED[rel]?.fetched_at ?? null, CATEGORY, json, read, exists, list, threadsOf, baseId, placePeriods, unlink, EVENT_TYPES, HOUR,
+  convert, records, POINTS, PUBLIC_ZONES, FIRE_ZONES, SOURCES, DEFAULT_CLOCK, REAL_END, START, OUT, observationOf, pfmRows, pfmDays, SKY_OF, CATEGORY };
 
 if (require.main === module) {
   const arg = name => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : null; };
   const raw = arg('--raw');
-  if (!raw) { console.error('usage: node dev/noaa.cjs --raw DIR [--check] [--parsed FILE]'); process.exit(2); }
-  const parsedOut = arg('--parsed'), out = convert(raw, { parsedOut }), rec = records(out);
+  if (!raw) { console.error('usage: node dev/noaa.cjs --raw DIR [--check]'); process.exit(2); }
+  const out = convert(raw), rec = records(out);
   const text = JSON.stringify(rec), gz = zlib.gzipSync(Buffer.from(text), { level: 9 });
-  if (parsedOut) { fs.writeFileSync(parsedOut, out.parsed.map(x => JSON.stringify(x)).join('\n') + '\n'); console.log('Wrote ' + out.parsed.length + ' parsed records to ' + parsedOut); }
   if (process.argv.includes('--check')) {
     const old = fs.existsSync(OUT) ? zlib.gunzipSync(fs.readFileSync(OUT)).toString('utf8') : '';
     if (old !== text) { console.error('datasets/full-window/sources/noaa-records.json.gz differs from a fresh conversion'); process.exit(1); }
@@ -556,6 +533,6 @@ if (require.main === module) {
   } else {
     fs.mkdirSync(path.dirname(OUT), { recursive: true });
     fs.writeFileSync(OUT, gz);
-    console.log('Wrote ' + path.relative(ROOT, OUT) + ' (' + gz.length + ' bytes; ' + text.length + ' bytes of JSON): ' + JSON.stringify({ issuances: rec.issuances.length, air: rec.air.length, threads: rec.threads.length, messages: rec.threads.reduce((n, t) => n + t.messages.length, 0), observations: rec.observations.length, pages: rec.pages.length }));
+    console.log('Wrote ' + path.relative(ROOT, OUT) + ' (' + gz.length + ' bytes; ' + text.length + ' bytes of JSON): ' + JSON.stringify({ issuances: rec.issuances.length, threads: rec.threads.length, messages: rec.threads.reduce((n, t) => n + t.messages.length, 0), observations: rec.observations.length, pages: rec.pages.length }));
   }
 }

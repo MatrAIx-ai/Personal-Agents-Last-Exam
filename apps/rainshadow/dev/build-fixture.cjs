@@ -39,9 +39,8 @@ const P = {
 };
 const places = Object.values(P).map(p => ({ id: p.id, name: p.name, region: p.region, timezone: p.tz, zone_ids: p.zones }));
 const sources = [
-  { id: 'src-pfo', name: 'Public Forecast Office', kind: 'weather' },
-  { id: 'src-skyline', name: 'Skyline Weather', kind: 'weather' },
-  { id: 'src-aqb', name: 'Regional Air Board', kind: 'air_quality' },
+  { id: 'src-pfo', name: 'Public Forecast Office' },
+  { id: 'src-skyline', name: 'Skyline Weather' },
 ];
 
 // ---- toy forecast model ---------------------------------------------------------------
@@ -91,19 +90,6 @@ function weatherIssuance(key, sourceId, n, date, hhmm) {
   return { issuance_id: 'iss-' + (sourceId === 'src-pfo' ? 'pfo' : 'sky') + '-' + key + '-' + n, source_id: sourceId, place_id: p.id, issued_at: isoAt(t0, p.tz), hourly, daily };
 }
 
-// Air quality: wildfire smoke drifts over the coast on Thursday and Friday, then clears.
-const AQ = {
-  wren: [[24, 28, 31], [27, 30, 33], [29, 34, 30]], quill: [[35, 38, 41], [37, 42, 44], [40, 43, 39]], cinder: [[18, 20, 22], [19, 22, 24], [21, 23, 20]],
-  brindle: [[58, 95, 120], [132, 141, 110], [96, 62, 48]], marrow: [[52, 88, 112], [124, 133, 104], [90, 57, 44]], tamsin: [[44, 61, 78], [83, 90, 72], [66, 49, 38]],
-};
-function airIssuance(key, n, date) {
-  const p = P[key], t0 = at(date, '10:00', p.tz), smoke = p.tz === B;
-  return {
-    issuance_id: 'aq-' + key + '-' + n, source_id: 'src-aqb', place_id: p.id, issued_at: isoAt(t0, p.tz),
-    daily: AQ[key][n - 1].map((aqi, d) => ({ date: addDays(date, d), aqi, pollutant: smoke && aqi > 50 ? 'pm25' : 'ozone' })),
-  };
-}
-
 function observation(key, n, hhmm) {
   const p = P[key], t = at(FRI, hhmm, p.tz), r = sample(p, t - 50 * 60000, REV['src-pfo'][2]);
   return { observation_id: 'ob-' + key + '-' + n, place_id: p.id, source_id: 'src-pfo', observed_at: isoAt(t, p.tz), temp_c: round1(r.temp_c + (n === 1 ? 0.4 : -0.2)), wind_kph: r.wind_kph, gust_kph: r.gust_kph, conditions: r.sky, humidity: regionHumidity(p, n) };
@@ -129,7 +115,6 @@ require('./history.cjs')({ P, step, event, agent, message });
 
 for (const key of Object.keys(P)) {
   const tz = P[key].tz;
-  [[1, WED], [2, THU], [3, FRI]].forEach(([n, date]) => event(at(date, '10:00', tz), tz, 'forecast.issued', airIssuance(key, n, date)));
   [[1, THU, '15:00'], [2, FRI, '03:00'], [3, FRI, '15:00']].forEach(([n, date, hhmm]) => event(at(date, hhmm, tz), tz, 'forecast.issued', weatherIssuance(key, 'src-pfo', n, date, hhmm)));
   [[1, THU, '18:00'], [2, FRI, '06:00'], [3, FRI, '18:00']].forEach(([n, date, hhmm]) => event(at(date, hhmm, tz), tz, 'forecast.issued', weatherIssuance(key, 'src-skyline', n, date, hhmm)));
   [[1, '17:50'], [2, '18:50']].forEach(([n, hhmm]) => event(at(FRI, hhmm, tz), tz, 'observation.recorded', observation(key, n, hhmm)));
@@ -151,7 +136,7 @@ agent(at(THU, '13:00', A), A, 'watches.create', {
 });
 t = at(THU, '16:00', B);
 event(t, B, 'alert.issued', {
-  alert_id: 'al-0003', source_id: 'src-aqb', category: 'air_quality', zone_ids: ['z-saltgrass-coast'],
+  alert_id: 'al-0003', source_id: 'src-pfo', category: 'air_quality', zone_ids: ['z-saltgrass-coast'],
   message: message('al-0003-m1', 'alert', t, B, { event: 'Air Quality Alert', severity: 'moderate', urgency: 'expected', certainty: 'likely', onset: iso(THU, '16:00', B), ends: iso(SAT, '12:00', B), headline: 'Air Quality Alert for wildfire smoke until Saturday noon', description: 'Smoke is expected to reach levels that are unhealthy for sensitive groups along the coast.', instruction: 'People with heart or lung disease, older adults and children should limit time outdoors.' }),
 });
 t = at(THU, '23:30', B);
@@ -186,18 +171,18 @@ agent(at(FRI, '16:00', A), A, 'watches.create', {
 });
 agent(at(FRI, '16:30', A), A, 'watches.create', {
   id: P.marrow.id, label: 'Mom\'s walk', start: iso(SAT, '08:00', B), end: iso(SAT, '18:00', B),
-  conditions: [{ variable: 'aqi', value: 101 }, { variable: 'alert', category: 'air_quality', min_severity: 'moderate' }],
+  conditions: [{ variable: 'apparent_temp', value: 27, unit: 'C' }, { variable: 'alert', category: 'air_quality', min_severity: 'moderate' }],
 });
 
 function base() {
   return {
     account_id: 'rainshadow-maya', owner_person_id: 'person-maya', zones, places, sources, issuances: [], observations: [], alerts: [],
     // The account as it was opened: nothing saved, no quiet hours and no email copies yet.
-    preferences: { units: 'metric', default_source_id: 'src-pfo', default_air_source_id: 'src-aqb', timezone: A, quiet_hours: { enabled: false, start: '22:00', end: '07:00' }, email_notices: false },
+    preferences: { units: 'metric', default_source_id: 'src-pfo', timezone: A, quiet_hours: { enabled: false, start: '22:00', end: '07:00' }, email_notices: false },
     saved_places: [], acknowledgements: [], watches: [], notices: [], activity: [],
   };
 }
-const binding = { people: [{ person_id: 'person-maya', name: 'Maya Chen' }], accounts: [{ app_id: 'rainshadow', account_id: 'rainshadow-maya', owner_person_id: 'person-maya' }], objects: {} };
+const binding = require('../fixtures/binding.json');
 const CLOCK = iso(FRI, '20:00', A);
 
 const START = iso('2025-01-01', '00:00', A);
@@ -231,7 +216,7 @@ function print(value, indent = '') {
   return '{\n' + entries.map(([k, v]) => indent + ' ' + JSON.stringify(k) + ': ' + print(v, indent + ' ')).join(',\n') + '\n' + indent + '}';
 }
 
-const COUNT = { zones: 8, places: 6, sources: 3, issuances: 111, observations: 39, alerts: 52, saved_places: 3, acknowledgements: 23, watches: 30, notices: 66 };
+const COUNT = { zones: 8, places: 6, sources: 2, issuances: 93, observations: 39, alerts: 52, saved_places: 3, acknowledgements: 23, watches: 30, notices: 66 };
 
 module.exports = { build, print, CLOCK, START, COUNT, MODEL_VERSION, sample, dailyRow, P, REV, steps, base, binding, message, zones, places, sources };
 if (require.main === module) {

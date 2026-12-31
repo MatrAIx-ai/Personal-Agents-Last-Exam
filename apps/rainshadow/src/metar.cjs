@@ -22,6 +22,7 @@ function parse(text) {
   const tokens = body.trim().split(/\s+/);
   let i = 0;
   if (/^(METAR|SPECI)$/.test(tokens[i])) { out.report_type = tokens[i] === 'SPECI' ? 'special' : 'routine'; i++; }
+  if (tokens[i] === 'COR') i++;   // a corrected report
   out.station = tokens[i++];
   i++;   // ddhhmmZ
   while (/^(AUTO|COR|RTD)$/.test(tokens[i] || '')) i++;

@@ -59,7 +59,9 @@ async function main() {
     const near = await agent.call(A + 'places.search', { query: '94704' }), office = await agent.call(A + 'offices.get', { id: 'MTR' }), afd = await agent.call(A + 'products.get', { type: 'AFD', office_id: 'MTR' });
     equal('on the default seed a ZIP code finds its forecast point, an office reads with its points, its latest discussion with its text', [near.places.map(p => p.id), office.status, office.points.length, afd.product.type, afd.product.text.length > 500], [['pl-oakland-airport'], 'ok', 6, 'AFD', true]);
     const nation = await agent.call(A + 'hazards.get', {}), pictures = await agent.call(A + 'pictures.list', {}), offices = await agent.call(A + 'offices.list', {});
-    check('and the nation\'s hazards, the pictures of the clock and the ten offices', nation.total > 20 && pictures.pictures.length === 2 && offices.offices.length === 10);
+    check('and the nation\'s hazards, the pictures of the clock and the fourteen offices', nation.total > 20 && pictures.pictures.length === 56 && offices.offices.length === 14);
+    const gauges = await agent.call(A + 'gauges.list', {}), gauge = await agent.call(A + 'gauges.get', { id: gauges.gauges[0].lid });
+    check('and the river gauges, one with its reported levels and its forecast', gauges.total > 100 && gauge.status === 'ok' && gauge.gauge.id === gauges.gauges[0].id && gauge.gauge.observed.length > 1);
 
     // The other checks run on the synthetic smoke fixture at its clock (the App's default seed is the evaluation dataset's
     // December seed; tests/dataset.integration.cjs loads that one and every other seed).
@@ -71,7 +73,7 @@ async function main() {
 
     // Discovery and policy narrowing under the default `scenario` profile.
     const scenarioTools = (await agent.request('tools/list')).result.tools.map(t => t.name);
-    equal('scenario profile lists the 19 reads and 5 narrowed writes', [scenarioTools.length, scenarioTools.filter(x => x.startsWith('env.')).length], [24, 0]);
+    equal('scenario profile lists the 21 reads and 5 narrowed writes', [scenarioTools.length, scenarioTools.filter(x => x.startsWith('env.')).length], [26, 0]);
     const infraTools = (await infra.request('tools/list')).result.tools.map(t => t.name).filter(x => x.startsWith('env.')).sort();
     check('the host offers its clock operation on the Infra connection (runtime 1.6.0 or later)', infraTools.includes('env.advance_time'));
     check('a write outside the scenario profile is denied', (await write('places.save', { id: 'pl-quillmere' })).status === 'permission_denied');
@@ -85,13 +87,13 @@ async function main() {
     check('reset to the sandbox profile', (await infra.call('env.reset', { expected_version: await version(), profile: 'sandbox' })).status === 'ready');
     const baseline = await state();
     const all = (await agent.request('tools/list')).result.tools;
-    equal('sandbox profile lists all 27 tools', [all.length, all.filter(t => t.annotations.readOnlyHint).length], [27, 19]);
+    equal('sandbox profile lists all 29 tools', [all.length, all.filter(t => t.annotations.readOnlyHint).length], [29, 21]);
     const window = { id: WREN, start: at(SAT, '09:00'), end: at(SAT, '16:00') };
     const reads = [
       ['places.search', { query: 'wren' }], ['places.list', {}], ['sources.list', {}], ['forecast.issuances', { id: WREN }], ['forecast.hourly', window], ['forecast.daily', window],
-      ['forecast.daily', { ...window, source_id: 'src-aqb' }], ['conditions.get', { id: WREN }], ['alerts.list', { id: 'pl-marrowby', include_closed: true }], ['alerts.get', { id: 'al-0003' }],
+      ['forecast.daily', { ...window, source_id: 'src-skyline' }], ['conditions.get', { id: WREN }], ['alerts.list', { id: 'pl-marrowby', include_closed: true }], ['alerts.get', { id: 'al-0003' }],
       ['watches.list', { include_closed: true }], ['watches.get', { id: W(2) }], ['notices.list', { limit: 100 }], ['preferences.get', {}],
-      ['offices.list', {}], ['products.list', {}], ['hazards.get', {}], ['pictures.list', {}],
+      ['offices.list', {}], ['products.list', {}], ['hazards.get', {}], ['pictures.list', {}], ['gauges.list', {}],
     ];
     const timings = [];
     for (const [name, args] of reads) { const t0 = Date.now(), r = await agent.call(A + name, args); timings.push(Date.now() - t0); check('read ' + name + ' returns ok', r.status === 'ok' && r.app_id === 'rainshadow'); }
@@ -102,10 +104,10 @@ async function main() {
     const writes = [saved, await write('places.update', { id: 'pl-quillmere', patch: { alert_rule: { paused: true } } }), await write('places.remove', { id: 'pl-quillmere' }),
       await write('preferences.update', { patch: { units: 'us' } }), await write('alerts.acknowledge', { id: 'al-0002', message_id: 'al-0002-m2' })];
     const created = await write('watches.create', { id: WREN, ...hike, linked_object: { app_id: 'calendar', object_id: 'evt-hike' } });
-    writes.push(created, await write('watches.update', { id: created.id, patch: { label: 'Afternoon', conditions: [{ variable: 'aqi', value: 101 }, { variable: 'alert' }] } }), await write('watches.cancel', { id: created.id }));
+    writes.push(created, await write('watches.update', { id: created.id, patch: { label: 'Afternoon', conditions: [{ variable: 'thunder_prob', op: 'gte', value: 20, unit: '%' }, { variable: 'alert' }] } }), await write('watches.cancel', { id: created.id }));
     equal('all 8 writes commit through MCP', writes.map(w => w.status), Array(8).fill('committed'));
     check('a committed write returns the object id and the new version', created.id === W(4) && created.version.revision === (await version()).revision - 2);
-    equal('a watch that gains an aqi condition takes the account\'s default air-quality source', writes[6].watch.aq_source_id, 'src-aqb');
+    equal('a watch whose conditions change keeps its forecast source', [writes[6].watch.source_id, writes[6].watch.conditions.map(c => c.variable)], [created.watch.source_id, ['thunder_prob', 'alert']]);
     const after = await state();
     equal('each committed write added one activity row with its request_id', after.data.activity.slice(baseline.data.activity.length).map(a => [a.actor, a.action, a.request_id]), ['places.save', 'places.update', 'places.remove', 'preferences.update', 'alerts.acknowledge', 'watches.create', 'watches.update', 'watches.cancel'].map((x, i) => ['agent', x, 'int-' + (n - 7 + i)]));
 
@@ -192,13 +194,13 @@ async function main() {
     // A task seed with its own clock, then reset to that seed and that time (T18).
     const task = clone(baseline.data), taskNow = '2026-11-21T06:30:00-06:00';
     task.saved_places = task.saved_places.filter(s => s.place_id === WREN); task.watches = []; task.notices = []; task.acknowledgements = []; task.activity = [];
-    task.preferences = { units: 'us', default_source_id: 'src-skyline', default_air_source_id: null, timezone: 'America/Chicago', quiet_hours: { enabled: false, start: '23:00', end: '06:00' }, email_notices: false };
+    task.preferences = { units: 'us', default_source_id: 'src-skyline', timezone: 'America/Chicago', quiet_hours: { enabled: false, start: '23:00', end: '06:00' }, email_notices: false };
     const loaded = await infra.call('env.load_seed', { expected_version: await version(), data: task, virtual_now: taskNow, request_id: 'task-seed' });
-    check('Infra loads a task seed with its own virtual_now', loaded.status === 'ready' && loaded.loaded === 219);
+    equal('Infra loads a task seed with its own virtual_now', [loaded.status, loaded.loaded], ['ready', 200]);
     const taskSnap = await state();
     equal('the loaded seed and time are the baseline', [taskSnap.data, taskSnap.virtual_now, taskSnap.initial_virtual_now, taskSnap.audit.length], [task, taskNow, taskNow, 1]);
     const prefs = (await agent.call(A + 'preferences.get', {})).preferences;
-    equal('the Agent sees the task account', [prefs.units, prefs.default_source_id, prefs.default_air_source_id, (await agent.call(A + 'places.list', {})).places.length], ['us', 'src-skyline', null, 1]);
+    equal('the Agent sees the task account', [prefs.units, prefs.default_source_id, (await agent.call(A + 'places.list', {})).places.length], ['us', 'src-skyline', 1]);
     const unbound = clone(task); unbound.account_id = 'someone-else';
     check('a seed for an account the binding does not declare is rejected', (await infra.call('env.load_seed', { expected_version: await version(), data: unbound })).status === 'invalid_seed');
     const dangling = clone(task); dangling.issuances[0].place_id = 'pl-nowhere';
@@ -209,7 +211,7 @@ async function main() {
     check('a seed that stores a time-based state is rejected', (await infra.call('env.load_seed', { expected_version: await version(), data: stale1 })).status !== 'ready');
     equal('rejected seeds leave the loaded baseline', (await state()).data, task);
     const noAir = await write('watches.create', { id: WREN, ...hike, conditions: [{ variable: 'aqi', value: 101 }] });
-    check('an aqi condition without any air-quality source to use is refused', noAir.status === 'not_found' && noAir.applied === false);
+    check('a condition the App does not have, on air quality, is refused', noAir.status === 'invalid_arguments' && noAir.applied !== true);
     const twin = [await write('watches.create', { id: WREN, ...hike }), await write('watches.create', { id: WREN, ...hike })];
     equal('the Agent works on the task seed; two identical watches are two records', twin.map(w => [w.status, w.id]), [['committed', 'w-0001'], ['committed', 'w-0002']]);
     check('Infra moves the task clock', (await advance('task-clock', '2026-11-21T09:00:00-06:00')).status === 'committed');

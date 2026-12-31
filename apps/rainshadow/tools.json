@@ -1,7 +1,7 @@
 [
   {
     "name": "rainshadow.places.search",
-    "description": "Search the place gazetteer by name or region (case-insensitive substring), by a five-digit ZIP code or by a town (\"Berkeley, CA\"). Returns each place with its time zone, alert zones and whether it is saved in this account. A place found by a ZIP code or a town is the nearest forecast point to it and names it in match; exact matches come first. No side effects.",
+    "description": "Search for a place by the name or region of a forecast point (case-insensitive substring), by a five-digit ZIP code or by a town of the United States (\"Berkeley, CA\", or \"Springfield\" for every town of that name). Returns forecast points, each with its time zone, alert zones and whether it is saved in this account. For a ZIP code or a town the place is the forecast point nearest to it, and match gives the ZIP code or town, its position and the distance in miles; one place can answer for several towns. Exact names come first. No side effects.",
     "scope": "rainshadow.read",
     "resource_target": "gazetteer",
     "read_only": true,
@@ -12,7 +12,7 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 100,
-          "description": "Text to find in a place name or region, a ZIP code or a town."
+          "description": "A place name or region, a ZIP code, or a town with or without its state."
         },
         "office_id": {
           "type": "string",
@@ -218,12 +218,29 @@
                       "text": {
                         "type": "string",
                         "minLength": 1,
-                        "maxLength": 80
+                        "maxLength": 120
+                      },
+                      "lat": {
+                        "type": "number",
+                        "minimum": -90,
+                        "maximum": 90
+                      },
+                      "lon": {
+                        "type": "number",
+                        "minimum": -180,
+                        "maximum": 180
+                      },
+                      "distance_mi": {
+                        "type": "integer",
+                        "minimum": 0
                       }
                     },
                     "required": [
                       "by",
-                      "text"
+                      "text",
+                      "lat",
+                      "lon",
+                      "distance_mi"
                     ],
                     "additionalProperties": false
                   }
@@ -624,7 +641,7 @@
   },
   {
     "name": "rainshadow.sources.list",
-    "description": "List forecast sources (weather or air quality). is_default marks the account's default weather source and its default air-quality source. No side effects.",
+    "description": "List the forecast sources. is_default marks the account's default source. No side effects.",
     "scope": "rainshadow.read",
     "resource_target": "forecast sources",
     "read_only": true,
@@ -683,12 +700,6 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 120
-                  },
-                  "kind": {
-                    "enum": [
-                      "weather",
-                      "air_quality"
-                    ]
                   },
                   "sky_classes": {
                     "type": "object",
@@ -859,7 +870,6 @@
                 "required": [
                   "id",
                   "name",
-                  "kind",
                   "is_default",
                   "issuance_count",
                   "latest_issued_at"
@@ -1054,12 +1064,6 @@
                     "type": "string",
                     "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
                   },
-                  "kind": {
-                    "enum": [
-                      "weather",
-                      "air_quality"
-                    ]
-                  },
                   "issued_at": {
                     "type": "string",
                     "format": "date-time"
@@ -1164,7 +1168,6 @@
                 "required": [
                   "id",
                   "source_id",
-                  "kind",
                   "issued_at",
                   "is_latest",
                   "hourly",
@@ -1290,13 +1293,20 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 100,
-          "description": "Weather source; defaults to the account default source."
+          "description": "Forecast source; defaults to the account default source."
         },
         "issuance_id": {
           "type": "string",
           "minLength": 1,
           "maxLength": 100,
           "description": "A specific issuance for this place instead of the latest."
+        },
+        "units": {
+          "enum": [
+            "metric",
+            "us"
+          ],
+          "description": "Units of this result; defaults to the account's units."
         },
         "limit": {
           "type": "integer",
@@ -1393,18 +1403,11 @@
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 120
-                },
-                "kind": {
-                  "enum": [
-                    "weather",
-                    "air_quality"
-                  ]
                 }
               },
               "required": [
                 "id",
-                "name",
-                "kind"
+                "name"
               ],
               "additionalProperties": false
             },
@@ -1570,7 +1573,7 @@
                   "humidity": {
                     "type": "number",
                     "minimum": 0,
-                    "maximum": 110
+                    "maximum": 200
                   },
                   "wind": {
                     "type": "number"
@@ -1784,8 +1787,7 @@
                       "enum": [
                         "no_issuance",
                         "outside_issuance",
-                        "partial",
-                        "no_hourly_product"
+                        "partial"
                       ]
                     }
                   ]
@@ -1890,7 +1892,7 @@
   },
   {
     "name": "rainshadow.forecast.daily",
-    "description": "Read daily forecast rows for a place from one issuance: for a weather source the day and night periods as the source names and words them (day_name, headline, summary; night_name, night_headline, night_summary), the high, the low and the day and night chances of precipitation, each only when the source gives it; for an air-quality source the air-quality index and its category. The headline is the first sentence of the period's words. The window selects the local dates it touches; without a start an earlier issuance is read from its own first day. id is the place ID. No side effects.",
+    "description": "Read daily forecast rows for a place from one issuance: the day and night periods as the source names and words them (day_name, headline, summary; night_name, night_headline, night_summary), the high, the low and the day and night chances of precipitation, each only when the source gives it. The headline is the first sentence of the period's words. The window selects the local dates it touches; without a start an earlier issuance is read from its own first day. id is the place ID. No side effects.",
     "scope": "rainshadow.read",
     "resource_target": "place",
     "read_only": true,
@@ -1917,13 +1919,20 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 100,
-          "description": "Weather or air-quality source; defaults to the account's default weather source."
+          "description": "Forecast source; defaults to the account default source."
         },
         "issuance_id": {
           "type": "string",
           "minLength": 1,
           "maxLength": 100,
           "description": "A specific issuance for this place instead of the latest."
+        },
+        "units": {
+          "enum": [
+            "metric",
+            "us"
+          ],
+          "description": "Units of this result; defaults to the account's units."
         }
       },
       "required": [
@@ -2009,18 +2018,11 @@
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 120
-                },
-                "kind": {
-                  "enum": [
-                    "weather",
-                    "air_quality"
-                  ]
                 }
               },
               "required": [
                 "id",
-                "name",
-                "kind"
+                "name"
               ],
               "additionalProperties": false
             },
@@ -2162,115 +2164,63 @@
             "rows": {
               "type": "array",
               "items": {
-                "anyOf": [
-                  {
-                    "type": "object",
-                    "properties": {
-                      "date": {
-                        "type": "string",
-                        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
-                      },
-                      "day_name": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 60
-                      },
-                      "headline": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 160
-                      },
-                      "summary": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 1200
-                      },
-                      "night_name": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 60
-                      },
-                      "night_headline": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 160
-                      },
-                      "night_summary": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 1200
-                      },
-                      "high": {
-                        "type": "number"
-                      },
-                      "low": {
-                        "type": "number"
-                      },
-                      "pop_day": {
-                        "type": "number",
-                        "minimum": 0,
-                        "maximum": 100
-                      },
-                      "pop_night": {
-                        "type": "number",
-                        "minimum": 0,
-                        "maximum": 100
-                      }
-                    },
-                    "required": [
-                      "date"
-                    ],
-                    "additionalProperties": false
+                "type": "object",
+                "properties": {
+                  "date": {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
                   },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "date": {
-                        "type": "string",
-                        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
-                      },
-                      "aqi": {
-                        "type": "integer",
-                        "minimum": 0,
-                        "maximum": 500
-                      },
-                      "category": {
-                        "enum": [
-                          "Good",
-                          "Moderate",
-                          "Unhealthy for Sensitive Groups",
-                          "Unhealthy",
-                          "Very Unhealthy",
-                          "Hazardous"
-                        ]
-                      },
-                      "pollutant": {
-                        "anyOf": [
-                          {
-                            "type": "null"
-                          },
-                          {
-                            "enum": [
-                              "pm25",
-                              "pm10",
-                              "ozone",
-                              "no2",
-                              "so2",
-                              "co"
-                            ]
-                          }
-                        ]
-                      }
-                    },
-                    "required": [
-                      "date",
-                      "aqi",
-                      "category",
-                      "pollutant"
-                    ],
-                    "additionalProperties": false
+                  "day_name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "headline": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  "summary": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1200
+                  },
+                  "night_name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "night_headline": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  "night_summary": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1200
+                  },
+                  "high": {
+                    "type": "number"
+                  },
+                  "low": {
+                    "type": "number"
+                  },
+                  "pop_day": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "pop_night": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 100
                   }
-                ]
+                },
+                "required": [
+                  "date"
+                ],
+                "additionalProperties": false
               }
             },
             "coverage": {
@@ -2301,8 +2251,7 @@
                       "enum": [
                         "no_issuance",
                         "outside_issuance",
-                        "partial",
-                        "no_hourly_product"
+                        "partial"
                       ]
                     }
                   ]
@@ -2422,6 +2371,13 @@
           "type": "string",
           "format": "date-time",
           "description": "Window end (exclusive), ISO 8601 with a UTC offset; defaults to now."
+        },
+        "units": {
+          "enum": [
+            "metric",
+            "us"
+          ],
+          "description": "Units of this result; defaults to the account's units."
         },
         "limit": {
           "type": "integer",
@@ -3677,18 +3633,11 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 120
-                    },
-                    "kind": {
-                      "enum": [
-                        "weather",
-                        "air_quality"
-                      ]
                     }
                   },
                   "required": [
                     "id",
-                    "name",
-                    "kind"
+                    "name"
                   ],
                   "additionalProperties": false
                 },
@@ -4124,17 +4073,6 @@
                     "type": "string",
                     "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
                   },
-                  "aq_source_id": {
-                    "anyOf": [
-                      {
-                        "type": "null"
-                      },
-                      {
-                        "type": "string",
-                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-                      }
-                    ]
-                  },
                   "start": {
                     "type": "string",
                     "format": "date-time"
@@ -4158,8 +4096,7 @@
                                 "wind_gust",
                                 "wind_speed",
                                 "temp",
-                                "apparent_temp",
-                                "aqi"
+                                "apparent_temp"
                               ]
                             },
                             "op": {
@@ -4181,8 +4118,7 @@
                                 "km/h",
                                 "mph",
                                 "C",
-                                "F",
-                                "index"
+                                "F"
                               ]
                             }
                           },
@@ -4355,31 +4291,6 @@
                           }
                         ]
                       },
-                      "aq_issuance": {
-                        "anyOf": [
-                          {
-                            "type": "null"
-                          },
-                          {
-                            "type": "object",
-                            "properties": {
-                              "id": {
-                                "type": "string",
-                                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-                              },
-                              "issued_at": {
-                                "type": "string",
-                                "format": "date-time"
-                              }
-                            },
-                            "required": [
-                              "id",
-                              "issued_at"
-                            ],
-                            "additionalProperties": false
-                          }
-                        ]
-                      },
                       "hours": {
                         "type": "object",
                         "properties": {
@@ -4398,29 +4309,6 @@
                           },
                           "frozen": {
                             "type": "boolean"
-                          }
-                        },
-                        "required": [
-                          "considered",
-                          "missing"
-                        ],
-                        "additionalProperties": false
-                      },
-                      "dates": {
-                        "type": "object",
-                        "properties": {
-                          "considered": {
-                            "type": "integer",
-                            "minimum": 0,
-                            "maximum": 12
-                          },
-                          "missing": {
-                            "type": "array",
-                            "items": {
-                              "type": "string",
-                              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
-                            },
-                            "maxItems": 12
                           }
                         },
                         "required": [
@@ -4454,10 +4342,6 @@
                                     "type": "string",
                                     "format": "date-time"
                                   },
-                                  "date": {
-                                    "type": "string",
-                                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
-                                  },
                                   "alert_id": {
                                     "type": "string",
                                     "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
@@ -4477,8 +4361,7 @@
                                       "km/h",
                                       "mph",
                                       "C",
-                                      "F",
-                                      "index"
+                                      "F"
                                     ]
                                   },
                                   "severity": {
@@ -4532,7 +4415,6 @@
                   "status",
                   "place",
                   "source_id",
-                  "aq_source_id",
                   "start",
                   "end",
                   "conditions",
@@ -4616,7 +4498,7 @@
   },
   {
     "name": "rainshadow.watches.get",
-    "description": "Read one watch: place, window, weather source, air-quality source (when it has an aqi condition), conditions, status and the evaluation record, which names every issuance used, the hours and dates covered or missed and what met each condition. id is the watch ID. No side effects.",
+    "description": "Read one watch: place, window, forecast source, conditions, status and the evaluation record, which names the issuance used, the hours covered or missed and what met each condition. id is the watch ID. No side effects.",
     "scope": "rainshadow.read",
     "resource_target": "watch",
     "read_only": true,
@@ -4727,17 +4609,6 @@
                   "type": "string",
                   "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
                 },
-                "aq_source_id": {
-                  "anyOf": [
-                    {
-                      "type": "null"
-                    },
-                    {
-                      "type": "string",
-                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-                    }
-                  ]
-                },
                 "start": {
                   "type": "string",
                   "format": "date-time"
@@ -4761,8 +4632,7 @@
                               "wind_gust",
                               "wind_speed",
                               "temp",
-                              "apparent_temp",
-                              "aqi"
+                              "apparent_temp"
                             ]
                           },
                           "op": {
@@ -4784,8 +4654,7 @@
                               "km/h",
                               "mph",
                               "C",
-                              "F",
-                              "index"
+                              "F"
                             ]
                           }
                         },
@@ -4958,31 +4827,6 @@
                         }
                       ]
                     },
-                    "aq_issuance": {
-                      "anyOf": [
-                        {
-                          "type": "null"
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "id": {
-                              "type": "string",
-                              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-                            },
-                            "issued_at": {
-                              "type": "string",
-                              "format": "date-time"
-                            }
-                          },
-                          "required": [
-                            "id",
-                            "issued_at"
-                          ],
-                          "additionalProperties": false
-                        }
-                      ]
-                    },
                     "hours": {
                       "type": "object",
                       "properties": {
@@ -5001,29 +4845,6 @@
                         },
                         "frozen": {
                           "type": "boolean"
-                        }
-                      },
-                      "required": [
-                        "considered",
-                        "missing"
-                      ],
-                      "additionalProperties": false
-                    },
-                    "dates": {
-                      "type": "object",
-                      "properties": {
-                        "considered": {
-                          "type": "integer",
-                          "minimum": 0,
-                          "maximum": 12
-                        },
-                        "missing": {
-                          "type": "array",
-                          "items": {
-                            "type": "string",
-                            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
-                          },
-                          "maxItems": 12
                         }
                       },
                       "required": [
@@ -5057,10 +4878,6 @@
                                   "type": "string",
                                   "format": "date-time"
                                 },
-                                "date": {
-                                  "type": "string",
-                                  "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
-                                },
                                 "alert_id": {
                                   "type": "string",
                                   "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
@@ -5080,8 +4897,7 @@
                                     "km/h",
                                     "mph",
                                     "C",
-                                    "F",
-                                    "index"
+                                    "F"
                                   ]
                                 },
                                 "severity": {
@@ -5135,7 +4951,6 @@
                 "status",
                 "place",
                 "source_id",
-                "aq_source_id",
                 "start",
                 "end",
                 "conditions",
@@ -5510,7 +5325,7 @@
   },
   {
     "name": "rainshadow.preferences.get",
-    "description": "Read the account preferences: units, default weather source, default air-quality source (null when none is set), home time zone, quiet hours and whether notices are also emailed. No side effects.",
+    "description": "Read the account preferences: units, default source, home time zone, quiet hours and whether notices are also emailed. No side effects.",
     "scope": "rainshadow.read",
     "resource_target": "current account",
     "read_only": true,
@@ -5568,17 +5383,6 @@
                 "default_source_id": {
                   "type": "string",
                   "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-                },
-                "default_air_source_id": {
-                  "anyOf": [
-                    {
-                      "type": "null"
-                    },
-                    {
-                      "type": "string",
-                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-                    }
-                  ]
                 },
                 "timezone": {
                   "type": "string",
@@ -5646,7 +5450,6 @@
               "required": [
                 "units",
                 "default_source_id",
-                "default_air_source_id",
                 "timezone",
                 "quiet_hours",
                 "email_notices",
@@ -5959,7 +5762,7 @@
   },
   {
     "name": "rainshadow.offices.get",
-    "description": "Read one forecast office with the weather at each of its forecast points: the newest observation, and the days from today of the newest issuance of a source (the account's default weather source unless source_id names another), with their highs, lows, chances of precipitation and headlines, or for an air-quality source their index and category. id is the office ID, for example MTR. No side effects.",
+    "description": "Read one forecast office with the weather at each of its forecast points: the newest observation, and the days from today of the newest issuance of a source (the account's default source unless source_id names another), with their highs, lows, chances of precipitation and headlines. With at, each point also has hour: the hour of that issuance that holds at this time, the last one at or before it (null where the issuance has none in the six hours before). id is the office ID, for example MTR. No side effects.",
     "scope": "rainshadow.read",
     "resource_target": "forecast office",
     "read_only": true,
@@ -5976,7 +5779,19 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 100,
-          "description": "Source of the days, weather or air quality; defaults to the account's default weather source."
+          "description": "Source of the days; defaults to the account default source."
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "A time with its offset, for the hour of the forecast that holds then, for example 2026-12-18T12:00:00-08:00."
+        },
+        "units": {
+          "enum": [
+            "metric",
+            "us"
+          ],
+          "description": "Units of this result; defaults to the account's units."
         }
       },
       "required": [
@@ -6144,18 +5959,11 @@
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 120
-                },
-                "kind": {
-                  "enum": [
-                    "weather",
-                    "air_quality"
-                  ]
                 }
               },
               "required": [
                 "id",
-                "name",
-                "kind"
+                "name"
               ],
               "additionalProperties": false
             },
@@ -6516,128 +6324,383 @@
                       }
                     ]
                   },
+                  "hour": {
+                    "anyOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "start": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "temp": {
+                            "type": "number"
+                          },
+                          "apparent_temp": {
+                            "type": "number"
+                          },
+                          "dewpoint": {
+                            "type": "number"
+                          },
+                          "wind_chill": {
+                            "type": "number"
+                          },
+                          "heat_index": {
+                            "type": "number"
+                          },
+                          "humidity": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 200
+                          },
+                          "wind": {
+                            "type": "number"
+                          },
+                          "wind_dir": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 360
+                          },
+                          "wind_from": {
+                            "enum": [
+                              "N",
+                              "NNE",
+                              "NE",
+                              "ENE",
+                              "E",
+                              "ESE",
+                              "SE",
+                              "SSE",
+                              "S",
+                              "SSW",
+                              "SW",
+                              "WSW",
+                              "W",
+                              "WNW",
+                              "NW",
+                              "NNW"
+                            ]
+                          },
+                          "wind_char": {
+                            "enum": [
+                              "LT",
+                              "GN",
+                              "BZ",
+                              "WY",
+                              "VW",
+                              "SD",
+                              "HF"
+                            ]
+                          },
+                          "gust": {
+                            "type": "number"
+                          },
+                          "pop": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 100
+                          },
+                          "pop_hours": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 24
+                          },
+                          "precip": {
+                            "type": "number"
+                          },
+                          "precip_hours": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 24
+                          },
+                          "thunder_prob": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 100
+                          },
+                          "thunder_hours": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 24
+                          },
+                          "sky": {
+                            "enum": [
+                              "clear",
+                              "mostly_clear",
+                              "partly_cloudy",
+                              "mostly_cloudy",
+                              "cloudy",
+                              "fog",
+                              "haze",
+                              "smoke",
+                              "drizzle",
+                              "rain",
+                              "heavy_rain",
+                              "thunderstorm",
+                              "sleet",
+                              "snow"
+                            ]
+                          },
+                          "sky_cover": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 100
+                          },
+                          "sky_cover_min": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 100
+                          },
+                          "sky_cover_max": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 100
+                          },
+                          "clouds": {
+                            "enum": [
+                              "CL",
+                              "FW",
+                              "SC",
+                              "B1",
+                              "B2",
+                              "BK",
+                              "OV"
+                            ]
+                          },
+                          "wx": {
+                            "type": "object",
+                            "properties": {
+                              "rain": {
+                                "type": "string",
+                                "pattern": "^[A-Z+]{1,3}$",
+                                "description": "A category as the source writes it."
+                              },
+                              "rain_showers": {
+                                "type": "string",
+                                "pattern": "^[A-Z+]{1,3}$",
+                                "description": "A category as the source writes it."
+                              },
+                              "snow": {
+                                "type": "string",
+                                "pattern": "^[A-Z+]{1,3}$",
+                                "description": "A category as the source writes it."
+                              },
+                              "snow_showers": {
+                                "type": "string",
+                                "pattern": "^[A-Z+]{1,3}$",
+                                "description": "A category as the source writes it."
+                              },
+                              "tstms": {
+                                "type": "string",
+                                "pattern": "^[A-Z+]{1,3}$",
+                                "description": "A category as the source writes it."
+                              },
+                              "drizzle": {
+                                "type": "string",
+                                "pattern": "^[A-Z+]{1,3}$",
+                                "description": "A category as the source writes it."
+                              },
+                              "freezing_rain": {
+                                "type": "string",
+                                "pattern": "^[A-Z+]{1,3}$",
+                                "description": "A category as the source writes it."
+                              },
+                              "freezing_drizzle": {
+                                "type": "string",
+                                "pattern": "^[A-Z+]{1,3}$",
+                                "description": "A category as the source writes it."
+                              },
+                              "sleet": {
+                                "type": "string",
+                                "pattern": "^[A-Z+]{1,3}$",
+                                "description": "A category as the source writes it."
+                              },
+                              "obvis": {
+                                "type": "string",
+                                "pattern": "^[A-Z+]{1,3}$",
+                                "description": "A category as the source writes it."
+                              },
+                              "precip_type": {
+                                "type": "string",
+                                "pattern": "^[A-Z+]{1,3}$",
+                                "description": "A category as the source writes it."
+                              }
+                            },
+                            "required": [],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "start",
+                          "sky"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
                   "days": {
                     "type": "array",
                     "items": {
-                      "anyOf": [
-                        {
-                          "type": "object",
-                          "properties": {
-                            "date": {
-                              "type": "string",
-                              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
-                            },
-                            "day_name": {
-                              "type": "string",
-                              "minLength": 1,
-                              "maxLength": 60
-                            },
-                            "headline": {
-                              "type": "string",
-                              "minLength": 1,
-                              "maxLength": 160
-                            },
-                            "summary": {
-                              "type": "string",
-                              "minLength": 1,
-                              "maxLength": 1200
-                            },
-                            "night_name": {
-                              "type": "string",
-                              "minLength": 1,
-                              "maxLength": 60
-                            },
-                            "night_headline": {
-                              "type": "string",
-                              "minLength": 1,
-                              "maxLength": 160
-                            },
-                            "night_summary": {
-                              "type": "string",
-                              "minLength": 1,
-                              "maxLength": 1200
-                            },
-                            "high": {
-                              "type": "number"
-                            },
-                            "low": {
-                              "type": "number"
-                            },
-                            "pop_day": {
-                              "type": "number",
-                              "minimum": 0,
-                              "maximum": 100
-                            },
-                            "pop_night": {
-                              "type": "number",
-                              "minimum": 0,
-                              "maximum": 100
-                            },
-                            "precip_day": {
-                              "type": "number",
-                              "minimum": 0,
-                              "maximum": 500
-                            },
-                            "precip_night": {
-                              "type": "number",
-                              "minimum": 0,
-                              "maximum": 500
-                            }
-                          },
-                          "required": [
-                            "date"
-                          ],
-                          "additionalProperties": false
+                      "type": "object",
+                      "properties": {
+                        "date": {
+                          "type": "string",
+                          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
                         },
-                        {
+                        "day_name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 60
+                        },
+                        "headline": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160
+                        },
+                        "summary": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 1200
+                        },
+                        "night_name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 60
+                        },
+                        "night_headline": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160
+                        },
+                        "night_summary": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 1200
+                        },
+                        "high": {
+                          "type": "number"
+                        },
+                        "low": {
+                          "type": "number"
+                        },
+                        "pop_day": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 100
+                        },
+                        "pop_night": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 100
+                        },
+                        "precip_day": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 500
+                        },
+                        "precip_night": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 500
+                        },
+                        "midday": {
                           "type": "object",
                           "properties": {
-                            "date": {
+                            "at": {
                               "type": "string",
-                              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                              "format": "date-time"
                             },
-                            "aqi": {
-                              "type": "integer",
+                            "wind": {
+                              "type": "number"
+                            },
+                            "wind_dir": {
+                              "type": "number",
                               "minimum": 0,
-                              "maximum": 500
+                              "maximum": 360
                             },
-                            "category": {
+                            "wind_from": {
                               "enum": [
-                                "Good",
-                                "Moderate",
-                                "Unhealthy for Sensitive Groups",
-                                "Unhealthy",
-                                "Very Unhealthy",
-                                "Hazardous"
+                                "N",
+                                "NNE",
+                                "NE",
+                                "ENE",
+                                "E",
+                                "ESE",
+                                "SE",
+                                "SSE",
+                                "S",
+                                "SSW",
+                                "SW",
+                                "WSW",
+                                "W",
+                                "WNW",
+                                "NW",
+                                "NNW"
                               ]
                             },
-                            "pollutant": {
-                              "anyOf": [
-                                {
-                                  "type": "null"
-                                },
-                                {
-                                  "enum": [
-                                    "pm25",
-                                    "pm10",
-                                    "ozone",
-                                    "no2",
-                                    "so2",
-                                    "co"
-                                  ]
-                                }
+                            "wind_char": {
+                              "enum": [
+                                "LT",
+                                "GN",
+                                "BZ",
+                                "WY",
+                                "VW",
+                                "SD",
+                                "HF"
                               ]
+                            },
+                            "gust": {
+                              "type": "number"
+                            },
+                            "sky": {
+                              "enum": [
+                                "clear",
+                                "mostly_clear",
+                                "partly_cloudy",
+                                "mostly_cloudy",
+                                "cloudy",
+                                "fog",
+                                "haze",
+                                "smoke",
+                                "drizzle",
+                                "rain",
+                                "heavy_rain",
+                                "thunderstorm",
+                                "sleet",
+                                "snow"
+                              ]
+                            },
+                            "sky_cover": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 100
+                            },
+                            "sky_cover_min": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 100
+                            },
+                            "sky_cover_max": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 100
                             }
                           },
                           "required": [
-                            "date",
-                            "aqi",
-                            "category",
-                            "pollutant"
+                            "at",
+                            "wind",
+                            "sky"
                           ],
                           "additionalProperties": false
                         }
-                      ]
+                      },
+                      "required": [
+                        "date"
+                      ],
+                      "additionalProperties": false
                     }
                   }
                 },
@@ -6866,6 +6929,17 @@
                   },
                   "is_latest": {
                     "type": "boolean"
+                  },
+                  "events": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    "minItems": 1,
+                    "maxItems": 12,
+                    "uniqueItems": true
                   },
                   "note": {
                     "type": "string",
@@ -7108,6 +7182,17 @@
                 "is_latest": {
                   "type": "boolean"
                 },
+                "events": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "minItems": 1,
+                  "maxItems": 12,
+                  "uniqueItems": true
+                },
                 "note": {
                   "type": "string",
                   "minLength": 1,
@@ -7226,7 +7311,7 @@
   },
   {
     "name": "rainshadow.hazards.get",
-    "description": "Read the watches, warnings and advisories in effect across the nation: each event with the weather service's map colour and the zones and counties it covers. valid_at is the time of the map; the forecast zones of the App's own places follow their alert threads, whose IDs are in alert_ids. No side effects.",
+    "description": "Read the watches, warnings and advisories in effect across the nation: each event with the weather service's map colour and the zones and counties it covers. valid_at is the time of the map; the forecast zones of the App's own places follow their alert threads, whose IDs are in alert_ids; product_ids names products in effect for the event elsewhere, with their full text (products.get). No side effects.",
     "scope": "rainshadow.read",
     "resource_target": "national hazards",
     "read_only": true,
@@ -7328,13 +7413,21 @@
                       "type": "string",
                       "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
                     }
+                  },
+                  "product_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    }
                   }
                 },
                 "required": [
                   "event",
                   "color",
                   "zones",
-                  "alert_ids"
+                  "alert_ids",
+                  "product_ids"
                 ],
                 "additionalProperties": false
               }
@@ -7416,8 +7509,758 @@
     }
   },
   {
+    "name": "rainshadow.gauges.list",
+    "description": "List the river gauges held near the forecast offices' points, an office's with office_id: the newest reported level (a stage, a tide height or a pool, in unit) and flow, the flood stages where the gauge has them and the flood category the newest level is in, and the highest level of the newest river forecast. No side effects.",
+    "scope": "rainshadow.read",
+    "resource_target": "river gauges",
+    "read_only": true,
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "office_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Only gauges of this forecast office."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "ok",
+                "committed"
+              ]
+            },
+            "app_id": {
+              "const": "rainshadow"
+            },
+            "version": {
+              "type": "object",
+              "properties": {
+                "epoch": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "epoch",
+                "revision"
+              ],
+              "additionalProperties": false
+            },
+            "duplicate": {
+              "type": "boolean"
+            },
+            "gauges": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "lid": {
+                    "type": "string",
+                    "pattern": "^[A-Z0-9]{5}$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  "county": {
+                    "anyOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                      }
+                    ]
+                  },
+                  "office_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "lat": {
+                    "type": "number",
+                    "minimum": -90,
+                    "maximum": 90
+                  },
+                  "lon": {
+                    "type": "number",
+                    "minimum": -180,
+                    "maximum": 180
+                  },
+                  "parameter": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "unit": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 12
+                  },
+                  "flow_unit": {
+                    "anyOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 12
+                      }
+                    ]
+                  },
+                  "flood_stages": {
+                    "anyOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "action": {
+                            "type": "number",
+                            "minimum": -10000,
+                            "maximum": 1000000
+                          },
+                          "minor": {
+                            "type": "number",
+                            "minimum": -10000,
+                            "maximum": 1000000
+                          },
+                          "moderate": {
+                            "type": "number",
+                            "minimum": -10000,
+                            "maximum": 1000000
+                          },
+                          "major": {
+                            "type": "number",
+                            "minimum": -10000,
+                            "maximum": 1000000
+                          }
+                        },
+                        "required": [],
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  "flood_category": {
+                    "anyOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "enum": [
+                          "none",
+                          "action",
+                          "minor",
+                          "moderate",
+                          "major"
+                        ]
+                      }
+                    ]
+                  },
+                  "latest": {
+                    "type": "object",
+                    "properties": {
+                      "at": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "level": {
+                        "type": "number",
+                        "minimum": -10000,
+                        "maximum": 1000000
+                      },
+                      "flow": {
+                        "anyOf": [
+                          {
+                            "type": "null"
+                          },
+                          {
+                            "type": "number",
+                            "minimum": -10000,
+                            "maximum": 1000000
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "at",
+                      "level",
+                      "flow"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "highest_forecast": {
+                    "anyOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "level": {
+                            "type": "number",
+                            "minimum": -10000,
+                            "maximum": 1000000
+                          }
+                        },
+                        "required": [
+                          "at",
+                          "level"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  "forecast_issued_at": {
+                    "anyOf": [
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "lid",
+                  "name",
+                  "county",
+                  "office_id",
+                  "lat",
+                  "lon",
+                  "parameter",
+                  "unit",
+                  "flow_unit",
+                  "flood_stages",
+                  "flood_category",
+                  "latest",
+                  "highest_forecast",
+                  "forecast_issued_at"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "total": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "status",
+            "app_id",
+            "version",
+            "gauges",
+            "total"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            },
+            "applied": {
+              "const": false
+            },
+            "version": {
+              "type": "object",
+              "properties": {
+                "epoch": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "epoch",
+                "revision"
+              ],
+              "additionalProperties": false
+            },
+            "current_version": {
+              "type": "object",
+              "properties": {
+                "epoch": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "epoch",
+                "revision"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "status",
+            "message",
+            "applied",
+            "version"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  {
+    "name": "rainshadow.gauges.get",
+    "description": "Read one river gauge with the levels and flows of the hours before now, oldest first, and the rows of its newest river forecast. id is the gauge ID from gauges.list or the gauge's five-character identifier (lid). Errors: not_found. No side effects.",
+    "scope": "rainshadow.read",
+    "resource_target": "river gauge",
+    "read_only": true,
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Gauge ID, or its identifier (lid), for example BATN6."
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "enum": [
+                "ok",
+                "committed"
+              ]
+            },
+            "app_id": {
+              "const": "rainshadow"
+            },
+            "version": {
+              "type": "object",
+              "properties": {
+                "epoch": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "epoch",
+                "revision"
+              ],
+              "additionalProperties": false
+            },
+            "duplicate": {
+              "type": "boolean"
+            },
+            "gauge": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "lid": {
+                  "type": "string",
+                  "pattern": "^[A-Z0-9]{5}$"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                "county": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    }
+                  ]
+                },
+                "office_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "lat": {
+                  "type": "number",
+                  "minimum": -90,
+                  "maximum": 90
+                },
+                "lon": {
+                  "type": "number",
+                  "minimum": -180,
+                  "maximum": 180
+                },
+                "parameter": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
+                "unit": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 12
+                },
+                "flow_unit": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 12
+                    }
+                  ]
+                },
+                "flood_stages": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "action": {
+                          "type": "number",
+                          "minimum": -10000,
+                          "maximum": 1000000
+                        },
+                        "minor": {
+                          "type": "number",
+                          "minimum": -10000,
+                          "maximum": 1000000
+                        },
+                        "moderate": {
+                          "type": "number",
+                          "minimum": -10000,
+                          "maximum": 1000000
+                        },
+                        "major": {
+                          "type": "number",
+                          "minimum": -10000,
+                          "maximum": 1000000
+                        }
+                      },
+                      "required": [],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "flood_category": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "enum": [
+                        "none",
+                        "action",
+                        "minor",
+                        "moderate",
+                        "major"
+                      ]
+                    }
+                  ]
+                },
+                "latest": {
+                  "type": "object",
+                  "properties": {
+                    "at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "level": {
+                      "type": "number",
+                      "minimum": -10000,
+                      "maximum": 1000000
+                    },
+                    "flow": {
+                      "anyOf": [
+                        {
+                          "type": "null"
+                        },
+                        {
+                          "type": "number",
+                          "minimum": -10000,
+                          "maximum": 1000000
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "level",
+                    "flow"
+                  ],
+                  "additionalProperties": false
+                },
+                "highest_forecast": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "level": {
+                          "type": "number",
+                          "minimum": -10000,
+                          "maximum": 1000000
+                        }
+                      },
+                      "required": [
+                        "at",
+                        "level"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "forecast_issued_at": {
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  ]
+                },
+                "observed": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "at": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "level": {
+                        "anyOf": [
+                          {
+                            "type": "null"
+                          },
+                          {
+                            "type": "number",
+                            "minimum": -10000,
+                            "maximum": 1000000
+                          }
+                        ]
+                      },
+                      "flow": {
+                        "anyOf": [
+                          {
+                            "type": "null"
+                          },
+                          {
+                            "type": "number",
+                            "minimum": -10000,
+                            "maximum": 1000000
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "at",
+                      "level",
+                      "flow"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "forecast": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "at": {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      "level": {
+                        "anyOf": [
+                          {
+                            "type": "null"
+                          },
+                          {
+                            "type": "number",
+                            "minimum": -10000,
+                            "maximum": 1000000
+                          }
+                        ]
+                      },
+                      "flow": {
+                        "anyOf": [
+                          {
+                            "type": "null"
+                          },
+                          {
+                            "type": "number",
+                            "minimum": -10000,
+                            "maximum": 1000000
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "at",
+                      "level",
+                      "flow"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "lid",
+                "name",
+                "county",
+                "office_id",
+                "lat",
+                "lon",
+                "parameter",
+                "unit",
+                "flow_unit",
+                "flood_stages",
+                "flood_category",
+                "latest",
+                "highest_forecast",
+                "forecast_issued_at",
+                "observed",
+                "forecast"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "status",
+            "app_id",
+            "version",
+            "gauge"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            },
+            "applied": {
+              "const": false
+            },
+            "version": {
+              "type": "object",
+              "properties": {
+                "epoch": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "epoch",
+                "revision"
+              ],
+              "additionalProperties": false
+            },
+            "current_version": {
+              "type": "object",
+              "properties": {
+                "epoch": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "revision": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "epoch",
+                "revision"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "status",
+            "message",
+            "applied",
+            "version"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  {
     "name": "rainshadow.pictures.list",
-    "description": "List the radar and satellite pictures held, newest first, with the time each is valid at and its file on the App's pages. No side effects.",
+    "description": "List the pictures held, newest first, with the time each is valid at and its file on the App's pages: the national radar mosaic and the mosaic around each forecast office (office_id), a satellite picture, the maps of NOAA's air quality guidance (element, the forecast day and ends_at), and the maps of the National Digital Forecast Database (element high, low or pop, the period and ends_at). No side effects.",
     "scope": "rainshadow.read",
     "resource_target": "pictures",
     "read_only": true,
@@ -7427,8 +8270,16 @@
         "kind": {
           "enum": [
             "radar",
-            "satellite"
+            "satellite",
+            "air_quality",
+            "forecast_map"
           ]
+        },
+        "office_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Only the radar picture around this office."
         }
       },
       "required": [],
@@ -7482,10 +8333,41 @@
                   "kind": {
                     "enum": [
                       "radar",
-                      "satellite"
+                      "satellite",
+                      "air_quality",
+                      "forecast_map"
                     ]
                   },
+                  "office_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "element": {
+                    "enum": [
+                      "ozone_8h",
+                      "ozone_1h",
+                      "pm25_day",
+                      "pm25_1h",
+                      "high",
+                      "low",
+                      "pop"
+                    ]
+                  },
+                  "day": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 3
+                  },
+                  "period": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 14
+                  },
                   "valid_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "ends_at": {
                     "type": "string",
                     "format": "date-time"
                   },
@@ -8539,7 +9421,7 @@
   },
   {
     "name": "rainshadow.preferences.update",
-    "description": "Change account preferences. Only the fields present in patch change. Units change how values are returned, not what is stored. Quiet hours hold new notices until they end, except notices for extreme alerts; notices already written keep their release time. default_air_source_id is the air-quality source new watches use for aqi conditions; null clears it. Errors: not_found (an unknown default source, or one of the wrong kind), invalid_timezone, invalid_window (quiet hours that start and end at the same time).",
+    "description": "Change account preferences. Only the fields present in patch change. Units change how values are returned, not what is stored. Quiet hours hold new notices until they end, except notices for extreme alerts; notices already written keep their release time. Errors: not_found (an unknown default source), invalid_timezone, invalid_window (quiet hours that start and end at the same time).",
     "scope": "rainshadow.write",
     "resource_target": "current account",
     "read_only": false,
@@ -8559,18 +9441,6 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 100
-            },
-            "default_air_source_id": {
-              "anyOf": [
-                {
-                  "type": "null"
-                },
-                {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 100
-                }
-              ]
             },
             "timezone": {
               "type": "string",
@@ -8689,17 +9559,6 @@
                   "type": "string",
                   "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
                 },
-                "default_air_source_id": {
-                  "anyOf": [
-                    {
-                      "type": "null"
-                    },
-                    {
-                      "type": "string",
-                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-                    }
-                  ]
-                },
                 "timezone": {
                   "type": "string",
                   "minLength": 1,
@@ -8766,7 +9625,6 @@
               "required": [
                 "units",
                 "default_source_id",
-                "default_air_source_id",
                 "timezone",
                 "quiet_hours",
                 "email_notices",
@@ -9021,7 +9879,7 @@
   },
   {
     "name": "rainshadow.watches.create",
-    "description": "Create a weather watch on a saved place: a time window, a weather source, an air-quality source when it has an aqi condition, and one to six alternative conditions. Rainshadow evaluates it at once (status no_data, clear or triggered) and again whenever a new issuance from one of its sources or an alert message arrives, and writes a notice when it becomes triggered or goes from triggered to clear. The watch ends when its window ends. id is the place ID; the result id is the new watch ID. Errors: not_found (the place is not saved, a source is unknown or of the wrong kind, or an aqi condition has no air-quality source to use), invalid_window (window already over, longer than 10 days, or start not before end), limit_exceeded (more than 20 open watches), invalid_arguments (aq_source_id without an aqi condition).",
+    "description": "Create a weather watch on a saved place: a time window, a forecast source and one to six alternative conditions. Rainshadow evaluates it at once (status no_data, clear or triggered) and again whenever a new issuance of its source or an alert message arrives, and writes a notice when it becomes triggered or goes from triggered to clear. The watch ends when its window ends. id is the place ID; the result id is the new watch ID. Errors: not_found (the place is not saved, or the source is unknown), invalid_window (window already over, longer than 10 days, or start not before end), limit_exceeded (more than 20 open watches), invalid_arguments (a unit that does not fit its variable).",
     "scope": "rainshadow.write",
     "resource_target": "place",
     "read_only": false,
@@ -9059,8 +9917,7 @@
                       "wind_gust",
                       "wind_speed",
                       "temp",
-                      "apparent_temp",
-                      "aqi"
+                      "apparent_temp"
                     ]
                   },
                   "op": {
@@ -9082,8 +9939,7 @@
                       "km/h",
                       "mph",
                       "C",
-                      "F",
-                      "index"
+                      "F"
                     ]
                   }
                 },
@@ -9130,19 +9986,13 @@
           },
           "minItems": 1,
           "maxItems": 6,
-          "description": "One to six alternative conditions; one met condition in one hour is enough. Threshold: {variable, op (gte default, or lte), value, unit}. variable is pop or thunder_prob (%), precip (mm or in, over the hours the source gives it for: precip_hours), wind_gust or wind_speed (km/h or mph), temp or apparent_temp (C or F), or aqi (index, daily). An hour counts when the issuance forecasts the variable for it; an hour without a gust in a forecast that gives gusts has none. unit defaults to the account units. Alert: {variable: \"alert\", category (default any), min_severity (default minor)} is met by an upcoming or active alert that affects the place and overlaps the window."
+          "description": "One to six alternative conditions; one met condition in one hour is enough. Threshold: {variable, op (gte default, or lte), value, unit}. variable is pop or thunder_prob (%), precip (mm or in, over the hours the source gives it for: precip_hours), wind_gust or wind_speed (km/h or mph), or temp or apparent_temp (C or F). An hour counts when the issuance forecasts the variable for it; an hour without a gust in a forecast that gives gusts has none. unit defaults to the account units. Alert: {variable: \"alert\", category (default any), min_severity (default minor)} is met by an upcoming or active alert that affects the place and overlaps the window."
         },
         "source_id": {
           "type": "string",
           "minLength": 1,
           "maxLength": 100,
-          "description": "Weather source to follow; defaults to the account default source."
-        },
-        "aq_source_id": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 100,
-          "description": "Air-quality source for aqi conditions; defaults to the account's default air-quality source. Only for a watch with an aqi condition."
+          "description": "Forecast source to follow; defaults to the account default source."
         },
         "label": {
           "type": "string",
@@ -9307,17 +10157,6 @@
                   "type": "string",
                   "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
                 },
-                "aq_source_id": {
-                  "anyOf": [
-                    {
-                      "type": "null"
-                    },
-                    {
-                      "type": "string",
-                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-                    }
-                  ]
-                },
                 "start": {
                   "type": "string",
                   "format": "date-time"
@@ -9341,8 +10180,7 @@
                               "wind_gust",
                               "wind_speed",
                               "temp",
-                              "apparent_temp",
-                              "aqi"
+                              "apparent_temp"
                             ]
                           },
                           "op": {
@@ -9364,8 +10202,7 @@
                               "km/h",
                               "mph",
                               "C",
-                              "F",
-                              "index"
+                              "F"
                             ]
                           }
                         },
@@ -9538,31 +10375,6 @@
                         }
                       ]
                     },
-                    "aq_issuance": {
-                      "anyOf": [
-                        {
-                          "type": "null"
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "id": {
-                              "type": "string",
-                              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-                            },
-                            "issued_at": {
-                              "type": "string",
-                              "format": "date-time"
-                            }
-                          },
-                          "required": [
-                            "id",
-                            "issued_at"
-                          ],
-                          "additionalProperties": false
-                        }
-                      ]
-                    },
                     "hours": {
                       "type": "object",
                       "properties": {
@@ -9581,29 +10393,6 @@
                         },
                         "frozen": {
                           "type": "boolean"
-                        }
-                      },
-                      "required": [
-                        "considered",
-                        "missing"
-                      ],
-                      "additionalProperties": false
-                    },
-                    "dates": {
-                      "type": "object",
-                      "properties": {
-                        "considered": {
-                          "type": "integer",
-                          "minimum": 0,
-                          "maximum": 12
-                        },
-                        "missing": {
-                          "type": "array",
-                          "items": {
-                            "type": "string",
-                            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
-                          },
-                          "maxItems": 12
                         }
                       },
                       "required": [
@@ -9637,10 +10426,6 @@
                                   "type": "string",
                                   "format": "date-time"
                                 },
-                                "date": {
-                                  "type": "string",
-                                  "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
-                                },
                                 "alert_id": {
                                   "type": "string",
                                   "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
@@ -9660,8 +10445,7 @@
                                     "km/h",
                                     "mph",
                                     "C",
-                                    "F",
-                                    "index"
+                                    "F"
                                   ]
                                 },
                                 "severity": {
@@ -9715,7 +10499,6 @@
                 "status",
                 "place",
                 "source_id",
-                "aq_source_id",
                 "start",
                 "end",
                 "conditions",
@@ -9799,7 +10582,7 @@
   },
   {
     "name": "rainshadow.watches.update",
-    "description": "Change an open watch. Only the fields present in patch change. The watch is evaluated again and no notice is written, because the user caused the change. A watch that loses its last aqi condition drops its air-quality source. id is the watch ID. Errors: not_found, invalid_state (the watch is ended or cancelled), invalid_window, invalid_arguments (an empty patch, or aq_source_id without an aqi condition).",
+    "description": "Change an open watch. Only the fields present in patch change. The watch is evaluated again and no notice is written, because the user caused the change. id is the watch ID. Errors: not_found, invalid_state (the watch is ended or cancelled), invalid_window, invalid_arguments (an empty patch).",
     "scope": "rainshadow.write",
     "resource_target": "watch",
     "read_only": false,
@@ -9845,8 +10628,7 @@
                           "wind_gust",
                           "wind_speed",
                           "temp",
-                          "apparent_temp",
-                          "aqi"
+                          "apparent_temp"
                         ]
                       },
                       "op": {
@@ -9868,8 +10650,7 @@
                           "km/h",
                           "mph",
                           "C",
-                          "F",
-                          "index"
+                          "F"
                         ]
                       }
                     },
@@ -9916,14 +10697,9 @@
               },
               "minItems": 1,
               "maxItems": 6,
-              "description": "One to six alternative conditions; one met condition in one hour is enough. Threshold: {variable, op (gte default, or lte), value, unit}. variable is pop or thunder_prob (%), precip (mm or in, over the hours the source gives it for: precip_hours), wind_gust or wind_speed (km/h or mph), temp or apparent_temp (C or F), or aqi (index, daily). An hour counts when the issuance forecasts the variable for it; an hour without a gust in a forecast that gives gusts has none. unit defaults to the account units. Alert: {variable: \"alert\", category (default any), min_severity (default minor)} is met by an upcoming or active alert that affects the place and overlaps the window."
+              "description": "One to six alternative conditions; one met condition in one hour is enough. Threshold: {variable, op (gte default, or lte), value, unit}. variable is pop or thunder_prob (%), precip (mm or in, over the hours the source gives it for: precip_hours), wind_gust or wind_speed (km/h or mph), or temp or apparent_temp (C or F). An hour counts when the issuance forecasts the variable for it; an hour without a gust in a forecast that gives gusts has none. unit defaults to the account units. Alert: {variable: \"alert\", category (default any), min_severity (default minor)} is met by an upcoming or active alert that affects the place and overlaps the window."
             },
             "source_id": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 100
-            },
-            "aq_source_id": {
               "type": "string",
               "minLength": 1,
               "maxLength": 100
@@ -10094,17 +10870,6 @@
                   "type": "string",
                   "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
                 },
-                "aq_source_id": {
-                  "anyOf": [
-                    {
-                      "type": "null"
-                    },
-                    {
-                      "type": "string",
-                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-                    }
-                  ]
-                },
                 "start": {
                   "type": "string",
                   "format": "date-time"
@@ -10128,8 +10893,7 @@
                               "wind_gust",
                               "wind_speed",
                               "temp",
-                              "apparent_temp",
-                              "aqi"
+                              "apparent_temp"
                             ]
                           },
                           "op": {
@@ -10151,8 +10915,7 @@
                               "km/h",
                               "mph",
                               "C",
-                              "F",
-                              "index"
+                              "F"
                             ]
                           }
                         },
@@ -10325,31 +11088,6 @@
                         }
                       ]
                     },
-                    "aq_issuance": {
-                      "anyOf": [
-                        {
-                          "type": "null"
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "id": {
-                              "type": "string",
-                              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-                            },
-                            "issued_at": {
-                              "type": "string",
-                              "format": "date-time"
-                            }
-                          },
-                          "required": [
-                            "id",
-                            "issued_at"
-                          ],
-                          "additionalProperties": false
-                        }
-                      ]
-                    },
                     "hours": {
                       "type": "object",
                       "properties": {
@@ -10368,29 +11106,6 @@
                         },
                         "frozen": {
                           "type": "boolean"
-                        }
-                      },
-                      "required": [
-                        "considered",
-                        "missing"
-                      ],
-                      "additionalProperties": false
-                    },
-                    "dates": {
-                      "type": "object",
-                      "properties": {
-                        "considered": {
-                          "type": "integer",
-                          "minimum": 0,
-                          "maximum": 12
-                        },
-                        "missing": {
-                          "type": "array",
-                          "items": {
-                            "type": "string",
-                            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
-                          },
-                          "maxItems": 12
                         }
                       },
                       "required": [
@@ -10424,10 +11139,6 @@
                                   "type": "string",
                                   "format": "date-time"
                                 },
-                                "date": {
-                                  "type": "string",
-                                  "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
-                                },
                                 "alert_id": {
                                   "type": "string",
                                   "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
@@ -10447,8 +11158,7 @@
                                     "km/h",
                                     "mph",
                                     "C",
-                                    "F",
-                                    "index"
+                                    "F"
                                   ]
                                 },
                                 "severity": {
@@ -10502,7 +11212,6 @@
                 "status",
                 "place",
                 "source_id",
-                "aq_source_id",
                 "start",
                 "end",
                 "conditions",
@@ -10728,17 +11437,6 @@
                   "type": "string",
                   "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
                 },
-                "aq_source_id": {
-                  "anyOf": [
-                    {
-                      "type": "null"
-                    },
-                    {
-                      "type": "string",
-                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-                    }
-                  ]
-                },
                 "start": {
                   "type": "string",
                   "format": "date-time"
@@ -10762,8 +11460,7 @@
                               "wind_gust",
                               "wind_speed",
                               "temp",
-                              "apparent_temp",
-                              "aqi"
+                              "apparent_temp"
                             ]
                           },
                           "op": {
@@ -10785,8 +11482,7 @@
                               "km/h",
                               "mph",
                               "C",
-                              "F",
-                              "index"
+                              "F"
                             ]
                           }
                         },
@@ -10959,31 +11655,6 @@
                         }
                       ]
                     },
-                    "aq_issuance": {
-                      "anyOf": [
-                        {
-                          "type": "null"
-                        },
-                        {
-                          "type": "object",
-                          "properties": {
-                            "id": {
-                              "type": "string",
-                              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
-                            },
-                            "issued_at": {
-                              "type": "string",
-                              "format": "date-time"
-                            }
-                          },
-                          "required": [
-                            "id",
-                            "issued_at"
-                          ],
-                          "additionalProperties": false
-                        }
-                      ]
-                    },
                     "hours": {
                       "type": "object",
                       "properties": {
@@ -11002,29 +11673,6 @@
                         },
                         "frozen": {
                           "type": "boolean"
-                        }
-                      },
-                      "required": [
-                        "considered",
-                        "missing"
-                      ],
-                      "additionalProperties": false
-                    },
-                    "dates": {
-                      "type": "object",
-                      "properties": {
-                        "considered": {
-                          "type": "integer",
-                          "minimum": 0,
-                          "maximum": 12
-                        },
-                        "missing": {
-                          "type": "array",
-                          "items": {
-                            "type": "string",
-                            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
-                          },
-                          "maxItems": 12
                         }
                       },
                       "required": [
@@ -11058,10 +11706,6 @@
                                   "type": "string",
                                   "format": "date-time"
                                 },
-                                "date": {
-                                  "type": "string",
-                                  "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
-                                },
                                 "alert_id": {
                                   "type": "string",
                                   "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
@@ -11081,8 +11725,7 @@
                                     "km/h",
                                     "mph",
                                     "C",
-                                    "F",
-                                    "index"
+                                    "F"
                                   ]
                                 },
                                 "severity": {
@@ -11136,7 +11779,6 @@
                 "status",
                 "place",
                 "source_id",
-                "aq_source_id",
                 "start",
                 "end",
                 "conditions",

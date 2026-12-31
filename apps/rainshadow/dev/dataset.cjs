@@ -1,38 +1,39 @@
 #!/usr/bin/env node
 'use strict';
 // Authoring-time script, never run by the App or the host.
-//   node dev/dataset.cjs          write datasets/full-window/ (the period seeds, their clocks, the provenance) and
-//                                 contribution/dataset.json
+//   node dev/dataset.cjs          write datasets/full-window/ (the seeds, their clocks and accounts, the provenance),
+//                                 contribution/dataset.json and evidence/data/labels.json
 //   node dev/dataset.cjs --check  exit 1 if a committed file differs from a fresh build
 //
-// The full-window evaluation dataset: one account's use of Rainshadow from 1 January 2025 to 31 December 2026. The account
-// lives among six forecast points of the National Weather Service's Denver/Boulder and San Francisco Bay Area offices (the
-// first collection, dev/noaa.cjs); around them every seed has 46 further points, 52 in all under ten forecast offices, with
-// their newest forecasts, reports and alerts, the offices' and the national centers' text products, the nation's hazards and
-// a radar and a satellite picture at its clock (the second collection, dev/national.cjs). Until the
-// dataset clock (Thursday 17 December 2026, 20:00 in Denver, the evening the records were collected) every forecast,
-// observation, air-quality forecast and alert is a real one, as dev/noaa.cjs read it from the archived pages; the
-// account (its saved places, preferences, watches and acknowledgements, and the notices and activity the App writes
-// from them) is the scripted history of the smoke fixture (dev/history.cjs, dev/build-fixture.cjs) on these real
-// places; after the clock, to the end of the year, everything is synthetic.
+// The full-window evaluation dataset, 1 January 2025 to 30 December 2026: 25 national seeds, one a month and one for the
+// end of 2026, and 65 city seeds, six or seven for each of the ten standard cities. Every public record is a real one, as
+// dev/noaa.cjs, dev/national.cjs and dev/cities.cjs read it from the archived pages; each account (its saved places,
+// preferences, watches and acknowledgements, and the notices and activity the App writes from them) is invented.
 //
-// The account's history and the world's records are replayed in time order through the App's own business functions
-// (the forecasts and alert messages as events, the account's actions as tool calls), so that every notice, watch
-// evaluation and activity row follows the App's rules. Observations change nothing in the account and are added to
-// the records directly. The replay is then cut into seeds, one a month: each holds the month's records, what they
-// refer to and the account as it was at the month's end, its clock; the December seed ends at the dataset clock and a
-// last seed carries the synthetic rest of the year. One env.load_seed request is capped at 2 MiB; every seed is
-// below it.
+// A national seed holds the nation at its evening clock: for the 76 forecast points of fourteen forecast offices the
+// newest forecast, the hourly digital forecast, the reports of the days before and the products in effect, the offices'
+// and the national centers' text products, the map of the nation's hazards with their texts, river gauges and pictures.
+// Its account is Maya's, who lives among six points of the Denver/Boulder and San Francisco Bay Area offices (the first
+// collection): the scripted history of the smoke fixture (dev/history.cjs, dev/build-fixture.cjs) on these real places.
+// The city seeds are dev/city-seeds.cjs's.
+//
+// An account's history and the world's records are replayed in time order through the App's own business functions (the
+// forecasts and alert messages as events, the account's actions as tool calls), so that every notice, watch evaluation
+// and activity row follows the App's rules. The replay is then cut into seeds: each holds its period's records, what they
+// refer to and the account as it was at the period's end, its clock. One env.load_seed request is capped at 2 MiB; every
+// seed is below it.
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto'), zlib = require('node:zlib');
 const plugin = require('../plugin.cjs');
 const { compile } = require('../tests/schema-validator.cjs');
 const { HOUR, DAY, isoAt, localDate, localMinutes, localToInstant, addDays, ms } = require('../src/util.cjs');
-const { alertStatus, alertOpen, watchOpen, latestMessage, effectiveMessage } = require('../src/model.cjs');
+const { alertOpen, watchOpen, latestMessage, sharesZone } = require('../src/model.cjs');
 const { toTable, headlineOf } = require('../src/rows.cjs');
 const { reported } = require('../src/metar.cjs');
-const fx = require('./build-fixture.cjs'), H = require('./history.cjs');
+const { DEFAULT_CLOCK } = require('./noaa.cjs');
+const BINDING = require('../fixtures/binding.json');
+const fx = require('./build-fixture.cjs'), H = require('./history.cjs'), CITY = require('./city-seeds.cjs');
 
-const VERSION = '3.0.0', SEED = 20251217;
+const VERSION = '4.0.0', SEED = 20251217;
 const range = (min, max) => ({ min, max });
 const SKY_CLASSES = {
   nws: { CL: range(0, 5), FW: range(5, 25), SC: range(25, 50), B1: range(50, 69), B2: range(69, 87), OV: range(87, 100) },
@@ -40,18 +41,17 @@ const SKY_CLASSES = {
 };
 const ROOT = path.resolve(__dirname, '..'), OUT = path.join(ROOT, 'datasets/full-window');
 const REC = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(OUT, 'sources/noaa-records.json.gz'))).toString('utf8'));
-// The second collection (dev/national.cjs): 46 more forecast points of eight more offices, and at every seed's clock the
-// forecasts, reports and products in effect for all 52 points, the offices' and national centers' text products, the
-// national hazard map and the pictures.
+// Every seed's evening (dev/national.cjs): the forecasts, reports, products, gauges and pictures of all 76 points and the
+// nation at the 25 clocks.
 const NAT = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(OUT, 'sources/national-records.json.gz'))).toString('utf8'));
-const WP = REC.world, REAL_END = ms(REC.real_end), bare = ({ pages, page, ...x }) => x;
+const WP = REC.world, REAL_END = ms(REC.real_end), DEFAULT_AT = DEFAULT_CLOCK, bare = ({ pages, page, ...x }) => x;
 // The six points the account's history plays on come first, with what the second collection adds to them: their office,
-// their county (some products are written for counties) and the ZIP codes and towns the search finds them by.
+// and their county (some products are written for counties).
 const MORE = new Map(NAT.world.places.map(p => [p.id, p]));
-const worldPlace = ({ short, known, wfo, pfm, ...p }) => p;
+const worldPlace = ({ short, known, by_zone, wfo, pfm, ...p }) => p;
 const W = {
   offices: NAT.world.offices.map(bare),
-  places: [...WP.places.map(p => { const m = MORE.get(p.id); return { ...bare(p), zone_ids: [...p.zone_ids, m.zone_ids.at(-1)], office_id: m.office_id, zip_codes: m.zip_codes, towns: m.towns }; }),
+  places: [...WP.places.map(p => { const m = MORE.get(p.id); return { ...bare(p), zone_ids: [...p.zone_ids, m.zone_ids.at(-1)], office_id: m.office_id }; }),
     ...NAT.world.places.filter(p => !p.known).map(p => worldPlace(bare(p)))],
   zones: [...WP.zones.map(bare), ...NAT.world.zones.filter(z => !WP.zones.some(x => x.id === z.id)).map(bare)],
   // What a class of cloud cover stands for, in per cent of the sky: the forecast matrices' classes as the "PFM
@@ -62,13 +62,13 @@ const FOLLOWED = W.places.slice(0, WP.places.length);
 const A = 'America/Denver', B = 'America/Los_Angeles';
 const at = (date, hhmm, tz) => localToInstant(date, hhmm, tz);
 const iso = (date, hhmm, tz) => isoAt(at(date, hhmm, tz), tz);
-const START = '2025-01-01', END = '2026-12-31', CLOCK = isoAt(REAL_END, A), END_CLOCK = iso(END, '20:00', A);
+const START = '2025-01-01', END = '2026-12-30', CLOCK = isoAt(DEFAULT_AT, A), END_CLOCK = isoAt(REAL_END, A);
 const schemas = { seed: compile(require('../schemas/seed.schema.json'), path.join(ROOT, 'schemas')), event: compile(require('../schemas/events.schema.json'), path.join(ROOT, 'schemas')) };
 const tools = new Map(require('../tools.json').map(t => [t.name, compile(t.inputSchema, ROOT)]));
 
 // ---- the fixture's world, and what stands for it here ---------------------------------------------------------------
 const PLACE = { 'pl-wren-lake': 'pl-granby', 'pl-quillmere': 'pl-rocky-mountain-airport', 'pl-cinderhorn-pass': 'pl-copper-mountain', 'pl-port-brindle': 'pl-san-francisco-airport', 'pl-marrowby': 'pl-oakland-airport', 'pl-tamsin-heights': 'pl-livermore-airport' };
-const SOURCE = { 'src-pfo': 'nws', 'src-skyline': 'gfs-mos', 'src-aqb': 'airnow' };
+const SOURCE = { 'src-pfo': 'nws', 'src-skyline': 'gfs-mos' };
 const SHORT = { ...Object.fromEntries(NAT.world.places.filter(p => !p.known).map(p => [p.id, p.short])), 'pl-granby': 'granby', 'pl-rocky-mountain-airport': 'bjc', 'pl-copper-mountain': 'copper', 'pl-san-francisco-airport': 'sfo', 'pl-oakland-airport': 'oak', 'pl-livermore-airport': 'lvk' };
 const TZ = Object.fromEntries(W.places.map(p => [p.id, p.timezone]));
 const MOM = 'pl-oakland-airport', CABIN = 'pl-copper-mountain', LAKE = 'pl-granby';
@@ -76,7 +76,7 @@ const MOM = 'pl-oakland-airport', CABIN = 'pl-copper-mountain', LAKE = 'pl-granb
 const MPH = { 60: 40, 70: 45 };
 const compact = t => isoAt(t, 'UTC').slice(0, 16).replace(/[-:T]/g, '');
 
-// ---- a seeded generator for the synthetic rest of the year ----------------------------------------------------------
+// ---- a seeded generator for the hours between an alert and its acknowledgement ---------------------------------------
 let state = SEED;
 function rand() { state = (state + 0x6D2B79F5) | 0; let t = state; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
 const between = (lo, hi) => lo + Math.floor(rand() * (hi - lo + 1));
@@ -86,7 +86,7 @@ const between = (lo, hi) => lo + Math.floor(rand() * (hi - lo + 1));
 // event (applyEvent checks them), tool arguments are checked against tools.json, and the state schema per seed.
 function replay(seed, now) {
   let data = seed, requests = 0;
-  const ctx = { app_id: 'rainshadow', run_id: 'dataset', role: 'agent', virtual_now: now, binding: fx.binding };
+  const ctx = { app_id: 'rainshadow', run_id: 'dataset', role: 'agent', virtual_now: now, binding: BINDING };
   return {
     ctx,
     get data() { return data; },
@@ -113,7 +113,7 @@ function base() {
     account_id: 'rainshadow-maya', owner_person_id: 'person-maya',
     offices: W.offices, zones: W.zones, places: W.places, sources: W.sources, issuances: [], observations: [], alerts: [],
     // The account as it was opened: nothing saved, no quiet hours and no email copies yet; US units.
-    preferences: { units: 'us', default_source_id: 'nws', default_air_source_id: 'airnow', timezone: A, quiet_hours: { enabled: false, start: '22:00', end: '07:00' }, email_notices: false },
+    preferences: { units: 'us', default_source_id: 'nws', timezone: A, quiet_hours: { enabled: false, start: '22:00', end: '07:00' }, email_notices: false },
     saved_places: [], acknowledgements: [], watches: [], notices: [], activity: [],
   };
 }
@@ -130,9 +130,8 @@ function newest(source, placeId, t, within = Infinity) {
   for (const i of issuances[source]) if (i.place_id === placeId && ms(i.issued_at) <= t && t - ms(i.issued_at) <= within) best = i;
   return best;
 }
-const air = new Map(REC.air.map(a => [a.place_id + '|' + a.issue_date, a]));
 
-const PROV = { issuances: {}, observations: {}, alerts: {}, national: {}, left_out: [] };
+const PROV = { issuances: {}, observations: {}, logs: {}, alerts: {}, national: {}, left_out: [] };
 const pageOf = k => PAGES[k];
 // A day as the seeds store it: a headline that is the first sentence of its words is left to the App to read from them.
 function lean(day) {
@@ -148,16 +147,6 @@ function forecastEvent(eventId, t, real) {
     payload: { issuance_id: id, source_id: real.source_id, place_id: real.place_id, issued_at: real.issued_at, products: real.products, elements: real.elements, hours: toTable(real.hourly), daily: real.daily.map(lean) },
   };
 }
-// AirNow gives the forecast's issue date, not its time: the forecast arrives at the time the timeline has it (10:00).
-function airEvent(eventId, t, a) {
-  const tz = TZ[a.place_id], id = 'aq-' + SHORT[a.place_id] + '-' + a.issue_date.replace(/-/g, '');
-  PROV.issuances[id] = { label: 'mixed', source: 'epa-airnow', fields: ['issued_at'], reason: 'AirNow publishes the forecast\'s issue date, not its time; the time of day (10:00 local) is the dataset\'s.', pages: a.pages.map(pageOf), area: a.area };
-  return {
-    event_id: eventId, at: isoAt(t, tz), operation: 'rainshadow.forecast.issued',
-    payload: { issuance_id: id, source_id: 'airnow', place_id: a.place_id, issued_at: isoAt(t, tz), products: [{ title: 'AirNow forecast for ' + a.area, issuer: a.agency || 'AirNow' }], daily: a.rows },
-  };
-}
-
 // The fixture's scripted world records: its forecasts become the real ones of their place and time (scheduled on their
 // own, at the real issue time); its observations and alerts are left out, the real ones being added on their own.
 function scriptedForecasts() {
@@ -165,19 +154,12 @@ function scriptedForecasts() {
   for (const s of fx.steps) { try { s.run(fake, 'scan'); } catch { /* an account step needs the replayed state: not a forecast */ } }
   return out.map(ev => ({ t: ms(ev.at), place: PLACE[ev.payload.place_id], source: SOURCE[ev.payload.source_id] }));
 }
-// What the timeline asks for at time t, as the real record: a forecast of the office or of the guidance issued by
-// then, or AirNow's forecast of that day.
+// What the timeline asks for at time t, as the real record: a forecast of the office or of the guidance issued by then.
 function realFor(want) {
   const { t, place, source } = want, tz = TZ[place];
-  if (t >= REAL_END) return null;
-  if (source === 'airnow') {
-    const a = air.get(place + '|' + localDate(t, tz));
-    if (!a || !a.rows.length) { PROV.left_out.push({ at: isoAt(t, tz), what: 'air-quality forecast', place, reason: a ? 'AirNow gave categories only, no AQI number, that day' : 'no AirNow forecast for the reporting area that day' }); return null; }
-    return { kind: 'air', t: at(localDate(t, tz), '10:00', tz), a };
-  }
   const real = newest(source, place, t, want.within ?? (source === 'gfs-mos' ? DAY : 4 * DAY));
   if (!real) { PROV.left_out.push({ at: isoAt(t, tz), what: source + ' forecast', place, reason: 'no forecast products for the point by then' }); return null; }
-  return { kind: 'forecast', t: ms(real.issued_at), real };
+  return { t: ms(real.issued_at), real };
 }
 
 // ---- the timeline -----------------------------------------------------------------------------------------------------
@@ -196,30 +178,25 @@ function timeline() {
     if (a) app.call(name, { ...a, request_id: id.replace('-ev-', '-req-') });
   });
   // The forecasts the history, the steady schedule, the last week and the account's plans ask for, each once, at
-  // the time it was issued (AirNow's at 10:00 of its day).
-  const wants = [...scriptedForecasts(), ...background(), ...monthEnds(), ...lastWeek(), ...accountForecasts()].sort((a, b) => a.t - b.t);
+  // the time it was issued.
+  const wants = [...scriptedForecasts(), ...background(), ...monthEnds(), ...lastWeek(), ...holidayWeeks(), ...accountForecasts()].sort((a, b) => a.t - b.t);
   const scheduled = new Map();
   for (const w of wants) {
     const r = realFor(w);
     if (!r) continue;
-    const key = r.kind === 'air' ? 'aq|' + r.a.place_id + '|' + r.a.issue_date : issuanceId(r.real);
+    const key = issuanceId(r.real);
     if (!scheduled.has(key)) scheduled.set(key, r);
   }
-  for (const r of [...scheduled.values()].sort((a, b) => a.t - b.t)) push(1, r.t, (app, id) => app.event(r.kind === 'air' ? airEvent(id, r.t, r.a) : forecastEvent(id, r.t, r.real)));
+  for (const r of [...scheduled.values()].sort((a, b) => a.t - b.t)) push(1, r.t, (app, id) => app.event(forecastEvent(id, r.t, r.real)));
   account(me(2));
   realAlerts(push);
   acknowledgements(me(4));
-  continuation(push, me(2));
   return all.sort((a, b) => a.t - b.t || a.group - b.group || a.order - b.order);
 }
 
-// The steady records a weather app keeps, as the earlier dataset scheduled them: the air-quality forecasts for her
-// mother's town every Monday and for Livermore every other Thursday, and the forecast office's issuance for Rocky
-// Mountain Airport every other Monday.
+// The steady records a weather app keeps: the forecast office's issuance for Rocky Mountain Airport every other Monday.
 function background() {
   const out = [];
-  for (let date = '2025-01-06'; date <= '2026-12-14'; date = addDays(date, 7)) out.push({ t: at(date, '10:00', B), place: MOM, source: 'airnow' });
-  for (let date = '2025-01-16'; date <= '2026-12-17'; date = addDays(date, 14)) out.push({ t: at(date, '10:00', B), place: 'pl-livermore-airport', source: 'airnow' });
   for (let date = '2025-01-06'; date <= '2026-12-14'; date = addDays(date, 14)) out.push({ t: at(date, '05:00', A), place: 'pl-rocky-mountain-airport', source: 'nws', within: DAY });
   return out;
 }
@@ -239,17 +216,26 @@ function monthEnds() {
   return out;
 }
 
-// The week the pages open on, 11 to 17 December 2026: the forecast office's morning and afternoon issuances for every
-// place (the afternoon one only, before the last three days), GFS MOS every morning and the Bay Area's air quality daily.
+// The days the default seed opens on: for her mother's house and the cabin the forecast office's afternoon issuance of 11
+// to 14 December and both issuances of the 15th to the 17th, for the other four places the afternoon one of the last three
+// days, and GFS MOS of the last three mornings.
 function lastWeek() {
   const out = [];
-  for (const place of FOLLOWED) {
-    const tz = place.timezone;
-    for (let date = '2026-12-11'; date <= '2026-12-17'; date = addDays(date, 1)) {
-      for (const hhmm of date >= '2026-12-15' ? ['06:00', '18:00'] : ['18:00']) out.push({ t: Math.min(at(date, hhmm, tz), REAL_END - 1), place: place.id, source: 'nws', within: 9 * HOUR });
-      out.push({ t: Math.min(at(date, '12:00', tz), REAL_END - 1), place: place.id, source: 'gfs-mos', within: 12 * HOUR });
-      if (tz === B) out.push({ t: at(date, '10:00', tz), place: place.id, source: 'airnow' });
-    }
+  for (const place of FOLLOWED) for (let date = '2026-12-11'; date <= '2026-12-17'; date = addDays(date, 1)) {
+    const tz = place.timezone, own = place.id === MOM || place.id === CABIN, last = date >= '2026-12-15';
+    for (const hhmm of last && own ? ['06:00', '18:00'] : own || last ? ['18:00'] : []) out.push({ t: Math.min(at(date, hhmm, tz), DEFAULT_AT - 1), place: place.id, source: 'nws', within: 9 * HOUR });
+    if (last && (own || date === '2026-12-17')) out.push({ t: Math.min(at(date, '12:00', tz), DEFAULT_AT - 1), place: place.id, source: 'gfs-mos', within: 12 * HOUR });
+  }
+  return out;
+}
+// The days the last seed opens on, 18 to 30 December 2026: the morning issuance for her mother's house and the cabin
+// every day with GFS MOS on the last, for the other places on the last day.
+function holidayWeeks() {
+  const out = [];
+  for (const place of FOLLOWED) for (let date = '2026-12-18'; date <= END; date = addDays(date, 1)) {
+    const own = place.id === MOM || place.id === CABIN;
+    if (own || date === END) out.push({ t: Math.min(at(date, '12:00', place.timezone), REAL_END - 1), place: place.id, source: 'nws', within: 9 * HOUR });
+    if (own && date === END) out.push({ t: at(date, '12:00', place.timezone), place: place.id, source: 'gfs-mos', within: 12 * HOUR });
   }
   return out;
 }
@@ -257,21 +243,43 @@ function lastWeek() {
 // The account holder's own plans between the fixture's end and the clock, on these places: a walk with her mother on
 // Thanksgiving, the drive up on 4 December, and on the evening of the clock the next day's drive and Saturday's walk.
 function accountForecasts() {
-  return [[MOM, at('2026-11-25', '15:30', B)], [MOM, at('2026-11-26', '04:30', B)], [CABIN, at('2026-12-04', '05:30', A)], [CABIN, at('2026-12-04', '13:30', A)]]
-    .map(([place, t]) => ({ t, place, source: 'nws', within: 2 * DAY }));
+  return [...[[MOM, at('2026-11-25', '15:30', B)], [MOM, at('2026-11-26', '04:30', B)], [CABIN, at('2026-12-04', '05:30', A)], [CABIN, at('2026-12-04', '13:30', A)]]
+    .map(([place, t]) => ({ t, place, source: 'nws', within: 2 * DAY })), ...['2026-12-22', '2026-12-23', '2026-12-24'].map(d => ({ t: at(d, '12:00', B), place: MOM, source: 'gfs-mos', within: DAY }))];
 }
 function account(me) {
   me(at('2026-11-25', '20:15', A), 'watches.create', { id: MOM, label: 'Thanksgiving walk', start: iso('2026-11-26', '10:00', B), end: iso('2026-11-26', '12:00', B), conditions: [{ variable: 'pop', value: 40 }] });
   me(at('2026-12-04', '06:50', A), 'watches.create', { id: CABIN, label: 'Drive up Friday', start: iso('2026-12-04', '15:00', A), end: iso('2026-12-04', '20:00', A), conditions: [{ variable: 'wind_gust', op: 'gte', value: 40, unit: 'mph' }] });
   me(at('2026-12-17', '19:20', A), 'watches.create', { id: CABIN, label: 'Drive up Friday', start: iso('2026-12-18', '15:00', A), end: iso('2026-12-18', '20:00', A), conditions: [{ variable: 'wind_gust', op: 'gte', value: 40, unit: 'mph' }, { variable: 'alert', category: 'winter', min_severity: 'severe' }] });
-  me(at('2026-12-17', '19:35', A), 'watches.create', { id: MOM, label: 'Mom\'s walk', start: iso('2026-12-19', '10:00', B), end: iso('2026-12-19', '13:00', B), conditions: [{ variable: 'pop', value: 40 }, { variable: 'aqi', value: 101 }] });
+  me(at('2026-12-17', '19:35', A), 'watches.create', { id: MOM, label: 'Mom\'s walk', start: iso('2026-12-19', '10:00', B), end: iso('2026-12-19', '13:00', B), conditions: [{ variable: 'pop', value: 40 }, { variable: 'alert', category: 'air_quality', min_severity: 'moderate' }] });
+  holidays(me);
+}
+// After the default clock, on the real forecasts and alerts of the last two weeks of 2026: gusts and a winter weather
+// advisory on the pass bring the drive home forward a day; Christmas with her mother, between coastal floods; the flight
+// home a day before the wind storm of the 29th; and on the evening of the last clock the plans for New Year at the cabin.
+const watchOf = (app, label, start) => { const w = app.data.watches.find(x => x.label === label && x.start === start); if (!w) throw Error('No watch ' + label + ' ' + start); return w.id; };
+function holidays(me) {
+  const gust = value => ({ variable: 'wind_gust', op: 'gte', value, unit: 'mph' });
+  // A week of coastal flood messages every few hours: no more copies by email.
+  me(at('2026-12-19', '18:30', A), 'preferences.update', { patch: { email_notices: false } });
+  me(at('2026-12-19', '18:40', A), 'watches.create', { id: CABIN, label: 'Drive home Monday', start: iso('2026-12-21', '10:00', A), end: iso('2026-12-21', '15:00', A), conditions: [gust(40), { variable: 'alert', category: 'winter', min_severity: 'moderate' }] });
+  me(at('2026-12-20', '08:20', A), 'watches.update', app => ({ id: watchOf(app, 'Drive home Monday', iso('2026-12-21', '10:00', A)), patch: { label: 'Drive home Sunday', start: iso('2026-12-20', '12:00', A), end: iso('2026-12-20', '17:00', A) } }));
+  me(at('2026-12-21', '19:30', A), 'watches.create', { id: MOM, label: 'Landing in Oakland', start: iso('2026-12-23', '09:00', B), end: iso('2026-12-23', '13:00', B), conditions: [gust(35), { variable: 'pop', value: 60 }] });
+  me(at('2026-12-22', '21:05', A), 'watches.create', { id: MOM, label: 'Christmas Eve walk', start: iso('2026-12-24', '13:00', B), end: iso('2026-12-24', '15:00', B), source_id: 'gfs-mos', conditions: [{ variable: 'pop', value: 40 }] });
+  me(at('2026-12-24', '20:10', B), 'watches.create', { id: MOM, label: 'Walk after Christmas', start: iso('2026-12-26', '10:00', B), end: iso('2026-12-26', '13:00', B), conditions: [{ variable: 'pop', value: 40 }] });
+  me(at('2026-12-25', '18:35', B), 'watches.update', app => ({ id: watchOf(app, 'Walk after Christmas', iso('2026-12-26', '10:00', B)), patch: { start: iso('2026-12-27', '11:00', B), end: iso('2026-12-27', '14:00', B) } }));
+  // Notices at 22:15 over the holidays: quiet hours now start at 21:30.
+  me(at('2026-12-27', '09:10', B), 'preferences.update', { patch: { quiet_hours: { enabled: true, start: '21:30', end: '07:00' } } });
+  me(at('2026-12-27', '12:30', B), 'watches.create', { id: MOM, label: 'Flight home Tuesday', start: iso('2026-12-29', '16:00', B), end: iso('2026-12-29', '20:00', B), conditions: [gust(40), { variable: 'alert', category: 'wind', min_severity: 'severe' }] });
+  me(at('2026-12-28', '08:15', B), 'watches.update', app => ({ id: watchOf(app, 'Flight home Tuesday', iso('2026-12-29', '16:00', B)), patch: { label: 'Flight home Monday', start: iso('2026-12-28', '16:00', B), end: iso('2026-12-28', '20:00', B) } }));
+  me(at(END, '19:45', A), 'watches.create', { id: CABIN, label: 'Drive up New Year\'s Day', start: iso('2027-01-01', '09:00', A), end: iso('2027-01-01', '13:00', A), conditions: [gust(40), { variable: 'alert', category: 'winter', min_severity: 'severe' }] });
+  me(at(END, '19:52', A), 'watches.create', { id: CABIN, label: 'Drive down Sunday', start: iso('2027-01-03', '11:00', A), end: iso('2027-01-03', '16:00', A), conditions: [{ variable: 'pop', value: 60 }, { variable: 'alert', category: 'winter', min_severity: 'moderate' }] });
 }
 
 // Every real alert thread: each product that named one of the zones is a message of its thread, as an App event.
 const KEEP_MESSAGE = ['message_id', 'type', 'sent_at', 'event', 'severity', 'urgency', 'certainty', 'onset', 'ends', 'headline', 'description', 'instruction', 'product_id', 'action', 'vtec', 'title', 'office', 'issued', 'ugc', 'codes', 'areas'];
 const mixedAlert = changed => ({
   fields: ['messages.severity', 'messages.urgency', 'messages.certainty', ...changed],
-  reason: 'The archive keeps the text products, not their CAP messages: severity, urgency and certainty are set from the event type (warning: severe, likely, expected; watch: severe, possible, future; advisory: moderate or minor, likely, expected; statement: minor)' + (changed.length ? '; web addresses in the text are written without "https://", "http://" or "www.", which the real-data check does not admit' : '') + '.',
+  reason: 'The archive keeps the text products, not their CAP messages: severity, urgency and certainty are set from the event type (warning: severe, likely, expected; watch: severe, possible, future; advisory: moderate or minor, likely, expected; statement: minor)' + (changed.length ? '; web addresses in the text are written without "https://", "http://" or "www." and a telephone number as "(number left out)", because the real-data check admits neither' : '') + '.',
 });
 function realAlerts(push) {
   for (const a of REC.threads) {
@@ -309,106 +317,20 @@ function acknowledgements(me) {
   }
 }
 
-// ---- after the clock: the synthetic rest of the year -------------------------------------------------------------------
-// No source had these records when the others were collected. The forecasts take the shape of the forecast office's
-// (three-hourly rows to 60 hours, then six-hourly, °F and mph, 12-hour chances, no words), from the last real
-// issuance of each place as a base and a few weather systems the story needs.
-const CLIMATE = { 'pl-granby': [27, -2], 'pl-rocky-mountain-airport': [45, 19], 'pl-copper-mountain': [19, -1], 'pl-san-francisco-airport': [58, 45], 'pl-oakland-airport': [58, 43], 'pl-livermore-airport': [57, 36] };
-function synthIssuance(placeId, sourceId, t0, sys = {}) {
-  const tz = TZ[placeId], [hi, lo] = CLIMATE[placeId], hourly = [], daily = [];
-  const bump = t => (sys.center === undefined ? 0 : Math.exp(-(((t - sys.center) / HOUR / (sys.width ?? 6)) ** 2)));
-  const first = Math.ceil(t0 / (3 * HOUR)) * 3 * HOUR;
-  const tempAt = t => { const h = localMinutes(t, tz) / 60, day = (Math.cos((2 * Math.PI * (h - 15)) / 24) + 1) / 2; return Math.round(lo + (hi - lo) * day - (sys.cool ?? 6) * bump(t) + (sys.warm ?? 0)); };
-  for (let t = first; t < first + 7 * DAY; t += t < first + 60 * HOUR ? 3 * HOUR : 6 * HOUR) {
-    const s = bump(t), pop = Math.min(100, Math.round(((sys.base ?? 5) + (sys.pop ?? 0) * s) / 10) * 10), cover = pop >= 60 ? 'OV' : pop >= 30 ? 'B2' : pop >= 15 ? 'B1' : s > 0.1 ? 'SC' : 'FW';
-    const sky = { OV: 'cloudy', B2: 'mostly_cloudy', B1: 'mostly_cloudy', SC: 'partly_cloudy', FW: 'mostly_clear' }[cover];
-    const row = { start: isoAt(t, tz), sky, temp_f: tempAt(t), dewpoint_f: tempAt(t) - between(4, 12), wind_from: sys.from ?? 'W' };
-    if (sourceId === 'gfs-mos') row.wind_kt = Math.round((sys.wind ?? 6) * (0.4 + s)); else row.wind_mph = Math.round((sys.wind ?? 6) * (0.4 + s));
-    if (sys.gust && s > 0.3) row[sourceId === 'gfs-mos' ? 'gust_kt' : 'gust_mph'] = Math.round(sys.gust * s);
-    Object.assign(row, { pop, pop_hours: 12, clouds: cover === 'B1' || cover === 'B2' ? (sourceId === 'gfs-mos' ? 'BK' : cover) : cover });
-    if (pop >= 30) row.wx = { [hi < 40 ? 'snow' : 'rain']: pop >= 70 ? 'L' : 'C' };
-    hourly.push(row);
-  }
-  for (let d = localDate(t0, tz), k = 0; k < 7; d = addDays(d, 1), k++) {
-    const noon = at(d, '14:00', tz), night = at(addDays(d, 1), '05:00', tz);
-    daily.push({ date: d, high_f: tempAt(noon), low_f: tempAt(night), pop_day: Math.min(100, Math.round(((sys.base ?? 5) + (sys.pop ?? 0) * bump(noon)) / 10) * 10), pop_night: Math.min(100, Math.round(((sys.base ?? 5) + (sys.pop ?? 0) * bump(night)) / 10) * 10) });
-  }
-  const id = (sourceId === 'nws' ? 'iss-nws-' : 'iss-mos-') + SHORT[placeId] + '-' + compact(t0);
-  PROV.issuances[id] = { label: 'synthetic', reason: 'after the collection on 17 December 2026: no source had a forecast for this time' };
-  return { issuance_id: id, source_id: sourceId, place_id: placeId, issued_at: isoAt(t0, tz), products: [{ title: sourceId === 'nws' ? 'Point Forecast Matrices (synthetic)' : 'GFS MOS guidance (synthetic)', issuer: 'Rainshadow dataset generator' }], elements: sourceId === 'nws' ? ['temp', 'dewpoint', 'wind', 'gust', 'pop', 'sky'] : ['temp', 'dewpoint', 'wind', 'pop', 'sky'], hourly, daily };
-}
-const SYNTH_ALERT = {
-  'High Wind Warning': ['wind', 'severe', 'West winds 30 to 40 mph with gusts up to 75 mph expected in the mountains.', 'People should avoid being outside in forested areas and around trees and branches. Use caution if you must drive.'],
-  'Wind Advisory': ['wind', 'moderate', 'South winds 20 to 30 mph with gusts up to 45 mph expected along the bay shoreline.', 'Use extra caution when driving, especially if operating a high profile vehicle. Secure outdoor objects.'],
-  'Coastal Flood Advisory': ['flood', 'minor', 'Minor coastal flooding expected during the morning high tide along the bay shoreline.', 'Do not drive through flooded roadways. Move vehicles parked in low-lying areas.'],
-  'Winter Storm Warning': ['winter', 'severe', 'Heavy snow expected. Total snow accumulations between 12 and 20 inches. Winds gusting as high as 50 mph.', 'If you must travel, keep an extra flashlight, food, and water in your vehicle in case of an emergency.'],
-};
-function continuation(push, me) {
-  const event = (t, ev) => push(2, t, (app, id) => app.event(ev(id)));
-  const issue = (placeId, sourceId, t, sys) => event(t, id => ({ event_id: id, at: isoAt(t, TZ[placeId]), operation: 'rainshadow.forecast.issued', payload: synthIssuance(placeId, sourceId, t, sys) }));
-  const observe = (placeId, t, values) => SYNTH_OBS.push({ place_id: placeId, observed_at: isoAt(t, TZ[placeId]), ...values });
-  const thread = (id, zones, sent, name, onset, ends, more = {}) => {
-    const [category, severity, description, instruction] = SYNTH_ALERT[name], tz = zones[0].startsWith('CO') ? A : B;
-    PROV.alerts[id] = { label: 'synthetic', reason: 'after the collection on 17 December 2026: no source had alerts for this time' };
-    const msg = (k, type, t, extra = {}) => ({ message_id: id + '-m' + k, type, sent_at: isoAt(t, tz), ...extra });
-    const fields = (on, off, head) => ({ event: name, severity, urgency: 'expected', certainty: 'likely', onset: isoAt(on, tz), ends: isoAt(off, tz), headline: head, description, instruction });
-    event(sent, eid => ({ event_id: eid, at: isoAt(sent, tz), operation: 'rainshadow.alert.issued', payload: { alert_id: id, source_id: 'nws', category, zone_ids: zones, message: msg(1, 'alert', sent, fields(onset, ends, name.toUpperCase() + ' IN EFFECT')) } }));
-    let k = 1;
-    for (const u of more.updates ?? []) { k++; const kk = k; event(u.at, eid => ({ event_id: eid, at: isoAt(u.at, tz), operation: 'rainshadow.alert.updated', payload: { alert_id: id, message: msg(kk, 'update', u.at, fields(onset, u.ends, name.toUpperCase() + ' REMAINS IN EFFECT')) } })); }
-    if (more.cancel) { k++; const kk = k; event(more.cancel, eid => ({ event_id: eid, at: isoAt(more.cancel, tz), operation: 'rainshadow.alert.cancelled', payload: { alert_id: id, message: msg(kk, 'cancel', more.cancel, { headline: name.toUpperCase() + ' IS CANCELLED', description: 'The front weakened offshore and winds stayed below advisory levels.' }) } })); }
-  };
-  const watchOf = (app, label, start) => { const w = app.data.watches.find(x => x.label === label && x.start === start); if (!w) throw Error('No watch ' + label + ' ' + start); return w; };
-  const ack = (t, id) => me(t, 'alerts.acknowledge', app => { const a = app.data.alerts.find(x => x.id === id); return a && alertOpen(a, t) ? { id, message_id: latestMessage(a).message_id } : null; });
-  // 18 December: gusts on Friday, so the drive moves to Saturday and the watch with it.
-  const gusty = { center: at('2026-12-18', '18:00', A), width: 6, wind: 30, gust: 70, pop: 30, base: 10, cool: 4, from: 'W' };
-  thread('al-2026-12-18-hw-copper', ['COZ034'], at('2026-12-17', '22:00', A), 'High Wind Warning', at('2026-12-18', '12:00', A), at('2026-12-19', '03:00', A));
-  issue(CABIN, 'nws', at('2026-12-18', '03:45', A), gusty);
-  ack(at('2026-12-18', '07:10', A), 'al-2026-12-18-hw-copper');
-  me(at('2026-12-18', '12:05', A), 'watches.update', app => ({ id: watchOf(app, 'Drive up Friday', iso('2026-12-18', '15:00', A)).id, patch: { label: 'Drive up Saturday', start: iso('2026-12-19', '08:00', A), end: iso('2026-12-19', '12:00', A) } }));
-  issue(CABIN, 'nws', at('2026-12-18', '15:45', A), gusty);
-  issue(CABIN, 'nws', at('2026-12-19', '03:45', A), { ...gusty, wind: 10, gust: 0 });
-  observe(CABIN, at('2026-12-19', '09:40', A), { conditions: 'partly_cloudy', temp_f: 12, wind_mph: 9 });
-  // Christmas with her mother.
-  thread('al-2026-12-21-wi-bay', ['CAZ508', 'CAZ509'], at('2026-12-21', '10:00', B), 'Wind Advisory', at('2026-12-22', '04:00', B), at('2026-12-22', '20:00', B), { cancel: at('2026-12-22', '09:00', B) });
-  thread('al-2026-12-23-cf-bay', ['CAZ508'], at('2026-12-23', '15:00', B), 'Coastal Flood Advisory', at('2026-12-24', '07:00', B), at('2026-12-24', '13:00', B));
-  ack(at('2026-12-23', '18:10', A), 'al-2026-12-23-cf-bay');
-  const showers = { center: at('2026-12-24', '17:00', B), width: 5, pop: 45, wind: 10, base: 10, cool: 3, from: 'S' };
-  issue(MOM, 'gfs-mos', at('2026-12-23', '04:00', B), showers);
-  me(at('2026-12-23', '19:30', A), 'watches.create', { id: MOM, label: 'Christmas Eve walk', start: iso('2026-12-24', '13:00', B), end: iso('2026-12-24', '15:00', B), source_id: 'gfs-mos', conditions: [{ variable: 'pop', value: 40 }] });
-  issue(MOM, 'gfs-mos', at('2026-12-24', '04:00', B), { ...showers, center: at('2026-12-24', '19:00', B) });
-  observe(MOM, at('2026-12-24', '14:10', B), { conditions: 'mostly_cloudy', temp_f: 56, wind_mph: 8 });
-  // Notices at 22:15 over the holidays: quiet hours now start at 21:30.
-  me(at('2026-12-27', '09:10', A), 'preferences.update', { patch: { quiet_hours: { enabled: true, start: '21:30', end: '07:00' } } });
-  // The New Year storm, in effect at the end of the year, and the drive she watches for New Year's Day.
-  thread('al-2026-12-29-ws-copper', ['COZ034'], at('2026-12-29', '14:00', A), 'Winter Storm Warning', at('2026-12-31', '12:00', A), at('2027-01-01', '18:00', A), { updates: [{ at: at('2026-12-31', '09:00', A), ends: at('2027-01-02', '06:00', A) }] });
-  ack(at('2026-12-29', '18:30', A), 'al-2026-12-29-ws-copper');
-  const newYear = { center: at('2027-01-01', '03:00', A), width: 10, wind: 25, gust: 55, pop: 85, base: 10, cool: 8, from: 'NW' };
-  issue(CABIN, 'nws', at('2026-12-30', '15:45', A), newYear);
-  me(at('2026-12-30', '19:45', A), 'watches.create', { id: CABIN, label: 'Drive up New Year\'s Day', start: iso('2027-01-01', '09:00', A), end: iso('2027-01-01', '13:00', A), conditions: [{ variable: 'wind_gust', op: 'gte', value: 40, unit: 'mph' }, { variable: 'alert', category: 'winter', min_severity: 'severe' }] });
-  for (const [placeId, sys] of [[CABIN, newYear], ['pl-rocky-mountain-airport', { ...newYear, wind: 10, gust: 0, pop: 60 }], [LAKE, { ...newYear, wind: 12, gust: 0, pop: 70 }], [MOM, { center: at('2027-01-02', '02:00', B), width: 7, pop: 65, wind: 15, cool: 3, from: 'S' }]]) {
-    issue(placeId, 'nws', at(END, '03:45', TZ[placeId]), sys);
-    issue(placeId, 'gfs-mos', at(END, '04:00', TZ[placeId]) + 2 * HOUR, sys);
-    issue(placeId, 'nws', at(END, '15:45', TZ[placeId]), sys);
-    observe(placeId, at(END, '17:50', TZ[placeId]), { conditions: placeId === MOM ? 'mostly_cloudy' : 'cloudy', temp_f: CLIMATE[placeId][0] - 6, wind_mph: 12 });
-  }
-  me(at(END, '18:20', A), 'alerts.acknowledge', app => { const a = app.data.alerts.find(x => x.id === 'al-2026-12-29-ws-copper'); return { id: a.id, message_id: latestMessage(a).message_id }; });
-}
-const SYNTH_OBS = [];
-
 // ---- the fixture's calls on this account: its places, its sources, its units --------------------------------------
 function translate(name, args) {
   if (!args) return null;
   const out = JSON.parse(JSON.stringify(args));
   if (out.id && PLACE[out.id]) out.id = PLACE[out.id];
   if (out.source_id && SOURCE[out.source_id]) out.source_id = SOURCE[out.source_id];
-  if (out.aq_source_id && SOURCE[out.aq_source_id]) out.aq_source_id = SOURCE[out.aq_source_id];
   if (out.patch?.default_source_id) out.patch.default_source_id = SOURCE[out.patch.default_source_id] ?? out.patch.default_source_id;
-  if (out.patch?.default_air_source_id) out.patch.default_air_source_id = SOURCE[out.patch.default_air_source_id] ?? out.patch.default_air_source_id;
   if (out.patch?.source_id) out.patch.source_id = SOURCE[out.patch.source_id] ?? out.patch.source_id;
   for (const list of [out.conditions, out.patch?.conditions]) for (const c of list ?? []) {
     if (c.unit === 'km/h') { c.unit = 'mph'; c.value = MPH[c.value] ?? Math.round(c.value / 1.609344 / 5) * 5; }
     if (c.unit === 'C') { c.unit = 'F'; c.value = Math.round(c.value * 9 / 5 + 32); }
     if (c.unit === 'mm') { c.unit = 'in'; c.value = Math.round(c.value / 25.4 * 100) / 100; }
+    // The forecast offices forecast no feels-like temperature: the heat of her mother's walks is read from the temperature.
+    if (c.variable === 'apparent_temp') c.variable = 'temp';
   }
   // Acknowledgements of the fixture's own alerts: its alerts are not part of this dataset.
   if (name === 'alerts.acknowledge' && !REC.threads.some(a => a.id === out.id)) return null;
@@ -416,9 +338,11 @@ function translate(name, args) {
 }
 
 // ---- build: the replay, then the seeds ---------------------------------------------------------------------------------
-function build() {
-  Object.assign(PROV, { issuances: {}, observations: {}, alerts: {}, national: {}, left_out: [] });
-  SYNTH_OBS.length = 0;
+// only and finish: for a look at the parts of the seeds while authoring.
+let close = null;
+function build({ only, finish: own } = {}) {
+  close = own ?? finish;
+  Object.assign(PROV, { issuances: {}, observations: {}, logs: {}, alerts: {}, national: {}, left_out: [] });
   // The replay opens before the window: a few events of New Year's Day 2025 were announced on 31 December 2024.
   const app = replay(base(), iso('2024-12-30', '00:00', A));
   const steps = timeline();
@@ -445,11 +369,12 @@ function build() {
     try { s.run(runner, s.id); } catch (e) { e.message = 'step ' + s.id + ' at ' + isoAt(s.t, A) + ': ' + e.message; throw e; }
   }
   while (next < cuts.length) { app.advance(cuts[next].clock); seeds.push(slice(app.data, cuts[next], next ? cuts[next - 1] : null)); next++; }
+  if (only !== 'national') for (const slug of CITY.slugs()) seeds.push(...CITY.seedsOf(slug, parts()));
   return { seeds, final: app.data };
 }
 
-// One seed a month, each with its clock at 20:00 in Denver on the month's last day; December ends at the dataset
-// clock, and the synthetic rest of the year is a seed of its own.
+// One seed a month, each with its clock at 20:00 in Denver on the month's last day; the December seed, the default, ends at
+// 20:00 on the 17th, and the last one at 20:00 on 30 December, the evening the records were collected.
 function periods() {
   const out = [];
   for (let y = 2025; y <= 2026; y++) for (let m = 1; m <= 12; m++) {
@@ -457,7 +382,7 @@ function periods() {
     const clock = y === 2026 && m === 12 ? CLOCK : iso(date, '20:00', A);
     out.push({ name: date.slice(0, 7), clock, clockMs: ms(clock) });
   }
-  out.push({ name: '2026-12-late', clock: END_CLOCK, clockMs: ms(END_CLOCK), synthetic: true });
+  out.push({ name: '2026-12-late', clock: END_CLOCK, clockMs: ms(END_CLOCK) });
   return out;
 }
 
@@ -471,63 +396,117 @@ function slice(data, period, previous) {
   const wantAlerts = new Set([...acks.map(a => a.alert_id), ...notices.filter(n => n.object.type === 'alert').map(n => n.object.id),
     ...watches.flatMap(w => w.evaluation.conditions.flatMap(c => c.matches.map(m => m.alert_id).filter(Boolean)))]);
   for (const n of notices) if (n.object.type === 'watch' && !watches.some(w => w.id === n.object.id)) watches.push(d.watches.find(w => w.id === n.object.id));
-  const alerts = d.alerts.filter(a => a.messages.some(m => inside(m.sent_at)) || alertOpen(a, to) || wantAlerts.has(a.id));
-  const wantIssuances = new Set(watches.flatMap(w => [w.evaluation.issuance?.id, w.evaluation.aq_issuance?.id]).filter(Boolean));
+  // The alerts of the month for her saved places' zones, those in effect or announced, and those her records name.
+  const near = d.places.filter(p => d.saved_places.some(s => s.place_id === p.id));
+  const alerts = d.alerts.filter(a => (a.messages.some(m => inside(m.sent_at)) && near.some(p => sharesZone(p, a))) || alertOpen(a, to) || wantAlerts.has(a.id));
+  const wantIssuances = new Set(watches.map(w => w.evaluation.issuance?.id).filter(Boolean));
   // The latest issuance of each source for each place, so that a seed opens on its places' current forecasts.
   const latest = new Map();
   for (const i of d.issuances) { const k = i.place_id + '|' + i.source_id; if (!latest.has(k) || ms(i.issued_at) > ms(latest.get(k).issued_at)) latest.set(k, i); }
   for (const i of latest.values()) wantIssuances.add(i.id);
-  const issuances = d.issuances.filter(i => inside(i.issued_at) || wantIssuances.has(i.id));
-  const more = atClock(period), known = new Set(realObservations(from, to).map(o => o.id));
-  const observations = [...realObservations(from, to), ...more.observations.filter(o => !known.has(o.id)), ...(period.synthetic ? synthObservations() : [])];
+  // The last seed has the most alerts: of the forecasts of her places it keeps those of its last week and those her watches name.
+  const recent = i => period.name !== '2026-12-late' || ms(i.issued_at) > to - 7 * DAY;
+  const issuances = d.issuances.filter(i => (inside(i.issued_at) && recent(i)) || wantIssuances.has(i.id));
+  const c = NAT.clocks.find(x => x.name === period.name);
+  if (ms(c.clock) !== period.clockMs) throw Error('The clock of ' + period.name + ' is not the collection\'s');
+  const more = clockRecords(c, {}), own = realObservations(from, to).map(o => ({ ...o, page: pageOf(o.page) })), six = new Set(own.map(o => o.place_id));
+  const mine = CITY.logsOf([...c.observations.filter(o => six.has(o.place_id)).map(o => ({ ...o, page: natPage(o.page) })), ...own], NAT.world.places), known = new Set(mine.map(l => l.place_id));
+  for (const l of mine) PROV.logs[l.id] ??= { label: 'real', source: 'noaa-nws-iem', page: l.page };
   issuances.push(...more.issuances);
   alerts.push(...more.alerts);
+  // The reports of the six points come from the first collection with the clock's, those of the others from the clock's.
+  const logs = [...mine.map(({ page, ...l }) => l), ...more.station_logs.filter(l => !known.has(l.place_id))], days3 = new Map([...more.three_days].filter(([id]) => !known.has(id)));
   const seed = {
-    account_id: d.account_id, owner_person_id: d.owner_person_id, offices: d.offices, products: more.products, hazard_maps: more.hazard_maps, pictures: more.pictures, zones: d.zones,
-    places: d.places.map(p => ({ ...p, drought: more.drought.get(p.id) })), sources: d.sources, issuances, observations, alerts, preferences: d.preferences, saved_places: d.saved_places, acknowledgements: acks,
+    account_id: d.account_id, owner_person_id: d.owner_person_id, offices: d.offices, products: more.products, hazard_maps: more.hazard_maps, gauges: more.gauges, pictures: more.pictures, zones: d.zones,
+    places: d.places.map(p => ({ ...p, drought: more.drought.get(p.id) })), sources: d.sources, issuances, observations: [], station_logs: logs, alerts, preferences: d.preferences, saved_places: d.saved_places, acknowledgements: acks,
     watches: watches.sort((a, b) => (a.id < b.id ? -1 : 1)), notices, activity: d.activity.filter(r => inside(r.at)),
   };
-  // One env.load_seed request holds 2 MiB: the further products go in one by one, in their order, up to 16 KiB below it.
+  return close(period, seed, more.further, days3);
+}
+// One env.load_seed request holds 2 MiB: the further products go in one by one, in their order, up to 48 KiB below it. The
+// rest of the request is the binding, the policies and the App's bundle, which the runtime's verifier sends beside the seed.
+const SEED_BYTES = 2 * 1024 * 1024 - 48 * 1024;
+const BUSY = ['LAX', 'DFW', 'DEN', 'JFK', 'EWR', 'LGA', 'MDW', 'IAD', 'BWI', 'FLL', 'HOU', 'AUS'];
+function finish(period, seed, further, days3 = new Map()) {
   let size = Buffer.byteLength(JSON.stringify(seed));
-  for (const { product, take } of more.further) {
+  if (size > SEED_BYTES) throw Error('Seed ' + period.name + ' holds ' + size + ' bytes without the further products');
+  // First, for an office with text products of fewer than five kinds (the zone forecasts of its points are one, the texts of
+  // alerts none), the shortest that give it another kind; then the others in their order.
+  const regular = p => !/^(NPW|WSW|CFW|MWW|MWS|SMW|RFW|FFA|FLW|FLS|FFW|FFS|SVR|SVS|TOR|WCN|SQW|DSW|TCV|SPS)$/.test(p.type);
+  const kinds = new Map(seed.offices.map(o => [o.id, new Set(['ZFP', ...seed.products.filter(p => p.office_id === o.id && regular(p)).map(p => p.type)])])), first = [];
+  for (const [id, has] of kinds) for (const x of further.filter(x => x.product.office_id === id).sort((a, b) => a.product.text.length - b.product.text.length)) if (has.size < 5 && regular(x.product) && !has.has(x.product.type)) { has.add(x.product.type); first.push(x); }
+  // The reports of the three days before the clock, in place of those of the last day: between the two for the first point of
+  // every office (the city's own station for the ten cities); for the other points, the busiest airports and then office by office,
+  // after them, but before the longest products, the fire weather forecasts beyond six, and the storm reports.
+  const three = [...days3].map(([place, logs]) => ({ place, logs })), mains = new Set(CITY.slugs().map(c => CITY.read(c).city.main)), firsts = new Set(), rank = new Map();
+  for (const p of [...seed.places].sort((a, b) => mains.has(b.id) - mains.has(a.id))) { const k = rank.get(p.office_id) ?? 0; if (!k) firsts.add(p.id); rank.set(p.office_id, k + 1); rank.set(p.id, k); }
+  const code = new Map(seed.places.map(p => [p.id, p.station.id.slice(1)])), busy = x => { const i = BUSY.indexOf(code.get(x.place)); return i < 0 ? BUSY.length : i; };
+  const others = three.filter(x => !firsts.has(x.place)).sort((a, b) => busy(a) - busy(b) || rank.get(a.place) - rank.get(b.place));
+  let fire = 0;
+  const rest = further.filter(x => !first.includes(x)), last = new Set(rest.filter(({ product: { type } }) => type === 'LSR' || (type === 'FWF' && (fire += 1) > 6)));
+  further = [...first, ...three.filter(x => firsts.has(x.place)), ...rest.filter(x => !last.has(x)), ...others, ...last];
+  for (const { product, take, place, logs } of further) {
+    if (place) {
+      const held = seed.station_logs.filter(l => l.place_id === place), bytes = Buffer.byteLength(JSON.stringify(logs)) - Buffer.byteLength(JSON.stringify(held));
+      if (size + bytes > SEED_BYTES) { PROV.left_out.push({ at: period.clock, seed: period.name, what: 'reports of the second and third day before', place, reason: 'the seed would pass the size of one request' }); continue; }
+      seed.station_logs = [...seed.station_logs.filter(l => l.place_id !== place), ...logs]; size += bytes; continue;
+    }
     const { page, ...own } = product, bytes = Buffer.byteLength(JSON.stringify(own)) + 1;
-    if (size + bytes > SEED_BYTES) { PROV.left_out.push({ at: period.clock, what: 'text product', product: product.id, reason: 'the seed would pass the size of one request' }); continue; }
+    if (size + bytes > SEED_BYTES) { PROV.left_out.push({ at: period.clock, seed: period.name, what: 'text product', product: product.id, reason: 'the seed would pass the size of one request' }); continue; }
     seed.products.push(take()); size += bytes;
   }
   if (!schemas.seed(seed)) throw Error('Seed ' + period.name + ' does not match the seed schema' + (process.env.WHY ? ': ' + require(process.env.WHY)(seed) : ''));
-  plugin.validateSeed({ app_id: 'rainshadow', run_id: 'dataset', role: 'infra', virtual_now: period.clock, binding: fx.binding }, seed);
-  return { name: period.name, clock: period.clock, synthetic: !!period.synthetic, seed };
+  plugin.validateSeed({ app_id: 'rainshadow', run_id: 'dataset', role: 'infra', virtual_now: period.clock, binding: BINDING }, seed);
+  return { name: period.name, clock: period.clock, ...(period.region ? { region: period.region } : {}), seed };
 }
 
-// ---- what the second collection holds for a seed's clock ------------------------------------------------------------------
-// The 46 further points' newest forecasts, the hourly reports before the clock for all 52 (24 hours in the default seed, six
-// in the others), the products in effect for the further points' zones and every point's county, the text products, the
-// national hazard map and the pictures. The synthetic last seed keeps the map, products and pictures of the 17 December
-// clock (nothing newer was collected), and those points' last real forecasts and reports.
+// ---- what a clock holds (dev/national.cjs) ---------------------------------------------------------------------------------
+// For all points, or for one office's (places, office): the newest forecasts and the digital forecast, the reports of the
+// three days before the clock, the products in effect for the points' zones, the text products, the national hazard map,
+// river gauges and pictures. tz: the zone the times of a one-office seed's national records are written in stays as it is.
 const natPage = k => NAT.pages[k];
 const CHANGED = new Map();
 for (const c of NAT.clocks) for (const t of c.threads) for (const f of t.changed) (CHANGED.get(t.id) ?? CHANGED.set(t.id, new Set()).get(t.id)).add(f);
-const SEED_BYTES = 2 * 1024 * 1024 - 16 * 1024;
-function atClock(period) {
-  const c = NAT.clocks.find(x => x.name === (period.synthetic ? '2026-12' : period.name)), hours = period.name === '2026-12' ? 24 : 6, out = {};
-  if (!period.synthetic && ms(c.clock) !== period.clockMs) throw Error('The clock of ' + period.name + ' is not the second collection\'s');
-  out.issuances = c.issuances.map(({ pages, ...i }) => { PROV.issuances[i.id] = { label: 'real', source: 'noaa-nws-iem', pages: pages.map(natPage) }; return { ...i, daily: i.daily.map(lean) }; });
-  out.observations = c.observations.filter(o => ms(o.observed_at) > ms(c.clock) - hours * HOUR).map(({ page, ...o }) => {
-    const id = 'ob-' + SHORT[o.place_id] + '-' + compact(ms(o.observed_at));
-    PROV.observations[id] ??= { label: 'real', source: 'noaa-nws-iem', page: natPage(page) };
-    return { ...o, id };
-  });
-  out.alerts = period.synthetic ? [] : c.threads.map(t => {
-    PROV.alerts[t.id] = { label: 'mixed', source: 'noaa-nws-iem', page: natPage(t.page), ...mixedAlert([...CHANGED.get(t.id) ?? []].sort()) };
+const PARTS = {
+  CWF: 'A coastal waters forecast has a segment for each of the office\'s marine zones (9 to 22 KB): the seeds keep its synopsis and the waters beside the office\'s forecast points here',
+  FWF: 'A fire weather forecast has a segment for each of the office\'s fire weather zones (14 to 146 KB): the seeds keep its discussion, its outlook and the segments of the office\'s forecast points here',
+};
+function clockRecords(c, { places, office }) {
+  const ours = x => !places || places.has(x.place_id), out = {}, IEM = 'noaa-nws-iem';
+  const issuance = ({ page, pages, ...i }, source) => { PROV.issuances[i.id] ??= { label: 'real', source, pages: (pages ?? [page]).map(natPage) }; return { ...i, daily: i.daily.map(lean) }; };
+  out.issuances = [...c.issuances.filter(ours).map(i => issuance(i, IEM)), ...c.grid.filter(ours).map(i => issuance(i, 'noaa-ndfd'))];
+  // The reports: the last day's of every point, and those of three days apart, for a seed that has the room (finish).
+  const at = ms(c.clock), logs = list => CITY.logsOf(list, NAT.world.places).map(({ page, ...l }) => { PROV.logs[l.id] ??= { label: 'real', source: IEM, page: natPage(page) }; return l; }), reports = c.observations.filter(ours);
+  out.station_logs = logs(reports.filter(o => ms(o.observed_at) > at - DAY)); out.three_days = new Map();
+  for (const l of logs(reports)) (out.three_days.get(l.place_id) ?? out.three_days.set(l.place_id, []).get(l.place_id)).push(l);
+  out.alerts = places ? [] : c.threads.map(t => {
+    PROV.alerts[t.id] ??= { label: 'mixed', source: IEM, page: natPage(t.page), ...mixedAlert([...CHANGED.get(t.id) ?? []].sort()) };
     return { id: t.id, source_id: t.source_id, category: t.category, zone_ids: t.zone_ids, ...(t.polygon ? { polygon: t.polygon } : {}), messages: t.messages.map(m => Object.fromEntries(KEEP_MESSAGE.filter(k => m[k] !== undefined).map(k => [k, m[k]]))) };
   });
-  const record = (x, source) => { const { page, ...r } = x; PROV.national[r.id] = r.note ? { label: 'mixed', source, page: natPage(page), fields: ['text', 'note'], reason: (r.type === 'CWF' ? 'A coastal waters forecast has a segment for each of the office\'s marine zones (9 to 22 KB): the seeds keep its synopsis and the waters beside the office\'s forecast points here' : 'A fire weather forecast has a segment for each of the office\'s fire weather zones (14 to 146 KB): the seeds keep its discussion, its outlook and the segments of the office\'s forecast points here') + ', as published (note); a web address in them is written without its scheme and "www.".' } : { label: 'real', source, page: natPage(page) }; return r; };
-  out.products = c.products.filter(p => !p.further).map(p => record(p, 'noaa-nws-iem'));
-  // The other products and the points' drought classes are added to the finished seed, the products while they fit.
-  out.further = c.products.filter(p => p.further).map(({ further, ...p }) => ({ product: p, take: () => record(p, 'noaa-nws-iem') }));
+  const record = (x, source) => {
+    const { page, pages, ...r } = x, from = (pages ?? [page]).map(natPage);
+    PROV.national[r.id] ??= { ...(r.note ? { label: 'mixed', source, pages: from, fields: ['text', 'note'], reason: (PARTS[r.type] ?? 'A product about many zones: the seeds keep its head and the segments named in the note') + ', as published (note); a web address in them is written without its scheme and "www.".' } : { label: 'real', source, pages: from }) };
+    return r;
+  };
+  // A one-office seed has that office's products, the main ones of the national centers and one text for each kind of
+  // hazard on the national map; an office that is not in the seed is named by the product's issuer alone.
+  const seen = new Set(), wanted = p => {
+    if (!office) return true;
+    if (p.office_id === office) return true;
+    if (p.events) { const fresh = p.events.some(e => !seen.has(e)); if (fresh) for (const e of p.events) seen.add(e); return fresh; }
+    return !p.office_id && !p.further;
+  };
+  const fit = ({ further, ...p }) => { if (!office || !p.office_id || p.office_id === office) return p; const { office_id, ...rest } = p; return rest; };
+  const products = [...c.products.filter(p => p.office_id === office), ...c.products.filter(p => p.office_id !== office)].filter(office ? wanted : () => true);
+  out.products = products.filter(p => !p.further).map(p => record(fit(p), IEM));
+  out.further = products.filter(p => p.further).map(p => ({ product: fit(p), take: () => record(fit(p), IEM) }));
   out.drought = new Map(c.drought.map(({ place_id, page, ...x }) => [place_id, x]));
-  out.hazard_maps = [record(c.hazard_map, 'noaa-nws-iem')].map(h => ({ id: h.id, valid_at: h.valid_at, source: 'NWS watches, warnings and advisories in effect, as archived by the Iowa Environmental Mesonet', hazards: h.hazards }));
-  out.pictures = c.pictures.map(p => record(p, 'noaa-nws-iem'));
+  out.hazard_maps = [record(c.hazard_map, IEM)].map(h => ({ id: h.id, valid_at: h.valid_at, source: 'NWS watches, warnings and advisories in effect, as archived by the Iowa Environmental Mesonet', hazards: h.hazards }));
+  // A national seed has the eight nearest gauges of each office (six in the last one, whose weeks were the stormiest), a
+  // city seed all twelve.
+  const rank = new Map();
+  out.gauges = c.gauges.filter(g => { const k = (rank.get(g.office_id) ?? 0) + 1; rank.set(g.office_id, k); return office ? g.office_id === office : k <= (c.name === '2026-12-late' ? 6 : 8); }).map(g => record(g, IEM));
+  out.pictures = c.pictures.filter(p => !office || !p.office_id || p.office_id === office).map(p => record(p, p.kind === 'air_quality' ? 'noaa-naqfc' : p.kind === 'forecast_map' ? 'noaa-ndfd' : IEM));
   return out;
 }
 // Observations: the real ones of the period (the newest before it too, so that every place has current conditions), each
@@ -546,23 +525,11 @@ function realObservations(from, to) {
     if (t > from) out.push(o); else newest.set(o.place_id, o);
   }
   for (const o of newest.values()) if (!out.some(x => x.place_id === o.place_id)) out.unshift(o);
-  return out.map(({ page, ...o }) => {
-    PROV.observations[o.id] = { label: 'real', source: 'noaa-nws-iem', page: pageOf(page) };
-    return o;
-  });
+  return out;
 }
-function synthObservations() {
-  return SYNTH_OBS.map(o => {
-    const id = 'ob-' + SHORT[o.place_id] + '-' + compact(ms(o.observed_at));
-    PROV.observations[id] = { label: 'synthetic', reason: 'after the collection on 17 December 2026: no station report was available' };
-    return { id, source_id: 'nws', ...o };
-  });
-}
-
 // ---- the labels: one per record of every seed (env-real-data) ---------------------------------------------------------
 // Real and mixed records name the collected source, the page they were read from (its SHA-256 and when it was
-// collected); mixed ones the fields the dataset changed and why; synthetic ones why there is no source record.
-const SOURCE_OF = { 'noaa-nws-iem': 'noaa-nws-iem', 'epa-airnow': 'epa-airnow' };
+// collected); mixed ones the fields the dataset changed and why. No public record is synthetic.
 function pageLabel(label, source, pages, extra = {}) {
   const first = pages[0];
   // page: the raw file under the collection folder; its address is in sources/noaa-records.json.gz (pages).
@@ -571,9 +538,8 @@ function pageLabel(label, source, pages, extra = {}) {
 function labelOf(map, id) {
   const p = map[id];
   if (!p) throw Error('No provenance for ' + id);
-  if (p.label === 'synthetic') return { label: 'synthetic', reason: p.reason };
   const pages = p.pages || [p.page];
-  return pageLabel(p.label, SOURCE_OF[p.source] || p.source, pages, p.label === 'mixed' ? { fields: p.fields, reason: p.reason } : {});
+  return pageLabel(p.label, p.source, pages, p.label === 'mixed' ? { fields: p.fields, reason: p.reason } : {});
 }
 // The account's own records (private kinds; their reasons are in evidence/data/real-data.json) are synthetic.
 const PRIVATE_LABEL = { label: 'synthetic' };
@@ -581,19 +547,18 @@ function labels(seeds) {
   const out = new Map();
   const put = (id, label) => { const k = String(id), known = out.get(k); if (known && JSON.stringify(known) !== JSON.stringify(label)) throw Error('Two labels for ' + k); out.set(k, label); };
   for (const o of NAT.world.offices) put(o.id, pageLabel('real', 'nws-api', o.pages.map(natPage)));
-  const found = 'zip_codes and towns, by which the search finds the point, from the Census Bureau\'s and GeoNames\' lists (source census-geonames)';
   // The class of drought of a place is another source's: its weekly values are in a page of their own.
   const dry = new Map(NAT.clocks[0].drought.map(x => [x.place_id, natPage(x.page)])), droughtNote = '; the drought class is the U.S. Drought Monitor\'s at the point (us-drought-monitor), on the newest map out by the seed\'s clock';
-  for (const p of NAT.world.places) if (!p.known) put(p.id, pageLabel('real', 'nws-api', [...p.pages.map(natPage), dry.get(p.id)], { reason_note: found + droughtNote }));
+  for (const p of NAT.world.places) if (!p.known) put(p.id, pageLabel('real', 'nws-api', [...p.pages.map(natPage), dry.get(p.id)], { reason_note: 'county, time zone, zones and station from api.weather.gov' + droughtNote }));
   for (const z of NAT.world.zones) if (!WP.zones.some(x => x.id === z.id)) put(z.id, pageLabel('real', 'nws-api', z.pages.map(natPage)));
-  for (const p of WP.places) put(p.id, pageLabel('real', 'nws-api', [...[...p.pages.slice(1), p.pages[0]].map(pageOf), dry.get(p.id)], { reason_note: 'name, position and elevation as the Point Forecast Matrices print them; county, time zone, zones and station from api.weather.gov; ' + found + droughtNote }));
+  for (const p of WP.places) put(p.id, pageLabel('real', 'nws-api', [...[...p.pages.slice(1), p.pages[0]].map(pageOf), dry.get(p.id)], { reason_note: 'name, position and elevation as the Point Forecast Matrices print them; county, time zone, zones and station from api.weather.gov' + droughtNote }));
   for (const z of WP.zones) put(z.id, pageLabel('real', 'nws-api', z.pages.map(pageOf)));
   for (const s of seeds) {
     const d = s.seed;
     for (const i of d.issuances) put(i.id, labelOf(PROV.issuances, i.id));
-    for (const o of d.observations) put(o.id, labelOf(PROV.observations, o.id));
+    for (const l of d.station_logs) put(l.id, labelOf(PROV.logs, l.id));
     for (const a of d.alerts) put(a.id, labelOf(PROV.alerts, a.id));
-    for (const x of [...d.products, ...d.hazard_maps, ...d.pictures]) put(x.id, labelOf(PROV.national, x.id));
+    for (const x of [...d.products, ...d.hazard_maps, ...d.gauges, ...d.pictures]) put(x.id, labelOf(PROV.national, x.id));
     for (const x of d.saved_places) put(x.label, PRIVATE_LABEL);
     for (const x of d.watches) put(x.id, PRIVATE_LABEL);
     for (const x of d.notices) put(x.id, PRIVATE_LABEL);
@@ -608,84 +573,104 @@ function labels(seeds) {
 const sha = text => crypto.createHash('sha256').update(text).digest('hex');
 const DEFAULT = 'seeds/2026-12.json';
 function files() {
-  const { seeds } = build(), out = {}, clocks = {}, sizes = {};
+  const { seeds } = build(), out = {}, clocks = {}, accounts = {}, sizes = {};
   for (const s of seeds) {
     const name = 'seeds/' + s.name + '.json', text = JSON.stringify(s.seed) + '\n';
-    out['datasets/full-window/' + name] = text; clocks[name] = s.clock; sizes[name] = { bytes: Buffer.byteLength(text), sha256: sha(text), records: plugin.objects(s.seed).length, synthetic_period: s.synthetic };
+    out['datasets/full-window/' + name] = text; clocks[name] = s.clock; accounts[name] = s.seed.account_id;
+    sizes[name] = { account_id: s.seed.account_id, ...(s.region ? { region: s.region } : {}), bytes: Buffer.byteLength(text), sha256: sha(text), records: plugin.objects(s.seed).length };
   }
-  out['datasets/full-window/clocks.json'] = JSON.stringify({ description: 'The clock (virtual_now) to load each seed with: 20:00 in Denver on the last day of its month; the December seed ends at the dataset clock (17 December 2026, 20:00 in Denver, the evening the records were collected) and the last seed at the end of the window.', default: DEFAULT, clocks }, null, 2) + '\n';
-  const real = Object.values(PROV), count = (map, label) => Object.values(map).filter(x => x.label === label).length;
-  const kinds = map => ({ real: count(map, 'real'), mixed: count(map, 'mixed'), synthetic: count(map, 'synthetic') });
+  const cities = seeds.filter(s => s.region), monthly = seeds.filter(s => !s.region), people = CITY.slugs().map(CITY.account);
+  out['datasets/full-window/clocks.json'] = JSON.stringify({
+    description: 'The clock (virtual_now) and the account of every seed. National seeds: 20:00 in Denver on the last day of the month; the December 2026 seed, the default, at 20:00 on the 17th, and the last one at 20:00 on 30 December, the evening the records were collected. City seeds: the same evenings at the end of April, August and December, in the city\'s own time. A seed of another account than the loaded one is loaded with fixtures/binding.json as env.load_seed\'s binding: it declares all eleven.',
+    default: DEFAULT, clocks, accounts,
+  }, null, 2) + '\n';
+  // Each record once, however many seeds hold it.
+  const kinds = (kind, map) => { const ids = new Set(seeds.flatMap(s => s.seed[kind].map(x => x.id))), n = label => [...ids].filter(id => map[id].label === label).length; return { real: n('real'), mixed: n('mixed') }; };
+  const records = plugin.objects, counts = { issuances: kinds('issuances', PROV.issuances), station_logs: kinds('station_logs', PROV.logs), reports: 0, alerts: kinds('alerts', PROV.alerts), ...Object.fromEntries(['products', 'hazard_maps', 'gauges', 'pictures'].map(k => [k, kinds(k, PROV.national)])), left_out: PROV.left_out.length };
+  const reports = new Set();
+  for (const s of seeds) for (const l of s.seed.station_logs) for (const line of l.reports.split('\n')) reports.add(l.place_id + line.slice(0, 17) + l.date);
+  counts.reports = reports.size;
   const provenance = {
-    schema: 'rainshadow.provenance.v2',
-    description: 'Where the records of the seeds come from. Each record\'s own label, source page and SHA-256 are in evidence/data/labels.json; this file gives the counts, the places and zones behind the dataset, the records the timeline asked for that no source had, and the seeds.',
-    real_records_until: REC.real_end, collection: REC.collection, second_collection: NAT.collection, counts: { issuances: kinds(PROV.issuances), observations: kinds(PROV.observations), alerts: kinds(PROV.alerts), products: Object.keys(PROV.national).filter(k => !/^(hazards|radar|satellite)-/.test(k)).length, hazard_maps: Object.keys(PROV.national).filter(k => k.startsWith('hazards-')).length, pictures: Object.keys(PROV.national).filter(k => /^(radar|satellite)-/.test(k)).length, left_out: PROV.left_out.length },
+    schema: 'rainshadow.provenance.v3',
+    description: 'Where the records of the seeds come from. Each record\'s own label, source page and SHA-256 are in evidence/data/labels.json; this file gives the counts (each record once, however many seeds hold it), the places and zones behind the dataset, the text products a seed had no room for, and the seeds.',
+    records_until: REC.real_end, first_collection: REC.collection, later_collections: NAT.collection, counts,
     offices: W.offices.map(o => ({ id: o.id, name: o.name, points: W.places.filter(p => p.office_id === o.id).length })),
+    accounts: [{ account_id: 'rainshadow-maya', seeds: monthly.length }, ...people.map(p => ({ account_id: p.account_id, city: p.city + ', ' + p.state, seeds: cities.filter(s => s.seed.account_id === p.account_id).length }))],
     places: W.places.map(p => ({ id: p.id, name: p.name, region: p.region, office_id: p.office_id, zone_ids: p.zone_ids, station: p.station.id })), zones: W.zones,
     left_out: PROV.left_out, seeds: sizes,
   };
-  void real;
   out['datasets/full-window/sources/provenance.json'] = JSON.stringify(provenance, null, 1) + '\n';
   out['evidence/data/labels.json'] = labels(seeds);
-  const def = seeds.find(x => 'seeds/' + x.name + '.json' === DEFAULT).seed;
+  const def = seeds.find(x => 'seeds/' + x.name + '.json' === DEFAULT).seed, n = W.places.length, o = W.offices.length, first = REC.collection.first_page_at, last = NAT.collection.last_page_at;
   const dataset = {
     schema_version: 'pale.dataset.v1', dataset_id: 'rainshadow-full-window', version: VERSION,
-    description: 'Full-window evaluation dataset for Rainshadow: one account\'s use of the App from 1 January 2025 to 31 December 2026, in ' + seeds.length + ' seeds, one a month (datasets/full-window/seeds/, each with its clock in clocks.json). The world is ' + W.places.length + ' forecast points of ' + W.offices.length + ' forecast offices of the National Weather Service (' + W.offices.map(o => o.name.replace(/^NWS /, '') + ' ' + W.places.filter(p => p.office_id === o.id).length).join('; ') + '); at every clock each point has its newest forecast, its station\'s reports and the alerts for its zones, each office its text products, and the nation its map of watches, warnings and advisories, a radar mosaic and a satellite picture. The account\'s own places are among six points of the Denver/Boulder and San Francisco Bay Area offices, for which the whole window is held: every alert, daily reports and the forecasts the account read. Until the dataset clock, 17 December 2026 at 20:00 in Denver, every one of these records is real, as published; the account (saved places, preferences, watches, acknowledgements) and the notices and activity the App writes from it are synthetic, and so are the records after the clock (the last seed). The default seed (fixtures.seed in app.json) is ' + DEFAULT + '; expected_counts are its records. The smoke-test fixture fixtures/minimal.json is synthetic and separate.',
-    record_source_ids: ['noaa-nws-iem', 'nws-api', 'epa-airnow', 'us-drought-monitor', 'census-geonames', 'rainshadow-dataset-generator'],
+    description: 'Full-window evaluation dataset for Rainshadow, 1 January 2025 to 30 December 2026, in ' + seeds.length + ' seeds (datasets/full-window/seeds/, each with its clock and account in clocks.json). ' + monthly.length + ' national seeds, one a month and one for the evening of 30 December 2026: ' + n + ' forecast points of ' + o + ' forecast offices of the National Weather Service (' + W.offices.map(x => x.name.replace(/^NWS /, '') + ' ' + W.places.filter(p => p.office_id === x.id).length).join('; ') + '), each with its newest forecast, its hours of the National Digital Forecast Database, its station\'s reports and the products in effect for its zones; the offices\' and the national centers\' text products; the nation\'s watches, warnings and advisories with their texts; river gauges; radar and satellite pictures; maps of the forecast to the seventh day and of the air quality guidance. ' + cities.length + ' city seeds, one for every four months of 2025 and 2026 in each of the ten standard cities (' + people.map(p => p.city).join(', ') + '): the city\'s forecast office at the seed\'s clock, and for the city\'s own point the four months in full: the forecast matrices of every morning, its station\'s report of every hour and every alert. Every public record is a real one, as published; the eleven accounts (Maya\'s in the national seeds, one of its own in each city: saved places, preferences, watches, acknowledgements, and the notices and activity the App writes from them) are invented. The collected data changes the approved plan, which had fully synthetic fixtures and no collection; the change is recorded in proposals/environment/rainshadow.md.',
+    record_source_ids: ['noaa-nws-iem', 'noaa-ndfd', 'noaa-naqfc', 'nws-api', 'us-drought-monitor', 'rainshadow-dataset-generator'],
     sources: [{
       source_id: 'noaa-nws-iem', kind: 'collected',
-      description: 'National Weather Service records as the Iowa Environmental Mesonet archives them, 1 January 2025 to 17 December 2026. For the account\'s six points: Point Forecast Matrices and Zone Forecast Products of the Denver/Boulder and San Francisco Bay Area offices (the forecast office\'s issuances), GFS MOS guidance, the ASOS reports of their stations (KGNB, KBJC, KCCU, KSFO, KOAK, KLVK) and every watch, warning and advisory (VTEC event) of eight public zones and three fire weather zones, with all their products. For all ' + W.places.length + ' points of the ' + W.offices.length + ' offices, at each of the ' + NAT.clocks.length + ' clocks: the matrices and zone forecasts in effect, the station reports of the 24 hours before, the VTEC events in effect or announced for the points\' zones and counties, the text products of the offices (forecast discussions, hazardous weather outlooks, aerodrome, climate, marine, surf zone, fire weather and recreational forecasts, river, buoy, storm, drought and balloon reports, as far as an office issues them) and of the national centers (convective and fire weather outlooks to day 8, short range, extended, rainfall, snow, monthly and seasonal discussions, tropical outlooks, coded surface charts, offshore and high seas forecasts, convective SIGMETs, the UV index, tsunami messages, space weather), the map of every watch, warning and advisory in the nation, the NEXRAD mosaic and a GOES infrared picture.',
+      description: 'National Weather Service records as the Iowa Environmental Mesonet archives them, 1 January 2025 to 30 December 2026. At each of the ' + NAT.clocks.length + ' clocks, for all ' + n + ' points: the Point Forecast Matrices (for three points of the Houston office its Area Forecast Matrices) and Zone Forecast Products in effect, the station reports of the 24 hours before (of the three days before for the points of the ten cities and at the last two clocks), the VTEC events for the points\' zones and counties with their products; the offices\' text products (forecast discussions, hazardous weather outlooks, aerodrome, climate, marine, surf zone, fire weather and recreational forecasts, river, buoy, storm, drought and balloon reports, as far as an office issues them) and the national centers\' (convective, fire weather, tropical, rainfall, snow, extended, UV, marine, aviation, tsunami and space weather products); the national map of watches, warnings and advisories with a product in effect for each kind on it; the levels, flows and forecasts of up to twelve river gauges per office; the NEXRAD mosaic of the nation and around each office, and a GOES satellite picture. For the ten standard cities, day by day: the early-morning Point Forecast Matrices of the city\'s point, the hourly reports of its station and every VTEC event of the office\'s points. For Maya\'s six points: the same matrices, GFS MOS guidance, reports and VTEC events for the whole window.',
       uri: 'https://mesonet.agron.iastate.edu/', license: 'Public domain: works of the U.S. National Weather Service (17 U.S.C. 105), as archived by the Iowa Environmental Mesonet', usage: 'permitted',
-      collection: { method: 'Requested with the account owner\'s browser from the archive (api/1/nws/afos/list.json, api/1/nwstext, api/1/mos.json, cgi-bin/request/asos.py, json/vtec_events_byugc.py, json/vtec_event.py) into a raw folder kept outside the repository: ' + REC.collection.pages + ' pages on ' + REC.collection.first_page_at.slice(0, 10) + ', read by dev/noaa.cjs into sources/noaa-records.json.gz, and ' + NAT.collection.pages + ' pages on ' + NAT.collection.first_page_at.slice(0, 10) + ' and ' + NAT.collection.last_page_at.slice(0, 10) + ' (UTC; also api/1/vtec/county_zone.json, api/1/vtec/events_status.json, the n0q radar service and the GOES archive), read by dev/national.cjs into sources/national-records.json.gz. Every record\'s page and its SHA-256 are in evidence/data/labels.json.', collected_at: REC.collection.first_page_at },
+      collection: { method: 'Requested with the account owner\'s browser from the archive (api/1/nws/afos/list.json, api/1/nwstext, cgi-bin/afos/retrieve.py, api/1/mos.json, cgi-bin/request/asos.py, json/vtec_events_byugc.py, json/vtec_event.py, api/1/vtec, cgi-bin/request/hydro and hml, the n0q radar service and the GOES archive) into a raw folder kept outside the repository, on ' + first.slice(0, 10) + ', 2026-12-27 and ' + last.slice(0, 10) + ' (UTC); read by dev/noaa.cjs, dev/national.cjs and dev/cities.cjs into sources/. Every record\'s page and its SHA-256 are in evidence/data/labels.json, and what was collected beside what the seeds carry in datasets/full-window/coverage.md.', collected_at: first },
+      generation: null,
+    }, {
+      source_id: 'noaa-ndfd', kind: 'collected',
+      description: 'The National Digital Forecast Database of the National Weather Service: its 2.5 kilometer grid for the conterminous states, days 1 to 3, at the ' + n + ' forecast points and each clock: temperature, dew point, humidity, sky cover, wind, gusts and weather for every hour of the first day and a half and every third hour after it, the 12-hour chance and the 6-hour amounts of precipitation. For the whole grid, at each of the 25 clocks of the nation, maps of the highest and lowest temperature and of the 12-hour chance of precipitation, 28 periods to the seventh day.',
+      uri: 'https://registry.opendata.aws/noaa-ndfd/', license: 'Public domain: works of the U.S. National Weather Service, published by the NOAA Open Data Dissemination program', usage: 'permitted',
+      collection: { method: 'The GRIB2 files in effect at each clock were read in the account owner\'s browser from the public archive noaa-ndfd-pds.s3.amazonaws.com, and the value of the grid cell under each point kept with the file\'s name (r9/ndfd/CLOCK.json in the raw folder); read by dev/ndfd.cjs. The maps of the highest and lowest temperature and of the chance of precipitation were drawn there from the whole grids (r9/ndfd-maps).', collected_at: last },
+      generation: null,
+    }, {
+      source_id: 'noaa-naqfc', kind: 'collected',
+      description: 'NOAA\'s National Air Quality Forecast Capability: the bias-corrected ozone (8-hour and 1-hour maximum) and fine particle (daily average and 1-hour maximum) guidance for days 1 to 3 of the run in effect at each clock, drawn as maps in the colours of the weather service\'s own viewer.',
+      uri: 'https://registry.opendata.aws/noaa-nws-naqfc-pds/', license: 'Public domain: works of the U.S. National Weather Service, published by the NOAA Open Data Dissemination program', usage: 'permitted',
+      collection: { method: 'The GRIB2 files were read in the account owner\'s browser from the public archive noaa-nws-naqfc-pds.s3.amazonaws.com and drawn there; the state lines are added by dev/pictures.cjs.', collected_at: last },
       generation: null,
     }, {
       source_id: 'nws-api', kind: 'collected',
       description: 'The National Weather Service\'s API records of the forecast offices, points, stations, forecast and fire weather zones and counties, and its forecast icons: the offices\' names, addresses and telephones, the places\' regions, zones and stations, and the pages\' weather pictures.',
       uri: 'https://api.weather.gov/', license: 'Public domain: works of the U.S. National Weather Service', usage: 'permitted',
-      collection: { method: 'Requested with the account owner\'s browser (api.weather.gov/points, /stations, /offices, /zones/forecast, /zones/fire, /zones/county, /icons) into the same raw folder, on the same two days.', collected_at: REC.collection.first_page_at },
-      generation: null,
-    }, {
-      source_id: 'epa-airnow', kind: 'collected',
-      description: 'AirNow\'s air-quality forecasts (AQI) of the reporting areas Oakland, Livermore, San Francisco and, on three days, Rocky Mountain National Park, from the daily reportingarea.dat files, the days forecast with an AQI number (the days given only a category, and Denver-Boulder\'s forecasts, which give categories only, are left out).',
-      uri: 'https://files.airnowtech.org/airnow/', license: 'Public U.S. EPA AirNow data, used under the AirNow Data Use Guidelines: preliminary data; credit to the reporting agencies (Bay Area Air District, National Park Service) and the EPA AirNow program', usage: 'permitted',
-      collection: { method: 'Range requests on files.airnowtech.org/airnow/YYYY/YYYYMMDD/reportingarea.dat with the account owner\'s browser, into the same raw folder.', collected_at: REC.collection.first_page_at },
+      collection: { method: 'Requested with the account owner\'s browser (api.weather.gov/points, /stations, /offices, /zones/forecast, /zones/fire, /zones/county, /icons) into the same raw folder, on the same days.', collected_at: first },
       generation: null,
     }, {
       source_id: 'us-drought-monitor', kind: 'collected',
-      description: 'The class of the U.S. Drought Monitor (D0 to D4, or none) at each of the ' + W.places.length + ' forecast points on its weekly maps from 24 December 2024 to 15 December 2026; a seed has the newest map published by its clock.',
+      description: 'The class of the U.S. Drought Monitor (D0 to D4, or none) at each of the ' + n + ' forecast points on its weekly maps; a seed has the newest map published by its clock.',
       uri: 'https://droughtmonitor.unl.edu/', license: 'Free to use with credit: the U.S. Drought Monitor is jointly produced by the National Drought Mitigation Center at the University of Nebraska-Lincoln, the U.S. Department of Agriculture and the National Oceanic and Atmospheric Administration; credited on the About page', usage: 'permitted',
-      collection: { method: 'Requested by position from the Iowa Environmental Mesonet (api/1/usdm_bypoint.json) with the account owner\'s browser, into the same raw folder.', collected_at: NAT.collection.last_page_at },
+      collection: { method: 'Requested by position from the Iowa Environmental Mesonet (api/1/usdm_bypoint.json) with the account owner\'s browser, into the same raw folder.', collected_at: last },
       generation: null,
     }, {
       source_id: 'census-geonames', kind: 'collected',
-      description: 'The ZIP codes and towns each forecast point is the nearest point of, by which the place search finds it: the U.S. Census Bureau\'s ZIP Code Tabulation Areas and GeoNames\' cities of 4,000 people or more, each within 20 km of the point (a point with none has its nearest ZIP code).',
+      description: 'The gazetteer of the place search (src/gazetteer.json, not a record of the seeds): the ZIP codes and towns of the United States with their positions, by which a search finds the nearest forecast point: the U.S. Census Bureau\'s ZIP Code Tabulation Areas and GeoNames\' cities of 1,000 people or more.',
       uri: 'https://www.geonames.org/', license: 'ZIP codes: public domain (U.S. Census Bureau). Towns: GeoNames, CC BY 4.0; credited on the About page', usage: 'permitted',
-      collection: { method: 'The Census Bureau\'s gazetteer file through the npm package us-zip-centroids 1.2.0 and GeoNames\' cities through the npm package all-the-cities 3.1.0.', collected_at: NAT.collection.first_page_at },
+      collection: { method: 'The Census Bureau\'s gazetteer file through the npm package us-zip-centroids 1.2.0 and GeoNames\' cities through the npm package all-the-cities 3.1.0; dev/gazetteer.cjs.', collected_at: NAT.collection.first_page_at },
       generation: null,
     }, {
       source_id: 'rainshadow-dataset-generator', kind: 'synthetic',
-      description: 'Generated by dev/dataset.cjs: the account\'s history (dev/history.cjs and dev/build-fixture.cjs: saved places, preferences, watches, acknowledgements) on the real places, the notices and activity rows the App writes from it, and every record after the dataset clock (17 December 2026, 20:00 in Denver) to the end of 2026.',
+      description: 'Generated by dev/dataset.cjs and dev/city-seeds.cjs: the eleven invented accounts (dev/history.cjs and dev/build-fixture.cjs, dev/accounts.cjs: saved places, preferences, watches, acknowledgements) on the real places, and the notices and activity rows the App writes from them.',
       uri: null, license: 'MIT', usage: 'permitted', collection: null,
-      generation: { method: 'the scripted history replayed through the App business functions with the real records at their own times; seeded generator (mulberry32) for the synthetic rest of the year', tool: 'dev/dataset.cjs', tool_version: VERSION, seed: SEED,
-        parameters: { seeds: seeds.length, default_seed: DEFAULT, clock: CLOCK, end_clock: END_CLOCK, provenance: provenance.counts } },
+      generation: { method: 'the scripted histories replayed through the App\'s business functions with the real records at their own times; seeded generators for the minutes of a person\'s steps and the delay of an acknowledgement', tool: 'dev/dataset.cjs', tool_version: VERSION, seed: SEED,
+        parameters: { seeds: seeds.length, default_seed: DEFAULT, clock: CLOCK, end_clock: END_CLOCK, provenance: counts } },
     }],
     transformations: [
-      'Reading (dev/noaa.cjs): forecast rows at the hours the Point Forecast Matrices and GFS MOS give them, in their units (degrees F, mph or knots, inches); a 12-hour (PFM) or 6-hour (MOS) chance of precipitation and amount on the rows of the period it covers, marked with its length; gusts only where forecast; the day and night words of the Zone Forecast Product\'s periods, each period on its date by its name; observations as the METAR reports give them (degrees C, knots, statute miles, inches of mercury), with the report itself; every alert product a message of its event\'s thread, its own headline and text, its zone line and event codes; a text product whole, as issued.',
-      'Stored short, read the same: a forecast\'s hours as the lines the matrices print (src/rows.cjs), a station\'s report as its METAR alone (src/metar.cjs), a period\'s headline as the first sentence of its words. The fire weather forecasts keep their discussion, outlook and the segments of the points\' zones, the coastal waters forecasts of five offices their synopsis and the waters beside the points, and say so (label mixed).',
-      'Changed values, named per record in evidence/data/labels.json (label mixed): alert messages\' CAP severity, urgency and certainty, set from the event type because the archive keeps the text products, not their CAP messages; web addresses in alert texts written without "https://", "http://" or "www."; AirNow forecasts\' time of day (AirNow gives the issue date only).',
-      'Selection: the forecasts the account\'s history and a steady schedule ask for (the newest issued by each time), every forecast office issuance of the last week, the report nearest noon of every day, every report of the last three days, hourly reports of two Task weeks and of the account\'s watch windows, and every alert thread of the zones (' + REC.collection.alert_events + ' events).',
-      'Selection for all ' + W.places.length + ' points, the same rule at every clock: the matrices and the zone forecast in effect at the clock; the hourly reports before it (24 hours in the default seed, six in the others); every VTEC event in effect or announced for the points\' public and fire zones and counties; of each product type the newest issued before the clock (the three newest discussions of the Denver/Boulder and San Francisco Bay Area offices); the hazard map, the drought classes and the pictures of the clock. The products of the third round (evening of 27 December 2026) go in in a fixed order while a seed stays 16 KiB below the 2 MiB of one request; those that no longer fit are listed in sources/provenance.json (left_out).',
-      'Seeds: the replay is cut into one seed a month; each holds its month\'s records, the records they refer to and the latest forecast of each place and source, with the account as it was at the month\'s clock (compact JSON), and the second collection\'s records at that clock.',
+      'Reading (dev/noaa.cjs, dev/national.cjs, dev/cities.cjs): forecast rows at the hours the Point Forecast Matrices and GFS MOS give them, in their units (degrees F, mph or knots, inches); a 12-hour (matrices) or 6-hour (MOS) chance of precipitation and amount on the rows of the period it covers, marked with its length; gusts only where forecast; the day and night words of the Zone Forecast Product\'s periods, each period on its date by its name; every alert product a message of its event\'s thread, its own headline and text, its zone line and event codes; a text product whole, as issued.',
+      'Reading the digital forecast grid (dev/ndfd.cjs): the whole degrees F and knots its files store in kelvins and meters a second; a gust below 16 knots is left out, as weather.gov\'s own graph and table do at most offices; the coverage words of the weather element as the letters the forecast matrices print (Chc C, Lkly L, Def D …). The records were compared with weather.gov\'s own table of the same hours (evidence/data/grid-check.md).',
+      'Stored short, read the same: a forecast\'s hours as the lines the matrices print (src/rows.cjs), a station\'s reports of a day as their METARs, one a line (src/logs.cjs, src/metar.cjs: degrees C, knots, statute miles, inches of mercury), a gauge\'s levels as lines, a period\'s headline as the first sentence of its words.',
+      'Parts of long products (label mixed, the note says which): the fire weather forecasts keep their discussion, outlook and the segments of the points\' zones, the coastal waters forecasts their synopsis and the waters beside the points, and a product behind the national map longer than 6,000 characters the first two segments about each of its kinds.',
+      'Changed values, named per record in evidence/data/labels.json (label mixed): alert messages\' CAP severity, urgency and certainty, set from the event type because the archive keeps the text products, not their CAP messages; web addresses in alert texts written without "https://", "http://" or "www.", and a telephone number in them (the Texas road line) as "(number left out)".',
+      'Selection at a clock, the same rule at every one: the matrices and the zone forecast in effect; one report an hour of the 24 hours before, and of the three days before for as many points as the seed has room for (the first of every office, then the busiest airports, then the others); every VTEC event in effect or announced for the points\' public and fire zones and counties; of each product type the newest issued before the clock; for every kind of hazard on the national map one to three products in effect; the twelve river gauges nearest the office\'s points, those with a river forecast first. Of the products, the main ones go in first, then for an office with fewer than five kinds the shortest that give it another, then the national centers\' and offices\' less common ones in a fixed order while a seed stays 48 KiB below the 2 MiB of one request; those that no longer fit are listed in sources/provenance.json (left_out).',
+      'Selection for Maya\'s six points in the national seeds: the forecasts her history and a steady schedule ask for (in the last seed, which has the most alerts, those of its last week and those her watches name), the report nearest noon of every day, every hour\'s of the three days before each clock and of her watch windows, and every alert thread of their zones (' + REC.collection.alert_events + ' events).',
+      'Selection for the city seeds: of the city\'s own point every morning\'s matrices, every hour\'s report and every alert with a message in the four months; of the other points of the office what the account\'s records name and what is in effect at the clock.',
+      'Seeds: every account\'s replay is cut at its seeds\' clocks; a seed holds its period\'s records and the records they refer to, with the account as it was at the clock (compact JSON).',
     ],
-    expected_counts: { records: plugin.objects(def).length, assets: 0 },
+    expected_counts: { records: records(def).length, assets: 0 },
     quality_policy: { duplicate_records: 'reject', duplicate_assets: 'reject', missing_assets: 'allow_declared' },
-    review: { status: 'pending', reviewer: null, notes: 'Automated checks (the seed rules after every replayed event, the seed schema per seed, dev/noaa.cjs --check and dev/national.cjs --check against the raw folder, dev/coverage.cjs, the env-real-data check, tests/dataset.integration.cjs) do not replace human review of the reading of the products and of the account\'s history.' },
+    review: { status: 'pending', reviewer: null, notes: 'Automated checks (the seed rules after every replayed event, the seed schema per seed, dev/noaa.cjs --check, dev/national.cjs --check and dev/cities.cjs --check against the raw folder, dev/coverage.cjs, the env-real-data check, tests/dataset.integration.cjs) do not replace human review of the reading of the products and of the accounts\' histories.' },
   };
   out['contribution/dataset.json'] = JSON.stringify(dataset, null, 2) + '\n';
   return out;
 }
 
-module.exports = { build, files, periods, CLOCK, END_CLOCK, START, END, DEFAULT, PROV, REC };
+// What dev/city-seeds.cjs needs of this file.
+const parts = () => ({ replay, NAT, PROV, sources: W.sources.filter(s => s.id !== 'gfs-mos'), message: m => Object.fromEntries(KEEP_MESSAGE.filter(k => m[k] !== undefined).map(k => [k, m[k]])), mixedAlert, lean, clockRecords, SEED_BYTES, finish });
+module.exports = { parts, build, files, periods, CLOCK, END_CLOCK, START, END, DEFAULT, PROV, REC };
 
 if (require.main === module) {
   const t0 = Date.now(), out = files();

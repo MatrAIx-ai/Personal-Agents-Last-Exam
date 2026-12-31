@@ -14,8 +14,7 @@ const { alertStatus } = require('../src/model.cjs');
 
 function check(data = require('../fixtures/minimal.json'), clock = require('../fixtures/minimal.clock.json').initial_time) {
   const problems = [], expect = (ok, message) => { if (!ok) problems.push(message); };
-  const places = new Map(data.places.map(p => [p.id, p])), sources = new Map(data.sources.map(s => [s.id, s]));
-  const weather = data.issuances.filter(i => sources.get(i.source_id).kind === 'weather'), air = data.issuances.filter(i => sources.get(i.source_id).kind === 'air_quality');
+  const places = new Map(data.places.map(p => [p.id, p])), weather = data.issuances;
   // The last three days are kept in full; everything before them is the archive.
   const LAST_DAYS = ms('2026-11-18T00:00:00-07:00'), HISTORY_START = ms('2025-01-01T00:00:00-07:00'), now = ms(clock);
   const recent = text => ms(text) >= LAST_DAYS, count = (list, when, late) => list.filter(x => recent(when(x)) === late).length;
@@ -24,10 +23,9 @@ function check(data = require('../fixtures/minimal.json'), clock = require('../f
   // Scale: the last three days as promised in the proposal, and the archive behind them.
   const scale = {
     'time zones': [new Set(data.places.map(p => p.timezone)).size, 2], regions: [new Set(data.places.map(p => p.region)).size, 2], places: [data.places.length, 6], zones: [data.zones.length, 8],
-    'weather sources': [data.sources.filter(s => s.kind === 'weather').length, 2], 'air-quality sources': [data.sources.filter(s => s.kind === 'air_quality').length, 1],
-    'weather issuances of the last three days': [count(weather, issuedAt, true), 36], 'air-quality issuances of the last three days': [count(air, issuedAt, true), 18],
+    sources: [data.sources.length, 2], 'issuances of the last three days': [count(weather, issuedAt, true), 36],
     'observations of the last three days': [count(data.observations, observedAt, true), 12], 'alert threads of the last three days': [count(data.alerts, firstSent, true), 6],
-    'archive weather issuances': [count(weather, issuedAt, false), 45], 'archive air-quality issuances': [count(air, issuedAt, false), 12],
+    'archive issuances': [count(weather, issuedAt, false), 57],
     'archive observations': [count(data.observations, observedAt, false), 27], 'archive alert threads': [count(data.alerts, firstSent, false), 46],
     'saved places': [data.saved_places.length, 3], acknowledgements: [data.acknowledgements.length, 23], watches: [data.watches.length, 30], notices: [data.notices.length, 66],
     'watches open at the clock': [data.watches.filter(w => !w.cancelled_at && ms(w.end) > now).length, 2], 'cancelled watches': [data.watches.filter(w => w.cancelled_at).length, 1],
@@ -71,10 +69,6 @@ function check(data = require('../fixtures/minimal.json'), clock = require('../f
       if (number) expect([d.pop_day, d.pop_night].includes(+number[1]), i.id + ' ' + d.date + ': the headline percentage is one of the daily probabilities');
     });
   }
-  for (const i of air) {
-    const tz = places.get(i.place_id).timezone;
-    expect(!i.hourly && i.daily.length === 3 && i.daily.every((d, n) => d.date === addDays(localDate(ms(i.issued_at), tz), n)), i.id + ': three contiguous daily air-quality rows');
-  }
   for (const o of data.observations) expect(writtenOffset(o.observed_at) === offsetMinutes(ms(o.observed_at), places.get(o.place_id).timezone) && ms(o.observed_at) <= ms(clock), o.id + ': observed before the clock, in the place offset');
   expect(data.issuances.every(i => ms(i.issued_at) <= ms(clock)), 'every issuance is issued at or before the clock');
 
@@ -98,7 +92,6 @@ function check(data = require('../fixtures/minimal.json'), clock = require('../f
   expect(data.notices.some(n => n.severity === 'extreme' && n.release_at === n.created_at && n.created_at.slice(11, 13) >= '22'), 'one notice for an extreme alert was written at night and not held');
   for (const kind of ['alert.issued', 'alert.updated', 'alert.cancelled', 'watch.triggered', 'watch.cleared']) expect(data.notices.some(n => n.kind === kind && !recent(n.created_at)), 'the archive has a notice of kind ' + kind);
   for (const w of data.watches) {
-    expect((w.aq_source_id !== undefined) === w.conditions.some(c => c.variable === 'aqi'), w.id + ': an air-quality source exactly when it has an aqi condition');
     expect(data.activity.some(a => a.action === 'watches.create' && a.object_id === w.id && a.seq === w.seq), w.id + ': has its activity row');
     expect(ms(w.created_at) < ms(w.end) && ms(w.end) - ms(w.start) <= 10 * 24 * HOUR, w.id + ': created before its window ends, and the window is at most ten days');
   }

@@ -3,8 +3,9 @@
 // and the supplied time. Core owns persistence, versions and policy.
 const { fail, ms, unique, byId, validTimeZone, validDate, isLocalHour } = require('./util.cjs');
 const { VARIABLES, FIELDS, valueIn } = require('./units.cjs');
-const { tableFault } = require('./rows.cjs');
+const { tableFault, valuesOf, distancesOf } = require('./rows.cjs');
 const { reported } = require('./metar.cjs');
+const { logFault } = require('./logs.cjs');
 
 // ---- lookups --------------------------------------------------------------
 function index(data) {
@@ -63,6 +64,9 @@ const noticeState = (notice, now) => (ms(notice.release_at) > now ? 'held' : 're
 // ---- seed / state validation ------------------------------------------------------------------
 // A value is stored once, in the unit its source published it in.
 const twice = row => Object.values(FIELDS).some(q => Object.keys(q.fields).filter(f => row[f] !== undefined).length > 1);
+// Every call checks the whole state again, and the packed tables and logs in it stay as the seed gave them. One found
+// right in the state before is not read line by line a second time; its text is the key.
+let right = new Set();
 
 function validateSeed(ctx, data) {
   const bad = message => fail('invalid_seed', message);
@@ -71,7 +75,7 @@ function validateSeed(ctx, data) {
   if (!person || !account) bad('Account and owner must be declared in the supplied binding.');
 
   if (!unique(objects(data))) bad('Record IDs must be unique across every kind of record.');
-  const ix = index(data);
+  const ix = index(data), still = new Set(), once = (key, check) => { if (!right.has(key)) check(); still.add(key); };
 
   for (const p of data.places) {
     if (!validTimeZone(p.timezone)) bad('Place ' + p.id + ' has an unknown time zone.');
@@ -89,14 +93,12 @@ function validateSeed(ctx, data) {
     const hourly = i.hourly || [], daily = i.daily || [];
     if (i.hourly && i.hours) bad('Issuance ' + i.id + ' gives its hours twice, as rows and as lines.');
     if (!hourly.length && !i.hours && !daily.length) bad('Issuance ' + i.id + ' has no rows.');
-    if (i.hours) {
+    if (i.hours) once(place.timezone + JSON.stringify(i.hours), () => {
       if (!isLocalHour(i.hours.start, place.timezone)) bad('Issuance ' + i.id + ': the first hour must be a whole hour written with the place\'s own UTC offset.');
       const fault = tableFault(i.hours);
       if (fault) bad('Issuance ' + i.id + ': ' + fault + '.');
       if (twice(i.hours)) bad('Issuance ' + i.id + ': the hourly lines give one quantity in two units.');
-    }
-    if (source.kind === 'air_quality' && (hourly.length || i.hours)) bad('Air-quality issuance ' + i.id + ' cannot carry hourly rows.');
-    if (daily.some(r => ('aqi' in r) !== (source.kind === 'air_quality'))) bad('Issuance ' + i.id + ' has daily rows of the wrong kind for its source.');
+    });
     let previous = -Infinity;
     for (const row of hourly) {
       const t = ms(row.start);
@@ -127,6 +129,19 @@ function validateSeed(ctx, data) {
     observed.add(key);
   }
 
+  const logged = new Set();
+  for (const l of data.station_logs ?? []) {
+    const place = ix.places.get(l.place_id), key = l.source_id + '|' + l.place_id + '|' + l.date;
+    if (!ix.sources.has(l.source_id) || !place) bad('Station log ' + l.id + ' names an unknown source or place.');
+    if (!validDate(l.date) || !l.id.endsWith('-' + l.date.replace(/-/g, ''))) bad('Station log ' + l.id + ': its ID must end with its date.');
+    if (logged.has(key)) bad('Station log ' + l.id + ' repeats a source, place and date.');
+    logged.add(key);
+    once(place.timezone + l.date + l.reports, () => {
+      const fault = logFault(l, place.timezone);
+      if (fault) bad('Station log ' + l.id + ': ' + fault + '.');
+    });
+  }
+
   const messageIds = [];
   for (const a of data.alerts) {
     if (!ix.sources.has(a.source_id)) bad('Alert ' + a.id + ' names an unknown source.');
@@ -147,9 +162,8 @@ function validateSeed(ctx, data) {
   }
   if (!unique(messageIds)) bad('Alert message IDs must be unique.');
 
-  const prefs = data.preferences, defaultSource = ix.sources.get(prefs.default_source_id);
-  if (!defaultSource || defaultSource.kind !== 'weather') bad('The default source must be a weather source.');
-  if (prefs.default_air_source_id !== null && ix.sources.get(prefs.default_air_source_id)?.kind !== 'air_quality') bad('The default air-quality source must be an air-quality source, or null.');
+  const prefs = data.preferences;
+  if (!ix.sources.has(prefs.default_source_id)) bad('The default source is unknown.');
   if (!validTimeZone(prefs.timezone)) bad('The account time zone is unknown.');
   if (prefs.quiet_hours.start === prefs.quiet_hours.end) bad('Quiet hours cannot start and end at the same time.');
 
@@ -166,16 +180,13 @@ function validateSeed(ctx, data) {
 
   const issuanceIds = new Set(data.issuances.map(i => i.id));
   for (const w of data.watches) {
-    const source = ix.sources.get(w.source_id);
     if (!ix.places.has(w.place_id)) bad('Watch ' + w.id + ' names an unknown place.');
-    if (!source || source.kind !== 'weather') bad('Watch ' + w.id + ' needs a weather source.');
-    if (w.aq_source_id !== undefined && ix.sources.get(w.aq_source_id)?.kind !== 'air_quality') bad('Watch ' + w.id + ' names an unknown air-quality source.');
-    if (w.conditions.some(c => c.variable === 'aqi') !== (w.aq_source_id !== undefined)) bad('Watch ' + w.id + ': a watch names an air-quality source exactly when it has an aqi condition.');
+    if (!ix.sources.has(w.source_id)) bad('Watch ' + w.id + ' names an unknown source.');
     if (ms(w.start) >= ms(w.end)) bad('Watch ' + w.id + ': start must be before end.');
     for (const c of w.conditions) {
       if (c.variable !== 'alert' && !VARIABLES[c.variable].units.includes(c.unit)) bad('Watch ' + w.id + ': unit ' + c.unit + ' does not fit ' + c.variable + '.');
     }
-    for (const ref of [w.evaluation.issuance, w.evaluation.aq_issuance]) if (ref && !issuanceIds.has(ref.id)) bad('Watch ' + w.id + ': the evaluation names an unknown issuance.');
+    if (w.evaluation.issuance && !issuanceIds.has(w.evaluation.issuance.id)) bad('Watch ' + w.id + ': the evaluation names an unknown issuance.');
   }
 
   for (const n of data.notices) {
@@ -191,16 +202,23 @@ function validateSeed(ctx, data) {
   for (const p of data.products ?? []) if (p.office_id !== undefined && !ix.offices.has(p.office_id)) bad('Product ' + p.id + ' names an unknown office.');
   for (const h of data.hazard_maps ?? []) if (!unique(h.hazards.map(x => x.event))) bad('Hazard map ' + h.id + ' lists an event twice.');
 
+  for (const p of data.pictures ?? []) if (p.office_id !== undefined && !ix.offices.has(p.office_id)) bad('Picture ' + p.id + ' names an unknown office.');
+  for (const g of data.gauges ?? []) {
+    if (!ix.offices.has(g.office_id)) bad('River gauge ' + g.id + ' names an unknown office.');
+    for (const t of [g.observed, g.forecast]) if (t && new Set([distancesOf(t.offsets), valuesOf(t.level), ...(t.flow === undefined ? [] : [valuesOf(t.flow)])].map(l => l.length)).size > 1) bad('River gauge ' + g.id + ': every line must have a value per hour.');
+  }
+
   let seq = 0;
   for (const row of data.activity) {
     if (row.seq <= seq) bad('Activity rows must have increasing sequence numbers.');
     seq = row.seq;
   }
+  right = still;
 }
 
 // One object ID per record, so record-only imports count the same things.
-const records = data => [...data.zones, ...data.places, ...data.sources, ...data.issuances, ...data.observations, ...data.alerts, ...data.watches, ...data.notices,
-  ...(data.offices ?? []), ...(data.products ?? []), ...(data.hazard_maps ?? []), ...(data.pictures ?? [])];
+const records = data => [...data.zones, ...data.places, ...data.sources, ...data.issuances, ...data.observations, ...(data.station_logs ?? []), ...data.alerts, ...data.watches, ...data.notices,
+  ...(data.offices ?? []), ...(data.products ?? []), ...(data.hazard_maps ?? []), ...(data.gauges ?? []), ...(data.pictures ?? [])];
 function objects(data) { return records(data).map(x => x.id); }
 // Rainshadow keeps no reference into another App: linked_object is opaque and never dereferenced.
 const references = () => [];

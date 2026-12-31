@@ -1,236 +1,237 @@
 #!/usr/bin/env node
 'use strict';
-// Reproducible date coverage of the full-window evaluation dataset.
-//   node dev/coverage.cjs          write datasets/full-window/coverage.{json,md}
-//   node dev/coverage.cjs --check  exit 1 if the committed reports differ from a fresh count
-// Reads only datasets/full-window/{clocks.json,seeds/*.json}, contribution/dataset.json and evidence/data/labels.json:
-// the seeds that tests/dataset.integration.cjs loads into the App with env.load_seed, each at its own clock, and
-// whether each record is real, mixed or synthetic (dev/dataset.cjs writes the labels). A record held by several
-// seeds counts once; each seed counts up to its own clock. Every timestamp is
-// converted to a local date in America/Denver, the account's time zone (records of the Pacific
-// places are converted too). A forecast counts on the date it was issued and an alert message
-// on the date it was sent; the hours and days a forecast covers, an alert's onset and end and a
-// watch's window are what was forecast, announced or watched, not history, and are reported apart.
+// What was collected and what the seeds carry, by city, source and month.
+//   node dev/coverage.cjs --raw DIR   count the raw pages kept under DIR into datasets/full-window/sources/collected.json
+//                                     (--parsed FILE: and write a JSON line for every record counted, for the real-data check)
+//   node dev/coverage.cjs             write datasets/full-window/coverage.{json,md}
+//   node dev/coverage.cjs --check     exit 1 if the committed reports differ from a fresh count
+//
+// The raw pages stay on the machine they were collected with; collected.json holds their counts only. The counts of what is
+// carried are read from the seeds (datasets/full-window/seeds), each up to its own clock, and from the labels
+// (evidence/data/labels.json): a record that several seeds hold counts once. A record counts on the local date of its place:
+// a forecast on the date it was issued, a station report on the date it was made, an alert on the date of its first message,
+// a text product on the date in its header (UTC). The hours a forecast covers and the window a watch looks at are not
+// history and are not counted. Nothing here is filled in: a date without a record has no count.
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const { ms, localDate, addDays } = require('../src/util.cjs');
-const { alertStatus, watchStatus, noticeState } = require('../src/model.cjs');
-const { hourlyRows } = require('../src/rows.cjs');
+const { PEOPLE } = require('./accounts.cjs');
 
-const DIR = path.resolve(__dirname, '../datasets/full-window'), APP = path.resolve(__dirname, '..');
-const TZ = 'America/Denver', START = '2025-01-01', END = '2026-12-31';
-const read = name => fs.readFileSync(path.join(DIR, name)), readApp = name => fs.readFileSync(path.join(APP, name));
-// The records of every seed, each up to its seed's clock, once.
-const KEYS = { offices: 'id', products: 'id', hazard_maps: 'id', pictures: 'id', zones: 'id', places: 'id', sources: 'id', issuances: 'id', observations: 'id', alerts: 'id', saved_places: 'place_id', acknowledgements: 'message_id', watches: 'id', notices: 'id', activity: 'seq' };
-const AT = { products: x => x.issued_at, hazard_maps: x => x.valid_at, pictures: x => x.valid_at, issuances: x => x.issued_at, observations: x => x.observed_at, alerts: x => x.messages[0].sent_at, acknowledgements: x => x.acknowledged_at, watches: x => x.created_at, notices: x => x.created_at, activity: x => x.at, saved_places: x => x.saved_at };
-function merged(clocks) {
-  const out = {}, seen = {};
-  for (const [file, clock] of Object.entries(clocks.clocks)) {
-    const seed = JSON.parse(read(file)), T = ms(clock);
-    for (const [list, key] of Object.entries(KEYS)) {
-      out[list] ??= []; seen[list] ??= new Map();
-      for (const x of seed[list] ?? []) {
-        if (AT[list] && ms(AT[list](x)) > T) continue;
-        const k = String(x[key]);
-        // A later seed holds the later state of the same record (a watch moved, an alert's later messages).
-        if (seen[list].has(k)) out[list][seen[list].get(k)] = x; else { seen[list].set(k, out[list].length); out[list].push(x); }
-      }
+const ROOT = path.resolve(__dirname, '..'), DIR = path.join(ROOT, 'datasets/full-window'), COLLECTED = path.join(DIR, 'sources/collected.json');
+const START = '2025-01-01', END = '2026-12-31';
+const months = []; for (let y = 2025; y <= 2026; y++) for (let m = 1; m <= 12; m++) months.push(y + '-' + String(m).padStart(2, '0'));
+const readJson = f => JSON.parse(fs.readFileSync(f, 'utf8')), sha = b => crypto.createHash('sha256').update(b).digest('hex');
+const CITIES = Object.entries(PEOPLE).filter(([, p]) => p.office).map(([slug, p]) => ({ slug, name: p.city, state: p.state, office: p.office, main: p.main }));
+const SOURCES = { forecasts: 'point forecast matrices (weather.gov products, archived by the Iowa Environmental Mesonet)', guidance: 'GFS MOS guidance (Iowa Environmental Mesonet)', grid: 'National Digital Forecast Database (noaa-ndfd-pds)', reports: 'station reports, METAR (Iowa Environmental Mesonet)', alerts: 'watches, warnings and advisories, by VTEC event (Iowa Environmental Mesonet)', messages: 'VTEC events with their texts (Iowa Environmental Mesonet)', products: 'text products (Iowa Environmental Mesonet)', gauges: 'river gauges (Iowa Environmental Mesonet)' };
+
+// A tally by office and month, and the dates seen.
+const tally = () => { const by = {}, dates = {}; return { by, dates, add(office, date, n = 1) { const m = date.slice(0, 7); ((by[office] ??= {})[m] ??= 0); by[office][m] += n; (dates[office] ??= new Set()).add(date); } }; };
+const total = o => Object.values(o ?? {}).reduce((a, b) => a + b, 0);
+
+// ---- the raw pages ---------------------------------------------------------------------------------------------------------
+function collect(raw, line = () => {}) {
+  const N = require('./noaa.cjs'), IEM = 'noaa-nws-iem', T = require('./nws-text.cjs'), zlib = require('node:zlib'), at = p => path.join(raw, p), dirs = l => l.map(at).filter(d => fs.existsSync(d));
+  const national = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(DIR, 'sources/national-records.json.gz'))).toString('utf8')), noaa = JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(DIR, 'sources/noaa-records.json.gz'))).toString('utf8'));
+  const places = national.world.places, placeOf = new Map(places.map(p => [p.id, p])), out = { forecasts: tally(), guidance: tally(), grid: tally(), reports: tally(), alerts: tally(), messages: tally(), products: tally(), gauges: tally() }, perPoint = {};
+  const inside = d => d >= START && d <= END, point = (id, what, date) => { const p = (perPoint[id] ??= { forecasts: 0, reports: 0, report_dates: new Set(), forecast_dates: new Set() }); p[what]++; p[what === 'forecasts' ? 'forecast_dates' : 'report_dates'].add(date); };
+  // Forecast matrices: every point of the ten offices in the mornings' files, and the forecasts converted from the first collection.
+  const seen = new Set(), forecast = (p, t, page) => { const key = p.id + '|' + t, date = localDate(t, p.timezone); if (seen.has(key) || !inside(date)) return; seen.add(key); out.forecasts.add(p.office_id, date); point(p.id, 'forecasts', date); line('issuances', IEM, page, date, { place_id: p.id, source_id: 'nws' }); };
+  for (const dir of fs.readdirSync(at('r9/daily'))) {
+    const mine = places.filter(p => p.office_id === dir.slice(0, 3));
+    for (const f of fs.readdirSync(at('r9/daily/' + dir))) {
+      const text = fs.readFileSync(at('r9/daily/' + dir + '/' + f), 'utf8'); let h; try { h = T.header(text); } catch { continue; }
+      for (const m of text.matchAll(/^\s*(\d+\.\d+)N\s+(\d+\.\d+)W\s+Elev/gm)) { const p = mine.filter(x => Math.abs(x.lat - +m[1]) < 0.09 && Math.abs(x.lon + +m[2]) < 0.09).sort((a, b) => Math.hypot(a.lat - m[1], a.lon + +m[2]) - Math.hypot(b.lat - m[1], b.lon + +m[2]))[0]; if (p) forecast(p, h.at, 'r9/daily/' + dir + '/' + f); }
     }
   }
-  out.activity.sort((a, b) => a.seq - b.seq);
-  return out;
+  for (const [pages, list] of [[noaa.pages, noaa.issuances], ...Object.values(national.clocks).map(c => [national.pages, c.issuances])]) for (const i of list) {
+    const p = placeOf.get(i.place_id), k = i.pages?.[0] ?? i.page; if (!p) continue;
+    if (i.source_id === 'nws') forecast(p, ms(i.issued_at), pages[k]?.page);
+  }
+  // GFS MOS: a run of the guidance for a station.
+  const stationOf = new Map(places.map(p => [p.station.id, p])), runs = new Set();
+  for (const d of dirs(['mos', 'r9/maya/mos'])) for (const f of fs.readdirSync(d)) { const m = /^(K[A-Z0-9]{3})-(\d{4}-\d\d-\d\d)T(\d\d)(\d\d)Z/.exec(f), p = m && stationOf.get(m[1]); if (!p || runs.has(f)) continue; runs.add(f); const date = localDate(Date.parse(m[2] + 'T' + m[3] + ':' + m[4] + ':00Z'), p.timezone); if (inside(date)) { out.guidance.add(p.office_id, date); line('issuances', IEM, path.relative(raw, path.join(d, f)), date, { place_id: p.id, source_id: 'gfs-mos' }); } }
+  // The digital forecast: one read of a point at a clock, whatever number of hours and elements.
+  let gridFiles = 0, gridBytes = 0, gridValues = 0;
+  for (const f of fs.readdirSync(at('r9/ndfd'))) {
+    const g = readJson(at('r9/ndfd/' + f)), t = ms(g.clock);
+    g.points.forEach(id => { const p = placeOf.get(id); if (!p) return; out.grid.add(p.office_id, localDate(t, p.timezone)); line('issuances', 'noaa-ndfd', 'r9/ndfd/' + f, localDate(t, p.timezone), { place_id: p.id, source_id: 'ndfd' }); });
+    for (const e of Object.values(g.files)) { gridFiles++; gridBytes += e.size; gridValues += e.rows.reduce((n, r) => n + r.v.length, 0); }
+  }
+  // Station reports: every line of the station files, a station and a minute once.
+  const station = new Map(places.map(p => [p.station.id.slice(1), p])), cache = new Map(), heard = new Set();
+  const local = (p, stamp) => { const k = p.timezone + stamp.slice(0, 13); if (!cache.has(k)) cache.set(k, localDate(Date.parse(stamp.slice(0, 13).replace(' ', 'T') + ':00:00Z'), p.timezone)); return cache.get(k); };
+  const csv = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? csv(path.join(d, e.name)) : e.name.endsWith('.csv') ? [path.join(d, e.name)] : []));
+  let otherReports = 0; const days = new Set();
+  for (const f of dirs(['asos', 'r7/asos-clock', 'r9/asos-clock', 'r9/history', 'r9/maya/asos']).flatMap(csv)) for (const l of fs.readFileSync(f, 'utf8').split('\n')) {
+    const m = /^K?([A-Z0-9]{3,4}),(\d{4}-\d\d-\d\d \d\d:\d\d),/.exec(l); if (!m) continue;
+    const key = m[1] + m[2]; if (heard.has(key)) continue; heard.add(key);
+    const p = station.get(m[1]); if (!p) { otherReports++; continue; }
+    const date = local(p, m[2]); if (!inside(date)) continue;
+    out.reports.add(p.office_id, date); point(p.id, 'reports', date);
+    if (!days.has(p.id + date)) { days.add(p.id + date); line('station_logs', IEM, path.relative(raw, f), date, { place_id: p.id }); }
+  }
+  // Alerts: one event of an office, whatever number of messages and zones.
+  const events = new Set(), offices = new Set(places.map(p => p.office_id)), zones = new Map(national.world.offices.map(o => [o.id, o.timezone]));
+  for (const d of dirs(['r9/vtec/events', 'r7/vtec/events', 'vtec/events', 'r9/maya/vtec/events'])) for (const f of fs.readdirSync(d)) {
+    const m = /^([A-Z]{3})\.([A-Z]{2})\.([A-Z])\.(\d+)\.(\d{4})\.json$/.exec(f); if (!m || events.has(f)) continue;
+    const e = readJson(path.join(d, f)), t = Date.parse(e.report?.valid ?? e.ugcs?.[0]?.utc_issue ?? ''); if (Number.isNaN(t)) continue;
+    events.add(f); const date = localDate(t, zones.get(m[1]) ?? 'UTC'), office = offices.has(m[1]) ? m[1] : 'other'; if (inside(date)) { out.alerts.add(office, date); line('alerts', IEM, path.relative(raw, path.join(d, f)), date, { category: N.CATEGORY[m[2]] ?? 'other' }); }
+    // Its messages: each text the office sent about it, on the UTC date of the text's header.
+    for (const id of new Map([e.report, ...(e.svs ?? [])].filter(x => x?.product_id).map(x => [x.product_id.slice(0, 12), { at: x.product_id, type: x.product_id.split('-')[3]?.slice(0, 3) ?? '' }])).values()) { const day = id.at.slice(0, 4) + '-' + id.at.slice(4, 6) + '-' + id.at.slice(6, 8); if (inside(day)) { out.messages.add(office, day); if (office === 'other') line('products', IEM, path.relative(raw, path.join(d, f)), day, { type: id.type }); } }
+  }
+  // Text products, by the header's time; an office's by its identifier.
+  const files = new Set(), mine = new Map([...offices].map(o => ['K' + o, o]));
+  for (const d of dirs(['products', 'r7/products', 'r8/products', 'r9/products', 'r9/maya/products', 'r7/national', 'r9/national/products'])) for (const f of fs.readdirSync(d)) { const m = /^(\d{4})(\d\d)(\d\d)\d{4}-([A-Z]{4})-/.exec(f); if (!m || files.has(f)) continue; files.add(f); const date = m[1] + '-' + m[2] + '-' + m[3]; if (inside(date)) { out.products.add(mine.get(m[4]) ?? 'national', date); line('products', IEM, path.relative(raw, path.join(d, f)), date, { type: f.split('-')[3]?.replace(/\.txt$/, '').slice(0, 3) ?? '' }); } }
+  // River gauges: a gauge's newest levels at a clock.
+  const clocks = Object.entries(national.clocks), gauges = clocks.flatMap(([, c]) => c.gauges ?? []); let gaugeRows = 0;
+  for (const g of gauges) { const date = g.latest.at.slice(0, 10); out.gauges.add(g.office_id, date); line('gauges', IEM, national.pages[g.pages[0]], date, { office_id: g.office_id }); }
+  for (const f of csv(at('r9/gauges'))) gaugeRows += Math.max(0, fs.readFileSync(f, 'utf8').trim().split('\n').length - 1);
+  const site = new Set(fs.readdirSync(at('r9/site')).filter(f => /^pages(-\d+)?\.json$/.test(f)).flatMap(f => Object.keys(readJson(at('r9/site/' + f)).pages))), pictures = fs.readdirSync(at('r9/site/pictures')).length;
+  const drawn = readJson(at('r9/fetch-log-9.json'));
+  let bytes = 0, count = 0; const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) walk(f); else { count++; bytes += fs.statSync(f).size; } } }; walk(raw);
+  const text = {
+    schema: 'rainshadow.collected.v1',
+    description: 'How many records the raw pages hold, by forecast office and month (dev/coverage.cjs --raw). The pages themselves are not in the repository: ' + count + ' files, ' + Math.round(bytes / 1e6) + ' MB, and ' + (gridBytes / 1e9).toFixed(1) + ' GB of forecast grids that were read in the browser and kept as the values at the forecast points; ' + Math.round(drawn.files.reduce((n, f) => n + f.bytes, 0) / 1e6) + ' MB more were drawn there as the ' + drawn.maps.length + ' maps of the forecast.',
+    offices: Object.fromEntries(national.world.offices.map(o => [o.id, o.name])),
+    families: Object.fromEntries(Object.entries(out).map(([k, t]) => [k, Object.fromEntries(Object.entries(t.by).sort(([a], [b]) => (a < b ? -1 : 1)).map(([o, m]) => [o, { months: Object.fromEntries(months.filter(x => m[x]).map(x => [x, m[x]])), dates: t.dates[o].size }]))])),
+    points: Object.fromEntries(places.map(p => { const x = perPoint[p.id] ?? {}; return [p.id, { office_id: p.office_id, station: p.station.id, forecasts: x.forecasts ?? 0, forecast_dates: x.forecast_dates?.size ?? 0, reports: x.reports ?? 0, report_dates: x.report_dates?.size ?? 0 }]; })),
+    grid: { files: gridFiles, bytes: gridBytes, values: gridValues, clocks: clocks.length }, map_grids: { files: drawn.files.length, bytes: drawn.files.reduce((n, f) => n + f.bytes, 0), maps: drawn.maps.length, points: drawn.points.length }, gauge_rows: gaugeRows, reports_of_other_stations: otherReports, weather_gov: { pages: site.size, pictures },
+    raw: { files: count, bytes },
+  };
+  return JSON.stringify(text, null, 1) + '\n';
 }
-const sha = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
 
+// ---- the seeds ---------------------------------------------------------------------------------------------------------------
 function count() {
-  const clocks = JSON.parse(read('clocks.json')), data = merged(clocks), dataset = JSON.parse(readApp('contribution/dataset.json'));
-  const clock = Object.values(clocks.clocks).sort((a, b) => ms(a) - ms(b)).at(-1), labels = JSON.parse(readApp('evidence/data/labels.json'));
-  const prov = JSON.parse(read('sources/provenance.json'));
-  // Real, mixed or synthetic: issuances, observations and alerts by their label (an alert message by its thread's);
-  // the account's records (saved places, watches, acknowledgements) and the App's own (notices, activity) are synthetic.
-  const P = { issuances: labels, observations: labels, alerts: labels };
-  const kind = (map, id) => (map[id] ? map[id].label : 'synthetic'), threadOf = new Map(data.alerts.flatMap(a => a.messages.map(m => [m.message_id, a.id]))), alertOf = id => threadOf.get(id);
-  const T = ms(clock), kindOf = new Map(data.sources.map(s => [s.id, s.kind]));
-  const dateOf = value => { const t = ms(value); return Number.isNaN(t) ? null : localDate(t, TZ); };
+  const clocks = readJson(path.join(DIR, 'clocks.json')), labels = readJson(path.join(ROOT, 'evidence/data/labels.json')), collected = readJson(COLLECTED), dataset = readJson(path.join(ROOT, 'contribution/dataset.json'));
+  const fam = {}, places = new Map(), seenAll = new Map(), invalid = [], seeds = {}, accounts = {}, stationDates = {}, pointForecasts = {};
+  const FAMILIES = {
+    forecasts: ['Forecasts of the offices for their points', 'issuances[].issued_at (source nws)', 'rainshadow.forecast.issuances, forecast.daily, forecast.hourly'],
+    guidance: ['GFS MOS guidance', 'issuances[].issued_at (source gfs-mos)', 'rainshadow.forecast.issuances'],
+    grid: ['Digital forecast at a point: 72 hours, 11 elements', 'issuances[].issued_at (source ndfd)', 'rainshadow.forecast.hourly'],
+    reports: ['Station reports (METAR)', 'station_logs[].date and the report\'s own time', 'rainshadow.conditions.get'],
+    alerts: ['Watches, warnings and advisories, by event', 'alerts[].messages[0].sent_at', 'rainshadow.alerts.list, alerts.get'],
+    messages: ['Their messages: the texts the offices sent about them', 'alerts[].messages[].sent_at, and products[].issued_at of the alerts outside this App\'s zones', 'rainshadow.alerts.get, products.get'],
+    products: ['Other text products of the offices and the national centers', 'products[].issued_at', 'rainshadow.products.list, products.get'],
+    gauges: ['River gauges: a gauge\'s newest levels at a clock', 'gauges[].latest.at', 'rainshadow.gauges.list, gauges.get'],
+    maps: ['National hazard maps', 'hazard_maps[].valid_at', 'rainshadow.hazards.get'],
+    pictures: ['Radar and satellite pictures, maps of the forecast and of air quality', 'pictures[].valid_at', 'rainshadow.pictures.list'],
+    saved_places: ['Places saved', 'saved_places[].saved_at', 'rainshadow.places.list'],
+    watches: ['Weather watches of the accounts', 'watches[].created_at', 'rainshadow.watches.list, watches.get'],
+    acknowledgements: ['Alerts acknowledged', 'acknowledgements[].acknowledged_at', 'rainshadow.alerts.get'],
+    notices: ['Notices written to the accounts', 'notices[].created_at', 'rainshadow.notices.list'],
+    activity: ['Actions: every account write and every event with its effects', 'activity[].at', 'env.snapshot'],
+  };
+  for (const [id, [label, field, tool]] of Object.entries(FAMILIES)) { fam[id] = { label, date_field: field, read_through: tool, real: 0, mixed: 0, synthetic: 0, records: 0, dates: new Set(), months: {}, offices: {} }; seenAll.set(id, new Set()); }
+  const put = (id, key, date, label, office = null, n = 1) => {
+    if (seenAll.get(id).has(key)) return; seenAll.get(id).add(key);
+    if (!/^\d{4}-\d\d-\d\d$/.test(date ?? '')) { invalid.push(id + ' ' + key); return; }
+    if (date < START || date > END) return;
+    const f = fam[id]; f.records += n; f[label] += n; f.dates.add(date); const m = date.slice(0, 7); f.months[m] = (f.months[m] ?? 0) + n;
+    if (office) { const o = (f.offices[office] ??= { months: {}, dates: new Set() }); o.months[m] = (o.months[m] ?? 0) + n; o.dates.add(date); }
+  };
+  const labelOf = id => labels[id]?.label ?? 'synthetic';
+  for (const [file, clock] of Object.entries(clocks.clocks)) {
+    const bytes = fs.readFileSync(path.join(DIR, file)), s = JSON.parse(bytes), who = s.account_id, now = ms(clock), past = t => ms(t) <= now;
+    seeds[file] = { clock, account: who, bytes: bytes.length, sha256: sha(bytes) };
+    const own = (accounts[who] ??= { seeds: 0, dates: new Set(), saved_places: new Set(), watches: new Set(), notices: new Set(), acknowledgements: new Set(), activity: new Set() }); own.seeds++;
+    for (const p of s.places) places.set(p.id, p);
+    const office = id => places.get(id)?.office_id ?? null;
+    for (const i of s.issuances) if (past(i.issued_at)) { const kind = i.source_id === 'nws' ? 'forecasts' : i.source_id === 'ndfd' ? 'grid' : 'guidance', date = i.issued_at.slice(0, 10); put(kind, i.id, date, labelOf(i.id), office(i.place_id)); if (kind === 'forecasts') (pointForecasts[i.place_id] ??= new Set()).add(i.id); }
+    for (const l of s.station_logs ?? []) for (const r of l.reports.split('\n')) { const t = /\b(\d{6})Z\b/.exec(r)?.[1]; put('reports', l.place_id + l.date + t, l.date, labelOf(l.id), office(l.place_id)); ((stationDates[l.place_id] ??= { reports: new Set(), dates: new Set() }).reports.add(l.date + t)); stationDates[l.place_id].dates.add(l.date); }
+    for (const o of s.observations) if (past(o.observed_at)) put('reports', o.id, o.observed_at.slice(0, 10), labelOf(o.id), office(o.place_id));
+    for (const a of s.alerts) if (past(a.messages[0].sent_at)) { const m = /^al-(\d{4})-([a-z]{3})-([a-z]{2})-([a-z])-(\d+)/.exec(a.id); put('alerts', m ? m.slice(1).join('.') : a.id, a.messages[0].sent_at.slice(0, 10), labelOf(a.id), m ? m[2].toUpperCase() : null); }
+    for (const a of s.alerts) { const m = /^al-(\d{4})-([a-z]{3})-([a-z]{2})-([a-z])-(\d+)/.exec(a.id), event = m ? [m[2], m[3], m[4], +m[5], m[1]].join('.').toUpperCase() : a.id; for (const x of a.messages) if (past(x.sent_at)) { const at = new Date(ms(x.sent_at)).toISOString(); put('messages', event + ' ' + at.slice(0, 16), at.slice(0, 10), labelOf(a.id), m ? m[2].toUpperCase() : null); } }
+    // A text that was collected with its event counts among the messages of the alerts.
+    const events = new Map((s.products ?? []).map(p => [p.id, /vtec\/events\/(.+)\.json$/.exec(labels[p.id]?.page ?? '')?.[1]]).filter(([, e]) => e));
+    for (const p of s.products ?? []) if (events.has(p.id)) put('messages', events.get(p.id) + ' ' + p.id.replace(/^(\d{4})(\d\d)(\d\d)(\d\d)(\d\d).*$/, '$1-$2-$3T$4:$5'), p.id.replace(/^(\d{4})(\d\d)(\d\d).*$/, '$1-$2-$3'), labelOf(p.id), places.size && [...places.values()].some(x => x.office_id === events.get(p.id).slice(0, 3)) ? events.get(p.id).slice(0, 3) : 'other');
+    for (const p of s.products ?? []) if (!events.has(p.id)) put('products', p.id, /^\d{8}/.test(p.id) ? p.id.slice(0, 4) + '-' + p.id.slice(4, 6) + '-' + p.id.slice(6, 8) : p.issued_at.slice(0, 10), labelOf(p.id), p.office_id ?? 'national');
+    for (const g of s.gauges ?? []) put('gauges', g.id, g.latest.at.slice(0, 10), labelOf(g.id), g.office_id);
+    for (const h of s.hazard_maps ?? []) put('maps', h.id, h.valid_at.slice(0, 10), labelOf(h.id));
+    for (const p of s.pictures ?? []) put('pictures', p.id, p.valid_at.slice(0, 10), labelOf(p.id));
+    const mine = (id, key, at) => { if (!past(at)) return; put(id, who + key, at.slice(0, 10), 'synthetic'); own[id].add(key); own.dates.add(at.slice(0, 10)); };
+    for (const x of s.saved_places) mine('saved_places', x.place_id, x.saved_at);
+    for (const x of s.watches) mine('watches', x.id, x.created_at);
+    for (const x of s.acknowledgements) mine('acknowledgements', x.message_id, x.acknowledged_at);
+    for (const x of s.notices) mine('notices', x.id, x.created_at);
+    for (const x of s.activity) mine('activity', String(x.seq), x.at);
+  }
+  const real = new Set(); for (const id of ['forecasts', 'guidance', 'grid', 'reports', 'alerts', 'messages', 'products', 'gauges', 'maps', 'pictures']) for (const d of fam[id].dates) real.add(d);
   const days = []; for (let d = START; d <= END; d = addDays(d, 1)) days.push(d);
-  const months = [...new Set(days.map(d => d.slice(0, 7)))];
-  const families = [
-    { id: 'actions', label: 'Actions: activity log rows (every event, every account write, and their effects)', field: 'activity[].at', rows: data.activity.map(a => ({ id: 'activity#' + a.seq, at: a.at })) },
-    { id: 'account_writes', label: 'The account holder\'s own writes (activity rows with actor "agent")', field: 'activity[].at', rows: data.activity.filter(a => a.actor === 'agent').map(a => ({ id: 'activity#' + a.seq, at: a.at })) },
-    { id: 'weather_issuances', label: 'Weather forecast issuances, by issue time', field: 'issuances[].issued_at (weather sources)', rows: data.issuances.filter(i => kindOf.get(i.source_id) === 'weather').map(i => ({ id: i.id, at: i.issued_at, kind: kind(P.issuances, i.id) })), tool: 'rainshadow.forecast.issuances' },
-    { id: 'air_quality_issuances', label: 'Air-quality forecast issuances, by issue time', field: 'issuances[].issued_at (air-quality source)', rows: data.issuances.filter(i => kindOf.get(i.source_id) === 'air_quality').map(i => ({ id: i.id, at: i.issued_at, kind: kind(P.issuances, i.id) })), tool: 'rainshadow.forecast.issuances' },
-    { id: 'observations', label: 'Observations, by observation time (the newest per place is what conditions.get shows)', field: 'observations[].observed_at', rows: data.observations.map(o => ({ id: o.id, at: o.observed_at, kind: kind(P.observations, o.id) })), tool: 'rainshadow.conditions.get' },
-    { id: 'alert_messages', label: 'Alert messages (issued, updated, cancelled), by sending time', field: 'alerts[].messages[].sent_at', rows: data.alerts.flatMap(a => a.messages.map(m => ({ id: m.message_id, at: m.sent_at, kind: kind(P.alerts, alertOf(m.message_id)) }))), tool: 'rainshadow.alerts.list, rainshadow.alerts.get' },
-    { id: 'text_products', label: 'Text products of the offices and the national centers, by issue time', field: 'products[].issued_at', rows: data.products.map(p => ({ id: p.id, at: p.issued_at, kind: kind(labels, p.id) })), tool: 'rainshadow.products.list, rainshadow.products.get' },
-    { id: 'national_maps_and_pictures', label: 'National hazard maps, radar and satellite pictures, by the time they are valid at', field: 'hazard_maps[].valid_at, pictures[].valid_at', rows: [...data.hazard_maps, ...data.pictures].map(x => ({ id: x.id, at: x.valid_at, kind: kind(labels, x.id) })), tool: 'rainshadow.hazards.get, rainshadow.pictures.list' },
-    { id: 'acknowledgements', label: 'Acknowledgements of alert messages', field: 'acknowledgements[].acknowledged_at', rows: data.acknowledgements.map(a => ({ id: a.message_id, at: a.acknowledged_at })), tool: 'rainshadow.alerts.get' },
-    { id: 'watch_changes', label: 'Watches: created, changed, cancelled', field: 'watches[].created_at, updated_at, cancelled_at', rows: data.watches.flatMap(w => [{ id: w.id, at: w.created_at }, ...(w.updated_at ? [{ id: w.id + '#updated', at: w.updated_at }] : []), ...(w.cancelled_at ? [{ id: w.id + '#cancelled', at: w.cancelled_at }] : [])]), tool: 'rainshadow.watches.list' },
-    { id: 'notices', label: 'Notices, by creation time', field: 'notices[].created_at', rows: data.notices.map(n => ({ id: n.id, at: n.created_at })), tool: 'rainshadow.notices.list' },
-    { id: 'saved_places', label: 'Places saved at the clock, by the time they were saved', field: 'saved_places[].saved_at', rows: data.saved_places.map(s => ({ id: s.place_id, at: s.saved_at })), tool: 'rainshadow.places.list' },
-  ];
-  const ACTIONS = ['actions'], ALL = families.map(f => f.id).filter(x => x !== 'account_writes');
-  const SOURCED = ['weather_issuances', 'air_quality_issuances', 'observations', 'alert_messages', 'text_products', 'national_maps_and_pictures'], ACCOUNT = ['acknowledgements', 'watch_changes', 'notices', 'saved_places', 'actions'];
-
-  const report = { invalid: [], families: {}, dates: {} };
-  for (const f of families) {
-    const out = { label: f.label, date_field: f.field, read_through: f.tool ?? 'env.snapshot (Infra)', provenance: { synthetic: 0, real: 0, mixed: 0 }, records: f.rows.length, in_window: 0, excluded: { before_window: 0, after_window: 0, after_clock: 0, invalid_date: 0 }, distinct_dates: 0, earliest: null, latest: null, by_month: {} };
-    const dates = new Set();
-    for (const row of f.rows) {
-      const d = dateOf(row.at);
-      if (!d) { out.excluded.invalid_date++; report.invalid.push(f.id + ' ' + row.id); continue; }
-      if (d < START) { out.excluded.before_window++; continue; }
-      if (d > END) { out.excluded.after_window++; continue; }
-      if (ms(row.at) > T) { out.excluded.after_clock++; continue; }
-      const k = row.kind ?? 'synthetic';
-      out.in_window++; out.provenance[k]++;
-      dates.add(d);
-      const m = d.slice(0, 7), b = out.by_month[m] || (out.by_month[m] = { records: 0, dates: new Set(), real: 0, mixed: 0, synthetic: 0 });
-      b.records++; b.dates.add(d); b[k]++;
-    }
-    const sorted = [...dates].sort();
-    Object.assign(out, { distinct_dates: sorted.length, earliest: sorted[0] ?? null, latest: sorted.at(-1) ?? null });
-    out.by_month = Object.fromEntries(months.map(m => [m, { records: out.by_month[m]?.records ?? 0, dates: out.by_month[m]?.dates.size ?? 0, real: out.by_month[m]?.real ?? 0, mixed: out.by_month[m]?.mixed ?? 0, synthetic: out.by_month[m]?.synthetic ?? 0 }]));
-    report.families[f.id] = out;
-    report.dates[f.id] = dates;
-  }
-  const union = ids => { const s = new Set(); for (const id of ids) for (const d of report.dates[id]) s.add(d); return s; };
-  const gaps = set => {
-    const missing = days.filter(d => !set.has(d)), runs = [];
-    for (const d of missing) { const last = runs.at(-1); if (last && addDays(last.to, 1) === d) { last.to = d; last.days++; } else runs.push({ from: d, to: d, days: 1 }); }
-    runs.sort((a, b) => b.days - a.days || (a.from < b.from ? -1 : 1));
-    return { dates_without_records: missing.length, longest: runs.slice(0, 5), ...(missing.length <= 40 ? { missing_dates: missing } : {}) };
-  };
-  const actions = union(ACTIONS), all = union(ALL);
-
-  // What was forecast, announced or watched: not history.
-  const zoneOf = new Map(data.places.map(p => [p.id, p.timezone]));
-  const rows = data.issuances.flatMap(i => [...hourlyRows(i, zoneOf.get(i.place_id)).map(r => r.start), ...(i.daily ?? []).map(r => r.date + 'T12:00:00Z')]);
-  const announced = {
-    forecast_rows: rows.length, forecast_rows_after_clock: rows.filter(x => ms(x) > T).length,
-    alert_messages_with_times: data.alerts.reduce((n, a) => n + a.messages.filter(m => m.ends).length, 0), alerts_ending_after_clock: data.alerts.filter(a => { const m = [...a.messages].reverse().find(x => x.ends); return m && ms(m.ends) > T && alertStatus(a, T) !== 'cancelled'; }).length,
-    watches: data.watches.length, watch_windows_after_clock: data.watches.filter(w => ms(w.start) > T).length,
-    note: 'The hours and days a forecast covers, the onset and end an alert announces and the window a watch looks at are excluded from every count above; only issue, sending, acknowledgement, creation and change times count.',
-  };
-  const monthly = months.map(m => {
-    const inMonth = days.filter(d => d.slice(0, 7) === m), f = id => report.families[id].by_month[m];
-    return {
-      month: m, days: inMonth.length, dates_with_any_record: inMonth.filter(d => all.has(d)).length, dates_with_actions: inMonth.filter(d => actions.has(d)).length,
-      weather_issuances: f('weather_issuances').records, air_quality_issuances: f('air_quality_issuances').records, observations: f('observations').records, alert_messages: f('alert_messages').records, text_products: f('text_products').records, national_maps_and_pictures: f('national_maps_and_pictures').records,
-      acknowledgements: f('acknowledgements').records, watch_changes: f('watch_changes').records, notices: f('notices').records, account_writes: f('account_writes').records, actions: f('actions').records,
-      provenance: Object.fromEntries(SOURCED.map(id => [id, { real: f(id).real, mixed: f(id).mixed, synthetic: f(id).synthetic }])),
-    };
-  });
-  // The real share of the records a source can cover, by family and month.
-  const share = (real, total) => (total ? Math.round((1000 * real) / total) / 10 : null);
-  const realShare = {
-    families: Object.fromEntries(SOURCED.map(id => { const x = report.families[id].provenance, n = x.real + x.mixed + x.synthetic; return [id, { ...x, real_percent: share(x.real, n), real_or_mixed_percent: share(x.real + x.mixed, n) }]; })),
-    all_sourced: (() => { const t = SOURCED.reduce((o, id) => { const x = report.families[id].provenance; o.real += x.real; o.mixed += x.mixed; o.synthetic += x.synthetic; return o; }, { real: 0, mixed: 0, synthetic: 0 }), n = t.real + t.mixed + t.synthetic; return { ...t, real_percent: share(t.real, n), real_or_mixed_percent: share(t.real + t.mixed, n) }; })(),
-    account_and_app_families: ACCOUNT.map(id => ({ family: id, records: report.families[id].in_window, synthetic: report.families[id].provenance.synthetic })),
-    real_records_until: prov.real_records_until,
-    note: 'Real: converted from National Weather Service products and station reports (the Iowa Environmental Mesonet archive) as published; evidence/data/labels.json names each record\'s source page and its SHA-256. Mixed: alert threads, whose CAP severity, urgency and certainty the archive does not keep (set from the event type, named per record), and AirNow forecasts, whose time of day AirNow does not publish. Synthetic: written by dev/dataset.cjs. The account\'s own records and the App\'s log of them are synthetic by design; records after ' + prov.real_records_until + ' are synthetic because no source had them when the records were collected.',
-  };
-  const by = (list, key) => Object.fromEntries(Object.entries(list.reduce((o, x) => (o[key(x)] = (o[key(x)] || 0) + 1, o), {})).sort(([a], [b]) => (a < b ? -1 : 1)));
+  const span = set => { const l = [...set].sort(); return { distinct_dates: l.length, earliest: l[0] ?? null, latest: l.at(-1) ?? null }; };
+  const families = Object.fromEntries(Object.entries(fam).map(([id, f]) => { const c = collected.families[id]; return [id, { label: f.label, date_field: f.date_field, read_through: f.read_through, ...(c ? { source: SOURCES[id], collected: Object.values(c).reduce((n, o) => n + total(o.months), 0) } : {}), carried: f.records, real: f.real, mixed: f.mixed, synthetic: f.synthetic, ...span(f.dates) }]; }));
+  const pair = (id, office, m) => [collected.families[id]?.[office]?.months[m] ?? 0, fam[id].offices[office]?.months[m] ?? 0];
+  const sum = (id, office) => ({ collected: total(collected.families[id]?.[office]?.months), carried: total(fam[id].offices[office]?.months), ...(collected.families[id]?.[office] ? { collected_dates: collected.families[id][office].dates } : {}), carried_dates: fam[id].offices[office]?.dates.size ?? 0 });
+  const BY = ['forecasts', 'grid', 'reports', 'alerts', 'messages', 'products', 'gauges'];
+  const area = office => ({ office, name: collected.offices[office], points: [...places.values()].filter(p => p.office_id === office).map(p => ({ id: p.id, name: p.name, station: p.station?.id ?? collected.points[p.id]?.station, forecasts: { collected: collected.points[p.id]?.forecasts ?? 0, carried: pointForecasts[p.id]?.size ?? 0 }, reports: { collected: collected.points[p.id]?.reports ?? 0, collected_dates: collected.points[p.id]?.report_dates ?? 0, carried: stationDates[p.id]?.reports.size ?? 0, carried_dates: stationDates[p.id]?.dates.size ?? 0 } })).sort((a, b) => (a.id < b.id ? -1 : 1)), totals: Object.fromEntries(BY.map(id => [id, sum(id, office)])), months: Object.fromEntries(months.map(m => [m, Object.fromEntries(BY.map(id => [id, pair(id, office, m)]))])) });
+  const cities = Object.fromEntries(CITIES.map(c => { const who = 'rainshadow-' + c.slug, acc = Object.entries(clocks.accounts).find(([f]) => f.startsWith('seeds/' + c.slug + '-'))?.[1]; void who; return [c.slug, { city: c.name + ', ' + c.state, main_point: c.main, account: acc, seeds: Object.keys(clocks.clocks).filter(f => f.startsWith('seeds/' + c.slug + '-')).length, ...area(c.office) }]; }));
+  const others = Object.keys(collected.offices).filter(o => !CITIES.some(c => c.office === o));
   const json = {
-    scope: 'Environment dataset coverage of the Rainshadow full-window evaluation dataset (datasets/full-window), as loaded by tests/dataset.integration.cjs. Not a Task history report.',
-    dataset: {
-      dataset_id: dataset.dataset_id, version: dataset.version, clock,
-      default_seed: clocks.default, seeds: Object.keys(clocks.clocks).length,
-      files: { ...Object.fromEntries(Object.keys(clocks.clocks).map(f => [f, { bytes: read(f).length, sha256: sha(read(f)), clock: clocks.clocks[f] }])), 'clocks.json': { sha256: sha(read('clocks.json')) }, 'contribution/dataset.json': { sha256: sha(readApp('contribution/dataset.json')) }, 'evidence/data/labels.json': { sha256: sha(readApp('evidence/data/labels.json')) } },
-      records: dataset.expected_counts.records, provenance: dataset.sources.map(s => ({ source_id: s.source_id, kind: s.kind, uri: s.uri, collected_at: s.collection?.collected_at ?? null, tool: s.generation?.tool ?? null, seed: s.generation?.seed ?? null })),
-      provenance_file: { path: 'sources/provenance.json', sha256: sha(read('sources/provenance.json')) }, labels_file: { path: 'evidence/data/labels.json', sha256: sha(readApp('evidence/data/labels.json')) },
-      record_ids: 'Stable IDs: issuances iss-<source>-<place>-<yyyymmddhhmm, UTC> and aq-<place>-<yyyymmdd>, observations ob-<place>-<yyyymmddhhmm, UTC>, real alert threads al-<year>-<office>-<phenomenon>-<significance>-<event number>[-<zone>] (the VTEC event) with messages <thread>-<yyyymmddhhmm, UTC>, synthetic ones al-<yyyymmdd>-<n>, watches w-NNNN, notices ntc-NNNN, activity rows by seq.',
-    },
-    time_zone: TZ, window: { start: START, end: END, days: days.length },
-    method: 'Each record family has one authoritative date field. Timestamps (all with a UTC offset, Mountain or Pacific) are converted to a local date in ' + TZ + '. A record counts when its local date is in the window and it is not after the dataset clock; missing or unparseable dates are counted as invalid and listed. Distinct dates are counted per family and once globally (a date with several records or families counts once). Each family names the Agent tool that reads it; the activity log is read through Infra\'s env.snapshot.',
-    families: report.families,
-    global: {
-      actions_only: { families: ACTIONS, distinct_dates: actions.size, earliest: [...actions].sort()[0], latest: [...actions].sort().at(-1), gaps: gaps(actions) },
-      all_history: { families: ALL, distinct_dates: all.size, earliest: [...all].sort()[0], latest: [...all].sort().at(-1), gaps: gaps(all) },
-    },
-    forecast_and_announced_times: announced,
-    states_at_clock: {
-      issuances_by_place: by(data.issuances, i => i.place_id), issuances_by_source: by(data.issuances, i => i.source_id), alerts: by(data.alerts, a => alertStatus(a, T)),
-      watches: by(data.watches, w => watchStatus(w, T)), notices: by(data.notices, n => noticeState(n, T)), notices_by_kind: by(data.notices, n => n.kind), saved_places: data.saved_places.map(s => s.label),
-    },
-    invalid_or_missing_dates: report.invalid,
-    real_share: realShare,
-    monthly,
+    schema: 'rainshadow.coverage.v2',
+    scope: 'What was collected and what the seeds of the full-window dataset carry, by city, source and month (dev/coverage.cjs). Pairs are [collected, carried].',
+    dataset: { dataset_id: dataset.dataset_id, version: dataset.version, seeds: Object.keys(seeds).length, default_seed: clocks.default, records_until: '2026-12-31T03:00:00Z', labels_sha256: sha(fs.readFileSync(path.join(ROOT, 'evidence/data/labels.json'))), files: seeds },
+    window: { start: START, end: END, days: days.length }, time_zone: 'each record on the local date of its place; alert messages and text products on the UTC date of their header',
+    real_dates: { ...span(real), missing: days.filter(d => !real.has(d)) },
+    families, cities, other_offices: Object.fromEntries(others.map(o => [o, area(o)])),
+    national_products: { months: Object.fromEntries(months.map(m => [m, pair('products', 'national', m)])), ...sum('products', 'national') },
+    alerts_of_other_offices: { collected: total(collected.families.alerts.other?.months), messages: { collected: total(collected.families.messages.other?.months), carried: total(fam.messages.offices.other?.months) }, note: 'collected for the text of every kind of alert on the national map' },
+    collected_only: { grid: collected.grid, map_grids: collected.map_grids, gauge_rows: collected.gauge_rows, weather_gov: collected.weather_gov, raw: collected.raw },
+    accounts: Object.fromEntries(Object.entries(accounts).map(([id, a]) => [id, { seeds: a.seeds, saved_places: a.saved_places.size, watches: a.watches.size, notices: a.notices.size, acknowledgements: a.acknowledgements.size, actions: a.activity.size, ...span(a.dates) }])),
+    invalid_or_missing_dates: invalid,
   };
-  return { json, data };
+  return { json, md: markdown(json) };
 }
 
-function markdown(json, data) {
-  const f = json.families, g = json.global, lines = [];
-  const row = cells => '| ' + cells.join(' | ') + ' |';
-  lines.push('# Rainshadow full-window dataset: date coverage', '');
-  lines.push('Generated by `node dev/coverage.cjs` from the files below; `node dev/coverage.cjs --check` fails if this report is stale. ' + json.scope, '');
-  const rs = json.real_share, pct = x => (x === null ? 'none' : x + ' %');
-  lines.push('- Dataset: `' + json.dataset.dataset_id + '` ' + json.dataset.version + ', ' + json.dataset.records + ' records in the default seed, from ' + json.dataset.provenance.map(p => '`' + p.source_id + '` (' + (p.collected_at ? 'collected ' + p.collected_at : p.kind + (p.seed !== null ? ', seed ' + p.seed : '')) + ')').join(', ') + '. Per-record sources: `sources/provenance.json` (sha256 `' + json.dataset.provenance_file.sha256 + '`).');
-  lines.push('- Real share of the records a source can cover (forecast issuances, observations, alert messages, text products, maps and pictures): **' + pct(rs.all_sourced.real_percent) + ' real**, ' + rs.all_sourced.mixed + ' mixed, ' + rs.all_sourced.synthetic + ' synthetic (real or mixed: ' + pct(rs.all_sourced.real_or_mixed_percent) + '). Forecasts, observations and alerts are real before ' + rs.real_records_until + '; the account\'s records and the App\'s log of them are synthetic.');
-  lines.push('- Files: ' + json.dataset.seeds + ' seeds under `seeds/` (the default `' + json.dataset.default_seed + '`, ' + json.dataset.files[json.dataset.default_seed].bytes + ' bytes, sha256 `' + json.dataset.files[json.dataset.default_seed].sha256 + '`), each with its clock in `clocks.json`; the largest ' + Math.max(...Object.entries(json.dataset.files).filter(([k]) => k.startsWith('seeds/')).map(([, v]) => v.bytes)) + ' bytes. `contribution/dataset.json` sha256 `' + json.dataset.files['contribution/dataset.json'].sha256 + '`.');
-  lines.push('- Dataset clock: ' + json.dataset.clock + '. Counting time zone: ' + json.time_zone + '. Window: ' + json.window.start + ' to ' + json.window.end + ' (' + json.window.days + ' days).');
-  lines.push('- ' + json.dataset.record_ids, '');
-  lines.push('## Method', '', json.method, '');
-  lines.push('## Totals by record family', '');
-  lines.push(row(['Family', 'Date field', 'Read through', 'Records', 'In window', 'Distinct dates', 'Earliest', 'Latest', 'Excluded']));
-  lines.push(row(['---', '---', '---', '---:', '---:', '---:', '---', '---', '---']));
-  for (const x of Object.values(f)) {
-    const ex = Object.entries(x.excluded).filter(([, n]) => n).map(([k, n]) => n + ' ' + k.replace(/_/g, ' ')).join('; ') || 'none';
-    lines.push(row([x.label, '`' + x.date_field + '`', '`' + x.read_through + '`', x.records, x.in_window, x.distinct_dates, x.earliest, x.latest, ex]));
-  }
-  lines.push('', '## Global distinct dates', '');
-  lines.push('- Actions only (the activity log): **' + g.actions_only.distinct_dates + '** of ' + json.window.days + ' dates, ' + g.actions_only.earliest + ' to ' + g.actions_only.latest + '; ' + g.actions_only.gaps.dates_without_records + ' dates without an action; longest stretches without one: ' + g.actions_only.gaps.longest.map(r => r.from + ' to ' + r.to + ' (' + r.days + ' days)').join(', ') + '.');
-  lines.push('- All history (the families above except the account\'s writes, which the actions already contain): **' + g.all_history.distinct_dates + '** of ' + json.window.days + ' dates, ' + g.all_history.earliest + ' to ' + g.all_history.latest + '; ' + g.all_history.gaps.dates_without_records + ' dates without any record; longest stretches: ' + g.all_history.gaps.longest.map(r => r.from + ' to ' + r.to + ' (' + r.days + ' days)').join(', ') + '.', '');
-  const a = json.forecast_and_announced_times;
-  lines.push('## Forecast, announced and watched times (excluded)', '');
-  lines.push('The issuances hold ' + a.forecast_rows + ' hourly and daily forecast rows (' + a.forecast_rows_after_clock + ' for times after the clock); ' + a.alert_messages_with_times + ' alert messages announce an onset and an end (' + a.alerts_ending_after_clock + ' alert still runs past the clock); ' + a.watches + ' watches each look at a window (' + a.watch_windows_after_clock + ' window starts after the clock). ' + a.note, '');
-  lines.push('## Real, mixed and synthetic records', '', rs.note, '');
-  lines.push(row(['Family', 'Real', 'Mixed', 'Synthetic', 'Real share', 'Real or mixed']));
-  lines.push(row(['---', '---:', '---:', '---:', '---:', '---:']));
-  for (const [id, x] of Object.entries(rs.families)) lines.push(row([f[id].label, x.real, x.mixed, x.synthetic, pct(x.real_percent), pct(x.real_or_mixed_percent)]));
-  lines.push(row(['**All of the above**', rs.all_sourced.real, rs.all_sourced.mixed, rs.all_sourced.synthetic, pct(rs.all_sourced.real_percent), pct(rs.all_sourced.real_or_mixed_percent)]));
-  for (const x of rs.account_and_app_families) lines.push(row([f[x.family].label, 0, 0, x.synthetic, '0 %', '0 %']));
-  lines.push('', 'By month (real / mixed / synthetic):', '');
-  lines.push(row(['Month', 'Weather issuances', 'Air-quality issuances', 'Observations', 'Alert messages', 'Text products', 'National maps and pictures', 'Real share']));
-  lines.push(row(['---', '---', '---', '---', '---', '---', '---', '---:']));
-  for (const m of json.monthly) {
-    const v = Object.values(m.provenance), real = v.reduce((n, x) => n + x.real, 0), all = v.reduce((n, x) => n + x.real + x.mixed + x.synthetic, 0);
-    lines.push(row([m.month, ...Object.values(m.provenance).map(x => x.real + ' / ' + x.mixed + ' / ' + x.synthetic), all ? Math.round((1000 * real) / all) / 10 + ' %' : 'none']));
-  }
-  lines.push('');
-  lines.push('## Monthly coverage', '');
-  lines.push(row(['Month', 'Days', 'Dates with any record', 'Dates with actions', 'Weather issuances', 'Air-quality issuances', 'Observations', 'Alert messages', 'Text products', 'Acknowledgements', 'Watch changes', 'Notices', 'Account writes', 'Actions']));
-  lines.push(row(['---', '---:', '---:', '---:', '---:', '---:', '---:', '---:', '---:', '---:', '---:', '---:', '---:', '---:']));
-  for (const m of json.monthly) lines.push(row([m.month, m.days, m.dates_with_any_record, m.dates_with_actions, m.weather_issuances, m.air_quality_issuances, m.observations, m.alert_messages, m.text_products, m.acknowledgements, m.watch_changes, m.notices, m.account_writes, m.actions]));
-  lines.push('', '## States at the dataset clock', '');
-  for (const [k, v] of Object.entries(json.states_at_clock)) lines.push('- ' + k.replace(/_/g, ' ') + ': ' + (Array.isArray(v) ? v.join(', ') : Object.entries(v).map(([s, n]) => s + ' ' + n).join(', ')));
-  lines.push('- invalid or missing dates: ' + (json.invalid_or_missing_dates.length ? json.invalid_or_missing_dates.join(', ') : 'none'), '');
-  lines.push('## Representative records', '');
-  const brief = x => '```json\n' + JSON.stringify(x, null, 1).replace(/\n\s*/g, ' ') + '\n```';
-  const thread = data.alerts.find(x => x.messages.length >= 2 && x.messages.some(m => m.type === 'update')), watch = data.watches.find(w => w.updated_at), aq = data.issuances.find(i => i.id.startsWith('aq-oak-2026') && i.daily.some(d => d.aqi != null));
-  const weather = data.issuances.find(i => i.id.startsWith('iss-nws-granby-2026')), notice = data.notices.find(n => n.kind === 'watch.triggered') || data.notices[0];
-  const cut = m => ({ ...m, description: m.description && m.description.length > 300 ? m.description.slice(0, 300) + '…' : m.description, instruction: m.instruction ? '…' : undefined, areas: m.areas ? '…' : undefined });
-  lines.push('An alert thread with an update (its source pages and changed fields: `evidence/data/labels.json`; texts cut here):', '', brief({ ...thread, messages: thread.messages.slice(0, 2).map(cut) }), '');
-  lines.push('A watch the account holder moved:', '', brief({ ...watch, evaluation: { status: watch.evaluation.status, evaluated_at: watch.evaluation.evaluated_at, cause: watch.evaluation.cause } }), '');
-  lines.push('An air-quality forecast as AirNow published it (an index where the agency gave one):', '', brief(aq), '');
-  lines.push('A forecast-office issuance (first 3 of its forecast hours, which a seed stores as the lines of the matrices, first 2 of its daily rows; the values and words are the weather service\'s own, in its units):', '', brief({ ...weather, hours: Object.fromEntries(Object.entries(weather.hours).filter(([k]) => k !== 'wx').map(([k, v]) => [k, Array.isArray(v) ? v.slice(0, 3) : v])), daily: weather.daily.slice(0, 2) }), '');
-  const text = data.products.find(p => p.type === 'AFD');
-  lines.push('A text product (its text cut here):', '', brief({ ...text, text: text.text.slice(0, 300) + '…' }), '');
-  lines.push('A notice (wire copy omitted):', '', brief({ ...notice, wire: notice.wire ? '…' : undefined }), '');
-  lines.push('## Loading and queries', '', '`node tests/dataset.integration.cjs --runtime DIR` loads every seed through the public runtime with `env.load_seed` at its own clock, then reads it back through the App\'s MCP tools: every place\'s issuances, alerts and the account\'s watches, notices and saved places, month by month against this report, the newest observation, and one write on the loaded data. Its report is in `docs/validation/rainshadow/`.', '');
-  return lines.join('\n') + '\n';
+// ---- the report ----------------------------------------------------------------------------------------------------------------
+const n = v => Number(v).toLocaleString('en-US'), row = l => '| ' + l.join(' | ') + ' |', table = (head, rows) => [row(head), row(head.map((h, i) => (i ? '---:' : '---'))), ...rows.map(row)].join('\n');
+function markdown(j) {
+  const F = j.families, out = [];
+  out.push('# Coverage: collected and carried', '',
+    'Written by `node dev/coverage.cjs` from the ' + j.dataset.seeds + ' seeds and `sources/collected.json`; `--check` counts again. **Collected** is what the raw pages hold (' + n(j.collected_only.raw.files) + ' files, ' + n(Math.round(j.collected_only.raw.bytes / 1e6)) + ' MB, and ' + (j.collected_only.grid.bytes / 1e9).toFixed(1) + ' GB of forecast grids read at the forecast points); they are not in the repository. **Carried** is what the seeds hold and `env.load_seed` loads, a record of several seeds once. A seed may not be larger than 2 MiB, which is why the two differ.', '',
+    'Real records of the weather service stand on **' + j.real_dates.distinct_dates + ' distinct dates**, ' + j.real_dates.earliest + ' to ' + j.real_dates.latest + (j.real_dates.missing.length ? ' (without: ' + j.real_dates.missing.join(', ') + ')' : ', every day of the window') + '. No record is filled in or moved in time.', '',
+    '## By kind of record', '',
+    table(['Kind', 'Collected', 'Carried', 'Real', 'Mixed', 'Synthetic', 'Distinct dates', 'First', 'Last'], Object.values(F).map(f => [f.label, f.collected === undefined ? '—' : n(f.collected), n(f.carried), n(f.real), n(f.mixed), n(f.synthetic), n(f.distinct_dates), f.earliest ?? '—', f.latest ?? '—'])), '',
+    'Real: as the source published it. Mixed: real with a part this dataset set: an alert\'s severity, urgency and certainty, which the archive does not keep, or a long text product kept in part, which says so. Synthetic: the accounts and what they did. `evidence/data/labels.json` names the source page of every real and mixed record.', '',
+    '## The ten cities', '',
+    table(['City', 'Office', 'Forecast points', 'Forecasts', 'Dates with a forecast', 'Digital forecasts', 'Station reports', 'Alert events', 'Their messages', 'Other text products', 'Seeds'], Object.values(j.cities).map(c => [c.city, c.office, c.points.length, ...['forecasts'].map(k => n(c.totals[k].collected) + ' / ' + n(c.totals[k].carried)), c.totals.forecasts.collected_dates + ' / ' + c.totals.forecasts.carried_dates, ...['grid', 'reports', 'alerts', 'messages', 'products'].map(k => n(c.totals[k].collected) + ' / ' + n(c.totals[k].carried)), c.seeds])), '',
+    'Each pair is collected / carried. The places of each city that the search finds are counted in `evidence/data/places.md`.', '',
+    '## The point with the full history in each city', '',
+    table(['City', 'Point', 'Station', 'Forecasts', 'Station reports', 'Dates with reports'], Object.values(j.cities).map(c => { const p = c.points.find(x => x.id === c.main_point); return [c.city, p.name, p.station, n(p.forecasts.collected) + ' / ' + n(p.forecasts.carried), n(p.reports.collected) + ' / ' + n(p.reports.carried), n(p.reports.collected_dates) + ' / ' + n(p.reports.carried_dates)]; })), '',
+    'A report every hour is carried; a station\'s special reports between the hours were collected as well. Between the seeds the months are split: a city\'s two years stand in its own seeds, the last days of every month at all 76 points in the national ones.', '');
+  for (const c of Object.values(j.cities)) out.push('### ' + c.city + ' (' + c.office + ', ' + c.name + ')', '', table(['Month', 'Forecasts', 'Digital forecasts', 'Station reports', 'Alert events', 'Their messages', 'Other text products', 'River gauges'], Object.entries(c.months).map(([m, x]) => [m, ...['forecasts', 'grid', 'reports', 'alerts', 'messages', 'products', 'gauges'].map(k => n(x[k][0]) + ' / ' + n(x[k][1]))])), '');
+  out.push('## The other offices', '', table(['Office', 'Points', 'Forecasts', 'Digital forecasts', 'Station reports', 'Alert events', 'Their messages', 'Other text products'], Object.values(j.other_offices).map(o => [o.name + ' (' + o.office + ')', o.points.length, ...['forecasts', 'grid', 'reports', 'alerts', 'messages', 'products'].map(k => n(o.totals[k].collected) + ' / ' + n(o.totals[k].carried))])), '',
+    'The national centers\' products: ' + n(j.national_products.collected) + ' collected, ' + n(j.national_products.carried) + ' carried. Alert events of other offices, collected so that every kind of alert on the national map has a text: ' + n(j.alerts_of_other_offices.collected) + ', with ' + n(j.alerts_of_other_offices.messages.collected) + ' messages, of which ' + n(j.alerts_of_other_offices.messages.carried) + ' are carried.', '',
+    '## The accounts', '', table(['Account', 'Seeds', 'Saved places', 'Watches', 'Notices', 'Acknowledged', 'Actions', 'Dates', 'First', 'Last'], Object.entries(j.accounts).map(([id, a]) => [id, a.seeds, a.saved_places, a.watches, a.notices, a.acknowledgements, n(a.actions), a.distinct_dates, a.earliest, a.latest])), '',
+    'Eleven invented people, written by `dev/dataset.cjs`; their notices follow from the real forecasts and alerts by the App\'s own rules.', '',
+    '## Seeds', '', table(['Seed', 'Clock', 'Account', 'KB'], Object.entries(j.dataset.files).map(([f, s]) => [f.replace('seeds/', ''), s.clock, s.account.replace('rainshadow-', ''), n(Math.round(s.bytes / 1024))])), '');
+  return out.join('\n');
 }
 
-function main() {
-  const { json, data } = count(), files = { 'coverage.json': JSON.stringify(json, null, 2) + '\n', 'coverage.md': markdown(json, data) };
-  if (process.argv.includes('--check')) {
-    const bad = Object.entries(files).filter(([name, text]) => !fs.existsSync(path.join(DIR, name)) || fs.readFileSync(path.join(DIR, name), 'utf8') !== text).map(([n]) => n);
-    if (bad.length) { console.error('Stale coverage report: ' + bad.join(', ') + '. Run node dev/coverage.cjs.'); process.exit(1); }
-    console.log('datasets/full-window coverage reports match the dataset.');
-    return;
-  }
-  for (const [name, text] of Object.entries(files)) fs.writeFileSync(path.join(DIR, name), text);
-  console.log('Actions on ' + json.global.actions_only.distinct_dates + ' dates, all history on ' + json.global.all_history.distinct_dates + ' of ' + json.window.days + ' dates.');
-}
+module.exports = { count, collect };
 
-module.exports = { count };
-if (require.main === module) main();
+if (require.main === module) {
+  const i = process.argv.indexOf('--raw');
+  if (i > 0) {
+    const raw = path.resolve(process.argv[i + 1]), out = process.argv.indexOf('--parsed'), N = require('./noaa.cjs'), lines = [];
+    if (out > 0) N.open(raw);
+    const text = collect(raw, out > 0 ? (kind, source_id, from, date, fields) => { const page = from?.page ?? from; lines.push(JSON.stringify({ kind, source_id, collected_at: from?.collected_at ?? N.fetched(page), page, date, fields })); } : undefined);
+    if (out > 0) {
+      // The points, the offices, the national map and the pictures stand in many seeds, and the check counts a record once
+      // for every seed that holds it: so do these lines. A picture that the browser drew from a grid or cut from a larger one
+      // was kept as the picture alone.
+      const labels = readJson(path.join(ROOT, 'evidence/data/labels.json')), OF = { places: x => [null, { office_id: x.office_id }], offices: () => [null, {}], hazard_maps: x => [x.valid_at, {}], pictures: x => [x.valid_at, { kind: x.kind }] };
+      for (const file of Object.keys(readJson(path.join(DIR, 'clocks.json')).clocks)) {
+        const seed = readJson(path.join(DIR, file));
+        for (const [kind, of] of Object.entries(OF)) for (const x of seed[kind] ?? []) {
+          const l = labels[x.id], page = fs.existsSync(path.join(raw, l.page)) ? l.page : x.kind === 'air_quality' ? x.file.replace('/img', 'r9') : l.page.replace(/\.png$/, '.webp'), [date, fields] = of(x);
+          lines.push(JSON.stringify({ kind, source_id: l.source_id, collected_at: l.collected_at, page, date, fields }));
+        }
+      }
+      fs.writeFileSync(process.argv[out + 1], lines.join('\n') + '\n'); console.log('Wrote ' + lines.length + ' lines to ' + process.argv[out + 1]);
+    }
+    if (process.argv.includes('--check')) { if (fs.readFileSync(COLLECTED, 'utf8') !== text) { console.error('sources/collected.json differs from a fresh count of the raw pages'); process.exit(1); } console.log('sources/collected.json matches the raw pages.'); } else { fs.writeFileSync(COLLECTED, text); console.log('Wrote ' + path.relative(ROOT, COLLECTED) + ' (' + text.length + ' characters)'); } }
+  else {
+    const { json, md } = count(), files = [['coverage.json', JSON.stringify(json, null, 1) + '\n'], ['coverage.md', md]];
+    if (process.argv.includes('--check')) { const bad = files.filter(([f, t]) => fs.readFileSync(path.join(DIR, f), 'utf8') !== t).map(([f]) => f); if (bad.length) { console.error('differs from a fresh count: ' + bad.join(', ')); process.exit(1); } console.log('coverage.json and coverage.md match a fresh count.'); }
+    else { for (const [f, t] of files) fs.writeFileSync(path.join(DIR, f), t); console.log(JSON.stringify(Object.fromEntries(Object.entries(json.families).map(([k, f]) => [k, [f.collected ?? null, f.carried, f.distinct_dates]])))); console.log(json.real_dates.distinct_dates + ' dates, missing ' + json.real_dates.missing.length); }
+  }
+}

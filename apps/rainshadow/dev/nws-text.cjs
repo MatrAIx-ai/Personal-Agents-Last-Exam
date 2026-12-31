@@ -4,7 +4,8 @@
 //   header(text)            the WMO header, AWIPS ID, title, office and issue line of a product
 //   issueInstant(line)      "221 PM MST Thu Dec 4 2025" -> instant (ms)
 //   segments(text)          the product's segments (UGC line to $$), each with its zones expanded
-//   pfm(segment)            a Point Forecast Matrices segment: the point, its position and its columns
+//   pfm(segment)            a Point Forecast Matrices segment: the point, its position and its columns (an Area Forecast
+//                           Matrices segment has the same columns for a zone: the point is then given)
 //   zfpPeriods(segment)     a Zone Forecast Product segment's periods: [{ name, text }]
 //   vtecSegment(seg, event) the facts of one VTEC event in one segment: action, times, headline, text
 
@@ -78,10 +79,11 @@ function segments(text) {
 // Values are right-aligned under the hours, three characters to a column; the 12-hour values (QPF, snow) may be
 // wider and are read as words ending under their hour.
 const WIDE = new Set(['qpf 12hr', 'snow 12hr']);
-function pfm(seg, issuedAt) {
+function pfm(seg, issuedAt, given = null) {
   const ls = seg.lines;
-  const where = ls.findIndex(l => /^\s*\d+\.\d+[NS]\s+\d+\.\d+[EW]\s+Elev\.\s+-?\d+\s*ft/.test(l));
+  const where = given ? ls.findIndex(l => /^\s*Date\b/.test(l)) - 1 : ls.findIndex(l => /^\s*\d+\.\d+[NS]\s+\d+\.\d+[EW]\s+Elev\.\s+-?\d+\s*ft/.test(l));
   if (where < 1) return null;
+  if (given) return columns({ point: given.name, name: given.name, county: null, state: null, lat: given.lat, lon: given.lon, elevation_ft: given.elevation_ft ?? null, blocks: [] }, ls, where, issuedAt);
   const pos = /^\s*(\d+\.\d+)([NS])\s+(\d+\.\d+)([EW])\s+Elev\.\s+(-?\d+)\s*ft/.exec(ls[where]);
   const point = ls[where - 1].trim();
   // "Oakland Airport-Alameda CA"; the Los Angeles office gives no county ("Santa Barbara CA").
@@ -90,6 +92,9 @@ function pfm(seg, issuedAt) {
     point, name: named ? named[1].trim() : point, county: named?.[2] ? named[2].trim() : null, state: named ? named[3] : null,
     lat: +pos[1] * (pos[2] === 'S' ? -1 : 1), lon: +pos[3] * (pos[4] === 'W' ? -1 : 1), elevation_ft: +pos[5], blocks: [],
   };
+  return columns(out, ls, where, issuedAt);
+}
+function columns(out, ls, where, issuedAt) {
   let previousEnd = null;
   for (let i = where + 1; i < ls.length; i++) {
     const m = /^\s*UTC\s+(3|6)hrly/.exec(ls[i]);

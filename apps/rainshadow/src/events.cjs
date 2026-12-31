@@ -36,7 +36,7 @@ const handlers = {
     // for a watch. A late arrival with an older issue time changes no evaluation, so the
     // evaluation record (its cause included) keeps naming what produced its result.
     if (issuancesOf(data, place.id, source.id)[0].id === issuance.id) {
-      for (const w of openWatches(data, T, w => w.place_id === place.id && (w.source_id === source.id || w.aq_source_id === source.id))) reevaluate(data, w, event.at, 'forecast.issued', event.event_id, { source_id: source.id });
+      for (const w of openWatches(data, T, w => w.place_id === place.id && w.source_id === source.id)) reevaluate(data, w, event.at, 'forecast.issued', event.event_id, { source_id: source.id });
     }
     return issuance.id;
   },

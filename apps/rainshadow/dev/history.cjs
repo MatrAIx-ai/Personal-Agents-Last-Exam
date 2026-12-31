@@ -80,13 +80,6 @@ function archIssuance(P, key, sourceId, date, hhmm, sys) {
   for (let d = 0; d < 5; d++) daily.push(archDaily(P, key, addDays(date, d), sys));
   return { issuance_id: 'iss-' + SHORT[sourceId] + '-' + key + '-' + compact(date) + '-' + hhmm.slice(0, 2), source_id: sourceId, place_id: p.id, issued_at: isoAt(t0, p.tz), hourly, daily };
 }
-function archAir(P, key, date, values) {
-  const p = P[key], t0 = at(date, '10:00', p.tz);
-  return {
-    issuance_id: 'aq-' + key + '-' + compact(date) + '-10', source_id: 'src-aqb', place_id: p.id, issued_at: isoAt(t0, p.tz),
-    daily: values.map((aqi, d) => ({ date: addDays(date, d), aqi, pollutant: aqi > 50 ? 'pm25' : 'ozone' })),
-  };
-}
 function archObservation(P, key, date, hhmm, sys, change = {}) {
   const p = P[key], t = at(date, hhmm, p.tz), r = archSample(P, key, t - (t % HOUR), sys);
   return {
@@ -126,11 +119,10 @@ function spoken(date, hhmm) {
 
 module.exports = history;
 // The archive model and the alert wording, for dev/dataset.cjs.
-Object.assign(module.exports, { archSample, archDaily, archIssuance, archAir, archObservation, WORDING, spoken });
+Object.assign(module.exports, { archSample, archDaily, archIssuance, archObservation, WORDING, spoken });
 
 function history({ P, step, event, agent, message }) {
   const issue = (key, sourceId, date, hhmm, sys) => event(at(date, hhmm, P[key].tz), P[key].tz, 'forecast.issued', archIssuance(P, key, sourceId, date, hhmm, sys));
-  const air = (key, date, values) => event(at(date, '10:00', P[key].tz), P[key].tz, 'forecast.issued', archAir(P, key, date, values));
   const observe = (key, date, hhmm, sys, change) => event(at(date, hhmm, P[key].tz), P[key].tz, 'observation.recorded', archObservation(P, key, date, hhmm, sys, change));
   const me = (date, hhmm, name, args) => agent(at(date, hhmm, A), A, name, args); // the account holder acts on Denver time
   const watchOf = (app, label, start) => {
@@ -148,7 +140,7 @@ function history({ P, step, event, agent, message }) {
   //   onset / ends: [date, hhmm] in the thread's own time zone.
   function thread(id, tz, [date, hhmm], eventName, zones, onset, ends, more = {}) {
     const [category, severity, description, instruction] = WORDING[eventName];
-    const source = more.source ?? (category === 'air_quality' ? 'src-aqb' : 'src-pfo');
+    const source = more.source ?? 'src-pfo';
     const fields = (name, sev, on, off, extra = {}) => ({
       event: name, severity: sev, urgency: extra.urgency ?? 'expected', certainty: extra.certainty ?? 'likely', onset: iso(on[0], on[1], tz), ends: iso(off[0], off[1], tz),
       headline: extra.headline ?? name + ' from ' + spoken(on[0], on[1]) + ' to ' + spoken(off[0], off[1]), description: extra.description ?? WORDING[name][2], instruction: extra.instruction ?? WORDING[name][3],
@@ -297,23 +289,23 @@ function history({ P, step, event, agent, message }) {
   }
 
   // ---- her mother's walks in smoke season ---------------------------------------------------
-  // The watch: 08:00 to 18:00 at Marrowby, AQI 101 or an air-quality alert. `first` and
-  // `second` are the Regional Air Board's daily values from the day before and from the day.
-  function walk(date, createdAt, first, second, outcome) {
-    const eve = addDays(date, -1), label = 'Mom\'s walk', start = iso(date, '08:00', B);
-    air('marrow', eve, first);
-    me(eve, createdAt, 'watches.create', { id: MOM, label, start, end: iso(date, '18:00', B), conditions: [{ variable: 'aqi', value: 101 }, { variable: 'alert', category: 'air_quality', min_severity: 'moderate' }] });
+  // The watch: 08:00 to 18:00 at Marrowby, an air-quality alert or a feels-like temperature of `heat` °C. `warm` is
+  // how far the issuances of the afternoon before and of the morning lie above the season, `air` what the station saw.
+  function walk(date, createdAt, [first, second], air, outcome, heat = 27) {
+    const eve = addDays(date, -1), label = 'Mom\'s walk', start = iso(date, '08:00', B), sys = warm => ({ base: 5, warm });
+    issue('marrow', 'src-pfo', eve, '15:00', sys(first));
+    me(eve, createdAt, 'watches.create', { id: MOM, label, start, end: iso(date, '18:00', B), conditions: [{ variable: 'apparent_temp', value: heat, unit: 'C' }, { variable: 'alert', category: 'air_quality', min_severity: 'moderate' }] });
     expect(eve, createdAt, A, label, start, outcome[0]);
-    air('marrow', date, second);
-    expect(date, '10:00', B, label, start, outcome[1]);
-    observe('marrow', date, '09:30', { base: 5 }, { conditions: second[0] > 100 ? 'smoke' : second[0] > 50 ? 'haze' : 'mostly_clear' });
+    issue('marrow', 'src-pfo', date, '03:00', sys(second));
+    expect(date, '06:30', B, label, start, outcome[1]);
+    observe('marrow', date, '09:30', sys(second), { conditions: air });
   }
-  walk('2025-08-22', '19:00', [128, 135, 96], [118, 84, 60], ['triggered', 'triggered']);
-  walk('2025-09-05', '18:30', [104, 110, 71], [62, 48, 41], ['triggered', 'clear']);
-  walk('2025-09-19', '12:00', [142, 155, 120], [140, 97, 66], ['triggered', 'triggered']);
-  walk('2026-07-31', '17:00', [88, 95, 90], [112, 99, 74], ['triggered', 'triggered']);
-  walk('2026-08-21', '16:00', [92, 88, 70], [64, 52, 45], ['triggered', 'clear']);
-  walk('2026-09-18', '18:00', [66, 72, 58], [108, 94, 61], ['clear', 'triggered']);
+  walk('2025-08-22', '19:00', [2, 1], 'smoke', ['triggered', 'triggered']);
+  walk('2025-09-05', '18:30', [1, 0], 'haze', ['triggered', 'clear']);
+  walk('2025-09-19', '12:00', [0, 0], 'smoke', ['triggered', 'triggered']);
+  walk('2026-07-31', '17:00', [2, 3], 'smoke', ['triggered', 'triggered']);
+  walk('2026-08-21', '16:00', [1, 1], 'haze', ['triggered', 'clear']);
+  walk('2026-09-18', '18:00', [4, 11], 'mostly_clear', ['clear', 'triggered']); // smoke stays inland, and Friday turns hot
 
   // ---- alert threads through the seasons ---------------------------------------------------
   const PASS = ['z-cinder'], HIGH = ['z-quill-high', 'z-cinder'], COAST = ['z-saltgrass-coast'], BAY = ['z-marrow'];

@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 'use strict';
 // Starts the public business Web Host for this package on a fresh copy of its default seed (the
-// evaluation dataset's December 2026 seed, at its clock), or on another seed: one month of the
-// full-window dataset (datasets/full-window/seeds, loaded by Infra with env.load_seed at that
-// seed's clock, from clocks.json), or the synthetic smoke fixture.
+// evaluation dataset's December 2026 seed, at its clock), or on another seed of the
+// full-window dataset: a month of the nation (2026-11) or four months of a city with an account of
+// its own (chicago-2026-04), loaded by Infra with env.load_seed at that seed's clock, from
+// clocks.json, and the accounts of fixtures/binding.json; or the synthetic smoke fixture.
 //
-//   node examples/web.cjs --runtime DIR [--profile sandbox|scenario] [--port N] [--seed 2026-11|minimal]
+//   node examples/web.cjs --runtime DIR [--profile sandbox|scenario] [--port N] [--seed 2026-11|chicago-2026-04|minimal]
 //
 // DIR is the `runtime` directory of a public PALE checkout (1.6.0 or later, with runtime/web);
 // PALE_RUNTIME_ROOT=DIR works too. The package is copied into a temporary registry (the
@@ -28,7 +29,7 @@ function options() {
 const opts = options();
 const root = opts && path.resolve(opts.runtime);
 if (!opts || !fs.existsSync(path.join(root, 'web', 'server.cjs')) || !fs.existsSync(path.join(root, 'prepare.cjs'))) {
-  console.error('Usage: node examples/web.cjs --runtime DIR [--profile sandbox|scenario] [--port N] [--seed NAME|minimal]\nDIR must be the runtime directory of a public PALE checkout with runtime/web; NAME is a seed of datasets/full-window/seeds (2025-01 to 2026-12, 2026-12-late).');
+  console.error('Usage: node examples/web.cjs --runtime DIR [--profile sandbox|scenario] [--port N] [--seed NAME|minimal]\nDIR must be the runtime directory of a public PALE checkout with runtime/web; NAME is a seed of datasets/full-window/seeds (2025-01 to 2026-12, 2026-12-late, or a city\'s, such as chicago-2026-04).');
   process.exit(2);
 }
 const { prepare } = require(path.join(root, 'prepare.cjs')), { start } = require(path.join(root, 'web', 'server.cjs')), { Client } = require(path.join(root, 'client.cjs'));
@@ -50,7 +51,7 @@ const { prepare } = require(path.join(root, 'prepare.cjs')), { start } = require
     what = file;
     try {
       await infra.initialize();
-      const loaded = await infra.call('env.load_seed', { expected_version: (await infra.call('env.snapshot')).version, data: JSON.parse(fs.readFileSync(path.join(appDir, file), 'utf8')), virtual_now: clock, request_id: 'web-' + opts.seed });
+      const loaded = await infra.call('env.load_seed', { expected_version: (await infra.call('env.snapshot')).version, data: JSON.parse(fs.readFileSync(path.join(appDir, file), 'utf8')), binding: JSON.parse(fs.readFileSync(path.join(appDir, 'fixtures/binding.json'), 'utf8')), virtual_now: clock, request_id: 'web-' + opts.seed });
       if (loaded.status !== 'ready') throw new Error('env.load_seed: ' + JSON.stringify(loaded));
     } finally { await infra.close(); }
   }

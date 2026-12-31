@@ -62,7 +62,6 @@ const VARIABLES = {
   wind_speed: { quantity: 'wind', kind: 'wind', units: ['km/h', 'mph'], element: 'wind' },
   temp: { quantity: 'temp', kind: 'temperature', units: ['C', 'F'], element: 'temp' },
   apparent_temp: { quantity: 'apparent_temp', kind: 'temperature', units: ['C', 'F'], element: 'apparent_temp' },
-  aqi: { quantity: 'aqi', kind: 'index', units: ['index'] },
 };
 // A row's value of a watch variable in the threshold's unit, unrounded; null when the row has none.
 function variableValue(row, variable, unit) {
@@ -77,13 +76,10 @@ function defaultUnit(variable, units) {
 }
 const meets = (op, value, threshold) => (op === 'lte' ? value <= threshold : value >= threshold);
 
-const AQI_BANDS = [[50, 'Good'], [100, 'Moderate'], [150, 'Unhealthy for Sensitive Groups'], [200, 'Unhealthy'], [300, 'Very Unhealthy'], [500, 'Hazardous']];
-const aqiCategory = aqi => AQI_BANDS.find(([max]) => aqi <= max)[1];
-
 const SEVERITY = ['minor', 'moderate', 'severe', 'extreme'];
 const CATEGORY = ['flood', 'storm', 'winter', 'wind', 'temperature', 'fire', 'air_quality', 'other'];
 const severityRank = s => SEVERITY.indexOf(s);
 
 module.exports = {
-  UNIT_NAMES, FIELDS, convertUnit, round, stored, has, shownOf, valueIn, VARIABLES, variableValue, defaultUnit, meets, aqiCategory, SEVERITY, CATEGORY, severityRank,
+  UNIT_NAMES, FIELDS, convertUnit, round, stored, has, shownOf, valueIn, VARIABLES, variableValue, defaultUnit, meets, SEVERITY, CATEGORY, severityRank,
 };

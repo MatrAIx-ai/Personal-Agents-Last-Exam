@@ -4,14 +4,14 @@ const { fail, ms, validTimeZone } = require('./util.cjs');
 const { index, watchOpen } = require('./model.cjs');
 const { UNIT_NAMES, CATEGORY } = require('./units.cjs');
 const { record, inQuietHours } = require('./notices.cjs');
+const { townsNamed, zipAt, nearest } = require('./gazetteer.cjs');
 
-// A place as results give it: its ZIP codes and nearby towns only serve the search.
-const placeOut = ({ zip_codes, towns, ...p }) => p;
+const placeOut = p => ({ ...p });
 const placeRef = p => ({ id: p.id, name: p.name, region: p.region, timezone: p.timezone });
-const sourceRef = s => ({ id: s.id, name: s.name, kind: s.kind });
+const sourceRef = s => ({ id: s.id, name: s.name });
 function needPlace(ix, id) {
   const place = ix.places.get(id);
-  if (!place) fail('not_found', 'No place ' + id + '. Use places.search to find a place ID.');
+  if (!place) fail('not_found', 'There is no place with the ID ' + id + '. A search by name or ZIP code gives the ID of each place.');
   return place;
 }
 function needSaved(ix, id) {
@@ -19,10 +19,10 @@ function needSaved(ix, id) {
   if (!saved) fail('not_found', 'Place ' + id + ' is not saved in this account. Save it with places.save first.');
   return { place, saved };
 }
-// The source a call names, or the account default. `kind` restricts it to weather or air quality.
-function needSource(ix, data, id, kind) {
+// The source a call names, or the account default.
+function needSource(ix, data, id) {
   const source = ix.sources.get(id ?? data.preferences.default_source_id);
-  if (!source || (kind && source.kind !== kind)) fail('not_found', 'No ' + (kind ? kind.replace('_', '-') + ' ' : '') + 'source ' + id + '. Use sources.list.');
+  if (!source) fail('not_found', 'No source ' + id + '. Use sources.list.');
   return source;
 }
 function cleanLabel(value) {
@@ -43,23 +43,22 @@ function presentPreferences(data, now) {
   return { ...p, unit_names: UNIT_NAMES[p.units], in_quiet_hours: inQuietHours(p, now) };
 }
 
-// A search by a place's name or region, by a ZIP code, or by a town ("Berkeley, CA", "Berkeley CA" or "Berkeley"): the
-// gazetteer gives each forecast point the ZIP codes and towns it is the nearest point of. A hit found that way says so
-// (match). Exact ones come first, then the places in the gazetteer's order, then towns that only begin like the query.
-const spaced = text => text.toLowerCase().replace(/[,\s]+/g, ' ').trim();
+// A search by a forecast point's name or region, by a ZIP code, or by a town ("Berkeley, CA", "Berkeley CA" or "Berkeley").
+// A town or a ZIP code is answered with the forecast point nearest to it: match names it, with its position and the
+// distance in miles, so a name that several towns share gives one answer for each. Points of that very name come first,
+// then towns of that name, then points whose name or region contains the words, then towns that only begin like them.
 function search(ctx, data, args) {
-  const ix = index(data), typed = args.query.trim(), q = typed.toLowerCase(), words = spaced(typed), zip = /^(\d{5})(?:-\d{4})?$/.exec(typed)?.[1];
-  const hits = [];
-  for (const p of data.places) {
-    if (args.office_id !== undefined && p.office_id !== args.office_id) continue;
-    if (zip) { if (p.zip_codes?.includes(zip)) hits.push({ rank: 0, p, match: { by: 'zip_code', text: zip } }); continue; }
-    const town = words && (p.towns ?? []).find(t => spaced(t) === words || spaced(t).replace(/ [a-z]{2}$/, '') === words);
-    if (p.name.toLowerCase().includes(q) || p.region.toLowerCase().includes(q)) hits.push({ rank: 2, p });
-    else if (town) hits.push({ rank: 1, p, match: { by: 'town', text: town } });
-    else {
-      const like = words.length > 2 && (p.towns ?? []).find(t => spaced(t).startsWith(words));
-      if (like) hits.push({ rank: 3, p, match: { by: 'town', text: like } });
+  const ix = index(data), typed = args.query.trim(), q = typed.toLowerCase(), zip = /^(\d{5})(?:-\d{4})?$/.exec(typed)?.[1];
+  const points = data.places.filter(p => args.office_id === undefined || p.office_id === args.office_id), hits = [];
+  // The nearest of all points, so that an office's search answers only with towns that belong to its own.
+  const near = (at, rank, by, text) => { const n = nearest(data.places, at); if (n && points.includes(n.place)) hits.push({ rank, p: n.place, match: { by, text, lat: at.lat, lon: at.lon, distance_mi: n.distance_mi } }); };
+  if (zip) { const at = zipAt(zip); if (at) near(at, 0, 'zip_code', zip); } else {
+    for (const p of points) {
+      if (p.name.toLowerCase() === q) hits.push({ rank: 0, p });
+      else if (p.name.toLowerCase().includes(q) || p.region.toLowerCase().includes(q)) hits.push({ rank: 2, p });
     }
+    const { towns, exact } = townsNamed(typed);
+    for (const t of towns) near(t, exact ? 1 : 3, 'town', t.name + ', ' + t.state);
   }
   hits.sort((a, b) => a.rank - b.rank);
   return {
@@ -78,8 +77,7 @@ function sources(ctx, data) {
     sources: data.sources.map(s => {
       const mine = data.issuances.filter(i => i.source_id === s.id);
       const latest = mine.reduce((best, i) => (!best || ms(i.issued_at) > ms(best.issued_at) ? i : best), null);
-      const isDefault = s.id === data.preferences.default_source_id || s.id === data.preferences.default_air_source_id;
-      return { ...s, is_default: isDefault, issuance_count: mine.length, latest_issued_at: latest ? latest.issued_at : null };
+      return { ...s, is_default: s.id === data.preferences.default_source_id, issuance_count: mine.length, latest_issued_at: latest ? latest.issued_at : null };
     }),
   };
 }
@@ -130,9 +128,7 @@ function updatePreferences(ctx, data, args) {
   const ix = index(data), patch = args.patch, changed = Object.keys(patch), p = data.preferences;
   if (!changed.length) fail('invalid_arguments', 'patch names no field to change.');
   if (patch.units !== undefined) p.units = patch.units;
-  if (patch.default_source_id !== undefined) p.default_source_id = needSource(ix, data, patch.default_source_id, 'weather').id;
-  // The default air-quality source is what a new watch with an aqi condition uses; null clears it.
-  if (patch.default_air_source_id !== undefined) p.default_air_source_id = patch.default_air_source_id === null ? null : needSource(ix, data, patch.default_air_source_id, 'air_quality').id;
+  if (patch.default_source_id !== undefined) p.default_source_id = needSource(ix, data, patch.default_source_id).id;
   if (patch.timezone !== undefined) {
     if (!validTimeZone(patch.timezone)) fail('invalid_timezone', 'Unknown time zone ' + patch.timezone + '. Use an IANA name such as America/Denver.');
     p.timezone = patch.timezone;
