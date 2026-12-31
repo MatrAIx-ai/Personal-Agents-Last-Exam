@@ -40,3 +40,9 @@ Both genuine first passes are retained; neither remaining-four batch nor formal 
 ## December 29 new-source outcome
 
 Both models pass without a hint: gpt-6-astra/medium **20/20** and gpt-6.2-astra/medium **18/20 originally, 20/20 after the moving/move wording repair**. Each has 1/1 full passes; the planned remaining four and formal hint remain unstarted. The source therefore does **not** qualify on difficulty. All 17 complete App paths, nine paired controls and eight saved-state replays pass; fresh isolated final-verifier reference/no-op are 20/0. [Current evidence](demo/home-network-window/evidence/RESULTS.md) preserves every original score and earlier source success. Shared dependency acceptance remains pending.
+
+## December 31 precedent-based revision
+
+The Friday preference Note now points to two dated Messages exchanges in the existing Luis conversation. The agent must distinguish an ordinary at-home breakfast from a one-off offsite-breakfast exception, using all normally visible records. The correct replacement remains Friday 10:00–11:00; App interfaces, slots, permissions, privacy and scoring stay unchanged. The fixed hint adds only that conversation and the two dates. This new actor/hint source requires a fresh frozen model study; previous genuine passes stay in the historical report.
+
+Build with the public integration checkout `062de20f7e1216d5b1c186c51ede21024859cd57` as documented above. Model validation uses Codex 0.177.1, Harbor 0.27.0 and the prospective protocol in `demo/home-network-window/evidence/experiments/dec31-precedent-validation-protocol.json`. Keep Task-source and shared-builder commits distinct. The controls pass, but model qualification and canonical shared-App acceptance remain pending; see the current report for exact status.
