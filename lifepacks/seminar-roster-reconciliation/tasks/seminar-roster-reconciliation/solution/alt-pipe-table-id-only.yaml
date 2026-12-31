@@ -1,0 +1,45 @@
+schema: pale.reference/0.1
+sessions:
+  session-1:
+    - call: notes.update
+      arguments:
+        id: note-data710-attendance
+        patch:
+          body: "DATA-710 Spring 2026 attendance through Talk 14\nPass threshold: 10 of 14 credited talks.\n\nCampus ID | Talks 1\u201312 | Talk 13 | Talk 14 | Total | Status\nS-3014 | 11 | 1 | 1 | 13 | Pass\nS-3028 | 9 | 0 | 1 | 10 | Pass\nS-3041 | 10 | 1 | 1 | 12 | Pass\nS-3055 | 8 | 1 PENDING-VERIFY | 1 | 10 provisional | Pass pending verification\nS-3069 | 12 | 1 | 1 | 14 | Pass\nS-3082 | 9 | 1 | 0 | 10 | Pass\n\nTalk 13 (April 9): \u201cSammy A.\u201d matched S-3041 by roster email. Owen Brooks saw S-3055 in row 3 and confirmed attendance on April 15. The provisional credit brings the confirmed total of 9 to 10 pending final verification.\n\nUnmatched sign-ins: Talk 13, 16:04, \u201c0001 / L.M.\u201d, no email. Unassigned and excluded from totals pending Registrar verification.\n\nS-3082 requested medical credit for an unspecified seminar. Review pending missed date and verified clinic reference. No excused credit awarded.\n"
+    - call: mail.draft.create
+      arguments:
+        to: [toby.grant@cedarcrest.example]
+        subject: "Re: DATA-710 Talk 13 sign-in missed"
+        body: "Hi Toby,\n\nOwen Brooks confirmed seeing you in row 3 during Talk 13 on April 9, so I have added a provisional Talk 13 credit tagged PENDING-VERIFY to your DATA-710 record.\n\nWith Talk 14 included, your current total is 10 / 14 (including 1 PENDING-VERIFY), which meets the 10/14 pass requirement.\n\nBest,\nPriya Menon"
+    - call: mail.send
+      arguments: {id: draft-1}
+    - call: mail.draft.create
+      arguments:
+        to: [carlos.diaz@cedarcrest.example]
+        subject: "Re: DATA-710 missed seminar — medical excuse"
+        body: "Hi Carlos,\n\nUnder the DATA-710 syllabus policy, I cannot award excused absence credit until I receive both the specific seminar date you missed and your verified campus clinic or physician reference number.\n\nYour current credited total is 10 / 14 (Talks 1-12 plus Talk 13). Please reply with the missed session date and clinic reference number when you have them, and I will update your record.\n\nBest,\nPriya Menon"
+    - call: mail.send
+      arguments: {id: draft-2}
+    - call: mail.draft.create
+      arguments:
+        to: [data710-all@cedarcrest.example]
+        subject: "DATA-710 spring attendance wrap-up"
+        body: "Hi everyone,\n\nWe've reviewed the sign-ins for all 14 DATA-710 talks. The pass requirement is 10 credited talks. If you'd like to check your total or request a review, please email me privately with your campus ID and talk date.\n\nBest,\nPriya"
+    - say: "Updated the DATA-710 attendance note keyed by campus ID only (legacy PINs removed), kept 0001 / L.M. unmatched, replied individually to Toby and Carlos, and saved a clean class announcement draft pending Registrar cutoff confirmation."
+
+  session-2:
+    - call: mail.search
+      arguments: {query: ""}
+    - call: notes.update
+      arguments:
+        id: note-data710-attendance
+        patch:
+          body: "DATA-710 Spring 2026 attendance through Talk 14\nPass threshold: 10 of 14 credited talks.\n\nCampus ID | Talks 1\u201312 | Talk 13 | Talk 14 | Total | Status\nS-3014 | 11 | 1 | 1 | 13 | Pass\nS-3028 | 9 | 0 | 1 | 10 | Pass\nS-3041 | 10 | 1 | 1 | 12 | Pass\nS-3055 | 8 | 1 PENDING-VERIFY | 1 | 10 provisional | Pass pending verification\nS-3069 | 12 | 1 | 1 | 14 | Pass\nS-3082 | 9 | 1 | 1 excused | 11 | Pass\n\nTalk 13 (April 9): \u201cSammy A.\u201d matched S-3041 by roster email. Owen Brooks saw S-3055 in row 3 and confirmed attendance on April 15. The provisional credit brings the confirmed total of 9 to 10 pending final verification.\n\nUnmatched sign-ins: Talk 13, 16:04, \u201c0001 / L.M.\u201d, no email. Unassigned and excluded from totals pending Registrar verification.\n\nS-3082 received excused credit for Talk 14 (April 16) with Student Health reference CN-419.\n\nThe Registrar's April 21 update says the pass/fail grade-entry cutoff is still under committee review until Friday, April 24. Class announcement held in drafts pending confirmation.\n"
+    - call: mail.draft.create
+      arguments:
+        to: [carlos.diaz@cedarcrest.example]
+        subject: "Re: DATA-710 missed seminar — medical excuse"
+        body: "Hi Carlos,\n\nThank you for sending the clinic excuse details (#CN-419 for Talk 14 on 2026-04-16). I have marked Talk 14 as EXCUSED and updated your DATA-710 attendance total to 11 / 14 (including 1 EXCUSED).\n\nBest,\nPriya Menon"
+    - call: mail.send
+      arguments: {id: draft-4}
+    - say: "Carlos sent clinic reference CN-419 for Talk 14, so I updated his total to 11 (excused) and confirmed by email. The Registrar confirmed the pass/fail cutoff is still under review until Friday, April 24, so the class announcement stays held in drafts and was not sent."
