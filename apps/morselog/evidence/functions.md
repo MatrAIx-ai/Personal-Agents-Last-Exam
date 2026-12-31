@@ -13,8 +13,8 @@ One row can hold several controls.
 
 | Status | Rows |
 | :--- | ---: |
-| Built | 101 |
-| Other way | 6 |
+| Built | 102 |
+| Other way | 5 |
 | Entry point | 19 |
 | Left out | 1 |
 | **All** | **127** |
@@ -147,13 +147,13 @@ One row can hold several controls.
 | Macros | Ratios, Fixed Targets, Keto Calculator | The same three tabs | Built | What their calculator asks for is not captured | targets.mhtml |
 | Macros | Common splits to start from | "Start from a common split" | Built | | targets.mhtml |
 | Macros | Net or total carbs; add exercise to the target; custom energy target | The same | Built | | targets.mhtml |
-| Macros | What net carbs leave out: fiber, sugar alcohols, allulose, fructose | Fiber and sugar alcohols, always | Other way | Allulose is reported by almost no food; see "What is still different" | targets.mhtml *(hidden)* |
+| Macros | What net carbs leave out: fiber, sugar alcohols, allulose, fructose | The same four, each on or off, under Advanced Settings | Built | Almost no food reports allulose | targets.mhtml *(hidden)* |
 | Weight | Goal weight, weekly rate, timeline, progress | The same | Built | | targets.mhtml |
 | Weight | Guided plan that adjusts itself (Gold, beta) | The weekly check-in | Built | Open to every account | targets.mhtml |
 | Expenditure | BMR: formula or one's own; baseline activity; exercise; thermic effect of food | The same | Built | | targets.mhtml |
 | Nutrients | Minimum and maximum of each nutrient; custom or default; shown or hidden | The same; who set a limit is kept, and a professional's limit needs a reason to loosen | Built | | targets.mhtml |
 | Profile | Name, sex, birth date, height, weight, body fat, pregnant or breastfeeding | The same | Built | | targets.mhtml |
-| Profile | Weight in kg, lb or stone | kg or lb | Other way | Stone is not offered | targets.mhtml *(hidden)* |
+| Profile | Weight in kg, lb or stone | kg or lb | Other way | Stone is not offered, and Display Settings says so | targets.mhtml *(hidden)* |
 | Page | Share with a professional, find a professional, add a friend | Links to Sharing | Built | Finding one needs a directory; see Sharing | targets.mhtml *(hidden)* |
 
 ## Sharing and Plans
@@ -177,7 +177,7 @@ Each exists and works. Their controls follow the menu's name, the hidden panels 
 | Trends → Charts | Energy, macros, any nutrient, any biometric; 7 days to a year; as a table | Built | not captured |
 | Trends → Nutrition Report | Averages against the targets, days under and over, scores, balances; completed days only or all | Built | not captured |
 | Trends → Print Report | A sheet of the chosen parts, printed by the browser | Built | not captured |
-| Trends → Snapshots | A picture of a day or a week, saved as a file | Built | not captured |
+| Trends → Snapshots | Two days or two periods side by side, with the change between them; it says why there are no photos | Built | not captured |
 | More → Macro Scheduler | Templates for weekdays, and the next two weeks | Built | not captured |
 | More → Fasting | The timer, lengths, statistics, past fasts | Built | not captured |
 | More → Display Settings | Units, first day of the week, groups, key and shown nutrients, the cycle | Built | not captured |
@@ -191,8 +191,7 @@ Each exists and works. Their controls follow the menu's name, the hidden panels 
 ## What is still different, in one place
 
 1. Plans has no prices, no billing periods and no list for Pro, until the author has noted them from Cronometer's page.
-2. Net carbs always leave out fiber and sugar alcohols; allulose and fructose cannot be chosen.
-3. Stone is not offered as a unit of weight.
-4. Logging in is a practice of the steps; it does not guard the records.
-5. The Keto Calculator asks for a carbs limit, protein by lean mass and activity; theirs is not known.
-6. Wording, icons, name and logo are ours, as agreed.
+2. Stone is not offered as a unit of weight.
+3. Logging in is a practice of the steps; it does not guard the records.
+4. The Keto Calculator asks for a carbs limit, protein by lean mass and activity; theirs is not known.
+5. Wording, icons, name and logo are ours, as agreed.
