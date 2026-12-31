@@ -367,6 +367,10 @@ test('meals: foods.rank orders by one nutrient per 100 g, serving or 100 kcal', 
   const amounts = top.foods.map(x => x.amount);
   assert.deepEqual(amounts, [...amounts].sort((a, b) => b - a));
   close(amounts[0], Math.max(...common.map(x => x.nutrients.fiber ?? 0)));
+  // A word of the source's own name finds the food too, as it does in foods.search.
+  const banana = catalog().foods.get('fdc-173944');
+  assert.deepEqual([/\bbananas\b/i.test(banana.source_name), /\braw\b/i.test(banana.source_name), /\braw\b/i.test(banana.name)], [true, true, false]);
+  assert.ok(rank({query: 'bananas raw'}).foods.some(x => x.id === banana.id));
   const low = rank({order: 'lowest', per: 'serving', source: 'custom'});
   assert.ok(low.foods.every(x => ['cf-0001', 'cf-0002'].includes(x.id)));
   const dense = rank({nutrient: 'protein', per: '100kcal', query: 'yogurt', filters: [{nutrient: 'fat', op: 'lt', value: 1, per: '100g'}]});

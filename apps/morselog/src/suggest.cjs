@@ -20,7 +20,7 @@ function rank(ctx, state, args) {
   const found = [];
   let notReported = 0;
   for (const c of foods.pool(state, {source, category: args.category})) {
-    if (fits(c.text, c.group === 'branded') < 0 || !ok(c)) continue;
+    if (fits(c.text, c.group === 'branded' || c.group === 'restaurant', c.source_text) < 0 || !ok(c)) continue;
     const grams = foods.servingGrams(r, c);
     if (per === '100g' && grams === null) continue;      // no weight is published, so nothing is known per 100 g
     const v = value(c, args.nutrient), energy = per === '100kcal' ? value(c, 'energy') : null;
