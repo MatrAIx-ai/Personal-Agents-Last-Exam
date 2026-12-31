@@ -1,8 +1,9 @@
 'use strict';
 // The ten evaluation datasets: reproducible from the generator, valid, with data on
 // every page area, real public records kept as published, breach links that respect the
-// account's age, an emergency history in which no contact asks again while holding open
-// access, and a coverage report that a separate count reproduces.
+// account's age, a published logo for every breach, an emergency history in which no
+// contact asks again while holding open access, and a coverage report that a separate
+// count reproduces.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -130,6 +131,27 @@ test('datasets: real records are kept as published, and logins save their real s
 
 // The review of 27 December 2026 found a contact holding access opened in November 2025
 // while asking again in December 2026. Each request must close before the next one starts.
+test('datasets: every breach in the seeds shows its published logo, and the logo folder holds exactly the listed files', () => {
+  const crypto = require('node:crypto');
+  const manifest = read('gui/public/site-icons/manifest.json'), logos = new Map(manifest.breach_logos.map(l => [l.file, l]));
+  assert.deepEqual(manifest.breaches_without_logo, []);
+  const breaches = [...NAMES.map(name => load(name).seed), read('fixtures/minimal.json')].flatMap(s => s.reference.breaches);
+  for (const b of breaches) {
+    const logo = logos.get(b.logo_path.split('/').pop());
+    assert.ok(logo, b.id + ' has a logo');
+    assert.equal(logo.source, b.logo_path, b.id);
+  }
+  // A logo no seed names would be shipped for nothing, so the folder and the manifest agree exactly.
+  assert.deepEqual(new Set(breaches.map(b => b.logo_path.split('/').pop())), new Set(logos.keys()));
+  const folder = path.join(root, 'gui/public/breach-logos');
+  assert.deepEqual(fs.readdirSync(folder).sort(), [...logos.keys()].sort());
+  for (const logo of logos.values()) {
+    const bytes = fs.readFileSync(path.join(folder, logo.file));
+    assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), logo.sha256, logo.file);
+    assert.ok(manifest.fetch_logs.some(f => f.path === logo.fetch_log), logo.file + ' names a listed fetch log');
+  }
+});
+
 test('datasets: no emergency contact asks again while holding open access', () => {
   for (const entry of index.datasets) {
     const {seed} = load(entry.name), byRecord = new Map();

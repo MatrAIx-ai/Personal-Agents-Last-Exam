@@ -115,10 +115,10 @@ if (arg('--parsed')) {
 
 // The pictures the pages may show, one line each, so that their collection is counted
 // as the records' is: every site icon that Bitwarden's icon service answered with a
-// picture, in both fetch logs; every breach logo Have I Been Pwned served; and the seven
-// report drawings read from bitwarden/clients. An icon or a logo counts only when its file
-// still matches the hash its log recorded, as scripts/site-icons.cjs requires before
-// copying it.
+// picture, in both fetch logs; every breach logo Have I Been Pwned served, in both of its
+// fetch logs; and the seven report drawings read from bitwarden/clients. An icon or a logo
+// counts only when its file still matches the hash its log recorded, as
+// scripts/site-icons.cjs requires before copying it.
 function pictures(line) {
   const matches = (file, hash) => fs.existsSync(path.join(sources, file)) && sha256(file) === hash;
   const icons = ['site-icons/fetch-log.json', 'site-icons/fetch-log-2.json'].flatMap(log => json(log)
@@ -126,10 +126,11 @@ function pictures(line) {
     .map(e => line('site_icons', 'bitwarden-icons', e.fetched_at, 'site-icons/' + e.host + '.png', null,
       {host:e.host, source:e.url, content_type:e.content_type, bytes:e.bytes, sha256:e.sha256, fetch_log:log})));
   // A logo fetched more than once counts once, with its latest answer.
-  const logos = [...new Map(json('breach-logos/fetch-log.json').filter(e => e.status === '200').map(e => [e.file, e])).values()]
+  const logos = [...new Map(['breach-logos/fetch-log.json', 'breach-logos/fetch-log-2.json'].flatMap(log => json(log).map(e => ({...e, log})))
+    .filter(e => e.status === '200').map(e => [e.file, e])).values()]
     .filter(e => matches('breach-logos/' + e.file, e.sha256))
     .map(e => line('breach_logos', 'hibp-logos', e.fetched_at, 'breach-logos/' + e.file, null,
-      {breach:e.breach, file:e.file, source:e.url, content_type:e.content_type, bytes:e.bytes, sha256:e.sha256}));
+      {breach:e.breach, file:e.file, source:e.url, content_type:e.content_type, bytes:e.bytes, sha256:e.sha256, fetch_log:e.log}));
   // gui/public/report-art/SOURCE.md names each drawing's file in bitwarden/clients, which the
   // raw folder keeps with its slashes written as underscores. The clients and server files
   // were fetched together, so they share one collection time.

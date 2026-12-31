@@ -9,8 +9,10 @@
 //   node scripts/site-icons.cjs --raw <folder> [--seed <seed.json> ...]
 //     <folder>/site-icons/<host>.png with fetch-log.json and fetch-log-2.json, the logs of
 //     the icons of the first and the second collection of sites, and
-//     <folder>/breach-logos/<file> with fetch-log.json, are read. Without --seed, the smoke
-//     fixture and every evaluation dataset in data/evaluation/index.json are read.
+//     <folder>/breach-logos/<file> with fetch-log.json and fetch-log-2.json, the logs of the
+//     logos of the first collection and of the logos the later seeds added, are read.
+//     Without --seed, the smoke fixture and every evaluation dataset in
+//     data/evaluation/index.json are read.
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const accounts = require('../src/accounts.cjs');
 
@@ -34,7 +36,8 @@ for (const seed of seeds.length ? seeds : DEFAULT) {
 const hash = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
 
 // Each log is listed with its hash, and each icon names the log that recorded it.
-const ICON_LOGS = ['site-icons/fetch-log.json', 'site-icons/fetch-log-2.json'], LOGO_LOG = 'breach-logos/fetch-log.json';
+const ICON_LOGS = ['site-icons/fetch-log.json', 'site-icons/fetch-log-2.json'];
+const LOGO_LOGS = ['breach-logos/fetch-log.json', 'breach-logos/fetch-log-2.json'];
 const logFile = file => { const bytes = fs.readFileSync(path.join(raw, file)); return {path:file, sha256:hash(bytes), bytes:bytes.length}; };
 const log = ICON_LOGS.flatMap(file => JSON.parse(fs.readFileSync(path.join(raw, file), 'utf8')).map(e => ({...e, log:file})));
 // The icon service answers some hosts with a JPEG, so the file keeps the type it was served as.
@@ -52,7 +55,7 @@ for (const host of [...hosts].sort()) {
   icons.push({host, file:name, source:entry.url, content_type:entry.content_type, bytes:bytes.length, sha256, fetched_at:entry.fetched_at, fetch_log:entry.log});
 }
 
-const logoLog = JSON.parse(fs.readFileSync(path.join(raw, LOGO_LOG), 'utf8'));
+const logoLog = LOGO_LOGS.flatMap(file => JSON.parse(fs.readFileSync(path.join(raw, file), 'utf8')).map(e => ({...e, log:file})));
 fs.rmSync(LOGOS, {recursive:true, force:true});
 fs.mkdirSync(LOGOS, {recursive:true});
 const breachLogos = [], noLogo = [];
@@ -62,12 +65,12 @@ for (const url of [...logos].sort()) {
   const bytes = fs.readFileSync(file), sha256 = hash(bytes);
   if (sha256 !== entry.sha256) throw Error('The logo ' + name + ' does not match its fetch log.');
   fs.writeFileSync(path.join(LOGOS, name), bytes);
-  breachLogos.push({file:name, source:url, content_type:entry.content_type, bytes:bytes.length, sha256, fetched_at:entry.fetched_at});
+  breachLogos.push({file:name, source:url, content_type:entry.content_type, bytes:bytes.length, sha256, fetched_at:entry.fetched_at, fetch_log:entry.log});
 }
 
 fs.writeFileSync(path.join(OUT, 'manifest.json'), JSON.stringify({
   description:'Site icons as Bitwarden\'s icon service serves them, one per host that the seeds\' logins use. The page shows a globe for any other host.',
-  fetch_logs:[...ICON_LOGS, LOGO_LOG].map(logFile),
+  fetch_logs:[...ICON_LOGS, ...LOGO_LOGS].map(logFile),
   icons, hosts_without_icon:missing,
   breach_logos_description:'Breach logos as Have I Been Pwned publishes them, in public/breach-logos/, one file per logo that a seed\'s breaches name in logo_path. The Data breach report finds a logo by that file name and shows a generic picture for a breach without one.',
   breach_logos:breachLogos, breaches_without_logo:noLogo}, null, 2) + '\n');
