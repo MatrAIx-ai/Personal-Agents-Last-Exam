@@ -11,7 +11,7 @@
 //              b<n>            booked n days ahead (b0: that morning)       once   a series booked in one go
 //              early am lunch pm late eve sat                               v video   sp self-pay   next right after the visit above
 //              miss            x<n>d|x<n>h:<reason code> canceled           mv<n>d>yymmdd moved by the patient to that day or later
-//              px<n>d / pm<n>d>yymmdd   a practice-side cancellation or move    open  the intake form is not finished
+//              px<n>d / pm<n>d>yymmdd   a practice-side cancellation or move    open  the intake form is not finished    oldplan  booked before a plan change it does not survive
 //              n:"note"  upd<n>:"more for the intake form"  note<n>:"note added n days before"  a:"skin or body area"
 //            * o/b/w [+days] "text"        the household's review of the visit above      ** +days o/b/w "text"  its later edit
 //            = yymmdd <action> ...         plan, endplan, card, add, remove, person, save, unsave, address, phone, email, language, pref, reset, drop
@@ -64,7 +64,7 @@ function visitLine(w, no) {
     const x = t.word; let y;
     if (PREFS.includes(x)) v.when = x;
     else if ((y = /^b(\d+)$/.exec(x))) v.lead = Number(y[1]);
-    else if (['v', 'sp', 'next', 'miss', 'open', 'once'].includes(x)) v[x] = true;
+    else if (['v', 'sp', 'next', 'miss', 'open', 'once', 'oldplan'].includes(x)) v[x] = true;
     else if ((y = /^x(\d+)([dh])(?::(\w+))?$/.exec(x))) v.cancel = {n: Number(y[1]), unit: y[2], code: y[3] ? REASON_CODES[y[3]] || (() => { throw Error('Unknown reason ' + y[3]); })() : null};
     else if ((y = /^mv(\d+)d>(\d{6})$/.exec(x))) v.move = {days: Number(y[1]), to: day(y[2])};
     else if ((y = /^px(\d+)d$/.exec(x))) v.officeCancel = {days: Number(y[1])};

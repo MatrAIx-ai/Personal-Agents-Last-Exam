@@ -10,6 +10,10 @@ const {PAYS} = require('./kinds.cjs');
 const {addDays, daysBetween, localToMs, localIso, isoWeekday, localDateOf, minutesOf} = require('../../src/common.cjs');
 const network = require('../../src/network.cjs');
 
+// Follow-ups, whose form says at first only that it is one; words that can be known when booking; and the offices where a visit is a session.
+const LATER = /^(follow-up-visit|medication-check|lab-results|prescription-refill)$/, TALK = new Set(['therapist', 'couples', 'analyst', 'psychologist', 'kidspsychologist']);
+const PLANNED = /^(back|neck|head|knee|shoulders?|hands|thumb|headaches|sleep|scalp|results|monthly|stitches)\.$|check|cleaning|visit|session|month|week|year|result|adjust|shot|scan|test|fitting|plan|placing|look at|go over|going over|day \d|exam|procedure|biops|remov|refill|step\b|round|stitches|ready|before/i;
+const TOLD = /\b(down|less|worse|better|quiet|gone|stopped|slept|sleeping|sleeps|still|flares?|walking|easier|stiff|sore|hurts?|thinner|tired|clear|normal|i (can|could|am|like|slept|stopped|do)|is mine|wears?|races|tighter|without one|back (to|on|at|from)|cried|low since|longer|off)\b|\d[.,]\d|\d+ (steps|minutes|pounds)|(one|two|four|six|zero) pain days?|(is|numbers?) \d/i;
 const HOUR = 3600000, MIN = 60000, slugOf = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const personId = x => 'person-' + slugOf(x.first + ' ' + x.last);
 const digits = (rng, n) => Array.from({length: n}, () => rng.int(0, 9)).join('');
@@ -86,12 +90,14 @@ function live(p, city, chosen, NOW) {
   }
 
   // ---- one visit -------------------------------------------------------------------------------------------------
+  const word = new Rng('phrase', p.id), phrase = {talk: word.pick(['Next session.', 'Our next session.', 'Next one.', 'Session.']), visit: word.pick(['Follow-up.', 'Next visit.', 'Follow-up from last time.', 'To see how it goes.', 'Check after the last visit.', 'As agreed last time.'])};
   // A visit booked in place of one that was canceled or missed is booked after that happened.
   const settle = v => { const next = v.instead; if (next) at(Math.max(next.planned, soon(clock + rng.int(12, 1500) * MIN)), () => book(next, 0, next.date), 'instead of the visit before'); };
   const lastSeen = {}, state = {lastSeen}, waiting = new Map(), reasons = require('../../src/data.cjs').get().reason;
   const beenTo = (who, practice) => r.data.appointments.some(a => a.patient_id === ids.get(who) && a.status === 'completed' && city.part.providers.get(a.provider_id).practice_id === practice);
   function book(v, i, target, previous = null) {
     const role = roles[v.role];
+    if (!ids.has(v.who)) return at(soon(clock + 13 * HOUR), () => book(v, i, target, previous), 'waiting for ' + v.who + ' to be added');   // a baby not born yet
     // A follow-up can only be booked once the first visit has taken place: it waits for that and is booked soon after it.
     if (!reasons.get(reasonFor(role.facts, v.reason)).new_patient_ok && !beenTo(v.who, role.practice)) {
       const key = v.who + '|' + role.practice;
@@ -102,12 +108,23 @@ function live(p, city, chosen, NOW) {
     if (previous && !s) s = slot({...v, when: 'any', exact: previous.start.slice(11, 16)}, previous.start.slice(0, 10), {window: 3});
     if (!s) s = slot(v, target, {window: v.lead !== undefined && v.lead <= 1 ? 4 : 12});
     const hold = r.write('slots.hold', {slot_id: s.slot_id, patient_id: ids.get(v.who)}).hold, reason = reasonFor(role.facts, v.reason), date = s.start.slice(0, 10);
-    const pays = plansOn(v.who, date).some(c => network.inNetwork(role.provider, c.id, date)), self = v.sp || p.care[v.role].sp || !pays;
+    const taken = c => network.inNetwork(role.provider, c, date), onFile = r.data.household.patients.find(x => x.id === ids.get(v.who)).coverages.some(c => c.from <= date && (c.to === null || date < c.to) && taken(c.plan_id));
+    const self = v.sp || p.care[v.role].sp || (!onFile && !plansOn(v.who, date).some(c => taken(c.id)));
+    // The card that pays for this visit is not on file yet (a new plan is entered some days before it starts): book it after that.
+    if (!self && !onFile) {
+      r.write('slots.release', {hold_id: hold.hold_id});
+      if (clock + 24 * HOUR > Date.parse(s.start)) throw Error('no plan on file for the visit on ' + date);
+      return at(soon(clock + 24 * HOUR), () => book(v, i, target, previous), 'waiting for the new plan');
+    }
     // An eye or dental visit goes on the vision or dental card when the clinician takes it; the App picks the plan otherwise.
     const own = !self && PAYS[p.care[v.role].kind] ? r.data.household.patients.find(x => x.id === ids.get(v.who)).coverages.find(c => kindOf(c.plan_id) === PAYS[p.care[v.role].kind] && c.from <= date && (c.to === null || date < c.to) && network.inNetwork(role.provider, c.plan_id, date)) : null;
     const why = v.why.length ? v.why[i % v.why.length] : '', ctx = {p, H, v, i, why, date, type: s.visit_type, who: byKey.get(v.who), role, state, returning: beenTo(v.who, role.practice), rng: new Rng('answers', p.id, v.line, i)};
     const form = r.read('practices.get', {practice_id: role.practice}).intake_questions.filter(q => !q.specialty_ids || q.specialty_ids.some(x => role.provider.specialty_ids.includes(x)));
-    const visit = r.write('appointments.book', {hold_id: hold.hold_id, patient_id: ids.get(v.who), visit_reason_id: reason, intake_answers: answersFor(form, ctx), ...(self ? {self_pay: true} : own ? {coverage_id: own.id} : {}), ...(v.note && i === 0 ? {note: v.note} : {})}).appointment;
+    // What a follow-up is about is often known only shortly before it: booked days ahead, the form first says something short and the
+    // household rewrites it before the visit (follow()).
+    const answers = answersFor(form, ctx), later = LATER.test(reason) && Date.parse(s.start) <= now && Date.parse(s.start) - clock > 4 * 24 * HOUR && why && (TOLD.test(why) || !PLANNED.test(why)) && !v.update && !v.open;
+    if (later) { ctx.later = why; answers['q-reason-detail'] = TALK.has(p.care[v.role].kind) ? phrase.talk : phrase.visit; }
+    const visit = r.write('appointments.book', {hold_id: hold.hold_id, patient_id: ids.get(v.who), visit_reason_id: reason, intake_answers: answers, ...(self ? {self_pay: true} : own ? {coverage_id: own.id} : {}), ...(v.note && i === 0 ? {note: v.note} : {})}).appointment;
     follow(v, i, visit, ctx);
     if (v.then && i === v.times - 1) at(clock + 3 * MIN, () => book(v.then, 0, visit.start.slice(0, 10), visit), v.then.role + ' ' + v.then.reason + ' right after');
   }
@@ -119,6 +136,7 @@ function live(p, city, chosen, NOW) {
     // An upcoming visit whose form is not finished: the answers are taken out at the end (finish()).
     if (v.open) state.open = [...(state.open || []), id];
     if (H.remind) { const hours = lead >= 72 * HOUR ? 48 : lead >= 36 * HOUR ? 24 : 0; if (hours) at(begin - hours * HOUR, () => stands() && r.event('appointment.reminder_due', {appointment_id: id, lead_hours: hours}), 'reminder'); }
+    if (ctx.later) at(Math.max(wall(addDays(date, -2), word.int(H.hours[0] * 60, H.hours[1] * 60 + 59)), clock + 4 * MIN), () => stands() && r.write('intake.update', {appointment_id: id, intake_answers: {'q-reason-detail': ctx.later}}), 'intake');
     if (v.update && last) at(evening(addDays(date, -v.update.days)), () => stands() && r.write('intake.update', {appointment_id: id, intake_answers: {'q-reason-detail': v.update.text}}), 'intake');
     if (v.addNote && last) at(evening(addDays(date, -v.addNote.days)), () => stands() && r.write('appointments.update', {appointment_id: id, note: v.addNote.text}), 'note');
     if (v.move && last && !v.moved) {
@@ -207,6 +225,15 @@ function live(p, city, chosen, NOW) {
     if (next && daysBetween(v.date, next.date) < 75) v.instead = next;
   });
   const replaced = new Set(p.visits.map(v => v.instead).filter(Boolean));
+  // Small habits nobody writes a line about: the clinician somebody keeps going back to is saved, and some visits get stars
+  // without words.
+  const own = new Rng('habits', p.id), often = Object.keys(roles).map(role => ({role, visits: p.visits.filter(v => v.role === role).flatMap(v => datesOf(v).map(d => ({v, d}))).filter(({v, d}) => d < '2026-12-01' && !v.cancel && !v.miss && !v.officeCancel).map(x => x.d).sort()}))
+    .filter(x => x.visits.length >= 2 && !p.actions.some(a => /save$/.test(a.verb) && a.args.includes(x.role))).sort((a, b) => b.visits.length - a.visits.length || (a.role < b.role ? -1 : 1));
+  if (!p.kept) {
+    const stars = own.pick([0, 0, 0.06, 0.1, 0.16]);
+    for (const x of often.slice(0, own.pick([0, 1, 1, 2, 2, 3]))) at(evening(addDays(x.visits[Math.min(own.int(0, 2), x.visits.length - 1)], own.int(0, 2))), () => VERBS.save([x.role]), 'save ' + x.role);
+    if (stars) for (const v of p.visits) if (!v.reviews.length && !v.cancel && !v.miss && !v.officeCancel) for (let i = 1; i <= v.times; i++) if (own.chance(stars)) v.reviews.push({ratings: {overall: own.pick([4, 5, 5]), bedside: own.pick([4, 5, 5]), wait: own.pick([3, 4, 4, 5, 5])}, days: null, text: '', nth: i, edits: []});
+  }
   for (const v of p.visits) {
     if (!byKey.has(v.who)) throw Error(p.id + ': nobody is called ' + v.who);
     if (!roles[v.role]) throw Error(p.id + ': no role ' + v.role);
@@ -239,7 +266,9 @@ function live(p, city, chosen, NOW) {
   const data = r.finish(NOW, {readUntil: iso(start)}), read = new Rng('read', p.id);
   for (const n of data.notices) {
     const made = Date.parse(n.created_at), fresh = now - made < 40 * HOUR, seen = Math.min(soon(made + Math.round((0.05 + read.float() ** 3 * 34) * HOUR)), now - 7 * MIN);
-    n.read_at = read.chance(fresh ? 0.35 : H.read) && seen > made ? iso(seen) : null;
+    // What stays unread is mostly recent; a few people never open the older ones either.
+    const missed = (1 - H.read) * (now - made < 45 * 24 * HOUR ? 1.6 : 0.4);
+    n.read_at = read.chance(fresh ? 0.35 : 1 - missed) && seen > made ? iso(seen) : null;
   }
   for (const id of state.open || []) {
     const a = data.appointments.find(x => x.id === id), form = city.part.practices.get(city.part.providers.get(a.provider_id).practice_id).intake_questions, need = form.filter(q => q.required && Object.hasOwn(a.intake_answers, q.id)).map(q => q.id);

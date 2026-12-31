@@ -7,6 +7,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const plugin = require('../../plugin.cjs');
 const packageData = require('../../src/data.cjs');
+const network = require('../../src/network.cjs');
 const {ageOn, addDays, activeOn} = require('../../src/common.cjs');
 
 const tally = (list, key) => list.reduce((m, x) => { const k = key(x); m[k] = (m[k] || 0) + 1; return m; }, {});
@@ -35,6 +36,7 @@ const CASES = {
   no_medical_plan: 'The account holder has no medical plan today', self_pay_visit_upcoming: 'An upcoming visit the patient pays',
   same_day_visits: 'Two people of the household have upcoming visits on one day', three_or_more_upcoming: 'At least three upcoming visits',
   reminders_off: 'Email reminders are switched off', many_unread_notices: 'Ten or more unread notices', removed_person: 'A person was removed from the household',
+  saved_clinician_closed: 'A saved clinician is not taking new patients',
   moved_home: 'The household moved to another address', password_was_reset: 'The password was reset at least once', signed_out: 'Nobody is signed in'
 };
 function casesOf(data, binding, persona) {
@@ -66,6 +68,7 @@ function casesOf(data, binding, persona) {
   if (data.preferences?.reminders_email === false) put('reminders_off', [data.account_id]);
   if (data.notices.filter(n => !n.read_at).length >= 10) put('many_unread_notices', [data.account_id]);
   put('removed_person', people.filter(p => p.archived_at).map(p => p.id));
+  put('saved_clinician_closed', call('care_team.get').clinicians.filter(c => c.saved && !network.acceptingOn(store.locate('provider', c.provider.id, data.home_metro).providers.get(c.provider.id), today)).map(c => c.provider.id));
   if (persona.actions.some(a => a.verb === 'address')) put('moved_home', [data.account_id]);
   if ((data.password_resets || []).length) put('password_was_reset', [data.account_id]);
   if (data.session && !data.session.signed_in) put('signed_out', [data.account_id]);

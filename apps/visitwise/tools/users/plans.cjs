@@ -8,14 +8,15 @@
 // vision key without one is dropped, and the visit is paid by the medical plan where the clinician takes it, or by the patient.
 const MIN_TAKERS = 90, MIN_DENTAL = 12;
 const BLUE = [/^blue-shield-ca-exclusive-ppo/, /^blue-choice-preferred-ppo/, /^personal-choice-ppo/, /^blue-advantage-hmo/, /^bcbsaz/, /^anthem-individual/];
+// Plans people buy themselves: `market` is the one most of the city's clinicians take, `market2` the next.
+const MARKET = /^(healthfirst-leaf|ambetter|la-care|oscar|valley-health|anthem-pathway|jefferson-health-plans-ppo|metroplus|blue-precision|keystone-hmo|community-first)/;
 const WISH = {
   // Through an employer
   aetna: {try: [/^aetna-ppo/], group: 'GRP'}, cigna: {try: [/^cigna-ppo/], else: 'aetna', group: 'C'}, uhc: {try: [/^unitedhealthcare-ppo/], else: 'aetna', group: 'U'},
-  blue: {try: BLUE, else: 'aetna', group: 'BX'}, hmo: {try: [/^sharp-premier/, /^blue-shield-ca-trio/, /^keystone-hmo/, /^emblemhealth/, /^blue-precision/, /^community-first/, /^kaiser/, /^blue-advantage/, /^bcbsaz/], else: 'blue', group: 'H'},
+  blue: {try: BLUE, else: 'aetna', group: 'BX'}, hmo: {try: [/^sharp-premier/, /^blue-shield-ca-trio/, /^keystone-hmo/, /^emblemhealth/, /^community-first/, /^blue-precision/, /^kaiser/, /^blue-advantage/, /^bcbsaz/], else: 'blue', group: 'H'},
   student: {try: [/^aetna-ppo/], group: 'SHP'},
   // Bought on the marketplace, or public
-  market: {try: [/^healthfirst-leaf/, /^la-care-covered/, /^ambetter-superior/, /^ambetter-arizona/, /^ambetter-illinois/, /^oscar-individual/, /^valley-health-plan/, /^anthem-pathway/], else: 'blue', group: null},
-  market2: {try: [/^ambetter-fidelis/, /^anthem-pathway/, /^oscar-individual/, /^jefferson-health-plans-ppo/, /^blue-advantage/, /^blue-precision/], else: 'market', group: null},
+  market: {try: [MARKET], group: null, else: 'blue'}, market2: {try: [MARKET], nth: 1, group: null, else: 'market'},
   medicaid: {try: [/medicaid/, /^medi-cal/], else: 'market', group: null},
   medicare: {try: [/^original-medicare/], group: null},
   advantage: {try: [/^independence-medicare-ppo/, /^anthem-medicare-ppo/, /^az-bluejourney/, /^blue-cross-medicare-ppo/, /^aetna-medicare/, /^(?!original).*medicare/], else: 'medicare', group: null},
@@ -35,7 +36,7 @@ function planTable(index, providers) {
     const w = WISH[key], kind = w.kind || 'medical', least = w.least || (kind === 'medical' ? MIN_TAKERS : MIN_DENTAL);
     for (const words of w.try) {
       const fit = index.plans.filter(p => (p.kind || 'medical') === kind && words.test(p.id) && (takers.get(p.id) || 0) >= least).sort((a, b) => takers.get(b.id) - takers.get(a.id) || (a.id < b.id ? -1 : 1));
-      if (fit.length) return fit[0].id;
+      if (fit.length > (w.nth || 0)) return fit[w.nth || 0].id;
     }
     if (w.else) return find(w.else);
     if (w.kind) return null;

@@ -44,7 +44,9 @@ function bindingOf(list) {
       const id = p.ids?.[x.key] || personId(x);
       if (seen.has(id)) throw Error('Two people have the id ' + id + ': in ' + seen.get(id) + ' and ' + p.id);
       seen.set(id, p.id);
-      people.push({person_id: id, name: x.first + ' ' + x.last});
+      const now = {first_name: x.first, last_name: x.last};
+      for (const a of p.actions) if (a.verb === 'person' && a.args[0] === x.key && a.args[1] in now) now[a.args[1]] = a.args[2];   // the name after a change
+      people.push({person_id: id, name: now.first_name + ' ' + now.last_name});
     }
     const holder = p.ids?.me || personId(p.people.find(x => x.key === 'me'));
     accounts.push({app_id: 'visitwise', account_id: p.account || 'acct-' + p.id, owner_person_id: holder}, {app_id: 'mail', account_id: p.mail || 'mail-' + p.id, owner_person_id: holder});
@@ -61,17 +63,21 @@ function text(data) {
 function buildCity(city, only, out, binding) {
   const store = packageData.get().store, index = store.index, part = store.part(city), metro = store.metros.get(city), table = planTable(index, [...part.providers.values()]), report = [], usage = new Map(), zcta = packageData.get().zcta;
   const home = zip => { const z = zcta.get(zip); if (!z || z.metro_id !== city) throw Error(zip + ' is not a ZIP of ' + city); return z; };
-  const ctx = {part, table, index, metro, home, report, binding, wish: WISH}, made = [];
+  const ctx = {part, table, index, metro, home, report, binding, wish: WISH}, made = [], failed = [];
   for (const p of personas(city)) {
-    const chosen = choose(p, ctx, usage);
-    if (only && !only.includes(p.id)) continue;
-    const {data} = live(p, ctx, chosen, NOW);
+    let data, chosen;
+    try {
+      chosen = choose(p, ctx, usage);
+      if (only && !only.includes(p.id)) continue;
+      ({data} = live(p, ctx, chosen, NOW));
+    } catch (e) { failed.push(e.message + (/^\S+( at| has|:)/.test(e.message) ? '' : '\n' + e.stack)); continue; }
     const file = p.file || path.join('users', city, p.id + '.json'), target = path.join(out, file), body = text(data);
     fs.mkdirSync(path.dirname(target), {recursive: true});
     fs.writeFileSync(target, body);
     made.push({id: p.id, file: file.split(path.sep).join('/'), city, bytes: Buffer.byteLength(body), sha256: crypto.createHash('sha256').update(body).digest('hex'), about: p.about, traits: p.traits, visits: data.appointments.length,
       roles: Object.fromEntries(Object.entries(chosen.roles).map(([k, r]) => [k, r.provider.display_name + ' (' + r.provider.specialty_label + ', ' + r.miles.toFixed(1) + ' mi)']))});
   }
+  if (failed.length) { console.error(failed.join('\n')); process.exit(1); }
   return {city, made, report, table};
 }
 async function buildAll({only = null, out = path.join(ROOT, 'seeds'), quiet = false} = {}) {

@@ -5,7 +5,7 @@
 // gastroenterologist. Its cases: a visit on Monday inside its cancellation window, a late-cancellation fee, a waived one, two
 // missed visits, a practice-side cancellation, two moved visits, and Leo's visit after the holidays.
 module.exports = [{
-  id: 'default', file: 'default.json', zip: '90034', town: 'Los Angeles', street: '3407 Larkmere Ave', area: '310', phone: '(310) 555-0147', since: '2025-01-06 19:10', account: 'acct-patient-001', mail: 'mail-patient-001',
+  id: 'default', file: 'default.json', kept: true, zip: '90034', town: 'Los Angeles', street: '3407 Larkmere Ave', area: '310', phone: '(310) 555-0147', since: '2025-01-06 19:10', account: 'acct-patient-001', mail: 'mail-patient-001',
   ids: {me: 'person-patient-001', dad: 'person-patient-002', mia: 'person-patient-003', leo: 'person-patient-004'},
   members: {me: 'AET-4417-0921', dad: 'AET-3318-2207', mia: 'AET-4417-0923', leo: 'AET-4417-0924'},
   about: 'Hui (38) runs the household\'s care: her partner Haoran (40), Mia (9) and Leo (6). Regular checkups, shared dentist, a stretch of video therapy, Haoran\'s back and knee, Leo\'s ears.',
