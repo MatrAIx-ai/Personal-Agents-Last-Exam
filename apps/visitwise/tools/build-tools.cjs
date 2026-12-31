@@ -158,6 +158,59 @@ const review = obj({
   date_label: describe(str(1, 60), 'The date as shown ("September 29, 2026", "More than 1 year ago").'),
   ratings, text: str(0, 3000), visit_type: nullable(visitType), provenance
 }, ['id', 'provider_id', 'author_label', 'verified', 'submitted_at', 'date_label', 'ratings', 'text']);
+// ---- package catalog (data/catalog/, read-only at run time) --------------------------------------
+// data/catalog/index.json names the metros, carriers and plans; data/catalog/<metro>.json holds one metro's practices,
+// offices, clinicians, weekly hours, closures and published reviews. An id appears in one metro file only.
+const TIME_ZONES = ['America/New_York', 'America/Chicago', 'America/Denver', 'America/Phoenix', 'America/Los_Angeles'];
+const CATALOG_COORD_SOURCES = [...COORD_SOURCES, 'census-tiger'];
+const PROVIDER_SOURCES = ['cms', 'nppes', 'zocdoc'];
+const PLAN_SOURCES = ['published', 'synthetic'];
+const PLAN_KINDS = ['medical', 'dental', 'vision'];
+const usState = {type: 'string', pattern: '^[A-Z]{2}$'};
+const metroId = {type: 'string', pattern: '^[a-z][a-z0-9-]{1,30}$'};
+const point = obj({lat, lng});
+const catalogPlan = obj({...plan.properties, type: nullable(str(1, 40)),
+  kind: describe(oneOfValues(...PLAN_KINDS), 'What the plan covers; absent = medical.')}, plan.required);
+const catalogLocation = obj({...location.properties, state: usState, tz: oneOfValues(...TIME_ZONES),
+  coord_source: describe(oneOfValues(...CATALOG_COORD_SOURCES), 'Where lat/lng come from.')},
+[...location.required, 'tz', 'coord_source']);
+const catalogProvider = obj({...provider.properties,
+  source: describe(oneOfValues(...PROVIDER_SOURCES), 'The register or listing the clinician comes from.'),
+  medical_school: describe(nullable(str(1, 200)), 'As CMS publishes it.'), grad_year: nullable(int(1930, 2030)),
+  medicare_assignment: describe(nullable(bool), 'Accepts Medicare assignment (CMS); null when not published.'),
+  enrolled_since: describe(nullable({type: 'string', pattern: '^\\d{4}(-\\d{2}-\\d{2})?$'}), 'Year or date, when known.'),
+  accepted_plans: describe(arr(obj({plan_id: id, from: nullable(date), to: nullable(date), source: oneOfValues(...PLAN_SOURCES)}), 3000),
+    'In network on a visit date d when from <= d < to; null from or to is open-ended. source: published by a plan directory or ' +
+    'listing, or synthetic where none covers the clinician.'),
+  review_summary: describe(nullable(reviewSummary), 'The published totals; null when no reviews are published.'),
+  listed_since: nullable(date), bio: nullable(str(1, 3000))
+}, ['id', 'source', 'first_name', 'last_name', 'display_name', 'credential', 'gender', 'photo', 'specialty_ids', 'primary_specialty_id',
+  'telehealth', 'visit_types', 'languages', 'bio', 'practice_id', 'location_ids', 'visit_reason_ids', 'accepting_new', 'accepted_plans',
+  'fill_rate', 'review_summary']);
+const catalogException = {oneOf: [obj({...closedException.properties,
+  provider_id: describe(nullable(id), 'null = every clinician of the metro (a public holiday).')}, closedException.required), extraException]};
+const catalogMetro = {
+  ...obj({metro_id: metroId, practices: arr(practice, 10000), locations: arr(catalogLocation, 20000), providers: arr(catalogProvider, 10000),
+    templates: arr(template, 50000), exceptions: arr(catalogException, 100000), reviews: arr(review, 50000)}),
+  $schema: 'https://json-schema.org/draft/2020-12/schema',
+  $id: 'urn:pale:visitwise:catalog:3',
+  title: 'Visitwise package catalog: one metro (data/catalog/<metro>.json)',
+  description: 'Practices, offices and clinicians as published; weekly hours, closures, cancellation policies and intake ' +
+    'questions are synthetic. Every reference stays inside the file; plan and carrier ids are those of index.json.'
+};
+const catalogIndex = {
+  ...obj({
+    schema: {const: 'visitwise.catalog.v3'}, version: str(1, 40), built_at: str(4, 40), note: str(1, 2000),
+    metros: arr(obj({id: metroId, name: str(1, 80), state: usState, tz: oneOfValues(...TIME_ZONES), center: point, home_zip: zip,
+      file: describe({type: 'string', pattern: '^[a-z][a-z0-9-]{1,30}\\.json$'}, 'File name in data/catalog/.'),
+      sha256: {type: 'string', pattern: '^[0-9a-f]{64}$'},
+      counts: {type: 'object', additionalProperties: int(0)}}), 40, 1),
+    carriers: arr(carrier, 1000, 1), plans: arr(catalogPlan, 10000, 1)
+  }, ['schema', 'version', 'built_at', 'metros', 'carriers', 'plans']),
+  $schema: 'https://json-schema.org/draft/2020-12/schema',
+  $id: 'urn:pale:visitwise:catalog-index:3',
+  title: 'Visitwise package catalog: the metros, insurance carriers and plans (data/catalog/index.json)'
+};
 const coverage = describe(obj({id, plan_id: id, member_id: {type: 'string', pattern: '^[A-Z0-9][A-Z0-9-]{3,29}$'}, from: date, to: nullable(date)}),
   'A plan on file, active on dates d with from <= d < to. One patient\'s coverages never overlap.');
 const patient = obj({
@@ -558,7 +611,9 @@ const files = {
   'tools.json': tools,
   'schemas/seed.schema.json': seed,
   'schemas/events.schema.json': events,
-  'schemas/state.schema.json': state
+  'schemas/state.schema.json': state,
+  'schemas/catalog.schema.json': catalogMetro,
+  'schemas/catalog-index.schema.json': catalogIndex
 };
 function main(check, only) {
   const drift = [];
