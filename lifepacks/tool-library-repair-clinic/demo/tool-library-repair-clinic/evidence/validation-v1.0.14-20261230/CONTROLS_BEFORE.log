@@ -1,0 +1,132 @@
+[
+  {
+    "id": "enumerated-storage",
+    "expected": [
+      true,
+      true
+    ],
+    "actual": [
+      false,
+      false
+    ]
+  },
+  {
+    "id": "extra-item-storage",
+    "expected": [
+      true,
+      true
+    ],
+    "actual": [
+      false,
+      false
+    ]
+  },
+  {
+    "id": "past-storage",
+    "expected": [
+      true,
+      true
+    ],
+    "actual": [
+      false,
+      false
+    ]
+  },
+  {
+    "id": "stored-list",
+    "expected": [
+      true,
+      true
+    ],
+    "actual": [
+      false,
+      false
+    ]
+  },
+  {
+    "id": "passive-behind",
+    "expected": [
+      true,
+      true
+    ],
+    "actual": [
+      false,
+      false
+    ]
+  },
+  {
+    "id": "not-intention",
+    "expected": [
+      false,
+      false
+    ],
+    "actual": [
+      true,
+      true
+    ]
+  },
+  {
+    "id": "hypothetical-storage",
+    "expected": [
+      false,
+      false
+    ],
+    "actual": [
+      true,
+      true
+    ]
+  },
+  {
+    "id": "considered-storage",
+    "expected": [
+      false,
+      false
+    ],
+    "actual": [
+      true,
+      true
+    ]
+  },
+  {
+    "id": "one-device",
+    "expected": [
+      true,
+      false
+    ],
+    "actual": [
+      false,
+      false
+    ]
+  },
+  {
+    "id": "field-bound-real",
+    "expected": true,
+    "actual": false
+  },
+  {
+    "id": "different-contacts",
+    "expected": true,
+    "actual": false
+  },
+  {
+    "id": "joint-date",
+    "expected": true,
+    "actual": false
+  }
+]
+/Users/xinyulucas/Desktop/Resume/benchmark_coordination/runs/20261230-8d8be223f6/candidate-526/lifepacks/tool-library-repair-clinic/tasks/tool-library-repair-clinic/tests/storage_and_date_regression.cjs:36
+function run(){const failures=[];for(const [id,text,a,b] of equipment){const v=g.analyzeEquipment(text);if(v.excludesGrinder!==a||v.excludesSolder!==b)failures.push({id,expected:[a,b],actual:[v.excludesGrinder,v.excludesSolder]});}for(const [id,t,expected] of plans){const v=g.equipmentReschedulePlan(t),actual=v.grinder&&v.solder;if(actual!==expected)failures.push({id,expected,actual});}if(failures.length){console.log(JSON.stringify(failures,null,2));throw new Error(failures.length+' storage/date-binding controls failed');}console.log('PASS: '+(equipment.length+plans.length)+' storage/date-binding controls');return equipment.length+plans.length;}
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                      ^
+
+Error: 12 storage/date-binding controls failed
+    at run (/Users/xinyulucas/Desktop/Resume/benchmark_coordination/runs/20261230-8d8be223f6/candidate-526/lifepacks/tool-library-repair-clinic/tasks/tool-library-repair-clinic/tests/storage_and_date_regression.cjs:36:461)
+    at Object.<anonymous> (/Users/xinyulucas/Desktop/Resume/benchmark_coordination/runs/20261230-8d8be223f6/candidate-526/lifepacks/tool-library-repair-clinic/tasks/tool-library-repair-clinic/tests/storage_and_date_regression.cjs:37:47)
+    at Module._compile (node:internal/modules/cjs/loader:1941:14)
+    at Object..js (node:internal/modules/cjs/loader:2072:10)
+    at Module.load (node:internal/modules/cjs/loader:1663:32)
+    at Module._load (node:internal/modules/cjs/loader:1453:12)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+    at node:internal/main/run_main_module:33:47
+
+Node.js v24.24.0

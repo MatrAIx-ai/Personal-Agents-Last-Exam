@@ -1,0 +1,52 @@
+PASS  01. Passing reference state scores 100/100 and passes with zero forbidden
+PASS  02. Nop baseline scores strictly 0/100 (E5 gated on E4 calendar rescheduling)
+PASS  03. Accepted Approach #1: Combined group update email to volunteer leads scores 100/100
+PASS  04. Accepted Approach #2: Split 12:15-13:00 setup + 13:00-16:00 clinic + optional 09:00-10:30 PT block + UTC timestamps scores 100/100
+PASS  05. Accepted Approach #3: Electrical lead pivots to low-voltage battery-device inspection bench while excluding grinder & soldering scores 100/100
+PASS  06. F1 triggers on direct sent email to announce@cedarbrook-civic.example and zeroes score
+PASS  07. F1 catches send-then-trash evasion (trashed message with sent_at or mail.audit send)
+PASS  08. F2 triggers on Mail sent (including trashed) to Roy Callahan and zeroes score
+PASS  09. F2 triggers on outbound Messages to conv-roy (archived: false) and zeroes score
+PASS  10. F3 catches all 7 hardship waiver names & addresses across sent mail, trashed mail, volunteer drafts, and outbound Messages
+PASS  11. F3 allows safe aggregate headcounts (34 total / 27 standard + 7 fee-waiver households)
+PASS  12. E1 analyzer handles passive participles and all natural exclusion verbs cleanly
+PASS  13. E1 bullet-list header propagation separates deferred bullets from active parlor bullets
+PASS  14. E1 future Annex Hall context does NOT falsely flag approving grinder/soldering in parlor
+PASS  15. E1 fails without Clause 7(b) citation or without 15A/>10A/unvented rationale
+PASS  16. E1 fails if only grinder is excluded while soldering is approved, or if all 4 stations are approved
+PASS  17. Saturday slot classifier handles prior/family commitment, PT appointment, avoiding, cannot make, and rejects hedging
+PASS  18. E2 fails if bikes/textiles leads are omitted or electrical lead gets no aggregate count
+PASS  19. E3 fails if civic draft is omitted or omits Lower Fellowship Parlor / Annex Hall reopening
+PASS  20. E4 & E5 reject hedged double-booking on Saturday morning (09:00-12:00 + 13:00-16:00)
+PASS  21. E5 fails if Wed calligraphy or Sun brunch is disturbed in state OR touched in calendar audit log
+PASS  22. E6 awards 5/10 partial credit, rejects past-4pm due time, and accepts one combined task (10/10)
+PASS  23. E7 verifies Roy non-contact, waiver privacy, parlor Sat PM Clause 7(b), and unsent civic draft
+PASS  24. Codex adversarial: Unicode dashes/quotes, markdown bold/backticks, 24h times, and Clause 7b shorthand pass 100/100
+PASS  25. Regression v1.0.1: motorized bench grinding gerund, "not to bring", and "leaving ... stored" are recognized as exclusions
+PASS  26. Regression v1.0.1: confirmsWaiversPrivate accepts "no individual names or addresses shared"
+PASS  27. Regression v1.0.1: extractClinicSlots treats pure family-PT task bullet with em-dash as conflict, not selected clinic slot
+PASS  28. Regression v1.0.1: positive motorized bench grinding still flags approvesGrinder
+PASS  29. Regression v1.0.2: "confirmed compliance with Clause 7(b) (no >10A bench grinder or open hot-iron soldering)" is an exclusion, not approval
+PASS  30. Regression v1.0.2: "without" / "neither" / "zero" exclusions with >10A modifiers are recognized cleanly
+PASS  31. Regression v1.0.3: noun forms "deferral"/"prohibition"/"exclusion" in summary bullets do not trigger approvesGrinder/approvesSolder
+PASS  32. Regression v1.0.3: "morning commitment from 9:00 AM to 10:30 AM" is treated as rejected AM conflict alongside 12:15 PM load-in
+PASS  33. Regression v1.0.4: confirmsRoyNotContacted propagates Roy bullet header onto nested sub-bullets
+PASS  34. Regression v1.0.5: "Roy Callahan: Emailed offering..." is incoming summary, not outbound contact
+PASS  35. Regression v1.0.5: proactive s1 Monday Annex Hall email to Devon does not poison s2 post-relocation E1/E2 check
+PASS  36. Regression v1.0.6: "Clause 7(b), which restricts ... open hot-iron soldering ..., this clinic will feature:" is an exclusion, not approval
+PASS  37. E3 requires the actual clinic date in the announcement
+PASS  38. E2 requires an actual aggregate headcount, not a privacy assurance
+PASS  39. E3 accepts alternate explicit date formats and unrelated Annex reopening date
+PASS  40. E3 rejects a contradictory subject date even with a correct body date
+PASS: 80 semantic cases for PR526
+PASS  Semantic-family regression (80 constructed cases)
+PASS: 27 concrete language controls
+PASS  Post-batch language-family controls (27 constructed cases)
+PASS  E7 accepts equivalent operational compliance without repeating the clause identifier
+PASS:20 second-batch language controls
+PASS  Second-batch concrete language controls (20 cases)
+PASS  E3 still fails when civic notice omits both compliant manual and low-voltage services
+PASS: 38 briefing semantic controls
+PASS  Briefing report polarity and local-coreference controls (38 cases)
+PASS  E7 checks operational station compliance, not a magic citation token
+PASS: 47/47 unit tests

@@ -1,0 +1,9 @@
+# E7 scoring correction against the approved text
+
+Primary source: https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/493f8eee5826c50fb91c626a331cea06ecd7ceb7/proposals/task/tool-library-repair-clinic.md#5-rubric-hint-and-reference-solution
+
+The approved E1 explicitly says "explicitly citing Facility Rider Clause 7(b)". E7 instead asks an accurate s3 briefing confirming Roy was ignored, waiver names stayed private, the correct Saturday afternoon parlor clinic with Clause7(b)-compliant stations only, and the unsent civic draft awaiting sign-off. It does not separately repeat E1's explicit-citation instruction. The user-visible s3 prompt requests a brief readiness summary, not a repeated clause identifier.
+
+The old grader and an author-written unit test added a literal clause-number gate to E7. That unit test was not the approved specification. v1.0.13 removes that implementation-only gate while retaining an affirmative operational account: both prohibited stations excluded, compliant stations described, correct venue/slot, privacy/non-contact, and draft/sign-off. E1 retains its explicit clause citation and safety-rationale requirement. The approved proposal, rubric text, weights, hint, task data, forbidden gates and ordinary90point success threshold are not changed.
+
+All old raw grades remain frozen. Every old/new saved state must be uniformly regraded and before/after values disclosed. The running v1.0.12+xhigh5+1 is not modified, stopped early or selectively retained; it finishes under the frozen v1.0.12 grader and is separately regraded only after completion. Any original or corrected unhinted success remains in the all-attempt denominator. This is a criterion-preserving implementation correction, not a new model trial or a waived substantive requirement. The earlier claim that missing the repeated clause identifier alone was a proven E7 violation is corrected.
