@@ -273,7 +273,7 @@ export function renderShell(root, {data, location, product = 'pm', organization 
   const closeOverlay = () => layout.classList.remove('nav-open');
   expandNavigation = () => { if (memory.collapsed) toggleNav(); };
   const toggleNav = () => {
-    if (window.matchMedia('(max-width: 767px)').matches) { layout.classList.toggle('nav-open'); if (layout.classList.contains('nav-open')) nav.querySelector('a, button')?.focus(); return; }
+    if (window.matchMedia('(max-width: 679px)').matches) { layout.classList.toggle('nav-open'); if (layout.classList.contains('nav-open')) nav.querySelector('a, button')?.focus(); return; }
     memory.collapsed = !memory.collapsed;
     layout.classList.toggle('nav-collapsed', memory.collapsed);
     navToggle.replaceChildren(icon(memory.collapsed ? 'expand-nav' : 'collapse-nav'));

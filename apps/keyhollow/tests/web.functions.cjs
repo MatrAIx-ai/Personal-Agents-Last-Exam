@@ -428,6 +428,34 @@ module.exports = async function functionChecks({browser, record, errors, out, st
       });
       record('At 768 pixels ' + name + ' keeps the navigation open and does not scroll sideways', layout.page === 0 && layout.nav === 296 && layout.navLeft === 0 && layout.inside);
     }
+    // Bitwarden keeps its navigation open while the main column keeps its 24rem minimum beside the
+    // 18.5rem navigation, that is from 680 pixels, so Keyhollow's phone layout starts below 680.
+    // Between 680 and 767 the navigation stays open, and neither the page nor the main column
+    // scrolls sideways: tab bars and the item table scroll inside themselves.
+    const sideways = () => page.evaluate(() => {
+      const main = document.querySelector('main'), nav = document.querySelector('.sidenav').getBoundingClientRect();
+      return {page:document.documentElement.scrollWidth - document.documentElement.clientWidth, main:main.scrollWidth - main.clientWidth,
+        nav:Math.round(nav.width), navLeft:Math.round(nav.left), bar:getComputedStyle(document.querySelector('.mobile-bar')).display};
+    });
+    for (const width of [680, 700, 720, 740, 767]) {
+      await page.setViewportSize({width, height:900});
+      for (const [name, hash] of [['All items', '#/vault'], ['Security, Two-step login', '#/settings/security/two-factor'],
+        ['Integrations', '#/organizations/organization-2/integrations/single-sign-on']]) {
+        await go(hash);
+        const l = await sideways();
+        record('At ' + width + ' pixels ' + name + ' keeps the navigation open and nothing scrolls sideways',
+          l.page === 0 && l.main === 0 && l.nav === 296 && l.navLeft === 0 && l.bar === 'none');
+      }
+    }
+    await page.setViewportSize({width:680, height:900});
+    await go('#/settings/security/two-factor');
+    const narrowText = await page.locator('main .st-provider-text').evaluateAll(list => list.map(t => t.getBoundingClientRect().width));
+    record('At 680 pixels every two-step login provider keeps room for its text', narrowText.length === 5 && Math.min(...narrowText) >= 150);
+    await page.setViewportSize({width:679, height:900});
+    await go('#/vault');
+    const phone = await sideways();
+    record('At 679 pixels the phone layout takes over: the top bar shows and the navigation leaves the page', phone.bar === 'flex' && phone.page === 0 &&
+      await page.locator('.sidenav').evaluate(n => n.getBoundingClientRect().right <= 0 || getComputedStyle(n).visibility === 'hidden'));
     // The new pages at 390 pixels.
     for (const [name, hash] of [['add-plan', '#/settings/add-plan'], ['billing', '#/organizations/organization-2/billing/subscription'],
       ['organization-info', '#/organizations/organization-2/settings/account'], ['two-step', '#/settings/security/two-factor']]) {

@@ -72,6 +72,13 @@
 :where(.admin-console) .status-toggle button[aria-pressed="true"] { background: var(--nav-bg-active); color: #fff; border-radius: 999px; }
 :where(.admin-console) .status-toggle button:hover:not([aria-pressed="true"]) { background: var(--bg-hover); }
 :where(.admin-console) .status-toggle .berry { min-width: 16px; height: 16px; font-size: 10px; }
+/* Beside the navigation below 900 pixels, and on a phone, the four statuses do not fit on one
+   line, so they sit two to a line in a rounded box instead of wrapping out of the pill. */
+@media (max-width: 899px) {
+  :where(.admin-console) .status-toggle { display: flex; border-radius: var(--radius-xl); }
+  :where(.admin-console) .status-toggle button { min-width: 0; flex: 1 1 45%; }
+  :where(.admin-console) .status-toggle button + button { border-left: 0; border-radius: 999px; }
+}
 :where(.admin-console) .members-table .table tbody tr, :where(.admin-console) .groups-table .table tbody tr { height: 66px; }
 :where(.admin-console) .groups-table .table tbody tr { height: 50px; }
 :where(.admin-console) .members-table .col-access { width: 28%; }
@@ -238,11 +245,8 @@
 }
 :where(.admin-console) .integration-logo { display: flex; align-items: flex-start; justify-content: flex-end; height: 72px; padding: 8px; background: var(--bg-alt); color: var(--fg-subtle); }
 
-@media (max-width: 767px) {
+@media (max-width: 679px) {
   :where(.admin-console) .admin-vault { grid-template-columns: minmax(0, 1fr); }
-  :where(.admin-console) .status-toggle { display: flex; border-radius: var(--radius-xl); }
-  :where(.admin-console) .status-toggle button { min-width: 0; flex: 1 1 45%; }
-  :where(.admin-console) .status-toggle button + button { border-left: 0; border-radius: 999px; }
   :where(.admin-console) .members-table .col-access, :where(.admin-console) .members-table .col-policies, :where(.admin-console) .groups-table .col-access { display: none; }
   :where(.admin-console) .members-table .col-role { width: 84px; }
   :where(.admin-console) .members-table .col-options, :where(.admin-console) .groups-table .col-options { width: 72px; }

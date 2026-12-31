@@ -302,8 +302,10 @@ button.folder-chip:hover { border-color: var(--border); background: var(--border
 .page-title h1 .title-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .page-subtitle { color: var(--fg-body); max-width: 800px; }
 .page-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.page-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: -1px; }
-.page-tabs a { padding: 8px 16px; color: var(--fg-body); font-weight: 500; border-bottom: 2px solid transparent; }
+/* A tab bar wider than the main column, such as Security's five tabs beside the navigation at
+   680 pixels, scrolls sideways inside itself, so the main column never does. */
+.page-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: -1px; overflow-x: auto; }
+.page-tabs a { flex: none; white-space: nowrap; padding: 8px 16px; color: var(--fg-body); font-weight: 500; border-bottom: 2px solid transparent; }
 .page-tabs a.active { color: var(--brand); border-bottom-color: var(--brand); }
 .page-tabs a:hover { text-decoration: none; color: var(--fg-heading); }
 .breadcrumbs { display: flex; align-items: center; min-width: 0; font-size: 20px; line-height: 30px; color: var(--fg-body); }
@@ -712,8 +714,11 @@ dialog.drawer::backdrop { background: transparent; }
 .fingerprint { margin-top: 8px; padding: 12px; border-radius: var(--radius-lg); background: var(--bg-alt); font-family: var(--font-mono); color: #c01176; overflow-wrap: anywhere; }
 .page-note { color: var(--fg-body); font-size: 14px; }
 
-/* ---------- narrow screens ---------- */
-@media (max-width: 767px) {
+/* ---------- narrow screens ----------
+   Bitwarden keeps its navigation open beside the page while the main column keeps its minimum
+   of 24rem beside the 18.5rem navigation, that is from 680 pixels. Below that its navigation
+   leaves the page, so Keyhollow's phone layout starts there too. */
+@media (max-width: 679px) {
   .layout, .layout.nav-collapsed { display: block; height: auto; min-height: 100vh; }
   .mobile-bar {
     display: flex; align-items: center; gap: 8px; position: sticky; top: 0; z-index: 30; height: 56px; padding: 0 12px;
@@ -931,7 +936,7 @@ dialog.drawer::backdrop { background: transparent; }
 .breach-facts dt { font-weight: 600; color: var(--fg-heading); }
 .breach-facts dd { margin: 0 0 8px; color: var(--fg-body); overflow-wrap: anywhere; }
 
-@media (max-width: 767px) {
+@media (max-width: 679px) {
   .send-search { max-width: none; flex-basis: 100%; }
   .send-table .col-send-date { width: 38%; }
   .send-table .col-options { width: 56px; }
@@ -1112,11 +1117,13 @@ form[aria-label="Change email"] .half { margin-bottom: 16px; }
 .diagnostic-error { display: block; }
 .diagnostic.running .icon { animation: spin 0.8s linear infinite; }
 .sm-landing { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 32px; align-items: start; }
+/* Beside the navigation below 900 pixels the text column would be too narrow for its lines. */
+@media (max-width: 899px) { .sm-landing { grid-template-columns: minmax(0, 1fr); } }
 .sm-picture { display: flex; align-items: center; justify-content: center; height: 160px; border-radius: var(--radius-xl); background: var(--brand-soft); color: var(--brand); }
 .sm-picture .icon { width: 64px; height: 64px; }
 .sm-points { margin: 0 0 24px; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
 
-@media (max-width: 767px) {
+@media (max-width: 679px) {
   .settings-section { margin-bottom: 20px; }
   .settings-section.major { margin-top: 32px; }
   h1.settings-section-title, .settings-section.major > h1 { font-size: 24px; line-height: 32px; }
@@ -1132,9 +1139,6 @@ form[aria-label="Change email"] .half { margin-bottom: 16px; }
   .provider-picture { width: 56px; height: 56px; }
   .st-provider-text { padding: 0; }
   .billing-card { padding: 16px; }
-  /* A tab bar wider than the screen, such as Security's six tabs, scrolls sideways. */
-  .page-tabs { overflow-x: auto; }
-  .page-tabs a { flex: none; white-space: nowrap; }
 }
 
 /* The recovery code prints alone: only the open dialog's text shows on paper. */
@@ -1179,7 +1183,13 @@ html.theme-dark .badge.warning, html.theme-dark .callout.warning { border-color:
 /* Settings, Security, Two-step login: beside the navigation below 1024 pixels the card has no
    room for the reason beside the text, so the Manage button and its reason take their own line
    under the text, in line with it. The phone layout wraps the card in its own way. */
-@media (min-width: 768px) and (max-width: 1023px) {
+@media (min-width: 680px) and (max-width: 1023px) {
   .st-provider-row { flex-wrap: wrap; }
   .st-provider-row > .not-here { flex-basis: 100%; padding-left: 112px; }
+}
+/* Just above the phone layout even a plain Manage button leaves the text too little room, so it
+   also moves under the text. */
+@media (min-width: 680px) and (max-width: 799px) {
+  .st-provider-row > .st-provider-text { flex-basis: calc(100% - 112px); }
+  .st-provider-row > .button, .st-provider-row > .has-reason { margin-left: 112px; }
 }
