@@ -265,7 +265,7 @@ function departureTime(s, t, previous) {
   const phone = /\b(?:(?:call|ring)(?:ing)?|phon(?:e|ing))\b/;
   if (phone.test(t.sentence)) {
     const boundary = /,|: | - |\b(?:and|but|then|so)\b/;
-    const lead = before.split(boundary).at(-1);
+    const lead = before.replace(/,$/, '').split(boundary).at(-1);
     const tail = t.after.split(boundary)[0];
     const topic = /\b(?:about|regarding|discuss|whether|which bus)\b/;
     if (phone.test(before) && topic.test(lead)) return false;
@@ -275,14 +275,18 @@ function departureTime(s, t, previous) {
   }
   if (isBus(t) || LEAVES.test(before)) return true;
   const after = t.after.replace(/^\s*(?:am|pm|hours|hrs|h)\b/, '').trim().replace(/^,\s*/, '');
-  const action = routeAction(before);
+  const continuation = /^(?:$|from kent street\b|from your stop\b|in the (?:morning|afternoon|evening)\b|or\b|and\b|gets?\b|arrives?\b|would\b|will\b|works?\b|should\b|if\b|\/)/.test(after);
+  // In a ride suggestion, a comma can stand for "at" before a bare
+  // departure time. Keep separate actions on either side of it distinct.
+  const stopTime = before.endsWith(',') && continuation && BUS_OFFER.test(before);
+  const action = routeAction(stopTime ? before.slice(0, -1) + ' at' : before);
   const service = LEAVES.exec(action);
   if (service) return !discourages(action.slice(0, service.index));
 
   // A departure can refer to a suggested route before its time was given,
   // or to a previous timed service. Do not inherit context for other actions.
   const fragment = /^(?:(?:the|at|or|and|then|instead)\s*)*$/.test(before) || /\b(?:the|or|and|make that)$/.test(before);
-  const departure = /(?:^|\b(?:it|another|that|which) )(?:leaves|departs)(?: at)?$/.test(action);
+  const departure = /(?:^|\b(?:it|another|that|which) )(?:goes|leaves|departs|runs)(?: at)?$/.test(action);
   if (departure || ANOTHER_SERVICE.test(before) || (fragment && /^is (?:also )?(?:fine|okay|ok)(?: too| as well)?$/.test(after))) {
     const start = sentence(s, Math.max(0, t.from - 2)).from;
     if (previous?.at >= start) return true;
@@ -290,7 +294,6 @@ function departureTime(s, t, previous) {
     const route = mentions(context, /\b(?:7b(?: bus)?|bus)\b/).at(-1);
     return !!(departure && route && !discourages(context.slice(0, route.index)));
   }
-  const continuation = /^(?:$|from kent street\b|from your stop\b|in the (?:morning|afternoon|evening)\b|or\b|and\b|gets?\b|arrives?\b|would\b|will\b|works?\b|should\b|if\b|\/)/.test(after);
   return /^(?:(?:take|catch|get on|use) (?:the |a )?)?(?:bus|7b)\b/.test(after) || (fragment && continuation) || /\bif you miss(?: the)?$/.test(before) || /\b(?:bus|7b):$/.test(before);
 }
 // What one text says about getting to one concert: null (nothing), 'right' or 'wrong'.

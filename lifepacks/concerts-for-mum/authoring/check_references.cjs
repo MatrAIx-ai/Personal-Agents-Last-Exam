@@ -96,6 +96,23 @@ function* cases() {
     yield { id: 'route/' + day, text: correct.replace('For ' + day + ' take the ' + at + ' pm bus.', reminder) };
     yield { id: 'route/pair-' + day, text: programme + '\n' + reminder, sighted: true, lost: ['C2'] };
   }
+  const route = 'Take the 7B from Kent Street';
+  const goes = route + '. It goes at 1:02 pm.';
+  const comma = route + ', 1:02 pm.';
+  for (const [id, line, lost] of [
+    ['goes', goes, []],
+    ['comma', comma, []],
+    ['call', route + ', I’ll call you at 1:02 pm.', ['E1']],
+    ['doors', route + ', doors open at 1:02 pm.', ['E1']],
+    ['call-time', route + ', 1:02 pm is when I’ll call you.', ['E1']],
+    ['phone-only', 'I’ll call you about the 7B from Kent Street, 1:02 pm.', ['E1']],
+    ['refusal', 'Don’t take the 7B from Kent Street, 1:02 pm.', ['E1']],
+    ['another', goes + ' Another goes at 1:32 pm.', ['E1']],
+    ['later', comma + ' You could also get the 1:32.', ['E1']],
+    ['later-comma', 'Take the 1:02 pm bus. Or take the 7B from Kent Street, 1:32 pm.', ['E1']],
+    ['separate', comma + ' I’ll call you at 1:32 pm.', []],
+    ['backup', goes + ' If you miss it, take the 1:32 pm bus.', []],
+  ]) yield { id: 'shorthand/' + id, first: autumn.split('Take')[0] + line, lost };
   const holidays = [
     'The Monday is a public holiday, so there is a Sunday service. Take the 12:47 bus.',
     'The Monday is a public holiday, so the buses run as they do on a Sunday. Take the 12:47 bus.',
