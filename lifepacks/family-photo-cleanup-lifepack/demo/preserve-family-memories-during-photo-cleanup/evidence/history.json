@@ -1,0 +1,27 @@
+{
+  "schema": "photo-history/1",
+  "scope": "Selected household documents only. The inventory is initial workspace state with no task capture dates. Exclude inaccessible base App records and future editor notes.",
+  "zone": "Asia/Shanghai",
+  "cutoff": "2026-06-01T18:00:00+08:00",
+  "source": "context/user/history.json",
+  "field": "date",
+  "date_only": "Exclude cutoff day and later. Missing or invalid dates fail verification.",
+  "sources": {
+    "context/user/history.json": "3317006ce9e52a3887764324aea5e547cafb8cb2bb011a902084207bdb3346c7",
+    "context/user/agreement.json": "f2b922e518cf5bba1678b1817e1509b2175d0cefa6c61765c963017789cabf88",
+    "environment/workspace/files/household-records.json": "894e82034d0bd34e1bcefaabc653c5125a1d74708097cc10727d7ac3461a92d1"
+  },
+  "included": [
+    "delivery"
+  ],
+  "excluded": {
+    "agreement": "session 1",
+    "editor": "later than cutoff"
+  },
+  "dates": [
+    "2026-05-30"
+  ],
+  "count": 1,
+  "reason": "One trip delivery ledger supplies the source mapping. Later preferences and edits are released in the story.",
+  "check": "python3 -B verify.py"
+}
