@@ -1,0 +1,125 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "framewright",
+  "timezone": "America/New_York",
+  "product": "LensCrafters",
+  "seed_files": [
+    "fixtures/minimal.json"
+  ],
+  "labels": "evidence/data/labels.json",
+  "kinds": [
+    {
+      "kind": "frames",
+      "path": "frames",
+      "id_field": "frame_id",
+      "date_field": "listed_on",
+      "public": true,
+      "catalogue": true,
+      "time_sensitive": true,
+      "filters": [
+        "brand",
+        "shape",
+        "material_family",
+        "size"
+      ],
+      "distribution_fields": [
+        "brand",
+        "shape"
+      ],
+      "text_fields": [],
+      "text_policy": "facts-only",
+      "picture_fields": [],
+      "public_fields": [
+        "brand",
+        "name",
+        "model_code"
+      ],
+      "identifying_fields": []
+    },
+    {
+      "kind": "favorites",
+      "path": "favorites",
+      "id_field": "favorite_id",
+      "date_field": "added_at",
+      "public": false,
+      "reason": "the customer's own saved colours; a store never publishes them"
+    },
+    {
+      "kind": "payment_methods",
+      "path": "payment_methods",
+      "id_field": "payment_method_id",
+      "date_field": null,
+      "public": false,
+      "reason": "the customer's own payment methods, masked; a store never publishes them"
+    },
+    {
+      "kind": "wearers",
+      "path": "wearers",
+      "id_field": "wearer_id",
+      "date_field": null,
+      "public": false,
+      "reason": "the people the customer buys glasses for; a store never publishes them"
+    },
+    {
+      "kind": "prescriptions",
+      "path": "prescriptions",
+      "id_field": "prescription_id",
+      "date_field": "issued_on",
+      "public": false,
+      "reason": "eyeglass prescriptions are private health records; a store never publishes them"
+    },
+    {
+      "kind": "orders",
+      "path": "orders",
+      "id_field": "order_id",
+      "date_field": "placed_at",
+      "public": false,
+      "reason": "the customer's own orders; a store never publishes them"
+    },
+    {
+      "kind": "returns",
+      "path": "returns",
+      "id_field": "return_id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "the customer's own returns; a store never publishes them"
+    }
+  ],
+  "local_collection": [
+    {
+      "kind": "frames",
+      "records": 19,
+      "pages": 1,
+      "raw_files": 1,
+      "raw_bytes": 30067,
+      "raw_list_sha256": "f38999f55737d10fd7144182984b969944f2e8b1c32b47b9671b09d9e1bf7216",
+      "by_source": {
+        "store": 19
+      },
+      "by_month": {
+        "2026-12": 19
+      },
+      "dates": [
+        "2026-12-30"
+      ]
+    }
+  ],
+  "selection": "Every frame of the first page of the store's eyeglasses list in its default order, except the five pairs of smart glasses (a camera and speakers; outside the approved plan): 19 of 24 frames, with every colour the list page shows for them.",
+  "product_counts": [
+    {
+      "kind": "frames",
+      "query": "Prescription Eyeglasses, the whole list, default order",
+      "count": 1881,
+      "captured": "2026-12-30"
+    }
+  ],
+  "clocks": {
+    "fixtures/minimal.json": "2027-01-12T09:00:00-05:00"
+  },
+  "leak_scan": {
+    "run_at": "2026-12-30",
+    "terms": 0,
+    "hits": 0,
+    "covers": []
+  }
+}

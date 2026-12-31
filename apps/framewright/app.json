@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "app_id": "framewright",
+  "version": "0.1.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:framewright (environment PR #510, @ZichenYuan)"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/minimal.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "catalog.stock_changed",
+    "user.favorite_added",
+    "prescription.verification_result",
+    "catalog.price_changed",
+    "orders.review_opened",
+    "orders.advance",
+    "orders.deadline_check",
+    "insurance.claim_result",
+    "returns.advance",
+    "user.confirmed",
+    "account.session_expired",
+    "account.session_restored"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": true,
+    "ui": "business web app (pale.web) plus reviewer renderer",
+    "real_delivery": false
+  },
+  "limitations": [
+    "One customer account per instance. No real payment is taken: a payment method is a masked label with a status, and a declined one refuses the charge.",
+    "Nothing fires when the clock moves. The store's steps (verification, questions, shipping, claims, return labels) and the user's own actions between sessions are events a task applies through Infra; a deadline that has passed is applied by orders.deadline_check alone.",
+    "Notices to Mail are generated in the same commit as the business change and read through notices.outbound; the host-run publisher (src/publisher.cjs) sends them. Its receipt returns to its caller, so Framewright stores no delivery outcome. The notices carry no files.",
+    "A prescription document is kept with the prescription in account state as bytes with its MIME type and SHA-256 (at most two, 512 KiB each). It is checked for size, hash and file type; nothing reads its content, and verification is an event.",
+    "The insurance benefit is the store's own simple model: a frame allowance, a discount on the balance, a copay per lens design and per covered option, and a discount on what is not covered and on a further pair. The plans, their figures and their member records are invented. Sales tax, shipping charges, stores and eye exams (optional workflow 6) are not implemented.",
+    "The catalogue holds 19 frames and the lens price list as the reference store showed them on 2026-12-30. The frame photographs are the reference store's own and are subject to the reviewer's decision (README, Pictures). No frame has a rating or a real stock level, and the collection route awaits the reviewer's agreement.",
+    "The reference store takes changes and cancellations by phone within an hour of the order; this practice store lets the customer change or cancel in the App until production starts, as the approved plan says. The 10-day limit for a prescription sent later is this store's own setting: no public page of the reference states a number of days."
+  ],
+  "dataset": "contribution/dataset.json",
+  "resources": {
+    "catalog": "contribution/assets.catalog.json",
+    "directory": "assets"
+  },
+  "contribution": "contribution/contribution.json"
+}

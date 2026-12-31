@@ -1,0 +1,66 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "framewright-catalogue",
+  "version": "1.0.0",
+  "description": "19 frames in 47 colours from 8 brands, as the reference store listed them on 2026-12-30 (the frames of the first page of its eyeglasses list, without the smart glasses), the store's lens price list (40 full prices) with the promotion it showed that day, and one invented customer (Tamsin Okoye) with two saved colours and four saved prescriptions for three wearers. Brand, model, shape, material and each colour's name, barcode, size numbers, full price and current price are the store's. All five workflows of the plan. Also here: 6 invented vision plans with 18 benefit schedules, 25 promotion periods from January 2025, and 4 past orders with 1 return, made by running the App at the dates of the story. The catalogue is a small share of the store's 1881 listings, as the plan review allowed.",
+  "record_source_ids": [
+    "store",
+    "generated"
+  ],
+  "sources": [
+    {
+      "source_id": "store",
+      "kind": "collected",
+      "description": "The reference store's public eyeglasses pages on 2026-12-30. (1) The first page of its eyeglasses list, saved by the contributor from their own browser: the order of the frames, their badges and the count of results the store states. (2) The page of each colour of each frame on that list page, opened one at a time in the contributor's own browser session by the contributor's assistant, on the contributor's instruction, about one page every five seconds: the page's structured data (schema.org Product) and the rows of its Product details were read. Taken: facts only. Not taken: photographs, descriptions, reviews. No request was sent to the store by a script outside the browser, and no access check was passed or avoided. REVIEW NOTE: the store's terms of use exclude data gathering tools, and the approved plan says the listings are recorded by hand; step (2) was done with an assistant, so the collection route needs the reviewer's agreement before this data is delivered.",
+      "uri": "https://www.lenscrafters.com/lc-us/eyeglasses",
+      "license": "Facts published by the store (prices, sizes, materials, barcodes); no licence granted by the store",
+      "usage": "review_required",
+      "collection": {
+        "method": "saved list page and assisted reading of colour pages in the contributor's browser",
+        "collected_at": "2026-12-30T12:00:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "generated",
+      "kind": "synthetic",
+      "description": "Written by scripts/generate-fixture.cjs: the customer, her payment methods, her favorites, the wearers and their prescriptions (one with a one-page PDF written by the script), her orders and returns, which are private records; the vision plans, their benefit schedules and member records; the promotion calendar and two promotion codes; and for each frame the stock state (in stock) and listed_on (the day of collection). fixtures/profiles/ holds two further customers made the same way by scripts/generate-profiles.cjs.",
+      "uri": null,
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted",
+        "tool": "apps/framewright/scripts/generate-fixture.cjs",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {
+          "customer": "Tamsin Okoye",
+          "clock": "2027-01-12T09:00:00-05:00",
+          "time_zone": "America/New_York",
+          "note": "No random numbers and no model."
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "scripts/data/parse-store.cjs joins the colours of one frame, in the order of the store's list, and leaves out glasses with a camera and speakers.",
+    "It works out two filter values of this store: the colour family from the stated colour name and the material family from the stated material. scripts/generate-fixture.cjs works out the size word from the lens width.",
+    "scripts/generate-fixture.cjs turns data/lenses.store.json into one price row per choice of the lens steps, and uses the suitability range the store states for each thickness as the rule for which thickness a saved prescription can take.",
+    "scripts/generate-fixture.cjs writes fixtures/minimal.json, fixtures/binding.json and evidence/data/labels.json."
+  ],
+  "expected_counts": {
+    "records": 30,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Open for the reviewer: the collection route (see the review note of source \"store\"), and the frame photographs, which are the store's own (see README, \"Pictures\"). The date coverage reports are evidence/coverage*.md."
+  }
+}
