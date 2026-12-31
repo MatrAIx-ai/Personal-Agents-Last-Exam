@@ -1,5 +1,5 @@
 'use strict';
-// Serves the 2.0.0 pages from the public Web Host on the minimal fixture and checks
+// Serves the 2.1.0 pages from the public Web Host on the minimal fixture and checks
 // them with Node's fetch only: the files the Host serves, the Agent bridge, the reads
 // the pages make, a write sent the way the pages send it and read back through a
 // separate MCP connection, a stale write, and the Host's refusals.

@@ -1,5 +1,5 @@
 'use strict';
-// Browser acceptance for the Keyhollow 2.0.0 pages in Chromium, following
+// Browser acceptance for the Keyhollow 2.1.0 pages in Chromium, following
 // runtime/web/browser.test.cjs. It needs the repository's pinned Playwright and its
 // Chromium (npm ci; npx playwright install chromium). From the repository root:
 //   node apps/keyhollow/tests/web.browser.cjs

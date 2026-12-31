@@ -16,7 +16,7 @@ test('package: generated contracts, policies and declarations agree with tools.j
   assert.deepEqual(require('../dev/contracts.cjs').write(true), [], 'run: node dev/contracts.cjs');
   const manifest = read('app.json'), tools = read('tools.json'), policies = read('fixtures/policies.json'), c = read('contribution/contribution.json');
   assert.deepEqual([manifest.app_id, manifest.version, read('package.json').version, read('registry.local.json').apps[0].version, manifest.dependencies],
-    ['keyhollow', '2.0.0', '2.0.0', '2.0.0', []]);
+    ['keyhollow', '2.1.0', '2.1.0', '2.1.0', []]);
   assert.deepEqual(tools.map(t => t.name).sort(), [...Object.keys(plugin.READS), ...Object.keys(plugin.WRITES)].sort());
   assert.deepEqual(policies.scenario.allow, tools.filter(t => t.read_only).map(t => t.name));
   assert.deepEqual(policies.sandbox.allow, tools.map(t => t.name));

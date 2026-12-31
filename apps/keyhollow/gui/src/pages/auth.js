@@ -40,7 +40,7 @@ export function anonFrame(root, {title, subtitle, illustration = 'lock', card, s
     h('main', {class:'anon-card'}, card),
     secondary && h('div', {class:'anon-secondary'}, secondary),
     h('footer', {class:'anon-footer'}, h('div', {}, footer || ['Accessing: ', h('strong', {}, HOST)]),
-      h('div', {}, '© ' + year(clock()) + ' Keyhollow, Version 2.0.0'))));
+      h('div', {}, '© ' + year(clock()) + ' Keyhollow, Version 2.1.0'))));
 }
 
 function loginPage(ctx) {
