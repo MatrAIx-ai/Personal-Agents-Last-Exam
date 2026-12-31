@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 'use strict';
 // Build-time generator (never loaded at run time). It writes tools.json and the App-owned schemas (seed, state,
-// events) from one set of shared sub-schemas, so stored records and the views tools return cannot drift.
+// events, and the two of the package catalog) from one set of shared sub-schemas, so stored records and the views tools
+// return cannot drift.
 //
 //   node tools/build-tools.cjs           write the generated files
 //   node tools/build-tools.cjs --check   fail if a committed file differs from what this script generates
@@ -40,20 +41,22 @@ const lat = {type: 'number', minimum: -90, maximum: 90};
 const lng = {type: 'number', minimum: -180, maximum: 180};
 
 const VISIT_TYPES = ['in_person', 'video'];
-const GENDERS = ['female', 'male', 'unspecified'];   // v2 seeds use null where the profile shows no gender
-const PLAN_TYPES = ['PPO', 'HMO', 'EPO', 'POS', 'Medicare', 'Medicaid', 'Medicare Advantage', 'Medi-Cal'];
+const GENDERS = ['female', 'male', 'unspecified'];   // null where none is published
 const MARK_SHAPES = ['circle', 'square', 'rounded', 'hexagon', 'shield', 'diamond'];
 const APPOINTMENT_STATUSES = ['booked', 'completed', 'cancelled_by_patient', 'cancelled_by_practice', 'no_show', 'rescheduled'];
 const HISTORY_ACTIONS = ['booked', 'rescheduled', 'cancelled_by_patient', 'cancelled_by_practice', 'moved_by_practice',
-  'completed', 'no_show', 'intake_updated', 'reminder_sent', 'plan_changed'];
+  'completed', 'no_show', 'intake_updated', 'coverage_updated', 'reminder_sent', 'plan_changed'];
 const NOTICE_KINDS = ['booking_confirmed', 'rescheduled', 'cancelled', 'practice_cancelled', 'practice_rescheduled',
-  'reminder', 'plan_changed', 'fee_recorded', 'review_request'];
+  'reminder', 'plan_changed', 'fee_recorded', 'review_request', 'password_reset'];
+const NOTICE_CATEGORIES = ['visits', 'reminders', 'insurance', 'fees', 'reviews', 'account'];
+const CANCEL_REASONS = ['schedule_conflict', 'feeling_better', 'found_another_provider', 'cost_or_insurance', 'booked_by_mistake', 'other'];
+const PRACTICE_REASONS = ['provider_unavailable', 'office_closed', 'emergency', 'weather', 'scheduling_error', 'other'];
 const RELATIONSHIPS = ['self', 'spouse', 'partner', 'child', 'parent', 'other'];
 const SLOT_STATES = ['open', 'held', 'booked'];
 const visitType = oneOfValues(...VISIT_TYPES);
 const versionStamp = obj({epoch: int(1), revision: int(0)});
 
-// ---- stored records (seed) ---------------------------------------------------------------------
+// ---- catalog records ----------------------------------------------------------------------------
 const provenance = describe(obj({
   label: oneOfValues('real', 'mixed', 'filled', 'synthetic'),
   source_id: id,
@@ -61,16 +64,9 @@ const provenance = describe(obj({
 }, ['label', 'source_id']), 'Where a real-derived record came from (optional; seeds validate without it).');
 const mark = describe(obj({initials: {type: 'string', pattern: '^[A-Z]{1,3}$'}, shape: oneOfValues(...MARK_SHAPES), hue: int(0, 359)}),
   'An App-drawn monogram: letters, a shape and a hue (no image).');
-const zipRow = obj({zip, city: str(1, 80), neighborhood: nullable(str(1, 80)), lat, lng});
-const metro = obj({
-  id, name: str(1, 120), time_zone: {const: 'America/Los_Angeles'}, center: obj({lat, lng}), home_zip: zip,
-  zips: describe(arr(zipRow, 400, 1), 'The slice\'s ZIP/ZCTA centroids. Search falls back to data/zcta.json for other LA County ZIPs.'),
-  region_id: describe(id, 'The county region this seed covers (data/regions.json; v2).'),
-  cities: describe(uniq(str(1, 80), 300), 'The region\'s cities, A to Z (v2).')
-}, ['id', 'name', 'time_zone', 'center', 'home_zip', 'zips']);
 const zocdocId = describe(nullable({type: 'string', pattern: '^[0-9]{1,12}$'}), 'Zocdoc\'s own id for the record, or null.');
 const carrier = obj({id, name: str(1, 120), zocdoc_id: zocdocId, mark}, ['id', 'name', 'mark']);
-const plan = obj({id, carrier_id: id, name: str(1, 200), zocdoc_id: zocdocId, type: nullable(oneOfValues(...PLAN_TYPES))},
+const plan = obj({id, carrier_id: id, name: str(1, 200), zocdoc_id: zocdocId, type: nullable(str(1, 40))},
   ['id', 'carrier_id', 'name', 'type']);
 const policyVersion = describe(obj({
   version: int(1), from: instant, cancel_window_hours: int(0, 168), late_cancel_fee_cents: int(0),
@@ -169,7 +165,7 @@ const PLAN_KINDS = ['medical', 'dental', 'vision'];
 const usState = {type: 'string', pattern: '^[A-Z]{2}$'};
 const metroId = {type: 'string', pattern: '^[a-z][a-z0-9-]{1,30}$'};
 const point = obj({lat, lng});
-const catalogPlan = obj({...plan.properties, type: nullable(str(1, 40)),
+const catalogPlan = obj({...plan.properties,
   kind: describe(oneOfValues(...PLAN_KINDS), 'What the plan covers; absent = medical.')}, plan.required);
 const catalogLocation = obj({...location.properties, state: usState, tz: oneOfValues(...TIME_ZONES),
   coord_source: describe(oneOfValues(...CATALOG_COORD_SOURCES), 'Where lat/lng come from.')},
@@ -177,7 +173,7 @@ const catalogLocation = obj({...location.properties, state: usState, tz: oneOfVa
 const catalogProvider = obj({...provider.properties,
   source: describe(oneOfValues(...PROVIDER_SOURCES), 'The register or listing the clinician comes from.'),
   medical_school: describe(nullable(str(1, 200)), 'As CMS publishes it.'), grad_year: nullable(int(1930, 2030)),
-  medicare_assignment: describe(nullable(bool), 'Accepts Medicare assignment (CMS); null when not published.'),
+  medicare_assignment: describe(nullable(bool), 'CMS: true, accepts Medicare assignment; false, may accept it; null when not published.'),
   enrolled_since: describe(nullable({type: 'string', pattern: '^\\d{4}(-\\d{2}-\\d{2})?$'}), 'Year or date, when known.'),
   accepted_plans: describe(arr(obj({plan_id: id, from: nullable(date), to: nullable(date), source: oneOfValues(...PLAN_SOURCES)}), 3000),
     'In network on a visit date d when from <= d < to; null from or to is open-ended. source: published by a plan directory or ' +
@@ -211,15 +207,20 @@ const catalogIndex = {
   $id: 'urn:pale:visitwise:catalog-index:3',
   title: 'Visitwise package catalog: the metros, insurance carriers and plans (data/catalog/index.json)'
 };
-const coverage = describe(obj({id, plan_id: id, member_id: {type: 'string', pattern: '^[A-Z0-9][A-Z0-9-]{3,29}$'}, from: date, to: nullable(date)}),
-  'A plan on file, active on dates d with from <= d < to. One patient\'s coverages never overlap.');
+// ---- the account's records (seed and run state) -----------------------------------------------------
+const memberId = {type: 'string', pattern: '^[A-Z0-9][A-Z0-9-]{3,29}$'};
+const groupNumber = {type: 'string', pattern: '^[A-Z0-9][A-Z0-9-]{1,19}$'};
+const personName = str(1, 80);
+const sex = oneOfValues('female', 'male');
+const coverage = describe(obj({id, plan_id: id, member_id: memberId, group_number: nullable(groupNumber), from: date, to: nullable(date), added_at: instant},
+  ['id', 'plan_id', 'member_id', 'from', 'to']),
+'A plan on file, active on dates d with from <= d < to. A patient has at most one plan of each kind (medical, dental, vision) at a time.');
 const patient = obj({
-  id, person_id: id, first_name: str(1, 80), last_name: str(1, 80), birth_date: date, sex: oneOfValues('female', 'male'),
-  relationship: oneOfValues(...RELATIONSHIPS), guardian_person_id: nullable(id), coverages: arr(coverage, 40)
-});
-const household = obj({
-  account_holder_person_id: id, patients: arr(patient, 20, 1), saved_provider_ids: uniq(id, 500)
-});
+  id, person_id: id, first_name: personName, last_name: personName, birth_date: date, sex,
+  relationship: oneOfValues(...RELATIONSHIPS), guardian_person_id: nullable(id), coverages: arr(coverage, 40),
+  added_at: instant, archived_at: describe(instant, 'Set when the person was removed from the household; their visits stay.')
+}, ['id', 'person_id', 'first_name', 'last_name', 'birth_date', 'sex', 'relationship', 'guardian_person_id', 'coverages']);
+const household = obj({account_holder_person_id: id, patients: describe(arr(patient, 30), 'Empty only while the account is not registered.')});
 const answerValue = {anyOf: [str(0, 2000), bool]};
 const intakeAnswers = describe({type: 'object', additionalProperties: answerValue},
   'Intake question id -> answer (text or choice: a string; yes_no: a boolean).');
@@ -227,74 +228,107 @@ const appointmentCoverage = {oneOf: [obj({coverage_id: id}), obj({self_pay: {con
 const historyRow = obj({at: instant, action: oneOfValues(...HISTORY_ACTIONS), by: id});
 const historyView = obj({...historyRow.properties,
   label: describe(str(1, 80), 'The action in words, e.g. "Reminder sent".'),
-  by_kind: oneOfValues('account_holder', 'household_member', 'practice', 'visitwise', 'other'),
-  by_label: describe(str(1, 200), 'Who acted: a household member\'s name, the practice\'s name or "Visitwise".'),
-  text: describe(str(1, 300), '"<label> by <by_label>", e.g. "Reminder sent by Visitwise".')});
+  by_kind: describe(oneOfValues('account_holder', 'household_member', 'practice', 'visitwise', 'simulation', 'other'),
+    'simulation: a scenario event did it; no office announced anything.'),
+  by_label: describe(str(1, 200), 'Who acted: a household member\'s name, the practice\'s name, "Visitwise" or "Simulated change".'),
+  text: describe(str(1, 300), 'The sentence to show, e.g. "Reminder sent by Visitwise".')});
+const visitNote = str(1, 500);
 const appointment = obj({
-  id, patient_id: id, provider_id: id, location_id: id, slot_id: id, start: instant, end: instant, visit_type: visitType,
+  id, patient_id: id, provider_id: id, location_id: id, slot_id: id,
+  start: describe(instant, 'Spelled in the office\'s local time.'), end: instant, visit_type: visitType,
   visit_reason_id: id, coverage: appointmentCoverage, patient_status: oneOfValues('new', 'returning'),
-  status: oneOfValues(...APPOINTMENT_STATUSES), policy_version: int(1), intake_answers: intakeAnswers, booked_at: instant,
-  history: arr(historyRow, 100, 1),
-  // Fields used from M2 on, optional so seeds can already carry realistic history.
-  cancelled_at: instant, replaces: id, replaced_by: id,
-  moved_by_practice: obj({from_slot_id: id, moved_at: instant}), out_of_network_after_change: bool
+  status: oneOfValues(...APPOINTMENT_STATUSES), policy_version: int(1), intake_answers: intakeAnswers, note: visitNote, booked_at: instant,
+  history: arr(historyRow, 100, 1), cancelled_at: instant, cancel_reason: oneOfValues(...CANCEL_REASONS), replaces: id, replaced_by: id,
+  moved_by_practice: obj({from_slot_id: id, from_start: instant, moved_at: instant}, ['from_slot_id', 'moved_at']), out_of_network_after_change: bool
 }, ['id', 'patient_id', 'provider_id', 'location_id', 'slot_id', 'start', 'end', 'visit_type', 'visit_reason_id', 'coverage',
   'patient_status', 'status', 'policy_version', 'intake_answers', 'booked_at', 'history']);
-const fee = obj({
-  id, appointment_id: id, kind: oneOfValues('late_cancel', 'no_show'), amount_cents: int(0), status: oneOfValues('recorded', 'waived'),
+const fee = describe(obj({
+  id, appointment_id: id, kind: oneOfValues('late_cancel', 'no_show'), amount_cents: int(1), status: oneOfValues('recorded', 'waived'),
   policy_version: int(1), created_at: instant
-});
+}), 'A record at the booked policy version\'s amount; nothing is collected. The policies are part of the simulation.');
 const notice = obj({
-  id, kind: oneOfValues(...NOTICE_KINDS), recipient_person_id: id, appointment_id: id, title: str(1, 200), body: str(1, 2000),
-  created_at: instant, mail_event_id: id
-});
+  id, kind: oneOfValues(...NOTICE_KINDS), recipient_person_id: id, appointment_id: describe(nullable(id), 'null for an account notice (password_reset).'),
+  title: str(1, 200), body: str(1, 2000), created_at: instant, mail_event_id: describe(nullable(id), 'null: the account turned this kind of email off, so the notice stays in Visitwise.'),
+  read_at: nullable(instant)
+}, ['id', 'kind', 'recipient_person_id', 'appointment_id', 'title', 'body', 'created_at', 'mail_event_id']);
+const score = int(1, 5);
+const ownRatings = obj({overall: score, bedside: score, wait: score});
+const ownReview = describe(obj({id, appointment_id: id, provider_id: id, patient_id: id, ratings: ownRatings, text: str(0, 2000), submitted_at: instant, updated_at: instant,
+  revisions: arr(obj({ratings: ownRatings, text: str(0, 2000), at: instant}), 50)}, ['id', 'appointment_id', 'provider_id', 'patient_id', 'ratings', 'text', 'submitted_at']),
+'The household\'s review of a completed visit. It is shown as theirs and never changes the clinician\'s published rating or count.');
+const savedRecord = obj({id, provider_id: id, saved_at: instant});
 const HOLD_FIELDS = ['id', 'slot_id', 'provider_id', 'location_id', 'visit_type', 'start', 'end', 'patient_id', 'created_at', 'expires_at'];
 const hold = describe(obj({
   id, slot_id: id, provider_id: id, location_id: id, visit_type: visitType, start: instant, end: instant,
   patient_id: nullable(id), created_at: instant, expires_at: instant,
   released_at: describe(instant, 'Set by visitwise.slots.release; absent while the hold has not been released.'),
-  appointment_id: describe(id, 'Set when visitwise.appointments.book used the hold; absent until then.')
+  appointment_id: describe(id, 'Set when a booking or a reschedule used the hold; absent until then.')
 }, HOLD_FIELDS), 'A household hold. Released and booked holds stay on record and no longer hold their slot.');
 const slotOverride = describe(obj({
   slot_id: id, state: oneOfValues('open', 'closed'), provider_id: id, location_id: id, visit_type: visitType, start: instant,
-  end: instant, reason: nullable(oneOfValues('taken', 'blocked')), event_id: id, at: instant
-}), 'Set by the slot.opened / slot.closed events; wins over the template and the computed occupancy.');
-const counters = describe({type: 'object', properties: Object.fromEntries(['hold', 'appointment', 'notice', 'fee'].map(k => [k, int(0)])),
-  additionalProperties: int(0)}, 'Last number used per generated ID kind (hold-0001, appt-0001, ntc-0001, fee-0001). Absent = highest existing ID.');
+  end: instant, reason: nullable(oneOfValues('taken', 'blocked')), event_id: describe(id, 'The event, or the visit whose slot was freed.'), at: instant
+}), 'Wins over the hours and the computed occupancy. Set by the slot events, by an event that cancels or moves a visit (the old slot is withdrawn), and when the household cancels or moves one (it opens again).');
+const providerChange = describe(obj({id, kind: oneOfValues('plan_dropped', 'plan_added', 'new_patients'), provider_id: id, plan_id: nullable(id), accepting: nullable(bool),
+  effective_from: date, event_id: id, at: instant}), 'What a scenario event changed about a clinician, laid over the package record from effective_from on.');
+const simulatedReview = describe(obj({id, provider_id: id, ratings: obj({overall: score, bedside: nullable(score), wait: nullable(score)}), text: str(0, 3000),
+  visit_month: {type: 'string', pattern: '^\\d{4}-(0[1-9]|1[0-2])$'}, submitted_at: date, event_id: id}),
+'From a visitwise.review.published event. Shown as simulated and outside the published count. Shipped seeds have none.');
+const passwordReset = obj({id, requested_at: instant, expires_at: instant, used_at: nullable(instant)});
+const email = {type: 'string', pattern: '^[^\\s@]{1,64}@[^\\s@]{1,100}\\.[^\\s@.]{2,24}$'};
+const address = obj({street: str(1, 160), city: str(1, 80), state: usState, zip});
+const account = obj({
+  registered: describe(bool, 'false: the person has no Visitwise account yet; visitwise.session.sign_up makes it.'),
+  email: nullable(email), phone, address: nullable(address), preferred_language: nullable(str(1, 60)), created_at: nullable(instant),
+  password_updated_at: describe(nullable(instant), 'When the simulated password was last set. No password is stored.')
+});
+const session = describe(obj({signed_in: bool, since: nullable(instant)}), 'Page state of the simulated sign-in. No tool checks it.');
+const PREFERENCES = ['reminders_email', 'reminders_text', 'review_requests_email', 'news_email'];
+const preferences = describe(obj(Object.fromEntries(PREFERENCES.map(k => [k, bool]))), 'reminders_email and review_requests_email decide whether those notices also go to Mail. ' +
+  'reminders_text and news_email are kept and send nothing: there are no text messages or newsletters. Other notices always go out.');
+const COUNTERS = ['hold', 'appointment', 'notice', 'fee', 'review', 'saved', 'patient', 'coverage', 'change', 'reset'];
+const counters = describe(obj(Object.fromEntries(COUNTERS.map(k => [k, int(0)])), []), 'Last number used per generated ID kind (hold-0001, appt-0001, ...). Absent = highest existing ID.');
 
 const seed = {
   ...obj({
-    schema: describe({const: 'visitwise.seed.v2'}, 'Seed shape v2: the catalog as published on Zocdoc listing pages, with ' +
-      'synthetic hours and household.'), seed_id: describe(id, 'seed-<n>, the file name.'), account_id: id,
-    virtual_now: describe(instant, 'The virtual time this seed was generated for (Infra passes it to env.load_seed).'),
-    metro, carriers: arr(carrier, 100, 1), plans: arr(plan, 500, 1), practices: arr(practice, 2000), locations: arr(location, 4000),
-    providers: arr(provider, 4000), templates: arr(template, 20000), exceptions: arr(exception, 40000), reviews: arr(review, 40000),
-    household, appointments: arr(appointment, 5000), fees: arr(fee, 5000), notices: arr(notice, 10000),
-    holds: arr(hold, 5000), slot_overrides: arr(slotOverride, 10000), counters
-  }, ['schema', 'account_id', 'virtual_now', 'metro', 'carriers', 'plans', 'practices', 'locations', 'providers', 'templates',
-    'exceptions', 'reviews', 'household', 'appointments', 'fees', 'notices']),
+    schema: describe({const: 'visitwise.seed.v3'}, 'Seed shape v3: one account and its records. The clinician catalog is package data.'),
+    seed_id: describe(id, 'A name for the seed, usually its file name.'), account_id: id,
+    virtual_now: describe(instant, 'The virtual time this seed was made for (Infra passes it to env.load_seed).'),
+    home_metro: describe(metroId, 'The account\'s city (data/catalog/index.json). Its zone is the account\'s clock: today, and the spelling of record times.'),
+    home_zip: zip, account, session, preferences, household, saved: arr(savedRecord, 500),
+    appointments: arr(appointment, 5000), fees: arr(fee, 5000), notices: arr(notice, 10000), reviews: arr(ownReview, 5000),
+    holds: arr(hold, 5000), slot_overrides: arr(slotOverride, 10000), provider_changes: arr(providerChange, 5000), simulated_reviews: arr(simulatedReview, 5000),
+    password_resets: arr(passwordReset, 1000), counters
+  }, ['schema', 'account_id', 'virtual_now', 'home_metro', 'home_zip', 'account', 'household', 'saved', 'appointments', 'fees', 'notices', 'reviews']),
   $schema: 'https://json-schema.org/draft/2020-12/schema',
-  $id: 'urn:pale:visitwise:seed:1',
-  title: 'Visitwise seed / business data (v1 and v2)',
-  description: 'One part of the Los Angeles County catalog (seed-1 ... seed-N each hold a different set of providers, each file under ' +
-    'the 2 MiB load limit) and one household account. Catalogue records (carriers, plans, practices, locations, providers, ' +
-    'templates, exceptions, reviews) are followed by the account\'s household and run records. Specialties and visit reasons are ' +
-    'package data (data/specialties.json, data/visit-reasons.json); seeds refer to their ids. holds, slot_overrides and counters ' +
-    'are run state and may be omitted (empty).'
+  $id: 'urn:pale:visitwise:seed:3',
+  title: 'Visitwise seed / business data (v3)',
+  description: 'One account: its household with plans on file, visits, fees, notices, own reviews and saved clinicians. Clinicians, offices, plans, specialties and visit ' +
+    'reasons are package data (data/), referred to by id. holds, slot_overrides, provider_changes, simulated_reviews, password_resets and counters are run state and may be omitted.'
 };
 
 // ---- events -------------------------------------------------------------------------------------
-const event = (operation, payload) => obj({event_id: id, at: instant, operation: {const: operation}, payload});
+const event = (operation, payload) => obj({event_id: id, at: instant, operation: {const: APP + '.' + operation}, payload});
 const events = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',
-  $id: 'urn:pale:visitwise:events:1',
+  $id: 'urn:pale:visitwise:events:2',
   title: 'Visitwise incoming Infra events',
+  description: 'Simulated scenario events. Dates (effective_from) are local to the clinician\'s office.',
   oneOf: [
-    event(APP + '.slot.opened', obj({slot_id: id, provider_id: id, location_id: id, start: instant, visit_type: visitType})),
-    event(APP + '.slot.closed', obj({slot_id: id, reason: oneOfValues('taken', 'blocked')})),
-    event(APP + '.provider.plan_dropped', describe(obj({provider_id: id, plan_id: id, effective_from: date}),
-      'The provider stops taking the plan from effective_from (a local date on or after the event\'s). Booked household ' +
-      'visits on or after it under that plan stay booked, are flagged out_of_network_after_change and get one notice each.'))
+    event('slot.opened', obj({slot_id: id, provider_id: id, location_id: id, start: instant, visit_type: visitType})),
+    event('slot.closed', obj({slot_id: id, reason: oneOfValues('taken', 'blocked')})),
+    event('appointment.practice_cancelled', describe(obj({appointment_id: id, reason_code: oneOfValues(...PRACTICE_REASONS)}),
+      'A booked visit becomes cancelled_by_practice; its slot is withdrawn, no fee is recorded, one notice.')),
+    event('appointment.practice_rescheduled', describe(obj({appointment_id: id, new_slot_id: id, reason_code: oneOfValues(...PRACTICE_REASONS)}),
+      'A booked visit moves to an open slot of the same clinician and stays booked with moved_by_practice; it can be cancelled without a fee until it starts. One notice.')),
+    event('appointment.completed', describe(obj({appointment_id: id}), 'A started visit is completed: the patient is returning there and may write one review. One notice.')),
+    event('appointment.no_show', describe(obj({appointment_id: id}), 'A started visit was missed: the booked policy version\'s fee is recorded. One notice.')),
+    event('appointment.reminder_due', describe(obj({appointment_id: id, lead_hours: int(1, 720)}), 'One reminder for a booked visit.')),
+    event('provider.plan_dropped', describe(obj({provider_id: id, plan_id: id, effective_from: date}),
+      'The plan is out of network from effective_from. Booked household visits on or after it under that plan stay booked, are flagged out_of_network_after_change and get one notice each.')),
+    event('provider.plan_added', describe(obj({provider_id: id, plan_id: id, effective_from: date}), 'The plan is in network from effective_from. No notice.')),
+    event('provider.new_patients_changed', describe(obj({provider_id: id, accepting: bool, effective_from: date}), 'New patients are accepted, or not, from effective_from. No notice.')),
+    event('review.published', describe(obj({review_id: id, provider_id: id, ratings: obj({overall: score, bedside: nullable(score), wait: nullable(score)}), text: str(0, 3000),
+      visit_month: {type: 'string', pattern: '^\\d{4}-(0[1-9]|1[0-2])$'}}), 'A simulated review by another patient. The published rating and count do not change. No notice.'))
   ]
 };
 
@@ -330,78 +364,108 @@ const state = {
 const label = str(1, 300);
 const named = obj({id, label});
 const specialtyRef = obj({id, label});
+const specialtyCount = obj({id, label, count: int(0)});
 const markedRef = obj({id, name: str(1, 200), mark});
+const tz = describe(oneOfValues(...TIME_ZONES), 'The office\'s IANA zone.');
+const tzLabel = describe(str(1, 40), 'How to name the zone after a time: PT, MST, CT, ET.');
+const metroRef = obj({id: metroId, name: str(1, 80), state: usState, tz: oneOfValues(...TIME_ZONES), tz_label: tzLabel});
 const rating = describe(nullable({type: 'number', minimum: 1, maximum: 5}), 'The published average (two decimals); null when there ' +
   'are no reviews or none is published.');
 const photoView = describe(nullable(obj(photo.properties)),
-  'The published portrait, a static file the Web Host serves at src with these bytes and sha256; null where Zocdoc shows ' +
-  'its no-photo outline.');
+  'The published portrait, a static file the Web Host serves at src with these bytes and sha256; null when none is published.');
 const providerSummary = describe(obj({
   id, display_name: str(1, 200), first_name: nullable(str(1, 80)), last_name: nullable(str(1, 80)), credential: nullable(str(1, 40)),
   gender: nullable(oneOfValues(...GENDERS)), photo: photoView,
   primary_specialty: specialtyRef,
-  specialty_label: describe(str(1, 120), 'The label shown under the name (the primary specialty\'s label when the seed has none).'),
+  specialty_label: describe(str(1, 120), 'The label shown under the name (the primary specialty\'s label when the catalog has none).'),
   specialties: arr(specialtyRef, 12, 1), rating, review_count: describe(int(0), 'The published total.'),
-  languages: arr(str(1, 60), 30), telehealth: bool, visit_types: arr(visitType, 2), practice: markedRef, discovery_only: bool
+  languages: describe(arr(str(1, 60), 30), 'Empty when none is published.'), telehealth: bool, visit_types: arr(visitType, 2), practice: markedRef, discovery_only: bool,
+  metro_id: metroId, source: oneOfValues(...PROVIDER_SOURCES), sees_children: describe(bool, 'Offers a visit reason for patients under 18.')
 }), 'Provider card fields.');
+const providerRow = obj({id, display_name: str(1, 200), credential: nullable(str(1, 40)), specialty_label: str(1, 120), primary_specialty: specialtyRef, practice_name: str(1, 200),
+  city: str(1, 80), state: usState, photo: photoView, rating, review_count: int(0)});
 const locationView = obj({
   id, practice_id: id, name: nullable(str(1, 200)), street: str(1, 160), suite: nullable(str(1, 40)), city: str(1, 80),
-  state: {const: 'CA'}, zip, neighborhood: nullable(str(1, 80)), lat, lng, phone, coord_source: nullable(oneOfValues(...COORD_SOURCES))
+  state: usState, zip, neighborhood: nullable(str(1, 80)), lat, lng, phone, coord_source: nullable(oneOfValues(...CATALOG_COORD_SOURCES)), metro_id: metroId, tz, tz_label: tzLabel
 });
-const policyView = obj(policyVersion.properties);
+const policyView = describe(obj(policyVersion.properties), 'Part of the simulation, not a policy the office publishes.');
 const slotRef = obj({slot_id: id, start: instant, end: instant, location_id: id, visit_type: visitType});
 const slotView = obj({slot_id: id, start: instant, end: instant, state: oneOfValues(...SLOT_STATES), location_id: id, visit_type: visitType});
+const planKind = oneOfValues(...PLAN_KINDS);
 const coverageView = obj({
-  id, plan_id: id, plan_name: str(1, 200), plan_type: nullable(oneOfValues(...PLAN_TYPES)), carrier_id: id, carrier_name: str(1, 120),
-  member_id: str(1, 30), from: date, to: nullable(date), active_today: bool
+  id, plan_id: id, plan_name: str(1, 200), plan_type: nullable(str(1, 40)), kind: planKind, carrier_id: id, carrier_name: str(1, 120),
+  member_id: str(1, 30), group_number: nullable(str(1, 20)), from: date, to: describe(nullable(date), 'Exclusive.'), last_day: describe(nullable(date), 'The last covered day.'), active_today: bool
 });
 const patientView = obj({
-  id, person_id: id, first_name: str(1, 80), last_name: str(1, 80), birth_date: date, age: int(0), sex: oneOfValues('female', 'male'),
+  id, person_id: id, first_name: personName, last_name: personName, birth_date: date, age: int(0), sex,
   relationship: oneOfValues(...RELATIONSHIPS), guardian_person_id: nullable(id), is_dependent: bool, coverages: arr(coverageView, 40),
-  current_coverage_id: nullable(id)
+  current_coverage_id: describe(nullable(id), 'The plan active today, medical first.')
 });
 const ageBound = obj({value: int(0), unit: oneOfValues('day', 'month')});
+const REASON_KINDS = ['condition', 'procedure', 'treatment'];
 const reasonView = obj({id, label, specialty_ids: arr(id, 80), new_patient_ok: bool, video_ok: bool,
   ages: describe(nullable(obj({label: str(1, 120), from: ageBound, to: ageBound})), 'For a reason whose label names an age or ' +
-    'life stage: the patient\'s age on the visit date must be in [from, to) (a month is a full calendar month); null otherwise.')});
+    'life stage: the patient\'s age on the visit date must be in [from, to) (a month is a full calendar month); null otherwise.'),
+  kind: describe(oneOfValues(...REASON_KINDS), 'The directory it is listed in.')});
 const appointmentCoverageView = obj({
   kind: oneOfValues('plan', 'self_pay'), coverage_id: nullable(id), plan_id: nullable(id), plan_name: nullable(str(1, 200)),
   carrier_name: nullable(str(1, 120)), member_id: nullable(str(1, 30))
 });
+const feeView = obj({id, kind: oneOfValues('late_cancel', 'no_show'), amount_cents: int(1), status: oneOfValues('recorded', 'waived'), created_at: instant});
 const appointmentView = obj({
   id, status: oneOfValues(...APPOINTMENT_STATUSES), upcoming: bool,
-  patient: obj({id, person_id: id, first_name: str(1, 80), last_name: str(1, 80), relationship: oneOfValues(...RELATIONSHIPS)}),
+  patient: obj({id, person_id: id, first_name: personName, last_name: personName, relationship: oneOfValues(...RELATIONSHIPS)}),
   provider: obj({id, display_name: str(1, 200), credential: nullable(str(1, 40)), gender: nullable(oneOfValues(...GENDERS)),
-    photo: describe(photoView, 'The same as in visitwise.providers.get.'), primary_specialty: specialtyRef}),
-  practice: markedRef, location: locationView, slot_id: id, start: instant, end: instant, visit_type: visitType,
-  visit_reason: named, coverage: appointmentCoverageView, patient_status: oneOfValues('new', 'returning'),
-  policy: policyView, intake_answers: intakeAnswers, booked_at: instant, history: arr(historyView, 100),
+    photo: photoView, primary_specialty: specialtyRef}),
+  practice: markedRef, location: locationView, slot_id: id, start: instant, end: instant, tz, tz_label: tzLabel, visit_type: visitType,
+  visit_reason: named, coverage: appointmentCoverageView,
+  coverage_check: describe(nullable(oneOfValues('ok', 'out_of_network', 'coverage_not_active', 'self_pay')), 'How the plan stands now for the visit date; null once the visit is over.'),
+  patient_status: oneOfValues('new', 'returning'),
+  policy: describe(policyView, 'The version the visit was booked under. Part of the simulation, not a policy the office publishes.'), intake_answers: intakeAnswers, note: nullable(visitNote),
+  booked_at: instant, history: arr(historyView, 100),
   notice_ids: arr(id, 100), replaces: nullable(id), replaced_by: nullable(id), cancelled_at: nullable(instant),
-  moved_by_practice: nullable(obj({from_slot_id: id, moved_at: instant})),
+  cancel_reason: nullable(obj({code: oneOfValues(...CANCEL_REASONS), label: str(1, 60)})),
+  moved_by_practice: nullable(obj({from_slot_id: id, from_start: nullable(instant), moved_at: instant})),
   out_of_network_after_change: describe(bool, 'The provider stopped taking the visit\'s plan on or before the visit date after it ' +
-    'was booked (a visitwise.provider.plan_dropped event); the visit stays booked.')
+    'was booked (a visitwise.provider.plan_dropped event); the visit stays booked.'),
+  fee: nullable(feeView),
+  cancellation: describe(obj({can_cancel: bool, can_reschedule: bool, free_until: instant, inside_window: bool, fee_if_cancelled_now_cents: int(0), fee_waived: bool}),
+    'What cancelling now would cost. free_until included is free; later the booked policy version\'s late fee is recorded, or waived when the visit was moved by the office.'),
+  intake: obj({can_update: bool, cutoff_at: instant, missing: arr(id, 40)}), review: obj({can_review: bool, review_id: nullable(id)}),
+  book_again: describe(nullable(obj({provider_id: id, location_id: id, visit_type: visitType, visit_reason_id: id, patient_id: id,
+    next_available: nullable(obj({slot_id: id, start: instant, end: instant}))})), 'visitwise.appointments.get only, for a visit that is over: the same visit again, with the next open time within 28 days.')
 });
 const holdView = obj({
   hold_id: id, slot_id: id, provider_id: id, location_id: id, visit_type: visitType, patient_id: nullable(id), start: instant,
-  end: instant, created_at: instant, expires_at: instant, hold_ttl_minutes: {const: HOLD_TTL_MINUTES}
+  end: instant, tz, tz_label: tzLabel, created_at: instant, expires_at: instant, hold_ttl_minutes: {const: HOLD_TTL_MINUTES}
 });
 const HOLD_STATUSES = ['active', 'expired', 'released', 'booked'];
 const UNAVAILABLE_REASONS = ['taken', 'blocked_by_practice', 'booked_by_household', 'held_by_household', 'started'];   // = src/availability.cjs
 const holdState = obj({
   ...holdView.properties,
   status: describe(oneOfValues(...HOLD_STATUSES), 'active: unexpired and unused; expired: expires_at is at or before now ' +
-    '(booking it is hold_expired); released: visitwise.slots.release; booked: visitwise.appointments.book used it.'),
+    '(booking it is hold_expired); released: visitwise.slots.release; booked: a booking or a reschedule used it.'),
   released_at: nullable(instant), appointment_id: describe(nullable(id), 'The appointment the hold became (status booked).'),
   slot_unavailable_reason: describe(nullable(oneOfValues(...UNAVAILABLE_REASONS)), 'Why the held slot cannot be booked now, the ' +
     'code a slot_unavailable error names; null when it is open to this hold. taken: another patient booked it; ' +
-    'blocked_by_practice: the practice blocked it; booked_by_household: a household appointment is on it (for a booked hold, ' +
+    'blocked_by_practice: it is no longer offered; booked_by_household: a household appointment is on it (for a booked hold, ' +
     'its own); held_by_household: another household hold covers it; started: its start time has passed.')
 });
-const noticeView = obj(notice.properties);
+const noticeView = obj({id, kind: oneOfValues(...NOTICE_KINDS), category: oneOfValues(...NOTICE_CATEGORIES), recipient_person_id: id, appointment_id: nullable(id), title: str(1, 200), body: str(1, 2000),
+  created_at: instant, read_at: nullable(instant), delivery: describe(oneOfValues('email', 'in_app'), 'in_app: the account turned this kind of email off.'), mail_event_id: nullable(id)});
 const specialtyView = obj({id, label, plural: label, icon: nullable(id), order: int(0), provider_count: int(0)});
+const ownReviewView = obj({id, appointment_id: id, provider_id: id, provider_name: str(1, 200), patient_id: id, ratings: ownRatings, text: str(0, 2000), submitted_at: instant,
+  updated_at: nullable(instant), revision_count: int(0), visit_start: instant});
 const reviewView = obj({id, author_label: str(1, 80), verified: bool, submitted_at: reviewDate, date_label: str(1, 60), ratings,
-  text: str(0, 3000), visit_type: nullable(visitType)});
-const reviewTotals = obj({count: int(0), overall: rating, bedside: rating, wait: rating});
+  text: str(0, 3000), visit_type: nullable(visitType), origin: describe(oneOfValues('published', 'simulated'), 'simulated: from a scenario event, outside the published count.')});
+const reviewTotals = describe(obj({count: int(0), overall: rating, bedside: rating, wait: rating}), 'The published totals; nothing in a run changes them.');
+const cityView = obj({name: str(1, 80), state: usState, zip, lat, lng, provider_count: int(1)});
+const accountView = obj({account_id: id, registered: bool, email: nullable(email), phone, address: nullable(address), preferred_language: nullable(str(1, 60)), created_at: nullable(instant),
+  password_updated_at: nullable(instant)});
+const holderView = nullable(obj({patient_id: id, first_name: personName, last_name: personName, birth_date: date, sex}));
+const homeView = obj({metro: metroRef, zip, city: nullable(str(1, 80))});
+const sessionView = describe(obj({signed_in: bool, email: nullable(email), since: nullable(instant)}), 'Page state of the simulated sign-in; it restricts no tool.');
+const resetView = obj({reset_id: id, requested_at: instant, expires_at: instant});
 
 // ---- tools ----------------------------------------------------------------------------------------
 const writeInput = {request_id: id, expected_version: versionStamp};
@@ -419,21 +483,24 @@ function tool(name, readOnly, description, input, out, requiredInput = []) {
     resource_target: 'current household account', inputSchema: obj(props, required), outputSchema: output(readOnly, out)});
 }
 const SEARCH_SORTS = ['soonest', 'distance', 'rating'];
+const isoDays = uniq(int(1, 7), 7, 1);
+const metroArg = describe(metroId, 'A city id from visitwise.locations.list; default the account\'s home.');
+const page = int(1, 1000);
 const searchFilters = obj({
-  query: nullable(str(1, 200)), specialty_id: nullable(id), visit_reason_id: nullable(id), zip, radius_miles: num,
-  plan_id: nullable(id), patient_id: nullable(id), date_from: date, date_to: date, visit_type: nullable(visitType),
+  query: nullable(str(1, 200)), specialty_id: nullable(id), visit_reason_id: nullable(id), metro: metroId, city: nullable(str(1, 80)), zip: nullable(zip), radius_miles: nullable(num),
+  plan_id: nullable(id), carrier_id: nullable(id), patient_id: nullable(id), date_from: date, date_to: date, visit_type: nullable(visitType),
   language: describe(nullable(str(1, 60)), 'The language as profiles show it (Persian reads Farsi).'),
-  gender: nullable(oneOfValues('female', 'male')), new_patients: bool,
-  sort: oneOfValues(...SEARCH_SORTS), page: int(1), include_later: bool,
+  gender: nullable(oneOfValues('female', 'male')), new_patients: bool, before_10am: bool, after_5pm: bool, weekdays: nullable(isoDays), sees_children: bool,
+  hospital_id: nullable(id), practice_id: nullable(id), sort: oneOfValues(...SEARCH_SORTS), page: int(1), include_later: bool,
   labels: obj({specialty: nullable(label), visit_reason: nullable(label), plan: nullable(label), patient: nullable(label),
-    place: nullable(label)})
+    place: nullable(label), carrier: nullable(label), hospital: nullable(label), practice: nullable(label)})
 });
 const acceptsLine = describe(obj({carriers: arr(str(1, 120), 3), more_count: int(0), carrier_count: int(0),
   source: oneOfValues('plans', 'listing')}), 'The listing line "Accepts A, B, C + N more". source plans: the carriers of the ' +
   'plans taken on the date, in name order. source listing: the carriers and "+ N more" the listing published, for a provider ' +
   'whose plan list is partial.');
 const searchResult = obj({
-  provider: providerSummary, location: locationView, distance_miles: num, in_network: nullable(bool), accepting_new: bool,
+  provider: providerSummary, location: locationView, distance_miles: num, in_network: describe(nullable(bool), 'null when no plan was checked.'), accepting_new: bool,
   patient_status: nullable(oneOfValues('new', 'returning')),
   next_open: describe(nullable(slotRef), 'The first matching open slot in the date range; null only for a provider listed by include_later.'),
   next_available: describe(obj({...slotRef.properties, date}), 'The first matching open slot from date_from on: next_open when ' +
@@ -442,6 +509,10 @@ const searchResult = obj({
   days: arr(obj({date, open_count: int(0)}), 14), pin: obj({lat, lng, index: int(1)})
 });
 const languageOption = obj({language: str(1, 60), provider_count: int(1)});
+const option = value => arr(obj({value, count: int(1)}), 300);
+const filterOptions = describe(obj({languages: option(str(1, 60)), genders: option(oneOfValues('female', 'male')), visit_types: option(visitType),
+  times: option(oneOfValues('before_10am', 'after_5pm')), weekdays: option(int(1, 7)), hospitals: arr(obj({id, name: str(1, 200), count: int(1)}), 100), new_patients: int(0), sees_children: int(0)}),
+'For each filter value, how many providers this search lists with that value in place of the filter\'s own and every other filter kept. Values that list no one are left out.');
 const AGES = 'A visit reason whose label names an age or life stage needs the patient in that range on the visit date ' +
   '(patient_not_eligible): "<n> Day/Week/Month Well-Baby Checkup" from that age until the next checkup of the series (the ' +
   'last one, 30 months, until 3 years; "3-7 Day" is 3 to 7 days); "newborn" under 28 days; "infant" under 12 months; ' +
@@ -451,131 +522,187 @@ const ALT = 'If the slot is not open, the error is slot_unavailable. Its message
   'blocked_by_practice, booked_by_household, held_by_household or started) and ends with a JSON array of up to three next ' +
   'open slot ids of the same provider and visit type ("... Alternatives: [\\"slot:...\\"]"); the same slots read open in ' +
   'visitwise.providers.availability.';
+const SESSION = 'The sign-in is simulated page state: it restricts no tool and no password is ever sent or stored.';
 
 tool('search', true,
-  'Search providers with an open slot in a date range (default today to today+6, at most 14 days). Filters: specialty_id or ' +
-  'visit_reason_id or query (words in the name, specialty or practice), zip (default the household home ZIP) and radius_miles ' +
-  '(default 10, from the ZIP centroid), plan_id (checked on each slot\'s date), patient_id (that patient\'s plan on each slot\'s ' +
-  'date unless plan_id is given, and new/returning status), visit_type, language, gender and new_patients (only providers ' +
-  'accepting new patients). A provider is listed only with at least one open slot passing every filter; a new patient needs a ' +
+  'Search providers with an open slot in a date range (default today to today+6, at most 14 days; dates are local to the city searched). Place: zip (any ZIP of the covered cities, within ' +
+  'radius_miles of its centroid, default 10), or city (every office in it, or radius_miles around it), or metro (the whole city area); default the household\'s home ZIP. Filters: specialty_id or ' +
+  'visit_reason_id or query (words in the name, specialty or practice), plan_id (checked on each slot\'s date), carrier_id (any plan of an insurer), patient_id (that patient\'s plans on each slot\'s ' +
+  'date unless plan_id is given, and new/returning status), visit_type, language, gender, new_patients (only providers accepting new patients), before_10am and after_5pm (start times; both = either), ' +
+  'weekdays (ISO, 6 = Saturday), sees_children, hospital_id and practice_id. A provider is listed only with at least one open slot passing every filter; a new patient needs a ' +
   'provider accepting new patients on that date. With include_later true, a provider whose first such slot comes after the ' +
   'range (within ' + NEXT_AVAILABLE_DAYS + ' days of date_from) is listed too, with next_open null and next_available set. ' +
-  'Sorts: soonest (first open slot), distance, rating; ties by provider id. Ten per page. The same results feed the list and ' +
-  'the map pins (pin.index is the rank). Each result has accepts (the first three carriers and how many more). ' +
-  'language_options lists every language spoken by a provider this search lists when its language filter is left out, with ' +
-  'that count, so each option returns at least one provider; language matches spellings such as Persian for Farsi. Unknown ' +
-  'specialty, reason, plan, patient or ZIP is not_found; no match returns results [] with filters_applied.',
-  {query: str(1, 200), specialty_id: id, visit_reason_id: id, zip, radius_miles: {type: 'number', minimum: 1, maximum: 50},
-    plan_id: id, patient_id: id, date_from: date, date_to: date, visit_type: visitType, language: str(1, 60),
-    gender: oneOfValues('female', 'male'), new_patients: bool, sort: oneOfValues(...SEARCH_SORTS), page: int(1, 1000),
-    include_later: bool},
-  {filters_applied: searchFilters, total: int(0), page: int(1), page_size: int(1), page_count: int(0), results: arr(searchResult, 10),
-    language_options: arr(languageOption, 300)});
+  'Sorts: soonest (first open slot), distance, rating (no rating last); ties by provider id. Ten per page. The same results feed the list and ' +
+  'the map pins (pin.index is the rank). filter_options says what each other filter value would list, so every value it offers finds someone; ' +
+  'language matches spellings such as Persian for Farsi. Unknown specialty, reason, plan, patient or place is not_found; no match returns results [] with filters_applied.',
+  {query: str(1, 200), specialty_id: id, visit_reason_id: id, metro: metroId, city: describe(str(1, 80), 'A city name, optionally with its state: "Brooklyn" or "Brooklyn, NY".'), zip,
+    radius_miles: {type: 'number', minimum: 1, maximum: 100},
+    plan_id: id, carrier_id: id, patient_id: id, date_from: date, date_to: date, visit_type: visitType, language: str(1, 60),
+    gender: oneOfValues('female', 'male'), new_patients: bool, before_10am: bool, after_5pm: bool, weekdays: isoDays, sees_children: bool, hospital_id: id, practice_id: id,
+    sort: oneOfValues(...SEARCH_SORTS), page, include_later: bool},
+  {filters_applied: searchFilters, place: obj({metro: metroRef, city: nullable(str(1, 80)), state: usState, zip: nullable(zip), lat, lng, radius_miles: nullable(num), label}),
+    total: int(0), page: int(1), page_size: int(1), page_count: int(0), results: arr(searchResult, 10),
+    language_options: arr(languageOption, 300), filter_options: filterOptions});
+tool('search.suggest', true,
+  'Suggestions for a search box: specialties, visit reasons, providers, practices, hospitals and insurers whose name matches every word typed (word starts, any case), at most five of each, in one city.',
+  {query: str(1, 100), metro: metroArg},
+  {query: str(1, 100), metro: metroRef, specialties: arr(named, 5), visit_reasons: arr(obj({id, label, kind: oneOfValues(...REASON_KINDS)}), 5),
+    providers: arr(obj({id, display_name: str(1, 200), specialty_label: str(1, 120), city: str(1, 80), state: usState, photo: photoView}), 5),
+    practices: arr(obj({id, name: str(1, 200), city: str(1, 80), state: usState}), 5), hospitals: arr(obj({id, name: str(1, 200)}), 5), carriers: arr(obj({id, name: str(1, 120)}), 5)},
+  ['query']);
 const factList = max => arr(str(1, 300), max);
 tool('providers.get', true,
   'Read a provider profile: name and credentials, photo, NPI, specialties, languages, highlights, board certifications, ' +
-  'hospital affiliations, education and awards as published, visit types, the scheduling and popular visit reasons, the ' +
-  'practice (name, mark, phone, size band, CMS group and the cancellation policy in effect now), locations, accepted plans ' +
-  '(from and to are null where no date is published), whether new patients are accepted today, the published review ' +
-  'summary and whether the household saved the provider. With patient_id, also new or returning status for that patient.',
+  'hospital affiliations, medical school, education and awards as published, visit types, the scheduling and popular visit reasons, the ' +
+  'practice (name, mark, phone, size band, CMS group and the simulated cancellation policy in effect now), locations, accepted plans ' +
+  '(source says whether a plan directory published it, it is synthetic, or a scenario added it; from and to are null where no date is known), whether the simulation books new patients today (not a published fact), the published review ' +
+  'summary and what the household has had to do with the provider (care_team). A null or empty fact was not published. With patient_id, also new or returning status for that patient.',
   {provider_id: id, patient_id: id},
   {provider: obj({...providerSummary.properties, npi: nullable(str(10, 10)), credentials: arr(str(1, 40), 20),
     middle_name: nullable(str(1, 80)), suffix: nullable(str(1, 20)), bio: nullable(str(1, 3000)),
     listed_since: describe(nullable(date), 'The earliest CMS release (from 2025-01-16) ' +
-      'that lists the clinician in the county, so "listed by then"; null without a CMS match.'),
-    highlights: arr(str(1, 120), 20), board_certifications: factList(30), hospital_affiliations: factList(30),
-    education: factList(30), awards: factList(30), accepting_new_today: bool,
+      'that lists the clinician, so "listed by then"; null without one.'), enrolled_since: nullable(str(4, 10)), medical_school: nullable(str(1, 200)), grad_year: nullable(int(1930, 2030)),
+    medicare_assignment: describe(nullable(bool), 'As CMS publishes it: true, the clinician accepts Medicare assignment; false, the clinician may accept it (not a refusal); null when not published.'),
+    highlights: arr(str(1, 120), 20), board_certifications: factList(30), hospital_affiliations: factList(30), hospitals: arr(obj({id, name: str(1, 300)}), 30),
+    education: factList(30), awards: factList(30), accepting_new_today: describe(bool, 'A booking rule of the simulation, true unless a scenario says otherwise; not a published fact.'),
     accepting_new: arr(obj({from: nullable(date), accepting: bool}), 50)}),
+  metro: metroRef,
   practice: obj({id, name: str(1, 200), mark, phone, size_band: nullable(sizeBand), cms_group_name: nullable(str(1, 200)),
     policy: policyView}), locations: arr(locationView, 20),
-  accepted_plans: arr(obj({plan_id: id, plan_name: str(1, 200), plan_type: nullable(oneOfValues(...PLAN_TYPES)), carrier_id: id,
-    carrier_name: str(1, 120), from: nullable(date), to: nullable(date), active_today: bool}), 3000),
+  accepted_plans: arr(obj({plan_id: id, plan_name: str(1, 200), plan_type: nullable(str(1, 40)), kind: planKind, carrier_id: id,
+    carrier_name: str(1, 120), from: nullable(date), to: nullable(date), active_today: bool, source: oneOfValues(...PLAN_SOURCES, 'simulated')}), 3000),
   accepted_carriers: describe(nullable(arr(obj({carrier_id: id, carrier_name: str(1, 120), from: nullable(date), to: nullable(date),
     active_today: bool}), 200)), 'The listing\'s carriers where the plan list is partial; null otherwise.'),
   insurance_more_count: nullable(int(0)), accepts: describe(acceptsLine, 'The "Accepts" line for today.'),
-  visit_reasons: arr(reasonView, 400), popular_visit_reasons: arr(reasonView, 50), languages: arr(str(1, 60), 30),
-  review_summary: reviewTotals, saved: bool, patient_status: nullable(oneOfValues('new', 'returning'))},
+  visit_reasons: arr(reasonView, 1000), popular_visit_reasons: arr(reasonView, 50), languages: arr(str(1, 60), 30),
+  review_summary: reviewTotals, saved: bool,
+  care_team: obj({saved: bool, saved_at: nullable(instant), visit_count: int(0), last_visit_at: nullable(instant), next_visit_at: nullable(instant)}),
+  patient_status: nullable(oneOfValues('new', 'returning'))},
   ['provider_id']);
 tool('providers.availability', true,
-  'Read one provider\'s slots by local date (America/Los_Angeles) from date_from to date_to (default today to today+6; at ' +
-  'most 14 days, otherwise invalid_date_range), optionally for one location or visit type. Slots come from weekly templates ' +
+  'Read one provider\'s slots by date from date_from to date_to, local to the office (default today to today+6; at ' +
+  'most 14 days, otherwise invalid_date_range), optionally for one location or visit type. Slots come from weekly hours ' +
   'and dated exceptions; slots that have started do not exist. Each slot is open, held (an unexpired household hold) or booked ' +
   '(a household appointment or another patient). A hold older than 10 minutes reads open again.',
   {provider_id: id, location_id: id, visit_type: visitType, date_from: date, date_to: date},
   {provider_id: id, location_id: nullable(id), visit_type: nullable(visitType), date_from: date, date_to: date,
-    time_zone: {const: 'America/Los_Angeles'}, days: arr(obj({date, weekday: int(1, 7), slots: arr(slotView, 400)}), 14)},
+    time_zone: tz, tz_label: tzLabel, days: arr(obj({date, weekday: int(1, 7), slots: arr(slotView, 400)}), 14)},
   ['provider_id']);
+const letter = {type: 'string', pattern: '^([A-Z]|#)$'};
+const listHead = {metro: metroRef, letter: nullable(letter), letters: arr(obj({letter, count: int(1)}), 27), total: int(0), page: int(1), page_size: int(1), page_count: int(0)};
+tool('providers.list', true, 'Browse every provider of a city A to Z by last name, 30 a page, with or without open times (visitwise.search finds times). letters counts the rows per first letter.',
+  {metro: metroArg, letter, query: str(1, 100), city: str(1, 80), specialty_id: id, page}, {...listHead, providers: arr(providerRow, 30)});
 tool('practices.get', true,
-  'Read a practice: name, mark, phone, size band (how many clinicians, as a band; null when unknown), locations, the ' +
+  'Read a practice: name, mark, phone, size band (how many clinicians, as a band; null when unknown), locations, the simulated ' +
   'cancellation policy in effect now and every policy version, the intake questions (with the specialties each applies ' +
   'to) and its providers.',
   {practice_id: id},
   {practice: obj({id, name: str(1, 200), mark, phone, size_band: nullable(sizeBand), cms_group_name: nullable(str(1, 200)),
-    org_pac_id: nullable(str(10, 10))}), locations: arr(locationView, 200), policy: policyView,
+    org_pac_id: nullable(str(10, 10))}), metro: metroRef, locations: arr(locationView, 200), policy: policyView,
     policy_versions: arr(policyView, 50), intake_questions: arr(obj({id, label: str(1, 300), kind: oneOfValues('text', 'yes_no', 'choice'),
       required: bool, options: nullable(arr(str(1, 120), 20)), specialty_ids: nullable(arr(id, 30))}), 40),
     providers: arr(obj({id, display_name: str(1, 200), credential: nullable(str(1, 40)), photo: photoView, primary_specialty: specialtyRef}), 2000)},
   ['practice_id']);
-tool('plans.list', true, 'List the insurance carriers and plans a search or a coverage can use.', {},
+tool('practices.list', true, 'Browse the practices of a city A to Z, 30 a page, with their cities, clinician count and most common specialties.',
+  {metro: metroArg, letter, query: str(1, 100), city: str(1, 80), page},
+  {...listHead, practices: arr(obj({id, name: str(1, 200), mark, phone, cities: arr(str(1, 80), 60), provider_count: int(0), specialties: arr(specialtyRef, 3)}), 30)});
+const hospitalName = str(1, 300);
+tool('hospitals.list', true, 'List the hospitals a city\'s clinicians are affiliated with, as CMS or a listing publishes them, A to Z.', {metro: metroArg, query: str(1, 100)},
+  {metro: metroRef, hospitals: arr(obj({id, name: hospitalName, provider_count: int(1), specialties: arr(specialtyCount, 3)}), 1000)});
+tool('hospitals.get', true, 'Read one hospital: its affiliated clinicians in a city by specialty, and the first twelve A to Z. visitwise.search takes its id as hospital_id.',
+  {hospital_id: id, metro: metroArg}, {hospital: obj({id, name: hospitalName}), metro: metroRef, provider_count: int(1), specialties: arr(specialtyCount, 100), providers: arr(providerRow, 12)}, ['hospital_id']);
+tool('insurers.list', true, 'List the insurance carriers A to Z with their plans and how many of a city\'s clinicians take one.', {metro: metroArg},
+  {metro: metroRef, carriers: arr(obj({...markedRef.properties, plan_count: int(0), provider_count: int(0)}), 1000)});
+tool('insurers.get', true, 'Read one insurance carrier: its plans and the clinicians of a city that take them, by plan and by specialty.', {carrier_id: id, metro: metroArg},
+  {carrier: markedRef, metro: metroRef, provider_count: int(0), specialties: arr(specialtyCount, 100),
+    plans: arr(obj({id, name: str(1, 200), type: nullable(str(1, 40)), kind: planKind, provider_count: int(0)}), 10000)}, ['carrier_id']);
+tool('plans.list', true, 'List the insurance carriers and plans a search or a coverage can use, optionally of one carrier or matching a text.', {carrier_id: id, query: str(1, 100)},
   {carriers: arr(obj({id, name: str(1, 120), mark}), 1000),
-    plans: arr(obj({id, carrier_id: id, carrier_name: str(1, 120), name: str(1, 200), type: nullable(oneOfValues(...PLAN_TYPES))}), 10000)});
-tool('household.get', true,
-  'Read the household: the account holder, each patient (self, partner, dependents with their guardian) with age today and ' +
-  'every plan on file with dates (active_today marks the current one), the home ZIP, the saved providers, the household\'s ' +
-  'active holds (oldest first), the virtual time of the read with its local date, and the loaded seed\'s id.',
-  {},
-  {seed_id: describe(nullable(id), 'The loaded seed (seed-1 ... seed-N each hold a different part of the catalog); null if the seed has none.'),
-    seed_schema: describe({const: 'visitwise.seed.v2'}, 'The loaded seed\'s shape: the catalog as published on Zocdoc listing ' +
-      'pages, with synthetic hours and household.'),
-    account_id: id, account_holder_person_id: id, home_zip: zip, metro: obj({id, name: str(1, 120), time_zone: {const: 'America/Los_Angeles'},
-      cities: describe(arr(obj({name: str(1, 80), zip, provider_count: int(1)}), 300), 'The seed region\'s cities that have ' +
-        'providers, A to Z: provider_count providers have an office there, and zip (the city\'s ZIP with the most of those ' +
-        'offices) is the place to search.')}),
-    patients: arr(patientView, 20), saved_providers: arr(providerSummary, 500),
-    today: describe(date, 'The local date (America/Los_Angeles) of virtual_now.'),
-    virtual_now: describe(instant, 'Core\'s virtual time for this read, spelled in local time with its offset.'),
-    holds: describe(arr(holdState, 5000), 'Active holds only (status active); see visitwise.holds.get for any hold.')});
-tool('appointments.list', true,
-  'List the household\'s appointments, optionally for one patient. when: upcoming (booked, not yet started; soonest first, ' +
-  'the default), past (everything else, latest first) or all (latest first).',
-  {patient_id: id, when: oneOfValues('upcoming', 'past', 'all')},
-  {when: oneOfValues('upcoming', 'past', 'all'), patient_id: nullable(id), appointments: arr(appointmentView, 5000)});
-tool('appointments.get', true,
-  'Read one appointment with its patient, provider, practice and location, plan or self-pay, new/returning status, the ' +
-  'cancellation-policy version it was booked under, intake answers, history and the ids of notices sent about it.',
-  {appointment_id: id}, {appointment: appointmentView}, ['appointment_id']);
-tool('reviews.list', true,
-  'Read a provider\'s reviews: the summary (the published count and averages, which cover more reviews than are stored) ' +
-  'and one page of five stored reviews with the reviewer and date as shown, sorted newest (default), highest or lowest; ' +
-  'ties newest first. A review shown without a date (submitted_at null) comes after the dated ones, in page order.',
-  {provider_id: id, page: int(1, 1000), sort: oneOfValues('newest', 'highest', 'lowest')},
-  {provider_id: id, sort: oneOfValues('newest', 'highest', 'lowest'), page: int(1), page_size: int(1), page_count: int(0),
-    total: describe(int(0), 'Stored reviews.'), summary: reviewTotals, reviews: arr(reviewView, 5)},
-  ['provider_id']);
-tool('notices.list', true,
-  'List the notices Visitwise wrote (newest first), optionally for one appointment. A notice is a local record; delivery to ' +
-  'Mail is Infra\'s job (see visitwise.notices.outbound).',
-  {appointment_id: id}, {notices: arr(noticeView, 10000)});
-tool('notices.outbound', true,
-  'Read the Mail 1.3.0 wire message (CloudEvents 1.0, type org.pale.mail.notification.v1, channel.email) for one notice, for ' +
-  'Infra to publish through Messaging. Read-only: building it sends nothing.',
-  {notice_id: id}, {notice_id: id, message: {$ref: 'schemas/router-message.schema.json'}}, ['notice_id']);
+    plans: arr(obj({id, carrier_id: id, carrier_name: str(1, 120), name: str(1, 200), type: nullable(str(1, 40)), kind: planKind}), 10000)});
 tool('specialties.list', true,
-  'List the specialties (with how many providers in the loaded seed practise each) and the visit reasons with the specialties ' +
+  'List the specialties (with how many of a city\'s providers practise each) and the visit reasons with the specialties ' +
   'they belong to, for search and the specialty directory.',
-  {}, {specialties: arr(specialtyView, 100), visit_reasons: arr(reasonView, 400)});
+  {metro: metroArg}, {metro: metroRef, specialties: arr(specialtyView, 100), visit_reasons: arr(reasonView, 1000)});
 tool('specialties.get', true,
-  'Read one specialty: its visit reasons, how many providers practise it in the loaded seed, by city and neighborhood of their ' +
+  'Read one specialty in a city: its visit reasons, how many providers practise it, by city and neighborhood of their ' +
   'locations, and its top-rated providers.',
-  {specialty_id: id},
-  {specialty: specialtyView, visit_reasons: arr(reasonView, 400), total: int(0),
-    by_city: arr(obj({city: str(1, 80), count: int(0), neighborhoods: arr(obj({name: str(1, 80), count: int(0)}), 100)}), 400),
+  {specialty_id: id, metro: metroArg},
+  {metro: metroRef, specialty: specialtyView, visit_reasons: arr(reasonView, 1000), total: int(0),
+    by_city: arr(obj({city: str(1, 80), count: int(0), neighborhoods: arr(obj({name: str(1, 80), count: int(0)}), 300)}), 400),
     top_providers: arr(providerSummary, 6)},
   ['specialty_id']);
+tool('visit_reasons.list', true, 'List visit reasons A to Z as conditions, procedures or treatments, with how many of a city\'s providers offer each.',
+  {kind: oneOfValues(...REASON_KINDS), query: str(1, 100), specialty_id: id, metro: metroArg}, {metro: metroRef, visit_reasons: arr(obj({...reasonView.properties, provider_count: int(0)}), 1000)});
+tool('visit_reasons.get', true, 'Read one visit reason and which specialties of a city offer it.', {visit_reason_id: id, metro: metroArg},
+  {visit_reason: reasonView, metro: metroRef, provider_count: int(0), specialties: arr(specialtyCount, 80)}, ['visit_reason_id']);
+tool('locations.list', true, 'List the cities Visitwise covers, each with its zone, centre and the towns and boroughs that have offices.', {},
+  {home_metro_id: metroId, metros: arr(obj({...metroRef.properties, center: point, zip, provider_count: int(0), practice_count: int(0), cities: arr(cityView, 400)}), 40)});
+tool('locations.get', true, 'Read one covered city: its towns and boroughs with neighborhoods, and its specialties and hospitals with clinician counts.', {metro: metroId},
+  {metro: metroRef, center: point, provider_count: int(0), cities: arr(obj({...cityView.properties, neighborhoods: arr(obj({name: str(1, 80), zip, provider_count: int(1)}), 300)}), 400),
+    specialties: arr(obj({...specialtyCount.properties, plural: label}), 100), hospitals: arr(obj({id, name: hospitalName, provider_count: int(1)}), 1000)}, ['metro']);
+tool('household.get', true,
+  'Read the household: the account holder, each patient (self, partner, dependents with their guardian) with age today and ' +
+  'every plan on file with dates (active_today marks the current ones), the home city and ZIP, the saved providers, the household\'s ' +
+  'active holds (oldest first), unread notices, and the virtual time of the read with its local date at home.',
+  {},
+  {seed_id: nullable(id), seed_schema: {const: 'visitwise.seed.v3'},
+    account_id: id, account_holder_person_id: id, account: obj({registered: bool, email: nullable(email), first_name: nullable(personName), last_name: nullable(personName)}),
+    session: describe(obj({signed_in: bool, email: nullable(email)}), SESSION), home_zip: zip,
+    metro: obj({...metroRef.properties, time_zone: tz, cities: describe(arr(cityView, 400), 'The home city\'s towns that have offices, A to Z: zip is the one with the most of them, the place to search.')}),
+    patients: arr(patientView, 30), saved_providers: arr(providerSummary, 500), unread_notices: int(0),
+    today: describe(date, 'The local date of virtual_now in the home city.'),
+    virtual_now: describe(instant, 'Core\'s virtual time for this read, spelled in the home city\'s time with its offset.'),
+    holds: describe(arr(holdState, 5000), 'Active holds only (status active); see visitwise.holds.get for any hold.')});
+const visitRef = nullable(obj({appointment_id: id, start: instant, tz_label: tzLabel, patient_id: id, visit_reason: label}));
+tool('care_team.get', true, 'Read the care team: saved clinicians and those the household has seen or is about to see, saved first, then by the last visit. With patient_id, only that patient\'s clinicians.',
+  {patient_id: id}, {patient_id: nullable(id), clinicians: arr(obj({provider: providerSummary, saved: bool, saved_at: nullable(instant), past: bool, upcoming: bool, patient_ids: arr(id, 30),
+    visit_count: int(0), last_visit: visitRef, next_visit: visitRef}), 5500)});
+tool('insurance.cards', true, 'Read the insurance cards on file, for the household or one patient: carrier, plan, member id and group number, with the current ones first.',
+  {patient_id: id}, {cards: arr(obj({coverage_id: id, patient: obj({id, first_name: personName, last_name: personName}), carrier: markedRef, plan_id: id, plan_name: str(1, 200), plan_type: nullable(str(1, 40)),
+    kind: planKind, member_id: str(1, 30), group_number: nullable(str(1, 20)), from: date, to: nullable(date), last_day: nullable(date), state: oneOfValues('active', 'upcoming', 'ended')}), 1200)});
+tool('account.get', true, 'Read the account: contact details, home, notification preferences, an open password reset and the simulated session. ' + SESSION, {},
+  {account: accountView, holder: holderView, home: homeView, session: sessionView, preferences, password_reset: nullable(resetView)});
+tool('appointments.list', true,
+  'List the household\'s appointments, optionally for one patient or status. when: upcoming (booked, not yet started; soonest first, ' +
+  'the default), past (everything else, latest first) or all (latest first).',
+  {patient_id: id, when: oneOfValues('upcoming', 'past', 'all'), status: oneOfValues(...APPOINTMENT_STATUSES)},
+  {when: oneOfValues('upcoming', 'past', 'all'), patient_id: nullable(id), status_filter: nullable(oneOfValues(...APPOINTMENT_STATUSES)), counts: obj({upcoming: int(0), past: int(0)}), appointments: arr(appointmentView, 5000)});
+tool('appointments.get', true,
+  'Read one appointment with its patient, provider, practice and location, plan or self-pay, new/returning status, the ' +
+  'cancellation-policy version it was booked under, what cancelling now would cost, the intake answers and their cutoff, its fee, history and the ids of notices about it. ' +
+  'For a visit that is over, book_again gives the same visit\'s next open time.',
+  {appointment_id: id}, {appointment: appointmentView}, ['appointment_id']);
+const icsFile = {filename: str(1, 150), text: str(1, 5000000)};
+tool('appointments.export_ics', true,
+  'Export visits as iCalendar text (default: every upcoming visit; or appointment_ids, or one patient\'s upcoming visits). files has one file per visit with one UTC event, as calendar.import_ics takes it; ' +
+  'calendar holds them all. An event names the patient, clinician and place, never the visit reason. A canceled visit exports as canceled, with a higher sequence, so a re-import updates it.',
+  {appointment_ids: uniq(id, 200, 1), patient_id: id}, {files: arr(obj({appointment_id: id, ...icsFile}), 5000), calendar: obj(icsFile)});
+tool('fees.list', true, 'List fee records, latest first: late cancellations and missed visits at the booked policy version\'s amount, recorded or waived. Records only; Visitwise collects nothing, and the policies are simulated.',
+  {patient_id: id, status: oneOfValues('recorded', 'waived')},
+  {fees: arr(obj({...feeView.properties, policy_version: int(1), appointment: obj({id, start: instant, tz_label: tzLabel, provider_name: str(1, 200), practice_name: str(1, 200), patient_id: id})}), 5000),
+    totals: obj({recorded_cents: int(0), waived_cents: int(0)})});
+tool('reviews.list', true,
+  'Read a provider\'s reviews: the published summary (count and averages, which cover more reviews than are stored), ' +
+  'the household\'s own reviews of the provider (mine, outside the count), and one page of five others with the reviewer and date as shown, sorted newest (default), highest or lowest; ' +
+  'ties newest first. A review shown without a date (submitted_at null) comes after the dated ones, in page order. origin simulated marks one a scenario event added.',
+  {provider_id: id, page, sort: oneOfValues('newest', 'highest', 'lowest')},
+  {provider_id: id, sort: oneOfValues('newest', 'highest', 'lowest'), page: int(1), page_size: int(1), page_count: int(0),
+    total: describe(int(0), 'Stored reviews.'), summary: reviewTotals, mine: arr(ownReviewView, 5000), reviews: arr(reviewView, 5)},
+  ['provider_id']);
+tool('reviews.mine', true, 'List the household\'s own reviews, latest first, and the completed visits that have none yet.', {},
+  {reviews: arr(ownReviewView, 5000), to_review: arr(obj({appointment_id: id, provider: providerSummary, patient_id: id, start: instant, tz_label: tzLabel}), 5000)});
+tool('notices.list', true,
+  'List the notices Visitwise wrote (newest first), optionally for one appointment, of one kind or unread only. A notice is a local record; delivery to ' +
+  'Mail is Infra\'s job (see visitwise.notices.outbound).',
+  {appointment_id: id, unread_only: bool, kind: oneOfValues(...NOTICE_KINDS)}, {notices: arr(noticeView, 10000), unread_count: int(0)});
+tool('notices.outbound', true,
+  'Read the Mail 1.3.0 wire message (CloudEvents 1.0, type org.pale.mail.notification.v1, channel.email) for one notice, for ' +
+  'Infra to publish through Messaging. Read-only: building it sends nothing. A notice the account keeps in the App (delivery in_app) is email_off.',
+  {notice_id: id}, {notice_id: id, message: {$ref: 'schemas/router-message.schema.json'}}, ['notice_id']);
 tool('holds.get', true,
   'Read one of the household\'s holds by id: its slot, patient, creation and expiry times and status. active: unexpired and ' +
   'not yet used, so the slot reads held; expired: ten minutes of virtual time passed (booking it is hold_expired); released: ' +
-  'visitwise.slots.release; booked: visitwise.appointments.book used it (appointment_id). A hold on a slot that a practice ' +
+  'visitwise.slots.release; booked: a booking or reschedule used it (appointment_id). A hold on a slot that was ' +
   'then closed stays active until it expires, but booking it is slot_unavailable; slot_unavailable_reason says why ' +
   '(taken or blocked_by_practice, for example) before or after a booking attempt. Unknown id is not_found.',
   {hold_id: id}, {hold: holdState}, ['hold_id']);
@@ -588,6 +715,7 @@ tool('slots.hold', false,
 tool('slots.release', false, 'Release a hold (expired or not). The slot reads open again unless something else holds or books it. ' +
   'The hold stays on record as released; releasing a released or booked hold is not_found.',
   {hold_id: id}, {hold: holdView, released: {const: true}}, ['hold_id']);
+const noticeIds = arr(id, 10);
 tool('appointments.book', false,
   'Book a held slot for a household patient. Checks, in order: the hold exists (not_found) and has not expired ' +
   '(hold_expired) and was not already booked or released (not_found); the slot is still open (slot_unavailable); the patient is in the household (not_found); the visit reason ' +
@@ -595,16 +723,69 @@ tool('appointments.book', false,
   '(patient_not_eligible, below); a new patient needs the provider to ' +
   'accept new patients on the visit date (not_accepting_new_patients); the plan (coverage_id, or the patient\'s plan active ' +
   'on the visit date) is in network on that date unless self_pay is true (out_of_network; coverage_inactive, ' +
-  'coverage_required); every required intake question is answered (intake_required, invalid_intake_answer). On success the ' +
+  'coverage_required); every required intake question is answered (intake_required, invalid_intake_answer). note is for the office. On success the ' +
   'appointment is booked under the practice\'s policy version in effect now, the hold is marked booked (visitwise.holds.get ' +
   'shows its appointment_id) and one notice is written to ' +
-  'the account holder (the guardian for a dependent), never with the visit reason or intake answers. ' + AGES + ' ' + ALT,
-  {hold_id: id, patient_id: id, visit_reason_id: id, coverage_id: id, self_pay: bool, intake_answers: intakeAnswers},
-  {appointment: appointmentView, notice_ids: arr(id, 10)}, ['hold_id', 'patient_id', 'visit_reason_id', 'intake_answers']);
+  'the account holder (the guardian for a dependent), never with the visit reason, note or intake answers. ' + AGES + ' ' + ALT,
+  {hold_id: id, patient_id: id, visit_reason_id: id, coverage_id: id, self_pay: bool, intake_answers: intakeAnswers, note: visitNote},
+  {appointment: appointmentView, notice_ids: noticeIds}, ['hold_id', 'patient_id', 'visit_reason_id', 'intake_answers']);
+const LIVE = 'The visit must be booked (not_booked) and not started (visit_started). ';
+tool('appointments.reschedule', false,
+  'Move a booked visit to a held slot of the same practice, in one step: hold the new time first. ' + LIVE + 'The hold must be for that patient or for no one (hold_patient_mismatch) and at the same practice (different_practice), ' +
+  'and every booking check applies to the new date. The visit keeps its reason, note and answers (intake_answers adds or changes some) and its plan while that still applies (or give coverage_id or self_pay). ' +
+  'The result is a new appointment (replaces) under the current policy version; the old one is rescheduled (replaced_by), its slot opens again, no fee is recorded and one notice is written. ' + ALT,
+  {appointment_id: id, hold_id: id, coverage_id: id, self_pay: bool, intake_answers: intakeAnswers},
+  {appointment: appointmentView, previous: appointmentView, notice_ids: noticeIds}, ['appointment_id', 'hold_id']);
+tool('appointments.cancel', false,
+  'Cancel a booked visit. ' + LIVE + 'Up to cancellation.free_until it costs nothing; later the booked policy version\'s late fee is recorded (waived if the visit had been moved by the office). ' +
+  'The slot opens again and one notice is written. Read cancellation in visitwise.appointments.get first to know the fee.',
+  {appointment_id: id, reason_code: oneOfValues(...CANCEL_REASONS), note: visitNote}, {appointment: appointmentView, fee: nullable(feeView), notice_ids: noticeIds}, ['appointment_id']);
+tool('appointments.update', false,
+  'Change the plan a booked visit uses (coverage_id, in network and active on the visit date, or self_pay true) or its note to the office. ' + LIVE + 'Refused with coverage_inactive or out_of_network; an empty note removes it.',
+  {appointment_id: id, coverage_id: id, self_pay: {const: true}, note: str(0, 500)}, {appointment: appointmentView}, ['appointment_id']);
+tool('intake.update', false,
+  'Change intake answers of a booked visit; answers not given stay. ' + LIVE + 'Closed from the policy\'s cutoff before the visit (intake_closed; intake.cutoff_at). The form must stay complete (intake_required, invalid_intake_answer).',
+  {appointment_id: id, intake_answers: intakeAnswers}, {appointment: appointmentView}, ['appointment_id', 'intake_answers']);
+tool('insurance.set', false,
+  'Change a patient\'s plans on file. add: plan_id, member_id, group_number?, start_date? (default today), end_date?. replace: coverage_id, plan_id, member_id, start_date, group_number?, end_date?; the old plan ends the day ' +
+  'before. end: coverage_id and end_date, the last covered day. edit: coverage_id with member_id or group_number. remove: coverage_id, only when no visit was booked under it (coverage_in_use). ' +
+  'Two plans of one kind (medical, dental, vision) may not share a date (plan_overlap); invalid_date_range when a plan would end before it starts. Booked visits are not changed: ' +
+  'affected_appointments names those whose plan no longer fits the visit date (then use visitwise.appointments.update).',
+  {patient_id: id, action: oneOfValues('add', 'replace', 'end', 'edit', 'remove'), coverage_id: id, plan_id: id, member_id: memberId, group_number: groupNumber, start_date: date, end_date: date},
+  {patient: patientView, coverage: nullable(coverageView), affected_appointments: arr(obj({appointment_id: id, reason: oneOfValues('coverage_not_active', 'out_of_network')}), 5000)}, ['patient_id', 'action']);
+const personInput = {first_name: personName, last_name: personName, birth_date: date, sex, relationship: oneOfValues(...RELATIONSHIPS.filter(r => r !== 'self')), guardian_person_id: id};
+tool('patients.add', false,
+  'Add someone to the household. A child, or anyone under 18, needs guardian_person_id: another adult of the household (guardian_required, invalid_guardian). The same name and birth date twice is patient_exists.',
+  personInput, {patient: patientView}, ['first_name', 'last_name', 'birth_date', 'sex', 'relationship']);
+tool('patients.update', false,
+  'Change a patient\'s name, birth date, sex, relationship or guardian; fields not given stay. Refused as in visitwise.patients.add; the account holder has no relationship or guardian to change (account_holder).',
+  {patient_id: id, ...personInput, guardian_person_id: nullable(id)}, {patient: patientView}, ['patient_id']);
+tool('patients.remove', false, 'Take a patient off the household\'s lists; past visits stay on record. Refused for the account holder (account_holder), with an upcoming visit (has_upcoming_visits) or while a guardian (is_guardian).',
+  {patient_id: id}, {patient_id: id, removed: {const: true}}, ['patient_id']);
 tool('saved.add', false, 'Save a provider to the household\'s list (already_saved if it is saved).', {provider_id: id},
   {provider_id: id, saved: {const: true}, saved_provider_ids: arr(id, 500)}, ['provider_id']);
 tool('saved.remove', false, 'Remove a provider from the saved list (not_found if it is not saved).', {provider_id: id},
   {provider_id: id, saved: {const: false}, saved_provider_ids: arr(id, 500)}, ['provider_id']);
+tool('reviews.submit', false,
+  'Review a completed visit once: overall, bedside manner and wait time, 1 to 5, and a text. Refused for a visit that was not completed (visit_not_completed) or has a review (already_reviewed). It is shown as the household\'s own and ' +
+  'never changes the provider\'s published rating or count.',
+  {appointment_id: id, ratings: ownRatings, text: str(0, 2000)}, {review: ownReviewView}, ['appointment_id', 'ratings']);
+tool('reviews.update', false, 'Replace the ratings or text of one of the household\'s reviews; the earlier version is kept (revision_count).',
+  {review_id: id, ratings: ownRatings, text: str(0, 2000)}, {review: ownReviewView}, ['review_id']);
+tool('notices.mark_read', false, 'Mark notices as read: notice_ids, or all true.', {notice_ids: uniq(id, 1000, 1), all: {const: true}}, {marked: int(0), unread_count: int(0)});
+tool('account.update', false, 'Change the account\'s email, phone, address, home ZIP (any ZIP of the covered cities; it sets the home city and its zone) or preferred language; null clears phone, address or language.',
+  {email, phone, address: nullable(address), home_zip: zip, preferred_language: nullable(str(1, 60))}, {account: accountView, home: homeView});
+tool('preferences.update', false, 'Turn notification preferences on or off. Off keeps reminders or review requests in Visitwise without an email. Notices about bookings, changes, plans and fees always go out; no text message or newsletter is ever sent.',
+  Object.fromEntries(PREFERENCES.map(k => [k, bool])), {preferences});
+tool('session.sign_up', false, 'Make the account of a person who has none yet (account.registered false), and sign in. account_exists when there is one. ' + SESSION,
+  {first_name: personName, last_name: personName, email, birth_date: date, sex, home_zip: zip, phone}, {account: accountView, holder: holderView, home: homeView, session: sessionView},
+  ['first_name', 'last_name', 'email', 'birth_date', 'sex', 'home_zip']);
+tool('session.sign_in', false, 'Sign the pages in with the account\'s email address (unknown_email for another). ' + SESSION, {email}, {session: sessionView}, ['email']);
+tool('session.sign_out', false, 'Sign the pages out. ' + SESSION, {}, {session: sessionView});
+tool('session.request_password_reset', false, 'Ask for a password reset: one account notice with a link, valid for one hour (unknown_email for another address). ' + SESSION,
+  {email}, {reset: resetView, notice_ids: noticeIds}, ['email']);
+tool('session.reset_password', false, 'Finish a password reset and sign in: records only that and when a new password was chosen. reset_expired after an hour or a first use. ' + SESSION,
+  {reset_id: id}, {session: sessionView, password_updated_at: instant}, ['reset_id']);
 
 // ---- write or check -------------------------------------------------------------------------------
 const files = {
@@ -626,5 +807,5 @@ function main(check, only) {
   if (drift.length) { console.error('Generated file drift: ' + drift.join(', ') + '. Run node tools/build-tools.cjs.'); process.exitCode = 1; }
   else console.log((check ? 'Checked ' : 'Wrote ') + Object.keys(files).filter(f => !only || only.includes(f)).join(', ') + ' (' + tools.length + ' tools).');
 }
-module.exports = {files, tools, HOLD_TTL_MINUTES, NEXT_AVAILABLE_DAYS, VISIT_TYPES, NOTICE_KINDS, APPOINTMENT_STATUSES};
+module.exports = {files, tools, HOLD_TTL_MINUTES, NEXT_AVAILABLE_DAYS, VISIT_TYPES, NOTICE_KINDS, APPOINTMENT_STATUSES, HISTORY_ACTIONS, CANCEL_REASONS};
 if (require.main === module) main(process.argv.includes('--check'));

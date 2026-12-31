@@ -1,7 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:pale:visitwise:events:1",
+  "$id": "urn:pale:visitwise:events:2",
   "title": "Visitwise incoming Infra events",
+  "description": "Simulated scenario events. Dates (effective_from) are local to the clinician's office.",
   "oneOf": [
     {
       "type": "object",
@@ -116,6 +117,224 @@
           "format": "date-time"
         },
         "operation": {
+          "const": "visitwise.appointment.practice_cancelled"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "appointment_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "reason_code": {
+              "enum": [
+                "provider_unavailable",
+                "office_closed",
+                "emergency",
+                "weather",
+                "scheduling_error",
+                "other"
+              ]
+            }
+          },
+          "required": [
+            "appointment_id",
+            "reason_code"
+          ],
+          "additionalProperties": false,
+          "description": "A booked visit becomes cancelled_by_practice; its slot is withdrawn, no fee is recorded, one notice."
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "visitwise.appointment.practice_rescheduled"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "appointment_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "new_slot_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "reason_code": {
+              "enum": [
+                "provider_unavailable",
+                "office_closed",
+                "emergency",
+                "weather",
+                "scheduling_error",
+                "other"
+              ]
+            }
+          },
+          "required": [
+            "appointment_id",
+            "new_slot_id",
+            "reason_code"
+          ],
+          "additionalProperties": false,
+          "description": "A booked visit moves to an open slot of the same clinician and stays booked with moved_by_practice; it can be cancelled without a fee until it starts. One notice."
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "visitwise.appointment.completed"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "appointment_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            }
+          },
+          "required": [
+            "appointment_id"
+          ],
+          "additionalProperties": false,
+          "description": "A started visit is completed: the patient is returning there and may write one review. One notice."
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "visitwise.appointment.no_show"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "appointment_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            }
+          },
+          "required": [
+            "appointment_id"
+          ],
+          "additionalProperties": false,
+          "description": "A started visit was missed: the booked policy version's fee is recorded. One notice."
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "visitwise.appointment.reminder_due"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "appointment_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "lead_hours": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 720
+            }
+          },
+          "required": [
+            "appointment_id",
+            "lead_hours"
+          ],
+          "additionalProperties": false,
+          "description": "One reminder for a booked visit."
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
           "const": "visitwise.provider.plan_dropped"
         },
         "payload": {
@@ -140,7 +359,194 @@
             "effective_from"
           ],
           "additionalProperties": false,
-          "description": "The provider stops taking the plan from effective_from (a local date on or after the event's). Booked household visits on or after it under that plan stay booked, are flagged out_of_network_after_change and get one notice each."
+          "description": "The plan is out of network from effective_from. Booked household visits on or after it under that plan stay booked, are flagged out_of_network_after_change and get one notice each."
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "visitwise.provider.plan_added"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "provider_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "plan_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "effective_from": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          },
+          "required": [
+            "provider_id",
+            "plan_id",
+            "effective_from"
+          ],
+          "additionalProperties": false,
+          "description": "The plan is in network from effective_from. No notice."
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "visitwise.provider.new_patients_changed"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "provider_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "accepting": {
+              "type": "boolean"
+            },
+            "effective_from": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          },
+          "required": [
+            "provider_id",
+            "accepting",
+            "effective_from"
+          ],
+          "additionalProperties": false,
+          "description": "New patients are accepted, or not, from effective_from. No notice."
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "visitwise.review.published"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "review_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "provider_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "ratings": {
+              "type": "object",
+              "properties": {
+                "overall": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 5
+                },
+                "bedside": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 5
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "wait": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 5
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "overall",
+                "bedside",
+                "wait"
+              ],
+              "additionalProperties": false
+            },
+            "text": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 3000
+            },
+            "visit_month": {
+              "type": "string",
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+            }
+          },
+          "required": [
+            "review_id",
+            "provider_id",
+            "ratings",
+            "text",
+            "visit_month"
+          ],
+          "additionalProperties": false,
+          "description": "A simulated review by another patient. The published rating and count do not change. No notice."
         }
       },
       "required": [

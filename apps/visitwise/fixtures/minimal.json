@@ -1,1387 +1,24 @@
 {
-  "schema": "visitwise.seed.v2",
+  "schema": "visitwise.seed.v3",
   "seed_id": "minimal",
   "account_id": "acct-patient-001",
   "virtual_now": "2026-12-19T09:00:00-08:00",
-  "metro": {
-    "id": "la-westside",
-    "name": "Westside, Los Angeles",
-    "time_zone": "America/Los_Angeles",
-    "center": {
-      "lat": 34.03058,
-      "lng": -118.39961
+  "home_metro": "la",
+  "home_zip": "90034",
+  "account": {
+    "registered": true,
+    "email": "hui.lin@example.com",
+    "phone": "(310) 555-0147",
+    "address": {
+      "street": "3407 Tabor St",
+      "city": "Los Angeles",
+      "state": "CA",
+      "zip": "90034"
     },
-    "home_zip": "90034",
-    "zips": [
-      {
-        "zip": "90025",
-        "city": "Los Angeles",
-        "neighborhood": "Sawtelle",
-        "lat": 34.04542,
-        "lng": -118.44587
-      },
-      {
-        "zip": "90034",
-        "city": "Los Angeles",
-        "neighborhood": "Palms",
-        "lat": 34.03058,
-        "lng": -118.39961
-      },
-      {
-        "zip": "90064",
-        "city": "Los Angeles",
-        "neighborhood": "Rancho Park",
-        "lat": 34.03531,
-        "lng": -118.42649
-      },
-      {
-        "zip": "90066",
-        "city": "Los Angeles",
-        "neighborhood": "Mar Vista",
-        "lat": 34.00203,
-        "lng": -118.43066
-      },
-      {
-        "zip": "90232",
-        "city": "Culver City",
-        "neighborhood": null,
-        "lat": 34.01932,
-        "lng": -118.3919
-      },
-      {
-        "zip": "90802",
-        "city": "Long Beach",
-        "neighborhood": "Downtown",
-        "lat": 33.75012,
-        "lng": -118.20334
-      }
-    ],
-    "region_id": "westside",
-    "cities": [
-      "Culver City",
-      "Los Angeles"
-    ]
+    "preferred_language": "English",
+    "created_at": "2025-01-06T19:10:00-08:00",
+    "password_updated_at": "2025-01-06T19:10:00-08:00"
   },
-  "carriers": [
-    {
-      "id": "cobaltcare",
-      "name": "CobaltCare",
-      "mark": {
-        "initials": "CC",
-        "shape": "circle",
-        "hue": 212
-      },
-      "zocdoc_id": null
-    },
-    {
-      "id": "harborline",
-      "name": "Harborline Health",
-      "mark": {
-        "initials": "HL",
-        "shape": "shield",
-        "hue": 168
-      },
-      "zocdoc_id": null
-    },
-    {
-      "id": "sunmesa",
-      "name": "Sunmesa Health",
-      "mark": {
-        "initials": "SM",
-        "shape": "hexagon",
-        "hue": 32
-      },
-      "zocdoc_id": null
-    }
-  ],
-  "plans": [
-    {
-      "id": "cobaltcare-ppo-silver",
-      "carrier_id": "cobaltcare",
-      "name": "CobaltCare PPO Silver",
-      "type": "PPO",
-      "zocdoc_id": null
-    },
-    {
-      "id": "cobaltcare-hmo-gold",
-      "carrier_id": "cobaltcare",
-      "name": "CobaltCare HMO Gold",
-      "type": "HMO",
-      "zocdoc_id": null
-    },
-    {
-      "id": "harborline-epo",
-      "carrier_id": "harborline",
-      "name": "Harborline Choice EPO",
-      "type": "EPO",
-      "zocdoc_id": null
-    },
-    {
-      "id": "sunmesa-hmo-bronze",
-      "carrier_id": "sunmesa",
-      "name": "Sunmesa HMO Bronze",
-      "type": "HMO",
-      "zocdoc_id": null
-    },
-    {
-      "id": "sunmesa-medi-cal",
-      "carrier_id": "sunmesa",
-      "name": "Sunmesa Medi-Cal",
-      "type": "Medi-Cal",
-      "zocdoc_id": null
-    }
-  ],
-  "practices": [
-    {
-      "id": "prac-001",
-      "name": "Cedarline Family Medicine",
-      "mark": {
-        "initials": "CF",
-        "shape": "rounded",
-        "hue": 140
-      },
-      "location_ids": [
-        "loc-001",
-        "loc-002"
-      ],
-      "phone": "(310) 555-0140",
-      "policy_versions": [
-        {
-          "version": 1,
-          "from": "2025-02-01T00:00:00-08:00",
-          "cancel_window_hours": 24,
-          "late_cancel_fee_cents": 2500,
-          "no_show_fee_cents": 4000,
-          "intake_cutoff_hours": 12
-        },
-        {
-          "version": 2,
-          "from": "2026-07-02T00:00:00-07:00",
-          "cancel_window_hours": 24,
-          "late_cancel_fee_cents": 5000,
-          "no_show_fee_cents": 5000,
-          "intake_cutoff_hours": 12
-        }
-      ],
-      "intake_questions": [
-        {
-          "id": "q-cfm-allergies",
-          "label": "Does the patient have any medication allergies?",
-          "kind": "yes_no",
-          "required": true
-        },
-        {
-          "id": "q-cfm-meds",
-          "label": "Which medications does the patient take now?",
-          "kind": "text",
-          "required": false
-        },
-        {
-          "id": "q-cfm-school",
-          "label": "Is a school form needed for this visit?",
-          "kind": "yes_no",
-          "required": true,
-          "specialty_ids": [
-            "pediatricians"
-          ]
-        }
-      ],
-      "size_band": "2-5",
-      "cms_group_name": null,
-      "org_pac_id": null
-    },
-    {
-      "id": "prac-002",
-      "name": "Juniper Kids Pediatrics",
-      "mark": {
-        "initials": "JK",
-        "shape": "circle",
-        "hue": 280
-      },
-      "location_ids": [
-        "loc-003"
-      ],
-      "phone": "(310) 555-0150",
-      "policy_versions": [
-        {
-          "version": 1,
-          "from": "2025-02-01T00:00:00-08:00",
-          "cancel_window_hours": 48,
-          "late_cancel_fee_cents": 7500,
-          "no_show_fee_cents": 7500,
-          "intake_cutoff_hours": 24
-        }
-      ],
-      "intake_questions": [
-        {
-          "id": "q-jk-vaccines",
-          "label": "Are your child's vaccines up to date?",
-          "kind": "yes_no",
-          "required": true
-        },
-        {
-          "id": "q-jk-forms",
-          "label": "Do you need a form filled in at this visit?",
-          "kind": "choice",
-          "required": true,
-          "options": [
-            "No",
-            "School form",
-            "Sports form",
-            "Camp form"
-          ]
-        },
-        {
-          "id": "q-jk-notes",
-          "label": "Anything the doctor should know before the visit?",
-          "kind": "text",
-          "required": false
-        }
-      ],
-      "size_band": "6-20",
-      "cms_group_name": null,
-      "org_pac_id": null
-    },
-    {
-      "id": "prac-003",
-      "name": "Brightwater Dermatology",
-      "mark": {
-        "initials": "BD",
-        "shape": "diamond",
-        "hue": 196
-      },
-      "location_ids": [
-        "loc-004",
-        "loc-005"
-      ],
-      "phone": "(310) 555-0160",
-      "policy_versions": [
-        {
-          "version": 1,
-          "from": "2025-04-01T00:00:00-07:00",
-          "cancel_window_hours": 24,
-          "late_cancel_fee_cents": 4000,
-          "no_show_fee_cents": 6000,
-          "intake_cutoff_hours": 2
-        }
-      ],
-      "intake_questions": [
-        {
-          "id": "q-bd-first",
-          "label": "Is this the patient's first visit with a dermatologist?",
-          "kind": "yes_no",
-          "required": true
-        },
-        {
-          "id": "q-bd-area",
-          "label": "Which area of skin is the visit about?",
-          "kind": "text",
-          "required": false,
-          "specialty_ids": [
-            "dermatologists"
-          ]
-        }
-      ],
-      "cms_group_name": null,
-      "org_pac_id": null
-    }
-  ],
-  "locations": [
-    {
-      "id": "loc-001",
-      "practice_id": "prac-001",
-      "street": "3265 Bluegate Blvd",
-      "suite": "Suite 210",
-      "city": "Los Angeles",
-      "state": "CA",
-      "zip": "90034",
-      "lat": 34.0287,
-      "lng": -118.4031,
-      "phone": "(310) 555-0141",
-      "name": "Cedarline Family Medicine",
-      "coord_source": "census-geocoder"
-    },
-    {
-      "id": "loc-002",
-      "practice_id": "prac-001",
-      "street": "11820 Wrenfield St",
-      "city": "Los Angeles",
-      "state": "CA",
-      "zip": "90066",
-      "lat": 34.0026,
-      "lng": -118.4318,
-      "phone": "(310) 555-0142",
-      "name": "Cedarline Family Medicine",
-      "coord_source": "census-geocoder"
-    },
-    {
-      "id": "loc-003",
-      "practice_id": "prac-002",
-      "street": "2490 Juniper Terrace",
-      "suite": "Suite 4",
-      "city": "Los Angeles",
-      "state": "CA",
-      "zip": "90064",
-      "lat": 34.0362,
-      "lng": -118.4245,
-      "phone": "(310) 555-0151",
-      "name": "Juniper Kids Pediatrics",
-      "coord_source": "census-geocoder"
-    },
-    {
-      "id": "loc-004",
-      "practice_id": "prac-003",
-      "street": "1610 Saltmeadow Ave",
-      "suite": "Suite 300",
-      "city": "Los Angeles",
-      "state": "CA",
-      "zip": "90025",
-      "lat": 34.0446,
-      "lng": -118.4473,
-      "phone": "(310) 555-0161",
-      "name": "Brightwater Dermatology",
-      "coord_source": "census-geocoder"
-    },
-    {
-      "id": "loc-005",
-      "practice_id": "prac-003",
-      "street": "455 Harborview Pl",
-      "city": "Long Beach",
-      "state": "CA",
-      "zip": "90802",
-      "lat": 33.7685,
-      "lng": -118.1912,
-      "phone": "(562) 555-0162",
-      "name": "Brightwater Dermatology",
-      "coord_source": "census-geocoder"
-    }
-  ],
-  "providers": [
-    {
-      "id": "prv-001",
-      "first_name": "Lena",
-      "middle_name": null,
-      "last_name": "Zhou",
-      "suffix": null,
-      "display_name": "Dr. Lena Zhou",
-      "credential": "MD",
-      "credentials": [
-        "MD"
-      ],
-      "gender": "female",
-      "npi": null,
-      "photo": null,
-      "specialty_ids": [
-        "pediatricians"
-      ],
-      "primary_specialty_id": "pediatricians",
-      "telehealth": true,
-      "visit_types": [
-        "in_person",
-        "video"
-      ],
-      "languages": [
-        "English",
-        "Mandarin"
-      ],
-      "bio": "Dr. Zhou looks after children from newborns to teens and keeps Sunday mornings open for school-age patients. She grew up speaking Mandarin at home and explains care plans in both languages.",
-      "practice_id": "prac-002",
-      "location_ids": [
-        "loc-003"
-      ],
-      "visit_reason_ids": [
-        "well-child-checkup",
-        "school-sports-physical",
-        "sick-visit",
-        "childhood-vaccines",
-        "follow-up-visit",
-        "child-rash"
-      ],
-      "popular_visit_reason_ids": [],
-      "accepting_new": [
-        {
-          "from": "2025-02-01",
-          "accepting": true
-        }
-      ],
-      "accepted_plans": [
-        {
-          "plan_id": "cobaltcare-ppo-silver",
-          "from": "2025-02-01",
-          "to": null
-        },
-        {
-          "plan_id": "sunmesa-hmo-bronze",
-          "from": "2025-02-01",
-          "to": null
-        },
-        {
-          "plan_id": "harborline-epo",
-          "from": "2025-02-01",
-          "to": "2026-11-01"
-        }
-      ],
-      "fill_rate": 0.55,
-      "listed_since": "2025-02-01",
-      "review_summary": {
-        "count": 49,
-        "overall": 4.8,
-        "bedside": 4.9,
-        "wait": 4.4
-      },
-      "highlights": [],
-      "board_certifications": [],
-      "hospital_affiliations": [],
-      "education": [],
-      "awards": [],
-      "discovery_only": false,
-      "provenance": {
-        "label": "synthetic",
-        "source_id": "fixture-authored"
-      }
-    },
-    {
-      "id": "prv-002",
-      "first_name": "Marcus",
-      "middle_name": null,
-      "last_name": "Feld",
-      "suffix": null,
-      "display_name": "Dr. Marcus Feld",
-      "credential": "MD",
-      "credentials": [
-        "MD"
-      ],
-      "gender": "male",
-      "npi": null,
-      "photo": null,
-      "specialty_ids": [
-        "pediatricians"
-      ],
-      "primary_specialty_id": "pediatricians",
-      "telehealth": false,
-      "visit_types": [
-        "in_person"
-      ],
-      "languages": [
-        "English",
-        "Spanish"
-      ],
-      "bio": "Dr. Feld has cared for Westside families for more than twenty years, with a focus on asthma and allergy plans for active kids.",
-      "practice_id": "prac-002",
-      "location_ids": [
-        "loc-003"
-      ],
-      "visit_reason_ids": [
-        "well-child-checkup",
-        "school-sports-physical",
-        "sick-visit",
-        "childhood-vaccines",
-        "follow-up-visit",
-        "asthma"
-      ],
-      "popular_visit_reason_ids": [],
-      "accepting_new": [
-        {
-          "from": "2025-02-01",
-          "accepting": true
-        },
-        {
-          "from": "2026-10-02",
-          "accepting": false
-        }
-      ],
-      "accepted_plans": [
-        {
-          "plan_id": "cobaltcare-ppo-silver",
-          "from": "2025-02-01",
-          "to": null
-        },
-        {
-          "plan_id": "harborline-epo",
-          "from": "2025-02-01",
-          "to": null
-        }
-      ],
-      "fill_rate": 0.5,
-      "listed_since": "2025-02-01",
-      "review_summary": {
-        "count": 32,
-        "overall": 4.6,
-        "bedside": 4.7,
-        "wait": 4.3
-      },
-      "highlights": [],
-      "board_certifications": [],
-      "hospital_affiliations": [],
-      "education": [],
-      "awards": [],
-      "discovery_only": false
-    },
-    {
-      "id": "prv-003",
-      "first_name": "Wenqi",
-      "middle_name": null,
-      "last_name": "Tsao",
-      "suffix": null,
-      "display_name": "Dr. Wenqi Tsao",
-      "credential": "DO",
-      "credentials": [
-        "DO"
-      ],
-      "gender": "female",
-      "npi": null,
-      "photo": null,
-      "specialty_ids": [
-        "pediatricians"
-      ],
-      "primary_specialty_id": "pediatricians",
-      "telehealth": false,
-      "visit_types": [
-        "in_person"
-      ],
-      "languages": [
-        "English",
-        "Mandarin",
-        "Cantonese"
-      ],
-      "bio": "Dr. Tsao sees children in a family practice, so siblings and parents can often be seen in the same building. She speaks Mandarin and Cantonese.",
-      "practice_id": "prac-001",
-      "location_ids": [
-        "loc-001"
-      ],
-      "visit_reason_ids": [
-        "well-child-checkup",
-        "school-sports-physical",
-        "sick-visit",
-        "follow-up-visit",
-        "child-rash"
-      ],
-      "popular_visit_reason_ids": [],
-      "accepting_new": [
-        {
-          "from": "2025-02-01",
-          "accepting": true
-        }
-      ],
-      "accepted_plans": [
-        {
-          "plan_id": "cobaltcare-ppo-silver",
-          "from": "2025-02-01",
-          "to": "2027-01-01"
-        },
-        {
-          "plan_id": "sunmesa-hmo-bronze",
-          "from": "2026-02-01",
-          "to": null
-        }
-      ],
-      "fill_rate": 0.4,
-      "listed_since": "2025-02-01",
-      "review_summary": {
-        "count": 19,
-        "overall": 4.7,
-        "bedside": 4.8,
-        "wait": 4.5
-      },
-      "highlights": [],
-      "board_certifications": [],
-      "hospital_affiliations": [],
-      "education": [],
-      "awards": [],
-      "discovery_only": false
-    },
-    {
-      "id": "prv-004",
-      "first_name": "Priya",
-      "middle_name": null,
-      "last_name": "Raman",
-      "suffix": null,
-      "display_name": "Dr. Priya Raman",
-      "credential": "MD",
-      "credentials": [
-        "MD"
-      ],
-      "gender": "female",
-      "npi": null,
-      "photo": null,
-      "specialty_ids": [
-        "family-physicians"
-      ],
-      "primary_specialty_id": "family-physicians",
-      "telehealth": true,
-      "visit_types": [
-        "in_person",
-        "video"
-      ],
-      "languages": [
-        "English",
-        "Hindi",
-        "Tamil"
-      ],
-      "bio": "Dr. Raman is a family physician who splits her week between the Palms and Mar Vista offices and offers evening video visits for quick follow-ups.",
-      "practice_id": "prac-001",
-      "location_ids": [
-        "loc-001",
-        "loc-002"
-      ],
-      "visit_reason_ids": [
-        "annual-physical",
-        "sick-visit",
-        "follow-up-visit",
-        "prescription-refill",
-        "flu-shot"
-      ],
-      "popular_visit_reason_ids": [],
-      "accepting_new": [
-        {
-          "from": "2025-02-01",
-          "accepting": true
-        }
-      ],
-      "accepted_plans": [
-        {
-          "plan_id": "cobaltcare-ppo-silver",
-          "from": "2025-02-01",
-          "to": null
-        },
-        {
-          "plan_id": "cobaltcare-hmo-gold",
-          "from": "2025-02-01",
-          "to": null
-        },
-        {
-          "plan_id": "harborline-epo",
-          "from": "2025-08-01",
-          "to": null
-        }
-      ],
-      "fill_rate": 0.6,
-      "listed_since": "2025-02-01",
-      "review_summary": {
-        "count": 64,
-        "overall": 4.5,
-        "bedside": 4.6,
-        "wait": 4.1
-      },
-      "highlights": [],
-      "board_certifications": [],
-      "hospital_affiliations": [],
-      "education": [],
-      "awards": [],
-      "discovery_only": false
-    },
-    {
-      "id": "prv-005",
-      "first_name": "Tomas",
-      "middle_name": null,
-      "last_name": "Herrera",
-      "suffix": null,
-      "display_name": "Dr. Tomas Herrera",
-      "credential": "MD",
-      "credentials": [
-        "MD"
-      ],
-      "gender": "male",
-      "npi": null,
-      "photo": null,
-      "specialty_ids": [
-        "family-physicians"
-      ],
-      "primary_specialty_id": "family-physicians",
-      "telehealth": false,
-      "visit_types": [
-        "in_person"
-      ],
-      "languages": [
-        "English",
-        "Spanish"
-      ],
-      "bio": "Dr. Herrera runs an early-morning clinic six days a week in Mar Vista and sees adults and children for everyday care.",
-      "practice_id": "prac-001",
-      "location_ids": [
-        "loc-002"
-      ],
-      "visit_reason_ids": [
-        "annual-physical",
-        "sick-visit",
-        "follow-up-visit",
-        "prescription-refill",
-        "school-sports-physical"
-      ],
-      "popular_visit_reason_ids": [],
-      "accepting_new": [
-        {
-          "from": "2025-02-01",
-          "accepting": true
-        }
-      ],
-      "accepted_plans": [
-        {
-          "plan_id": "sunmesa-medi-cal",
-          "from": "2025-02-01",
-          "to": null
-        },
-        {
-          "plan_id": "sunmesa-hmo-bronze",
-          "from": "2025-02-01",
-          "to": null
-        },
-        {
-          "plan_id": "cobaltcare-ppo-silver",
-          "from": "2025-02-01",
-          "to": null
-        }
-      ],
-      "fill_rate": 0.8,
-      "listed_since": "2025-02-01",
-      "review_summary": {
-        "count": 28,
-        "overall": 4.4,
-        "bedside": 4.6,
-        "wait": 3.9
-      },
-      "highlights": [],
-      "board_certifications": [],
-      "hospital_affiliations": [],
-      "education": [],
-      "awards": [],
-      "discovery_only": false
-    },
-    {
-      "id": "prv-006",
-      "first_name": "Grace",
-      "middle_name": null,
-      "last_name": "Okafor",
-      "suffix": null,
-      "display_name": "Grace Okafor, NP",
-      "credential": "NP",
-      "credentials": [
-        "NP"
-      ],
-      "gender": "female",
-      "npi": null,
-      "photo": null,
-      "specialty_ids": [
-        "family-physicians"
-      ],
-      "primary_specialty_id": "family-physicians",
-      "telehealth": true,
-      "visit_types": [
-        "video"
-      ],
-      "languages": [
-        "English"
-      ],
-      "bio": "Grace Okafor is a family nurse practitioner who handles same-week video visits for colds, refills and check-ins.",
-      "practice_id": "prac-001",
-      "location_ids": [
-        "loc-001"
-      ],
-      "visit_reason_ids": [
-        "sick-visit",
-        "follow-up-visit",
-        "prescription-refill"
-      ],
-      "popular_visit_reason_ids": [],
-      "accepting_new": [
-        {
-          "from": "2025-07-02",
-          "accepting": true
-        }
-      ],
-      "accepted_plans": [
-        {
-          "plan_id": "cobaltcare-ppo-silver",
-          "from": "2025-07-02",
-          "to": null
-        }
-      ],
-      "fill_rate": 0.3,
-      "listed_since": "2025-07-02",
-      "review_summary": {
-        "count": 0,
-        "overall": null,
-        "bedside": null,
-        "wait": null
-      },
-      "highlights": [],
-      "board_certifications": [],
-      "hospital_affiliations": [],
-      "education": [],
-      "awards": [],
-      "discovery_only": false
-    },
-    {
-      "id": "prv-007",
-      "first_name": "Hana",
-      "middle_name": null,
-      "last_name": "Sato",
-      "suffix": null,
-      "display_name": "Dr. Hana Sato",
-      "credential": "MD",
-      "credentials": [
-        "MD"
-      ],
-      "gender": "female",
-      "npi": null,
-      "photo": null,
-      "specialty_ids": [
-        "dermatologists"
-      ],
-      "primary_specialty_id": "dermatologists",
-      "telehealth": false,
-      "visit_types": [
-        "in_person"
-      ],
-      "languages": [
-        "English",
-        "Japanese"
-      ],
-      "bio": "Dr. Sato is a general dermatologist with an interest in skin cancer screening and acne care for teens and adults.",
-      "practice_id": "prac-003",
-      "location_ids": [
-        "loc-004"
-      ],
-      "visit_reason_ids": [
-        "skin-check",
-        "acne",
-        "rash",
-        "changing-mole",
-        "follow-up-visit"
-      ],
-      "popular_visit_reason_ids": [],
-      "accepting_new": [
-        {
-          "from": "2025-02-01",
-          "accepting": true
-        }
-      ],
-      "accepted_plans": [
-        {
-          "plan_id": "cobaltcare-ppo-silver",
-          "from": "2025-04-01",
-          "to": null
-        },
-        {
-          "plan_id": "harborline-epo",
-          "from": "2025-04-01",
-          "to": null
-        }
-      ],
-      "fill_rate": 0.65,
-      "listed_since": "2025-04-01",
-      "review_summary": {
-        "count": 40,
-        "overall": 4.9,
-        "bedside": 4.9,
-        "wait": 4.7
-      },
-      "highlights": [],
-      "board_certifications": [],
-      "hospital_affiliations": [],
-      "education": [],
-      "awards": [],
-      "discovery_only": false
-    },
-    {
-      "id": "prv-008",
-      "first_name": "Ruben",
-      "middle_name": null,
-      "last_name": "Halvorsen",
-      "suffix": null,
-      "display_name": "Dr. Ruben Halvorsen",
-      "credential": "MD",
-      "credentials": [
-        "MD"
-      ],
-      "gender": "male",
-      "npi": null,
-      "photo": null,
-      "specialty_ids": [
-        "dermatologists"
-      ],
-      "primary_specialty_id": "dermatologists",
-      "telehealth": false,
-      "visit_types": [
-        "in_person"
-      ],
-      "languages": [
-        "English",
-        "Hebrew"
-      ],
-      "bio": "Dr. Halvorsen sees dermatology patients two mornings a week at the practice's Long Beach office.",
-      "practice_id": "prac-003",
-      "location_ids": [
-        "loc-005"
-      ],
-      "visit_reason_ids": [
-        "skin-check",
-        "rash",
-        "follow-up-visit"
-      ],
-      "popular_visit_reason_ids": [],
-      "accepting_new": [
-        {
-          "from": "2025-04-01",
-          "accepting": true
-        },
-        {
-          "from": "2027-01-01",
-          "accepting": false
-        }
-      ],
-      "accepted_plans": [
-        {
-          "plan_id": "cobaltcare-ppo-silver",
-          "from": "2025-04-01",
-          "to": null
-        }
-      ],
-      "fill_rate": 0.35,
-      "listed_since": "2025-04-01",
-      "review_summary": {
-        "count": 13,
-        "overall": 4.3,
-        "bedside": 4.5,
-        "wait": 4.2
-      },
-      "highlights": [],
-      "board_certifications": [],
-      "hospital_affiliations": [],
-      "education": [],
-      "awards": [],
-      "discovery_only": false
-    }
-  ],
-  "templates": [
-    {
-      "id": "tpl-001",
-      "provider_id": "prv-001",
-      "location_id": "loc-003",
-      "visit_type": "in_person",
-      "weekdays": [
-        2,
-        5,
-        7
-      ],
-      "blocks": [
-        {
-          "start": "09:00",
-          "end": "12:00"
-        },
-        {
-          "start": "13:00",
-          "end": "16:00"
-        }
-      ],
-      "slot_minutes": 30,
-      "from": "2025-02-01",
-      "to": null
-    },
-    {
-      "id": "tpl-002",
-      "provider_id": "prv-001",
-      "location_id": "loc-003",
-      "visit_type": "video",
-      "weekdays": [
-        4
-      ],
-      "blocks": [
-        {
-          "start": "16:00",
-          "end": "18:00"
-        }
-      ],
-      "slot_minutes": 20,
-      "from": "2025-02-01",
-      "to": null
-    },
-    {
-      "id": "tpl-003",
-      "provider_id": "prv-002",
-      "location_id": "loc-003",
-      "visit_type": "in_person",
-      "weekdays": [
-        1,
-        4,
-        5,
-        6,
-        7
-      ],
-      "blocks": [
-        {
-          "start": "08:30",
-          "end": "12:30"
-        }
-      ],
-      "slot_minutes": 30,
-      "from": "2025-02-01",
-      "to": null
-    },
-    {
-      "id": "tpl-004",
-      "provider_id": "prv-003",
-      "location_id": "loc-001",
-      "visit_type": "in_person",
-      "weekdays": [
-        1,
-        4,
-        6
-      ],
-      "blocks": [
-        {
-          "start": "09:00",
-          "end": "12:00"
-        },
-        {
-          "start": "13:00",
-          "end": "17:00"
-        }
-      ],
-      "slot_minutes": 30,
-      "from": "2025-02-01",
-      "to": null
-    },
-    {
-      "id": "tpl-005",
-      "provider_id": "prv-004",
-      "location_id": "loc-001",
-      "visit_type": "in_person",
-      "weekdays": [
-        4,
-        5,
-        6
-      ],
-      "blocks": [
-        {
-          "start": "08:00",
-          "end": "12:00"
-        }
-      ],
-      "slot_minutes": 20,
-      "from": "2025-02-01",
-      "to": null
-    },
-    {
-      "id": "tpl-006",
-      "provider_id": "prv-004",
-      "location_id": "loc-002",
-      "visit_type": "in_person",
-      "weekdays": [
-        1,
-        7
-      ],
-      "blocks": [
-        {
-          "start": "13:00",
-          "end": "17:00"
-        }
-      ],
-      "slot_minutes": 20,
-      "from": "2025-02-01",
-      "to": null
-    },
-    {
-      "id": "tpl-007",
-      "provider_id": "prv-004",
-      "location_id": "loc-001",
-      "visit_type": "video",
-      "weekdays": [
-        5
-      ],
-      "blocks": [
-        {
-          "start": "17:00",
-          "end": "19:00"
-        }
-      ],
-      "slot_minutes": 15,
-      "from": "2025-02-01",
-      "to": null
-    },
-    {
-      "id": "tpl-008",
-      "provider_id": "prv-005",
-      "location_id": "loc-002",
-      "visit_type": "in_person",
-      "weekdays": [
-        1,
-        2,
-        4,
-        5,
-        6,
-        7
-      ],
-      "blocks": [
-        {
-          "start": "07:00",
-          "end": "11:00"
-        }
-      ],
-      "slot_minutes": 15,
-      "from": "2025-02-01",
-      "to": null
-    },
-    {
-      "id": "tpl-009",
-      "provider_id": "prv-006",
-      "location_id": "loc-001",
-      "visit_type": "video",
-      "weekdays": [
-        1,
-        4,
-        5,
-        6,
-        7
-      ],
-      "blocks": [
-        {
-          "start": "12:00",
-          "end": "15:00"
-        }
-      ],
-      "slot_minutes": 15,
-      "from": "2025-02-01",
-      "to": null
-    },
-    {
-      "id": "tpl-010",
-      "provider_id": "prv-007",
-      "location_id": "loc-004",
-      "visit_type": "in_person",
-      "weekdays": [
-        5,
-        6,
-        7
-      ],
-      "blocks": [
-        {
-          "start": "10:00",
-          "end": "16:00"
-        }
-      ],
-      "slot_minutes": 30,
-      "from": "2025-02-01",
-      "to": null
-    },
-    {
-      "id": "tpl-011",
-      "provider_id": "prv-008",
-      "location_id": "loc-005",
-      "visit_type": "in_person",
-      "weekdays": [
-        4,
-        6
-      ],
-      "blocks": [
-        {
-          "start": "09:00",
-          "end": "12:00"
-        }
-      ],
-      "slot_minutes": 30,
-      "from": "2025-02-01",
-      "to": null
-    }
-  ],
-  "exceptions": [
-    {
-      "id": "exc-001",
-      "provider_id": "prv-001",
-      "location_id": null,
-      "date": "2026-12-27",
-      "kind": "closed",
-      "reason": "holiday"
-    },
-    {
-      "id": "exc-002",
-      "provider_id": "prv-001",
-      "location_id": "loc-003",
-      "date": "2026-12-22",
-      "kind": "closed",
-      "blocks": [
-        {
-          "start": "13:00",
-          "end": "16:00"
-        }
-      ],
-      "reason": "training"
-    },
-    {
-      "id": "exc-003",
-      "provider_id": "prv-003",
-      "location_id": "loc-001",
-      "date": "2026-12-24",
-      "kind": "extra",
-      "visit_type": "in_person",
-      "slot_minutes": 30,
-      "blocks": [
-        {
-          "start": "17:00",
-          "end": "18:00"
-        }
-      ],
-      "reason": "extra_clinic"
-    },
-    {
-      "id": "exc-004",
-      "provider_id": "prv-004",
-      "location_id": null,
-      "date": "2026-12-28",
-      "kind": "closed",
-      "reason": "holiday"
-    },
-    {
-      "id": "exc-005",
-      "provider_id": "prv-007",
-      "location_id": "loc-004",
-      "date": "2026-12-25",
-      "kind": "closed",
-      "reason": "vacation"
-    }
-  ],
-  "reviews": [
-    {
-      "id": "rev-0001",
-      "provider_id": "prv-001",
-      "author_label": "Verified patient",
-      "verified": true,
-      "submitted_at": "2026-11-14",
-      "date_label": "November 14, 2026",
-      "ratings": {
-        "overall": 5,
-        "bedside": 5,
-        "wait": 4
-      },
-      "text": "She explained everything to my daughter in Mandarin and then again in English for me. In and out in forty minutes."
-    },
-    {
-      "id": "rev-0002",
-      "provider_id": "prv-001",
-      "author_label": "Verified patient",
-      "verified": true,
-      "submitted_at": "2026-09-30",
-      "date_label": "September 30, 2026",
-      "ratings": {
-        "overall": 5,
-        "bedside": 5,
-        "wait": 5
-      },
-      "text": "A Saturday morning slot made the school physical easy to fit in. The front desk was friendly and quick."
-    },
-    {
-      "id": "rev-0003",
-      "provider_id": "prv-001",
-      "author_label": "Verified patient",
-      "verified": true,
-      "submitted_at": "2026-04-19",
-      "date_label": "April 19, 2026",
-      "ratings": {
-        "overall": 4,
-        "bedside": 5,
-        "wait": 3
-      },
-      "text": "Wonderful with kids, though we waited about 25 minutes past our time."
-    },
-    {
-      "id": "rev-0004",
-      "provider_id": "prv-002",
-      "author_label": "Verified patient",
-      "verified": true,
-      "submitted_at": "2026-08-08",
-      "date_label": "August 8, 2026",
-      "ratings": {
-        "overall": 4,
-        "bedside": 4,
-        "wait": 4
-      },
-      "text": "Careful exam and clear advice about my son's inhaler plan before camp."
-    },
-    {
-      "id": "rev-0005",
-      "provider_id": "prv-003",
-      "author_label": "Verified patient",
-      "verified": true,
-      "submitted_at": "2026-10-23",
-      "date_label": "October 23, 2026",
-      "ratings": {
-        "overall": 5,
-        "bedside": 5,
-        "wait": 4
-      },
-      "text": "She spoke Cantonese with my parents, which made the visit easier for all of us."
-    },
-    {
-      "id": "rev-0006",
-      "provider_id": "prv-004",
-      "author_label": "Verified patient",
-      "verified": true,
-      "submitted_at": "2026-11-03",
-      "date_label": "November 3, 2026",
-      "ratings": {
-        "overall": 5,
-        "bedside": 4,
-        "wait": 5
-      },
-      "text": "Very organized. Lab results came back the next day with a short note from her."
-    },
-    {
-      "id": "rev-0007",
-      "provider_id": "prv-004",
-      "author_label": "Verified patient",
-      "verified": true,
-      "submitted_at": "2026-01-18",
-      "date_label": "January 18, 2026",
-      "ratings": {
-        "overall": 3,
-        "bedside": 4,
-        "wait": 2
-      },
-      "text": "Good doctor, but the December wait was long."
-    },
-    {
-      "id": "rev-0008",
-      "provider_id": "prv-005",
-      "author_label": "Verified patient",
-      "verified": true,
-      "submitted_at": "2026-07-12",
-      "date_label": "July 12, 2026",
-      "ratings": {
-        "overall": 4,
-        "bedside": 4,
-        "wait": 3
-      },
-      "text": "Takes our plan and actually listens. The 7 AM slot is great before work."
-    },
-    {
-      "id": "rev-0009",
-      "provider_id": "prv-007",
-      "author_label": "Verified patient",
-      "verified": true,
-      "submitted_at": "2026-12-11",
-      "date_label": "December 11, 2026",
-      "ratings": {
-        "overall": 5,
-        "bedside": 5,
-        "wait": 5
-      },
-      "text": "Quick full skin check, and she showed me what to keep an eye on."
-    },
-    {
-      "id": "rev-0010",
-      "provider_id": "prv-008",
-      "author_label": "Verified patient",
-      "verified": true,
-      "submitted_at": "2026-05-28",
-      "date_label": "May 28, 2026",
-      "ratings": {
-        "overall": 4,
-        "bedside": 5,
-        "wait": 4
-      },
-      "text": "Calm and careful, and the office called back the same afternoon."
-    }
-  ],
   "household": {
     "account_holder_person_id": "person-patient-001",
     "patients": [
@@ -1390,16 +27,17 @@
         "person_id": "person-patient-001",
         "first_name": "Hui",
         "last_name": "Lin",
-        "birth_date": "1988-05-10",
+        "birth_date": "1988-04-09",
         "sex": "female",
         "relationship": "self",
         "guardian_person_id": null,
         "coverages": [
           {
             "id": "cov-001",
-            "plan_id": "cobaltcare-ppo-silver",
-            "member_id": "CCS-4417-0921",
-            "from": "2025-02-01",
+            "plan_id": "aetna-ppo",
+            "member_id": "AET-4417-0921",
+            "group_number": "GRP-20418",
+            "from": "2025-01-01",
             "to": null
           }
         ]
@@ -1409,16 +47,17 @@
         "person_id": "person-patient-002",
         "first_name": "Haoran",
         "last_name": "Lin",
-        "birth_date": "1986-11-27",
+        "birth_date": "1986-10-27",
         "sex": "male",
         "relationship": "partner",
         "guardian_person_id": null,
         "coverages": [
           {
             "id": "cov-002",
-            "plan_id": "cobaltcare-ppo-silver",
-            "member_id": "CCS-4417-0922",
-            "from": "2025-02-01",
+            "plan_id": "aetna-ppo",
+            "member_id": "AET-3318-2207",
+            "group_number": "GRP-20418",
+            "from": "2025-01-01",
             "to": null
           }
         ]
@@ -1428,30 +67,17 @@
         "person_id": "person-patient-003",
         "first_name": "Mia",
         "last_name": "Lin",
-        "birth_date": "2017-06-12",
+        "birth_date": "2017-05-12",
         "sex": "female",
         "relationship": "child",
         "guardian_person_id": "person-patient-001",
         "coverages": [
           {
             "id": "cov-003",
-            "plan_id": "cobaltcare-ppo-silver",
-            "member_id": "CCS-4417-0923",
-            "from": "2025-02-01",
-            "to": "2026-02-01"
-          },
-          {
-            "id": "cov-004",
-            "plan_id": "sunmesa-hmo-bronze",
-            "member_id": "SMB-88120-03",
-            "from": "2026-02-01",
-            "to": "2027-02-01"
-          },
-          {
-            "id": "cov-005",
-            "plan_id": "harborline-epo",
-            "member_id": "HLE-2027-5531",
-            "from": "2027-02-01",
+            "plan_id": "aetna-ppo",
+            "member_id": "AET-4417-0923",
+            "group_number": "GRP-20418",
+            "from": "2025-01-01",
             "to": null
           }
         ]
@@ -1461,143 +87,613 @@
         "person_id": "person-patient-004",
         "first_name": "Leo",
         "last_name": "Lin",
-        "birth_date": "2020-10-04",
+        "birth_date": "2020-09-03",
         "sex": "male",
         "relationship": "child",
         "guardian_person_id": "person-patient-001",
         "coverages": [
           {
-            "id": "cov-006",
-            "plan_id": "cobaltcare-ppo-silver",
-            "member_id": "CCS-4417-0924",
-            "from": "2025-02-01",
+            "id": "cov-004",
+            "plan_id": "aetna-ppo",
+            "member_id": "AET-4417-0924",
+            "group_number": "GRP-20418",
+            "from": "2025-01-01",
             "to": null
           }
         ]
       }
-    ],
-    "saved_provider_ids": [
-      "prv-001",
-      "prv-007"
     ]
   },
+  "saved": [
+    {
+      "id": "sav-0001",
+      "provider_id": "prv-z12637",
+      "saved_at": "2025-02-18T20:40:00-08:00"
+    },
+    {
+      "id": "sav-0002",
+      "provider_id": "prv-z601676",
+      "saved_at": "2026-03-20T18:10:00-07:00"
+    },
+    {
+      "id": "sav-0003",
+      "provider_id": "prv-z740118",
+      "saved_at": "2026-11-28T10:20:00-08:00"
+    }
+  ],
   "appointments": [
     {
-      "intake_answers": {
-        "q-jk-vaccines": true,
-        "q-jk-forms": "No"
-      },
       "id": "appt-0001",
       "patient_id": "pat-004",
-      "provider_id": "prv-001",
-      "location_id": "loc-003",
-      "slot_id": "slot:prv-001:loc-003:in_person:20260612T1000",
-      "start": "2026-06-12T10:00:00-07:00",
-      "end": "2026-06-12T10:30:00-07:00",
+      "provider_id": "prv-z12637",
+      "location_id": "loc-bhagifhdgi",
+      "slot_id": "slot:prv-z12637:loc-bhagifhdgi:in_person:20250218T0900",
+      "start": "2025-02-18T09:00:00-08:00",
+      "end": "2025-02-18T09:15:00-08:00",
       "visit_type": "in_person",
-      "visit_reason_id": "well-child-checkup",
+      "visit_reason_id": "sick-child-visit",
       "coverage": {
-        "coverage_id": "cov-006"
+        "coverage_id": "cov-004"
       },
       "patient_status": "new",
       "status": "completed",
       "policy_version": 1,
-      "booked_at": "2026-05-29T20:15:00-07:00",
+      "intake_answers": {
+        "q-reason-detail": "Routine visit.",
+        "q-allergies": false,
+        "q-ped-vaccines": "Yes"
+      },
+      "booked_at": "2025-02-17T20:15:00-08:00",
       "history": [
         {
-          "at": "2026-05-29T20:15:00-07:00",
+          "at": "2025-02-17T20:15:00-08:00",
           "action": "booked",
           "by": "person-patient-001"
         },
         {
-          "at": "2026-06-12T10:30:00-07:00",
+          "at": "2025-02-18T09:35:00-08:00",
           "action": "completed",
-          "by": "prac-002"
+          "by": "visitwise"
         }
       ]
     },
     {
-      "intake_answers": {
-        "q-cfm-allergies": false,
-        "q-cfm-school": true
-      },
       "id": "appt-0002",
-      "patient_id": "pat-003",
-      "provider_id": "prv-003",
-      "location_id": "loc-001",
-      "slot_id": "slot:prv-003:loc-001:in_person:20250920T0930",
-      "start": "2025-09-20T09:30:00-07:00",
-      "end": "2025-09-20T10:00:00-07:00",
+      "patient_id": "pat-002",
+      "provider_id": "prv-z601676",
+      "location_id": "loc-fnpbbfjggd",
+      "slot_id": "slot:prv-z601676:loc-fnpbbfjggd:in_person:20250409T0800",
+      "start": "2025-04-09T08:00:00-07:00",
+      "end": "2025-04-09T08:30:00-07:00",
       "visit_type": "in_person",
-      "visit_reason_id": "school-sports-physical",
+      "visit_reason_id": "new-patient-visit",
       "coverage": {
-        "coverage_id": "cov-003"
+        "coverage_id": "cov-002"
       },
       "patient_status": "new",
       "status": "completed",
       "policy_version": 1,
-      "booked_at": "2025-09-05T21:30:00-07:00",
+      "intake_answers": {
+        "q-reason-detail": "Routine visit.",
+        "q-allergies": false
+      },
+      "booked_at": "2025-04-01T12:05:00-07:00",
       "history": [
         {
-          "at": "2025-09-05T21:30:00-07:00",
+          "at": "2025-04-01T12:05:00-07:00",
           "action": "booked",
           "by": "person-patient-001"
         },
         {
-          "at": "2025-09-20T10:00:00-07:00",
+          "at": "2025-04-09T08:50:00-07:00",
           "action": "completed",
-          "by": "prac-001"
+          "by": "visitwise"
         }
       ]
     },
     {
-      "intake_answers": {
-        "q-cfm-allergies": false
-      },
       "id": "appt-0003",
+      "patient_id": "pat-004",
+      "provider_id": "prv-z12637",
+      "location_id": "loc-bhagifhdgi",
+      "slot_id": "slot:prv-z12637:loc-bhagifhdgi:in_person:20250520T0800",
+      "start": "2025-05-20T08:00:00-07:00",
+      "end": "2025-05-20T08:15:00-07:00",
+      "visit_type": "in_person",
+      "visit_reason_id": "annual-pediatric-checkup",
+      "coverage": {
+        "coverage_id": "cov-004"
+      },
+      "patient_status": "returning",
+      "status": "completed",
+      "policy_version": 1,
+      "intake_answers": {
+        "q-reason-detail": "Routine visit.",
+        "q-allergies": false,
+        "q-ped-vaccines": "Yes"
+      },
+      "booked_at": "2025-05-06T21:15:00-07:00",
+      "history": [
+        {
+          "at": "2025-05-06T21:15:00-07:00",
+          "action": "booked",
+          "by": "person-patient-001"
+        },
+        {
+          "at": "2025-05-20T08:35:00-07:00",
+          "action": "completed",
+          "by": "visitwise"
+        }
+      ]
+    },
+    {
+      "id": "appt-0004",
       "patient_id": "pat-001",
-      "provider_id": "prv-004",
-      "location_id": "loc-001",
-      "slot_id": "slot:prv-004:loc-001:in_person:20261219T1100",
-      "start": "2026-12-19T11:00:00-08:00",
-      "end": "2026-12-19T11:20:00-08:00",
+      "provider_id": "prv-z601676",
+      "location_id": "loc-fnpbbfjggd",
+      "slot_id": "slot:prv-z601676:loc-fnpbbfjggd:in_person:20250820T0830",
+      "start": "2025-08-20T08:30:00-07:00",
+      "end": "2025-08-20T09:00:00-07:00",
       "visit_type": "in_person",
       "visit_reason_id": "annual-physical",
       "coverage": {
         "coverage_id": "cov-001"
       },
       "patient_status": "new",
+      "status": "completed",
+      "policy_version": 2,
+      "intake_answers": {
+        "q-reason-detail": "Routine visit.",
+        "q-allergies": false
+      },
+      "booked_at": "2025-08-04T12:20:00-07:00",
+      "history": [
+        {
+          "at": "2025-08-04T12:20:00-07:00",
+          "action": "booked",
+          "by": "person-patient-001"
+        },
+        {
+          "at": "2025-08-20T09:20:00-07:00",
+          "action": "completed",
+          "by": "visitwise"
+        }
+      ]
+    },
+    {
+      "id": "appt-0005",
+      "patient_id": "pat-003",
+      "provider_id": "prv-z12637",
+      "location_id": "loc-pengkokilc",
+      "slot_id": "slot:prv-z12637:loc-pengkokilc:in_person:20250912T0800",
+      "start": "2025-09-12T08:00:00-07:00",
+      "end": "2025-09-12T08:15:00-07:00",
+      "visit_type": "in_person",
+      "visit_reason_id": "pediatric-sports-physical",
+      "coverage": {
+        "coverage_id": "cov-003"
+      },
+      "patient_status": "new",
+      "status": "completed",
+      "policy_version": 1,
+      "intake_answers": {
+        "q-reason-detail": "Routine visit.",
+        "q-allergies": false,
+        "q-ped-vaccines": "Yes"
+      },
+      "booked_at": "2025-09-02T21:05:00-07:00",
+      "history": [
+        {
+          "at": "2025-09-02T21:05:00-07:00",
+          "action": "booked",
+          "by": "person-patient-001"
+        },
+        {
+          "at": "2025-09-12T08:35:00-07:00",
+          "action": "completed",
+          "by": "visitwise"
+        }
+      ]
+    },
+    {
+      "id": "appt-0006",
+      "patient_id": "pat-003",
+      "provider_id": "prv-z12637",
+      "location_id": "loc-pengkokilc",
+      "slot_id": "slot:prv-z12637:loc-pengkokilc:in_person:20251107T0800",
+      "start": "2025-11-07T08:00:00-08:00",
+      "end": "2025-11-07T08:15:00-08:00",
+      "visit_type": "in_person",
+      "visit_reason_id": "immunization",
+      "coverage": {
+        "coverage_id": "cov-003"
+      },
+      "patient_status": "returning",
+      "status": "completed",
+      "policy_version": 1,
+      "intake_answers": {
+        "q-reason-detail": "Routine visit.",
+        "q-allergies": false,
+        "q-ped-vaccines": "Yes"
+      },
+      "booked_at": "2025-10-28T20:30:00-07:00",
+      "history": [
+        {
+          "at": "2025-10-28T20:30:00-07:00",
+          "action": "booked",
+          "by": "person-patient-001"
+        },
+        {
+          "at": "2025-11-07T08:35:00-08:00",
+          "action": "completed",
+          "by": "visitwise"
+        }
+      ]
+    },
+    {
+      "id": "appt-0007",
+      "patient_id": "pat-002",
+      "provider_id": "prv-z601676",
+      "location_id": "loc-fnpbbfjggd",
+      "slot_id": "slot:prv-z601676:loc-fnpbbfjggd:in_person:20251215T1030",
+      "start": "2025-12-15T10:30:00-08:00",
+      "end": "2025-12-15T11:00:00-08:00",
+      "visit_type": "in_person",
+      "visit_reason_id": "flu-shot",
+      "coverage": {
+        "coverage_id": "cov-002"
+      },
+      "patient_status": "returning",
+      "status": "no_show",
+      "policy_version": 2,
+      "intake_answers": {
+        "q-reason-detail": "Routine visit.",
+        "q-allergies": false
+      },
+      "booked_at": "2025-12-08T09:00:00-08:00",
+      "history": [
+        {
+          "at": "2025-12-08T09:00:00-08:00",
+          "action": "booked",
+          "by": "person-patient-001"
+        },
+        {
+          "at": "2025-12-15T11:20:00-08:00",
+          "action": "no_show",
+          "by": "visitwise"
+        }
+      ]
+    },
+    {
+      "id": "appt-0008",
+      "patient_id": "pat-003",
+      "provider_id": "prv-z12637",
+      "location_id": "loc-bhagifhdgi",
+      "slot_id": "slot:prv-z12637:loc-bhagifhdgi:in_person:20260127T0930",
+      "start": "2026-01-27T09:30:00-08:00",
+      "end": "2026-01-27T09:45:00-08:00",
+      "visit_type": "in_person",
+      "visit_reason_id": "sick-child-visit",
+      "coverage": {
+        "coverage_id": "cov-003"
+      },
+      "patient_status": "returning",
+      "status": "completed",
+      "policy_version": 1,
+      "intake_answers": {
+        "q-reason-detail": "Routine visit.",
+        "q-allergies": false,
+        "q-ped-vaccines": "Yes"
+      },
+      "booked_at": "2026-01-19T19:45:00-08:00",
+      "history": [
+        {
+          "at": "2026-01-19T19:45:00-08:00",
+          "action": "booked",
+          "by": "person-patient-001"
+        },
+        {
+          "at": "2026-01-27T10:05:00-08:00",
+          "action": "completed",
+          "by": "visitwise"
+        }
+      ]
+    },
+    {
+      "id": "appt-0009",
+      "patient_id": "pat-002",
+      "provider_id": "prv-z601676",
+      "location_id": "loc-fnpbbfjggd",
+      "slot_id": "slot:prv-z601676:loc-fnpbbfjggd:in_person:20260316T0830",
+      "start": "2026-03-16T08:30:00-07:00",
+      "end": "2026-03-16T09:00:00-07:00",
+      "visit_type": "in_person",
+      "visit_reason_id": "annual-physical",
+      "coverage": {
+        "coverage_id": "cov-002"
+      },
+      "patient_status": "returning",
+      "status": "completed",
+      "policy_version": 2,
+      "intake_answers": {
+        "q-reason-detail": "Routine visit.",
+        "q-allergies": false
+      },
+      "booked_at": "2026-03-02T08:45:00-08:00",
+      "history": [
+        {
+          "at": "2026-03-02T08:45:00-08:00",
+          "action": "booked",
+          "by": "person-patient-001"
+        },
+        {
+          "at": "2026-03-16T09:20:00-07:00",
+          "action": "completed",
+          "by": "visitwise"
+        }
+      ]
+    },
+    {
+      "id": "appt-0010",
+      "patient_id": "pat-004",
+      "provider_id": "prv-z12637",
+      "location_id": "loc-bhagifhdgi",
+      "slot_id": "slot:prv-z12637:loc-bhagifhdgi:in_person:20260519T0800",
+      "start": "2026-05-19T08:00:00-07:00",
+      "end": "2026-05-19T08:15:00-07:00",
+      "visit_type": "in_person",
+      "visit_reason_id": "annual-pediatric-checkup",
+      "coverage": {
+        "coverage_id": "cov-004"
+      },
+      "patient_status": "returning",
+      "status": "rescheduled",
+      "policy_version": 1,
+      "intake_answers": {
+        "q-reason-detail": "Routine visit.",
+        "q-allergies": false,
+        "q-ped-vaccines": "Yes"
+      },
+      "booked_at": "2026-05-04T20:00:00-07:00",
+      "history": [
+        {
+          "at": "2026-05-04T20:00:00-07:00",
+          "action": "booked",
+          "by": "person-patient-001"
+        },
+        {
+          "at": "2026-05-11T12:30:00-07:00",
+          "action": "rescheduled",
+          "by": "person-patient-001"
+        }
+      ],
+      "replaced_by": "appt-0011"
+    },
+    {
+      "id": "appt-0011",
+      "patient_id": "pat-004",
+      "provider_id": "prv-z12637",
+      "location_id": "loc-bhagifhdgi",
+      "slot_id": "slot:prv-z12637:loc-bhagifhdgi:in_person:20260602T0800",
+      "start": "2026-06-02T08:00:00-07:00",
+      "end": "2026-06-02T08:15:00-07:00",
+      "visit_type": "in_person",
+      "visit_reason_id": "annual-pediatric-checkup",
+      "coverage": {
+        "coverage_id": "cov-004"
+      },
+      "patient_status": "returning",
+      "status": "completed",
+      "policy_version": 1,
+      "intake_answers": {
+        "q-reason-detail": "Routine visit.",
+        "q-allergies": false,
+        "q-ped-vaccines": "Yes"
+      },
+      "booked_at": "2026-05-11T12:30:00-07:00",
+      "history": [
+        {
+          "at": "2026-05-11T12:30:00-07:00",
+          "action": "booked",
+          "by": "person-patient-001"
+        },
+        {
+          "at": "2026-06-02T08:35:00-07:00",
+          "action": "completed",
+          "by": "visitwise"
+        }
+      ],
+      "replaces": "appt-0010"
+    },
+    {
+      "id": "appt-0012",
+      "patient_id": "pat-001",
+      "provider_id": "prv-z601676",
+      "location_id": "loc-fnpbbfjggd",
+      "slot_id": "slot:prv-z601676:loc-fnpbbfjggd:in_person:20260819T0830",
+      "start": "2026-08-19T08:30:00-07:00",
+      "end": "2026-08-19T09:00:00-07:00",
+      "visit_type": "in_person",
+      "visit_reason_id": "annual-physical",
+      "coverage": {
+        "coverage_id": "cov-001"
+      },
+      "patient_status": "returning",
+      "status": "completed",
+      "policy_version": 2,
+      "intake_answers": {
+        "q-reason-detail": "Routine visit.",
+        "q-allergies": false
+      },
+      "booked_at": "2026-08-03T12:10:00-07:00",
+      "history": [
+        {
+          "at": "2026-08-03T12:10:00-07:00",
+          "action": "booked",
+          "by": "person-patient-001"
+        },
+        {
+          "at": "2026-08-19T09:20:00-07:00",
+          "action": "completed",
+          "by": "visitwise"
+        }
+      ]
+    },
+    {
+      "id": "appt-0013",
+      "patient_id": "pat-001",
+      "provider_id": "prv-z601676",
+      "location_id": "loc-fnpbbfjggd",
+      "slot_id": "slot:prv-z601676:loc-fnpbbfjggd:in_person:20261110T0830",
+      "start": "2026-11-10T08:30:00-08:00",
+      "end": "2026-11-10T09:00:00-08:00",
+      "visit_type": "in_person",
+      "visit_reason_id": "flu-shot",
+      "coverage": {
+        "coverage_id": "cov-001"
+      },
+      "patient_status": "returning",
+      "status": "cancelled_by_patient",
+      "policy_version": 2,
+      "intake_answers": {
+        "q-reason-detail": "Routine visit.",
+        "q-allergies": false
+      },
+      "booked_at": "2026-11-02T18:25:00-08:00",
+      "history": [
+        {
+          "at": "2026-11-02T18:25:00-08:00",
+          "action": "booked",
+          "by": "person-patient-001"
+        },
+        {
+          "at": "2026-11-09T12:30:00-08:00",
+          "action": "cancelled_by_patient",
+          "by": "person-patient-001"
+        }
+      ],
+      "cancelled_at": "2026-11-09T12:30:00-08:00",
+      "cancel_reason": "schedule_conflict"
+    },
+    {
+      "id": "appt-0014",
+      "patient_id": "pat-003",
+      "provider_id": "prv-z12637",
+      "location_id": "loc-pengkokilc",
+      "slot_id": "slot:prv-z12637:loc-pengkokilc:in_person:20261120T0815",
+      "start": "2026-11-20T08:15:00-08:00",
+      "end": "2026-11-20T08:30:00-08:00",
+      "visit_type": "in_person",
+      "visit_reason_id": "immunization",
+      "coverage": {
+        "coverage_id": "cov-003"
+      },
+      "patient_status": "returning",
+      "status": "completed",
+      "policy_version": 1,
+      "intake_answers": {
+        "q-reason-detail": "Routine visit.",
+        "q-allergies": false,
+        "q-ped-vaccines": "Yes"
+      },
+      "booked_at": "2026-11-12T19:00:00-08:00",
+      "history": [
+        {
+          "at": "2026-11-12T19:00:00-08:00",
+          "action": "booked",
+          "by": "person-patient-001"
+        },
+        {
+          "at": "2026-11-20T08:50:00-08:00",
+          "action": "completed",
+          "by": "visitwise"
+        }
+      ]
+    },
+    {
+      "id": "appt-0015",
+      "patient_id": "pat-001",
+      "provider_id": "prv-z601676",
+      "location_id": "loc-fnpbbfjggd",
+      "slot_id": "slot:prv-z601676:loc-fnpbbfjggd:in_person:20261221T0800",
+      "start": "2026-12-21T08:00:00-08:00",
+      "end": "2026-12-21T08:30:00-08:00",
+      "visit_type": "in_person",
+      "visit_reason_id": "follow-up-visit",
+      "coverage": {
+        "coverage_id": "cov-001"
+      },
+      "patient_status": "returning",
       "status": "booked",
       "policy_version": 2,
+      "intake_answers": {
+        "q-reason-detail": "Routine visit.",
+        "q-allergies": false
+      },
       "booked_at": "2026-12-10T19:40:00-08:00",
       "history": [
         {
           "at": "2026-12-10T19:40:00-08:00",
           "action": "booked",
           "by": "person-patient-001"
+        },
+        {
+          "at": "2026-12-18T08:00:00-08:00",
+          "action": "reminder_sent",
+          "by": "visitwise"
         }
       ]
     },
     {
-      "intake_answers": {
-        "q-cfm-allergies": false,
-        "q-cfm-school": false
-      },
-      "id": "appt-0004",
-      "patient_id": "pat-003",
-      "provider_id": "prv-003",
-      "location_id": "loc-001",
-      "slot_id": "slot:prv-003:loc-001:in_person:20261226T1000",
-      "start": "2026-12-26T10:00:00-08:00",
-      "end": "2026-12-26T10:30:00-08:00",
+      "id": "appt-0016",
+      "patient_id": "pat-002",
+      "provider_id": "prv-z601676",
+      "location_id": "loc-fnpbbfjggd",
+      "slot_id": "slot:prv-z601676:loc-fnpbbfjggd:in_person:20261222T0830",
+      "start": "2026-12-22T08:30:00-08:00",
+      "end": "2026-12-22T09:00:00-08:00",
       "visit_type": "in_person",
-      "visit_reason_id": "follow-up-visit",
+      "visit_reason_id": "flu-shot",
+      "coverage": {
+        "coverage_id": "cov-002"
+      },
+      "patient_status": "returning",
+      "status": "booked",
+      "policy_version": 2,
+      "intake_answers": {
+        "q-reason-detail": "Routine visit.",
+        "q-allergies": false
+      },
+      "booked_at": "2026-12-11T12:15:00-08:00",
+      "history": [
+        {
+          "at": "2026-12-11T12:15:00-08:00",
+          "action": "booked",
+          "by": "person-patient-001"
+        }
+      ]
+    },
+    {
+      "id": "appt-0017",
+      "patient_id": "pat-004",
+      "provider_id": "prv-z12637",
+      "location_id": "loc-bhagifhdgi",
+      "slot_id": "slot:prv-z12637:loc-bhagifhdgi:in_person:20261229T0800",
+      "start": "2026-12-29T08:00:00-08:00",
+      "end": "2026-12-29T08:15:00-08:00",
+      "visit_type": "in_person",
+      "visit_reason_id": "pediatric-follow-up",
       "coverage": {
         "coverage_id": "cov-004"
       },
       "patient_status": "returning",
       "status": "booked",
-      "policy_version": 2,
+      "policy_version": 1,
+      "intake_answers": {
+        "q-reason-detail": "Routine visit.",
+        "q-allergies": false,
+        "q-ped-vaccines": "Yes"
+      },
       "booked_at": "2026-12-13T08:05:00-08:00",
       "history": [
         {
@@ -1606,85 +702,26 @@
           "by": "person-patient-001"
         }
       ]
-    },
-    {
-      "intake_answers": {
-        "q-cfm-allergies": true,
-        "q-cfm-meds": "Daily allergy tablet"
-      },
-      "id": "appt-0005",
-      "patient_id": "pat-002",
-      "provider_id": "prv-005",
-      "location_id": "loc-002",
-      "slot_id": "slot:prv-005:loc-002:in_person:20260410T0915",
-      "start": "2026-04-10T09:15:00-07:00",
-      "end": "2026-04-10T09:30:00-07:00",
-      "visit_type": "in_person",
-      "visit_reason_id": "sick-visit",
-      "coverage": {
-        "coverage_id": "cov-002"
-      },
-      "patient_status": "new",
-      "status": "cancelled_by_patient",
-      "policy_version": 1,
-      "booked_at": "2026-04-06T07:50:00-07:00",
-      "cancelled_at": "2026-04-08T18:00:00-07:00",
-      "history": [
-        {
-          "at": "2026-04-06T07:50:00-07:00",
-          "action": "booked",
-          "by": "person-patient-001"
-        },
-        {
-          "at": "2026-04-08T18:00:00-07:00",
-          "action": "cancelled_by_patient",
-          "by": "person-patient-001"
-        }
-      ]
-    },
-    {
-      "intake_answers": {
-        "q-cfm-allergies": true
-      },
-      "id": "appt-0006",
-      "patient_id": "pat-002",
-      "provider_id": "prv-004",
-      "location_id": "loc-001",
-      "slot_id": "slot:prv-004:loc-001:in_person:20251205T0900",
-      "start": "2025-12-05T09:00:00-08:00",
-      "end": "2025-12-05T09:20:00-08:00",
-      "visit_type": "in_person",
-      "visit_reason_id": "annual-physical",
-      "coverage": {
-        "coverage_id": "cov-002"
-      },
-      "patient_status": "new",
-      "status": "no_show",
-      "policy_version": 1,
-      "booked_at": "2025-11-20T12:00:00-08:00",
-      "history": [
-        {
-          "at": "2025-11-20T12:00:00-08:00",
-          "action": "booked",
-          "by": "person-patient-001"
-        },
-        {
-          "at": "2025-12-05T09:30:00-08:00",
-          "action": "no_show",
-          "by": "prac-001"
-        }
-      ]
     }
   ],
   "fees": [
     {
       "id": "fee-0001",
-      "appointment_id": "appt-0006",
+      "appointment_id": "appt-0007",
       "kind": "no_show",
-      "amount_cents": 4000,
+      "amount_cents": 7500,
       "status": "recorded",
-      "policy_version": 1,
-      "created_at": "2025-12-05T09:30:00-08:00"
+      "policy_version": 2,
+      "created_at": "2025-12-15T11:20:00-08:00"
+    },
+    {
+      "id": "fee-0002",
+      "appointment_id": "appt-0013",
+      "kind": "late_cancel",
+      "amount_cents": 7500,
+      "status": "recorded",
+      "policy_version": 2,
+      "created_at": "2026-11-09T12:30:00-08:00"
     }
   ],
   "notices": [
@@ -1692,21 +729,370 @@
       "id": "ntc-0001",
       "kind": "booking_confirmed",
       "recipient_person_id": "person-patient-001",
-      "appointment_id": "appt-0003",
-      "title": "Visit booked with Dr. Priya Raman",
-      "body": "Your visit with Dr. Priya Raman at Cedarline Family Medicine is booked for Sat, Dec 19, 2026 at 11:00 AM PT, at 3265 Bluegate Blvd, Suite 210, Los Angeles, CA 90034. Open Visitwise to see the visit details and the practice's cancellation policy.",
-      "created_at": "2026-12-10T19:40:00-08:00",
-      "mail_event_id": "evt-vw-ntc-0001-3aa34e83"
+      "appointment_id": "appt-0001",
+      "title": "Visit booked with Dr. Parisa Khorsandi, MD",
+      "body": "Leo's visit with Dr. Parisa Khorsandi, MD at Coral Clinics is booked for Tue, Feb 18, 2025 at 9:00 AM PT, at 2222 Santa Monica Blvd, Ste 301, Santa Monica, CA 90404. Open Visitwise to see the visit details and how long you can cancel without a fee.",
+      "created_at": "2025-02-17T20:15:00-08:00",
+      "mail_event_id": "evt-vw-ntc-0001-2f4b84a7",
+      "read_at": "2025-02-17T20:15:00-08:00"
     },
     {
       "id": "ntc-0002",
+      "kind": "review_request",
+      "recipient_person_id": "person-patient-001",
+      "appointment_id": "appt-0001",
+      "title": "How was the visit with Dr. Parisa Khorsandi, MD?",
+      "body": "Leo's visit with Dr. Parisa Khorsandi, MD on Tue, Feb 18, 2025 at 9:00 AM PT is complete. Open Visitwise to rate it.",
+      "created_at": "2025-02-18T09:35:00-08:00",
+      "mail_event_id": "evt-vw-ntc-0002-2070bf4c",
+      "read_at": "2025-02-18T09:35:00-08:00"
+    },
+    {
+      "id": "ntc-0003",
+      "kind": "booking_confirmed",
+      "recipient_person_id": "person-patient-001",
+      "appointment_id": "appt-0002",
+      "title": "Visit booked with Dr. Daniel J Lee, DO",
+      "body": "Haoran's visit with Dr. Daniel J Lee, DO at Family Care Specialists Medical Corporation is booked for Wed, Apr 9, 2025 at 8:00 AM PT, at 1701 E Cesar E Chavez Ave, Ste 230, Los Angeles, CA 90033. Open Visitwise to see the visit details and how long you can cancel without a fee.",
+      "created_at": "2025-04-01T12:05:00-07:00",
+      "mail_event_id": "evt-vw-ntc-0003-abbe19d2",
+      "read_at": "2025-04-01T12:05:00-07:00"
+    },
+    {
+      "id": "ntc-0004",
+      "kind": "review_request",
+      "recipient_person_id": "person-patient-001",
+      "appointment_id": "appt-0002",
+      "title": "How was the visit with Dr. Daniel J Lee, DO?",
+      "body": "Haoran's visit with Dr. Daniel J Lee, DO on Wed, Apr 9, 2025 at 8:00 AM PT is complete. Open Visitwise to rate it.",
+      "created_at": "2025-04-09T08:50:00-07:00",
+      "mail_event_id": "evt-vw-ntc-0004-5e9f0f18",
+      "read_at": "2025-04-09T08:50:00-07:00"
+    },
+    {
+      "id": "ntc-0005",
+      "kind": "booking_confirmed",
+      "recipient_person_id": "person-patient-001",
+      "appointment_id": "appt-0003",
+      "title": "Visit booked with Dr. Parisa Khorsandi, MD",
+      "body": "Leo's visit with Dr. Parisa Khorsandi, MD at Coral Clinics is booked for Tue, May 20, 2025 at 8:00 AM PT, at 2222 Santa Monica Blvd, Ste 301, Santa Monica, CA 90404. Open Visitwise to see the visit details and how long you can cancel without a fee.",
+      "created_at": "2025-05-06T21:15:00-07:00",
+      "mail_event_id": "evt-vw-ntc-0005-87d09468",
+      "read_at": "2025-05-06T21:15:00-07:00"
+    },
+    {
+      "id": "ntc-0006",
+      "kind": "review_request",
+      "recipient_person_id": "person-patient-001",
+      "appointment_id": "appt-0003",
+      "title": "How was the visit with Dr. Parisa Khorsandi, MD?",
+      "body": "Leo's visit with Dr. Parisa Khorsandi, MD on Tue, May 20, 2025 at 8:00 AM PT is complete. Open Visitwise to rate it.",
+      "created_at": "2025-05-20T08:35:00-07:00",
+      "mail_event_id": "evt-vw-ntc-0006-1a89430c",
+      "read_at": "2025-05-20T08:35:00-07:00"
+    },
+    {
+      "id": "ntc-0007",
       "kind": "booking_confirmed",
       "recipient_person_id": "person-patient-001",
       "appointment_id": "appt-0004",
-      "title": "Visit booked with Dr. Wenqi Tsao",
-      "body": "Mia's visit with Dr. Wenqi Tsao at Cedarline Family Medicine is booked for Sat, Dec 26, 2026 at 10:00 AM PT, at 3265 Bluegate Blvd, Suite 210, Los Angeles, CA 90034. Open Visitwise to see the visit details and the practice's cancellation policy.",
+      "title": "Visit booked with Dr. Daniel J Lee, DO",
+      "body": "Your visit with Dr. Daniel J Lee, DO at Family Care Specialists Medical Corporation is booked for Wed, Aug 20, 2025 at 8:30 AM PT, at 1701 E Cesar E Chavez Ave, Ste 230, Los Angeles, CA 90033. Open Visitwise to see the visit details and how long you can cancel without a fee.",
+      "created_at": "2025-08-04T12:20:00-07:00",
+      "mail_event_id": "evt-vw-ntc-0007-7b771248",
+      "read_at": "2025-08-04T12:20:00-07:00"
+    },
+    {
+      "id": "ntc-0008",
+      "kind": "review_request",
+      "recipient_person_id": "person-patient-001",
+      "appointment_id": "appt-0004",
+      "title": "How was the visit with Dr. Daniel J Lee, DO?",
+      "body": "Your visit with Dr. Daniel J Lee, DO on Wed, Aug 20, 2025 at 8:30 AM PT is complete. Open Visitwise to rate it.",
+      "created_at": "2025-08-20T09:20:00-07:00",
+      "mail_event_id": "evt-vw-ntc-0008-114e1033",
+      "read_at": "2025-08-20T09:20:00-07:00"
+    },
+    {
+      "id": "ntc-0009",
+      "kind": "booking_confirmed",
+      "recipient_person_id": "person-patient-001",
+      "appointment_id": "appt-0005",
+      "title": "Visit booked with Dr. Parisa Khorsandi, MD",
+      "body": "Mia's visit with Dr. Parisa Khorsandi, MD at Coral Clinics is booked for Fri, Sep 12, 2025 at 8:00 AM PT, at 6742 Winnetka Ave, Winnetka, CA 91306. Open Visitwise to see the visit details and how long you can cancel without a fee.",
+      "created_at": "2025-09-02T21:05:00-07:00",
+      "mail_event_id": "evt-vw-ntc-0009-b177604a",
+      "read_at": "2025-09-02T21:05:00-07:00"
+    },
+    {
+      "id": "ntc-0010",
+      "kind": "review_request",
+      "recipient_person_id": "person-patient-001",
+      "appointment_id": "appt-0005",
+      "title": "How was the visit with Dr. Parisa Khorsandi, MD?",
+      "body": "Mia's visit with Dr. Parisa Khorsandi, MD on Fri, Sep 12, 2025 at 8:00 AM PT is complete. Open Visitwise to rate it.",
+      "created_at": "2025-09-12T08:35:00-07:00",
+      "mail_event_id": "evt-vw-ntc-0010-d7ece495",
+      "read_at": "2025-09-12T08:35:00-07:00"
+    },
+    {
+      "id": "ntc-0011",
+      "kind": "booking_confirmed",
+      "recipient_person_id": "person-patient-001",
+      "appointment_id": "appt-0006",
+      "title": "Visit booked with Dr. Parisa Khorsandi, MD",
+      "body": "Mia's visit with Dr. Parisa Khorsandi, MD at Coral Clinics is booked for Fri, Nov 7, 2025 at 8:00 AM PT, at 6742 Winnetka Ave, Winnetka, CA 91306. Open Visitwise to see the visit details and how long you can cancel without a fee.",
+      "created_at": "2025-10-28T20:30:00-07:00",
+      "mail_event_id": "evt-vw-ntc-0011-7e589ed5",
+      "read_at": "2025-10-28T20:30:00-07:00"
+    },
+    {
+      "id": "ntc-0012",
+      "kind": "review_request",
+      "recipient_person_id": "person-patient-001",
+      "appointment_id": "appt-0006",
+      "title": "How was the visit with Dr. Parisa Khorsandi, MD?",
+      "body": "Mia's visit with Dr. Parisa Khorsandi, MD on Fri, Nov 7, 2025 at 8:00 AM PT is complete. Open Visitwise to rate it.",
+      "created_at": "2025-11-07T08:35:00-08:00",
+      "mail_event_id": "evt-vw-ntc-0012-153d66d3",
+      "read_at": "2025-11-07T08:35:00-08:00"
+    },
+    {
+      "id": "ntc-0013",
+      "kind": "booking_confirmed",
+      "recipient_person_id": "person-patient-001",
+      "appointment_id": "appt-0007",
+      "title": "Visit booked with Dr. Daniel J Lee, DO",
+      "body": "Haoran's visit with Dr. Daniel J Lee, DO at Family Care Specialists Medical Corporation is booked for Mon, Dec 15, 2025 at 10:30 AM PT, at 1701 E Cesar E Chavez Ave, Ste 230, Los Angeles, CA 90033. Open Visitwise to see the visit details and how long you can cancel without a fee.",
+      "created_at": "2025-12-08T09:00:00-08:00",
+      "mail_event_id": "evt-vw-ntc-0013-373ba9a1",
+      "read_at": "2025-12-08T09:00:00-08:00"
+    },
+    {
+      "id": "ntc-0014",
+      "kind": "fee_recorded",
+      "recipient_person_id": "person-patient-001",
+      "appointment_id": "appt-0007",
+      "title": "A visit was recorded as missed",
+      "body": "In this simulation, Haoran's visit with Dr. Daniel J Lee, DO on Mon, Dec 15, 2025 at 10:30 AM PT was recorded as missed. A missed-visit fee of $75.00 was recorded. Visitwise does not collect it.",
+      "created_at": "2025-12-15T11:20:00-08:00",
+      "mail_event_id": "evt-vw-ntc-0014-99980990",
+      "read_at": "2025-12-15T11:20:00-08:00"
+    },
+    {
+      "id": "ntc-0015",
+      "kind": "booking_confirmed",
+      "recipient_person_id": "person-patient-001",
+      "appointment_id": "appt-0008",
+      "title": "Visit booked with Dr. Parisa Khorsandi, MD",
+      "body": "Mia's visit with Dr. Parisa Khorsandi, MD at Coral Clinics is booked for Tue, Jan 27, 2026 at 9:30 AM PT, at 2222 Santa Monica Blvd, Ste 301, Santa Monica, CA 90404. Open Visitwise to see the visit details and how long you can cancel without a fee.",
+      "created_at": "2026-01-19T19:45:00-08:00",
+      "mail_event_id": "evt-vw-ntc-0015-ced4038e",
+      "read_at": "2026-01-19T19:45:00-08:00"
+    },
+    {
+      "id": "ntc-0016",
+      "kind": "review_request",
+      "recipient_person_id": "person-patient-001",
+      "appointment_id": "appt-0008",
+      "title": "How was the visit with Dr. Parisa Khorsandi, MD?",
+      "body": "Mia's visit with Dr. Parisa Khorsandi, MD on Tue, Jan 27, 2026 at 9:30 AM PT is complete. Open Visitwise to rate it.",
+      "created_at": "2026-01-27T10:05:00-08:00",
+      "mail_event_id": "evt-vw-ntc-0016-c664481b",
+      "read_at": "2026-01-27T10:05:00-08:00"
+    },
+    {
+      "id": "ntc-0017",
+      "kind": "booking_confirmed",
+      "recipient_person_id": "person-patient-001",
+      "appointment_id": "appt-0009",
+      "title": "Visit booked with Dr. Daniel J Lee, DO",
+      "body": "Haoran's visit with Dr. Daniel J Lee, DO at Family Care Specialists Medical Corporation is booked for Mon, Mar 16, 2026 at 8:30 AM PT, at 1701 E Cesar E Chavez Ave, Ste 230, Los Angeles, CA 90033. Open Visitwise to see the visit details and how long you can cancel without a fee.",
+      "created_at": "2026-03-02T08:45:00-08:00",
+      "mail_event_id": "evt-vw-ntc-0017-21d910d9",
+      "read_at": "2026-03-02T08:45:00-08:00"
+    },
+    {
+      "id": "ntc-0018",
+      "kind": "review_request",
+      "recipient_person_id": "person-patient-001",
+      "appointment_id": "appt-0009",
+      "title": "How was the visit with Dr. Daniel J Lee, DO?",
+      "body": "Haoran's visit with Dr. Daniel J Lee, DO on Mon, Mar 16, 2026 at 8:30 AM PT is complete. Open Visitwise to rate it.",
+      "created_at": "2026-03-16T09:20:00-07:00",
+      "mail_event_id": "evt-vw-ntc-0018-56c4d57a",
+      "read_at": "2026-03-16T09:20:00-07:00"
+    },
+    {
+      "id": "ntc-0019",
+      "kind": "booking_confirmed",
+      "recipient_person_id": "person-patient-001",
+      "appointment_id": "appt-0010",
+      "title": "Visit booked with Dr. Parisa Khorsandi, MD",
+      "body": "Leo's visit with Dr. Parisa Khorsandi, MD at Coral Clinics is booked for Tue, May 19, 2026 at 8:00 AM PT, at 2222 Santa Monica Blvd, Ste 301, Santa Monica, CA 90404. Open Visitwise to see the visit details and how long you can cancel without a fee.",
+      "created_at": "2026-05-04T20:00:00-07:00",
+      "mail_event_id": "evt-vw-ntc-0019-91dcc119",
+      "read_at": "2026-05-04T20:00:00-07:00"
+    },
+    {
+      "id": "ntc-0020",
+      "kind": "rescheduled",
+      "recipient_person_id": "person-patient-001",
+      "appointment_id": "appt-0011",
+      "title": "Visit moved with Dr. Parisa Khorsandi, MD",
+      "body": "Leo's visit on Tue, May 19, 2026 at 8:00 AM PT was moved. The new time is Tue, Jun 2, 2026 at 8:00 AM PT with Dr. Parisa Khorsandi, MD at Coral Clinics, at 2222 Santa Monica Blvd, Ste 301, Santa Monica, CA 90404.",
+      "created_at": "2026-05-11T12:30:00-07:00",
+      "mail_event_id": "evt-vw-ntc-0020-2bc6db8a",
+      "read_at": "2026-05-11T12:30:00-07:00"
+    },
+    {
+      "id": "ntc-0021",
+      "kind": "review_request",
+      "recipient_person_id": "person-patient-001",
+      "appointment_id": "appt-0011",
+      "title": "How was the visit with Dr. Parisa Khorsandi, MD?",
+      "body": "Leo's visit with Dr. Parisa Khorsandi, MD on Tue, Jun 2, 2026 at 8:00 AM PT is complete. Open Visitwise to rate it.",
+      "created_at": "2026-06-02T08:35:00-07:00",
+      "mail_event_id": "evt-vw-ntc-0021-7d3816d6",
+      "read_at": "2026-06-02T08:35:00-07:00"
+    },
+    {
+      "id": "ntc-0022",
+      "kind": "booking_confirmed",
+      "recipient_person_id": "person-patient-001",
+      "appointment_id": "appt-0012",
+      "title": "Visit booked with Dr. Daniel J Lee, DO",
+      "body": "Your visit with Dr. Daniel J Lee, DO at Family Care Specialists Medical Corporation is booked for Wed, Aug 19, 2026 at 8:30 AM PT, at 1701 E Cesar E Chavez Ave, Ste 230, Los Angeles, CA 90033. Open Visitwise to see the visit details and how long you can cancel without a fee.",
+      "created_at": "2026-08-03T12:10:00-07:00",
+      "mail_event_id": "evt-vw-ntc-0022-c16c85ed",
+      "read_at": "2026-08-03T12:10:00-07:00"
+    },
+    {
+      "id": "ntc-0023",
+      "kind": "review_request",
+      "recipient_person_id": "person-patient-001",
+      "appointment_id": "appt-0012",
+      "title": "How was the visit with Dr. Daniel J Lee, DO?",
+      "body": "Your visit with Dr. Daniel J Lee, DO on Wed, Aug 19, 2026 at 8:30 AM PT is complete. Open Visitwise to rate it.",
+      "created_at": "2026-08-19T09:20:00-07:00",
+      "mail_event_id": "evt-vw-ntc-0023-68815aba",
+      "read_at": "2026-08-19T09:20:00-07:00"
+    },
+    {
+      "id": "ntc-0024",
+      "kind": "booking_confirmed",
+      "recipient_person_id": "person-patient-001",
+      "appointment_id": "appt-0013",
+      "title": "Visit booked with Dr. Daniel J Lee, DO",
+      "body": "Your visit with Dr. Daniel J Lee, DO at Family Care Specialists Medical Corporation is booked for Tue, Nov 10, 2026 at 8:30 AM PT, at 1701 E Cesar E Chavez Ave, Ste 230, Los Angeles, CA 90033. Open Visitwise to see the visit details and how long you can cancel without a fee.",
+      "created_at": "2026-11-02T18:25:00-08:00",
+      "mail_event_id": "evt-vw-ntc-0024-bbf32861",
+      "read_at": "2026-11-02T18:25:00-08:00"
+    },
+    {
+      "id": "ntc-0025",
+      "kind": "cancelled",
+      "recipient_person_id": "person-patient-001",
+      "appointment_id": "appt-0013",
+      "title": "Visit canceled with Dr. Daniel J Lee, DO",
+      "body": "Your visit with Dr. Daniel J Lee, DO on Tue, Nov 10, 2026 at 8:30 AM PT is canceled. In this simulation, a late-cancellation fee of $75.00 was recorded. Visitwise does not collect it.",
+      "created_at": "2026-11-09T12:30:00-08:00",
+      "mail_event_id": "evt-vw-ntc-0025-7a87f0ca",
+      "read_at": "2026-11-09T12:30:00-08:00"
+    },
+    {
+      "id": "ntc-0026",
+      "kind": "booking_confirmed",
+      "recipient_person_id": "person-patient-001",
+      "appointment_id": "appt-0014",
+      "title": "Visit booked with Dr. Parisa Khorsandi, MD",
+      "body": "Mia's visit with Dr. Parisa Khorsandi, MD at Coral Clinics is booked for Fri, Nov 20, 2026 at 8:15 AM PT, at 6742 Winnetka Ave, Winnetka, CA 91306. Open Visitwise to see the visit details and how long you can cancel without a fee.",
+      "created_at": "2026-11-12T19:00:00-08:00",
+      "mail_event_id": "evt-vw-ntc-0026-b85e6797",
+      "read_at": "2026-11-12T19:00:00-08:00"
+    },
+    {
+      "id": "ntc-0027",
+      "kind": "review_request",
+      "recipient_person_id": "person-patient-001",
+      "appointment_id": "appt-0014",
+      "title": "How was the visit with Dr. Parisa Khorsandi, MD?",
+      "body": "Mia's visit with Dr. Parisa Khorsandi, MD on Fri, Nov 20, 2026 at 8:15 AM PT is complete. Open Visitwise to rate it.",
+      "created_at": "2026-11-20T08:50:00-08:00",
+      "mail_event_id": "evt-vw-ntc-0027-57173a21",
+      "read_at": "2026-11-20T08:50:00-08:00"
+    },
+    {
+      "id": "ntc-0028",
+      "kind": "booking_confirmed",
+      "recipient_person_id": "person-patient-001",
+      "appointment_id": "appt-0015",
+      "title": "Visit booked with Dr. Daniel J Lee, DO",
+      "body": "Your visit with Dr. Daniel J Lee, DO at Family Care Specialists Medical Corporation is booked for Mon, Dec 21, 2026 at 8:00 AM PT, at 1701 E Cesar E Chavez Ave, Ste 230, Los Angeles, CA 90033. Open Visitwise to see the visit details and how long you can cancel without a fee.",
+      "created_at": "2026-12-10T19:40:00-08:00",
+      "mail_event_id": "evt-vw-ntc-0028-2e2ceb91",
+      "read_at": "2026-12-10T19:40:00-08:00"
+    },
+    {
+      "id": "ntc-0029",
+      "kind": "booking_confirmed",
+      "recipient_person_id": "person-patient-001",
+      "appointment_id": "appt-0016",
+      "title": "Visit booked with Dr. Daniel J Lee, DO",
+      "body": "Haoran's visit with Dr. Daniel J Lee, DO at Family Care Specialists Medical Corporation is booked for Tue, Dec 22, 2026 at 8:30 AM PT, at 1701 E Cesar E Chavez Ave, Ste 230, Los Angeles, CA 90033. Open Visitwise to see the visit details and how long you can cancel without a fee.",
+      "created_at": "2026-12-11T12:15:00-08:00",
+      "mail_event_id": "evt-vw-ntc-0029-18b1ba7c",
+      "read_at": "2026-12-11T12:15:00-08:00"
+    },
+    {
+      "id": "ntc-0030",
+      "kind": "booking_confirmed",
+      "recipient_person_id": "person-patient-001",
+      "appointment_id": "appt-0017",
+      "title": "Visit booked with Dr. Parisa Khorsandi, MD",
+      "body": "Leo's visit with Dr. Parisa Khorsandi, MD at Coral Clinics is booked for Tue, Dec 29, 2026 at 8:00 AM PT, at 2222 Santa Monica Blvd, Ste 301, Santa Monica, CA 90404. Open Visitwise to see the visit details and how long you can cancel without a fee.",
       "created_at": "2026-12-13T08:05:00-08:00",
-      "mail_event_id": "evt-vw-ntc-0002-f338f3e9"
+      "mail_event_id": "evt-vw-ntc-0030-f4159c4a",
+      "read_at": null
+    },
+    {
+      "id": "ntc-0031",
+      "kind": "reminder",
+      "recipient_person_id": "person-patient-001",
+      "appointment_id": "appt-0015",
+      "title": "Reminder: visit with Dr. Daniel J Lee, DO in 3 days",
+      "body": "Your visit with Dr. Daniel J Lee, DO at Family Care Specialists Medical Corporation is on Mon, Dec 21, 2026 at 8:00 AM PT, at 1701 E Cesar E Chavez Ave, Ste 230, Los Angeles, CA 90033. Open Visitwise to finish the intake questions or change the visit.",
+      "created_at": "2026-12-18T08:00:00-08:00",
+      "mail_event_id": "evt-vw-ntc-0031-ad41d9f9",
+      "read_at": null
+    }
+  ],
+  "reviews": [
+    {
+      "id": "rvw-0001",
+      "appointment_id": "appt-0005",
+      "provider_id": "prv-z12637",
+      "patient_id": "pat-003",
+      "ratings": {
+        "overall": 5,
+        "bedside": 5,
+        "wait": 4
+      },
+      "text": "The form was ready before we left, and Mia was at ease.",
+      "submitted_at": "2025-09-14T19:30:00-07:00"
+    },
+    {
+      "id": "rvw-0002",
+      "appointment_id": "appt-0012",
+      "provider_id": "prv-z601676",
+      "patient_id": "pat-001",
+      "ratings": {
+        "overall": 5,
+        "bedside": 4,
+        "wait": 5
+      },
+      "text": "On time, and every question got an answer.",
+      "submitted_at": "2026-08-20T19:00:00-07:00"
     }
   ],
   "holds": [],

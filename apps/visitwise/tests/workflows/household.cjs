@@ -68,7 +68,7 @@ test('reviews: newest first by default, sorted by rating, paged, with the combin
   const r = f.call(T('reviews.list'), {provider_id: 'prv-001'});
   assert.deepEqual(r.reviews.map(x => x.id), ['rev-0001', 'rev-0002', 'rev-0003']);
   assert.equal(r.total, 3);
-  assert.deepEqual(r.summary, {count: 49, overall: 4.8, bedside: 4.9, wait: 4.4}, 'seeded summary (46) plus the 3 detailed reviews');
+  assert.deepEqual(r.summary, {count: 49, overall: 4.8, bedside: 4.9, wait: 4.4}, 'the published total, which covers more reviews than are stored');
   assert.deepEqual(f.call(T('reviews.list'), {provider_id: 'prv-001', sort: 'lowest'}).reviews.map(x => x.id), ['rev-0003', 'rev-0001', 'rev-0002']);
   assert.deepEqual(f.call(T('reviews.list'), {provider_id: 'prv-001', sort: 'highest'}).reviews.map(x => x.id), ['rev-0001', 'rev-0002', 'rev-0003']);
   assert.deepEqual(f.call(T('reviews.list'), {provider_id: 'prv-001', page: 2}).reviews, []);

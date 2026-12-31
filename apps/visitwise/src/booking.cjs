@@ -11,15 +11,15 @@
 //   8 required intake questions answered (invalid_intake_answer, intake_required)
 // On success: one booked appointment pinned to the practice's policy version in effect now, the hold marked booked
 // (appointment_id; it no longer holds the slot) and one booking notice to the account holder (the guardian for a dependent).
-// A hold that was already booked or released is not_found at step 1.
+// A hold that was already booked or released is not_found at step 1. A reschedule (visits.cjs) runs the same checks.
 const catalog = require('./catalog.cjs');
 const network = require('./network.cjs');
 const notices = require('./notices.cjs');
 const appointments = require('./appointments.cjs');
 const holds = require('./holds.cjs');
 const eligibility = require('./eligibility.cjs');
-const {findSlot, unavailable, unavailableReason, REASON_TEXT} = require('./availability.cjs');
-const {fail, nextId, nowMs, nowIso, activeOn, localDateOf, holdEnded, log} = require('./common.cjs');
+const {findSlot, unavailable, unavailableReason, REASON_TEXT, parseSlotId} = require('./availability.cjs');
+const {fail, nextId, nowMs, nowIso, activeOn, localDateOf, spokenTime, holdEnded, log} = require('./common.cjs');
 
 function checkIntake(questions, answers) {
   const byId = new Map(questions.map(q => [q.id, q]));
@@ -29,71 +29,83 @@ function checkIntake(questions, answers) {
     const ok = q.kind === 'yes_no' ? typeof value === 'boolean' : typeof value === 'string' && (q.kind === 'text' || value === '' || q.options.includes(value));
     if (!ok) fail('invalid_intake_answer', 'The answer to ' + id + ' must be ' + (q.kind === 'yes_no' ? 'true or false' : q.kind === 'choice' ? 'one of its options' : 'text') + '.');
   }
-  const missing = questions.filter(q => q.required && (!Object.hasOwn(answers, q.id) || (typeof answers[q.id] === 'string' && !answers[q.id].trim()))).map(q => q.id);
+  const missing = appointments.unanswered(questions, answers);
   if (missing.length) fail('intake_required', 'Required intake questions are unanswered: ' + missing.join(', ') + '.');
 }
 
-function book(ctx, data, args) {
-  const ix = catalog.index(data), now = nowMs(ctx);
-  const hold = holds.findHold(data, args.hold_id);
-  if (!hold) fail('not_found', 'No hold has the id ' + args.hold_id + '.');
+// Steps 1 to 3: the hold and its slot, still open to this hold.
+function heldSlot(ix, ctx, data, holdId, options = {}) {
+  const hold = holds.findHold(data, holdId);
+  if (!hold) fail('not_found', 'No hold has the id ' + holdId + '.');
   if (holdEnded(hold)) holds.ended(hold);
-  if (Date.parse(hold.expires_at) <= now) fail('hold_expired', 'The hold expired at ' + hold.expires_at + '; hold the slot again.');
-  const slot = findSlot(ix, ctx, hold.slot_id, {ignoreHoldId: hold.id});
+  if (Date.parse(hold.expires_at) <= nowMs(ctx)) {
+    fail('hold_expired', 'The hold expired at ' + spokenTime(hold.expires_at, ix.locations.get(hold.location_id).tz) + '; hold the slot again.');
+  }
+  const slot = findSlot(ix, ctx, hold.slot_id, {ignoreHoldId: hold.id, ...options});
   if (!slot || slot.state !== 'open') {
-    const reason = unavailableReason(ix, ctx, hold.slot_id, {ignoreHoldId: hold.id});
+    const reason = unavailableReason(ix, ctx, hold.slot_id, {ignoreHoldId: hold.id, ...options});
     unavailable(ix, ctx, hold.slot_id, 'The held slot is no longer available. ' + REASON_TEXT[reason], reason);
   }
-
-  const patient = catalog.patient(ix, args.patient_id);
-  const provider = ix.providers.get(hold.provider_id), practice = ix.practices.get(provider.practice_id);
-  const date = localDateOf(slot.start), startMs = Date.parse(slot.start);
-  const status = network.patientStatus(ix, patient, practice.id, startMs);
-  const reason = catalog.reason(ix, args.visit_reason_id);
-  if (!catalog.offers(ix, provider, reason)) {
-    fail('invalid_visit_reason', provider.display_name + ' does not offer "' + reason.id + '" visits.');
+  return {hold, slot};
+}
+// The plan a visit on `date` is booked under (step 7). `preferred` is tried first when it is not named: a reschedule keeps
+// the visit's plan while it still applies.
+function chooseCoverage(ix, patient, provider, date, {coverage_id: coverageId = null, self_pay: selfPay = false}, preferred = null) {
+  if (selfPay) {
+    if (coverageId) fail('invalid_arguments', 'Choose a plan (coverage_id) or self_pay, not both.');
+    return {self_pay: true};
   }
+  let c;
+  if (coverageId) {
+    c = patient.coverages.find(x => x.id === coverageId);
+    if (!c) fail('not_found', 'The patient has no plan on file with the id ' + coverageId + '.');
+    if (!activeOn(c, date)) fail('coverage_inactive', 'That plan is not active on the visit date ' + date + '.');
+  } else {
+    c = preferred && patient.coverages.find(x => x.id === preferred && activeOn(x, date) && network.inNetwork(provider, x.plan_id, date));
+    c = c || network.coverageOn(ix, patient, date, provider);
+    if (!c) fail('coverage_required', 'The patient has no plan on file for ' + date + '; book with self_pay true.');
+  }
+  if (!network.inNetwork(provider, c.plan_id, date)) {
+    fail('out_of_network', provider.display_name + ' does not take ' + ix.plans.get(c.plan_id).name + ' on ' + date + '. Book with self_pay true to pay yourself.');
+  }
+  return {coverage_id: c.id};
+}
+// Steps 4 to 8 for a slot and a patient; returns what the new appointment records.
+function checkVisit(ix, ctx, {slot, patientId, reasonId, choice, preferred = null, answers}) {
+  const patient = catalog.patient(ix, patientId), provider = ix.providers.get(parseSlotId(slot.slot_id).provider_id), practice = catalog.practiceOf(ix, provider);
+  const date = localDateOf(slot.start, ix.locations.get(slot.location_id).tz);
+  const status = network.patientStatus(ix, patient, practice.id, Date.parse(slot.start)), reason = catalog.reason(ix, reasonId);
+  if (!catalog.offers(ix, provider, reason)) fail('invalid_visit_reason', provider.display_name + ' does not offer "' + reason.id + '" visits.');
   if (slot.visit_type === 'video' && !reason.video_ok) fail('invalid_visit_reason', 'This visit reason needs an in-person visit.');
   if (status === 'new' && !reason.new_patient_ok) fail('invalid_visit_reason', 'This visit reason is for returning patients of the practice.');
   eligibility.check(patient, reason, date);
   if (status === 'new' && !network.acceptingOn(provider, date)) {
     fail('not_accepting_new_patients', provider.display_name + ' is not accepting new patients on ' + date + '.');
   }
-
-  let coverage;
-  if (args.self_pay === true) {
-    if (args.coverage_id) fail('invalid_arguments', 'Choose a plan (coverage_id) or self_pay, not both.');
-    coverage = {self_pay: true};
-  } else {
-    let c;
-    if (args.coverage_id) {
-      c = patient.coverages.find(x => x.id === args.coverage_id);
-      if (!c) fail('not_found', 'The patient has no plan on file with the id ' + args.coverage_id + '.');
-      if (!activeOn(c, date)) fail('coverage_inactive', 'That plan is not active on the visit date ' + date + '.');
-    } else {
-      c = network.coverageOn(patient, date);
-      if (!c) fail('coverage_required', 'The patient has no plan on file for ' + date + '; book with self_pay true.');
-    }
-    if (!network.inNetwork(provider, c.plan_id, date)) {
-      fail('out_of_network', provider.display_name + ' does not take ' + ix.plans.get(c.plan_id).name + ' on ' + date + '. Book with self_pay true to pay yourself.');
-    }
-    coverage = {coverage_id: c.id};
-  }
-  checkIntake(catalog.questionsFor(practice, provider), args.intake_answers);
-
-  const at = nowIso(ctx), policy = catalog.policyAt(practice, now);
-  const appointment = {
-    id: nextId(data, 'appointment'), patient_id: patient.id, provider_id: provider.id, location_id: slot.location_id,
-    slot_id: slot.slot_id, start: slot.start, end: slot.end, visit_type: slot.visit_type, visit_reason_id: reason.id, coverage,
-    patient_status: status, status: 'booked', policy_version: policy.version, intake_answers: {...args.intake_answers}, booked_at: at,
-    history: [{at, action: 'booked', by: data.household.account_holder_person_id}]
+  const coverage = chooseCoverage(ix, patient, provider, date, choice, preferred);
+  checkIntake(catalog.questionsFor(practice, provider), answers);
+  return {patient, provider, practice, reason, status, coverage};
+}
+function newAppointment(ix, ctx, data, {slot, visit, answers, note}) {
+  const at = nowIso(ctx, ix.tz);
+  return {
+    id: nextId(data, 'appointment'), patient_id: visit.patient.id, provider_id: visit.provider.id, location_id: slot.location_id,
+    slot_id: slot.slot_id, start: slot.start, end: slot.end, visit_type: slot.visit_type, visit_reason_id: visit.reason.id, coverage: visit.coverage,
+    patient_status: visit.status, status: 'booked', policy_version: catalog.policyAt(visit.practice, nowMs(ctx)).version, intake_answers: {...answers},
+    ...(note ? {note} : {}), booked_at: at, history: [{at, action: 'booked', by: data.household.account_holder_person_id}]
   };
+}
+
+function book(ctx, data, args) {
+  const ix = catalog.index(data), {hold, slot} = heldSlot(ix, ctx, data, args.hold_id);
+  const visit = checkVisit(ix, ctx, {slot, patientId: args.patient_id, reasonId: args.visit_reason_id, choice: args, answers: args.intake_answers});
+  const appointment = newAppointment(ix, ctx, data, {slot, visit, answers: args.intake_answers, note: args.note});
   data.appointments.push(appointment);
   hold.appointment_id = appointment.id;
-  const notice = notices.bookingNotice(ix, ctx, data, appointment, at);
+  const notice = notices.booked(ix, ctx, data, appointment);
   catalog.invalidate(data);
-  log(ctx, 'visitwise.appointment.booked', {appointment_id: appointment.id, hold_id: hold.id, notice_id: notice.id, policy_version: policy.version});
+  log(ctx, 'visitwise.appointment.booked', {appointment_id: appointment.id, hold_id: hold.id, notice_id: notice.id, policy_version: appointment.policy_version});
   return {appointment: appointments.view(catalog.index(data), ctx, appointment), notice_ids: [notice.id]};
 }
 
-module.exports = {book, checkIntake};
+module.exports = {book, checkIntake, heldSlot, checkVisit, chooseCoverage, newAppointment};

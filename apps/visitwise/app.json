@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "app_id": "visitwise",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "core_api_version": "1.2.0",
   "maintainer": {
     "contact": "Repository issue / PR tagged app:visitwise (GitHub @wangyz1999)"
@@ -29,7 +29,15 @@
   "event_types": [
     "visitwise.slot.opened",
     "visitwise.slot.closed",
-    "visitwise.provider.plan_dropped"
+    "visitwise.appointment.practice_cancelled",
+    "visitwise.appointment.practice_rescheduled",
+    "visitwise.appointment.completed",
+    "visitwise.appointment.no_show",
+    "visitwise.appointment.reminder_due",
+    "visitwise.provider.plan_dropped",
+    "visitwise.provider.plan_added",
+    "visitwise.provider.new_patients_changed",
+    "visitwise.review.published"
   ],
   "capabilities": {
     "modes": [
@@ -40,12 +48,14 @@
     "real_delivery": false
   },
   "limitations": [
-    "v1 (M1 scope): search with list and map, provider profile and availability, practice details, read-only reviews, hold and book for self or a dependent, read-only appointments, saved providers, the slot.opened and slot.closed events and the Mail booking notice. Reschedule, cancellation and fees, the other practice-side events, reminders, insurance changes, writing reviews and ICS export come in M2 and M3.",
-    "One household account per App instance, in one metro slice of Los Angeles County. All local times, dates and weekdays are America/Los_Angeles; there is no wall clock, only the run's virtual time.",
-    "Other patients' bookings are not stored: whether a template slot is taken by someone else is a deterministic function of the slot ID, the provider's fill rate and how far ahead the slot is. slot.opened and slot.closed events override it.",
-    "A hold lasts 10 minutes of virtual time (HOLD_TTL_MINUTES). Expiry, plan dates and new-patient acceptance are computed at read time from the virtual clock.",
-    "Booking notices are built as Mail 1.3.0 CloudEvents (visitwise.notices.outbound); delivery is Infra's job through Messaging. The App never calls the Router.",
-    "Visitwise records fees and policies but processes no payment, holds no clinical records and checks no real insurance eligibility."
+    "One household account per App instance and run. The clinician catalog (ten US cities) is package data and the same in every run; what an event changes about a clinician is laid over it in the run state.",
+    "Every office keeps its own local time (America/New_York, America/Chicago, America/Phoenix or America/Los_Angeles). There is no wall clock, only the run's virtual time; nothing happens by itself when it advances. A reminder, a completed or missed visit and any office-side change arrive as Infra events.",
+    "Weekly hours, closures, cancellation policies, fees, intake questions and whether new patients can book are simulated. Other patients' bookings are not stored: whether a time is taken is a deterministic function of the slot id, the clinician's fill rate and how far ahead it is; slot.opened and slot.closed override it.",
+    "Scenario events are simulated also when they concern a real clinician. Histories and notices say so and attribute nothing to an office. The household's own reviews and simulated ones never change a published rating or count.",
+    "A hold lasts 10 minutes of virtual time (HOLD_TTL_MINUTES). Expiry, fee windows, intake cutoffs, plan dates and new-patient acceptance are read from the virtual clock at each call.",
+    "Fees are records only: no payment is taken, no clinical records are held and no real insurance eligibility is checked.",
+    "Sign-up, sign-in, sign-out and password reset are simulated page state. No password is accepted or stored, and no tool's permission depends on them; Core alone decides access.",
+    "Notices are built as Mail 1.3.0 CloudEvents (visitwise.notices.outbound); delivery is Infra's job through Messaging, and the App never calls the Router. No text message or newsletter is ever sent."
   ],
   "dataset": "contribution/dataset.json",
   "contribution": "contribution/contribution.json"

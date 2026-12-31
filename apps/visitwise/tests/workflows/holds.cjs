@@ -125,7 +125,7 @@ test('slot_unavailable names its cause, and holds.get shows the same code: taken
   const book = hold => refuses(f, () => f.call(T('appointments.book'), {hold_id: hold.hold_id, ...MIA_BOOKING, intake_answers: INTAKE.jk}), 'slot_unavailable');
   const e1 = book(blocked), e2 = book(taken);
   assert.equal(reasonOf(e1), 'blocked_by_practice');
-  assert.match(e1.message, /^The held slot is no longer available\. The practice blocked this time\. Reason: blocked_by_practice\. /);
+  assert.match(e1.message, /^The held slot is no longer available\. This time is no longer offered\. Reason: blocked_by_practice\. /);
   assert.equal(reasonOf(e2), 'taken');
   assert.equal(alternativesOf(e1).length, 3, 'the alternatives still end the message');
   assert.ok(![blockedSlot.slot_id, takenSlot.slot_id].some(id => alternativesOf(e1).includes(id)), 'closed slots are not offered');

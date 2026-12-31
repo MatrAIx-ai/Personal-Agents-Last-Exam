@@ -1,10 +1,14 @@
 'use strict';
 // App-only transaction simulator (modelled on apps/contacts/tests/harness.cjs). Real permissions, persistence,
 // idempotency, versions and MCP are tested through Core in tests/mcp/ and by `npm run app:verify`.
+//
+// By default a fixture runs on tests/fixtures/: four cities of invented clinicians and one household. No run can load that
+// catalog; `packaged: true` uses the package catalog (data/catalog/) and fixtures/minimal.json, as a run does.
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const {compile} = require('./schema-validator.cjs');
 
+const packageData = require('../src/data.cjs');
 const plugin = require('../plugin.cjs');
 const app = require('../app.json').app_id;
 const tools = require('../tools.json');
@@ -14,14 +18,16 @@ const eventValid = compile(require('../schemas/events.schema.json'), path.join(r
 const input = new Map(tools.map(t => [t.name, compile(t.inputSchema, root)]));
 const output = new Map(tools.map(t => [t.name, compile(t.outputSchema, root)]));
 const clock = require('../fixtures/clock.json').initial_time;
+const TEST_CATALOG = path.join(__dirname, 'fixtures', 'catalog');
 
-function fixture({logging = true, seed = require('../fixtures/minimal.json'), now = clock, validateEachCall = true,
+function fixture({logging = true, packaged = false, catalog = packaged ? null : TEST_CATALOG, seed = null, now = clock, validateEachCall = true,
   binding = require('../fixtures/binding.json')} = {}) {
-  let data = structuredClone(seed);
+  let data = structuredClone(seed || (packaged ? require('../fixtures/minimal.json') : require('./fixtures/household.json')));
   const logs = [];
   const ctx = {app_id: app, role: 'agent', virtual_now: now, binding: structuredClone(binding)};
   if (logging) ctx.log = (step, details = {}) => logs.push({step, details: structuredClone(details)});
   function validate(value) {
+    packageData.useCatalog(catalog);
     assert.ok(seedValid(value), 'Seed schema');
     plugin.validateSeed(ctx, value);
   }
@@ -43,6 +49,7 @@ function fixture({logging = true, seed = require('../fixtures/minimal.json'), no
       const full = tool.read_only ? args : {expected_version: {epoch: 1, revision: seq}, request_id: 'local-' + (seq + 1), ...args};
       assert.ok(input.get(name)(full), 'Input schema: ' + name);
       const before = JSON.stringify(data);
+      packageData.useCatalog(catalog);
       const out = plugin.handleTool(ctx, structuredClone(data), name, structuredClone(full));
       if (validateEachCall || !tool.read_only) validate(out.data);
       if (tool.read_only) assert.equal(JSON.stringify(out.data), before, 'Read tools do not change data');
@@ -56,6 +63,7 @@ function fixture({logging = true, seed = require('../fixtures/minimal.json'), no
       assert.ok(eventValid(event), 'Event schema');
       assert.ok(Date.parse(event.at) >= Date.parse(ctx.virtual_now), 'The App virtual clock cannot move backwards');
       const previous = ctx.virtual_now;
+      packageData.useCatalog(catalog);
       ctx.virtual_now = event.at;   // Core applies an event at its own time
       try {
         const out = plugin.applyEvent({...ctx, role: 'infra'}, structuredClone(data), structuredClone(event));
@@ -67,4 +75,4 @@ function fixture({logging = true, seed = require('../fixtures/minimal.json'), no
   };
 }
 
-module.exports = {fixture, clock, tools, plugin, compile, root};
+module.exports = {fixture, clock, TEST_CATALOG, tools, plugin, compile, root};

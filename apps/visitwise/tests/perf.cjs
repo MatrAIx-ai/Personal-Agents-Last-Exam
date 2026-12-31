@@ -1,48 +1,48 @@
 'use strict';
-// Speed report on a generated full-size seed. Writes the seed to /tmp (never committed) and prints timings per call:
-//   node tests/perf.cjs [--out /tmp/visitwise-backend-perf/large.json] [--runs 5]
+// Speed report on the package catalog (data/catalog/). Reads only; prints JSON:
+//   node tests/perf.cjs [--metro <id>] [--runs 5]
+// Without --metro it takes the city with the most clinicians. "first" is a fresh process (nothing loaded, nothing cached), the case
+// of the first search in a city; "median" and "max" are the calls after it in one process.
 const fs = require('node:fs');
 const path = require('node:path');
+const {execFileSync} = require('node:child_process');
+const root = path.resolve(__dirname, '..');
+const arg = (name, fallback) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : fallback; };
+const runs = Number(arg('--runs', 5)), files = path.join(root, 'data', 'catalog');
+const ms = fn => { const t = process.hrtime.bigint(); fn(); return +(Number(process.hrtime.bigint() - t) / 1e6).toFixed(1); };
+
+if (process.argv.includes('--one')) {   // child: one call in a fresh process
+  const plugin = require('../plugin.cjs'), {name, args, ctx, seed} = JSON.parse(fs.readFileSync(0, 'utf8'));
+  process.stdout.write(String(ms(() => plugin.handleTool(ctx, seed, name, args))));
+  return;
+}
+
 const plugin = require('../plugin.cjs');
 const {compile} = require('./schema-validator.cjs');
-const {largeSeed} = require('./workflows/large-seed.cjs');
-
-const arg = (name, fallback) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : fallback; };
-const out = arg('--out', '/tmp/visitwise-backend-perf/large.json'), runs = Number(arg('--runs', 5));
-const root = path.resolve(__dirname, '..');
-const seed = largeSeed();
-fs.mkdirSync(path.dirname(out), {recursive: true});
-fs.writeFileSync(out, JSON.stringify(seed));
+const {metros} = JSON.parse(fs.readFileSync(path.join(files, 'index.json'), 'utf8'));
+const sizes = metros.map(m => ({metro: m.id, file: path.join(files, m.id + '.json')})).map(m => ({metro: m.metro, bytes: fs.statSync(m.file).size, providers: JSON.parse(fs.readFileSync(m.file, 'utf8')).providers.length}))
+  .sort((a, b) => b.providers - a.providers);
+const metro = arg('--metro', sizes[0].metro), seed = require('../fixtures/minimal.json'), text = JSON.stringify(seed);
 const ctx = {app_id: 'visitwise', role: 'agent', virtual_now: require('../fixtures/clock.json').initial_time, binding: require('../fixtures/binding.json')};
 const seedValid = compile(require('../schemas/seed.schema.json'), path.join(root, 'schemas'));
-const ms = fn => { const t = process.hrtime.bigint(); fn(); return Number(process.hrtime.bigint() - t) / 1e6; };
 const median = xs => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
-plugin.validateSeed(ctx, seed);
-const rows = [];
-function measure(label, fn) {
-  fn();
-  const times = Array.from({length: runs}, () => ms(fn));
-  rows.push({label, median_ms: +median(times).toFixed(1), max_ms: +Math.max(...times).toFixed(1)});
-}
-// What Core does on every call: parse the stored JSON, check the schema, run validateSeed, then the handler.
-const text = fs.readFileSync(out, 'utf8');
-measure('JSON.parse (state load)', () => JSON.parse(text));
-measure('seed schema', () => seedValid(seed));
-measure('validateSeed', () => plugin.validateSeed(ctx, seed));
-// Core hands each call a fresh copy of the data, so the per-call catalogue index is rebuilt every time: time that too.
-const call = (name, args) => {
-  const pool = Array.from({length: runs + 1}, () => JSON.parse(text));
-  return () => plugin.handleTool(ctx, pool.pop(), 'visitwise.' + name, args);
-};
-measure('search 14 days, no filters, 25 mi', call('search', {date_from: '2026-12-19', date_to: '2027-01-01', radius_miles: 25}));
-measure('search 14 days, family medicine + plan', call('search', {specialty_id: 'family-physicians', plan_id: 'cobaltcare-ppo-silver', date_from: '2026-12-19', date_to: '2027-01-01'}));
-measure('search 7 days, default filters', call('search', {}));
-measure('providers.availability 14 days', call('providers.availability', {provider_id: 'prv-0001', date_from: '2026-12-19', date_to: '2027-01-01'}));
-measure('providers.get', call('providers.get', {provider_id: 'prv-0001'}));
-measure('specialties.get', call('specialties.get', {specialty_id: 'pediatricians'}));
-measure('reviews.list', call('reviews.list', {provider_id: 'prv-0001'}));
-const full = rows.find(r => r.label.startsWith('JSON')).median_ms + rows.find(r => r.label === 'seed schema').median_ms +
-  rows.find(r => r.label === 'validateSeed').median_ms + rows.find(r => r.label.startsWith('search 14 days, no')).median_ms;
-console.log(JSON.stringify({node: process.version, seed: out, bytes: Buffer.byteLength(text), providers: seed.providers.length,
-  templates: seed.templates.length, exceptions: seed.exceptions.length, reviews: seed.reviews.length, runs, timings: rows,
-  worst_search_call_including_core_validation_ms: +full.toFixed(1), target_ms: 300}, null, 2));
+const days = {date_from: '2026-12-21', date_to: '2027-01-03'};
+const {result: first} = plugin.handleTool(ctx, JSON.parse(text), 'visitwise.search', {metro}), provider = first.results[0].provider.id;
+const calls = [
+  ['search, whole city, 14 days', 'search', {metro, ...days}],
+  ['search, whole city, default 7 days', 'search', {metro}],
+  ['search, whole city, 14 days, with later openings', 'search', {metro, ...days, include_later: true}],
+  ['search, pediatricians + Aetna PPO, 14 days', 'search', {metro, specialty_id: 'pediatricians', plan_id: 'aetna-ppo', ...days}],
+  ['one clinician', 'providers.get', {provider_id: provider}],
+  ['one clinician, 14 days of times', 'providers.availability', {provider_id: provider, ...days}],
+  ['every city (reads all files)', 'locations.list', {}],
+];
+const timings = calls.map(([label, tool, args]) => {
+  const name = 'visitwise.' + tool, fresh = Number(execFileSync(process.execPath, [__filename, '--one'], {input: JSON.stringify({name, args, ctx, seed})}));
+  const times = Array.from({length: runs}, () => { const data = JSON.parse(text); return ms(() => plugin.handleTool(ctx, data, name, args)); });
+  return {call: label, first_ms: fresh, median_ms: median(times), max_ms: Math.max(...times)};
+});
+// What Core adds on each call: the seed schema and validateSeed, on the account's own data.
+const each = fn => median(Array.from({length: runs}, () => ms(fn)));
+console.log(JSON.stringify({node: process.version, metro, providers: sizes.find(m => m.metro === metro).providers, runs, seed_bytes: text.length,
+  seed_schema_ms: each(() => seedValid(seed)), validate_seed_ms: each(() => plugin.validateSeed(ctx, seed)), timings, cities: sizes}, null, 2));

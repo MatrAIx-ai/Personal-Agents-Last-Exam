@@ -1,41 +1,29 @@
 'use strict';
-// Listing rows and profile wording for v2: the language filter built from the data, "Next available" past the
-// range, the "Accepts A, B, C + N more" line, human history text, and every seed in seeds/ loading on its own.
+// Listing rows and profile wording: the language filter built from the data, "Next available" past the range, the
+// "Accepts A, B, C + N more" line, human history text, and every seed in seeds/ loading on its own.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const {fixture, T, MIA} = require('./util.cjs');
+const {fixture, household, catalogWith, T, MIA} = require('./util.cjs');
 const {compile} = require('../schema-validator.cjs');
-const plugin = require('../../plugin.cjs');
 const languages = require('../../src/languages.cjs');
 const {NEXT_AVAILABLE_DAYS} = require('../../src/search.cjs');
-const {HISTORY_LABELS} = require('../../src/appointments.cjs');
+const {HISTORY_LABELS, SIMULATED} = require('../../src/appointments.cjs');
 const generated = require('../../tools/build-tools.cjs');
 const {addDays} = require('../../src/common.cjs');
 
 const root = path.resolve(__dirname, '..', '..');
-const minimal = () => structuredClone(require('../../fixtures/minimal.json'));
-const binding = require('../../fixtures/binding.json');
 const searchAll = (f, args = {}) => {   // every page of one search
   const first = f.call(T('search'), args), rows = [...first.results];
   for (let page = 2; page <= first.page_count; page++) rows.push(...f.call(T('search'), {...args, page}).results);
   return {first, rows};
 };
-// seeds/seed-1.json ... seed-N.json (not their .events / .provenance sidecars), in number order.
-function seedFiles() {
-  const dir = path.join(root, 'seeds');
-  return fs.readdirSync(dir).filter(n => /^seed-\d+\.json$/.test(n)).sort((a, b) => parseInt(a.slice(5), 10) - parseInt(b.slice(5), 10))
-    .map(n => path.join(dir, n));
-}
-const readSeed = file => JSON.parse(fs.readFileSync(file, 'utf8'));
-const seedFixture = seed => fixture({seed, now: seed.virtual_now, validateEachCall: false, logging: false});
-
 test('languages: options come from the profiles, one name per language (Persian reads Farsi), and none returns 0', () => {
-  const seed = minimal();
-  seed.providers.find(p => p.id === 'prv-002').languages = ['English', 'Persian'];
-  seed.providers.find(p => p.id === 'prv-005').languages = ['English', 'Farsi', 'it'];
-  const f = fixture({seed});
+  const f = fixture({catalog: catalogWith(({la}) => {
+    la.providers.find(p => p.id === 'prv-002').languages = ['English', 'Persian'];
+    la.providers.find(p => p.id === 'prv-005').languages = ['English', 'Farsi', 'it'];
+  })});
   const wide = {radius_miles: 50, date_from: '2026-12-19', date_to: '2027-01-01'};
   const {first, rows} = searchAll(f, wide);
   const options = first.language_options;
@@ -63,21 +51,12 @@ test('languages: options come from the profiles, one name per language (Persian 
   assert.equal(languages.canonical('  Klingon '), 'Klingon', 'an unknown spelling keeps its own text');
 });
 
-test('languages: on every seed in seeds/, each spoken language is offered once and returns providers', () => {
-  for (const file of seedFiles()) {
-    const seed = readSeed(file), f = seedFixture(seed), day = seed.virtual_now.slice(0, 10);
-    const wide = {radius_miles: 50, date_from: day, date_to: addDays(day, 13), include_later: true};
-    const {first, rows} = searchAll(f, wide);
-    const options = new Map(first.language_options.map(o => [o.language, o.provider_count]));
-    assert.deepEqual(new Set(options.keys()), new Set(rows.flatMap(r => r.provider.languages)), path.basename(file));
-    assert.ok([...options.keys()].every(l => languages.canonical(l) === l), 'only display names');
-    for (const [language, count] of options) assert.equal(f.call(T('search'), {...wide, language}).total, count, path.basename(file) + ' ' + language);
-    if (seed.schema === 'visitwise.seed.v1') {
-      // The review of 2027-01-21 on v1's seed 1: Farsi, Italian, Gujarati, Portuguese and Tamil were unreachable;
-      // Persian, Vietnamese and Armenian were offered and returned 0.
-      for (const l of ['Farsi', 'Italian', 'Gujarati', 'Portuguese', 'Tamil']) assert.ok(options.get(l) > 0, l);
-      for (const l of ['Persian', 'Vietnamese', 'Armenian']) assert.equal(options.has(l), false, l);
-    }
+test('languages: in each city of the package catalog, every language offered finds as many clinicians as it says', () => {
+  const f = fixture({packaged: true, validateEachCall: false, logging: false});
+  for (const metro of f.call(T('locations.list')).metros) {
+    const args = {metro: metro.id, date_from: '2026-12-21', date_to: '2027-01-03'}, options = f.call(T('search'), args).language_options;
+    assert.ok(options.every(o => languages.canonical(o.language) === o.language), 'only display names');
+    for (const o of options) assert.equal(f.call(T('search'), {...args, language: o.language}).total, o.provider_count, metro.id + ' ' + o.language);
   }
 });
 
@@ -110,11 +89,12 @@ test('next available: include_later lists a provider with no time in the range, 
 
 test('next available: looks ' + NEXT_AVAILABLE_DAYS + ' days from date_from and no further', () => {
   const at = days => {
-    const seed = minimal();
-    seed.templates = seed.templates.filter(t => t.provider_id !== 'prv-008');
-    seed.exceptions.push({id: 'exc-990', provider_id: 'prv-008', location_id: 'loc-005', date: addDays('2026-12-19', days), kind: 'extra',
+    const catalog = catalogWith(({la}) => {
+    la.templates = la.templates.filter(t => t.provider_id !== 'prv-008');
+    la.exceptions.push({id: 'exc-990', provider_id: 'prv-008', location_id: 'loc-005', date: addDays('2026-12-19', days), kind: 'extra',
       visit_type: 'in_person', slot_minutes: 30, blocks: [{start: '09:00', end: '10:00'}], reason: 'extra_clinic'});
-    const f = fixture({seed});
+    });
+    const f = fixture({catalog});
     return searchAll(f, {date_from: '2026-12-19', date_to: '2026-12-19', radius_miles: 50, include_later: true}).rows.find(r => r.provider.id === 'prv-008');
   };
   assert.equal(at(40).next_available.date, '2027-01-28');
@@ -123,18 +103,18 @@ test('next available: looks ' + NEXT_AVAILABLE_DAYS + ' days from date_from and 
 });
 
 test('accepts: the first three carriers of the plans taken on date_from, in name order, and how many more; or the listing\'s line', () => {
-  const seed = minimal();
-  const p4 = seed.providers.find(p => p.id === 'prv-004');
+  const f = fixture({catalog: catalogWith(({index, la}) => {
+  const p4 = la.providers.find(p => p.id === 'prv-004');
   for (const [id, name] of [['zephyr', 'Zephyr Health'], ['aster', 'Aster Health'], ['bayline', 'Bayline Care']]) {
-    seed.carriers.push({id, name, mark: {initials: name[0], shape: 'circle', hue: 10}});
-    seed.plans.push({id: id + '-ppo', carrier_id: id, name: name + ' PPO', type: 'PPO'});
-    p4.accepted_plans.push({plan_id: id + '-ppo', from: null, to: null});
+    index.carriers.push({id, name, mark: {initials: name[0], shape: 'circle', hue: 10}});
+    index.plans.push({id: id + '-ppo', carrier_id: id, name: name + ' PPO', type: 'PPO'});
+    p4.accepted_plans.push({plan_id: id + '-ppo', from: null, to: null, source: 'published'});
   }
-  p4.accepted_plans.push({plan_id: 'sunmesa-medi-cal', from: '2027-02-01', to: null});
+  p4.accepted_plans.push({plan_id: 'sunmesa-medi-cal', from: '2027-02-01', to: null, source: 'synthetic'});
   // A provider whose plan list is partial carries the listing's carrier line instead, in its listed order.
-  Object.assign(seed.providers.find(p => p.id === 'prv-007'), {accepted_carriers: [{carrier_id: 'zephyr', from: null, to: null},
+  Object.assign(la.providers.find(p => p.id === 'prv-007'), {accepted_carriers: [{carrier_id: 'zephyr', from: null, to: null},
     {carrier_id: 'aster', from: null, to: null}, {carrier_id: 'harborline', from: null, to: '2026-12-01'}], insurance_more_count: 6});
-  const f = fixture({seed});
+  })});
   const rows = searchAll(f, {radius_miles: 50, date_from: '2026-12-19', date_to: '2027-01-01'}).rows, row = id => rows.find(r => r.provider.id === id);
   assert.deepEqual(row('prv-004').accepts, {carriers: ['Aster Health', 'Bayline Care', 'CobaltCare'], more_count: 2, carrier_count: 5,
     source: 'plans'}, 'CobaltCare (two plans) counts once; Harborline and Zephyr are the 2 more; Sunmesa starts in 2027');
@@ -153,48 +133,47 @@ test('accepts: the first three carriers of the plans taken on date_from, in name
   }
 });
 
-test('history: every row has its action in words, who acted, and one line of text (no raw codes)', () => {
+test('history: every row has its action in words, who acted, and one line of text (no raw codes); simulated rows name no one', () => {
   const actions = generated.tools.find(t => t.name === 'visitwise.appointments.get').outputSchema.properties.appointment.properties.history.items.properties.action.enum;
   assert.deepEqual(Object.keys(HISTORY_LABELS).sort(), [...actions].sort(), 'a label for every action');
-  const f = fixture();
-  const all = f.call(T('appointments.list'), {when: 'all'}).appointments;
-  const rows = all.flatMap(a => a.history.map(h => ({a, h})));
+  const rows = [fixture(), fixture({packaged: true})].flatMap(f => f.call(T('appointments.list'), {when: 'all'}).appointments.flatMap(a => a.history.map(h => ({a, h}))));
   for (const {a, h} of rows) {
-    assert.equal(h.text, h.label + ' by ' + h.by_label);
     assert.doesNotMatch(h.text, /_|\bprac-|\bperson-/, h.text);
-    if (h.by_kind === 'practice') assert.equal(h.by_label, a.practice.name);
+    if (SIMULATED[h.action]) assert.deepEqual([h.text, h.by_kind, h.by_label], [SIMULATED[h.action], 'simulation', 'Simulated change']);
+    else if (h.action === 'completed') assert.equal(h.text, 'Visit completed');
+    else assert.equal(h.text, h.label + ' by ' + h.by_label);
+    assert.ok(!h.text.includes(a.practice.name) && !h.text.includes(a.provider.display_name), 'no row names the office: ' + h.text);
   }
   const texts = new Set(rows.map(({h}) => h.text));
-  for (const t of ['Booked by Hui Lin', 'Canceled by Hui Lin', 'Marked as completed by Cedarline Family Medicine',
-    'Marked as a missed visit by Cedarline Family Medicine']) assert.ok(texts.has(t), t);
-  // The seeds also have reminders sent by Visitwise, intake updates and both kinds of cancellation.
-  const history = seedFiles().flatMap(file => seedFixture(readSeed(file)).call(T('appointments.list'), {when: 'all'}).appointments.flatMap(a => a.history));
-  for (const code of ['booked', 'reminder_sent', 'intake_updated', 'cancelled_by_patient', 'cancelled_by_practice']) {
-    assert.ok(history.some(h => h.action === code), 'a seed history row records ' + code);
-  }
-  assert.ok(history.every(h => !/_/.test(h.text) && h.by_kind !== 'other'), 'no raw codes, no unknown actor');
-  assert.ok(history.some(h => h.text === 'Reminder sent by Visitwise'));
-  assert.ok(history.some(h => h.action === 'cancelled_by_practice' && h.by_kind === 'practice'));
+  for (const t of ['Booked by Hui Lin', 'Canceled by Hui Lin', 'Visit completed', 'Rescheduled by Hui Lin', 'Reminder sent by Visitwise', 'Recorded as a missed visit (simulated)']) assert.ok(texts.has(t), t);
 });
 
-test('seeds: every seed-N.json validates on its own, fits one load request, and names itself', () => {
-  const seedValid = compile(require('../../schemas/seed.schema.json'), path.join(root, 'schemas'));
-  const files = seedFiles(), ids = new Set();
-  assert.ok(files.length >= 1);
-  files.forEach((file, i) => {
-    const text = fs.readFileSync(file, 'utf8'), seed = JSON.parse(text), name = path.basename(file, '.json');
+// Seeds of shape v3 anywhere under seeds/. People and accounts of all of them are in seeds/binding.json when it is there.
+function seedFiles(dir = path.join(root, 'seeds')) {
+  return fs.readdirSync(dir, {withFileTypes: true}).flatMap(e => (e.isDirectory() ? seedFiles(path.join(dir, e.name)) : e.name.endsWith('.json') ? [path.join(dir, e.name)] : []))
+    .filter(file => /"schema":\s*"visitwise\.seed\.v3"/.test(fs.readFileSync(file, 'utf8').slice(0, 400)));
+}
+test('seeds: every v3 seed validates on the package catalog, fits one load request and its account reads back', t => {
+  const files = seedFiles(), shared = path.join(root, 'seeds', 'binding.json'), names = new Set(), seedValid = compile(require('../../schemas/seed.schema.json'), path.join(root, 'schemas'));
+  t.diagnostic(files.length + ' seeds of shape v3');
+  for (const file of [...files, path.join(root, 'fixtures', 'minimal.json')]) {
+    const text = fs.readFileSync(file, 'utf8'), seed = JSON.parse(text), name = path.relative(root, file);
     assert.ok(Buffer.byteLength(text) < 2 * 1024 * 1024, name + ' is under 2 MiB');
     assert.ok(seedValid(seed), name + ' matches the seed schema');
-    plugin.validateSeed({app_id: 'visitwise', role: 'infra', virtual_now: seed.virtual_now, binding}, seed);
-    assert.equal(seed.seed_id, name, 'seed_id is the file name');
-    assert.ok(!ids.has(seed.seed_id));
-    ids.add(seed.seed_id);
-    assert.equal(seedFixture(seed).call(T('household.get')).seed_id, seed.seed_id);
-    const logs = [];
-    plugin.handleTool({app_id: 'visitwise', role: 'agent', virtual_now: seed.virtual_now, binding, log: (step, d) => logs.push([step, d])}, seed, T('search'), {});
-    assert.equal(logs.find(([step]) => step === 'visitwise.search')[1].seed_id, seed.seed_id, 'diagnostics name the seed');
-    assert.equal(i + 1, parseInt(name.slice(5), 10), 'seeds are numbered 1..N without gaps');
-  });
+    assert.ok(!names.has(seed.seed_id), name + ' has a seed_id of its own');
+    names.add(seed.seed_id);
+    const binding = fs.existsSync(shared) && files.includes(file) ? JSON.parse(fs.readFileSync(shared, 'utf8')) : require('../../fixtures/binding.json');
+    const f = fixture({packaged: true, seed, now: seed.virtual_now, binding, validateEachCall: false, logging: false}), out = f.call(T('household.get'));
+    assert.deepEqual([out.seed_id, out.metro.id], [seed.seed_id, seed.home_metro], name);
+    assert.deepEqual(seed.simulated_reviews || [], [], name + ' has no invented review of a real clinician');
+    for (const a of f.call(T('appointments.list'), {when: 'all'}).appointments) for (const h of a.history) assert.ok(h.by_kind !== 'other' && !/_/.test(h.text), name + ' ' + a.id + ': ' + h.text);
+  }
+});
+test('seeds: a seed of shape v2 is refused by the schema', () => {
+  const seedValid = compile(require('../../schemas/seed.schema.json'), path.join(root, 'schemas')), seed = household();
+  assert.ok(seedValid(seed));
+  assert.equal(seedValid({...seed, schema: 'visitwise.seed.v2'}), false);
+  assert.equal(seedValid({...seed, metro: {id: 'la-county'}, providers: []}), false);
 });
 
 // gui/src/format.js has no imports, so a data: URL loads it as a module on every supported Node.

@@ -22,6 +22,11 @@
           "caller": "agent"
         },
         {
+          "name": "visitwise.search.suggest",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
           "name": "visitwise.providers.get",
           "effect": "read",
           "caller": "agent"
@@ -32,7 +37,37 @@
           "caller": "agent"
         },
         {
+          "name": "visitwise.providers.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
           "name": "visitwise.practices.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "visitwise.practices.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "visitwise.hospitals.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "visitwise.hospitals.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "visitwise.insurers.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "visitwise.insurers.get",
           "effect": "read",
           "caller": "agent"
         },
@@ -42,7 +77,52 @@
           "caller": "agent"
         },
         {
+          "name": "visitwise.specialties.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "visitwise.specialties.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "visitwise.visit_reasons.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "visitwise.visit_reasons.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "visitwise.locations.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "visitwise.locations.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
           "name": "visitwise.household.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "visitwise.care_team.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "visitwise.insurance.cards",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "visitwise.account.get",
           "effect": "read",
           "caller": "agent"
         },
@@ -57,7 +137,22 @@
           "caller": "agent"
         },
         {
+          "name": "visitwise.appointments.export_ics",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "visitwise.fees.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
           "name": "visitwise.reviews.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "visitwise.reviews.mine",
           "effect": "read",
           "caller": "agent"
         },
@@ -68,16 +163,6 @@
         },
         {
           "name": "visitwise.notices.outbound",
-          "effect": "read",
-          "caller": "agent"
-        },
-        {
-          "name": "visitwise.specialties.list",
-          "effect": "read",
-          "caller": "agent"
-        },
-        {
-          "name": "visitwise.specialties.get",
           "effect": "read",
           "caller": "agent"
         },
@@ -102,12 +187,102 @@
           "caller": "agent"
         },
         {
+          "name": "visitwise.appointments.reschedule",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "visitwise.appointments.cancel",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "visitwise.appointments.update",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "visitwise.intake.update",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "visitwise.insurance.set",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "visitwise.patients.add",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "visitwise.patients.update",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "visitwise.patients.remove",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
           "name": "visitwise.saved.add",
           "effect": "write",
           "caller": "agent"
         },
         {
           "name": "visitwise.saved.remove",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "visitwise.reviews.submit",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "visitwise.reviews.update",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "visitwise.notices.mark_read",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "visitwise.account.update",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "visitwise.preferences.update",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "visitwise.session.sign_up",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "visitwise.session.sign_in",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "visitwise.session.sign_out",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "visitwise.session.request_password_reset",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "visitwise.session.reset_password",
           "effect": "write",
           "caller": "agent"
         }
@@ -183,7 +358,47 @@
         "status": "implemented"
       },
       {
+        "type": "visitwise.appointment.practice_cancelled",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "visitwise.appointment.practice_rescheduled",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "visitwise.appointment.completed",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "visitwise.appointment.no_show",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "visitwise.appointment.reminder_due",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
         "type": "visitwise.provider.plan_dropped",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "visitwise.provider.plan_added",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "visitwise.provider.new_patients_changed",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "visitwise.review.published",
         "schema_ref": "schemas/events.schema.json",
         "status": "implemented"
       }

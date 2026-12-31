@@ -3,7 +3,7 @@
 //   node apps/visitwise/examples/deliver-to-mail.cjs [allowed|no_grant|mail_absent|unknown_ack|incompatible_contract|plan_changed] [trace.json]
 //
 // 1. Visitwise Agent: search, hold and book a visit for Mia (local commit: appointment + one notice record). The
-//    plan_changed case instead loads seed 1 and applies its visitwise.provider.plan_dropped event through Infra
+//    plan_changed case instead applies the visitwise.provider.plan_dropped event of examples/events.json through Infra
 //    (local commit: the booked visit flagged out_of_network_after_change + one plan_changed notice record).
 // 2. The Infra harness reads the message with visitwise.notices.outbound over the Visitwise business (Agent-role)
 //    connection, because Core gives an Infra connection only the env.* operations. It then publishes the message
@@ -19,7 +19,7 @@
 //   unknown_ack            the Mail receiver connection is lost before it acknowledges: status unknown,
 //                          code receiver_unconfirmed, and the Router halts the run
 //   incompatible_contract  the publisher's vendored copy of Mail's wire schema differs from Mail's: incompatible_contract
-//   plan_changed           seed 1's plan drop: the plan_changed notice is delivered once to the guardian's mailbox, with
+//   plan_changed           the example plan drop: the plan_changed notice is delivered once to the guardian's mailbox, with
 //                          the same retries as allowed, and neither Visitwise's copy nor Mail's names the visit reason
 const fs = require('node:fs');
 const path = require('node:path');
@@ -31,7 +31,7 @@ const repo = path.resolve(appDir, '..', '..');
 const {Client} = require(path.join(repo, 'runtime', 'client.cjs'));
 const CASES = ['allowed', 'no_grant', 'mail_absent', 'unknown_ack', 'incompatible_contract', 'plan_changed'];
 const REGISTRY = 'visitwise.registry.json';            // repository root: Visitwise + Mail 1.3.0
-const MAIL_ACCOUNT = 'mail-patient-001', HOLDER = 'person-patient-001', MIA = 'pat-003';
+const MAIL_ACCOUNT = 'mail-patient-001', HOLDER = 'person-patient-001', MIA = 'pat-003', PRACTICE = 'prac-coral-clinics';
 const read = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 const copy = x => structuredClone(x);
 
@@ -82,13 +82,13 @@ const until = async (check, ms = 3000) => { const end = Date.now() + ms; while (
 
 // The allowed and refused cases: search, hold and book a visit for Mia on the fixture loaded at the registry clock.
 async function bookForMia(vwAgent, vw0) {
-  const search = await vwAgent.call('visitwise.search', {specialty_id: 'pediatricians', patient_id: MIA});
+  const search = await vwAgent.call('visitwise.search', {specialty_id: 'pediatricians', practice_id: PRACTICE, patient_id: MIA});
   const first = search.results[0];
   const hold = await vwAgent.call('visitwise.slots.hold', {slot_id: first.next_open.slot_id, patient_id: MIA, request_id: 'demo-hold', expected_version: vw0.version});
   const practice = await vwAgent.call('visitwise.practices.get', {practice_id: first.provider.practice.id});
   const intake = Object.fromEntries(practice.intake_questions.filter(q => q.required && (!q.specialty_ids || q.specialty_ids.includes('pediatricians')))
     .map(q => [q.id, q.kind === 'yes_no' ? false : q.options ? q.options[0] : 'None']));
-  const booked = await vwAgent.call('visitwise.appointments.book', {hold_id: hold.hold.hold_id, patient_id: MIA, visit_reason_id: 'well-child-checkup',
+  const booked = await vwAgent.call('visitwise.appointments.book', {hold_id: hold.hold.hold_id, patient_id: MIA, visit_reason_id: 'annual-pediatric-checkup',
     intake_answers: intake, request_id: 'demo-book', expected_version: hold.version});
   if (booked.status !== 'committed') throw new Error('Booking failed: ' + JSON.stringify(booked));
   return {seed: 'fixtures/minimal.json', initial_version: vw0.version, initial_virtual_now: vw0.snapshot.virtual_now, commit: {hold: hold.hold.hold_id},
@@ -96,15 +96,11 @@ async function bookForMia(vwAgent, vw0) {
     virtual_now: vw0.snapshot.virtual_now};
 }
 
-// The plan_changed case: Infra loads seed 1 and applies its plan_dropped event; the one booked visit it affects keeps
+// The plan_changed case: Infra applies the example plan_dropped event to the fixture; the one booked visit it affects keeps
 // its booking, is flagged, and gets one plan_changed notice.
 async function planChange(vwInfra, vwAgent, vw0) {
-  const seed = read(path.join(appDir, 'seeds/seed-1.json'));
-  const loaded = await vwInfra.call('env.load_seed', {expected_version: vw0.version, request_id: 'demo-seed-1', data: seed,
-    binding: read(path.join(appDir, 'fixtures/binding.json')), policies: read(path.join(appDir, 'fixtures/policies.json')), virtual_now: seed.virtual_now});
-  if (loaded.status !== 'ready') throw new Error('Seed 1 failed to load: ' + JSON.stringify(loaded).slice(0, 400));
-  const start = await vwInfra.call('env.snapshot');
-  const event = read(path.join(appDir, 'seeds/seed-1.events.json')).find(e => e.operation === 'visitwise.provider.plan_dropped');
+  const start = vw0;
+  const event = read(path.join(appDir, 'examples/events.json')).find(e => e.operation === 'visitwise.provider.plan_dropped');
   const flaggedBefore = new Set(start.snapshot.data.appointments.filter(a => a.out_of_network_after_change).map(a => a.id));
   const applied = await vwInfra.call('env.apply_event', {expected_version: start.version, event});
   if (applied.status !== 'committed') throw new Error('The plan_dropped event failed: ' + JSON.stringify(applied));
@@ -114,7 +110,7 @@ async function planChange(vwInfra, vwAgent, vw0) {
   const notices = (await vwAgent.call('visitwise.notices.list', {appointment_id: flagged[0].id})).notices.filter(n => n.kind === 'plan_changed');
   if (notices.length !== 1) throw new Error('Expected one plan_changed notice, found ' + notices.length);
   const after = await vwInfra.call('env.snapshot');
-  return {seed: 'seeds/seed-1.json', initial_version: start.version, initial_virtual_now: start.snapshot.virtual_now,
+  return {seed: 'fixtures/minimal.json', initial_version: start.version, initial_virtual_now: start.snapshot.virtual_now,
     commit: {event_id: event.event_id, event_at: event.at, payload: event.payload, event_status: applied.status},
     appointment_id: flagged[0].id, notice_id: notices[0].id, notice_kind: 'plan_changed', version: after.version, virtual_now: after.snapshot.virtual_now};
 }

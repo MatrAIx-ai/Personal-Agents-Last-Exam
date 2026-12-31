@@ -1,26 +1,14 @@
 'use strict';
-// Seed shape v2 (plans/visitwise-v2-data-shape.md) on the minimal fixture, which is a v2 seed with synthetic records.
-// published() adds what only Zocdoc-derived seeds carry: published review totals, undated plan and new-patient records,
-// null names and phones, photos, the profile facts, a review shown without a date and a discovery-only provider without
-// listed visit reasons.
+// What a listing or a register publishes about a clinician, on the test catalog: published review totals, undated plan and
+// new-patient records, null names and phones, photos, the profile facts, a review shown without a date, a clinician known
+// only from a listing, a care site without a person, and the age rules of visit reasons.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {fixture, T, MIA, HUI, INTAKE, holdAndBook, openSlot, refuses} = require('./util.cjs');
-const {compile} = require('../schema-validator.cjs');
-const path = require('node:path');
-const plugin = require('../../plugin.cjs');
+const {fixture, catalogWith, T, MIA, HUI, INTAKE, holdAndBook, openSlot, refuses} = require('./util.cjs');
 const eligibility = require('../../src/eligibility.cjs');
 
-const root = path.resolve(__dirname, '..', '..');
-const seedValid = compile(require('../../schemas/seed.schema.json'), path.join(root, 'schemas'));
-const binding = require('../../fixtures/binding.json');
-const ctx = {app_id: 'visitwise', role: 'infra', virtual_now: '2026-12-19T09:00:00-08:00', binding};
-
 const PUBLISHED = {'prv-001': {count: 342, overall: 4.72, bedside: 4.77, wait: 4.71}, 'prv-004': {count: 15, overall: 4.6, bedside: null, wait: null}};
-
-function published() {
-  const d = structuredClone(require('../../fixtures/minimal.json'));
-  d.metro.cities = ['Culver City', 'Los Angeles', 'Santa Monica'];
+function publish({la: d}) {
   d.practices.forEach((pr, i) => Object.assign(pr, {cms_group_name: pr.name.toUpperCase(), org_pac_id: String(1000000000 + i)}));
   d.practices[2].phone = null;
   d.locations.forEach((l, i) => { l.coord_source = i % 2 ? 'census-geocoder' : 'zocdoc'; });
@@ -31,43 +19,40 @@ function published() {
       photo: i === 0 ? {src: '/photos/z10000.webp', width: 160, height: 160, bytes: 3314, sha256: 'ab'.repeat(32)} : null,
       popular_visit_reason_ids: p.visit_reason_ids.slice(0, 1), highlights: i === 0 ? ['Patients often return', 'Excellent wait time'] : [],
       board_certifications: i === 0 ? ['American Board of Pediatrics'] : [], education: i === 0 ? ['UCLA, Medical School'] : [],
+      medical_school: i === 3 ? 'Example School of Medicine' : null, grad_year: i === 3 ? 2004 : null, medicare_assignment: i === 3 ? true : i === 4 ? false : null, enrolled_since: i === 3 ? '2006-03-01' : null,
       listed_since: i === 1 ? null : '2025-02-16',
       accepting_new: [{from: null, accepting: p.accepting_new[0].accepting}, ...p.accepting_new.slice(1)],
-      accepted_plans: p.accepted_plans.filter(a => a.to === null).map(a => ({plan_id: a.plan_id, from: null, to: null})),
-      review_summary: PUBLISHED[p.id] ? {...PUBLISHED[p.id]} : p.review_summary.count ? {...p.review_summary, count: p.review_summary.count + 5} : p.review_summary
+      accepted_plans: p.accepted_plans.filter(a => a.to === null).map(a => ({plan_id: a.plan_id, from: null, to: null, source: 'published'})),
+      review_summary: PUBLISHED[p.id] ? {...PUBLISHED[p.id]} : p.review_summary?.count ? {...p.review_summary, count: p.review_summary.count + 5} : null
     });
     if (i === 3) p.specialty_label = 'Family Nurse Practitioner';
   });
   d.providers[2].gender = null;
   // A provider seen only on a results page: no listed reasons, no reviews, one plan.
-  const disc = d.providers.find(p => p.id === 'prv-008');
-  Object.assign(disc, {discovery_only: true, visit_reason_ids: [], popular_visit_reason_ids: [], npi: null, languages: [],
-    review_summary: {count: 0, overall: null, bedside: null, wait: null}, accepted_plans: [{plan_id: 'cobaltcare-ppo-silver', from: null, to: null}]});
+  Object.assign(d.providers.find(p => p.id === 'prv-008'), {discovery_only: true, visit_reason_ids: [], popular_visit_reason_ids: [], npi: null, languages: [],
+    review_summary: null, accepted_plans: [{plan_id: 'cobaltcare-ppo-silver', from: null, to: null, source: 'published'}]});
   d.reviews = d.reviews.filter(r => r.provider_id !== 'prv-008');
   for (const r of d.reviews) r.ratings = {overall: r.ratings.overall, bedside: null, wait: null};
   // A review the page shows as "More than 1 year ago", placed first on the page.
   d.reviews.unshift({id: 'rev-0000', provider_id: 'prv-001', author_label: 'Initials hidden', verified: false, submitted_at: null,
     date_label: 'More than 1 year ago', ratings: {overall: 5, bedside: null, wait: null}, text: 'Kind with our toddler.'});
-  return d;
 }
-const valid = d => { assert.ok(seedValid(d), 'seed schema'); plugin.validateSeed(ctx, d); return true; };
+const published = () => fixture({catalog: catalogWith(publish)});
 
-test('seed v2: the minimal fixture is a v2 seed; the published fields validate and keep search, profiles and booking working', () => {
-  assert.equal(require('../../fixtures/minimal.json').schema, 'visitwise.seed.v2');
-  valid(structuredClone(require('../../fixtures/minimal.json')));
-  const d = published();
-  valid(d);
-  const f = fixture({seed: d});
+test('published fields: shown as published, and search, profiles and booking work with them', () => {
+  const f = published();
   const all = f.call(T('search'), {radius_miles: 50});
   assert.ok(all.total >= 7);
   const p = f.call(T('providers.get'), {provider_id: 'prv-001'});
-  assert.deepEqual(p.provider.photo, d.providers[0].photo, 'the photo as the seed records it (src, size, bytes, sha256)');
+  assert.deepEqual(p.provider.photo, {src: '/photos/z10000.webp', width: 160, height: 160, bytes: 3314, sha256: 'ab'.repeat(32)}, 'the photo as recorded');
   assert.deepEqual([p.provider.npi, p.provider.credentials, p.provider.bio, p.provider.listed_since, p.provider.discovery_only],
     ['1500000000', ['MD'], null, '2025-02-16', false]);
   assert.deepEqual(p.provider.highlights, ['Patients often return', 'Excellent wait time']);
   assert.deepEqual([p.provider.board_certifications, p.provider.education], [['American Board of Pediatrics'], ['UCLA, Medical School']]);
-  assert.deepEqual(p.popular_visit_reasons.map(r => r.id), [d.providers[0].visit_reason_ids[0]]);
-  assert.equal(p.practice.cms_group_name, d.practices.find(x => x.id === p.practice.id).cms_group_name);
+  assert.deepEqual(p.popular_visit_reasons.map(r => r.id), ['well-child-checkup']);
+  assert.equal(p.practice.cms_group_name, 'JUNIPER KIDS PEDIATRICS');
+  const register = id => { const x = f.call(T('providers.get'), {provider_id: id}).provider; return [x.medical_school, x.grad_year, x.medicare_assignment, x.enrolled_since]; };
+  assert.deepEqual([register('prv-004'), register('prv-005'), register('prv-001')], [['Example School of Medicine', 2004, true, '2006-03-01'], [null, null, false, null], [null, null, null, null]]);
   assert.ok(p.locations.every(l => l.name && ['zocdoc', 'census-geocoder'].includes(l.coord_source)));
   // Undated records are in effect: plans are active today and new patients are accepted.
   assert.ok(p.accepted_plans.length && p.accepted_plans.every(a => a.from === null && a.to === null && a.active_today));
@@ -103,8 +88,8 @@ test('seed v2: the minimal fixture is a v2 seed; the published fields validate a
   assert.equal(f.call(T('specialties.list')).specialties.every(s => 'icon' in s), true);
 });
 
-test('seed v2: a discovery-only provider offers its specialties\' visit reasons and can be found and booked', () => {
-  const f = fixture({seed: published()});
+test('published fields: a discovery-only provider offers its specialties\' visit reasons and can be found and booked', () => {
+  const f = published();
   const p = f.call(T('providers.get'), {provider_id: 'prv-008'});
   assert.equal(p.provider.discovery_only, true);
   const derm = f.call(T('specialties.get'), {specialty_id: 'dermatologists'}).visit_reasons.map(r => r.id);
@@ -118,43 +103,18 @@ test('seed v2: a discovery-only provider offers its specialties\' visit reasons 
   assert.equal(booked.appointment.visit_reason.id, 'skin-check');
 });
 
-test('seed v2: validation keeps the null-date and published-summary rules', () => {
-  const bad = (change, pattern) => {
-    const d = published();
-    change(d);
-    assert.throws(() => { if (!seedValid(d)) throw Object.assign(new Error('schema'), {code: 'invalid_seed'}); plugin.validateSeed(ctx, d); },
-      e => e.code === 'invalid_seed' && (e.message === 'schema' || pattern.test(e.message)), String(change));
-  };
-  bad(d => { d.providers[1].accepting_new.push({from: null, accepting: true}); }, /ascend/);     // null from only first
-  bad(d => { d.providers[0].review_summary.overall = null; }, /review_summary/);                // a count needs an overall
-  bad(d => { d.providers[5].review_summary = {count: 0, overall: 4, bedside: null, wait: null}; }, /review_summary/);
-  bad(d => { d.providers[0].popular_visit_reason_ids = ['astrology']; }, /unknown popular visit reason/);
-  bad(d => { d.providers[0].accepted_plans[0] = {plan_id: d.providers[0].accepted_plans[0].plan_id, from: '2026-03-04', to: '2026-02-01'}; }, /ends before/);
-  bad(d => { d.reviews[0].submitted_at = '2026-13-40'; }, /submitted_at/);
-  bad(d => { d.locations[0].coord_source = 'guess'; }, /schema/);
-  bad(d => { d.reviews[1].date_label = undefined; delete d.reviews[1].date_label; }, /schema/);
-  bad(d => { d.providers[0].accepted_carriers = [{carrier_id: 'nobody', from: null, to: null}]; }, /unknown carrier/);
-  bad(d => { d.providers[0].insurance_more_count = 3; }, /needs accepted_carriers/);
-  bad(d => { d.schema = 'visitwise.seed.v1'; }, /schema/);
-  // Allowed: an undated plan with an end date (the plan_dropped event writes these), and an unpublished wait average.
-  const d = published();
-  d.providers[0].accepted_plans[0].to = '2027-01-01';
-  d.providers[1].review_summary.wait = null;
-  assert.ok(valid(d));
-});
-
-test('household.get: the region\'s cities with providers, each with a ZIP to search and the provider count', () => {
-  // metro.cities names the region's cities; a city with no office (Culver City, Santa Monica here) is left out, and
-  // offices outside the region (Long Beach) do not add a city.
-  const f = fixture({seed: published()});
-  assert.deepEqual(f.call(T('household.get')).metro.cities, [{name: 'Los Angeles', zip: '90034', provider_count: 7}]);
-  assert.equal(f.call(T('household.get')).seed_schema, 'visitwise.seed.v2');
-  // Without metro.cities, the cities of metro.zips.
-  const seed = structuredClone(require('../../fixtures/minimal.json'));
-  delete seed.metro.cities;
-  const g = fixture({seed}), cities = g.call(T('household.get')).metro.cities;
-  assert.deepEqual(cities, [{name: 'Long Beach', zip: '90802', provider_count: 1}, {name: 'Los Angeles', zip: '90034', provider_count: 7}]);
-  for (const c of cities) assert.ok(g.call(T('search'), {zip: c.zip, radius_miles: 5, include_later: true}).total >= 1, 'searching ' + c.zip + ' finds ' + c.name);
+test('care sites: a clinic listed without a person has no first or last name, gender or credential, and works everywhere', () => {
+  const f = fixture({catalog: catalogWith(({la}) => Object.assign(la.providers.find(p => p.id === 'prv-007'), {first_name: null, last_name: null, gender: null, credential: null, credentials: [],
+    display_name: 'Quillback Skin Clinic', review_summary: null}))});
+  const row = f.call(T('providers.list'), {letter: 'Q'}).providers;
+  assert.deepEqual(row.map(p => [p.id, p.display_name, p.credential, p.review_count]), [['prv-007', 'Quillback Skin Clinic', null, 0]], 'filed under its own name');
+  assert.deepEqual(f.call(T('search'), {query: 'quillback'}).results.map(r => [r.provider.id, r.provider.first_name, r.provider.gender]), [['prv-007', null, null]]);
+  assert.deepEqual(f.call(T('search.suggest'), {query: 'quill'}).providers.map(p => p.display_name), ['Quillback Skin Clinic']);
+  const {booked} = holdAndBook(f, openSlot(f, 'prv-007', '2026-12-20').slot_id, {patient_id: HUI, visit_reason_id: 'skin-check', intake_answers: INTAKE.bd});
+  const [notice] = f.call(T('notices.list'), {appointment_id: booked.appointment.id}).notices;
+  assert.equal(notice.title, 'Visit booked with Quillback Skin Clinic');
+  assert.doesNotMatch(notice.body, /null|undefined/);
+  assert.doesNotMatch(f.call(T('appointments.export_ics'), {appointment_ids: [booked.appointment.id]}).calendar.text, /null|undefined/);
 });
 
 test('eligibility: a visit reason that names an age refuses a patient outside it, at hold and at booking', () => {

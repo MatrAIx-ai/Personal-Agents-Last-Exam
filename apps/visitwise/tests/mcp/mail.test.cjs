@@ -24,10 +24,11 @@ test('contract: every outbound message validates against Mail 1.3.0 and the runt
   const mailWire = compile(JSON.parse(fs.readFileSync(path.join(mailDir, 'schemas/router-message.schema.json'), 'utf8')), path.join(mailDir, 'schemas'));
   const notification = compile(JSON.parse(fs.readFileSync(path.join(repo, 'runtime/contracts/schemas/notification.schema.json'), 'utf8')),
     path.join(repo, 'runtime/contracts/schemas'));
-  // The fixture's booking notices, plus the plan_changed notice the example plan_dropped event writes.
-  const drop = require('../../examples/events.json').find(e => e.operation === 'visitwise.provider.plan_dropped');
-  const at = {...ctx, virtual_now: drop.at}, changed = plugin.applyEvent({...at, role: 'infra'}, structuredClone(fixture), structuredClone(drop));
-  assert.deepEqual([...new Set(changed.notices.map(n => n.kind))].sort(), ['booking_confirmed', 'plan_changed']);
+  // Every kind of notice: the fixture's, those the example events write, and a password reset.
+  let changed = structuredClone(fixture), at = ctx;
+  for (const e of require('../../examples/events.json')) { at = {...ctx, virtual_now: e.at}; changed = plugin.applyEvent({...at, role: 'infra'}, changed, structuredClone(e)); }
+  changed = plugin.handleTool(at, changed, 'visitwise.session.request_password_reset', {email: fixture.account.email}).data;
+  assert.deepEqual([...new Set(changed.notices.map(n => n.kind))].sort(), [...require('../../tools/build-tools.cjs').NOTICE_KINDS].sort());
   for (const n of changed.notices) {
     const {message} = plugin.handleTool(at, changed, 'visitwise.notices.outbound', {notice_id: n.id}).result;
     assert.ok(mailWire(message), n.id + ' matches examples/apps/mail/schemas/router-message.schema.json');
@@ -94,10 +95,10 @@ test('mail: a booking for Mia is delivered once to the guardian\'s mailbox; retr
   assert.equal(t.after.visitwise_unchanged_by_delivery, true);
 });
 
-test('mail: seed 1\'s plan drop delivers one plan_changed notice to the guardian\'s mailbox, without the visit reason', async () => {
+test('mail: a plan drop delivers one plan_changed notice to the guardian\'s mailbox, without the visit reason', async () => {
   const t = await demo.run({kind: 'plan_changed'});
-  const event = require('../../seeds/seed-1.events.json').find(e => e.operation === 'visitwise.provider.plan_dropped');
-  assert.equal(t.initial.visitwise_seed, 'seeds/seed-1.json');
+  const event = require('../../examples/events.json').find(e => e.operation === 'visitwise.provider.plan_dropped');
+  assert.equal(t.initial.visitwise_seed, 'fixtures/minimal.json');
   assert.deepEqual([t.local_commit.event_id, t.local_commit.event_status, t.local_commit.payload], [event.event_id, 'committed', event.payload]);
   assert.deepEqual([t.local_commit.appointment_status, t.local_commit.out_of_network_after_change, t.local_commit.notice_kind], ['booked', true, 'plan_changed']);
   assert.ok(t.local_commit.start.slice(0, 10) >= event.payload.effective_from, 'the flagged visit is on or after the change');

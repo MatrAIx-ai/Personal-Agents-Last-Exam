@@ -1,10 +1,14 @@
 'use strict';
-// Shared helpers for the business tests (fixtures/minimal.json at the clock in fixtures/clock.json).
+// Shared helpers for the business tests (tests/fixtures/ at the clock in fixtures/clock.json).
 const assert = require('node:assert/strict');
-const {fixture, clock} = require('../harness.cjs');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const {fixture, clock, TEST_CATALOG} = require('../harness.cjs');
+const {readCatalog} = require('../catalog-check.cjs');
 
 const T = name => 'visitwise.' + name;
-// The household of fixtures/minimal.json.
+// The household of tests/fixtures/household.json.
 const HUI = 'pat-001', PARTNER = 'pat-002', MIA = 'pat-003', LEO = 'pat-004';
 const HOLDER = 'person-patient-001';
 // Intake answers that satisfy each practice's required questions.
@@ -62,5 +66,22 @@ function holdAndBook(f, slotId, booking) {
   return {hold, booked: f.call(T('appointments.book'), {hold_id: hold.hold_id, ...booking})};
 }
 
-module.exports = {fixture, clock, T, HUI, PARTNER, MIA, LEO, HOLDER, INTAKE, refuses, schemaRefuses, alternativesOf, slots, openSlot,
+// The test catalog (index and city files) and household, as copies to change.
+const catalogFiles = () => { const {index, metros} = readCatalog(TEST_CATALOG); return {index, ...metros}; };
+const household = () => structuredClone(require('../fixtures/household.json'));
+// A folder with a changed test catalog, for fixture({catalog}); removed when the process ends.
+const folders = [];
+process.once('exit', () => { for (const dir of folders) fs.rmSync(dir, {recursive: true, force: true}); });
+function catalogWith(change) {
+  const files = catalogFiles(), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'visitwise-test-catalog-'));
+  folders.push(dir);
+  change(files);
+  const {index, ...metros} = files;
+  fs.writeFileSync(path.join(dir, 'index.json'), JSON.stringify(index));
+  for (const [id, file] of Object.entries(metros)) fs.writeFileSync(path.join(dir, id + '.json'), JSON.stringify(file));
+  fs.copyFileSync(path.join(TEST_CATALOG, 'zcta.json'), path.join(dir, 'zcta.json'));
+  return dir;
+}
+
+module.exports = {catalogFiles, catalogWith, household, TEST_CATALOG, fixture, clock, T, HUI, PARTNER, MIA, LEO, HOLDER, INTAKE, refuses, schemaRefuses, alternativesOf, slots, openSlot,
   stateOf, holdAndBook};

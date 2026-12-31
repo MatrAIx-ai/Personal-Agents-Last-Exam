@@ -2,7 +2,7 @@
 // Workflow 5: the visitwise.slot.opened, visitwise.slot.closed and visitwise.provider.plan_dropped Infra events.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {fixture, T, MIA, INTAKE, HOLDER, refuses, alternativesOf, openSlot, stateOf, slots, holdAndBook} = require('./util.cjs');
+const {fixture, catalogWith, T, MIA, INTAKE, HOLDER, refuses, alternativesOf, openSlot, stateOf, slots, holdAndBook} = require('./util.cjs');
 const {compile} = require('../schema-validator.cjs');
 
 const event = (operation, payload, at, id) => ({event_id: id || 'evt-' + operation.split('.').pop() + '-1', at, operation: 'visitwise.slot.' + operation, payload});
@@ -118,13 +118,16 @@ test('provider.plan_dropped: the plan ends on the date; a booked visit after it 
   const {booked: early} = holdAndBook(f, openSlot(f, 'prv-003', '2026-12-21').slot_id, {patient_id: MIA, visit_reason_id: 'sick-visit',
     coverage_id: 'cov-004', intake_answers: INTAKE.cfmChild});
   f.event(dropped({}));
-  const entry = f.data.providers.find(p => p.id === 'prv-003').accepted_plans.find(a => a.plan_id === 'sunmesa-hmo-bronze');
-  assert.deepEqual(entry, {plan_id: 'sunmesa-hmo-bronze', from: '2026-02-01', to: '2026-12-25'});
+  const entry = f.call(T('providers.get'), {provider_id: 'prv-003'}).accepted_plans.find(a => a.plan_id === 'sunmesa-hmo-bronze');
+  assert.deepEqual([entry.from, entry.to, entry.active_today], ['2026-02-01', '2026-12-25', true]);
+  assert.deepEqual(f.data.provider_changes, [{id: 'chg-0001', kind: 'plan_dropped', provider_id: 'prv-003', plan_id: 'sunmesa-hmo-bronze', accepting: null,
+    effective_from: '2026-12-25', event_id: 'evt-plan-dropped-1', at: '2026-12-19T09:30:00-08:00'}], 'a change of the run; the package record is as before');
+  assert.equal(fixture().call(T('providers.get'), {provider_id: 'prv-003'}).accepted_plans.find(a => a.plan_id === 'sunmesa-hmo-bronze').to, null, 'another run is untouched');
   const after = f.call(T('appointments.get'), {appointment_id: 'appt-0004'}).appointment;
   assert.deepEqual([after.status, after.out_of_network_after_change, after.slot_id], ['booked', true, before.slot_id]);
   // A simulated scenario event: Visitwise records the change in its own voice and attributes it to no one.
   assert.deepEqual(after.history.at(-1), {at: '2026-12-19T09:30:00-08:00', action: 'plan_changed', by: 'visitwise', label: 'Plan no longer in network',
-    by_kind: 'visitwise', by_label: 'Visitwise', text: 'Plan no longer in network (simulated change)'});
+    by_kind: 'simulation', by_label: 'Simulated change', text: 'Plan no longer in network (simulated change)'});
   assert.equal(f.call(T('appointments.get'), {appointment_id: early.appointment.id}).appointment.out_of_network_after_change, false);
   const notices = f.call(T('notices.list'), {appointment_id: 'appt-0004'}).notices.filter(n => n.kind === 'plan_changed');
   assert.equal(notices.length, 1);
@@ -157,12 +160,12 @@ test('provider.plan_dropped: refusals, a change on the first day of a record, an
   refuses(f, () => f.event(dropped({plan_id: 'no-such-plan'})), 'not_found');
   refuses(f, () => f.event(dropped({effective_from: '2026-02-30'})), 'invalid_event');
   // A record that starts on the date is removed rather than given an empty span.
-  const seed = structuredClone(require('../../fixtures/minimal.json'));
-  seed.providers.find(p => p.id === 'prv-007').accepted_plans.push({plan_id: 'sunmesa-hmo-bronze', from: '2027-01-01', to: null});
-  const g = fixture({seed});
+  const g = fixture({catalog: catalogWith(({la}) => la.providers.find(p => p.id === 'prv-007').accepted_plans.push({plan_id: 'sunmesa-hmo-bronze', from: '2027-01-01', to: null, source: 'synthetic'}))});
+  const before = g.data.notices.length, takes = () => g.call(T('providers.get'), {provider_id: 'prv-007'}).accepted_plans.some(a => a.plan_id === 'sunmesa-hmo-bronze');
+  assert.ok(takes());
   g.event(dropped({provider_id: 'prv-007', effective_from: '2027-01-01'}));
-  assert.ok(!g.data.providers.find(p => p.id === 'prv-007').accepted_plans.some(a => a.plan_id === 'sunmesa-hmo-bronze'));
-  assert.equal(g.data.notices.length, seed.notices.length, 'no booked visit affected, no notice');
+  assert.ok(!takes());
+  assert.equal(g.data.notices.length, before, 'no booked visit affected, no notice');
   const valid = compile(require('../../schemas/events.schema.json'), require('node:path').resolve(__dirname, '..', '..', 'schemas'));
   assert.ok(valid(dropped({})));
   assert.ok(!valid({...dropped({}), payload: {provider_id: 'prv-003', plan_id: 'sunmesa-hmo-bronze'}}));

@@ -1,0 +1,78 @@
+'use strict';
+// The browse pages (clinicians, practices, hospitals, insurers, specialties, conditions, procedures, treatments) and the
+// search box's suggestions, for the home city and any other.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {fixture, T, refuses} = require('./util.cjs');
+const {kindOf} = require('../../src/reasons.cjs');
+
+test('directory: clinicians A to Z by last name, by letter, city, specialty and words, thirty a page', () => {
+  const f = fixture(), out = f.call(T('providers.list'));
+  assert.equal(out.total, 8);
+  const last = out.providers.map(p => p.display_name.split(' ').pop());
+  assert.deepEqual(last, [...last].sort((a, b) => a.localeCompare(b)));
+  assert.equal(out.letters.reduce((n, l) => n + l.count, 0), 8);
+  for (const {letter, count} of out.letters) assert.equal(f.call(T('providers.list'), {letter}).total, count, letter);
+  assert.deepEqual(f.call(T('providers.list'), {city: 'Long Beach'}).providers.map(p => p.city), ['Long Beach', ...[]].slice(0, f.call(T('providers.list'), {city: 'Long Beach'}).total));
+  assert.equal(f.call(T('providers.list'), {specialty_id: 'pediatricians'}).total, 3);
+  assert.deepEqual(f.call(T('providers.list'), {query: 'tsa'}).providers.map(p => p.id), ['prv-003']);
+  assert.deepEqual(f.call(T('providers.list'), {metro: 'phoenix'}).providers.map(p => [p.display_name, p.state]), [['Dr. Leopoldo Askgaard', 'AZ'], ['Dr. Marisabel Thornquist', 'AZ']]);
+  assert.deepEqual([f.call(T('providers.list'), {page: 2}).providers, f.call(T('providers.list'), {page: 2}).page_count], [[], 1]);
+  const big = fixture({packaged: true}), pages = big.call(T('providers.list')), second = big.call(T('providers.list'), {page: 2});
+  assert.deepEqual([pages.providers.length, second.providers.length, pages.page_count], [30, 30, Math.ceil(pages.total / 30)]);
+  assert.ok(!pages.providers.some(p => second.providers.some(q => q.id === p.id)));
+  refuses(f, () => f.call(T('providers.list'), {metro: 'boston'}), 'not_found');
+});
+
+test('directory: practices, hospitals and insurers with counts that searches agree with', () => {
+  const f = fixture(), practices = f.call(T('practices.list'));
+  assert.deepEqual(practices.practices.map(p => [p.name, p.provider_count]), [['Brightwater Dermatology', 2], ['Cedarline Family Medicine', 4], ['Juniper Kids Pediatrics', 2]]);
+  assert.deepEqual(practices.practices[0].cities.sort(), ['Long Beach', 'Los Angeles']);
+  assert.equal(f.call(T('practices.get'), {practice_id: practices.practices[0].id}).metro.id, 'la');
+  const hospitals = f.call(T('hospitals.list')).hospitals;
+  assert.deepEqual(hospitals.map(h => [h.name, h.provider_count]), [['Harbor Test Hospital', 2], ['St. Example Medical Center (Long Beach)', 1]]);
+  for (const h of hospitals) {
+    const one = f.call(T('hospitals.get'), {hospital_id: h.id});
+    assert.deepEqual([one.hospital.name, one.provider_count, one.providers.length], [h.name, h.provider_count, h.provider_count]);
+    assert.equal(f.call(T('search'), {metro: 'la', hospital_id: h.id, include_later: true}).total, h.provider_count);
+  }
+  assert.deepEqual(f.call(T('hospitals.get'), {hospital_id: 'hosp-st-example-medical-center-harlem'}).metro.id, 'nyc', 'found in its own city');
+  refuses(f, () => f.call(T('hospitals.get'), {hospital_id: 'hosp-st-example-medical-center-harlem', metro: 'la'}), 'not_found');
+  refuses(f, () => f.call(T('hospitals.get'), {hospital_id: 'hosp-none'}), 'not_found');
+  const insurers = f.call(T('insurers.list')).carriers;
+  assert.deepEqual(insurers.map(c => c.name), ['BrightSmile Dental', 'CobaltCare', 'Harborline Health', 'Sunmesa Health']);
+  const sunmesa = f.call(T('insurers.get'), {carrier_id: 'sunmesa'});
+  assert.deepEqual([sunmesa.plans.length, sunmesa.provider_count], [insurers[3].plan_count, insurers[3].provider_count]);
+  assert.deepEqual(f.call(T('insurers.get'), {carrier_id: 'sunmesa', metro: 'nyc'}).provider_count, 0);
+  assert.deepEqual(f.call(T('plans.list'), {carrier_id: 'cobaltcare'}).plans.map(p => p.id), ['cobaltcare-ppo-silver', 'cobaltcare-hmo-gold']);
+  assert.deepEqual(f.call(T('plans.list'), {query: 'dental'}), {...f.call(T('plans.list'), {query: 'dental'}), carriers: [{id: 'brightsmile', name: 'BrightSmile Dental', mark: {initials: 'BD', shape: 'square', hue: 190}}]});
+});
+
+test('directory: conditions, procedures and treatments cover every visit reason once; specialties count by city', () => {
+  const f = fixture(), all = f.call(T('visit_reasons.list')).visit_reasons, kinds = ['condition', 'procedure', 'treatment'].map(kind => f.call(T('visit_reasons.list'), {kind}).visit_reasons);
+  assert.equal(kinds.reduce((n, k) => n + k.length, 0), all.length);
+  assert.ok(kinds.every(k => k.length > 5));
+  const kind = label => all.find(r => r.label === label)?.kind;
+  assert.deepEqual(['Asthma', 'Back Pain', 'Annual Physical', 'Flu shot', 'Pap smear', 'Couples therapy', 'Birth control', 'Physical therapy evaluation', 'Feeling sick (cold, flu or fever)'].map(kind),
+    ['condition', 'condition', 'procedure', 'procedure', 'procedure', 'treatment', 'treatment', 'procedure', 'condition']);
+  assert.equal(kindOf({label: 'Asthma', kind: 'treatment'}), 'treatment', 'a kind in the data wins');
+  assert.deepEqual(f.call(T('visit_reasons.list'), {query: 'full-body sk'}).visit_reasons.map(r => r.id), ['skin-check']);
+  const one = f.call(T('visit_reasons.get'), {visit_reason_id: 'skin-check'});
+  assert.deepEqual([one.provider_count, one.specialties.find(s => s.id === 'dermatologists').count], [2, 2]);
+  assert.equal(all.find(r => r.id === 'skin-check').provider_count, 2);
+  assert.deepEqual(['la', 'nyc'].map(metro => f.call(T('specialties.list'), {metro}).specialties.find(s => s.id === 'pediatricians').provider_count), [3, 1]);
+  assert.deepEqual(f.call(T('specialties.get'), {specialty_id: 'pediatricians', metro: 'nyc'}).by_city.map(c => [c.city, c.count]), [['Brooklyn', 1], ['New York', 1]]);
+  refuses(f, () => f.call(T('visit_reasons.get'), {visit_reason_id: 'none'}), 'not_found');
+});
+
+test('search box: words match the start of names, whole-name starts and common specialties first, at most five of each', () => {
+  const f = fixture(), s = (query, metro) => f.call(T('search.suggest'), {query, ...(metro ? {metro} : {})});
+  assert.deepEqual(s('pedia').specialties[0], {id: 'pediatricians', label: 'Pediatrician'});
+  assert.ok(s('ped').visit_reasons.length === 5 && s('ped').practices.some(p => p.name === 'Juniper Kids Pediatrics'));
+  assert.deepEqual(s('wenqi').providers.map(p => p.id), ['prv-003']);
+  assert.deepEqual([s('odalys').providers.length, s('odalys', 'nyc').providers.length], [0, 1], 'one city at a time');
+  assert.deepEqual(s('harbor').hospitals.map(h => h.name), ['Harbor Test Hospital']);
+  assert.deepEqual(s('cobalt').carriers.map(c => c.id), ['cobaltcare']);
+  assert.deepEqual(Object.values(s('zzzz')).filter(Array.isArray).flat(), []);
+  assert.deepEqual(Object.values(s('  - ')).filter(Array.isArray).flat(), []);
+});

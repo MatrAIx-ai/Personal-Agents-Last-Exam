@@ -10,7 +10,6 @@
 //   "adolescent", "teen"                     10 to 19 years
 //   "pediatric", "child", "child's", "childhood"   under 18 years
 // The first matching row wins, top to bottom.
-const packageData = require('./data.cjs');
 const {fail, daysBetween} = require('./common.cjs');
 
 const DAY = 'day', MONTH = 'month';
@@ -52,10 +51,11 @@ function wellBabyRules(reasons) {
 }
 
 let table = null;
-// visit reason id -> {from, to, label} for the reasons that name an age; built once from the package data.
+// visit reason id -> {from, to, label} for the reasons that name an age; built once from the package data (required here,
+// not at the top, because the package data's own index uses this module).
 function rules() {
   if (table) return table;
-  const reasons = packageData.get().reasons;
+  const reasons = require('./data.cjs').reasons();
   table = wellBabyRules(reasons);
   for (const r of reasons) {
     if (table.has(r.id)) continue;
@@ -91,4 +91,10 @@ function check(patient, reason, date) {
   }
 }
 
-module.exports = {rules, view, check, eligible, fullMonths, STAGES};
+// Whether a reason is for patients under 18: its rule starts below that age.
+function forChildren(reason) {
+  const rule = reason && rules().get(reason.id);
+  return Boolean(rule) && inDays(rule.from) < 216 * 30.4375;
+}
+
+module.exports = {rules, view, check, eligible, fullMonths, forChildren, STAGES};

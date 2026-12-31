@@ -5,17 +5,19 @@
 const catalog = require('./catalog.cjs');
 const eligibility = require('./eligibility.cjs');
 const {findSlot, parseSlotId, unavailable, unavailableReason} = require('./availability.cjs');
-const {fail, nextId, nowMs, localIso, HOLD_TTL_MINUTES, holdEnded, log} = require('./common.cjs');
+const {fail, nextId, nowMs, localIso, tzLabel, HOLD_TTL_MINUTES, holdEnded, log} = require('./common.cjs');
 
-const holdView = h => ({hold_id: h.id, slot_id: h.slot_id, provider_id: h.provider_id, location_id: h.location_id,
-  visit_type: h.visit_type, patient_id: h.patient_id, start: h.start, end: h.end, created_at: h.created_at,
+// Every time on a hold is spelled in the office's zone.
+const zone = (ix, h) => ix.locations.get(h.location_id).tz;
+const holdView = (ix, h) => ({hold_id: h.id, slot_id: h.slot_id, provider_id: h.provider_id, location_id: h.location_id,
+  visit_type: h.visit_type, patient_id: h.patient_id, start: h.start, end: h.end, tz: zone(ix, h), tz_label: tzLabel(zone(ix, h)), created_at: h.created_at,
   expires_at: h.expires_at, hold_ttl_minutes: HOLD_TTL_MINUTES});
 const isLive = (ctx, h) => !holdEnded(h) && Date.parse(h.expires_at) > nowMs(ctx);
 // active | expired | released | booked. A booked or released hold keeps that status after its expiry time.
 const statusOf = (ctx, h) => h.appointment_id ? 'booked' : h.released_at ? 'released' : isLive(ctx, h) ? 'active' : 'expired';
 // slot_unavailable_reason: why the held slot cannot be booked now (null when it is open to this hold), the same code
 // a slot_unavailable error carries, so a page can tell "taken" from "blocked by the practice" before or after Book.
-const holdState = (ix, ctx, h) => ({...holdView(h), status: statusOf(ctx, h), released_at: h.released_at ?? null,
+const holdState = (ix, ctx, h) => ({...holdView(ix, h), status: statusOf(ctx, h), released_at: h.released_at ?? null,
   appointment_id: h.appointment_id ?? null, slot_unavailable_reason: unavailableReason(ix, ctx, h.slot_id, {ignoreHoldId: h.id})});
 const findHold = (data, id) => (data.holds || []).find(h => h.id === id);
 // Booking or releasing a hold that already ended is not_found, as before ended holds were kept on record.
@@ -41,26 +43,26 @@ function hold(ctx, data, args) {
       slot.by === 'household' ? 'The slot is already booked by your household.' : 'The slot was just booked by another patient.';
     unavailable(ix, ctx, args.slot_id, why, held ? 'held_by_household' : slot.by === 'household' ? 'booked_by_household' : 'taken');
   }
-  const now = nowMs(ctx);
+  const now = nowMs(ctx), tz = ix.locations.get(slot.location_id).tz;
   const record = {id: nextId(data, 'hold'), slot_id: slot.slot_id, provider_id: provider.id, location_id: slot.location_id,
     visit_type: slot.visit_type, start: slot.start, end: slot.end, patient_id: args.patient_id ?? null,
-    created_at: localIso(now), expires_at: localIso(now + HOLD_TTL_MINUTES * 60000)};
+    created_at: localIso(now, tz), expires_at: localIso(now + HOLD_TTL_MINUTES * 60000, tz)};
   data.holds = data.holds || [];
   data.holds.push(record);
   catalog.invalidate(data);
   log(ctx, 'visitwise.hold.created', {hold_id: record.id, provider_id: provider.id});
-  return {hold: holdView(record)};
+  return {hold: holdView(ix, record)};
 }
 
 function release(ctx, data, args) {
   const record = findHold(data, args.hold_id);
   if (!record) fail('not_found', 'No hold has the id ' + args.hold_id + '.');
   if (holdEnded(record)) ended(record);
-  const expired = !isLive(ctx, record);
-  record.released_at = localIso(nowMs(ctx));
+  const ix = catalog.index(data), expired = !isLive(ctx, record);
+  record.released_at = localIso(nowMs(ctx), zone(ix, record));
   catalog.invalidate(data);
   log(ctx, 'visitwise.hold.released', {hold_id: record.id, expired});
-  return {hold: holdView(record), released: true};
+  return {hold: holdView(ix, record), released: true};
 }
 
 function get(ctx, data, args) {

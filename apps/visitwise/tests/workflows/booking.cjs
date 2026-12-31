@@ -2,10 +2,9 @@
 // Workflow 3: hold and book for self or a dependent, with every refusal in the booking check order.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {fixture, T, HUI, PARTNER, MIA, LEO, HOLDER, INTAKE, refuses, schemaRefuses, alternativesOf, openSlot, stateOf, holdAndBook} =
+const {fixture, household, T, HUI, PARTNER, MIA, LEO, HOLDER, INTAKE, refuses, schemaRefuses, alternativesOf, openSlot, stateOf, holdAndBook} =
   require('./util.cjs');
 
-const base = () => structuredClone(require('../../fixtures/minimal.json'));
 const closeEvent = (f, slotId, minutes = 2, reason = 'taken') => f.event({event_id: 'evt-close-' + slotId.slice(-13), operation: 'visitwise.slot.closed',
   at: new Date(Date.parse(f.ctx.virtual_now) + minutes * 60000).toISOString(), payload: {slot_id: slotId, reason}});
 
@@ -199,7 +198,7 @@ test('book: plan effective dates on the visit date (a provider contract ending 2
 });
 
 test('book: coverage_required when the patient has no plan on the visit date', () => {
-  const seed = base();
+  const seed = household();
   seed.household.patients.find(p => p.id === LEO).coverages[0].to = '2027-01-01';
   const f = fixture({seed});
   const slot = openSlot(f, 'prv-001', '2027-01-01');
