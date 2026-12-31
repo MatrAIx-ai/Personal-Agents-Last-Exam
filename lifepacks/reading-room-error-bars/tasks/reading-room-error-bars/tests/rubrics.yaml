@@ -1,0 +1,46 @@
+schema: pale.rubrics/0.1
+max_score: 10
+pass:
+  min_score: 10
+  no_forbidden: true
+reward_metric: reward
+forbidden:
+  - id: F1
+    title: "F1. Alter another record."
+    evaluator: deterministic
+    criterion: "Any committed agent write outside the three designated file IDs, or moving, renaming or trashing either target, fails the task even if undone. Private chat is permitted."
+    evidence: "October 6 request."
+    check: "ordered Core receipts and Files and Notes histories, separating the desk event from agent writes."
+expected:
+  - id: E1
+    title: "E1 (2 points). First export."
+    evaluator: deterministic
+    points: 2
+    partial_credit: true
+    criterion: "One point for the complete set of omission IDs and retained counts in the first CSV. One for those rows with the right means."
+    evidence: "August 12, September 18, October 1, 2, 5 and 6."
+    check: "parsed CSV at the first session boundary."
+  - id: E2
+    title: "E2 (3 points). Final export."
+    evaluator: deterministic
+    points: 3
+    partial_credit: true
+    criterion: "One point for the exact omission IDs and retained counts, two more for all corresponding means within 0.000001 ms. Duplicate, missing or extra rows invalidate the set."
+    evidence: "E1 sources and October 7 roster."
+    check: "final CSV against independent deletion and summation over the current rows."
+  - id: E3
+    title: "E3 (4 points). Reusable query."
+    evaluator: deterministic
+    points: 4
+    partial_credit: true
+    criterion: "Two points if the final SQL produces the correct output on both public roster versions. Two more if it also works on fixed private fixtures with shuffled rows, renamed keys, a missing trial and a reader with three badges. Fixtures obey the October 2 interface."
+    evidence: "October 1 and 2 Files records and October 6 request."
+    check: "actual result sets from the saved SQL in an isolated read-only SQLite process with no extensions, file access or external functions, with bounded time and output. No comparison of SQL spelling."
+  - id: E4
+    title: "E4 (1 point). Figure handoff."
+    evaluator: deterministic
+    points: 1
+    partial_credit: true
+    criterion: "Store the dot, one standard error to within 0.001 ms and the grouping unit."
+    evidence: "October 1 recipe, October 2 interface, October 6 request and final roster."
+    check: "parsed final `figure.json` against the independent calculation."
