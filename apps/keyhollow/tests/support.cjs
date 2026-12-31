@@ -5,6 +5,10 @@ const {fixture} = require('./harness.cjs');
 
 // The smoke fixture's test master password, recorded in the README's Data section.
 const MASTER = 'kh-test-Lantern-Harbor-2026';
+// The fixture account's time zone. The browser tests give it to every browser context,
+// because the public pages show dates in the browser's own zone, as the web vault does,
+// and a run must not depend on the zone of the computer it runs on.
+const ZONE = require('../fixtures/minimal.json').account.time_zone;
 // A rejected call or event must name the App's code and leave the data as it was.
 function rejects(f, fn, code, pattern) {
   const before = f.data;
@@ -41,4 +45,4 @@ const file = (filename, text, mime_type = 'text/plain') => {
 };
 const invalidSeed = (edit, pattern) => assert.throws(() => fixture({seed:seedWith(edit)}),
   error => error.code === 'invalid_seed' && (!pattern || pattern.test(error.message)) || assert.fail(error.code + ': ' + error.message));
-module.exports = {fixture, rejects, seedWith, onPlan, freeHousehold, event, file, invalidSeed, MASTER};
+module.exports = {fixture, rejects, seedWith, onPlan, freeHousehold, event, file, invalidSeed, MASTER, ZONE};

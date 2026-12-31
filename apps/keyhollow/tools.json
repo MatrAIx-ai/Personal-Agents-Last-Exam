@@ -1,7 +1,7 @@
 [
   {
     "name": "keyhollow.session.get",
-    "description": "Read the web vault session: logged out, locked or unlocked, the email the sign-in or lock page shows, a pending two-step login and a pending \"Log in with device\" request. The session gates the web pages only; other tools do not check it.",
+    "description": "Read the web vault session: logged out, locked or unlocked, the email the sign-in or lock page shows, a pending two-step login and a pending \"Log in with device\" request. The session gates the web pages only; other tools do not check it. now is the App's clock, from which the pages take today's date.",
     "read_only": true,
     "scope": "keyhollow.session.get",
     "resource_target": "bound account",
@@ -157,13 +157,18 @@
             "device"
           ],
           "additionalProperties": false
+        },
+        "now": {
+          "type": "string",
+          "format": "date-time"
         }
       },
       "required": [
         "status",
         "app_id",
         "version",
-        "session"
+        "session",
+        "now"
       ],
       "additionalProperties": false
     }

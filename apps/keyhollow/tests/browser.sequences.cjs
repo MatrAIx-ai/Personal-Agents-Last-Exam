@@ -22,6 +22,10 @@ const DESKTOP = {width:1440, height:900}, PHONE = {width:390, height:844};
 // The family dataset's test account, as data/evaluation/README.md records it.
 const EMAIL = 'lauren.castillo@inbox.example', MASTER = 'kh-test-Larkspur-Ferry-2025';
 const ORG = 'organization-1';
+// The public pages, such as the Send a recipient opens, show dates in the browser's own zone,
+// as the web vault does. Every context uses the seed account's zone, so the record does not
+// depend on the zone of the computer that runs the check.
+const ZONE = require(path.join(app, manifest.fixtures.seed)).account.time_zone;
 // No record identifier or status name may show on a page; links and addresses are left out of the check.
 const RAW = /\b(item|send|member|emergency|organization|folder|collection|group|device|breach|event)-\d+\b|\b[a-z]+_[a-z_]+\b/;
 const pageErrors = [];
@@ -36,7 +40,7 @@ async function openRun(browser, id, viewport = DESKTOP) {
   const snapshot = () => infra.call('env.snapshot');
   const items = (await agent.call('keyhollow.items.list', {scope:'all'})).items;
   const usernames = new Set(items.map(i => i.subtitle).filter(Boolean));
-  const context = await browser.newContext(viewport === PHONE ? {viewport, isMobile:true, hasTouch:true} : {viewport});
+  const context = await browser.newContext({...(viewport === PHONE ? {viewport, isMobile:true, hasTouch:true} : {viewport}), timezoneId:ZONE});
   await context.grantPermissions(['clipboard-read', 'clipboard-write'], {origin:host.url});
   const watch = page => {
     page.setDefaultTimeout(10000);

@@ -12,10 +12,13 @@
  *     The defaults are "Yes" and "No", as the web vault's simple dialogs use.
  *   openDrawer({title, body, footer, onClose})  a panel on the right side of the page, which
  *     narrows the main column instead of dimming it, as the web vault's drawer does.
+ *   closeOverlays()  closes every open dialog, drawer, menu and popover. Each closes as its
+ *     own Close button would close it, without asking to discard edits.
  */
 import {h, append, uniqueId} from '../core/dom.js';
 import {icon} from '../core/icons.js';
 import {button, iconButton} from './controls.js';
+import {closeMenu} from './menu.js';
 
 export function openDialog({title, subtitle, size = 'default', alt = false, body = [], footer = [], headerEnd, onClose, className, label} = {}) {
   const titleId = uniqueId('dialog-title');
@@ -83,4 +86,11 @@ export function openDrawer({title, body = [], footer = [], onClose}) {
   document.body.classList.add('drawer-open');
   el.showModal();
   return {el, body:bodyNode, footer:footerNode, close:() => el.close()};
+}
+
+// The router runs this when the page changes and on Back and Forward, as the web vault's
+// dialogs close on navigation; otherwise a dialog would stay on top of another page.
+export function closeOverlays() {
+  closeMenu();
+  for (const el of document.querySelectorAll('dialog[open]')) el.close();
 }

@@ -288,7 +288,7 @@ async function acceptPage(ctx) {
     h('div', {class:'form-spacer'}),
     button('Log in', {variant:'primary', block:true, onClick:() => { returnAfterUnlock(back); go(session.status === 'locked' ? '/lock' : '/login'); }}),
     withReason(button('Create account', {variant:'primary', block:true}), SIGNUP_REASON, {block:true}));
-  anonFrame(ctx.root, {title:'Emergency access', illustration:'user', card, year:(session.since || '').slice(0, 4)});
+  anonFrame(ctx.root, {title:'Emergency access', illustration:'user', card});
   document.title = 'Emergency access | Keyhollow Web vault';
 }
 

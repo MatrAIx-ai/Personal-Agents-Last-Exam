@@ -434,10 +434,9 @@ export function colourValue(value) {
 async function accessPage(ctx) {
   const {sendId, key} = ctx.params;
   const url = 'https://' + HOST + '/#/send/' + sendId + '/' + key;
-  const year = (ctx.session.since || '').slice(0, 4);
   const explainer = () => h('p', {class:'send-explainer'}, 'Keyhollow Send transmits sensitive, temporary information to others easily and securely. Learn more about Keyhollow Send or ',
     h('a', {href:href('/signup')}, 'sign up'), ' to try it today.');
-  const frame = (title, subtitle, card) => anonFrame(ctx.root, {title, subtitle, illustration:'send', card, year, secondary:explainer()});
+  const frame = (title, subtitle, card) => anonFrame(ctx.root, {title, subtitle, illustration:'send', card, secondary:explainer()});
   // Each opening counts one access, so the page opens the Send once and keeps what it got.
   const open = password => write('keyhollow.send.access', {url, ...(password ? {password} : {})}, {fresh:true});
   try { show(await open()); }

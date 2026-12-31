@@ -10,7 +10,7 @@ import {h, clear} from '../core/dom.js';
 import {icon} from '../core/icons.js';
 import {read} from '../core/api.js';
 import {go, href} from '../core/router.js';
-import {dateTime} from '../core/format.js';
+import {dateTime, clock} from '../core/format.js';
 import {button, busy, avatar, upgradeChip} from '../components/controls.js';
 import {simpleDialog} from '../components/dialog.js';
 import {dataTable} from '../components/table.js';
@@ -32,8 +32,9 @@ const EXAMPLES = [['Extension - Firefox', 'Alice', 'Logged in'], ['Mobile - iOS'
   ['Mobile - Android', 'Franz', 'Sent item 000000 to trash']];
 
 // The default range, 30 days ago at 00:00 to today at 23:59, for the upgrade state, which reads no events.
+// Today is the App's, as events.list takes it on the plans that have event logs.
 function defaultRange(zone) {
-  const day = offset => new Intl.DateTimeFormat('en-CA', {timeZone:zone, year:'numeric', month:'2-digit', day:'2-digit'}).format(new Date(Date.now() - offset * 86400000));
+  const day = offset => new Intl.DateTimeFormat('en-CA', {timeZone:zone, year:'numeric', month:'2-digit', day:'2-digit'}).format(new Date(Date.parse(clock()) - offset * 86400000));
   return {start:day(30) + 'T00:00', end:day(0) + 'T23:59'};
 }
 
@@ -58,7 +59,7 @@ async function eventsPage(ctx) {
   const sendEvents = id => openEntityEvents({ctx, subtitle:'Send ' + id, filter:{send_id:id}});
   function draw() {
     if (upgrade) {
-      const stamp = new Date();
+      const stamp = Date.parse(clock());
       const sample = EXAMPLES.map((e, i) => h('tr', {}, h('td', {}, dateTime(new Date(stamp - (5 - i) * 3.7e6).toISOString())), h('td', {}, e[0]), h('td', {}, e[1]),
         h('td', {}, e[2].replace(/ 000000.*/, ''), e[2].includes('000000') ? [' ', h('code', {class:'event-id'}, '000000'), e[2].split('000000')[1]] : null)));
       const masked = Array.from({length:6}, () => h('tr', {class:'masked'}, h('td', {}, '******'), h('td', {}, '***'), h('td', {}, '**********'), h('td', {}, '**********')));

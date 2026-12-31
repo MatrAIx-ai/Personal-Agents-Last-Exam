@@ -25,6 +25,15 @@ test('session.get and session.login: the sign-in page logs in with the email and
   rejects(f, () => login(f), 'not_allowed_for_status');
 });
 
+test('session.get gives the App\'s clock, so the pages take today\'s date from it and not from the computer', () => {
+  const f = fixture();
+  assert.equal(f.call('keyhollow.session.get').now, '2026-12-28T09:00:00-05:00');
+  // Infra moves the clock past the new year; the session's own start stays where it was.
+  f.at('2027-01-02T10:00:00-05:00');
+  const {session, now} = f.call('keyhollow.session.get');
+  assert.deepEqual([now, session.since], ['2027-01-02T10:00:00-05:00', '2026-12-27T22:40:00-05:00']);
+});
+
 test('session.login refuses a wrong password or email with the web vault\'s message, and an empty password', () => {
   const f = fixture(), wrong = /^Invalid master password\. Confirm your email is correct and your account was created on vault\.keyhollow\.example\.$/;
   rejects(f, () => f.call('keyhollow.session.login', {email:EMAIL, master_password:'not-the-password'}), 'invalid_master_password', wrong);

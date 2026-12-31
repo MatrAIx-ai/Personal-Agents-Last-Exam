@@ -13,6 +13,7 @@ import {h, clear, withReason} from '../core/dom.js';
 import {icon} from '../core/icons.js';
 import {read, write} from '../core/api.js';
 import {go, href} from '../core/router.js';
+import {clock, year} from '../core/format.js';
 import {button, busy} from '../components/controls.js';
 import {textField, passwordField, checkbox, checkEmail, checkMin} from '../components/forms.js';
 import {toast, errorToast} from '../components/toast.js';
@@ -30,7 +31,7 @@ const memory = {email:null, back:null};
 export const returnAfterUnlock = path => { if (path && !/^\/(login|lock|2fa|hint)/.test(path)) memory.back = path; };
 const afterUnlock = () => { const target = memory.back || '/vault'; memory.back = null; go(target.split('?')[0], {query:Object.fromEntries(new URLSearchParams(target.split('?')[1] || ''))}); };
 
-export function anonFrame(root, {title, subtitle, illustration = 'lock', card, secondary, footer, year}) {
+export function anonFrame(root, {title, subtitle, illustration = 'lock', card, secondary, footer}) {
   document.title = 'Keyhollow Web vault';
   clear(root, h('div', {class:'anon'},
     h('div', {class:'anon-logo'}, h('img', {src:'/favicon.svg', alt:''}), 'Keyhollow'),
@@ -38,9 +39,8 @@ export function anonFrame(root, {title, subtitle, illustration = 'lock', card, s
     h('main', {class:'anon-card'}, card),
     secondary && h('div', {class:'anon-secondary'}, secondary),
     h('footer', {class:'anon-footer'}, h('div', {}, footer || ['Accessing: ', h('strong', {}, HOST)]),
-      h('div', {}, '© ' + (year || new Date().getFullYear()) + ' Keyhollow, Version 2.0.0'))));
+      h('div', {}, '© ' + year(clock()) + ' Keyhollow, Version 2.0.0'))));
 }
-const yearOf = session => (session.since || '').slice(0, 4);
 const disabledBlock = (label, iconName, reason) => withReason(button(label, {icon:iconName, block:true}), reason, {block:true});
 
 function loginPage(ctx) {
@@ -58,7 +58,7 @@ function loginPage(ctx) {
       h('p', {class:'or'}, 'or'),
       disabledBlock('Log in with passkey', 'passkey', REASONS.passkey),
       disabledBlock('Use single sign-on', 'provider', REASONS.sso));
-    anonFrame(ctx.root, {title:'Log in to Keyhollow', illustration:'lock', card:form, year:yearOf(session),
+    anonFrame(ctx.root, {title:'Log in to Keyhollow', illustration:'lock', card:form,
       secondary:['New to Keyhollow? ', withReason(h('button', {type:'button', class:'link-button'}, 'Create account'), REASONS.signup)]});
     email.input.focus();
   }
@@ -91,7 +91,7 @@ function loginPage(ctx) {
       h('p', {class:'or'}, 'or'),
       button('Log in with device', {icon:'mobile', block:true, onClick:() => go('/login-with-device')}),
       button('Back', {block:true, onClick:() => history.back()}));
-    anonFrame(ctx.root, {title:'Welcome back', subtitle:memory.email, illustration:'user', card:form, year:yearOf(session)});
+    anonFrame(ctx.root, {title:'Welcome back', subtitle:memory.email, illustration:'user', card:form});
     password.input.focus();
   }
   const onPop = () => { if (location.hash.startsWith('#/login')) { if (step === 'password' && !history.state?.step) emailStep(); else if (history.state?.step === 'password' && memory.email) passwordStep(); } };
@@ -115,7 +115,7 @@ function hintPage(ctx) {
     });
   }}, email.el, submit, h('div', {class:'form-gap'}), button('Cancel', {block:true, onClick:() => go('/login')}));
   anonFrame(ctx.root, {title:'Request password hint', subtitle:'Enter your account email address and your password hint will be sent to you',
-    illustration:'user', card:form, year:yearOf(ctx.session)});
+    illustration:'user', card:form});
   email.input.focus();
 }
 
@@ -150,7 +150,7 @@ function twoStepPage(ctx) {
       recovery ? button('Cancel', {block:true, onClick:() => { provider = challenge.default_provider; render(); }})
         : button('Use your recovery code', {block:true, onClick:() => { provider = 'recovery_code'; render(); }}));
     anonFrame(ctx.root, {title:recovery ? 'Recover account two-step login' : 'Verify your Identity', subtitle:recovery ? null : PROVIDERS[provider].subtitle,
-      illustration:recovery ? 'key' : 'lock', card:form, year:yearOf(ctx.session),
+      illustration:recovery ? 'key' : 'lock', card:form,
       secondary:h('a', {href:href('/login')}, 'Back to log in')});
     code.input.focus();
   }
@@ -173,7 +173,7 @@ function deviceLoginPage(ctx) {
     h('p', {class:'page-note'}, 'Unlock Keyhollow on your device. Make sure the Fingerprint phrase matches the one below before approving.'),
     h('h2', {class:'fingerprint-title'}, 'Fingerprint phrase'), phrase, h('div', {class:'form-gap'}), resend,
     h('p', {class:'anon-secondary'}, 'Need another option? ', h('a', {href:href('/login')}, 'View all log in options')));
-  anonFrame(ctx.root, {title:'Request sent', subtitle:'A notification was sent to your device', illustration:'mobile', card, year:yearOf(ctx.session)});
+  anonFrame(ctx.root, {title:'Request sent', subtitle:'A notification was sent to your device', illustration:'mobile', card});
   async function request() {
     resend.hidden = true;
     try {
@@ -214,7 +214,7 @@ function lockPage(ctx) {
       } catch (error) { errorToast(error); }
     });
   }}, password.el, submit, h('p', {class:'or'}, 'or'), button('Log out', {block:true, onClick:logOut}));
-  anonFrame(ctx.root, {title:'Your vault is locked', subtitle:ctx.session.email, illustration:'lock', card:form, year:yearOf(ctx.session),
+  anonFrame(ctx.root, {title:'Your vault is locked', subtitle:ctx.session.email, illustration:'lock', card:form,
     footer:['Accessing ', h('strong', {}, HOST)]});
   password.input.focus();
   async function logOut() {
@@ -232,7 +232,7 @@ function unavailablePage(title, subtitle, illustration, reason, fields = []) {
       withReason(button('Continue', {variant:'primary', block:true}), reason, {block:true}),
       h('p', {class:'callout'}, icon('info'), h('span', {}, reason)),
       h('p', {class:'anon-secondary'}, h('a', {href:href('/login')}, 'Use different login method')));
-    anonFrame(ctx.root, {title, subtitle, illustration, card, year:yearOf(ctx.session)});
+    anonFrame(ctx.root, {title, subtitle, illustration, card});
   };
 }
 

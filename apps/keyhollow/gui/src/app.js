@@ -28,8 +28,10 @@
 import {connect, read, onStale, onActivity} from '/src/core/api.js';
 import {addRoutes, start, match, go, parse} from '/src/core/router.js';
 import {h, clear} from '/src/core/dom.js';
+import {setClock} from '/src/core/format.js';
 import {loadShellData, renderShell} from '/src/shell.js';
 import {errorToast} from '/src/components/toast.js';
+import {closeOverlays} from '/src/components/dialog.js';
 import {emptyState} from '/src/components/empty.js';
 import {AUTH_ROUTES, returnAfterUnlock} from '/src/pages/auth.js';
 import {VAULT_ROUTES} from '/src/pages/vault.js';
@@ -68,8 +70,9 @@ async function handle(location) {
   try {
     if (location.path === '/') return go('/vault', {replace:true});
     const found = match(location);
-    const {session} = await read('keyhollow.session.get');
+    const {session, now} = await read('keyhollow.session.get');
     if (mine !== ticket) return;
+    setClock(now);
     const layout = found?.route.layout || 'app';
     const redirect = gate(layout, session, location);
     if (redirect) return go(redirect, {replace:true});
@@ -128,5 +131,7 @@ onStale(() => { if (active) active.ctx.refresh(); });
     root.setAttribute('aria-busy', 'false');
     return;
   }
-  start(handle);
+  // Leaving a page closes its dialogs and menus; a query change the page makes itself, such as
+  // opening an item, keeps them.
+  start(handle, {onLeave:closeOverlays});
 })();

@@ -19,8 +19,8 @@ const sessionView = obj({status:en('logged_out', 'locked', 'unlocked'), email:nu
   auth_request:nul(obj({id:any, fingerprint_phrase:any, requested_at:dt})), device:obj({id:any, name:any})});
 const session = {session:sessionView};
 const tools = [
-  tool('keyhollow.session.get', true, 'Read the web vault session: logged out, locked or unlocked, the email the sign-in or lock page shows, a pending two-step login and a pending "Log in with device" request. The session gates the web pages only; other tools do not check it.',
-    {}, session),
+  tool('keyhollow.session.get', true, 'Read the web vault session: logged out, locked or unlocked, the email the sign-in or lock page shows, a pending two-step login and a pending "Log in with device" request. The session gates the web pages only; other tools do not check it. now is the App\'s clock, from which the pages take today\'s date.',
+    {}, {...session, now:dt}),
   tool('keyhollow.session.login', false, 'Log in with the account email and master password ("Log in"). With two-step login on, the session waits for keyhollow.session.two_step; an emailed code goes to the account holder\'s Mail. remember_email sets "Remember email".',
     {email:any, master_password:any, remember_email:bool}, session, ['email', 'master_password']),
   tool('keyhollow.session.two_step', false, 'Finish a two-step login with a code from the authenticator app or the email, or with the recovery code, which turns off every provider. remember skips two-step login on this device for 30 days.',

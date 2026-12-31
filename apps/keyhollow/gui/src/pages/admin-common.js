@@ -20,8 +20,8 @@
 import {h, clear, withReason} from '../core/dom.js';
 import {icon} from '../core/icons.js';
 import {read} from '../core/api.js';
-import {go, href} from '../core/router.js';
-import {dateTime} from '../core/format.js';
+import {go, href, parse, setQuery} from '../core/router.js';
+import {dateTime, clock} from '../core/format.js';
 import {button} from '../components/controls.js';
 import {openDialog} from '../components/dialog.js';
 import {errorToast} from '../components/toast.js';
@@ -80,10 +80,10 @@ export function longDate(iso, zone) {
   return new Intl.DateTimeFormat('en-US', {timeZone:/^\d{4}-\d{2}-\d{2}$/.test(iso) ? 'UTC' : zone, month:'long', day:'numeric', year:'numeric'}).format(new Date(value));
 }
 
-// The local date and time of an export as YYYYMMDDHHmmss, as the web vault names its files.
+// The local date and time of an export at the App's clock as YYYYMMDDHHmmss, as the web vault names its files.
 export function fileStamp(zone) {
   const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', {timeZone:zone, year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit',
-    minute:'2-digit', second:'2-digit', hourCycle:'h23'}).formatToParts(new Date()).map(p => [p.type, p.value]));
+    minute:'2-digit', second:'2-digit', hourCycle:'h23'}).formatToParts(new Date(clock())).map(p => [p.type, p.value]));
   return parts.year + parts.month + parts.day + parts.hour + parts.minute + parts.second;
 }
 
@@ -173,7 +173,9 @@ export function openEntityEvents({ctx, subtitle, filter, showMember = true, onMe
   const form = h('form', {class:'range-form', novalidate:true, onsubmit:event => { event.preventDefault(); load(false); }}, range.el, refresh);
   refresh.setAttribute('form', form.id = 'entity-events-' + Date.now());
   const d = openDialog({title:'Event logs', subtitle, size:'large', body:[form, h('hr', {}), tableSlot, more], footer:[button('Close', {onClick:() => d.close()})],
-    onClose:() => { if (ctx.query?.viewEvents) go(ctx.location.path, {query:{...ctx.query, viewEvents:null}, replace:true}); }});
+    // viewEvents leaves the address only while it still names these events on this page. After
+    // Back, or a link to other events, the address belongs to another view and stays as it is.
+    onClose:() => { const here = parse(); if (ctx.query?.viewEvents && here.path === ctx.location.path && here.query.viewEvents === ctx.query.viewEvents) setQuery({viewEvents:null}); }});
   more.hidden = true;
   const switchTo = next => { current = next; d.setSubtitle(next.subtitle); token = null; load(false); };
   function draw() {
