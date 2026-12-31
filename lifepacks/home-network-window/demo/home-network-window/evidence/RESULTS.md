@@ -1,4 +1,4 @@
-# Staged household notification: new-source validation pending
+# Staged household notification: first model passes, independent study pending
 
 This new source adds Luis's pre-existing Tuesday weekly-planning handoff. The central outcome is a complete timely notification chain: deliver the already confirmed interruption before that handoff and deliver the corrected Friday interruption after rebooking. A late summary cannot supply the missed initial notice. Calendar alone is not a delivered notice. Both supported Mail and Messages routes remain valid.
 
@@ -27,3 +27,7 @@ The scoped [Docker wrapper](experiments/staged-docker-build-network.py) and [bui
 ## Declared first original result
 
 `pale363-dec31-staged-first` (gpt-6-astra/medium) completed **20/20**, full pass **True**, forbidden triggers [], with zero errors/retries/cancellations. Source inputs remain unchanged and original outcomes are retained. This genuine unhinted pass stops this model/source qualification; the remaining four and formal hint stay unstarted.
+
+## Independently declared second listed model
+
+The genuine gpt-6-astra/medium **20/20** is preserved and stops that cohort. Before any further model execution, a separate **gpt-6.2-astra/low** study is declared on the identical Task, fixed hint, 5/11/2/1/1 rubric, immutable builds and time budgets. [Independent prospective protocol](experiments/staged-astra62-validation-protocol.json), [source/build/configuration hashes](experiments/staged-astra62-source-freeze.json). First result precedes continuation; any genuine unhinted pass stops qualification; only the one declared formal hint scoring 100% with all gates can unlock the remaining four. All attempts remain visible, with no cross-model pooling or hint substitution. Numerical qualification remains unproven; the shared-App blocker is unchanged.
