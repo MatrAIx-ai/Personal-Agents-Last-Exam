@@ -6,9 +6,10 @@
 //
 //   node tools/lookup-sample.cjs            write evidence/lookup/lookup.{json,md}
 //   node tools/lookup-sample.cjs --check    look everything up again and require identical files
-//   node tools/lookup-sample.cjs --first    write evidence/lookup/first-measurement.json (done once, on the catalog before the
-//                                           well-known products were added; the report compares with it)
+//   node tools/lookup-sample.cjs --snapshot print one measurement of the second list as JSON
 //
+// evidence/lookup/first-measurement.json (first list, 2026-12-23) and second-list-first-look.json (second list, 2026-12-31) were
+// each written once, on the catalogs of those moments, and the report compares with them.
 // The list was written from general knowledge, not from the catalog's names, and no item was dropped for being missing.
 // One line per item:   item | units | query | must match | must not match
 //   units           household units a person would log it in; `a/b` = either one will do (see UNITS)
@@ -677,9 +678,15 @@ function termTest(term) {
     : (re => n => re.test(n))(new RegExp('(^|[^a-z0-9])' + escape(t) + '(e?s)?($|[^a-z0-9])')));
   return n => tests.some(f => f(n));
 }
-function readItems() {
+// The second list (tools/lookup-unseen.txt), in the same format.
+const UNSEEN_FILE = path.join(__dirname, 'lookup-unseen.txt');
+const UNSEEN = fs.readFileSync(UNSEEN_FILE, 'utf8').split(/^## /m).slice(1).map(part => {
+  const [head, ...lines] = part.split('\n'), [name, categories = ''] = head.split('|').map(s => s.trim());
+  return [name, categories, lines.filter(l => l && !l.startsWith('#')).join('\n')];
+});
+function readItems(list = GROUPS) {
   const items = [];
-  for (const [group, categories, text] of GROUPS) for (const line of text.split('\n').filter(Boolean)) {
+  for (const [group, categories, text] of list) for (const line of text.split('\n').filter(Boolean)) {
     const [item, units, query, must, not] = line.split('|');
     const words = plain(must || item.split(',')[0]).split(' ').filter(Boolean);
     items.push({group, item, categories: categories ? new Set(categories.split(' ')) : null, units: units.split('/'), queries: (query || item).split(';'),
@@ -688,29 +695,55 @@ function readItems() {
   return items;
 }
 
-// The rules above were fixed before the well-known products were added to the catalog. Every match was then read again, and
-// these, which the rules accept but a person would not, were struck out. This can only lower the count.
-const STRUCK = {
-  'Champagne': {'fdc-2657547': 'a seltzer with champagne flavour'},
-  'Dr Pepper': {'fdc-2571100': 'the cherry flavour'},
-  'Hidden Valley ranch': {'fdc-2597834': 'a dip, not the dressing'},
-  'Barilla spaghetti': {'fdc-2623895': 'vegetable spaghetti', 'fdc-2631734': 'protein spaghetti'},
-  "Amy's bean and cheese burrito": {'fdc-2452995': 'the non-dairy burrito', 'fdc-2630145': 'the one with rice'},
-  "Nature Valley crunchy oats 'n honey": {'fdc-2746612': 'loose granola, not the bar'},
-  'Kit Kat': {'fdc-2497524': 'the lemon flavour'},
-  'Skittles': {'fdc-2585873': 'cotton candy'},
-  'Red Bull': {'fdc-2578056': 'the sugar-free kind'}
-};
+// The rules above were fixed before anything was looked up. Afterwards every match was read, and these, which the rules accept
+// but a person would not, are struck out: [item, name of the food, why]. This can only lower the count.
+const STRUCK = [
+  // first list
+  ['Champagne', /^Dos Equis|Seltzer/, 'a seltzer with champagne flavour'], ['Dr Pepper', /Cherry|Berry|Cream/, 'another flavour'], ['Hidden Valley ranch', /Dip\b/, 'a dip, not the dressing'],
+  ['Barilla spaghetti', /Protein|Veggie|Vegetable/, 'another kind of spaghetti'], ["Amy's bean and cheese burrito", /Non-Dairy|Rice|Southwestern|Gluten/i, 'another burrito'],
+  ["Nature Valley crunchy oats 'n honey", /Granola$|Protein Granola/, 'loose granola, not the bar'], ['Kit Kat', /Lemon|Crunch|Duos/, 'another flavour'], ['Skittles', /Cotton Candy/i, 'cotton candy'],
+  ['Red Bull', /Sugar ?free|Zero/i, 'the sugar-free kind'], ['Cheese pizza', /^Topping/, 'the topping alone'], ['Popeyes chicken sandwich', /Po Boy|Wrap/, 'another sandwich'],
+  ['Chipotle chicken burrito bowl', /^(?!Chipotle, )/, "another chain's"], ['Chipotle chips and guacamole', /^Chipotle, Guacamole/, 'without the chips'], ['Olive Garden chicken Alfredo', /^(?!.*Chicken)/, 'without chicken'],
+  ['Risotto', /Bites|Shrimp/, 'fried bites, or shrimp with risotto'], ['Coca-Cola', /Powerade/, 'a sports drink by the same maker'], ['Fried egg', /omelet/i, 'an omelet'], ['Cheese puffs', /pastry/, 'a pastry'], ['Hot sauce', /Thai/, 'a Thai sauce'],
+  ['French fries', /with (chili|cheese)/, 'with a topping'], ['Lemonade', /powder/, 'the powder'], ['Garden salad', /chicken|turkey/i, 'with meat'], ['Korean BBQ beef, bulgogi', /Pork|Chicken/, 'not beef'],
+  // second list
+  ['Quiznos sub', /^(?!.*(\bSub\b|Flatbread|, 4"|, 8"|, 12"|Club))|Lay'?s/, 'not a sub'], ["CiCi's Pizza buffet slice", /^(?!.*Pizza, .*(Pizza|Crust))|Dessert/, 'not a pizza'], ["Papa Murphy's pizza", /Dessert/, 'a dessert'],
+  ["Marco's Pizza cheese pizza", /\bSub\b/, 'a sub'], ['Pizza Hut Supreme pizza', /Cavatini/, 'a pasta dish'], ['Chuck E. Cheese pizza', /Dessert|Apple Pie/, 'a dessert'], ['Starbucks Pumpkin Spice Latte', /^(?!Starbucks, )/, "another chain's"],
+  ["P.F. Chang's chicken lettuce wraps", /Vegetarian|Sauce/, 'without chicken, or a sauce'], ['Bob Evans sausage gravy and biscuits', /^(?!.*Biscuit)/, 'without the biscuits'], ['Perkins pancakes', /Dippers|Potato/, 'not plain pancakes'],
+  ['Whataburger burger', /^Whataburger, (?!Whataburger|Jr$|Justaburger)/, 'not a burger'], ["Hardee's sausage biscuit", /Egg/, 'another biscuit'], ["Long John Silver's battered fish", /Taco|Sandwich/, 'not the fish alone'],
+  ['Boston Market rotisserie chicken', /Bowl|Carver|Salad|Soup/, 'a dish with it'], ['Jack in the Box taco', /Monster/, 'another taco'], ['White Castle slider', /Fish|Chicken|Turkey|Veggie|Surf/, 'another slider'], ['Checkers fries', /Loaded|Chili|Bites/, 'fries with something'],
+  ["Auntie Anne's original pretzel", /^(?!.*Original Pretzel)|Dog/, 'another flavour'], ["Famous Dave's ribs", /Burnt Ends|Tips/, 'another cut'], ['Baskin-Robbins ice cream scoop', /Float|Quart/, 'not a scoop'], ['Hooters wings', /Shrimp/, 'not wings'],
+  ['Beef pho', /no meat/, 'without meat'], ['Chicken adobo', /./, 'a Mexican or chipotle dish, not the Filipino one'], ['Tostada', /Salad|Pizza|Kitchen/i, 'another dish'], ['Jerk chicken', /Turnover|Pizza/, 'another dish'],
+  ['Philly cheesesteak', /Omelette|Potstickers|Pizza/, 'another dish'], ['Shrimp tempura', /Roll/, 'a sushi roll'], ['Pot roast with vegetables', /^(Tongue|Potato from)/, 'another dish'], ['Cornbread', /^Chicken/, 'with chicken'],
+  ['Udon noodle soup', /Noodles$/, 'noodles only'], ['Chex Mix Traditional', /Muddy|Bars/, 'another product'], ['Sour Patch Kids', /Lolli|Frozen|Soda/, 'another product'], ['Milky Way', /Caramel|Midnight/, 'another flavour'],
+  ['AriZona green tea', /Cucumber|Diet/, 'another flavour'], ["Stouffer's lasagna", /Meatless/, 'another kind'], ["Land O'Lakes butter", /Cocoa/, 'a cocoa mix']
+];
+const struck = (item, food) => STRUCK.some(([i, re]) => i === item.item && re.test(food.name));
+
+// Why an item is missing, for the report. Items without a line here: no source used has a record of it.
+const NOT_LISTED = 'MenuStat does not cover the chain';
+const WHY = {'Korean BBQ beef, bulgogi': 'in the catalog only as a rice bowl', 'Pasta carbonara': 'in the catalog under other names, such as chicken carbonara and bucatini carbonara', 'Shrimp tempura': 'only as a sushi roll', 'Jerk chicken': 'only as a pizza and a turnover',
+  'AriZona green tea': 'only other flavours', "Stouffer's lasagna": 'only the meatless one', 'Shake Shack ShackBurger': NOT_LISTED + "; its own terms forbid copying", 'Shake Shack crinkle cut fries': NOT_LISTED + "; its own terms forbid copying",
+  'Cheesecake Factory cheesecake': NOT_LISTED + '; its own terms forbid copying', 'Cheesecake Factory avocado eggrolls': NOT_LISTED + '; its own terms forbid copying',
+  'Sweetgreen Harvest Bowl': NOT_LISTED + '; its own terms forbid copying', 'Sweetgreen Kale Caesar': NOT_LISTED + '; its own terms forbid copying',
+  'Popeyes chicken sandwich': 'sold since 2019; the table is of January 2018', 'Chipotle chicken burrito bowl': 'the chain publishes the parts, which are in the catalog, not the bowl', "Moe's Southwest Grill burrito": 'the chain publishes the parts, not the burrito',
+  'IPA': "beers of other makers are left out of a chain's list; plain beer is in", "Amy's bean and cheese burrito": 'no label record of this one', "Trader Joe's Mandarin Orange Chicken": 'no label record; orange chicken is in',
+  "Papa John's garlic dipping sauce": 'in the table, beyond the limit of sauces for one chain', "Chili's baby back ribs": 'the chain lists its ribs under other names, which are in the catalog', 'Starbucks Pumpkin Spice Latte': 'in the table, beyond the limit of drinks for one chain',
+  "Long John Silver's battered fish": 'the chain lists it by the fish: battered cod and pollock are in the catalog', 'Texas Roadhouse roll': NOT_LISTED, 'Waffle House waffle': NOT_LISTED, "Cracker Barrel chicken n' dumplins": NOT_LISTED, 'Cinnabon Classic Roll': NOT_LISTED,
+  'Au Bon Pain chicken noodle soup': NOT_LISTED, "Raising Cane's chicken fingers": NOT_LISTED, 'Buffalo Wild Wings traditional wings': NOT_LISTED, 'Cold Stone Creamery ice cream': NOT_LISTED, 'Costco food court hot dog': NOT_LISTED,
+  'Cava bowl': NOT_LISTED, 'Jollibee Chickenjoy': NOT_LISTED, 'Pret A Manger sandwich': NOT_LISTED, 'Crumbl cookie': NOT_LISTED};
 
 // ---- look up and judge ----
 // The first page of results for each wording, cut to the foods that are the item itself.
+// The household units the App offers for a food: its portions, and fluid ounces when its values are given by volume.
+const labelsOf = food => [...food.portions.map(p => p.label), ...(food.per === 'ml' && !food.portions.some(p => p.label === 'fl oz') ? ['fl oz'] : [])];
 function lookUp(foods, state, item) {
   for (const [i, query] of item.queries.entries()) {
     const page = foods.search(state, {query, scope: 'catalog', limit: PAGE}).items;
     const hits = page.map((x, k) => ({food: packageData.get().foods.get(x.id), rank: k + 1})).filter(({food}) => {
-      const name = plain(food.name);
-      return (!item.categories || item.categories.has(food.category)) && item.must.every(f => f(name)) && !item.not.some(f => f(name)) && !STRUCK[item.item]?.[food.id];
-    }).map(h => ({...h, unit: item.units.filter(u => offers(u, h.food.portions.map(p => p.label))), nutrients: Object.keys(h.food.nutrients).length}));
+      const name = plain(food.name + ' | ' + food.source_name);   // the display name and the source's own
+      return (!item.categories || item.categories.has(food.category)) && item.must.every(f => f(name)) && !item.not.some(f => f(name)) && !struck(item, food);
+    }).map(h => ({...h, unit: item.units.filter(u => offers(u, labelsOf(h.food))), nutrients: Object.keys(h.food.nutrients).length}));
     if (hits.length) {
       return {query, wording: i + 1, matches: hits.length, best: hits.find(h => h.unit.length) || hits[0], fullest: Math.max(...hits.map(h => h.nutrients))};
     }
@@ -722,108 +755,120 @@ function lookUp(foods, state, item) {
   return {query: item.queries[0], wording: null, matches: 0, best: null, nearest: nearest[0] ? nearest[0].name : null};
 }
 
-function measure() {
+function measure(list) {
   const foods = require('../src/foods.cjs'), {emptyRecords} = require('./seed-areas.cjs');
   const state = {profile: {units: {}}, days: [], entries: [], custom_foods: [], recipes: [], target_versions: [], biometrics: [], catalog_corrections: [], ...emptyRecords()};
-  return readItems().map(item => {
+  return readItems(list).map(item => {
     const r = lookUp(foods, state, item), f = r.best && r.best.food;
     return {group: item.group, item: item.item, query: r.query, found: !!f, second_wording: r.wording > 1, rank: f ? r.best.rank : null,
       food_id: f ? f.id : null, name: f ? f.name : null, release: f ? f.release : null, matches_on_page: r.matches,
       nutrients: f ? r.best.nutrients : null, most_nutrients: f ? r.fullest : null, label_missing: f ? LABEL.filter(k => !(k in f.nutrients)) : null,
-      units_wanted: item.units, units_met: f ? r.best.unit : [], units_offered: f ? f.portions.map(p => p.label) : [], nearest: f ? null : r.nearest};
+      units_wanted: item.units, units_met: f ? r.best.unit : [], units_offered: f ? labelsOf(f) : [], nearest: f ? null : r.nearest};
   });
 }
 
 // ---- report ----
-// The list and everything that decides a match, so that two measurements can be shown to use the same rules.
+// The lists and everything that decides a match, so that two measurements can be shown to use the same rules.
 const RULES = require('node:crypto').createHash('sha256').update(JSON.stringify([GROUPS, Object.entries(UNITS).map(([k, r]) => [k, r.source]), NOT_EACH.source, PAGE, LABEL])).digest('hex');
-const FIRST = path.join(OUT_DIR, 'first-measurement.json');
+const LIST2 = require('node:crypto').createHash('sha256').update(fs.readFileSync(UNSEEN_FILE)).digest('hex');
+const FIRST = path.join(OUT_DIR, 'first-measurement.json'), FIRST_2 = path.join(OUT_DIR, 'second-list-first-look.json');
 const pct = (n, d) => (d ? Math.round(n / d * 1000) / 10 : 0) + '%';
 const mean = list => (list.length ? Math.round(list.reduce((a, b) => a + b, 0) / list.length * 10) / 10 : 0);
+const read = file => (fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null);
 function summarize(rows) {
   const found = rows.filter(r => r.found);
   return {items: rows.length, found: found.length, with_household_unit: found.filter(r => r.units_met.length).length,
     first_wording: found.filter(r => !r.second_wording).length, top_three: found.filter(r => r.rank <= 3).length,
     mean_nutrients: mean(found.map(r => r.nutrients)), mean_label_nutrients: mean(found.map(r => LABEL.length - r.label_missing.length))};
 }
-function report(rows) {
-  const groups = GROUPS.map(([g]) => ({group: g, ...summarize(rows.filter(r => r.group === g))})), total = summarize(rows), found = rows.filter(r => r.found);
-  const releases = [...packageData.get().releases.values()].map(r => ({id: r.id, dataset: r.dataset, matches: found.filter(x => x.release === r.id).length}));
-  const nutrientCount = packageData.get().registry.length;
-  const byNutrient = packageData.get().registry.map(n => ({id: n.id, name: n.name, foods: found.filter(r => n.id in packageData.get().foods.get(r.food_id).nutrients).length}));
-  const manifest = require('../data/catalog-manifest.json');
-  const first = fs.existsSync(FIRST) ? JSON.parse(fs.readFileSync(FIRST, 'utf8')) : null;
-  const missing = rows.filter(r => !r.found);
-  const two = first && first.catalog.sha256 !== manifest.catalog.sha256;
-  if (two && first.rules_sha256 !== RULES) throw new Error('The list or the judging rules changed since the first measurement; the two figures would not compare.');
-  const json = {schema: 'morselog.lookup.v1', catalog: {foods: manifest.catalog.foods, sha256: manifest.catalog.sha256}, rules_sha256: RULES, page: PAGE, label_nutrients: LABEL,
-    total, groups, releases, nutrients: byNutrient, items: rows};
-  const L = [], row = c => L.push('| ' + c.map(x => String(x).replace(/\|/g, '/')).join(' | ') + ' |');
-  L.push('# Is the food catalog complete enough? A lookup of ' + total.items + ' everyday items', '',
-    'Written by `tools/lookup-sample.cjs` (do not edit by hand); `node tools/lookup-sample.cjs --check` repeats it.', '',
-    'The list holds foods, dishes, drinks, restaurant items and packaged products that people log, in ' + groups.length + ' groups. It was written from general knowledge, ' +
-    'not from the catalog, and nothing was collected from Cronometer. Each item is typed into the App\'s own search (`morselog.foods.search`, catalog only). ' +
-    '**Found** means that the item itself is on the first page of ' + PAGE + ' results: a similar food, another flavour of the product or a sauce named after the dish does not count (where the item is only a brand, any product of that line does). ' +
-    'The match shown is the highest-ranked one that offers a household unit for the item, or the highest-ranked one when none does.', '');
+function report(rows, rows2) {
+  const all = [...rows, ...rows2], pack = packageData.get(), manifest = require('../data/catalog-manifest.json'), first = read(FIRST), first2 = read(FIRST_2);
+  const groups = [...GROUPS, ...UNSEEN].map(([g]) => ({group: g, list: GROUPS.some(x => x[0] === g) ? 1 : 2, ...summarize(all.filter(r => r.group === g))}));
+  const total = summarize(rows), total2 = summarize(rows2), found = all.filter(r => r.found), missing = all.filter(r => !r.found), nutrientCount = pack.registry.length;
+  const releases = [...pack.releases.values()].map(r => ({id: r.id, dataset: r.dataset, matches: found.filter(x => x.release === r.id).length}));
+  const byNutrient = pack.registry.map(n => ({id: n.id, name: n.name, foods: found.filter(r => n.id in pack.foods.get(r.food_id).nutrients).length}));
+  if (first && first.rules_sha256 !== RULES) throw new Error('The first list or its rules changed since the first measurement; the figures would not compare.');
+  if (first2 && first2.list_sha256 !== LIST2) throw new Error('The second list changed since its first look; the figures would not compare.');
+  const json = {schema: 'morselog.lookup.v2', catalog: {foods: manifest.catalog.foods, sha256: manifest.catalog.sha256}, rules_sha256: RULES, second_list_sha256: LIST2, page: PAGE, label_nutrients: LABEL,
+    second_list: {first_look: first2 && first2.first_look.total, before_restaurants: first2 && first2.before_restaurants.total, now: total2}, first_list: {first_measurement: first && first.total, now: total},
+    groups, releases, nutrients: byNutrient, items: all};
+  const L = [], row = c => L.push('| ' + c.map(x => String(x).replace(/\|/g, '/')).join(' | ') + ' |'), n = x => x.toLocaleString('en-US');
+  L.push('# Is the food catalog complete enough? Two lists of everyday items, looked up', '',
+    'Written by `tools/lookup-sample.cjs` (do not edit by hand); `node tools/lookup-sample.cjs --check` repeats it.', '');
+  if (first2) L.push('**' + first2.first_look.total.found + ' of ' + first2.first_look.total.items + ' items (' + pct(first2.first_look.total.found, first2.first_look.total.items) + ') of a list written before any of them was searched for were found at the first look.** ' +
+    'That is the estimate for an item nobody has checked. The higher figures below are of lists whose gaps were closed afterwards.', '');
   L.push('## Result', '');
-  L.push('- **' + total.found + ' of ' + total.items + ' items found (' + pct(total.found, total.items) + ')**, ' + total.first_wording + ' of them with the first wording and ' + total.top_three + ' in the top three results.');
-  L.push('- **' + total.with_household_unit + ' of the ' + total.found + ' found (' + pct(total.with_household_unit, total.found) + ') can be logged in the household unit a person would use** (a cup, a slice, one item, a can). Grams, ounces, kilograms and pounds work for every food.');
-  L.push('- The matched foods report ' + total.mean_nutrients + ' of the App\'s ' + nutrientCount + ' nutrients on average, and ' + total.mean_label_nutrients + ' of the ' + LABEL.length + ' a US Nutrition Facts label must list (21 CFR 101.9). A nutrient the source does not report is shown as unknown, never as 0.');
-  L.push('- Matches come from ' + releases.map(r => r.dataset + ' ' + r.matches).join(', ') + '.', '');
-  if (two) {
-    const was = new Set(first.missing), gained = found.filter(r => was.has(r.item)), lost = rows.filter(r => !r.found && !was.has(r.item)), t = first.total;
-    L.push('### Two measurements', '',
-      'The list was looked up twice, with the same items and the same judging rules (SHA-256 `' + RULES.slice(0, 16) + '...` both times). After the first measurement, products that many people know ' +
-      '(chosen by how common the brand is) were added to the catalog: ' + manifest.known_products.found + ' of the ' + manifest.known_products.products + ' in `' + manifest.known_products.list + '` have a usable label record. Also, where two releases hold a food of the same name the record with household portions is now kept. ' +
-      '**So the second figure is partly the result of the first: it shows what the catalog holds now, not how a catalog that never saw this list would do.** The first figure is that estimate.', '');
-    const inCatalog = packageData.get().foods, struck = Object.entries(STRUCK).map(([item, ids]) => [item, Object.fromEntries(Object.entries(ids).filter(([id]) => inCatalog.has(id)))]).filter(([, ids]) => Object.keys(ids).length), gone = struck.filter(([item]) => missing.some(m => m.item === item)).length;
-    L.push('After the final lookup every match was read again. ' + struck.length + ' items had matched another product of the same name (' +
-      struck.map(([item, ids]) => item + ': ' + Object.values(ids).join(' and ')).join('; ') + '). Those foods were struck out: ' + gone + ' of the items count as not found, and the others match a lower result.', '');
-    row(['Measurement', 'Catalog', 'Foods', 'Found', 'Share', 'With the household unit']); row([':---', ':---', '---:', '---:', '---:', '---:']);
-    row(['First (' + first.measured_on + ')', '`' + first.catalog.sha256.slice(0, 12) + '...`', first.catalog.foods.toLocaleString('en-US'), t.found, pct(t.found, t.items), t.with_household_unit + ' (' + pct(t.with_household_unit, t.found) + ')']);
-    row(['Final', '`' + manifest.catalog.sha256.slice(0, 12) + '...`', manifest.catalog.foods.toLocaleString('en-US'), total.found, pct(total.found, total.items), total.with_household_unit + ' (' + pct(total.with_household_unit, total.found) + ')']);
-    L.push('', 'Found only in the final catalog (' + gained.length + '): ' + (gained.map(r => r.item).join(', ') || 'none') + '. Found only in the first (' + lost.length + '): ' + (lost.map(r => r.item).join(', ') || 'none') + '.', '',
-      '### Final catalog by group', '');
-  }
-  row(['Group', 'Items', 'Found', 'Share', 'With the household unit', 'Nutrients (mean of ' + nutrientCount + ')', 'Label nutrients (mean of ' + LABEL.length + ')']);
-  row([':---', '---:', '---:', '---:', '---:', '---:', '---:']);
-  for (const g of [...groups, {group: '**All**', ...total}]) row([g.group, g.items, g.found, pct(g.found, g.items), g.with_household_unit, g.mean_nutrients, g.mean_label_nutrients]);
-  const noUnit = found.filter(r => !r.units_met.length);
-  L.push('', '## Gaps', '', '### Not in the catalog (' + missing.length + ')', '',
-    'The last column is what the search offers for the same words, or for the words after the brand; it is a stand-in, not a match.', '');
-  row(['Group', 'Item', 'Typed', 'Nearest result']); row([':---', ':---', ':---', ':---']);
-  for (const r of missing) row([r.group, r.item, r.query, r.nearest || 'none']);
-  L.push('', '### Found, but without the household unit (' + noUnit.length + ')', '');
+  row(['List', 'Measurement', 'Foods in the catalog', 'Found', 'Share', 'Of these, with the household unit']); row([':---', ':---', '---:', '---:', '---:', '---:']);
+  const line = (list, label, foods, t) => row([list, label, n(foods), t.found + ' of ' + t.items, pct(t.found, t.items), t.with_household_unit + ' (' + pct(t.with_household_unit, t.found) + ')']);
+  if (first2) { line('Second list', 'before the restaurant foods (' + first2.measured_on + ')', first2.before_restaurants.catalog.foods, first2.before_restaurants.total);
+    line('Second list', '**first look**, restaurant foods in, chosen by rule (' + first2.measured_on + ')', first2.first_look.catalog.foods, first2.first_look.total); }
+  line('Second list', 'now, its gaps closed where a source has the item', manifest.catalog.foods, total2);
+  if (first) line('First list', 'first measurement (' + first.measured_on + ')', first.catalog.foods, first.total);
+  line('First list', 'now, its gaps closed where a source has the item', manifest.catalog.foods, total);
+  L.push('', '### How it was done', '',
+    '- **The lists.** The first holds ' + total.items + ' foods, dishes, drinks, restaurant items and packaged products in ' + GROUPS.length + ' groups. The second (`tools/lookup-unseen.txt`) holds ' + total2.items + ' more restaurant items, dishes and packaged products. ' +
+      'It was committed on 2026-12-31, before the restaurant foods were chosen and before any of its items was searched for. Up to nine random rows of 15 chains and the names of the chains in the table had been seen by then. Items likely to be missing were kept on purpose: chains no source covers, foods sold only since 2018. ' +
+      'Both were written from general knowledge, and nothing was collected from Cronometer.',
+    '- **The lookup.** Each item is typed into the App\'s own search (`morselog.foods.search`, catalog only). It is **found** when it is on the first page of ' + PAGE + ' results: a similar food, another flavour of the product or a sauce named after the dish does not count (where the item is only a brand, any product of that line does). ' +
+      'The words that decide this were written with the lists. The match shown is the highest-ranked one that offers a household unit for the item, or the highest-ranked one when none does.',
+    '- **Reading the matches.** Every match was then read, and foods that the rules accept but a person would not were struck out (the table `STRUCK` in the tool, ' + STRUCK.length + ' lines). This only lowers the figures; it was done for all measurements of the second list and for the present one of the first.' +
+      (first2 ? ' By the rules alone, the first look found ' + first2.first_look.by_rules_alone + '.' : ''),
+    '- **What was closed afterwards.** After the first measurement of the first list, well-known products were added (' + manifest.known_products.found + ' of ' + manifest.known_products.products + ' in `' + manifest.known_products.list + '`). After the first look of the second list came ' + manifest.known_products.taken_by_id +
+      ' dishes and products by id (`tools/added-products.txt`), more items for each chain, and a search that reads "taco bell taco" as a taco of Taco Bell. **So the present figures show what the catalog holds, not how it would do on a list it has never seen.**', '');
+  L.push('The matched foods report ' + mean(found.map(r => r.nutrients)) + ' of the App\'s ' + nutrientCount + ' nutrients on average, and ' + mean(found.map(r => LABEL.length - r.label_missing.length)) + ' of the ' + LABEL.length + ' a US Nutrition Facts label must list (21 CFR 101.9). A nutrient the source does not report is shown as unknown, never as 0. ' +
+    'Matches come from ' + releases.map(r => r.dataset + ' ' + r.matches).join('; ') + '.', '');
+  L.push('### By group, now', '');
+  row(['List', 'Group', 'Items', 'Found', 'Share', 'With the household unit', 'Nutrients (mean of ' + nutrientCount + ')', 'Label nutrients (mean of ' + LABEL.length + ')']);
+  row([':---', ':---', '---:', '---:', '---:', '---:', '---:', '---:']);
+  for (const g of groups) row([g.list === 1 ? 'First' : 'Second', g.group, g.items, g.found, pct(g.found, g.items), g.with_household_unit, g.mean_nutrients, g.mean_label_nutrients]);
+  row(['First', '**All**', total.items, total.found, pct(total.found, total.items), total.with_household_unit, total.mean_nutrients, total.mean_label_nutrients]);
+  row(['Second', '**All**', total2.items, total2.found, pct(total2.found, total2.items), total2.with_household_unit, total2.mean_nutrients, total2.mean_label_nutrients]);
+  L.push('', '## Recipe lines and plain words', '',
+    'The same question for the recipe importer and for one-word searches. The lists and what each line means are in `tests/workflows/ingredient-lines.txt`, `tests/workflows/meals.cjs` and `tests/workflows/foods.cjs`; `npm test` runs them.', '');
+  row(['Check', 'Version 2', 'First look', 'Now']); row([':---', '---:', '---:', '---:']);
+  row(['50 common recipe lines, **written after the importer was finished**: the right food, with an amount', '36 of 50', '**43 of 50 (86%)**', '50 of 50']);
+  row(['212 common recipe lines the importer was improved on', '173 of 212', '-', '212 of 212']);
+  row(['64 ingredients: the importer proposes the first plain match of the search that can be measured by the cup', '49 of 64', '-', '63 of 64']);
+  row(['68 plain words ("banana", "rice", "coffee", "egg"): the plain food is first', '-', '-', '68 of 68']);
+  L.push('', 'The one difference between importer and search is quinoa, on purpose: "1 cup quinoa" in a recipe is measured dry, and a person who logs quinoa has eaten it cooked. The first looks were taken once, on 2026-12-31, and cannot be repeated.', '');
+  L.push('## Gaps', '', '### Not in the catalog (' + missing.length + ')', '', 'The last column is what the search offers for the same words, or for the words after the brand; it is a stand-in, not a match.', '');
+  row(['List', 'Item', 'Typed', 'Why', 'Nearest result']); row([':---', ':---', ':---', ':---', ':---']);
+  for (const r of missing) row([rows.includes(r) ? 'First' : 'Second', r.item, r.query, WHY[r.item] || 'no usable record in any source used', r.nearest || 'none']);
+  const noUnit = found.filter(r => !r.units_met.length), byServing = noUnit.filter(r => pack.foods.get(r.food_id).per === 'serving');
+  L.push('', '### Found, but without the household unit (' + noUnit.length + ')', '', byServing.length + ' of them are restaurant items whose weight the chain does not publish: they are logged by the serving, which is the item as sold.', '');
   row(['Item', 'Match', 'Unit wanted', 'Units offered']); row([':---', ':---', ':---', ':---']);
   for (const r of noUnit) row([r.item, r.name + ' (`' + r.food_id + '`)', r.units_wanted.join(' or '), r.units_offered.join('; ') || 'mass units only']);
   L.push('', '### Nutrients the matched foods do not report', '',
-    'Label nutrients, by the number of the ' + total.found + ' matched foods that lack them: ' +
-    LABEL.map(id => [packageData.get().nutrient.get(id).name, found.filter(r => r.label_missing.includes(id)).length]).filter(([, n]) => n).sort((a, b) => b[1] - a[1]).map(([n, c]) => n + ' ' + c).join(', ') + '. ' +
-    'Survey (FNDDS) foods report no trans fat or added sugars; those two come from the label records and part of SR Legacy.', '');
+    'Label nutrients, by the number of the ' + found.length + ' matched foods that lack them: ' +
+    LABEL.map(id => [pack.nutrient.get(id).name, found.filter(r => r.label_missing.includes(id)).length]).filter(([, c]) => c).sort((a, b) => b[1] - a[1]).map(([name, c]) => name + ' ' + c).join(', ') + '. ' +
+    'Survey (FNDDS) foods report no trans fat or added sugars; restaurant tables report no vitamins or minerals besides sodium and, seldom, potassium.', '');
   L.push('All ' + nutrientCount + ' nutrients, by the share of matched foods that report them:', '');
   const bands = [['90% or more', .9, 2], ['50% to 90%', .5, .9], ['10% to 50%', .1, .5], ['under 10%', 1e-9, .1], ['none of them', -1, 1e-9]];
   row(['Share', 'Nutrients']); row([':---', ':---']);
-  for (const [label, lo, hi] of bands) row([label, byNutrient.filter(n => n.foods / total.found >= lo && n.foods / total.found < hi).map(n => n.name).join(', ') || '-']);
+  for (const [label, lo, hi] of bands) row([label, byNutrient.filter(x => x.foods / found.length >= lo && x.foods / found.length < hi).map(x => x.name).join(', ') || '-']);
   L.push('', '## Every item', '');
+  const then = new Map((first2 ? first2.first_look.items : []).map(x => [x.item, x]));
   for (const g of groups) {
     L.push('### ' + g.group + ' (' + g.found + ' of ' + g.items + ')', '');
-    row(['Item', 'Found', 'Match', 'Rank', 'Nutrients', 'Label', 'Household unit']); row([':---', ':---', ':---', '---:', '---:', '---:', ':---']);
-    for (const r of rows.filter(x => x.group === g.group)) row(r.found ? [r.item, 'yes', r.name + ' (`' + r.food_id + '`)', r.rank, r.nutrients, (LABEL.length - r.label_missing.length) + '/' + LABEL.length, r.units_met.join(', ') || '**none**']
-      : [r.item, '**no**', '-', '-', '-', '-', '-']);
+    const second = g.list === 2 && first2;
+    row(['Item', 'Found', 'Match', 'Rank', 'Nutrients', 'Label', 'Household unit', ...(second ? ['First look'] : [])]); row([':---', ':---', ':---', '---:', '---:', '---:', ':---', ...(second ? [':---'] : [])]);
+    for (const r of all.filter(x => x.group === g.group)) row([...(r.found ? [r.item, 'yes', r.name + ' (`' + r.food_id + '`)', r.rank, r.nutrients, (LABEL.length - r.label_missing.length) + '/' + LABEL.length, r.units_met.join(', ') || '**none**']
+      : [r.item, '**no**', '-', '-', '-', '-', '-']), ...(second ? [then.get(r.item).name || '**no**'] : [])]);
     L.push('');
   }
-  return {json: JSON.stringify(json, null, 1) + '\n', md: L.join('\n'), total};
+  return {json: JSON.stringify(json, null, 1) + '\n', md: L.join('\n'), total, total2};
+}
+// One measurement of the second list, for evidence/lookup/second-list-first-look.json.
+function snapshot() {
+  const manifest = require('../data/catalog-manifest.json'), rows = measure(UNSEEN), kept = STRUCK.splice(0), alone = measure(UNSEEN).filter(r => r.found).length;
+  STRUCK.push(...kept);
+  return {catalog: manifest.catalog, by_rules_alone: alone, total: summarize(rows), items: rows.map(r => ({item: r.item, food_id: r.food_id, name: r.name}))};
 }
 
 function main() {
-  const out = report(measure()), files = {json: path.join(OUT_DIR, 'lookup.json'), md: path.join(OUT_DIR, 'lookup.md')};
-  console.log(JSON.stringify(out.total));
-  if (process.argv.includes('--first')) {
-    const j = JSON.parse(out.json);
-    fs.writeFileSync(FIRST, JSON.stringify({measured_on: '2026-12-23', catalog: j.catalog, rules_sha256: j.rules_sha256, total: j.total,
-      groups: j.groups.map(g => ({group: g.group, items: g.items, found: g.found, with_household_unit: g.with_household_unit})), missing: j.items.filter(r => !r.found).map(r => r.item)}, null, 1) + '\n');
-    return;
-  }
+  if (process.argv.includes('--snapshot')) { console.log(JSON.stringify(snapshot())); return; }
+  const out = report(measure(GROUPS), measure(UNSEEN)), files = {json: path.join(OUT_DIR, 'lookup.json'), md: path.join(OUT_DIR, 'lookup.md')};
+  console.log(JSON.stringify({first_list: out.total, second_list: out.total2}));
   if (process.argv.includes('--check')) {
     const stale = Object.entries(files).filter(([k, f]) => !fs.existsSync(f) || fs.readFileSync(f, 'utf8') !== out[k]).map(([, f]) => path.relative(APP_DIR, f));
     if (stale.length) console.error('stale: ' + stale.join(', ') + ' (run node tools/lookup-sample.cjs to rewrite)');
@@ -835,4 +880,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = {GROUPS, LABEL};
+module.exports = {GROUPS, UNSEEN, LABEL, measure};
