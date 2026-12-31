@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 // Local step 3 of the v3 catalogue: map points for the candidates' offices from the U.S. Census Bureau's batch geocoder
-// (TIGER/Line address ranges; public domain, no key). The only step of the catalogue build that uses the network.
+// (TIGER/Line address ranges; public domain, no key). This step uses the network.
 //
 //   node tools/catalog-geocode.cjs [--raw <raw>] [--metros la,phoenix] [--dry]
 //

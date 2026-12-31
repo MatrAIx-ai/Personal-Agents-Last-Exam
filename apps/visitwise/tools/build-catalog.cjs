@@ -220,11 +220,11 @@ async function build(raw, ids) {
   nameHospitals(docs, ctx.hosp);
   const files = {}, listed = N.lists(docs, v2, ctx.networks, markOf);
   const index = {schema: 'visitwise.catalog.v3', version: VERSION, built_at: BUILT_AT,
-    note: 'Built by tools/build-catalog.cjs from CMS Doctors and Clinicians (2026-12-04), NPPES (2026-12-14), the CMS hospital and affiliation files, the Census geocoder and insurers\' published directory files. data/catalog-report.json lists what is real and what is synthetic.',
+    note: 'Built by tools/build-catalog.cjs from CMS Doctors and Clinicians (2026-12-04), NPPES (2026-12-14), the CMS hospital and affiliation files, CMS\'s National Provider Directory, the California and New York Medicaid provider lists, three insurers\' directory files and the Census geocoder. data/catalog-report.json lists what is real and what is synthetic.',
     metros: metros.map((m, i) => { const text = metroText(docs[i]); files['data/catalog/' + m.id + '.json'] = text; const c = ctx.zips.get(m.home_zip); return {id: m.id, name: m.name, state: m.state, tz: m.tz, center: {lat: c.lat, lng: c.lng}, home_zip: m.home_zip, file: m.id + '.json', sha256: sha256(text), counts: countsOf(docs[i])}; }),
     carriers: listed.carriers, plans: listed.plans};
   files['data/catalog/index.json'] = indexText(index);
-  files['data/catalog-report.json'] = JSON.stringify(R.report({docs, built, metros, index, ctx}), null, 1) + '\n';
+  files['data/catalog-report.json'] = JSON.stringify(R.report({built, metros, ctx, raw}), null, 1) + '\n';
   const problems = [...checkRefs(docs, index), ...checkSchema('index.json', index, 'catalog-index.schema.json'), ...docs.flatMap(d => checkSchema(d.metro_id + '.json', d, 'catalog.schema.json'))];
   if (problems.length) throw new Error(problems.length + ' problems:\n  ' + problems.slice(0, 20).join('\n  '));
   return {files, docs, index, built, metros, ctx};

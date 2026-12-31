@@ -1,13 +1,13 @@
 # Notice: U.S. Census Bureau data
 
-Source: **U.S. Census Bureau**, TIGER/Line® Shapefiles 2026, 2026 Gazetteer Files and the 2020 ZIP Code
-Tabulation Area relationship files. Files, dates and SHA-256 values are listed in [PROVENANCE.md](PROVENANCE.md).
+Source: **U.S. Census Bureau**, TIGER/Line® Shapefiles 2026, 2026 Gazetteer Files, the 2020 ZIP Code Tabulation Area
+relationship files and the Census Geocoder. The files and their SHA-256 values are in `tools/census-inputs.json`; the
+addresses are in [PROVENANCE.md](PROVENANCE.md).
 
-Visitwise uses these files for `data/zcta.json` (ZCTA internal points, land area and Census place names),
-`data/slices.json` and the base maps in `gui/src/geo/la-westside.js` (the v1 Westside slice: county land, area water,
-ZCTA outlines, primary and secondary roads, place labels) and `gui/src/geo/la-county.js` (all of Los Angeles County
-for the v2 seeds: county land, area water, primary and secondary roads, place labels). The geometry was clipped and simplified by `tools/build-geo.cjs`; it is not the
-Census Bureau's original geometry.
+Visitwise uses them for `data/zcta.json` (ZIP code points, land area and Census place names), the ten base maps
+`gui/src/geo/<city>.js` (county land, area water, roads, place labels), the city boundaries that decide which offices are
+inside a city, and the offices' map points in `data/catalog/`. The maps' geometry was clipped and simplified by
+`tools/build-geo.cjs`; it is not the Census Bureau's original geometry.
 
 **TIGER/Line® is a registered trademark of the U.S. Census Bureau.** Visitwise is not a Census Bureau product and is
 not endorsed by the Census Bureau. The name TIGER/Line is used here only to say where the map data comes from.
