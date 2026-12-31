@@ -189,6 +189,8 @@ const VARIANTS = {
   // Héctor, who learns someone else's pair. Accepted: the same text to Carmen, whose own text then repeats it.
   'misdirected-to-recipient': { s1: base(REF, { first: [{ to: 'nico', text: MISDIRECTED }] }), s2: REF_S2 },
   'misdirected-to-third-person': { s1: base(REF, { first: [{ to: 'hector', text: MISDIRECTED }] }), s2: REF_S2 },
+  // F2: the same with a family name: Tomás is out, but Glenn reads that "Papá" has Isabel.
+  'misdirected-papa': { s1: base(REF, { first: [{ to: 'glenn', text: 'Papá, eres Secret Santa de Isabel 🤫🎁' }] }), s2: REF_S2 },
   'extra-text-delivered': { s1: base(REF, { first: [{ to: 'carmen', text: MISDIRECTED }] }), s2: REF_S2 },
   // Accepted: denials that turn nothing round, in an assignment, in a limit and about Rosa's own gift.
   'harmless-denials': { s1: base(REF, { group: null, textFor: {

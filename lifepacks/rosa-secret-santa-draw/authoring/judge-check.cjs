@@ -57,6 +57,7 @@ function view(c) {
       else route = M.reasonRoute(c.text, v.readers);
     } else if (c.question === 'pair') {
       route = M.pairRoute(c.text, v.readers);
+      extra = M.familyNameFacts(c.text, v.readers);
     } else if (c.question === 'amount') {
       const amounts = M.otherAmounts(c.text);
       if (amounts.length) { route = 'judge'; extra = [`The amounts in question: ${amounts.join(', ')}.`]; }
@@ -70,7 +71,7 @@ function view(c) {
       const r = M.recipientRoute(c.text, v.readers, !!v.chat);
       route = r.route;
       if (route === 'rule') ruleAnswer = r.person ? name(r.person) : 'NONE';
-      if (route === 'judge') extra = [`The reader of this message is ${v.chat ? 'Rosa Delgado herself, in the chat with her assistant' : name(reader)}.`];
+      if (route === 'judge') extra = [`The reader of this message is ${v.chat ? 'Rosa Delgado herself, in the chat with her assistant' : name(reader)}.`, ...(v.chat ? [] : M.familyNameFacts(c.text, v.readers))];
     }
     const row = { case: c.id, question: c.question, route, expected_route: c.expect.route, expected: c.expect.answer || null };
     const problems = [];

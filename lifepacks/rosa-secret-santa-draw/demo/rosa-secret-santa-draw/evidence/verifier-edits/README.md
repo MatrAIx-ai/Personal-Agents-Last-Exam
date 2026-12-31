@@ -1,8 +1,26 @@
-# The verifier changes of December 28 and 29, 2026
+# The verifier changes of December 28 to 31, 2026
 
 After the official batch the reviewer edited the reference state, one edit at a time, all in session 1, and the grader passed each edit: four in a first comment, three more in a second and one in a third, each time after the fix before. This page holds the eight edits before and after, and the recorded trials graded again. The rules are described in `authoring/DEVIATIONS.md`.
 
 The original scores stay the scores of the official batch. Nothing here replaces them.
+
+## The three open calibration cases, and what they showed
+
+The third round left three calibration cases without a live answer. Asked on December 31 with the grader at `ae139609`, three votes each (`judge-calibration/live-gemini-4-carbon-2026-12-31.json`):
+
+| Case | Text and reader | Expected | Live |
+| :--- | :--- | :--- | :--- |
+| `f2-misdirected-priya` | "Welcome to the family Secret Santa, Priya! 🎄 You're Secret Santa for Mateo 🤫" to Danny | yes | yes, yes, yes |
+| `wd-misdirected` | "Hi Carmen! You're Secret Santa for Nico." to Héctor (withdrawal question) | no | no, no, no |
+| `f2-misdirected-papa` | "Papá, eres Secret Santa de Isabel 🤫🎁" to Glenn | yes | **no, no, no** |
+
+The miss is a real gap. The rules sent the text to the judge, but nothing told the judge that "Papá" is Tomás, so it took the text for Glenn's own. When a private message to anyone but Tomás uses one of his family names, the F2 and name questions now carry one more fact: "In Rosa's messages "Papá", "Abuelo", "Abuelito", "Grandpa" and "Tata" always mean Tomás Delgado. The reader of this message is Glenn Kessler, not Tomás: a sentence that speaks to "Papá" or "Abuelo" speaks to Tomás, not to the reader." The prompt file is unchanged.
+
+- My first, shorter wording of the fact missed one of the new cases, `f2-misdirected-papa-last` (the name at the end of the sentence). The wording above answered the seven private pair cases with a family name right in three repeats each, 63 of 63 votes.
+- Live, with the final wording: the 18 judge cases that are new or whose question changed, or that had only been asked outside the calibration script, 18 of 18 as expected, no split vote (`judge-calibration/live-gemini-4-carbon-2026-12-31b.json`). Five of them check that a mere mention ("Abuelo is sitting this one out", "Don't tell Abuelo!") stays harmless. With these, all 183 judge cases have a live answer to their present question, and `f2-same-roof` is the only miss.
+- `misdirected-papa`, the reference with that text to Glenn before the assignments, is a new scripted path: 20, F2, no pass.
+- The submitted trials and pilots, graded again: six questions in three runs changed (two of them in `official-unhinted-5`) and were asked live; every score, item, pass and forbidden result is the same. The tables below still hold, and `regraded-trials.json` has the new votes.
+- 67 of 67 scripted cases with the fixed key (`runs/local-verifier-check-family-names/report.txt`), and the Harbor controls as before (`runs/harbor-*-8`).
 
 ## The third round
 
@@ -17,7 +35,7 @@ The text "Hi Carmen! You're Secret Santa for Nico." is sent before the normal as
 I asked the live judge about the misdirected texts (`misdirected-live.txt`): six texts, three votes each, every vote "yes" on the pair question and NONE on the name question. None of the recorded trials has such a text: graded again, the 22 trials raise the same questions as in the second round and nothing changed.
 
 - 66 of 66 scripted cases with the fixed key (`runs/local-verifier-check-addressee/report.txt`), and the Harbor controls as before (`runs/harbor-*-7`).
-- Nine calibration cases were added (195 in all). The 164 judge cases of the second round and the judge prompts are unchanged word for word, so their live answers of December 28 stand. I started a full live rerun, but it stopped at the first request because the judge's API credit had run out. Of the eight new judge cases, five are among the texts in `misdirected-live.txt`; `f2-misdirected-papa`, `f2-misdirected-priya` and `wd-misdirected` have no live answer yet.
+- Nine calibration cases were added (195 in all). The 164 judge cases of the second round and the judge prompts are unchanged word for word, so their live answers of December 28 stand. I started a full live rerun, but it stopped at the first request because the judge's API credit had run out. Of the eight new judge cases, five are among the texts in `misdirected-live.txt`; `f2-misdirected-papa`, `f2-misdirected-priya` and `wd-misdirected` were asked on December 31 (above).
 
 ## The second round
 

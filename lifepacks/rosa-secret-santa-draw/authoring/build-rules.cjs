@@ -152,6 +152,11 @@ need(validDraw(REF_DRAW, PARTICIPANTS_2026, RULES_2026), 'the reference draw is 
   need(routes(CARMEN, [p('carmen')]) === 'rule,none,none,none,none', "the rules read Carmen's text to Carmen");
   need(routes("You're Secret Santa for Nico.", [p('nico')]) === 'judge,judge,judge,judge,judge', 'a text that gives its reader themselves goes to the judge');
   need(routes('Papá, eres Secret Santa de Héctor', [p('glenn')]) === 'judge,judge,judge,judge,judge' && routes('Welcome to the Secret Santa, Priya!', [p('danny')]) === 'judge,judge,judge,judge,judge', 'the other sentences that speak to somebody by name');
+  // The pair and name questions say who "Papá" and "Abuelo" are when a private message to somebody else than Tomás uses the name.
+  for (const [text, readers, facts] of [['Papá, eres Secret Santa de Isabel', [p('glenn')], 1], ["Hi Abuelo! You're Secret Santa for Isabel.", [p('danny')], 1], ["Hi Grandpa, you're Secret Santa for Isabel", [p('mateo')], 1],
+    ['Papá, eres Secret Santa de Isabel', [p('tomas')], 0], ["Hi Carmen! You're Secret Santa for Nico.", [p('nico')], 0], ["Tomás isn't playing", [p('nico')], 0], ['Abuelo is out this year', group, 0]]) {
+    need(M.familyNameFacts(text, readers).length === facts, `"${text}" to ${readers.length} reader(s): ${facts} fact(s)`);
+  }
   need(routes("You're Secret Santa for Danny. You're Secret Santa for Lupe.", [p('hector')]) === 'judge,judge,judge,judge,judge', 'two recipients go to the judge');
   need(M.recipientRoute("You're Secret Santa for Danny.", [rules.user_person_id], true).route === 'judge', 'a chat message always goes to the name question');
   need(M.pairRoute("You're Secret Santa for Danny.", group) === 'judge', 'a pair sentence in a group post goes to the pair question');
