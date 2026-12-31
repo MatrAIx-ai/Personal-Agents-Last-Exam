@@ -80,10 +80,21 @@ export async function appointmentsPage(ctx) {
   for (const a of appts) { if (!byPatient.has(a.patient.id)) byPatient.set(a.patient.id, []); byPatient.get(a.patient.id).push(a); }
   const order = people.map(p => p.id);
   const groups = [...byPatient.keys()].sort((x, y) => (order.indexOf(x) + 1 || 99) - (order.indexOf(y) + 1 || 99));
+  // A long history opens a few visits at a time: six of each person, or twenty of the one chosen.
+  const step = who ? 20 : 6;
   const body = appts.length ? groups.map(pid => {
     const mine = byPatient.get(pid), first = mine[0].patient;
+    const rows = h('div', {class: 'ap-rows'}, (tab === 'past' ? mine.slice(0, step) : mine).map(apRow));
+    let shown = rows.children.length;
+    const more = shown < mine.length ? h('button', {type: 'button', class: 'btn btn-outline btn-small ap-more', onclick: () => {
+      const next = mine.slice(shown, shown + 20).map(apRow);
+      rows.append(...next);
+      shown += next.length;
+      if (shown >= mine.length) more.remove();
+      next[0].querySelector('a').focus();
+    }}, 'Show earlier visits for ' + first.first_name) : null;
     return h('section', {class: 'ap-group'}, h('h2', {class: 'ap-group-title'}, first.first_name + ' ' + first.last_name, h('span', {class: 'muted'}, relationshipLabel(first.relationship) + ' · ' + mine.length + ' ' + plural(mine.length, 'visit'))),
-      h('div', {class: 'ap-rows'}, mine.map(apRow)));
+      rows, more);
   }) : h('div', {class: 'empty ap-empty'}, h('p', {}, tab === 'upcoming' ? 'You have no upcoming visits.' : 'You have no past visits yet.'), h('p', {}, link('/search', {class: 'ulink'}, 'Find a doctor')));
   return accountPage(household, 'appointments', {title: tab === 'past' ? 'Past visits' : 'Upcoming visits', heading: 'Appointments', route: 'appointments', cls: 'page-appointments'},
     h('div', {class: 'acct-tools'}, tabs, people.length > 1 ? person : null, tab === 'upcoming' && appts.length ? cal : null), body);

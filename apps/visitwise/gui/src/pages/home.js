@@ -8,7 +8,7 @@ import {portrait, offersVideo} from '../avatar.js';
 import {carrierLogo} from '../marks.js';
 import {searchBar, searchHref, pickPlan} from '../searchbar.js';
 import {catalog, starsOf, providerHref, factLine, factItems, placeText, accordion, reasonHref, specialtyHref, metroName, reasonsFor, sideScroll} from '../parts.js';
-import {localDate, daysBetween, dateShort, count, instantDay, timeTz} from '../format.js';
+import {localDate, daysBetween, dateShort, count, instantDay, timeTz, inWords} from '../format.js';
 import {specialtyIcon, statusLabel, BRAND} from '../meta.js';
 import {setSpecialties} from '../shell.js';
 import {signedIn} from '../session.js';
@@ -117,11 +117,11 @@ export async function homePage(ctx) {
 
   const plural = s => String(s.plural || s.label);
   const plans = plansBand({cat, household, cls: 'home-plans section', title: 'Find someone in your network: ' + count(cat.plans.length, 'plan') + ' to choose from',
-    sub: 'Add your insurance to see ' + plural(first).toLowerCase() + ' who take it', onPick: got => navigate(searchHref({specialty: first.id, zip, plan: got.plan, patient: got.patient}))});
+    sub: 'Add your insurance to see ' + inWords(plural(first)) + ' who take it', onPick: got => navigate(searchHref({specialty: first.id, zip, plan: got.plan, patient: got.patient}))});
 
   const hasRatings = isRated(rated);
   const rows = [
-    cardRow({key: 'rated', title: hasRatings ? 'Highly rated ' + plural(best).toLowerCase() : plural(best) + ' near you',
+    cardRow({key: 'rated', title: hasRatings ? 'Highly rated ' + inWords(plural(best)) : plural(best) + ' near you',
       sub: hasRatings ? 'Ordered by what patients said after their visits' : 'In and around ' + metroName(metro), result: rated, today, allHref: searchHref({specialty: best.id, metro: metro.id, zip: metro.id ? '' : zip, sort: hasRatings ? 'rating' : ''})}),
     cardRow({key: 'soonest', title: plural(second) + ' you can see soon', sub: 'The earliest open times first', result: soonest, today, allHref: searchHref({specialty: second.id, zip})})].filter(Boolean);
 

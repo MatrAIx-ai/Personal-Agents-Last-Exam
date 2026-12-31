@@ -12,7 +12,8 @@
 //    fixtures/policies.json. The Infra connection then closes; the browser has no
 //    Infra route.
 // 3. Prints the Host's access link. Open it once; Ctrl-C stops the Host.
-// --seed NAME loads seeds/NAME.json; --seed minimal loads fixtures/minimal.json. Without --seed it is seeds/default.json, or
+// --seed NAME loads seeds/NAME.json, or the account of that id in seeds/index.json (such as ines-valdovinos); --seed minimal
+// loads fixtures/minimal.json. Without --seed it is seeds/default.json, or
 // else the first seed in seeds/ in this App's format, or else the minimal fixture. The run must be
 // new: the default is a fresh run in a new directory under the system's temporary folder. A run that already holds
 // a loaded seed is left as it is: the script stops the Host it started and exits without loading anything.
@@ -48,19 +49,25 @@ function loadable() {
   return fs.readdirSync(SEEDS).filter(f => f.endsWith('.json') && f !== 'binding.json' && !/\.(events|provenance)\.json$/.test(f) && readJson(path.join(SEEDS, f)).schema === schema)
     .sort((a, b) => (b === 'default.json') - (a === 'default.json') || a.localeCompare(b, 'en', {numeric: true})).map(f => f.slice(0, -5));
 }
+// The ready-made accounts of seeds/index.json.
+const accounts = () => (fs.existsSync(path.join(SEEDS, 'index.json')) ? readJson(path.join(SEEDS, 'index.json')).accounts || [] : []);
 function seedFile(name) {
   if (!name) name = loadable()[0] || 'minimal';
   if (name === 'minimal') return MINIMAL;
-  if (/^[\w-]+$/.test(name) && fs.existsSync(path.join(SEEDS, name + '.json'))) return path.join(SEEDS, name + '.json');
+  if (/^[\w-]+$/.test(name)) {
+    if (fs.existsSync(path.join(SEEDS, name + '.json'))) return path.join(SEEDS, name + '.json');
+    const account = accounts().find(a => a.id === name);
+    if (account) return path.join(APP_DIR, account.file);
+  }
   if (fs.existsSync(name)) return path.resolve(name);
-  throw new Error('Unknown seed ' + name + ' (use a name in seeds/, minimal or a file path)');
+  throw new Error('Unknown seed ' + name + ' (use a name in seeds/, an account id from seeds/index.json, minimal or a file path)');
 }
 // Who the account holders of a seed are: seeds/binding.json names everyone in seeds/, fixtures/binding.json the fixture's.
 function bindingFile(file) {
   const own = path.join(SEEDS, 'binding.json');
-  return path.dirname(path.resolve(file)) === SEEDS && fs.existsSync(own) ? own : path.join(APP_DIR, 'fixtures', 'binding.json');
+  return path.resolve(file).startsWith(SEEDS + path.sep) && fs.existsSync(own) ? own : path.join(APP_DIR, 'fixtures', 'binding.json');
 }
-module.exports = {seedFile, bindingFile, loadable};
+module.exports = {seedFile, bindingFile, loadable, accounts};
 
 // The Host, started as its own command. Resolves {child, accessUrl} once it prints the access link.
 function startHost(o) {

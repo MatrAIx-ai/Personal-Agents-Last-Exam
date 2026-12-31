@@ -99,10 +99,10 @@ export async function practicePage(ctx) {
   return page(pr.name, [h('section', {class: 'info-hero is-sky'}, h('div', {class: 'dir-id'}, practiceMark(pr.mark, {size: 72}), h('div', {}, h('h1', {class: 'spec-title'}, pr.name), h('p', {}, specs.slice(0, 4).map(s => s.label).join(', ') + (offices[0] ? ' in ' + offices[0].city + ', ' + offices[0].state : '')),
     h('div', {class: 'btn-row'}, link(searchHref({practice: pr.id, ...whereOf(metro)}), {class: 'btn btn-primary'}, 'See open times'))))),
   h('section', {class: 'dir'}, h('div', {class: 'dir-two'}, h('div', {},
-    h('div', {class: 'dir-block'}, h('h2', {}, count(total, 'clinician') + ' here'), h('div', {class: 'dir-grid dir-grid-2'}, people.map(p => doctorCard(p))),
+    h('div', {class: 'dir-block'}, h('h2', {}, count(total, 'clinician') + ' on ' + BRAND), h('div', {class: 'dir-grid dir-grid-2'}, people.map(p => doctorCard(p))),
       pager(n, pages, {label: 'Clinicians here', hrefOf: k => '/practices/' + encodeURIComponent(pr.id) + (k > 1 ? '?page=' + k : '')})),
     h('div', {class: 'dir-block'}, h('h2', {}, 'Before and after a visit'), h('dl', {class: 'review-list'}, h('dt', {}, 'Canceling'), h('dd', {}, 'Free until ' + policy.cancel_window_hours + ' ' + plural(policy.cancel_window_hours, 'hour') + ' before the visit; ' + money(policy.late_cancel_fee_cents) + ' after that'),
-      h('dt', {}, 'Missed visits'), h('dd', {}, money(policy.no_show_fee_cents)), h('dt', {}, 'Terms'), h('dd', {class: 'muted'}, TERMS_NOTE), h('dt', {}, 'Questions'), h('dd', {}, asked.length ? count(asked.length, 'question') + ' when you book, such as “' + asked[0].label + '”' : 'None when you book')))),
+      h('dt', {}, 'Missed visits'), h('dd', {}, money(policy.no_show_fee_cents)), h('dt', {}, 'Terms'), h('dd', {class: 'muted'}, TERMS_NOTE), h('dt', {}, 'Questions'), h('dd', {}, asked.length ? (asked.length > 3 ? 'Up to ' : '') + count(asked.length, 'question') + ' when you book, such as “' + asked[0].label + '”' : 'None when you book')))),
   h('aside', {}, map ? map.el : null, h('div', {class: 'dir-block'}, h('h2', {}, count(offices.length, 'office')), h('div', {class: 'loc-more'}, offices.map((l, i) => h('div', {class: 'loc-alt'}, offices.length > 1 ? h('span', {class: 'prow-index'}, String(i + 1)) : icon('pin'), h('div', {}, h('p', {}, addressText(l)), h('p', {class: 'muted'}, l.phone || pr.phone || 'Phone not listed'))))))))),
   crumbs([['Practices', '/practices' + query({metro: metro && metro.id})], [pr.name, null]])]);
 }

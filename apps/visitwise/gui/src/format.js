@@ -48,6 +48,10 @@ export const instantDay = iso => dateMedium(localDate(iso));
 const OFFSETS = {'-05:00': 'ET', '-06:00': 'CT', '-07:00': 'MT', '-08:00': 'PT'};
 export const zoneShort = iso => OFFSETS[(/([+-]\d{2}:\d{2})$/.exec(String(iso || '')) || [])[1]] || '';
 
+// A label inside a sentence: "pediatricians", "an MRI facility", "OB-GYNs"; names in capitals keep them.
+export const inWords = t => String(t || '').split(' ').map(w => (/^[A-Z0-9][A-Z0-9/-]+s?$/.test(w) ? w : w.toLowerCase())).join(' ');
+export const aOrAn = t => (/^([aeio]|MRI|EKG|X-)|^u(?!ro|ni)/i.test(t) ? 'an ' : 'a ') + t;
+
 // Whether someone born on `born` is, on `date`, the age a visit reason is for (ages: {from, to}: {value, unit day|month}).
 export function fitsAges(ages, born, date) {
   if (!ages || !born || !date) return true;

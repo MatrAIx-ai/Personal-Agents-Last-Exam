@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const {VIEWPORT, EVIDENCE, openPage} = require('../support/browser.cjs');
-const {startVisitwise, allSeeds, ROOT} = require('../support/host.cjs');
+const {startVisitwise, allSeeds, seedFile} = require('../support/host.cjs');
 const {sweep, accessibility} = require('../support/sweep.cjs');
 const {kit, PORT, call, ok, fresh, newPage, holdOnProfile, bookable, intakeFor, answerIntake, coverageOn, holder, bookCard, dayCell, timeRe, localDateOf, allErrors, textOf, h1, idle, visit} = require('../support/kit.cjs');
 
@@ -52,11 +52,11 @@ test('the browser gets no management access: env.* through /api/call is refused 
   await p.close();
 });
 
-test('every seed: each file in seeds/ the App can load opens on its own Host with its own people, home city and visits', async t => {
+test('every seed: each file in seeds/ the App can load, and an account of each city, opens on its own Host with its own people, home city, visits and messages', async t => {
   const names = allSeeds().filter(n => n !== kit.host.seed);
   if (!names.length) { t.diagnostic('no seed in seeds/ besides the one this suite runs on (' + kit.host.seed + ')'); return; }
   for (const name of names) {
-    assert.ok(fs.statSync(path.join(ROOT, 'apps', 'visitwise', 'seeds', name + '.json')).size <= 2 * 1024 * 1024, name + ': at most 2 MiB, the env.load_seed cap');
+    assert.ok(fs.statSync(seedFile(name).file).size <= 2 * 1024 * 1024, name + ': at most 2 MiB, the env.load_seed cap');
     const other = await startVisitwise({seed: name, port: PORT + 3}), context = await kit.browser.newContext({viewport: VIEWPORT});
     try {
       const get = async (tool, args = {}) => { const r = await other.agent.call('visitwise.' + tool, args); assert.equal(r.status, 'ok', name + ' ' + tool + ': ' + JSON.stringify(r).slice(0, 300)); return r; };
@@ -73,6 +73,16 @@ test('every seed: each file in seeds/ the App can load opens on its own Host wit
         const up = await get('appointments.list', {when: 'upcoming'});
         await visit(p, other.url, '/appointments');
         assert.equal(await p.locator('.ap-row').count(), up.appointments.length, name + ': its visits');
+        // Past visits: a few of each person at first, and all of them after "Show earlier visits".
+        const past = (await get('appointments.list', {when: 'past'})).appointments, rows = p.locator('.ap-row'), more = p.locator('.ap-more');
+        await visit(p, other.url, '/appointments?tab=past');
+        const each = Object.values(past.reduce((m, a) => ({...m, [a.patient.id]: (m[a.patient.id] || 0) + 1}), {}));
+        assert.equal(await rows.count(), each.reduce((n, k) => n + Math.min(k, 6), 0), name + ': the latest visits of each person');
+        for (let i = 0; i < 40 && await more.count(); i++) await more.first().click();
+        assert.deepEqual((await rows.evaluateAll(els => els.map(e => e.dataset.id))).sort(), past.map(a => a.id).sort(), name + ': every past visit');
+        const notes = await get('notices.list');
+        await visit(p, other.url, '/messages');
+        assert.equal(await p.locator('.msg-row').count(), Math.min(20, notes.notices.length), name + ': its messages');
       }
       t.diagnostic(name + ': ' + H.metro.name + ', ' + H.patients.length + ' people, ' + near.total + ' near home');
     } finally { await context.close(); await other.close(); }

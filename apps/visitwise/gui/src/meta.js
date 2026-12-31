@@ -31,7 +31,7 @@ const LANGUAGES = {en: 'English', es: 'Spanish', zh: 'Mandarin', 'zh-yue': 'Cant
   pa: 'Punjabi', ur: 'Urdu', gu: 'Gujarati', km: 'Khmer', am: 'Amharic', uk: 'Ukrainian', pl: 'Polish', ta: 'Tamil'};
 export const languageName = code => LANGUAGES[code] || LANGUAGES[String(code).toLowerCase()] || String(code || '');
 
-export const PLAN_TYPES = {ppo: 'PPO', hmo: 'HMO', epo: 'EPO', pos: 'POS', medicare_advantage: 'Medicare Advantage', medicaid: 'Medi-Cal'};
+export const PLAN_TYPES = {ppo: 'PPO', hmo: 'HMO', epo: 'EPO', pos: 'POS', medicare_advantage: 'Medicare Advantage', medicaid: 'Medicaid'};
 // A plan's name with its carrier in front unless the plan name already starts with it ("CobaltCare PPO Silver").
 // Plan names start with their carrier's name or its first word ("Sunmesa HMO Bronze" of Sunmesa Health); labels show
 // the carrier once: planShort gives "HMO Bronze", planText "Sunmesa Health · HMO Bronze".
@@ -44,7 +44,7 @@ export const planShort = (carrier, plan) => {
   return name;
 };
 export const planText = (carrier, plan) => (!carrier ? String(plan || '') : carrier + ' · ' + (planShort(carrier, plan) || ''));
-export const planType = t => PLAN_TYPES[String(t || '').toLowerCase()] || String(t || '').toUpperCase();
+export const planType = t => PLAN_TYPES[String(t || '').toLowerCase()] || (/^[a-z]{2,4}$/.test(String(t || '')) ? String(t).toUpperCase() : String(t || ''));
 
 export const RELATIONSHIPS = {self: 'You', spouse: 'Spouse', partner: 'Partner', child: 'Child', dependent: 'Dependent', parent: 'Parent', sibling: 'Sibling', other: 'Family member'};
 export const relationshipLabel = r => RELATIONSHIPS[r] || (r ? r[0].toUpperCase() + r.slice(1) : '');

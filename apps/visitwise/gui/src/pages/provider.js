@@ -19,7 +19,7 @@ import {catalog, starRow, addressText, providerHref, dayGrid, saveButton, linkFa
 import {stateOf} from './results.js';
 import {popularSpecialties} from '../shell.js';
 import {signedIn, loginHref} from '../session.js';
-import {addDays, rangeText, rangeWords, rating, count, dateLong, dateMedium, dateShort, timeTz, instantLong, monthYear, localDate, plural, listText, listComma, isDate} from '../format.js';
+import {addDays, rangeText, rangeWords, rating, count, dateLong, dateMedium, dateShort, timeTz, instantLong, monthYear, localDate, plural, listText, listComma, isDate, inWords, aOrAn} from '../format.js';
 import {languageName, slotIdsIn, sliceFor, planText, planShort, SOURCE_NOTES, LISTING_NOTE, MAP_NOTE, eligibleText, BRAND} from '../meta.js';
 import {navigate} from '../router.js';
 
@@ -328,7 +328,7 @@ export async function providerPage(ctx) {
   // Without a published text, one plain sentence from the record: specialty, practice and city.
   const facility = !(prov.first_name && prov.last_name);
   const about = h('section', {class: 'psec', id: 'about'}, h('h2', {class: 'psec-title'}, 'About ' + shortName),
-    bio || h('p', {}, shortName + (facility ? ' is listed under ' : ' is listed as ') + (/^[aeiou]/i.test(prov.specialty_label || prov.primary_specialty.label) ? 'an ' : 'a ') + String(prov.specialty_label || prov.primary_specialty.label).toLowerCase()
+    bio || h('p', {}, shortName + ' is listed as ' + aOrAn(inWords(prov.specialty_label || prov.primary_specialty.label))
       + (prov.practice.name && prov.practice.name !== name ? ' with ' + prov.practice.name : '') + (loc ? ' in ' + loc.city + ', ' + loc.state : '') + '.'),
     prov.bio && prov.bio.length > 180 ? bioBtn : null);
 
@@ -475,7 +475,7 @@ export async function providerPage(ctx) {
     ['Can I book with ' + shortName + ' online?', 'Yes. Choose a day and a time above, then tell us who the visit is for and how you will pay.'],
     ['Where is the office?', loc ? addressText(loc) + (locs.length > 1 ? ', and ' + count(locs.length - 1, 'other office') + '.' : '.') + (phoneOf ? ' Phone: ' + phoneOf + '.' : ' The record lists no phone number.') : 'The record lists no address.'],
     [(facility ? 'Is it' : 'Is ' + shortName) + ' in my insurance network?', 'Choose your plan at the top of this page to check the dates you need. ' + (madeUpPlans || 'Ask the office to confirm before the visit.')],
-    ordered.length ? ['What can I be seen for?', 'Among others: ' + listText(ordered.slice(0, 6).map(r => r.label.toLowerCase()), 6) + '.'] : null,
+    ordered.length ? ['What can I be seen for?', 'Among others: ' + listText(ordered.slice(0, 6).map(r => inWords(r.label)), 6) + '.'] : null,
     ['Can I see ' + shortName + ' by video?', (prov.visit_types || []).includes('video') ? 'Yes, for some visit reasons. Times by video are marked when you book.' : 'No, only in person.'],
     facility ? null : ['Which hospitals does ' + shortName + ' work with?', (prov.hospitals || []).length ? listText(prov.hospitals.map(x => x.name), 5) + '.' : 'The record lists none.'],
     ['What do patients say?', revSum.count ? 'The average is ' + rating(revSum.overall) + ' out of 5 from ' + count(revSum.count, 'review') + '.' : 'There are no reviews yet.']].filter(Boolean);

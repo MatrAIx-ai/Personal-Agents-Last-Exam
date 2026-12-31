@@ -55,6 +55,8 @@ export function link(href, attrs, ...children) {
   return h('a', {...attrs, href, 'data-link': ''}, ...children);
 }
 
+// dialog.js builds on this file, so it is loaded beside it; by the first click it is there and the dialog opens at once.
+const dialogs = import('./dialog.js');
 // A control whose function does not exist on this site (a phone app, a phone assistant, practice accounts): it stays
 // where a visitor looks for it, can be clicked, and answers in a small dialog that says plainly it is not available
 // here and, where there is one, what to use instead. `alternative`: [label, href].
@@ -63,7 +65,7 @@ export function notHere(tag, attrs, {title, text, alternative} = {}, ...children
   const el = h(tag, {...attrs, ...extra, 'aria-haspopup': 'dialog', dataset: {...((attrs && attrs.dataset) || {}), nothere: title}}, ...children);
   const open = async ev => {
     ev.preventDefault();
-    const {modal} = await import('./dialog.js');
+    const {modal} = await dialogs;
     const m = modal({title, cls: 'not-here'});
     m.body.append(h('div', {class: 'modal-text'}, [].concat(text).map(t => h('p', {}, t))));
     if (alternative) m.foot.append(link(alternative[1], {class: 'btn btn-outline', onclick: () => m.close()}, alternative[0]));

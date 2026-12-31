@@ -114,7 +114,7 @@ test('directories: each lists what the App has for the city, by letter, page and
   assert.ok((await page.locator('.dir-card .dir-name').allInnerTexts()).includes(big.name), 'found by name');
   await act(page, page.getByRole('link', {name: big.name, exact: true}).first());
   assert.equal(pathOf(), '/practices/' + big.id);
-  assert.ok((await textOf(main())).includes(nOf(pr.provider_count, 'clinician') + ' here'));
+  assert.ok((await textOf(main())).includes(nOf(pr.provider_count, 'clinician') + ' on Visitwise'));
   await seq.step(page, 'practice', big.name + ': its clinicians, offices and map', {calls: []});
 
   const hosp = (await ok('hospitals.list', {metro})).hospitals;

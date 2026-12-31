@@ -34,8 +34,8 @@ function seedFile(name = 'auto') {
   const file = serve.seedFile(name === 'auto' ? '' : name);
   return {name: path.basename(file, '.json'), file};
 }
-// Every seed in seeds/ the App can load, by name, the default first.
-const allSeeds = () => serve.loadable();
+// Every seed in seeds/ the App can load, by name, the default first; then one ready-made account of each city, the first in the index.
+const allSeeds = () => { const cities = new Set(), one = serve.accounts().filter(a => a.file.startsWith('seeds/users/') && !cities.has(a.city) && cities.add(a.city)); return [...new Set([...serve.loadable(), ...one.map(a => a.id)])]; };
 
 async function connect(app, role, run, stateDir, name) {
   const c = new Client(app, role, run, stateDir, name || ('visitwise-browser-' + app + '-' + role), {registry: REGISTRY});
