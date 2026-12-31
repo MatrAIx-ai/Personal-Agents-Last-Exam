@@ -771,6 +771,16 @@
                 "created_at": {
                   "type": "string",
                   "format": "date-time"
+                },
+                "tags": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 30
+                  },
+                  "minItems": 1,
+                  "maxItems": 10
                 }
               },
               "required": [
@@ -5017,6 +5027,15 @@
           "rev": {
             "type": "integer",
             "minimum": 1
+          },
+          "group": {
+            "enum": [
+              "uncategorized",
+              "breakfast",
+              "lunch",
+              "dinner",
+              "snacks"
+            ]
           }
         },
         "required": [

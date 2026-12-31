@@ -12,9 +12,9 @@ const ANSWERS = {
   cookies: {title: 'Cookies', lines: ['Morselog sets one cookie: it keeps you signed in until the browser closes. There are no advertising or tracking cookies, so there is nothing to switch off.'], go: ['/about/privacy', 'READ PRIVACY']},
   gold: {title: 'Pay for Gold', lines: ['Paying is not available here, and no card details are asked for.', 'You lose nothing by it: everything Morselog has from Gold already works in your account.'], go: ['/plans', 'SEE THE PLANS']},
   pro: {title: 'Morselog Pro', lines: ['Accounts for professionals are not available here.', 'A dietitian or a clinician can still see your diary: share it with them, and choose what they see.'], go: ['/more/sharing', 'OPEN SHARING']},
-  barcode: {title: 'Barcodes', lines: ['A recipe cannot carry a barcode here: reading one takes a phone’s camera, and Morselog has no app for phones.', 'A packaged product is found by its brand and name, under the Branded tab of the search.'], go: ['/foods/search?scope=branded', 'SEARCH PRODUCTS']},
-  translation: {title: 'Languages', lines: ['Morselog is in English only, and so are its foods. A recipe keeps the one name you give it, in any language you like.']},
-  logout: {title: 'Log out', lines: ['This browser is signed in through the link that opened Morselog, and there is no password to sign in again. So logging out is not available here.', 'Closing the browser ends the session.']}
+  barcode: {title: 'Barcodes', lines: ['Nothing here can carry a barcode: reading one takes a phone’s camera, and Morselog has no app for phones.', 'A packaged product is found by its brand and name, under the Branded tab of the search.'], go: ['/foods/search?scope=branded', 'SEARCH PRODUCTS']},
+  translation: {title: 'Languages', lines: ['Morselog is in English only, and so are its foods. A food or a recipe of yours keeps the one name you give it, in any language you like.']},
+  deleteaccount: {title: 'Delete the account', lines: ['Deleting is not available here: this diary is the only one in this copy of Morselog, and whoever runs it for you can start it afresh.', 'You can take a copy of your records on Your Account, delete single entries where they stand, or log out.'], go: ['/more/account', 'YOUR ACCOUNT']}
 };
 
 // Leaves every open dialog and goes to a page.

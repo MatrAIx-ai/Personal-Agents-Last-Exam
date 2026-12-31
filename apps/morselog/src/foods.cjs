@@ -106,7 +106,7 @@ function foodView(food) {
     if (food.nutrients[n.id] === undefined) missing.push(n.id);
     else values[n.id] = round(food.nutrients[n.id]);
   }
-  return {...summary(food), source_name: food.source_name ?? null, per: food.per, nutrients: values, missing, portions: food.portions.map(p => ({label: p.label, grams: round(p.grams)})),
+  return {...summary(food), source_name: food.source_name ?? null, tags: [...(food.tags || [])], per: food.per, nutrients: values, missing, portions: food.portions.map(p => ({label: p.label, grams: round(p.grams)})),
     serving: servingView(food.serving), units: units.unitsFor(food), versions: food.versions.map(v => ({...v})),
     source: food.source ? {...food.source} : null, corrections: food.corrections.map(c => ({...c}))};
 }

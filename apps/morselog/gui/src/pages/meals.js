@@ -34,9 +34,9 @@ export async function mealsPage(ctx) {
     }
     return ctx.query.get('edit') && meal.status === 'active' ? mealEditor(ctx, meal) : mealDetail(ctx, meal);
   }
-  const q = (ctx.query.get('q') || '').trim(), sort = ctx.query.get('sort') === 'name' ? 'name' : 'recent';
+  const q = (ctx.query.get('q') || '').trim(), sort = ['name', 'name_desc'].includes(ctx.query.get('sort')) ? ctx.query.get('sort') : 'recent';
   const {meals} = await read('meals.list', q ? {query: q} : {});
-  if (sort === 'name') meals.sort((a, b) => a.name.localeCompare(b.name, 'en'));
+  if (sort !== 'recent') meals.sort((a, b) => (sort === 'name' ? 1 : -1) * a.name.localeCompare(b.name, 'en'));
   const rows = meals.map(x => link('/foods/meals?meal=' + x.id, {class: 'list-row', role: 'listitem', dataset: {mealId: x.id}}, h('span', {class: 'row-main'}, h('span', {class: 'row-name'}, x.name),
     h('span', {class: 'row-sub'}, x.item_count + (x.item_count === 1 ? ' food' : ' foods') + ' · ' + grouped(x.energy) + ' kcal · updated ' + instantDay(x.updated_at)))));
   const node = listPage({ctx, q, sort, rows, title: 'Custom Meals', desc: DESC,

@@ -42,7 +42,7 @@ const pickValues = source => Object.fromEntries(ALL_FIELDS.filter(f => source[f]
 function view(state, b) {
   const m = measures.find(state, b.kind), unit = measures.preferredUnit(state, m);
   return {id: b.id, kind: b.kind, name: m.name, category: m.category, taken_at: b.taken_at, date: localDate(b.taken_at, state.profile.time_zone), unit: b.unit,
-    values: {...b.values}, context: b.context, source: b.source, device_label: b.device_label, rev: b.rev,
+    values: {...b.values}, context: b.context, group: b.group ?? null, source: b.source, device_label: b.device_label, rev: b.rev,
     preferred: {unit, values: measures.convert(m, b.unit, b.values, unit)}};
 }
 const byTime = (a, b) => Date.parse(a.taken_at) - Date.parse(b.taken_at) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
@@ -93,14 +93,14 @@ function add(ctx, state, args) {
   const values = pickValues(args), context = args.context ?? null;
   checkReading(args.kind, args.unit, values, context, state);
   const b = {id: nextId(state, 'biometric'), kind: args.kind, taken_at: args.taken_at, values, unit: args.unit, context,
-    source: 'manual', device_label: null, rev: 1};
+    source: 'manual', device_label: null, rev: 1, ...(args.group ? {group: args.group} : {})};
   state.biometrics.push(b);
   log(ctx, 'morselog.reading_added', {record_id: b.id, kind: b.kind});
   return {reading: view(state, b)};
 }
 function update(ctx, state, args) {
   const b = find(state, args.reading_id);
-  const changed = ['taken_at', 'unit', 'context', ...ALL_FIELDS].filter(k => args[k] !== undefined);
+  const changed = ['taken_at', 'unit', 'context', 'group', ...ALL_FIELDS].filter(k => args[k] !== undefined);
   if (!changed.length) fail('invalid_arguments', 'Give at least one field to change.');
   const main = measures.find(state, b.kind).required[0];
   if (args.unit !== undefined && args.unit !== b.unit && args[main] === undefined && b.kind !== 'blood_pressure') {
@@ -110,6 +110,7 @@ function update(ctx, state, args) {
   checkReading(b.kind, unit, values, context, state);
   if (args.taken_at !== undefined) notInFuture(ctx, args.taken_at);
   Object.assign(b, {taken_at: args.taken_at ?? b.taken_at, values, unit, context, rev: b.rev + 1});
+  if (args.group) b.group = args.group; else if (args.group === null) delete b.group;
   log(ctx, 'morselog.reading_updated', {record_id: b.id, changed_fields: changed});
   return {reading: view(state, b)};
 }

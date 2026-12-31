@@ -1,5 +1,6 @@
 'use strict';
-// Business tests of the menstrual cycle, and of the time of day on a diary entry: both exist only for who uses them.
+// Business tests of the menstrual cycle, the time of day on a diary entry, the diary group of a reading and the tags of a custom food: they exist only for
+// who uses them.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {fixture, T, DAY, refuses, schemaRefuses} = require('./util.cjs');
@@ -49,6 +50,30 @@ test('cycle: impossible dates and lengths change nothing', () => {
   refuses(f, () => f.call(T('cycle.set'), {length_days: 10}), 'invalid_range');
   refuses(f, () => f.call(T('cycle.set'), {}), 'invalid_arguments');
   refuses(f, () => f.call(T('cycle.update'), {period_id: 'per-0009', end: null}), 'not_found');
+});
+
+test('tags of a custom food: kept once each, found by a search, replaced or taken off; the lists sort from Z to A too', () => {
+  const f = fixture(), food = {name: 'Test seed bar', category: 'snacks', serving: {label: 'bar', grams: 50}, nutrients: {energy: 220, protein: 7, fat: 11, carbs: 24}};
+  const plain = f.call(T('foods.create_custom'), {...food, name: 'Test oat bar'}).food, tagged = f.call(T('foods.create_custom'), {...food, tags: ['Hiking', ' hiking', 'Quick']}).food;
+  assert.deepEqual([plain.tags, tagged.tags, f.call(T('foods.get'), {food_id: BANANA}).food.tags], [[], ['Hiking', 'Quick'], []]);
+  assert.equal(Object.hasOwn(f.data.custom_foods.at(-2).versions[0], 'tags'), false);
+  const find = args => f.call(T('foods.search'), {source: 'custom', ...args}).items.map(x => x.id);
+  assert.deepEqual(find({query: 'hiking'}), [tagged.id]);
+  assert.equal(f.call(T('foods.update_custom'), {food_id: tagged.id, name: 'Test seed and nut bar'}).food.tags.length, 2, 'another change keeps them');
+  assert.deepEqual(f.call(T('foods.update_custom'), {food_id: tagged.id, tags: []}).food.tags, []);
+  assert.deepEqual(find({query: '', sort: 'name_desc'}), find({query: '', sort: 'name'}).reverse());
+});
+
+test('reading group: a reading can stand in a diary group, and goes back under Biometrics', () => {
+  const f = fixture(), at = TODAY + 'T08:00:00-08:00', add = args => f.call(T('biometrics.add'), {kind: 'glucose', taken_at: at, unit: 'mg/dL', glucose: 104, context: 'before_meal', ...args}).reading;
+  assert.equal(add({}).group, null);
+  assert.equal(Object.hasOwn(f.data.biometrics.at(-1), 'group'), false);
+  const b = add({group: 'breakfast'});
+  assert.equal(f.call(T('diary.get')).biometrics.find(x => x.id === b.id).group, 'breakfast');
+  assert.equal(f.call(T('biometrics.update'), {reading_id: b.id, glucose: 110}).reading.group, 'breakfast', 'another change leaves it');
+  assert.equal(f.call(T('biometrics.update'), {reading_id: b.id, group: 'lunch'}).reading.group, 'lunch');
+  assert.equal(f.call(T('biometrics.update'), {reading_id: b.id, group: null}).reading.group, null);
+  schemaRefuses(f, T('biometrics.add'), {kind: 'glucose', taken_at: at, unit: 'mg/dL', glucose: 104, context: 'fasting', group: 'brunch'});
 });
 
 test('entry time: kept when given, changed, taken off, copied, and remembered in the history', () => {

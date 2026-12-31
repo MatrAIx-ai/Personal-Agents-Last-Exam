@@ -72,7 +72,8 @@ const entryEdit = obj({rev: int(2), at: instant, change: oneOfValues('edited', '
 const entry = obj({id, date, meal, food: foodRef, amount: num, unit, time: clock, logged_at: instant, history: arr(entryEdit, 200)},
   ['id', 'date', 'meal', 'food', 'amount', 'unit', 'logged_at']);
 const customVersion = obj({version: int(1), name: str(1, 200), category,
-  nutrients: map(NUTRIENTS, nonneg, REQUIRED_NUTRIENTS), portions: arr(portion, 50, 1), serving: portion, created_at: instant});
+  nutrients: map(NUTRIENTS, nonneg, REQUIRED_NUTRIENTS), portions: arr(portion, 50, 1), serving: portion, created_at: instant, tags: arr(str(1, 30), 10, 1)},
+  ['version', 'name', 'category', 'nutrients', 'portions', 'serving', 'created_at']);
 const customFood = obj({id, status: oneOfValues('active', 'archived'), versions: arr(customVersion, 200, 1)});
 const ingredient = obj({food: foodRef, amount: num, unit});
 const recipeVersion = obj({version: int(1), name: str(1, 200), servings: nonneg, ingredients: arr(ingredient, 100, 1), created_at: instant,
@@ -92,7 +93,7 @@ const measureKind = {anyOf: [oneOfValues(...MEASURE_KINDS), {type: 'string', pat
 const readingUnit = str(1, 20);
 const biometric = obj({id, kind: measureKind, taken_at: instant, values: readingValues,
   unit: readingUnit, context: nullable(oneOfValues(...GLUCOSE_CONTEXTS)), source: oneOfValues('manual', 'device'),
-  device_label: nullable(str(1, 120)), rev: int(1)});
+  device_label: nullable(str(1, 120)), rev: int(1), group: meal}, ['id', 'kind', 'taken_at', 'values', 'unit', 'context', 'source', 'device_label', 'rev']);
 const correction = obj({id, food_id: id, from_version: int(1), to_version: int(2), nutrient: nutrientId, value: nonneg,
   unit: str(1, 20), per: {const: '100 g'}, note: str(0, 500), at: instant});
 // The records of the feature areas (exercise, water, fasts, meals, goals, sharing, settings): tools/contract/state.cjs.
@@ -177,7 +178,7 @@ const entryView = obj({id, date, meal, time: nullable(clock), food: foodSummary,
 const dayView = obj({date, status: oneOfValues('open', 'completed', 'reopened'), note: str(0, 2000), rev: int(0),
   updated_at: nullable(instant)});
 const readingView = obj({id, kind: measureKind, name: str(1, 80), category: oneOfValues('body', 'cardio', 'labs', 'mental'), taken_at: instant, date,
-  unit: readingUnit, values: readingValues, context: nullable(oneOfValues(...GLUCOSE_CONTEXTS)),
+  unit: readingUnit, values: readingValues, context: nullable(oneOfValues(...GLUCOSE_CONTEXTS)), group: nullable(meal),
   source: oneOfValues('manual', 'device'), device_label: nullable(str(1, 120)), rev: int(1),
   preferred: obj({unit: readingUnit, values: readingValues})});
 const setBy = nullable(oneOfValues('default', 'self', 'professional'));
@@ -202,7 +203,7 @@ const profileView = obj({display_name: str(1, 200), timezone: str(1, 64), sex: o
 const sourceName = nullable(str(1, 300));
 const foodSource = nullable(obj({dataset: str(1, 100), release: id, fdc_id: nullable(int(1))}));
 // per: what the stored values stand for, 100 g, 100 ml (1 ml counts as 1 g) or one serving (no weight is published).
-const foodView = obj({...foodSummary.properties, source_name: sourceName, per, nutrients: per100, missing: arr(nutrientId, NUTRIENTS.length),
+const foodView = obj({...foodSummary.properties, source_name: sourceName, tags: arr(str(1, 30), 10), per, nutrients: per100, missing: arr(nutrientId, NUTRIENTS.length),
   portions: arr(portionView, 100), serving, units: arr(unit, 110),
   versions: arr(obj({version: int(1), name: str(1, 300), created_at: nullable(instant), note: nullable(str(0, 500))}), 200),
   source: foodSource,
@@ -258,7 +259,7 @@ tool('foods.search', true,
   'Search loggable foods by name in the catalog (USDA foods, packaged products and restaurant items among them), active custom foods and active recipes. Case, accents, apostrophes and hyphens do not matter, singular and plural match each other, and every query word must appear. source narrows the search: common (USDA Foundation, SR Legacy and Survey foods), branded (packaged products by label), restaurant (restaurant and fast-food items), survey (the USDA Survey set, foods as eaten), beverages (every drink), supplements (protein powders and shakes, nutrition drinks, meal replacements and electrolyte mixes; USDA lists no vitamin pills), custom, recipes or favorites; scope (all, catalog, custom, recipes) is the older form, give one of the two. category keeps one food category. filters keep foods by a nutrient per serving or per 100 g; foods that do not report it are excluded. sort "relevance" ranks names whose first comma segment is the query, then names starting with it as a word (or whose first two segments are its words in another order, or, for a brand, whose product starts with it), then names containing it as a word, then other matches; within these, generic foods come before branded ones, then fewer comma segments, then the shorter name. "recent" lists the most recently updated custom foods and recipes first (catalog foods last), "name" is alphabetical. Default: "recent" for an empty query in custom or recipes, the latest favourite first for an empty query in favorites, otherwise "relevance" (alphabetical when the query is empty).',
   {query: str(0, 200), scope: oneOfValues('all', 'catalog', 'custom', 'recipes'),
     source: oneOfValues('common', 'branded', 'restaurant', 'survey', 'beverages', 'supplements', 'custom', 'recipes', 'favorites'), category, filters: arr(filter, 10),
-    limit: {type: 'integer', minimum: 1, maximum: 50}, sort: oneOfValues('relevance', 'recent', 'name')},
+    limit: {type: 'integer', minimum: 1, maximum: 50}, sort: oneOfValues('relevance', 'recent', 'name', 'name_desc')},
   {items: arr(searchItem, 50), total: int(0)}, []);
 tool('foods.get', true,
   'Read one food version (default: latest) of a catalog food (fdc-*, or rst-* for a restaurant item), custom food (cf-*) or recipe (rcp-*): nutrients per 100 g (absent = not reported), portions, every valid unit and the version list. When `per` is serving, the restaurant publishes no weight: the nutrients are per serving, grams are null and serving is the only unit.',
@@ -293,12 +294,12 @@ tool('days.set_note', false, 'Set the note of a day (an empty string clears it).
 tool('days.complete', false, 'Mark a day complete. A completed day refuses entry and note writes until it is reopened.', {date}, {day: dayView}, ['date']);
 tool('days.reopen', false, 'Reopen a completed day.', {date}, {day: dayView}, ['date']);
 tool('foods.create_custom', false,
-  'Create a custom food from a serving and its nutrients per serving (energy, protein, fat and carbs required). Active custom-food names are unique regardless of case. Fat, carbs, protein, alcohol and water that together weigh clearly more than the serving are refused (implausible_value).',
-  {name: str(1, 200), category, serving: obj({label: unit, grams: nonneg}), nutrients: map(NUTRIENTS, nonneg, REQUIRED_NUTRIENTS)},
+  'Create a custom food from a serving and its nutrients per serving (energy, protein, fat and carbs required). Active custom-food names are unique regardless of case. Fat, carbs, protein, alcohol and water that together weigh clearly more than the serving are refused (implausible_value). tags are up to 10 words to file it under; a search finds it by them.',
+  {name: str(1, 200), category, serving: obj({label: unit, grams: nonneg}), nutrients: map(NUTRIENTS, nonneg, REQUIRED_NUTRIENTS), tags: arr(str(1, 30), 10)},
   {food: foodView}, ['name', 'category', 'serving', 'nutrients']);
 tool('foods.update_custom', false,
-  'Create the next version of an active custom food. Given nutrients replace the old ones and are per the (new) serving; otherwise the per-100 g values are kept. Earlier versions stay unchanged.',
-  {food_id: id, name: str(1, 200), category, serving: obj({label: unit, grams: nonneg}), nutrients: map(NUTRIENTS, nonneg, REQUIRED_NUTRIENTS)},
+  'Create the next version of an active custom food. Given nutrients replace the old ones and are per the (new) serving; otherwise the per-100 g values are kept. tags replaces all tags. Earlier versions stay unchanged.',
+  {food_id: id, name: str(1, 200), category, serving: obj({label: unit, grams: nonneg}), nutrients: map(NUTRIENTS, nonneg, REQUIRED_NUTRIENTS), tags: arr(str(1, 30), 10)},
   {food: foodView}, ['food_id']);
 tool('foods.archive_custom', false, 'Archive a custom food. It can no longer be logged, copied or used as an ingredient; logged entries keep it.',
   {food_id: id}, {food: foodView}, ['food_id']);
@@ -308,11 +309,11 @@ tool('targets.set', false,
     mode: oneOfValues('grams', 'percent'), protein: num, carbs: num, fat: num}), reason: str(1, 500), override_reason: str(1, 500)},
   {target_version: targetVersionOut}, ['effective_from']);
 tool('biometrics.add', false,
-  'Record a reading: weight (weight; kg or lb), blood_pressure (systolic, diastolic, optional pulse; mmHg), glucose (glucose and context; mg/dL or mmol/L), or any other measure with `value`, custom measures (kind = its cm- id) included. measures.list gives every kind with its units and plausible range. Implausible values are refused; the original unit is kept.',
-  {kind: measureKind, taken_at: instant, unit: readingUnit, ...readingInput},
+  'Record a reading: weight (weight; kg or lb), blood_pressure (systolic, diastolic, optional pulse; mmHg), glucose (glucose and context; mg/dL or mmol/L), or any other measure with `value`, custom measures (kind = its cm- id) included. measures.list gives every kind with its units and plausible range. Implausible values are refused; the original unit is kept. `group` puts the reading into a diary group, beside its foods; without it the diary lists it under Biometrics.',
+  {kind: measureKind, taken_at: instant, unit: readingUnit, group: meal, ...readingInput},
   {reading: readingView}, ['kind', 'taken_at', 'unit']);
-tool('biometrics.update', false, 'Change the time, unit, values or context of a reading. A new unit needs its value too.',
-  {reading_id: id, taken_at: instant, unit: readingUnit, ...readingInput}, {reading: readingView}, ['reading_id']);
+tool('biometrics.update', false, 'Change the time, unit, values, context or diary group of a reading (`group` null puts it back under Biometrics). A new unit needs its value too.',
+  {reading_id: id, taken_at: instant, unit: readingUnit, group: nullable(meal), ...readingInput}, {reading: readingView}, ['reading_id']);
 tool('biometrics.delete', false, 'Delete a reading. The removed reading is returned.', {reading_id: id}, {reading: readingView}, ['reading_id']);
 
 // ---- write or check -------------------------------------------------------------------------------

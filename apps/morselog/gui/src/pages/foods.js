@@ -16,7 +16,7 @@ import {goldCard, helpMark} from '../dialogs/answer.js';
 
 // Both lists are one morselog.foods.search call (scope custom or recipes) in the order the App returns: the latest
 // change first (sort: recent) or by name (sort: name). The search box sends its words as the query.
-const SORTS = [['recent', 'Last changed first'], ['name', 'Name, A to Z']];
+const SORTS = [['recent', 'Last changed first'], ['name', 'Name, A to Z'], ['name_desc', 'Name, Z to A']];
 const LIMIT = 50;
 const sortOf = ctx => SORTS.some(([v]) => v === ctx.query.get('sort')) ? ctx.query.get('sort') : 'recent';
 
@@ -80,7 +80,7 @@ export async function recipesPage(ctx) {
   const filed = (await read('recipes.list', {})).recipes, same = (a, b) => a.toLowerCase() === b.toLowerCase(), tag = (ctx.query.get('tag') || '').trim();
   const used = filed.flatMap(r => r.tags).filter((t, i, all) => all.findIndex(x => same(x, t)) === i).sort((a, b) => a.localeCompare(b, 'en')), found = await listRead(ctx, 'recipes'), {q, sort} = found;
   const words = q.toLowerCase().split(/\s+/).filter(Boolean), narrowed = filed.filter(r => r.tags.some(t => same(t, tag)) && words.every(w => r.name.toLowerCase().includes(w)));
-  if (sort === 'name') narrowed.sort((a, b) => a.name.localeCompare(b.name, 'en'));
+  if (sort !== 'recent') narrowed.sort((a, b) => (sort === 'name' ? 1 : -1) * a.name.localeCompare(b.name, 'en'));
   const {items, total} = tag ? {items: narrowed, total: narrowed.length} : found;
   const rows = items.map(x => link('/foods/recipes/' + x.id, {class: 'list-row', role: 'listitem', dataset: {recipeId: x.id}},
     h('span', {class: 'row-main'}, h('span', {class: 'row-name'}, x.name),
@@ -136,7 +136,8 @@ export async function customFoodPage(ctx) {
     h('div', {class: 'detail-head'}, icon(foodIcon(food), 'food-icon-xl'),
       h('div', {class: 'detail-titles'}, h('h1', {class: 'page-title'}, food.name, archived ? h('span', {class: 'badge badge-muted'}, 'Archived') : null),
         h('p', {class: 'page-desc'}, categoryName(food.category) + ' · serving ' + portionText(food.serving) + ' · version ' + food.version +
-          (food.versions.length ? ', ' + instant(food.versions[food.versions.length - 1].created_at) : ''))),
+          (food.versions.length ? ', ' + instant(food.versions[food.versions.length - 1].created_at) : '')),
+        food.tags.length ? h('p', {class: 'tag-row'}, food.tags.map(t => link('/foods/custom?q=' + encodeURIComponent(t), {class: 'tag'}, t))) : null),
       archived ? null : starButton({id: food.id, name: food.name, favorite: starred, write: args => form.submit('favorites.set', args, async () => {})}),
       archived ? null : h('div', {class: 'detail-actions'},
         h('button', {type: 'button', class: 'btn', onclick: () => openCustomFood({food, refresh: () => ctx.refresh(), navigate: ctx.navigate})}, icon('edit', 'icon inline-icon'), 'Edit'),

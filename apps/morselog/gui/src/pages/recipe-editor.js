@@ -6,7 +6,7 @@ import {read} from '../bridge.js';
 import {field, select, confirm, toast} from '../dialog.js';
 import {pageForms} from '../forms.js';
 import {fieldProblem, changed} from '../form-problem.js';
-import {num, grouped} from '../format.js';
+import {num, grouped, tagsOf, TAG_RULE} from '../format.js';
 import {recipePage, missingRecipe} from './foods.js';
 import {foodList, toRow, fromPick, toItem, rowOk} from '../food-list.js';
 import {factsLabel, labelHtml, LABEL_STYLES, nutrientTables, energySplit, ofSums} from '../nutrition.js';
@@ -125,8 +125,8 @@ export async function recipeEditorPage(ctx) {
     if (!draft.rows.length) return problem('Add at least one ingredient.', addBtn);
     if (!draft.rows.every(rowOk)) return problem('Every ingredient needs an amount above 0 and no more than 10,000.', list.el.querySelector('[aria-invalid="true"]'));
     if (draft.cooked !== '' && !(Number(draft.cooked) > 0 && Number(draft.cooked) <= MOST_COOKED)) return problem('The cooked dish must weigh more than 0 g and at most 100,000 g. Leave it empty if you did not weigh it.', cooked, 'invalid_amount');
-    const words = draft.tags.split(',').map(x => x.trim()).filter(Boolean);
-    if (words.length > 10 || words.some(x => x.length > 30)) return problem('Give at most 10 tags of at most 30 letters each, with a comma between them.', tags);
+    const words = tagsOf(draft.tags);
+    if (!words) return problem(TAG_RULE, tags);
     const wrong = servingProblem(all);
     if (wrong) { sizeNote.textContent = ''; return problem(wrong, draft.basis === 'count' ? count : weight, 'invalid_amount'); }
     const sizes = draft.sizes.map(x => ({label: x.label.trim(), grams: Number(x.grams)}));

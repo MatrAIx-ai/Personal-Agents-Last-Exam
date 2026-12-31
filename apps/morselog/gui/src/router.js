@@ -8,6 +8,8 @@ import {h, icon, link} from './dom.js';
 import {buildShell, setActive, setToday, setAccount} from './shell.js';
 import {errorText, nameMeals} from './meta.js';
 import {isDate} from './format.js';
+import {loggedOut, loginHref, onSession} from './session.js';
+import {loginPage, signupPage, passwordPage} from './pages/auth.js';
 import {diaryPage} from './pages/diary.js';
 import {targetsPage} from './pages/targets.js';
 import {routes as activityRoutes} from './areas/activity.js';
@@ -16,7 +18,11 @@ import {routes as mealsRoutes} from './areas/meals.js';
 import {routes as reportsRoutes} from './areas/reports.js';
 import {routes as sharingRoutes} from './areas/sharing.js';
 
+// The pages a logged-out person can open: these three, and the terms and the privacy page that signing up names.
+const OPEN = /^\/(login|signup|password|about\/(terms|privacy))$/;
 const ROUTES = [
+  {re: /^\/login$/, page: loginPage, nav: null, params: () => ({}), account: true}, {re: /^\/signup$/, page: signupPage, nav: null, params: () => ({}), account: true},
+  {re: /^\/password$/, page: passwordPage, nav: null, params: () => ({}), account: true},
   ...activityRoutes, ...bodyRoutes, ...mealsRoutes, ...reportsRoutes, ...sharingRoutes,
   {re: /^\/$/, page: diaryPage, nav: 'diary', params: () => ({}), account: true},
   {re: /^\/diary$/, page: diaryPage, nav: 'diary', params: () => ({}), account: true},
@@ -73,6 +79,7 @@ export async function render({keepScroll = false, top = 0} = {}) {
   const url = new URL(location.href);
   const path = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : url.pathname;
   const route = ROUTES.find(r => r.re.test(path));
+  if (loggedOut() && !OPEN.test(path)) return navigate(loginHref(), {replace: true});
   if (route && route.redirect) return navigate(route.redirect, {replace: true});
   const params = route ? route.params(path.match(route.re)) : null;
   const page = shell.page;
@@ -109,6 +116,7 @@ export async function render({keepScroll = false, top = 0} = {}) {
   if (my !== seq) return null;      // a newer navigation replaced this one
   setActive(result.nav === undefined ? route.nav : result.nav);
   const y = keepScroll ? scrollY : top, refocus = keepScroll ? focused(page) : null;
+  document.documentElement.classList.toggle('is-bare', !!result.bare || loggedOut());      // no menu and no top strip
   page.replaceChildren(result.node);
   document.title = result.title + ' · Morselog';
   window.scrollTo(0, y);
@@ -148,7 +156,8 @@ export async function start() {
   addEventListener('pagehide', keepPlace);
   // Coming back to the tab re-reads the App, so changes made elsewhere (MCP, another tab) appear.
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && !document.querySelector('dialog[open]')) render({keepScroll: true});
+    if (document.visibilityState === 'visible' && !document.querySelector('dialog[open]') && !document.documentElement.classList.contains('is-bare')) render({keepScroll: true});
   });
+  onSession(() => { for (const d of document.querySelectorAll('dialog.modal')) d.dispatchEvent(new Event('cancel')); render(); });
   await render({top: placeKept()});
 }

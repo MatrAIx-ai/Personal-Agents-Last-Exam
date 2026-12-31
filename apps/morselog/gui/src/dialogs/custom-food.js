@@ -1,9 +1,10 @@
 // Create or edit a custom food from a nutrition label. Values are entered per serving (as printed on a label);
 // the App stores them per 100 g. Editing makes a new version; diary entries keep the version they were logged with.
+import {openAnswer} from './answer.js';
 import {h} from '../dom.js';
 import {modal, writer, toast, field, select} from '../dialog.js';
 import {CATEGORIES, NUTRIENTS, REQUIRED_NUTRIENTS} from '../meta.js';
-import {num} from '../format.js';
+import {num, tagsOf, TAG_RULE} from '../format.js';
 
 export function openCustomFood({food, refresh, navigate}) {
   const editing = !!food;
@@ -15,6 +16,7 @@ export function openCustomFood({food, refresh, navigate}) {
   const category = select(CATEGORIES.map(c => [c.id, c.name]), initial.category, {'aria-label': 'Category'});
   const label = h('input', {type: 'text', class: 'text-input', 'aria-label': 'Serving label', maxlength: '120', value: initial.label, placeholder: 'e.g. 1/4 cup, 1 bar'});
   const grams = h('input', {type: 'number', step: 'any', class: 'num-input', 'aria-label': 'Serving weight in grams', value: initial.grams});
+  const tags = h('input', {type: 'text', class: 'text-input', maxlength: '320', 'aria-label': 'Tags', value: editing ? food.tags.join(', ') : '', placeholder: 'e.g. snack, high protein'}), had = tags.value;
   const inputs = {}, start = {};
   const box = n => {
     const v = editing && food.nutrients[n.id] !== undefined ? num(food.nutrients[n.id] * food.serving.grams / 100, 3) : '';
@@ -33,6 +35,8 @@ export function openCustomFood({food, refresh, navigate}) {
     h('details', {class: 'more-nutrients', open: editing && others.some(n => start[n.id]) ? true : null},
       h('summary', {}, 'More nutrients (optional; leave a value empty when the label does not give it)'),
       h('div', {class: 'nutrient-grid'}, others.map(box))),
+    h('div', {class: 'fd-form'}, field('Tags', tags, {cls: 'grow', hint: 'Words to file it under, with commas between them'})),
+    h('div', {class: 'fd-form'}, h('button', {type: 'button', class: 'link-btn', onclick: () => openAnswer('barcode')}, 'ADD A BARCODE'), h('button', {type: 'button', class: 'link-btn', onclick: () => openAnswer('translation')}, 'ADD A TRANSLATION')),
     h('p', {class: 'form-note'}, '* Required, with the name and the serving. Any other value left empty means “not reported” and never counts as zero.'));
 
   // A field that cannot be sent is marked where it is (what is wrong under it, aria-invalid) and nothing is sent;
@@ -73,9 +77,11 @@ export function openCustomFood({food, refresh, navigate}) {
       wrong[0].focus();
       return;
     }
+    const words = tagsOf(tags.value);
+    if (!words) { m.error({code: 'required', message: TAG_RULE}); tags.focus(); return; }
     const serving = {label: label.value.trim(), grams: grams.value === '' ? null : Number(grams.value)};
     if (!editing) {
-      return send('foods.create_custom', {name: name.value, category: category.value, serving, nutrients: nutrients()}, async r => {
+      return send('foods.create_custom', {name: name.value, category: category.value, serving, nutrients: nutrients(), ...(words.length ? {tags: words} : {})}, async r => {
         m.close(); toast('Created ' + r.food.name); navigate('/foods/custom/' + r.food.id);
       });
     }
@@ -84,6 +90,7 @@ export function openCustomFood({food, refresh, navigate}) {
     if (category.value !== initial.category) args.category = category.value;
     if (label.value !== initial.label || grams.value !== initial.grams) args.serving = serving;
     if (Object.entries(inputs).some(([id, el]) => el.value !== start[id])) args.nutrients = nutrients();
+    if (tags.value !== had) args.tags = words;
     if (Object.keys(args).length === 1) { m.error({code: 'no_change', message: 'Nothing changed, so there is nothing to save.'}); return; }
     return send('foods.update_custom', args, async r => {
       m.close(); toast('Saved ' + r.food.name + ' as version ' + r.food.version); await refresh();

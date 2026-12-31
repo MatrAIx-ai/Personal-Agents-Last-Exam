@@ -186,9 +186,9 @@ function energyCard(view) {
     h('div', {}, h('h3', {class: 'mini-title'}, 'Target'), line('Energy target', target === null ? 'Not set' : grouped(target) + ' kcal', null),
       e.remaining === null ? null : line(e.remaining < 0 ? 'Over by' : 'Remaining', grouped(Math.abs(e.remaining)) + ' kcal', null),
       e.balance === null ? null : line(e.balance < 0 ? 'Above expenditure' : 'Below expenditure', grouped(Math.abs(e.balance)) + ' kcal', null)));
-  const swap = h('button', {type: 'button', class: 'link-btn swap-btn', 'aria-label': 'Show the numbers', 'aria-pressed': 'false', title: 'Show the numbers', onclick: () => {
+  const swap = h('button', {type: 'button', class: 'link-btn swap-btn', 'aria-label': 'RINGS, show the numbers', title: 'Show the numbers', onclick: () => {
     const numbers = list.hidden; list.hidden = !numbers; rings.hidden = numbers; shown.energyNumbers = numbers;
-    swap.setAttribute('aria-pressed', String(numbers)); swap.title = numbers ? 'Show the rings' : 'Show the numbers'; swap.setAttribute('aria-label', swap.title); swap.firstChild.textContent = numbers ? 'NUMBERS' : 'RINGS';
+    swap.title = numbers ? 'Show the rings' : 'Show the numbers'; swap.firstChild.textContent = numbers ? 'NUMBERS' : 'RINGS'; swap.setAttribute('aria-label', numbers ? 'NUMBERS, show the rings' : 'RINGS, show the numbers');
   }}, h('span', {}, 'RINGS'), icon('swap'));
   if (shown.energyNumbers) swap.click();
   // The four bars count up from what was eaten, or down from what is left.
@@ -209,8 +209,7 @@ function energyCard(view) {
     clear(bars, macroBar('Energy', e.consumed, target, 'kcal', 'fill-energy'), macroBar('Protein', m.protein.consumed, m.protein.target, 'g', 'fill-protein'),
       macroBar(carbsName, m.carbs.consumed, m.carbs.target, 'g', 'fill-carbs'), macroBar('Fat', m.fat.consumed, m.fat.target, 'g', 'fill-fat'));
     leftBtn.firstChild.textContent = shown.macrosLeft ? 'REMAINING' : 'CONSUMED';
-    leftBtn.setAttribute('aria-pressed', String(!!shown.macrosLeft));
-    leftBtn.title = shown.macrosLeft ? 'Show what you ate' : 'Show what is left'; leftBtn.setAttribute('aria-label', leftBtn.title);
+    leftBtn.title = shown.macrosLeft ? 'Show what you ate' : 'Show what is left'; leftBtn.setAttribute('aria-label', shown.macrosLeft ? 'REMAINING, show what you ate' : 'CONSUMED, show what is left');
   };
   const leftBtn = h('button', {type: 'button', class: 'link-btn swap-btn', onclick: () => { shown.macrosLeft = !shown.macrosLeft; draw(); }}, h('span', {}), icon('swap'));
   draw();
@@ -375,7 +374,13 @@ export async function diaryPage(ctx) {
     h('div', {class: 'menu-wrap'}, menuBtn, menu, foldAll));
 
   // ---- meal groups ----
-  const meals = MEALS.filter(meal => meal.id !== 'uncategorized' || view.settings.diary.show_uncategorized || view.meals.uncategorized.length).map(meal => {
+  const clickable = open => ({role: 'button', tabindex: '0', onclick: open, onkeydown: ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); open(); } }});
+  // A reading stands under Biometrics, or in the group it was given, after the foods.
+  const bioRow = b => h('div', {class: 'entry entry-bio', dataset: {readingId: b.id}, 'aria-label': 'Edit ' + readingName(b) + ' reading', ...clickable(() => actions.biometric(b))},
+    icon(readingIcon(b), 'food-icon'), h('span', {class: 'e-name'}, readingName(b), b.source === 'device' ? h('span', {class: 'badge badge-info'}, b.device_label || 'device') : null),
+    h('span', {class: 'e-bio'}, readingText(b)), h('span', {class: 'e-time'}, time(b.taken_at)));
+  const readingsIn = id => view.biometrics.filter(b => b.group === id);
+  const meals = MEALS.filter(meal => meal.id !== 'uncategorized' || view.settings.diary.show_uncategorized || view.meals.uncategorized.length || readingsIn('uncategorized').length).map(meal => {
     const entries = view.meals[meal.id], sum = mealSummary(entries), name = meal.name;
     return h('section', {class: 'meal', dataset: {meal: meal.id}},
       h('div', {class: 'meal-head'},
@@ -397,20 +402,17 @@ export async function diaryPage(ctx) {
         h('span', {class: 'e-energy'}, e.energy === null ? 'n/a' : foodKcal(e.energy)),
         h('span', {class: 'e-kcal'}, 'kcal'));
         return row;
-      }) : null));
+      }) : null, readingsIn(meal.id).map(bioRow)));
   });
 
   // A group of rows under the meals: exercise, biometrics, fasts.
   const extra = (id, title, iconName, rows, total) => rows.length ? h('section', {class: 'meal meal-extra', dataset: {meal: id}},
     h('div', {class: 'meal-head'}, icon(iconName, 'meal-icon'), h('h3', {class: 'meal-name'}, title), total ? h('span', {class: 'meal-sum'}, total) : h('span', {class: 'spacer'}), foldBtn()),
     h('div', {class: 'meal-items'}, rows)) : null;
-  const clickable = open => ({role: 'button', tabindex: '0', onclick: open, onkeydown: ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); open(); } }});
   const exerciseRows = extra('exercise', 'Exercise', 'tool-exercise', view.exercise.map(x => h('div', {class: 'entry', dataset: {exerciseId: x.id}, 'aria-label': 'Edit ' + x.name, ...clickable(() => actions.exercise(x))},
     icon(exerciseIcon(x), 'food-icon'), h('span', {class: 'e-name', title: x.name}, x.name), h('span', {class: 'e-amount'}, num(x.minutes)), h('span', {class: 'e-unit'}, x.minutes === 1 ? 'minute' : 'minutes'),
     h('span', {class: 'e-energy', title: x.kcal === null ? 'No weight is known for this day' : null}, x.kcal === null ? 'n/a' : '−' + grouped(x.kcal)), h('span', {class: 'e-kcal'}, 'kcal'))), view.energy.exercise ? '−' + grouped(view.energy.exercise) + ' kcal' : '');
-  const bioRows = extra('biometrics', 'Biometrics', 'tool-biometric', view.biometrics.map(b => h('div', {class: 'entry entry-bio', dataset: {readingId: b.id}, 'aria-label': 'Edit ' + readingName(b) + ' reading', ...clickable(() => actions.biometric(b))},
-    icon(readingIcon(b), 'food-icon'), h('span', {class: 'e-name'}, readingName(b), b.source === 'device' ? h('span', {class: 'badge badge-info'}, b.device_label || 'device') : null),
-    h('span', {class: 'e-bio'}, readingText(b)), h('span', {class: 'e-time'}, time(b.taken_at)))));
+  const bioRows = extra('biometrics', 'Biometrics', 'tool-biometric', view.biometrics.filter(b => !b.group).map(bioRow));
   // A fast that began on another day says which one.
   const ahead = f => localParts(f.start_at).date > today;
   const began = f => { const on = localParts(f.start_at).date; return (on === date ? '' : dateShort(on) + ', ') + time(f.start_at); };

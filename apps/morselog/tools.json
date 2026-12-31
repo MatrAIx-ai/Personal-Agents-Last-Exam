@@ -1605,6 +1605,22 @@
                   }
                 ]
               },
+              "group": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "uncategorized",
+                      "breakfast",
+                      "lunch",
+                      "dinner",
+                      "snacks"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "source": {
                 "enum": [
                   "manual",
@@ -1678,6 +1694,7 @@
               "unit",
               "values",
               "context",
+              "group",
               "source",
               "device_label",
               "rev",
@@ -3671,7 +3688,8 @@
           "enum": [
             "relevance",
             "recent",
-            "name"
+            "name",
+            "name_desc"
           ]
         }
       },
@@ -4024,6 +4042,15 @@
                   "type": "null"
                 }
               ]
+            },
+            "tags": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 30
+              },
+              "maxItems": 10
             },
             "per": {
               "enum": [
@@ -4460,6 +4487,7 @@
             "category",
             "status",
             "source_name",
+            "tags",
             "per",
             "nutrients",
             "missing",
@@ -6215,6 +6243,22 @@
                   }
                 ]
               },
+              "group": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "uncategorized",
+                      "breakfast",
+                      "lunch",
+                      "dinner",
+                      "snacks"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "source": {
                 "enum": [
                   "manual",
@@ -6288,6 +6332,7 @@
               "unit",
               "values",
               "context",
+              "group",
               "source",
               "device_label",
               "rev",
@@ -8186,7 +8231,7 @@
   },
   {
     "name": "morselog.foods.create_custom",
-    "description": "Create a custom food from a serving and its nutrients per serving (energy, protein, fat and carbs required). Active custom-food names are unique regardless of case. Fat, carbs, protein, alcohol and water that together weigh clearly more than the serving are refused (implausible_value).",
+    "description": "Create a custom food from a serving and its nutrients per serving (energy, protein, fat and carbs required). Active custom-food names are unique regardless of case. Fat, carbs, protein, alcohol and water that together weigh clearly more than the serving are refused (implausible_value). tags are up to 10 words to file it under; a search finds it by them.",
     "read_only": false,
     "scope": "morselog.foods.create_custom",
     "resource_target": "current account",
@@ -8609,6 +8654,15 @@
           ],
           "additionalProperties": false
         },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 30
+          },
+          "maxItems": 10
+        },
         "request_id": {
           "type": "string",
           "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
@@ -8724,6 +8778,15 @@
                   "type": "null"
                 }
               ]
+            },
+            "tags": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 30
+              },
+              "maxItems": 10
             },
             "per": {
               "enum": [
@@ -9160,6 +9223,7 @@
             "category",
             "status",
             "source_name",
+            "tags",
             "per",
             "nutrients",
             "missing",
@@ -9187,7 +9251,7 @@
   },
   {
     "name": "morselog.foods.update_custom",
-    "description": "Create the next version of an active custom food. Given nutrients replace the old ones and are per the (new) serving; otherwise the per-100 g values are kept. Earlier versions stay unchanged.",
+    "description": "Create the next version of an active custom food. Given nutrients replace the old ones and are per the (new) serving; otherwise the per-100 g values are kept. tags replaces all tags. Earlier versions stay unchanged.",
     "read_only": false,
     "scope": "morselog.foods.update_custom",
     "resource_target": "current account",
@@ -9614,6 +9678,15 @@
           ],
           "additionalProperties": false
         },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 30
+          },
+          "maxItems": 10
+        },
         "request_id": {
           "type": "string",
           "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
@@ -9726,6 +9799,15 @@
                   "type": "null"
                 }
               ]
+            },
+            "tags": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 30
+              },
+              "maxItems": 10
             },
             "per": {
               "enum": [
@@ -10162,6 +10244,7 @@
             "category",
             "status",
             "source_name",
+            "tags",
             "per",
             "nutrients",
             "missing",
@@ -10313,6 +10396,15 @@
                 }
               ]
             },
+            "tags": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 30
+              },
+              "maxItems": 10
+            },
             "per": {
               "enum": [
                 "g",
@@ -10748,6 +10840,7 @@
             "category",
             "status",
             "source_name",
+            "tags",
             "per",
             "nutrients",
             "missing",
@@ -11098,7 +11191,7 @@
   },
   {
     "name": "morselog.biometrics.add",
-    "description": "Record a reading: weight (weight; kg or lb), blood_pressure (systolic, diastolic, optional pulse; mmHg), glucose (glucose and context; mg/dL or mmol/L), or any other measure with `value`, custom measures (kind = its cm- id) included. measures.list gives every kind with its units and plausible range. Implausible values are refused; the original unit is kept.",
+    "description": "Record a reading: weight (weight; kg or lb), blood_pressure (systolic, diastolic, optional pulse; mmHg), glucose (glucose and context; mg/dL or mmol/L), or any other measure with `value`, custom measures (kind = its cm- id) included. measures.list gives every kind with its units and plausible range. Implausible values are refused; the original unit is kept. `group` puts the reading into a diary group, beside its foods; without it the diary lists it under Biometrics.",
     "read_only": false,
     "scope": "morselog.biometrics.add",
     "resource_target": "current account",
@@ -11166,6 +11259,15 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 20
+        },
+        "group": {
+          "enum": [
+            "uncategorized",
+            "breakfast",
+            "lunch",
+            "dinner",
+            "snacks"
+          ]
         },
         "weight": {
           "type": "number"
@@ -11376,6 +11478,22 @@
                 }
               ]
             },
+            "group": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "uncategorized",
+                    "breakfast",
+                    "lunch",
+                    "dinner",
+                    "snacks"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "source": {
               "enum": [
                 "manual",
@@ -11449,6 +11567,7 @@
             "unit",
             "values",
             "context",
+            "group",
             "source",
             "device_label",
             "rev",
@@ -11471,7 +11590,7 @@
   },
   {
     "name": "morselog.biometrics.update",
-    "description": "Change the time, unit, values or context of a reading. A new unit needs its value too.",
+    "description": "Change the time, unit, values, context or diary group of a reading (`group` null puts it back under Biometrics). A new unit needs its value too.",
     "read_only": false,
     "scope": "morselog.biometrics.update",
     "resource_target": "current account",
@@ -11490,6 +11609,22 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 20
+        },
+        "group": {
+          "anyOf": [
+            {
+              "enum": [
+                "uncategorized",
+                "breakfast",
+                "lunch",
+                "dinner",
+                "snacks"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "weight": {
           "type": "number"
@@ -11698,6 +11833,22 @@
                 }
               ]
             },
+            "group": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "uncategorized",
+                    "breakfast",
+                    "lunch",
+                    "dinner",
+                    "snacks"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "source": {
               "enum": [
                 "manual",
@@ -11771,6 +11922,7 @@
             "unit",
             "values",
             "context",
+            "group",
             "source",
             "device_label",
             "rev",
@@ -11986,6 +12138,22 @@
                 }
               ]
             },
+            "group": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "uncategorized",
+                    "breakfast",
+                    "lunch",
+                    "dinner",
+                    "snacks"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "source": {
               "enum": [
                 "manual",
@@ -12059,6 +12227,7 @@
             "unit",
             "values",
             "context",
+            "group",
             "source",
             "device_label",
             "rev",
@@ -17238,6 +17407,22 @@
                           }
                         ]
                       },
+                      "group": {
+                        "anyOf": [
+                          {
+                            "enum": [
+                              "uncategorized",
+                              "breakfast",
+                              "lunch",
+                              "dinner",
+                              "snacks"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
                       "source": {
                         "enum": [
                           "manual",
@@ -17311,6 +17496,7 @@
                       "unit",
                       "values",
                       "context",
+                      "group",
                       "source",
                       "device_label",
                       "rev",
@@ -17745,6 +17931,22 @@
                         }
                       ]
                     },
+                    "group": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "uncategorized",
+                            "breakfast",
+                            "lunch",
+                            "dinner",
+                            "snacks"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "source": {
                       "enum": [
                         "manual",
@@ -17818,6 +18020,7 @@
                     "unit",
                     "values",
                     "context",
+                    "group",
                     "source",
                     "device_label",
                     "rev",
@@ -18230,6 +18433,22 @@
                         }
                       ]
                     },
+                    "group": {
+                      "anyOf": [
+                        {
+                          "enum": [
+                            "uncategorized",
+                            "breakfast",
+                            "lunch",
+                            "dinner",
+                            "snacks"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "source": {
                       "enum": [
                         "manual",
@@ -18303,6 +18522,7 @@
                     "unit",
                     "values",
                     "context",
+                    "group",
                     "source",
                     "device_label",
                     "rev",

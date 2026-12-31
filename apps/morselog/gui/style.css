@@ -252,7 +252,7 @@ html.rail-compact .nav-spark { display: none; }
 }
 
 /* form controls */
-select, input[type="number"], input[type="text"], input[type="date"], input[type="time"], textarea {
+select, input[type="number"], input[type="text"], input[type="email"], input[type="password"], input[type="date"], input[type="time"], textarea {
   min-height: 36px; padding: 6px 9px; border: 1px solid var(--control); border-radius: 4px; background: var(--zebra);
 }
 /* Ticks and dots are drawn as the reference draws them: orange, with the mark in white. */
@@ -451,7 +451,7 @@ textarea { width: 100%; resize: vertical; line-height: 1.45; }
 .n-amount { width: 92px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .n-bar { width: 22%; }
 .n-pct { width: 62px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.dashes { color: var(--grey); letter-spacing: .25em; white-space: pre; }
+.dashes { color: var(--muted); letter-spacing: .25em; white-space: pre; }
 .na { display: inline-block; margin-left: 6px; white-space: nowrap; padding: 0 6px; border-radius: 8px; background: var(--grey-1); color: var(--muted); font-size: 11px; }
 .n-row .badge { margin-left: 6px; }
 
@@ -517,6 +517,22 @@ textarea { width: 100%; resize: vertical; line-height: 1.45; }
 .modal-cycle .num-input { width: 96px; }
 .modal-cycle .mini-title, .modal-checkin .mini-title { margin: 20px 0 8px; }
 .modal-cycle .form-note + .cycle-form { margin-top: 10px; }
+
+/* Logging in: one card in the middle, without the menu and the top strip. */
+html.is-bare .rail, html.is-bare .topbar, html.is-bare .rail-scrim { display: none; }
+html.is-bare .shell { display: block; background: none; }
+html.is-bare .main { margin: 0; }
+.auth-page { display: flex; justify-content: center; padding: 6vh 0 40px; }
+.auth-card { width: 100%; max-width: 440px; padding: 28px 30px 30px; }
+.auth-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 22px; font: 700 22px/1.2 "Work Sans", Manrope, sans-serif; }
+.auth-main form { display: flex; flex-direction: column; align-items: stretch; gap: 14px; margin-top: 14px; }
+.auth-main form .btn { min-height: 44px; }
+.auth-main .field, .auth-main .field > input { width: 100%; }
+.auth-main .form-note { margin: 0; }
+.auth-main .auth-note { padding: 10px 12px; border-radius: 8px; background: var(--tip); color: var(--ink-2); }
+.auth-more { margin: 18px 0 0; }
+.password-row { display: flex; align-items: center; gap: 10px; }
+.password-row input { flex: 1; min-width: 0; }
 
 /* The coach: what was asked on the right, the answer on the left. */
 .coach-log { display: flex; flex-direction: column; gap: 12px; min-height: 180px; max-height: 46vh; overflow-y: auto; padding: 14px; border-radius: 8px; background: var(--grey-1); }

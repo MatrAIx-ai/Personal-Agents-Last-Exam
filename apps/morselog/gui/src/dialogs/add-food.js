@@ -40,25 +40,51 @@ export const volumeNote = per => (per === 'ml' ? h('p', {class: 'fd-missing'}, '
 // Why a restaurant food is counted in servings.
 export const noWeightNote = food => (hasWeight(food) ? null : h('p', {class: 'form-note no-weight'}, 'The restaurant does not publish what a serving weighs, so this food is counted in servings.'));
 
+// What the amount would do to the day's target scores (morselog.reports.scores): each score as it stands and with the food
+// added. Off until it is ticked; the day is then read once.
+function scoreDetails(food, held, date) {
+  const on = h('input', {type: 'checkbox'}), body = h('div', {class: 'score-details', 'aria-live': 'polite'});
+  let day = null;
+  // A nutrient's part of its target, 0 to 100, by the rule the App scores a day with.
+  const part = (r, value) => (r.maximum !== null && value > r.maximum ? r.maximum / value : r.minimum === null ? 1 : Math.min(1, value / r.minimum)) * 100;
+  function draw() {
+    const now = held();
+    if (!on.checked || !day) return;
+    const row = new Map(day.nutrients.map(r => [r.nutrient, r]));
+    clear(body, h('ul', {}, day.scores.map(s => {
+      const parts = s.nutrients.map(id => { const r = row.get(id), add = now && food.nutrients[id] !== undefined ? food.nutrients[id] * now.factor : null; return !r || (r.minimum === null && r.maximum === null) || (r.value === null && add === null) ? null : part(r, (r.value ?? 0) + (add ?? 0)); }).filter(x => x !== null);
+      const then = now && parts.length ? Math.round(parts.reduce((a, x) => a + x, 0) / parts.length) : null;
+      return h('li', {dataset: {score: s.id}}, h('span', {}, s.name), h('strong', {}, (s.score === null ? '–' : s.score + '%') + ' → ' + (then === null ? '–' : then + '%')));
+    })), h('p', {class: 'form-note'}, 'Each score is the average part of its targets that the day reaches: now, and with this amount added.'));
+  }
+  on.addEventListener('change', async () => {
+    if (!on.checked) { clear(body); return; }
+    if (!day) { clear(body, h('p', {class: 'detail-empty'}, 'Loading…')); try { day = await read('reports.scores', date ? {date: date()} : {}); } catch (e) { clear(body, h('p', {class: 'inline-error', dataset: {code: e.code || 'error'}}, errorText(e))); return; } }
+    draw();
+  });
+  return {node: h('div', {class: 'score-box'}, h('label', {class: 'choice'}, on, 'Show score details'), body), draw};
+}
+
 // The chosen food: its name, an amount in one of its own units, any extra fields, and what that amount holds. `star: false`
 // leaves out the favourite star; `between` goes above the full list of nutrients.
-export function amountForm({food, item = {}, between, amount: startAmount, unit: startUnit, fields = [], star, onStar}) {
+export function amountForm({food, item = {}, between, amount: startAmount, unit: startUnit, fields = [], star, onStar, date = null}) {
   const amount = h('input', {type: 'number', step: 'any', class: 'amount-input', 'aria-label': 'Amount', value: String(startAmount ?? food.serving.amount)});
   const unit = select(unitOptions(food), startUnit ?? food.serving.unit, {'aria-label': 'Unit', class: 'unit-select'});
   const grams = h('span', {class: 'grams'}), box = h('div', {class: 'preview-box'}), all = h('div', {class: 'all-box'});
   const details = h('details', {class: 'fd-all'}, h('summary', {}, 'All nutrients in this amount'), all);
-  const now = () => measureOf(food, Number(amount.value), unit.value);
+  const now = () => measureOf(food, Number(amount.value), unit.value), scores = scoreDetails(food, () => now(), date);
   const update = () => {
     const held = now();
     grams.textContent = weightLine(held);
     clear(box, preview(food, held));
     if (details.open) clear(all, nutrientTables(ofFood(food, held)));
+    scores.draw();
   };
   for (const [el, ev] of [[amount, 'input'], [unit, 'change'], [details, 'toggle']]) el.addEventListener(ev, update);
   const node = h('div', {class: 'fd'},
     h('div', {class: 'fd-head'}, icon(foodIcon(food), 'food-icon-lg'), h('div', {class: 'fd-titles'}, h('h3', {class: 'fd-name'}, foodName(food.name)), h('p', {class: 'fd-src'}, aboutFood(food)), sourceNameLine(food)),
       star === false ? null : starButton({id: food.id, name: foodName(food.name), favorite: item.favorite, write: star, onchange: onStar})),
-    h('div', {class: 'fd-form'}, field('Amount', amount), field('Unit', unit), fields, grams), noWeightNote(food), box, between, details, volumeNote(item.per),
+    h('div', {class: 'fd-form'}, field('Amount', amount), field('Unit', unit), fields, grams), noWeightNote(food), box, between, details, scores.node, volumeNote(item.per),
     food.missing && food.missing.length ? h('p', {class: 'fd-missing'}, food.missing.length + ' of ' + NUTRIENTS.length + ' nutrients are not reported for ' + (food.kind === 'recipe' ? 'every ingredient' : 'this food') + ' and show as n/a.' +
       (food.kind === 'recipe' ? ' The recipe’s own page sums the ingredients that do report them.' : '')) : null);
   update();
@@ -117,7 +143,7 @@ export function openAddFood({date, meal, refresh, query = '', scope = 'all', cat
   const c = chooser(m, {state, tabs: TABS, remember, hint: 'Search, then choose a food to see its nutrition and add it to your diary.',
     chosen(x, item, detail) {
       // Marking a favourite is this dialog's own change, so its form moves to the new version with it.
-      const form = amountForm({food: x, item, ...(item === food ? {amount, unit} : {}), fields: [field('Meal', mealSelect()), dayField, field('Time eaten', timeEaten)], onStar: () => w.form.rebase()});
+      const form = amountForm({food: x, item, ...(item === food ? {amount, unit} : {}), fields: [field('Meal', mealSelect()), dayField, field('Time eaten', timeEaten)], onStar: () => w.form.rebase(), date: on});
       form.amount.addEventListener('input', () => { if (m.el.querySelector('.form-error')?.dataset.code === 'invalid_amount') m.clearError(); });
       clear(detail, form.node);
       m.action(() => form.ok(m) && w.submit('entries.add', {date: on(), meal: state.meal, ...form.value(), ...(timeEaten.value ? {time: timeEaten.value} : {})}, async r => {

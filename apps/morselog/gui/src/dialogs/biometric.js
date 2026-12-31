@@ -10,7 +10,7 @@ import {modal, writer, toast, field, select, confirm} from '../dialog.js';
 import {appWords} from '../forms.js';
 import {setQuery} from '../router.js';
 import {goldCard} from './answer.js';
-import {GLUCOSE_CONTEXT, errorText} from '../meta.js';
+import {GLUCOSE_CONTEXT, MEALS, errorText} from '../meta.js';
 import {grouped, instant, localParts, localInstant, dateMedium, addDays} from '../format.js';
 
 const LABEL = {weight: 'Weight', systolic: 'Systolic', diastolic: 'Diastolic', pulse: 'Pulse', glucose: 'Glucose'};
@@ -114,6 +114,7 @@ export function openBiometric({date, reading, refresh, kind, tab, query = '', sy
   const at = editing ? localParts(reading.taken_at) : {date, time: '08:00'};
   const dateIn = h('input', {type: 'date', class: 'date-input', 'aria-label': 'Date', value: at.date, required: true});
   const timeIn = h('input', {type: 'time', class: 'time-input', 'aria-label': 'Time', value: at.time, required: true});
+  const groupSel = select([['', 'Biometrics'], ...MEALS.map(x => [x.id, x.name])], (editing && reading.group) || '', {'aria-label': 'Diary group', class: 'meal-select'});
   const unitSel = h('select', {'aria-label': 'Unit', class: 'unit-select'});
   const ctxSel = select(GLUCOSE_CONTEXT, editing && reading.context ? reading.context : 'fasting', {'aria-label': 'Context'});
   const form = h('div', {class: 'bio-form'});
@@ -142,7 +143,7 @@ export function openBiometric({date, reading, refresh, kind, tab, query = '', sy
     clear(form,
       h('div', {class: 'bio-kind'}, icon(readingIcon(x), 'food-icon-lg'), h('div', {}, h('h3', {class: 'fd-name'}, x.name), h('p', {class: 'fd-src'}, x.about))),
       h('div', {class: 'fd-form bio-values'}, fields, field('Unit', unitSel), state.kind === 'glucose' ? field('Context', ctxSel) : null),
-      h('div', {class: 'fd-form'}, field('Date', dateIn), field('Time', timeIn)),
+      h('div', {class: 'fd-form'}, field('Date', dateIn), field('Time', timeIn), field('Diary group', groupSel)),
       x.custom && x.status === 'active' && !editing ? h('button', {type: 'button', class: 'link-btn', onclick: () => archive(x)}, 'ARCHIVE THIS MEASURE') : null);
     inputs[x.values[0]].focus();
     if (!editing) loadRecent(x);
@@ -222,6 +223,7 @@ export function openBiometric({date, reading, refresh, kind, tab, query = '', sy
     if (!editing) {
       const args = {kind: state.kind, taken_at: taken, unit: unitSel.value, ...v};
       if (state.kind === 'glucose') args.context = ctxSel.value;
+      if (groupSel.value) args.group = groupSel.value;
       return w.submit('biometrics.add', args, async r => {
         m.close(); toast('Added ' + readingName(r.reading) + ': ' + readingText(r.reading)); await refresh();
       });
@@ -234,6 +236,7 @@ export function openBiometric({date, reading, refresh, kind, tab, query = '', sy
       for (const [f, x] of Object.entries(v)) if (x !== reading.values[f] || args.unit) args[f] = x;
     }
     if (state.kind === 'glucose' && ctxSel.value !== reading.context) args.context = ctxSel.value;
+    if (groupSel.value !== (reading.group || '')) args.group = groupSel.value || null;
     if (Object.keys(args).length === 1) { m.error({code: 'no_change', message: 'Nothing changed, so there is nothing to save.'}); return null; }
     return w.submit('biometrics.update', args, async r => {
       m.close(); toast('Saved ' + readingName(r.reading) + ': ' + readingText(r.reading)); await refresh();

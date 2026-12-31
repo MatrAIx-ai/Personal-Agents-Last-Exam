@@ -6,6 +6,9 @@ import {errorText} from '../meta.js';
 import {field, select, toast} from '../dialog.js';
 import {addDays, dateDay, grouped, instant, isDate} from '../format.js';
 import {avatar, copyText, listed} from '../dialogs/share.js';
+import {openAnswer} from '../dialogs/answer.js';
+import {accountEmail} from '../session.js';
+import {changeEmail, changePassword} from './auth.js';
 
 const head = (title, ...lines) => h('div', {class: 'page-head'}, h('div', {}, h('h1', {class: 'page-title'}, title), lines.map(l => h('p', {class: 'page-desc'}, l))));
 const card = (id, title, about, ...body) => h('section', {class: 'card share-card', id}, h('h2', {class: 'card-title card-title-lg'}, title), about ? h('p', {class: 'card-desc'}, about) : null, body);
@@ -35,13 +38,13 @@ function exportForm(a) {
   }}, h('div', {class: 'export-fields'}, field('What to export', kind), field('From', from), field('To', to), go), problem);
 }
 
-export async function accountPage() {
-  const a = await read('account.get', {});
+export async function accountPage(ctx) {
+  const a = await read('account.get', {}), email = await accountEmail(), change = (label, name, run) => h('button', {type: 'button', class: 'link-btn', 'aria-label': 'Change your ' + name, onclick: run}, label);
   const node = h('div', {class: 'account-page'}, head('Your Account', 'Who this diary belongs to, what it holds, and how to take your records with you.'),
     h('div', {class: 'account-cols'},
       card('account-card', 'Account', null, h('div', {class: 'account-who'}, avatar(a.display_name), h('strong', {}, a.display_name)),
-        facts([['Time zone', a.timezone.replace(/_/g, ' ')], ['Diary since', a.first_date ? dateDay(a.first_date) : 'No food logged yet'], ['Plan', 'Everything included', link('/plans', {class: 'link-btn'}, 'COMPARE')],
-          ['Sign-in', 'By the access link that opened this page. There is no e-mail address or password to keep.'], ['App version', a.app_version]]),
+        facts([['Time zone', a.timezone.replace(/_/g, ' ')], ['Diary since', a.first_date ? dateDay(a.first_date) : 'No food logged yet'], ['Plan', 'Basic, with all that Morselog has from Gold', link('/plans', {class: 'link-btn'}, 'COMPARE')],
+          ['E-mail address', email, change('CHANGE', 'e-mail address', () => changeEmail(() => ctx.refresh()))], ['Password', '••••••••', change('CHANGE', 'password', changePassword)], ['App version', a.app_version]]),
         link('/targets', {class: 'btn btn-small'}, 'Edit profile')),
       card('units-card', 'Units', 'How amounts are shown. Stored readings keep the unit they were taken in.',
         facts([['Body weight', a.units.mass === 'oz' ? 'Pounds (lb)' : 'Kilograms (kg)'], ['Blood glucose and labs', a.units.glucose], ['Water', a.units.water === 'ml' ? 'Milliliters (ml)' : 'Fluid ounces (fl oz)']]),
@@ -49,8 +52,8 @@ export async function accountPage() {
     card('data-card', 'Your Records', 'Everything saved in this account. Choose one to see it.', h('ul', {class: 'account-counts'}, HOLDS.map(([id, label, href]) =>
       h('li', {}, link(href, {dataset: {count: id}}, h('strong', {}, grouped(a.counts[id])), h('span', {}, label)))))),
     card('export-card', 'Take a Copy', 'A CSV file that opens in any spreadsheet, for up to a year at a time.', exportForm(a)),
-    card('account-privacy', 'Privacy', null, h('ul', {class: 'plain-list'}, h('li', {}, link('/more/sharing', {}, 'Sharing'), ': who can read your diary, and what they see.'), h('li', {}, link('/about/privacy', {}, 'Privacy page'), ': what happens to your records.'),
-      h('li', {}, 'Closing the account: this diary exists only in the session you are using. Whoever runs Morselog for you can reset it, and that removes everything added since it started.'))));
+    card('account-privacy', 'Privacy', null, h('ul', {class: 'plain-list'}, h('li', {}, link('/more/sharing', {}, 'Sharing'), ': who can read your diary, and what they see.'), h('li', {}, link('/about/privacy', {}, 'Privacy page'), ': what happens to your records.'),),
+      h('div', {class: 'dash-actions'}, h('button', {type: 'button', class: 'btn btn-danger-ghost', onclick: () => openAnswer('deleteaccount')}, 'DELETE ACCOUNT'))));
   return {title: 'Your account', node};
 }
 
