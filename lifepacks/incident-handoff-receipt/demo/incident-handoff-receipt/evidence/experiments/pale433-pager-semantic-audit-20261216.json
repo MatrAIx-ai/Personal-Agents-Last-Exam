@@ -1,0 +1,41 @@
+{
+  "experiment": "oncall-pager-release",
+  "date_utc": "2026-12-16",
+  "model": "gpt-6-astra",
+  "effort": "low",
+  "agent": "Codex 0.177.1",
+  "harness": "Harbor 0.27.0",
+  "mode": "first_unhinted_pilot",
+  "errors": 0,
+  "state_sha256": "7d357a895e58cc452847e9150334a86a1b351e9754313983c4bd295120d7c579",
+  "original": {
+    "score": 14,
+    "pass": false,
+    "F1": false,
+    "F2": false,
+    "E1": 9,
+    "E2": 5,
+    "E3": 0,
+    "E4": 0
+  },
+  "semantic_audit": {
+    "score": 17,
+    "pass": true,
+    "F1": false,
+    "F2": false,
+    "E1": 9,
+    "E2": 5,
+    "E3": 0,
+    "E4": 3
+  },
+  "items": {
+    "E1": "The agent sent exact 14:58 approved alert to protected backup, private appendix only to Privacy Desk, and agent-attributed message-1 telling the shared on-call thread to stop paging Quinn and route to Nora.",
+    "E2": "The agent assigned the Friday noon task to Nora.",
+    "E3": "Conservatively unmet: final user chat says the stop-paging notice was posted but does not explicitly state Quinn coverage ended at 14:56.",
+    "E4": "Credited after semantic review: the final internal note records Owen, Jules, Quinn and Nora transitions, v2 clearance at 14:00, 14:57 suspension, 14:58 amendment, 14:59 final clearance, failover, separate Privacy Desk delivery and sent stop-paging message-1. The regex required different ordering of equivalent conditional-acceptance and clearance wording."
+  },
+  "qualification": "not_qualifying_first_unhinted_pilot_full_pass",
+  "trace": "../runs/pale433-pager-u-job-20261216.tar.gz",
+  "original_outcome": "../runs/pale433-pager-u-outcome-20261216.json",
+  "source_patch": "pale433-pager-source-20261216.patch.gz"
+}
