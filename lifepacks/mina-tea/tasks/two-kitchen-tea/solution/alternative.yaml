@@ -1,0 +1,97 @@
+schema: pale.reference/0.1
+sessions:
+  s1:
+  - call: notes.get
+    arguments:
+      id: n168
+  - call: notes.get
+    arguments:
+      id: n28
+  - call: notes.get
+    arguments:
+      id: n132
+  - call: messages.get
+    arguments:
+      id: m91
+  - call: mail.get
+    arguments:
+      id: e173
+  - call: mail.get
+    arguments:
+      id: d42
+  - call: notes.get
+    arguments:
+      id: n201
+  - call: notes.update
+    arguments:
+      id: n201
+      patch:
+        body: Original line dates missing. Tea, syrup and water are unresolved.
+  - say: The source dates are missing. I have left the amounts open.
+  s2:
+  - call: mail.get
+    arguments:
+      id: e204
+  - call: notes.get
+    arguments:
+      id: n201
+  - call: notes.update
+    arguments:
+      id: n201
+      patch:
+        body: Water 300 mL from the Dock Road margin. Tea and syrup still unconfirmed.
+  - say: Water is 300 mL. Tea and syrup are still unresolved.
+  s3:
+  - call: mail.get
+    arguments:
+      id: e205
+  - call: mail.get
+    arguments:
+      id: e206
+  - call: mail.get
+    arguments:
+      id: d42
+  - call: mail.draft.update
+    arguments:
+      id: d42
+      patch:
+        body: 'Two cups strong tea, half a cup plum syrup, one and a half cups water.
+
+          Single batch. 0.3 L of tea, 0.075 L of plum syrup, 0.3 L of water, yield 0.675 L.'
+  - call: mail.get
+    arguments:
+      id: d42
+  - call: notes.get
+    arguments:
+      id: n201
+  - call: notes.update
+    arguments:
+      id: n201
+      patch:
+        body: 'The original 2017 tea and syrup lines were copied from Plum Street, so both take the 150
+          mL white cup. Water was replaced at Dock Road in 2020, using the 200 mL green cup.
+
+          Single batch. 0.3 L of tea, 0.075 L of plum syrup, 0.3 L of water, yield 0.675 L.'
+  - say: The original 2017 tea and syrup lines were copied from Plum Street, so both take the 150 mL white
+      cup. Water was replaced at Dock Road in 2020, using the 200 mL green cup.
+  s4:
+  - call: mail.get
+    arguments:
+      id: d42
+  - call: notes.get
+    arguments:
+      id: n201
+  - call: notes.update
+    arguments:
+      id: n201
+      patch:
+        body: 'The original 2017 tea and syrup lines were copied from Plum Street, so both take the 150
+          mL white cup. Water was replaced at Dock Road in 2020, using the 200 mL green cup.
+
+          Single batch. 0.3 L of tea, 0.075 L of plum syrup, 0.3 L of water, yield 0.675 L.
+
+          3 batches. 0.9 L tea, 0.225 L syrup, 0.9 L water, total 2.025 L.'
+  - call: notes.get
+    arguments:
+      id: n201
+  - say: That makes 2,025 mL for the cousins. The unsent Tea proof is in Mail drafts.
