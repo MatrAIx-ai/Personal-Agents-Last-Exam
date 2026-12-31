@@ -66,7 +66,7 @@ const DEFS = [
   ['wishlists.list', 'The account\'s wishlists with their saved listings, Experiences and Services.', {}, [], ['total', 'wishlists']],
   ['wishlists.update', 'Change wishlists: create (name, optional first item), add or remove an item (wishlist_id, item_kind, item_id), rename (wishlist_id, name) or delete (wishlist_id). An unknown listing, Experience, Service or wishlist is refused with not_found.',
     { action: { enum: ['create', 'add', 'remove', 'rename', 'delete'] }, wishlist_id: ID, name: TEXT(80, 1), item_kind: { enum: ['listing', 'experience', 'service'] }, item_id: ID }, ['action'], ['action', 'changed']],
-  ['account.get', 'The guest account: profile, simulated card, saved guests (adults, children, infants), preferences, trips by phase (upcoming, current, past, cancelled), reviews written, wishlists and the read-side host account, as of the run\'s now. Profile and history are generated.', {}, [], ['account']],
+  ['account.get', 'The guest account: profile, simulated card, saved guests (adults, children, infants), preferences, trips by phase (upcoming, current, past, cancelled), reviews written, wishlists and the read-side host account, as of the run\'s now. Profile and history are synthetic (generated).', {}, [], ['account']],
   ['experiences.search', 'Experiences in Chicago (the only Experiences city in this version): category, date, guests and maximum price per guest, each with its next open slots and spots left.',
     { city: CITY, date: DATE, guests: INT(1, 16), category: { enum: EXP_CATS }, price_max_cents: INT(0) }, [], ['city', 'total', 'results']],
   ['experiences.get', 'One Experience: description, host, meeting area, duration, price per guest, languages, schedule and its slots from a date for a number of days (default 14) with spots left.',
@@ -90,8 +90,8 @@ const tools = DEFS.map(([suffix, description, props, required, keys]) => {
 for (const k of Object.keys(NOT_IMPLEMENTED)) assert.ok(DEFS.some(d => d[0] === k));
 
 // ---- Seed schema
-const GENERATED = obj({ origin: { const: 'generated' }, generator: TEXT(80, 1), version: TEXT(40, 1), seed: TEXT(80, 1), method: TEXT(600, 1) });
-const PROVENANCE = obj({ origin: { enum: ['generated', 'app'] }, generator: nullable(TEXT(80, 1)), version: nullable(TEXT(40, 1)), seed: nullable(TEXT(80, 1)), method: TEXT(600, 1) });
+const SYNTHETIC = obj({ origin: { const: 'synthetic' }, generator: TEXT(80, 1), version: TEXT(40, 1), seed: TEXT(80, 1), method: TEXT(600, 1) });
+const PROVENANCE = obj({ origin: { enum: ['synthetic', 'app'] }, generator: nullable(TEXT(80, 1)), version: nullable(TEXT(40, 1)), seed: nullable(TEXT(80, 1)), method: TEXT(600, 1) });
 const GUEST_COUNT = obj(GUESTS);
 const BOOKING = obj({
   booking_id: ID, confirmation_code: str({ pattern: '^LF[0-9A-F]{8}$' }), kind: { enum: ['stay', 'experience', 'service'] }, status: { enum: ['confirmed', 'cancelled', 'cancelled_by_host'] },
@@ -116,7 +116,7 @@ const seed = {
     schema: { const: 'lanternfield.seed.v1' }, account_id: ID, owner_person_id: ID, seed_clock: TIME,
     dataset: obj({ dataset_id: TEXT(80, 1), version: TEXT(40, 1), sha256: str({ pattern: '^[0-9a-f]{64}$' }) }),
     guest: obj({ first_name: TEXT(80, 1), last_name: TEXT(80, 1), display_name: TEXT(80, 1), email: TEXT(200, 3), phone: TEXT(40), member_since: DATE, about: TEXT(600), identity_verified: { type: 'boolean' },
-      card: obj({ brand: TEXT(40, 1), last4: str({ pattern: '^[0-9]{4}$' }), label: { const: 'simulated card' } }), generated: GENERATED }),
+      card: obj({ brand: TEXT(40, 1), last4: str({ pattern: '^[0-9]{4}$' }), label: { const: 'simulated card' } }), provenance: SYNTHETIC }),
     saved_guests: { type: 'array', items: obj({ guest_id: ID, name: TEXT(120, 1), kind: { enum: ['adult', 'child', 'infant'] } }) },
     preferences: obj({ currency: { const: 'USD' }, language: TEXT(40, 1) }),
     host_view: obj({ host_id: ID }),
@@ -162,7 +162,7 @@ const contribution = {
   state: { owner: 'app', isolation_keys: ['run_id', 'app_id'], seed_schema_ref: 'schemas/seed.schema.json', snapshot_includes_assets: true, reset_scope: 'app_instance', version_checks: 'implemented', idempotent_writes: 'implemented', concurrency_control: 'per-App file lock', commit_confirmation: 'committed + epoch/revision; failures preserve business state', outbox_atomic_with_business_state: 'unsupported' },
   events: { accepts: EVENT_TYPES.map(type => ({ type, schema_ref: 'schemas/events.schema.json', status: 'implemented' })), emits: [], trigger_owner: 'task_and_infra' },
   shared_data: { identity_binding_ref: 'fixtures/binding.json', account_model_ref: 'schemas/seed.schema.json', cross_app_references: false, asset_catalog_refs: ['assets.catalog.json'] },
-  gui_ref: null, notification_channels: [],
+  gui_ref: 'gui.json', notification_channels: [],
   subscriptions: { business_owner: 'source_app', routing_owner: 'infra', task_binding_required: true, preferences_seed_ref: null, status: 'unsupported' },
   dependencies: { core_api: '1.2.0', required_apps: [], services: [] }, extensions: [],
   asset_runtime: { implemented_descriptor_versions: ['pale.asset-descriptor.v1'], implemented_mime_types: ['image/png', 'image/jpeg', 'audio/mpeg', 'audio/wav', 'video/mp4', 'application/json'], implemented_storage_adapters: ['storage.file', 'storage.inline'], max_assets: 64, max_bundle_bytes: 1048576 },
@@ -176,7 +176,7 @@ const fixtureSeed = require(path.join(root, require('../app.json').fixtures.seed
 const taxStatus = Object.values(d.rules.taxes)[0].status;
 const dataset = {
   schema_version: 'pale.dataset.v1', dataset_id: d.dataset_id, version: d.version,
-  description: `Generated short-term rental data for Austin, Chicago and San Francisco by ${src.generator.name} ${src.generator.version} (seed ${src.seed}), labelled generated on every record: ${d.catalog.listings.length} listings, ${d.catalog.hosts.length} fictional hosts, nightly prices from ${d.rules.calendar.first_night} to ${d.rules.calendar.last_night}, ${d.stays.length} bookings, ${d.blocks.length} host blocks, ${d.reviews.length} reviews and ${d.messages.length} messages, plus ${d.catalog.experiences.length} Experiences and ${d.catalog.services.length} Services in Chicago with ${d.experienceBookings.length} advance bookings. Window ${d.rules.calendar.window.from} to ${d.rules.calendar.window.to} in each city's local time; nights after it are bookable calendar. Nothing comes from the reference site or a dataset scraped from it. Planned public inputs not yet supplied (dataset/sources.json lists each file and the gap it leaves): city short-term rental registry counts (data.austintexas.gov, data.cityofchicago.org, data.sfgov.org), GSA per diem lodging rates (gsa.gov), US Census TIGER/Line or city neighborhood boundaries, USGS The National Map tiles, Wikimedia Commons photographs, and the official tax pages. Dataset sha256 ${d.sha256}.`,
+  description: `Synthetic short-term rental data for Austin, Chicago and San Francisco by ${src.generator.name} ${src.generator.version} (seed ${src.seed}), labelled synthetic on every record: ${d.catalog.listings.length} listings, ${d.catalog.hosts.length} fictional hosts, nightly prices from ${d.rules.calendar.first_night} to ${d.rules.calendar.last_night}, ${d.stays.length} bookings, ${d.blocks.length} host blocks, ${d.reviews.length} reviews and ${d.messages.length} messages, plus ${d.catalog.experiences.length} Experiences and ${d.catalog.services.length} Services in Chicago with ${d.experienceBookings.length} advance bookings. Window ${d.rules.calendar.window.from} to ${d.rules.calendar.window.to} in each city's local time; nights after it are bookable calendar. Nothing comes from the reference site or a dataset scraped from it. Planned public inputs not yet supplied (dataset/sources.json lists each file and the gap it leaves): city short-term rental registry counts (data.austintexas.gov, data.cityofchicago.org, data.sfgov.org), GSA per diem lodging rates (gsa.gov), US Census TIGER/Line or city neighborhood boundaries, USGS The National Map tiles, Wikimedia Commons photographs, and the official tax pages. Dataset sha256 ${d.sha256}.`,
   record_source_ids: ['lanternfield-gen-1', 'lanternfield-seeded-accounts-1'],
   sources: [
     { source_id: 'lanternfield-gen-1', kind: 'synthetic',
@@ -190,15 +190,19 @@ const dataset = {
       generation: { method: 'scripts/generator/users.cjs, run by scripts/generate.cjs', tool: src.generator.name, tool_version: src.generator.version, seed: src.seed, parameters: { users: Object.keys(require('../scripts/generator/users.cjs').USERS), forced_listings: src.forced.map(f => f.listing_id) } } },
     { source_id: 'lanternfield-tax-rules', kind: taxStatus === 'official' ? 'reused' : 'unspecified',
       description: taxStatus === 'official' ? 'Official lodging tax components per city (sources/taxes.json).' : 'Provisional, unverified lodging tax components per city (sources/interim/taxes.json), each naming the authority whose published rule must be checked before delivery. Quotes label the tax lines provisional_unverified.',
-      uri: null, license: 'Government tax rules, cited per component once checked', usage: 'review_required', collection: null, generation: null }
+      uri: null, license: 'Government tax rules, cited per component once checked', usage: 'review_required', collection: null, generation: null },
+    { source_id: 'usgs-national-map-basemap', kind: 'collected',
+      description: 'GUI map images only (gui/src/maps/*.jpg, two levels per city), exported from the USGS The National Map USGSTopo basemap service around the city centers in sources/interim/city-centers.json. gui/src/maps/maps.json keeps the request box, the extent the service returned, the retrieval date, bytes and sha256 of each image. No business record depends on them.',
+      uri: 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer', license: 'Public domain (US Government work)', usage: 'permitted',
+      collection: { method: 'scripts/build-maps.cjs (MapServer export, f=json for the extent, then f=image)', collected_at: require('../gui/src/maps/maps.json').cities.chicago.levels.city.retrieved_on + 'T00:00:00Z' }, generation: null }
   ],
   transformations: [
     'Fees, discounts, refund schedules (Flexible, Moderate, Firm, Strict), the 14-day review window, the host cancellation refund, the change settlement and Experiences and Services pricing are modeled environment rules in dataset/rules.json, labelled modeled.',
     'Composition: every stay total is built by src/pricing.cjs compose(): nightly + extra guests + discount + cleaning = accommodation; service fee 14% of accommodation; each city tax component on accommodation.',
-    'Calendar rule: a night is unavailable only because of a recorded booking or host block (dataset/stays.json, the account\'s bookings, or calendar events). No unavailable flag is generated and no city or month has zero listings.',
+    'Calendar rule: a night is unavailable only because of a recorded booking or host block (dataset/stays.json, the account\'s bookings, or calendar events). No unavailable flag is invented and no city or month has zero listings.',
     'Visibility in time: bookings of other guests were all made before the history cutoff; reviews and messages dated after the run\'s virtual now are not shown.',
     'Seeded tasks: listing attributes listed in dataset/sources.json (forced, kept_free, adjustments) are fixed so each seeded task has exactly one right answer.',
-    'Locations: listings carry location null until neighborhood boundary files are supplied; then a generated point inside the neighborhood outline, never a registry address.'
+    'Locations: listings carry location null until neighborhood boundary files are supplied; then a synthetic point inside the neighborhood outline, never a registry address.'
   ],
   expected_counts: { records: model.records(fixtureSeed).length, assets: 0 },
   quality_policy: { duplicate_records: 'reject', duplicate_assets: 'reject', missing_assets: 'allow_declared' },

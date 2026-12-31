@@ -53,7 +53,7 @@ const USERS = {
     about: 'Designer who likes small, quiet places and writes honest reviews.',
     saved_guests: [['Grace Lindqvist', 'adult'], ['Maya Lindqvist', 'adult']],
     stays: [
-      ['lf-aus-0022', '2025-06-12', '2025-06-15', TWO, 30, [5, 5, 5, 5, 5, 5, 4, 'Calm little house with a shady yard. Host was lovely.']],
+      ['lf-aus-0022', '2025-06-12', '2025-06-15', TWO, 30, [5, 5, 5, 5, 5, 5, 4, 'Calm little condo with a shady balcony. Host was lovely.']],
       ['lf-chi-0033', '2026-03-19', '2026-03-22', TWO, 26, [4, 4, 4, 5, 4, 4, 4, 'Comfortable and quiet. Kitchen could use a few more pans.']],
       ['lf-chi-0015', '2026-10-09', '2026-10-12', TWO, 40, null, { cancelled_at: '2026-09-30T12:15:00-05:00' }],
       ['lf-sf-0026', '2026-11-25', '2026-11-28', TWO, 34, null, {}],

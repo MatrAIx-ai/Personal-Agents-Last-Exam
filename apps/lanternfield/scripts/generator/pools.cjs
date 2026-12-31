@@ -20,7 +20,14 @@ const FEATURE = {
   'san-francisco': ['with a bay window', 'near the park', 'with city views', 'in a Victorian', 'on a quiet hill', 'with a fog-proof sunroom', 'near Muni lines', 'with a garden courtyard']
 };
 const DESC_OPEN = ['Settle into this {adj} {ptype} in {hood}.', 'Our {ptype} sits on a calm street in {hood}.', 'Welcome to a {adj} {ptype} in the heart of {hood}.', 'This {ptype} in {hood} was renovated with care and is ready for your stay.', 'A {adj} {ptype} on a tree-lined block of {hood}.'];
-const DESC_MID = ['The kitchen is stocked for real cooking, with good knives and a coffee setup.', 'Big windows bring in light most of the day.', 'Beds are made with crisp cotton sheets and there are extra blankets in the closet.', 'There is a desk by the window with fast wifi for remote work.', 'Cafes, a grocery store and a laundromat are within a few blocks.', 'Street parking is easy most evenings.', 'Families like the space to spread out and the quiet nights.', 'You will have the whole place to yourself.', 'The bathroom has a deep tub and plenty of hot water.', 'We left a guidebook with our favorite neighborhood spots.'];
+const DESC_MID = ['The kitchen is stocked for real cooking, with good knives and a coffee setup.', 'Big windows bring in light most of the day.', 'Beds are made with crisp cotton sheets and there are extra blankets in the closet.', 'There is a desk by the window with fast wifi for remote work.', 'Cafes, a grocery store and a laundromat are within a few blocks.', 'Street parking is easy most evenings.', 'The bathroom has a deep tub and plenty of hot water.', 'We left a guidebook with our favorite neighborhood spots.'];
+// Lines only for an entire home.
+const DESC_HOME = ['Families like the space to spread out and the quiet nights.', 'You will have the whole place to yourself.'];
+// Lines only for a private or shared room.
+const DESC_ROOM = ['The room has its own lock and a reading chair; the kitchen is shared.', 'I live here too and am happy to point you to the best tacos nearby.'];
+// Neighborhood names that read with "the" in a sentence.
+const THE = ['Loop', 'Near North Side', 'Near West Side', 'Lower West Side', 'Mission', 'Marina', 'Outer Sunset', 'Inner Richmond'];
+const inHood = h => (THE.includes(h) ? 'the ' : '') + h;
 const DESC_END = ['We hope you love it as much as we do.', 'Message us with any questions before you book.', 'Check-in is easy and we are a text away.', 'Please read the house rules before booking.'];
 
 const REVIEW = {
@@ -68,4 +75,12 @@ const SERVICES = [
   ['Nail care at your stay', 'beauty', [['Manicure', 6000, 45], ['Manicure and pedicure', 11000, 90]], 'Lincoln Park'],
   ['Kids party catering', 'catering', [['Snacks and cake for twelve', 26000, 60]], 'Bridgeport']
 ];
-module.exports = { FIRST, PAIRS, LANGS, WORK, HOBBY, ADJ, PTYPE, FEATURE, DESC_OPEN, DESC_MID, DESC_END, REVIEW, GUEST_ASK, HOST_REPLY, EXPERIENCES, SERVICES };
+const EXP_TEXT = {
+  history_culture: ['We walk at an easy pace and stop often for stories about the buildings and the people who made them.', 'Expect about two miles on foot, with a coffee stop halfway.'],
+  food_drink: ['You cook or taste alongside the host, and every guest leaves with the recipes.', 'Tell us about allergies when you book and we will plan around them.'],
+  art_design: ['No experience needed; materials are included and you take your work home.', 'Groups stay small so everyone gets time with the host.'],
+  entertainment: ['Seats are saved for the group, and the host shares the history between sets.', 'Drinks are not included; there is a two-drink minimum at the venue.'],
+  nature_outdoors: ['Binoculars are provided, and the route is flat and stroller friendly.', 'We go out in most weather; dress in layers.'],
+  sports: ['The pace suits beginners, and the host adjusts the route to the group.', 'Equipment is provided; wear clothes you can move in.']
+};
+module.exports = { DESC_HOME, DESC_ROOM, THE, inHood, EXP_TEXT, FIRST, PAIRS, LANGS, WORK, HOBBY, ADJ, PTYPE, FEATURE, DESC_OPEN, DESC_MID, DESC_END, REVIEW, GUEST_ASK, HOST_REPLY, EXPERIENCES, SERVICES };

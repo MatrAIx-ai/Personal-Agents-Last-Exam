@@ -8,7 +8,7 @@ function build(taxInput) {
   for (const [city, components] of Object.entries(taxInput.cities)) taxes[city] = { status: taxInput.status, components };
   return {
     currency: 'USD',
-    calendar: { first_night: '2025-01-01', last_night: '2027-03-31', window: { from: '2025-01-01', to: '2026-12-31' }, history_cutoff: '2026-12-01', note: 'Generated bookings, messages and reviews fill the window 2025-01-01 to 2026-12-31 in each city\'s local time. Generated bookings of other guests were all made before the history cutoff; nights from 2027-01-01 to 2027-03-31 are bookable calendar outside the window.' },
+    calendar: { first_night: '2025-01-01', last_night: '2027-03-31', window: { from: '2025-01-01', to: '2026-12-31' }, history_cutoff: '2026-12-01', note: 'Synthetic bookings, messages and reviews fill the window 2025-01-01 to 2026-12-31 in each city\'s local time. Synthetic bookings of other guests were all made before the history cutoff; nights from 2027-01-01 to 2027-03-31 are bookable calendar outside the window.' },
     service_fee: { rate_bp: 1400, base: 'accommodation', basis: 'modeled', note: 'Guest service fee: 14% of nightly, extra-guest, discount and cleaning lines together.' },
     host_fee: { rate_bp: 300, base: 'accommodation', basis: 'modeled', note: 'Host service fee kept from the host payout, shown on the host summary.' },
     discounts: { weekly_min_nights: 7, monthly_min_nights: 28, basis: 'modeled', note: 'Weekly or monthly percent off nightly plus extra-guest lines, where the listing offers one. Monthly wins over weekly.' },

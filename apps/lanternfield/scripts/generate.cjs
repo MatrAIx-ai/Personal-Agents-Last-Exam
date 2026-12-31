@@ -29,8 +29,10 @@ const CITIES = [
   { city_id: 'chicago', name: 'Chicago', state: 'IL', zone: 'America/Chicago', code: 'chi' },
   { city_id: 'san-francisco', name: 'San Francisco', state: 'CA', zone: 'America/Los_Angeles', code: 'sf' }
 ];
+// Property types with their own yard or porch (the only ones whose titles may name one).
+const HOUSE = ['home', 'bungalow', 'townhouse', 'cottage', 'guesthouse'];
 const PER_CITY = 60, HOSTS_PER_CITY = { austin: 43, chicago: 44, 'san-francisco': 43 };
-const PROVENANCE = { origin: 'generated', generator: GEN.name, version: GEN.version, seed: SEED };
+const PROVENANCE = { origin: 'synthetic', generator: GEN.name, version: GEN.version, seed: SEED };
 
 // ---- PRNG (mulberry32 per scope)
 function hash32(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -161,10 +163,10 @@ for (const c of CITIES) {
     const typeName = P.PTYPE[place][ptype];
     const adj = pick(r, P.ADJ);
     const title = place === 'entire_home'
-      ? `${adj} ${bedrooms === 0 ? 'studio' : bedrooms + 'BR'} ${typeName} ${r() < 0.5 ? pick(r, P.FEATURE[c.city_id]) : 'in ' + hood.name}`
-      : place === 'private_room' ? `${adj} ${typeName} in a ${pick(r, ['shared home', 'family home', 'two-flat', 'quiet house'])} in ${hood.name}` : `Bed in a shared room near ${hood.name} transit`;
-    const mids = [...P.DESC_MID].sort(() => r() - 0.5).slice(0, 3);
-    const description = [fill(pick(r, P.DESC_OPEN), { adj: adj.toLowerCase(), ptype: typeName, hood: hood.name }), ...mids, pick(r, P.DESC_END)].join(' ');
+      ? `${adj} ${bedrooms === 0 ? 'studio' : bedrooms + 'BR'} ${typeName} ${r() < 0.5 ? pick(r, P.FEATURE[c.city_id].filter(x => HOUSE.includes(ptype) || !/porch|backyard|plunge pool|screened patio|garden patio|two-flat/.test(x))) : 'in ' + P.inHood(hood.name)}`
+      : place === 'private_room' ? `${adj} ${typeName} in a ${pick(r, ['shared home', 'family home', 'two-flat', 'quiet house'])} in ${P.inHood(hood.name)}` : `Bed in a shared room near ${P.inHood(hood.name)} transit`;
+    const mids = [...P.DESC_MID, ...(place === 'entire_home' ? P.DESC_HOME : P.DESC_ROOM)].sort(() => r() - 0.5).slice(0, 3);
+    const description = [fill(pick(r, P.DESC_OPEN), { adj: adj.toLowerCase(), ptype: typeName, hood: P.inHood(hood.name) }), ...mids, pick(r, P.DESC_END)].join(' ');
     const categories = [];
     if (crib || bedrooms >= 3) categories.push('family_friendly');
     if (petsAllowed) categories.push('pet_friendly');
@@ -337,7 +339,7 @@ for (const [uid, u] of Object.entries(U.USERS)) {
     schema: 'lanternfield.seed.v1', account_id: uid, owner_person_id: person, seed_clock: clock,
     dataset: { dataset_id: DATASET_ID, version: VERSION, sha256: null },
     guest: { first_name: u.first, last_name: u.last, display_name: u.first, email: u.email, phone: u.phone, member_since: u.since, about: u.about, identity_verified: true,
-      card: { brand: u.card.brand, last4: u.card.last4, label: 'simulated card' }, generated: gen('Invented guest profile; name, email, phone and card are fictional.') },
+      card: { brand: u.card.brand, last4: u.card.last4, label: 'simulated card' }, provenance: gen('Invented guest profile; name, email, phone and card are fictional.') },
     saved_guests: savedGuests, preferences: { currency: 'USD', language: 'English' }, host_view: { host_id: hostView },
     bookings, reviews, threads, wishlists, overlay: { calendar_ops: [], calendar_versions: {} }, event_log: [], counters
   };
@@ -352,7 +354,7 @@ const confirmedStays = stays.filter(s => s[8] === 'confirmed' && s[13] === null)
 const hostName = id => hosts.find(h => h.host_id === id).name.split(' ')[0];
 for (const s of confirmedStays) {
   const [sid, lid, ci, co] = s, l = byId.get(lid), c = cityOf(l), r = rng('review:' + sid);
-  const vars = { host: hostName(l.host_id), hood: l.neighborhood, city: c.name };
+  const vars = { host: hostName(l.host_id), hood: P.inHood(l.neighborhood), city: c.name };
   if (co <= WINDOW_END && r() < 0.5) {
     const day = addDays(co, int(r, 0, 13));
     if (day <= WINDOW_END) {
@@ -383,9 +385,9 @@ const experiences = P.EXPERIENCES.map(([title, category, minutes, price, cap, ho
   const evening = ['food_drink', 'entertainment'].includes(category);
   const days = [0, 1, 2, 3, 4, 5, 6].filter(() => r() < 0.55); if (days.length < 2) days.push(6, 3);
   return { experience_id: id, city_id: 'chicago', title, category, duration_minutes: minutes, price_per_guest_cents: price, max_guests: cap, meeting_area: hood,
-    host: { name: pick(r, P.FIRST), hosting_since: int(r, 2017, 2024), about: `${pick(r, P.WORK)} who has lived in ${hood} for years and loves showing it to visitors.` },
+    host: { name: pick(r, P.FIRST), hosting_since: int(r, 2017, 2024), about: `${pick(r, P.WORK)} who has lived in ${P.inHood(hood)} for years and loves showing it to visitors.` },
     languages: pick(r, P.LANGS), schedule: { weekdays: [...new Set(days)].sort(), start_times: evening ? ['18:00'] : weighted(r, [[['10:00'], 50], [['10:00', '14:00'], 50]]), from: CUTOFF, to: LAST },
-    description: `${title}. A small group, a local host and about ${Math.round(minutes / 60 * 10) / 10} hours in ${hood}. Meeting point details are shared after booking.`,
+    description: `A small group, a local host and about ${minutes % 60 ? (minutes / 60).toFixed(1).replace(/\.0$/, '') : minutes / 60} hours in ${P.inHood(hood)}. ${P.EXP_TEXT[category].join(' ')} The exact meeting point is shared after booking.`,
     what_to_bring: pick(r, [['Comfortable shoes'], ['Comfortable shoes', 'A warm layer'], ['An appetite'], ['Nothing, everything is provided']]), photos: [],
     provenance: { ...PROVENANCE, method: 'Experience written for the package (scripts/generator/pools.cjs); host invented; weekly schedule drawn.' } };
 });
@@ -396,7 +398,7 @@ const services = P.SERVICES.map(([title, category, packages, hood], k) => {
     provider: { name: pick(r, P.FIRST), in_business_since: int(r, 2012, 2023), about: `Independent ${category === 'chef' ? 'chef' : category === 'photography' ? 'photographer' : category === 'massage' ? 'licensed massage therapist' : category === 'training' ? 'trainer' : category === 'beauty' ? 'stylist' : 'caterer'} working across Chicago.` },
     packages: packages.map(([name, cents, minutes], j) => ({ package_id: `${id}-p${j + 1}`, name, price_cents: cents, duration_minutes: minutes })),
     schedule: { weekdays: [...new Set(days)].sort(), start_times: category === 'chef' || category === 'catering' ? ['17:00'] : ['09:00', '13:00', '16:00'], from: CUTOFF, to: LAST },
-    description: `${title} in ${hood} and nearby neighborhoods. Book a package and a start time; the provider comes to your stay.`, photos: [],
+    description: `Based in ${P.inHood(hood)} and working across nearby neighborhoods. Choose a package and a start time, and ${category === 'catering' ? 'the order is delivered to' : 'the provider comes to'} your stay.`, photos: [],
     provenance: { ...PROVENANCE, method: 'Service written for the package (scripts/generator/pools.cjs); provider invented; weekly schedule drawn.' } };
 });
 // Advance bookings of other guests (made before the history cutoff); never fill a slot.
@@ -431,13 +433,13 @@ for (const l of listings) if (l !== target && fits(l) && freeFor(l, '2026-12-26'
 // ---- Output
 const table = (columns, list) => `{"columns":${JSON.stringify(columns)},"rows":[\n${list.map(x => JSON.stringify(x)).join(',\n')}\n]}`;
 const byKey = (a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
-const catalog = { dataset_id: DATASET_ID, version: VERSION, generator: GEN, seed: SEED, label: 'generated', cities: CITIES, hosts, listings, experiences, services };
+const catalog = { dataset_id: DATASET_ID, version: VERSION, generator: GEN, seed: SEED, label: 'synthetic', cities: CITIES, hosts, listings, experiences, services };
 const texts = {
   'catalog.json': JSON.stringify(catalog, null, 1) + '\n',
-  'prices.json': `{"unit":"USD per night","first_night":"${FIRST}","last_night":"${LAST}","label":"generated","listings":{\n${listings.map(l => `${JSON.stringify(l.listing_id)}:${JSON.stringify(prices[l.listing_id])}`).join(',\n')}\n}}\n`,
-  'stays.json': `{"label":"generated","stays":${table(['stay_id', 'listing_id', 'check_in', 'check_out', 'adults', 'children', 'infants', 'pets', 'status', 'booked_at', 'cancelled_at', 'guest_first_name', 'total_cents', 'account_ref'], stays.sort(byKey))},\n"blocks":${table(['block_id', 'listing_id', 'from', 'to', 'created_at', 'note'], blocks.sort(byKey))},\n"experience_bookings":${table(['eb_id', 'kind', 'item_id', 'slot_id', 'date', 'guests', 'package_id', 'booked_at'], expBookings.sort(byKey))}}\n`,
-  'reviews.json': `{"label":"generated","reviews":${table(['review_id', 'stay_id', 'listing_id', 'created_at', 'reviewer_first_name', 'overall', 'cleanliness', 'accuracy', 'check_in', 'communication', 'location', 'value', 'text', 'account_ref'], reviews.sort(byKey))}}\n`,
-  'messages.json': `{"label":"generated","messages":${table(['message_id', 'thread_id', 'stay_id', 'listing_id', 'sent_at', 'from', 'body', 'account_ref'], messages.sort(byKey))}}\n`,
+  'prices.json': `{"unit":"USD per night","first_night":"${FIRST}","last_night":"${LAST}","label":"synthetic","listings":{\n${listings.map(l => `${JSON.stringify(l.listing_id)}:${JSON.stringify(prices[l.listing_id])}`).join(',\n')}\n}}\n`,
+  'stays.json': `{"label":"synthetic","stays":${table(['stay_id', 'listing_id', 'check_in', 'check_out', 'adults', 'children', 'infants', 'pets', 'status', 'booked_at', 'cancelled_at', 'guest_first_name', 'total_cents', 'account_ref'], stays.sort(byKey))},\n"blocks":${table(['block_id', 'listing_id', 'from', 'to', 'created_at', 'note'], blocks.sort(byKey))},\n"experience_bookings":${table(['eb_id', 'kind', 'item_id', 'slot_id', 'date', 'guests', 'package_id', 'booked_at'], expBookings.sort(byKey))}}\n`,
+  'reviews.json': `{"label":"synthetic","reviews":${table(['review_id', 'stay_id', 'listing_id', 'created_at', 'reviewer_first_name', 'overall', 'cleanliness', 'accuracy', 'check_in', 'communication', 'location', 'value', 'text', 'account_ref'], reviews.sort(byKey))}}\n`,
+  'messages.json': `{"label":"synthetic","messages":${table(['message_id', 'thread_id', 'stay_id', 'listing_id', 'sent_at', 'from', 'body', 'account_ref'], messages.sort(byKey))}}\n`,
   'rules.json': JSON.stringify(rules, null, 2) + '\n'
 };
 const sha = sha256Of(FILES.map(f => Buffer.from(texts[f], 'utf8')));

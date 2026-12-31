@@ -1,0 +1,155 @@
+{
+  "schema_version": "pale.gui.v1",
+  "status": "declared",
+  "surface_id": "lanternfield-web",
+  "audience": [
+    "reviewer"
+  ],
+  "state_connection": {
+    "app_ids": [
+      "lanternfield"
+    ],
+    "adapter": "pale.mcp_bridge",
+    "authoritative_state": "app_runtime"
+  },
+  "routes": [
+    {
+      "route_id": "home",
+      "path": "/#/",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "results",
+      "path": "/#/s/:city",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "listing",
+      "path": "/#/rooms/:listing_id",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "checkout",
+      "path": "/#/book/:listing_id",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "confirmation",
+      "path": "/#/trips/:booking_id/confirmed",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "trips",
+      "path": "/#/trips",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "trip",
+      "path": "/#/trips/:booking_id",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "change",
+      "path": "/#/trips/:booking_id/change",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "cancel",
+      "path": "/#/trips/:booking_id/cancel",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "review",
+      "path": "/#/trips/:booking_id/review",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "inbox",
+      "path": "/#/inbox",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "thread",
+      "path": "/#/inbox/:thread_id",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "wishlists",
+      "path": "/#/wishlists",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "wishlist",
+      "path": "/#/wishlists/:wishlist_id",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "experiences",
+      "path": "/#/experiences",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "experience",
+      "path": "/#/experiences/:experience_id",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "services",
+      "path": "/#/services",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "service",
+      "path": "/#/services/:service_id",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "account",
+      "path": "/#/account",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "host",
+      "path": "/#/host",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "credits",
+      "path": "/#/credits",
+      "asset_bindings": []
+    }
+  ],
+  "content_policy": {
+    "untrusted_html": "text_only",
+    "svg": "disabled",
+    "remote_fetch": "disabled",
+    "remote_allowlist": [],
+    "missing_asset_behavior": "placeholder"
+  },
+  "extensions": [
+    {
+      "namespace": "pale.web",
+      "version": "1",
+      "required": false,
+      "data": {
+        "page": "gui/index.html",
+        "controller": "gui/src/app.js",
+        "audience": [
+          "agent",
+          "user"
+        ],
+        "host": "runtime/web/server.cjs",
+        "transport": "agent-mcp-bridge",
+        "status": "implemented",
+        "style": "gui/src/style.css",
+        "icon": "gui/src/logo.svg",
+        "root": "gui/src"
+      }
+    }
+  ],
+  "observation": {
+    "mechanism": "screen_observation",
+    "payload_policy": "visible_surface_only"
+  },
+  "renderer_ref": "gui/src/view.js"
+}

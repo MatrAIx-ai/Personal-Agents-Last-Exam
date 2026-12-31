@@ -1,6 +1,6 @@
 'use strict';
 // Seed validation and record enumeration for Core. The catalog and the generated history are package data
-// (dataset/*.json, labelled generated); the seed holds one guest account pinned to that dataset: profile, saved
+// (dataset/*.json, labelled synthetic); the seed holds one guest account pinned to that dataset: profile, saved
 // guests, the read-side host account, own bookings, reviews, threads, wishlists, the event overlay and the event
 // log. Core runs validateSeed on every load and after every write and event.
 const D = require('./dataset.cjs');
@@ -20,14 +20,14 @@ function validateSeed(ctx, data) {
   const now = ctx.virtual_now ? ms(ctx.virtual_now) : null;
   if (now !== null && now < ms(d.rules.calendar.history_cutoff + 'T00:00:00Z')) fail('invalid_seed', `Virtual now must be on or after the dataset's history cutoff (${d.rules.calendar.history_cutoff}).`);
   const notLater = (t, what) => { if (now !== null && ms(t) > now) fail('invalid_seed', `${what} is later than virtual now.`); };
-  const generated = (p, what) => { if (p.origin === 'generated' && !(p.generator && p.version && p.seed && p.method)) fail('invalid_seed', `Generated ${what} must name its generator, version, seed and method.`); };
+  const synthetic = (p, what) => { if (p.origin === 'synthetic' && !(p.generator && p.version && p.seed && p.method)) fail('invalid_seed', `Synthetic ${what} must name its generator, version, seed and method.`); };
 
   unique(data.saved_guests, 'guest_id', 'saved guest');
   unique(data.bookings, 'booking_id', 'booking');
   unique(data.bookings, 'confirmation_code', 'confirmation code');
   for (const b of data.bookings) {
     notLater(b.booked_at, `Booking ${b.booking_id}`);
-    generated(b.provenance, `booking ${b.booking_id}`);
+    synthetic(b.provenance, `booking ${b.booking_id}`);
     if ((b.status === 'confirmed') !== (b.cancellation === null)) fail('invalid_seed', `Booking ${b.booking_id} has a cancellation record exactly when it is cancelled.`);
     if (b.cancellation) notLater(b.cancellation.at, `Cancellation of ${b.booking_id}`);
     if (b.refunded_cents > b.paid_cents) fail('invalid_seed', `Booking ${b.booking_id} refunds more than was paid.`);
@@ -54,7 +54,7 @@ function validateSeed(ctx, data) {
     if (!b || b.kind !== 'stay' || b.status !== 'confirmed' || b.listing_id !== r.listing_id) fail('invalid_seed', `Review ${r.review_id} must be for a confirmed stay of this account on the same listing.`);
     notLater(r.created_at, `Review ${r.review_id}`);
     if (ms(r.created_at) < span(b).end) fail('invalid_seed', `Review ${r.review_id} is earlier than the checkout of its stay.`);
-    generated(r.provenance, `review ${r.review_id}`);
+    synthetic(r.provenance, `review ${r.review_id}`);
   }
   unique(data.threads, 'thread_id', 'thread');
   unique(data.threads.flatMap(t => t.messages), 'message_id', 'message');

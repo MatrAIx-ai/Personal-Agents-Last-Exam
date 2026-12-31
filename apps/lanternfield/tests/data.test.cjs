@@ -14,7 +14,7 @@ const PKG = path.resolve(__dirname, '..');
 const T = n => 'lanternfield.' + n;
 const run = (...args) => spawnSync(process.execPath, args, { cwd: PKG, encoding: 'utf8', env: { PATH: process.env.PATH || '' } });
 
-test('dataset: 60 listings per city, 130 fictional hosts, 20 Experiences and 12 Services in Chicago, all labelled generated', () => {
+test('dataset: 60 listings per city, 130 fictional hosts, 20 Experiences and 12 Services in Chicago, all labelled synthetic', () => {
   const d = D.load();
   for (const c of ['austin', 'chicago', 'san-francisco']) assert.equal(d.catalog.listings.filter(l => l.city_id === c).length, 60, c);
   assert.equal(d.catalog.hosts.length, 130);
@@ -22,11 +22,11 @@ test('dataset: 60 listings per city, 130 fictional hosts, 20 Experiences and 12 
   assert.equal(d.catalog.services.length, 12);
   assert.ok([...d.catalog.experiences, ...d.catalog.services].every(x => x.city_id === 'chicago'));
   for (const r of [...d.catalog.listings, ...d.catalog.hosts, ...d.catalog.experiences, ...d.catalog.services]) {
-    assert.equal(r.provenance.origin, 'generated');
+    assert.equal(r.provenance.origin, 'synthetic');
     assert.equal(r.provenance.generator, 'lanternfield-gen');
     assert.ok(r.provenance.version && r.provenance.seed && r.provenance.method);
   }
-  for (const f of ['catalog.json', 'prices.json', 'stays.json', 'reviews.json', 'messages.json']) assert.match(fs.readFileSync(path.join(PKG, 'dataset', f), 'utf8'), /"label":\s?"generated"/, f);
+  for (const f of ['catalog.json', 'prices.json', 'stays.json', 'reviews.json', 'messages.json']) assert.match(fs.readFileSync(path.join(PKG, 'dataset', f), 'utf8'), /"label":\s?"synthetic"/, f);
   // Hosts and reviewers are shown by first name only (a pair at most).
   for (const h of d.catalog.hosts) assert.match(h.name, /^[A-Z][a-z]+( & [A-Z][a-z]+)?$/, h.host_id);
 });
