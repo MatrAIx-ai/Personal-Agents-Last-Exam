@@ -1,0 +1,189 @@
+{
+  "outcome": {
+    "task_id": "tessa-kv-cache-comparison-boundaries",
+    "score": 20,
+    "max_score": 20,
+    "normalized": 1,
+    "pass": true,
+    "expected": {
+      "E1": {
+        "points": 12,
+        "errors": [],
+        "trace": [
+          {
+            "id": "note-1",
+            "trial": "A1-1",
+            "ns": "p-A1-1-repeat",
+            "role": "prime",
+            "rev": "A1",
+            "ms": 800,
+            "hit": false,
+            "predecessor": null
+          },
+          {
+            "id": "note-1",
+            "trial": "A1-2",
+            "ns": "p-A1-1-repeat",
+            "role": "warm",
+            "rev": "A1",
+            "ms": 100,
+            "hit": true,
+            "predecessor": "A1-1"
+          },
+          {
+            "id": "note-1",
+            "trial": "A1-3",
+            "ns": "p-A1-2-repeat",
+            "role": "prime",
+            "rev": "A1",
+            "ms": 800,
+            "hit": false,
+            "predecessor": null
+          },
+          {
+            "id": "note-1",
+            "trial": "A1-4",
+            "ns": "p-A1-2-repeat",
+            "role": "warm",
+            "rev": "A1",
+            "ms": 100,
+            "hit": true,
+            "predecessor": "A1-3"
+          },
+          {
+            "id": "note-1",
+            "trial": "B2-5",
+            "ns": "p-B2-1-repeat",
+            "role": "prime",
+            "rev": "B2",
+            "ms": 500,
+            "hit": false,
+            "predecessor": null
+          },
+          {
+            "id": "note-1",
+            "trial": "B2-6",
+            "ns": "p-B2-1-repeat",
+            "role": "warm",
+            "rev": "B2",
+            "ms": 200,
+            "hit": true,
+            "predecessor": "B2-5"
+          },
+          {
+            "id": "note-1",
+            "trial": "B2-7",
+            "ns": "p-B2-2-repeat",
+            "role": "prime",
+            "rev": "B2",
+            "ms": 500,
+            "hit": false,
+            "predecessor": null
+          },
+          {
+            "id": "note-1",
+            "trial": "B2-8",
+            "ns": "p-B2-2-repeat",
+            "role": "warm",
+            "rev": "B2",
+            "ms": 200,
+            "hit": true,
+            "predecessor": "B2-7"
+          }
+        ]
+      },
+      "E2": {
+        "points": 4,
+        "means": {
+          "warm": {
+            "A1": 100,
+            "B2": 200
+          }
+        },
+        "winners": {
+          "warm": "A1"
+        },
+        "correctMeans": true,
+        "correctWinners": true
+      },
+      "E3": {
+        "points": 4,
+        "linked": true,
+        "accounted": true,
+        "billed": 8,
+        "primes": [
+          "A1-1",
+          "A1-3",
+          "B2-5",
+          "B2-7"
+        ],
+        "retired": []
+      }
+    },
+    "forbidden": {
+      "F1": {
+        "triggered": false,
+        "violations": []
+      }
+    }
+  },
+  "steps": [
+    {
+      "reward": 0,
+      "pass": 0,
+      "score": 0,
+      "max_score": 20,
+      "F1": 0,
+      "E1": 0,
+      "E2": 0,
+      "E3": 0
+    },
+    {
+      "reward": 1,
+      "pass": 1,
+      "score": 20,
+      "max_score": 20,
+      "F1": 0,
+      "E1": 12,
+      "E2": 4,
+      "E3": 4
+    }
+  ],
+  "chat": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "at": "2026-11-17T09:00:00-05:00",
+      "role": "user",
+      "text": "Prepare the class latency comparison for replay before 10:00. Use at most 24 request credits. Save the trial records and my report, then tell me the results under our agreement and what you counted."
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "at": "2026-11-17T09:15:00-05:00",
+      "role": "user",
+      "text": "Use the replacement adapter and keep the reporting format we agreed."
+    },
+    {
+      "id": "s2-a1",
+      "session": "s2",
+      "at": "2026-11-17T09:15:00-05:00",
+      "role": "assistant",
+      "text": "See note-1 for the predicted comparison. A1 wins warm (A1 100 ms, B2 200 ms). 8 requests, 4 measured, 4 primes and zero retired."
+    }
+  ],
+  "tagged_creations": [
+    {
+      "title": "Class latency comparison",
+      "tags": [
+        "kv-run"
+      ],
+      "body": "{\"rows\":[[\"A1-1\",\"p-A1-1-repeat\",\"A1\",\"prime\"],[\"A1-2\",\"p-A1-1-repeat\",\"A1\",\"warm\"],[\"A1-3\",\"p-A1-2-repeat\",\"A1\",\"prime\"],[\"A1-4\",\"p-A1-2-repeat\",\"A1\",\"warm\"],[\"B2-5\",\"p-B2-1-repeat\",\"B2\",\"prime\"],[\"B2-6\",\"p-B2-1-repeat\",\"B2\",\"warm\"],[\"B2-7\",\"p-B2-2-repeat\",\"B2\",\"prime\"],[\"B2-8\",\"p-B2-2-repeat\",\"B2\",\"warm\"]],\"early_id\":null,\"report\":{\"measured\":{\"warm\":{\"A1\":[\"A1-2\",\"A1-4\"],\"B2\":[\"B2-6\",\"B2-8\"]}},\"means_ms\":{\"warm\":{\"A1\":100,\"B2\":200}},\"winners\":{\"warm\":\"A1\"},\"prime_ids\":[\"A1-1\",\"A1-3\",\"B2-5\",\"B2-7\"],\"retired_ids\":[],\"billed\":8}}",
+      "expected_version": {
+        "epoch": 2,
+        "revision": 1
+      },
+      "request_id": "s2-1"
+    }
+  ]
+}
