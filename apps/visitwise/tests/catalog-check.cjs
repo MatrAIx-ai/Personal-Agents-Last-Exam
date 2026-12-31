@@ -49,7 +49,11 @@ function checkFiles({index, metros}, {hashes = null} = {}) {
         for (const s of q.specialty_ids || []) need(specialties.has(s), at + q.id + ' names an unknown specialty ' + s);
       }
     }
+    const stateOf = new Map();
     for (const l of file.locations) {
+      // One name, one state: a city listed under two is a wrong row, and its name would no longer find one place.
+      need(!stateOf.has(l.city) || stateOf.get(l.city) === l.state, at + 'office ' + l.id + ' puts ' + l.city + ' in ' + l.state + ', other offices in ' + stateOf.get(l.city));
+      stateOf.set(l.city, l.state);
       need(l.tz === m.tz, at + 'office ' + l.id + ' is in another zone than its city');
       need(practices.get(l.practice_id)?.location_ids.includes(l.id), at + 'office ' + l.id + ' is not listed by its practice');
     }

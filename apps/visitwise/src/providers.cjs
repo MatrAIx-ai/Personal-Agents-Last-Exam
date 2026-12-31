@@ -49,8 +49,9 @@ function availability(ctx, data, args) {
     time_zone: tz, tz_label: tzLabel, days: dates.map(date => ({date, weekday: isoWeekday(date), slots: byDate.get(date).map(publicSlot)}))};
 }
 
+const PRACTICE_CARDS = 30;   // visitwise.providers.list {practice_id} pages through the rest
 function practiceGet(ctx, data, args) {
-  const ix = catalog.index(data), pr = catalog.practice(ix, args.practice_id), part = ix.store.locate('practice', pr.id, ix.home.id);
+  const ix = catalog.index(data), pr = catalog.practice(ix, args.practice_id), part = ix.store.locate('practice', pr.id, ix.home.id), people = part.byPractice.get(pr.id) || [];
   return {
     practice: {id: pr.id, name: pr.name, mark: pr.mark, phone: pr.phone ?? null, size_band: pr.size_band ?? null,
       cms_group_name: pr.cms_group_name ?? null, org_pac_id: pr.org_pac_id ?? null},
@@ -59,7 +60,7 @@ function practiceGet(ctx, data, args) {
     policy_versions: [...pr.policy_versions].sort((a, b) => a.version - b.version).map(catalog.policyView),
     intake_questions: pr.intake_questions.map(q => ({id: q.id, label: q.label, kind: q.kind, required: q.required,
       options: q.options ? [...q.options] : null, specialty_ids: q.specialty_ids ? [...q.specialty_ids] : null})),
-    providers: (part.byPractice.get(pr.id) || []).map(p => ({id: p.id, display_name: p.display_name, credential: p.credential ?? null,
+    provider_count: people.length, providers: people.slice(0, PRACTICE_CARDS).map(p => ({id: p.id, display_name: p.display_name, credential: p.credential ?? null,
       photo: catalog.photoView(p), primary_specialty: catalog.specialtyRef(ix, p.primary_specialty_id)}))
   };
 }

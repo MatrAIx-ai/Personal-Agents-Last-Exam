@@ -189,6 +189,7 @@ test('catalog: a file with an id of another city, a broken reference or two hosp
     const {store} = packageData.get();
     assert.throws(() => { for (const id of store.metros.keys()) store.part(id); }, e => e.code === 'invalid_configuration' && message.test(e.message));
   };
+  bad(c => { c.la.locations[1].city = c.la.locations[0].city; c.la.locations[1].state = 'FL'; }, /puts .+ in FL, other offices in CA/);
   const clash = [c => { c.la.providers[3].hospital_affiliations = ['St. Mary Medical Center']; c.phoenix.providers[0].hospital_affiliations = ['St Mary Medical Center']; }, /share[s]? the id/];
   bad(...clash);
   loads(clash[0], /Two hospitals in the package catalog share the id hosp-st-mary-medical-center: "St\. Mary Medical Center" and "St Mary Medical Center"/);

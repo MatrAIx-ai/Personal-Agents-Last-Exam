@@ -32,11 +32,13 @@ const cityKey = text => fold(text).replace(/,\s*[a-z]{2}$/, '').trim();
 // ---- clinicians, practices, hospitals ---------------------------------------------------------------------------
 const lastName = p => p.last_name || p.display_name.replace(/^dr\.?\s+/i, '');
 function providersList(ctx, data, args) {
-  const ix = catalog.index(data), part = partFor(ix, args.metro), words = args.query ? tokens(args.query) : [], city = args.city ? cityKey(args.city) : null;
+  const ix = catalog.index(data), practice = args.practice_id ? catalog.practice(ix, args.practice_id) : null;
+  // A practice brings its own city unless one is named.
+  const part = practice && !args.metro ? ix.store.locate('practice', practice.id, ix.home.id) : partFor(ix, args.metro), words = args.query ? tokens(args.query) : [], city = args.city ? cityKey(args.city) : null;
   if (args.specialty_id) catalog.specialty(ix, args.specialty_id);
   const all = keep(part, 'providers', () => [...part.list].sort((a, b) => byText(lastName)(a, b) || byText(p => p.first_name || '')(a, b) || (a.id < b.id ? -1 : 1)));
   const office = p => p.location_ids.find(id => !city || fold(part.locations.get(id).city) === city);
-  const rows = all.filter(p => (!args.specialty_id || p.specialty_ids.includes(args.specialty_id)) && (!words.length || matches(words, part.factsOf(p).words)) && office(p));
+  const rows = all.filter(p => (!practice || p.practice_id === practice.id) && (!args.specialty_id || p.specialty_ids.includes(args.specialty_id)) && (!words.length || matches(words, part.factsOf(p).words)) && office(p));
   const {rows: shown, head} = paged(rows, lastName, args);
   return {metro: catalog.metroRef(part.metro), ...head, providers: shown.map(p => catalog.providerRow(ix, p, office(p)))};
 }

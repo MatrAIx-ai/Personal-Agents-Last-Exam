@@ -151,3 +151,30 @@ test('eligibility: a visit reason that names an age refuses a patient outside it
   assert.ok(f.call(T('appointments.book'), {hold_id: ok.hold_id, patient_id: MIA, visit_reason_id: 'well-child-checkup',
     intake_answers: INTAKE.cfmChild}).appointment);
 });
+
+test('reviews: search the texts, keywords that find what they count, and ratings without text after written ones', () => {
+  const text = (id, date, words, overall = 5) => ({id, provider_id: 'prv-004', author_label: 'Initials hidden', verified: true, submitted_at: date, date_label: date, ratings: {overall, bedside: null, wait: null}, text: words, visit_type: null,
+    provenance: {label: 'synthetic', source_id: 'test'}});
+  const added = [text('rev-k1', '2026-05-01', 'She listened and was gentle with my son.'), text('rev-k2', '2026-04-01', 'Gentle, patient and she listens.'), text('rev-k3', '2026-03-01', 'Gentle hands. The office is clean.', 4),
+    text('rev-k4', '2026-02-01', 'Listen to her advice, it is clear.'), text('rev-k5', '2026-01-01', 'Clear advice.'), text('rev-k6', '2026-12-15', '', 3)];
+  const dir = catalogWith(({la}) => { la.reviews.push(...added); });
+  const f = fixture({catalog: dir}), list = args => f.call(T('reviews.list'), {provider_id: 'prv-004', ...args}), all = list({});
+  assert.deepEqual([all.sort, list({sort: 'newest'}).reviews[0].id], ['relevant', 'rev-k6'], 'the newest has no text');
+  const pages = [1, 2, 3].flatMap(page => list({page}).reviews);
+  assert.equal(pages.length, all.total);
+  assert.equal(pages.at(-1).id, 'rev-k6', 'by default every written one comes before it');
+  assert.deepEqual(pages.slice(0, -1).map(r => r.submitted_at), pages.slice(0, -1).map(r => r.submitted_at).sort().reverse(), 'the written ones newest first');
+  assert.ok(all.keywords.length > 0 && all.keywords.length <= 6);
+  for (const k of all.keywords) assert.equal(list({query: k.word}).total, k.count, k.word + ' finds as many reviews as it says');
+  assert.ok(all.keywords.some(k => k.word === 'gentle' && k.count >= 3));
+  assert.ok(!all.keywords.some(k => ['she', 'the', 'and', 'listened'].includes(k.word)), JSON.stringify(all.keywords));
+  assert.deepEqual(list({query: 'Listen'}).reviews.map(r => r.id).filter(id => id.startsWith('rev-k')), ['rev-k1', 'rev-k2', 'rev-k4'], 'listened, listens and Listen');
+  assert.deepEqual(list({query: 'gentle listen'}).reviews.map(r => r.id).filter(id => id.startsWith('rev-k')), ['rev-k1', 'rev-k2'], 'every word');
+  // A simulated review can be found, marked as such, and changes neither the published total nor the keywords.
+  f.event({event_id: 'sim-k', at: '2026-12-19T09:30:00-08:00', operation: 'visitwise.review.published', payload: {review_id: 'rev-sim-k', provider_id: 'prv-004', ratings: {overall: 1, bedside: null, wait: null}, text: 'Gentle zebra, gentle clear advice.', visit_month: '2026-12'}});
+  const after = list({});
+  assert.deepEqual([after.summary, after.keywords, after.total], [all.summary, all.keywords, all.total + 1]);
+  assert.deepEqual(list({query: 'zebra'}).reviews.map(r => [r.id, r.origin]), [['rev-sim-k', 'simulated']]);
+  const nothing = list({query: 'giraffe'});
+  assert.deepEqual([nothing.total, nothing.reviews, nothing.page_count, nothing.query, nothing.summary], [0, [], 0, 'giraffe', all.summary], 'a search never changes the published total');
+});

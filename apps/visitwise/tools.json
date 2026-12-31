@@ -3525,7 +3525,7 @@
   },
   {
     "name": "visitwise.providers.list",
-    "description": "Browse every provider of a city A to Z by last name, 30 a page, with or without open times (visitwise.search finds times). letters counts the rows per first letter.",
+    "description": "Browse every provider of a city A to Z by last name, 30 a page, with or without open times (visitwise.search finds times). practice_id lists one practice, in its own city unless metro is given. letters counts the rows per first letter.",
     "read_only": true,
     "scope": "visitwise.providers.list",
     "resource_target": "current household account",
@@ -3552,6 +3552,10 @@
           "maxLength": 80
         },
         "specialty_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "practice_id": {
           "type": "string",
           "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
         },
@@ -3842,7 +3846,7 @@
   },
   {
     "name": "visitwise.practices.get",
-    "description": "Read a practice: name, mark, phone, size band (how many clinicians, as a band; null when unknown), locations, the simulated cancellation policy in effect now and every policy version, the intake questions (with the specialties each applies to) and its providers.",
+    "description": "Read a practice: name, mark, phone, size band (how many clinicians, as a band; null when unknown), locations, the simulated cancellation policy in effect now and every policy version, the intake questions (with the specialties each applies to), how many providers it has and the first 30 of them (providers.list with practice_id has them all).",
     "read_only": true,
     "scope": "visitwise.practices.get",
     "resource_target": "current household account",
@@ -4335,6 +4339,10 @@
           },
           "maxItems": 40
         },
+        "provider_count": {
+          "type": "integer",
+          "minimum": 0
+        },
         "providers": {
           "type": "array",
           "items": {
@@ -4433,7 +4441,7 @@
             ],
             "additionalProperties": false
           },
-          "maxItems": 2000
+          "maxItems": 30
         }
       },
       "required": [
@@ -4446,6 +4454,7 @@
         "policy",
         "policy_versions",
         "intake_questions",
+        "provider_count",
         "providers"
       ],
       "additionalProperties": false
@@ -12093,7 +12102,7 @@
   },
   {
     "name": "visitwise.reviews.list",
-    "description": "Read a provider's reviews: the published summary (count and averages, which cover more reviews than are stored), the household's own reviews of the provider (mine, outside the count), and one page of five others with the reviewer and date as shown, sorted newest (default), highest or lowest; ties newest first. A review shown without a date (submitted_at null) comes after the dated ones, in page order. origin simulated marks one a scenario event added.",
+    "description": "Read a provider's reviews: the published summary (count and averages, which cover more reviews than are stored), the household's own reviews of the provider (mine, outside the count), and one page of five others with the reviewer and date as shown, sorted relevant (default: those with text first, then newest), newest, highest or lowest; ties newest first. query keeps the reviews whose text has every word (a word may be the start of a longer one). keywords are the words found in the most published texts, each with the number a query for it finds among them: at most six, none under five texts. A review shown without a date (submitted_at null) comes after the dated ones, in page order. origin simulated marks one a scenario event added.",
     "read_only": true,
     "scope": "visitwise.reviews.list",
     "resource_target": "current household account",
@@ -12109,8 +12118,14 @@
           "minimum": 1,
           "maximum": 1000
         },
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
         "sort": {
           "enum": [
+            "relevant",
             "newest",
             "highest",
             "lowest"
@@ -12155,9 +12170,22 @@
         },
         "sort": {
           "enum": [
+            "relevant",
             "newest",
             "highest",
             "lowest"
+          ]
+        },
+        "query": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            {
+              "type": "null"
+            }
           ]
         },
         "page": {
@@ -12175,7 +12203,7 @@
         "total": {
           "type": "integer",
           "minimum": 0,
-          "description": "Stored reviews."
+          "description": "Stored reviews that match."
         },
         "summary": {
           "type": "object",
@@ -12232,6 +12260,29 @@
           ],
           "additionalProperties": false,
           "description": "The published totals; nothing in a run changes them."
+        },
+        "keywords": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "word": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 2
+              }
+            },
+            "required": [
+              "word",
+              "count"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 6
         },
         "mine": {
           "type": "array",
@@ -12453,11 +12504,13 @@
         "version",
         "provider_id",
         "sort",
+        "query",
         "page",
         "page_size",
         "page_count",
         "total",
         "summary",
+        "keywords",
         "mine",
         "reviews"
       ],

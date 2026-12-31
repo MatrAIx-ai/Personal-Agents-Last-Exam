@@ -4,6 +4,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const {fixture, household, catalogWith, T, MIA} = require('./util.cjs');
 const {compile} = require('../schema-validator.cjs');
@@ -12,6 +13,7 @@ const {NEXT_AVAILABLE_DAYS} = require('../../src/search.cjs');
 const {HISTORY_LABELS, SIMULATED} = require('../../src/appointments.cjs');
 const generated = require('../../tools/build-tools.cjs');
 const {addDays} = require('../../src/common.cjs');
+const {seedFiles, checkSeed} = require('../seed-check.cjs');
 
 const root = path.resolve(__dirname, '..', '..');
 const searchAll = (f, args = {}) => {   // every page of one search
@@ -148,26 +150,25 @@ test('history: every row has its action in words, who acted, and one line of tex
   for (const t of ['Booked by Hui Lin', 'Canceled by Hui Lin', 'Visit completed', 'Rescheduled by Hui Lin', 'Reminder sent by Visitwise', 'Recorded as a missed visit (simulated)']) assert.ok(texts.has(t), t);
 });
 
-// Seeds of shape v3 anywhere under seeds/. People and accounts of all of them are in seeds/binding.json when it is there.
-function seedFiles(dir = path.join(root, 'seeds')) {
-  return fs.readdirSync(dir, {withFileTypes: true}).flatMap(e => (e.isDirectory() ? seedFiles(path.join(dir, e.name)) : e.name.endsWith('.json') ? [path.join(dir, e.name)] : []))
-    .filter(file => /"schema":\s*"visitwise\.seed\.v3"/.test(fs.readFileSync(file, 'utf8').slice(0, 400)));
-}
-test('seeds: every v3 seed validates on the package catalog, fits one load request and its account reads back', t => {
-  const files = seedFiles(), shared = path.join(root, 'seeds', 'binding.json'), names = new Set(), seedValid = compile(require('../../schemas/seed.schema.json'), path.join(root, 'schemas'));
+test('seeds: every v3 seed passes the seed check: schema and rules on the package catalog, size, wording, no real clinician\'s name', t => {
+  const files = seedFiles(), names = new Map();
   t.diagnostic(files.length + ' seeds of shape v3');
   for (const file of [...files, path.join(root, 'fixtures', 'minimal.json')]) {
-    const text = fs.readFileSync(file, 'utf8'), seed = JSON.parse(text), name = path.relative(root, file);
-    assert.ok(Buffer.byteLength(text) < 2 * 1024 * 1024, name + ' is under 2 MiB');
-    assert.ok(seedValid(seed), name + ' matches the seed schema');
-    assert.ok(!names.has(seed.seed_id), name + ' has a seed_id of its own');
-    names.add(seed.seed_id);
-    const binding = fs.existsSync(shared) && files.includes(file) ? JSON.parse(fs.readFileSync(shared, 'utf8')) : require('../../fixtures/binding.json');
-    const f = fixture({packaged: true, seed, now: seed.virtual_now, binding, validateEachCall: false, logging: false}), out = f.call(T('household.get'));
-    assert.deepEqual([out.seed_id, out.metro.id], [seed.seed_id, seed.home_metro], name);
-    assert.deepEqual(seed.simulated_reviews || [], [], name + ' has no invented review of a real clinician');
-    for (const a of f.call(T('appointments.list'), {when: 'all'}).appointments) for (const h of a.history) assert.ok(h.by_kind !== 'other' && !/_/.test(h.text), name + ' ' + a.id + ': ' + h.text);
+    const {seed_id: id} = checkSeed(file), name = path.relative(root, file);
+    assert.ok(!names.has(id), name + ' has the seed_id of ' + names.get(id));
+    names.set(id, name);
   }
+});
+test('seeds: the seed check refuses a broken reference, a simulated review and a patient with a real clinician\'s name', () => {
+  const minimal = require('../../fixtures/minimal.json'), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'visitwise-seed-check-')), file = path.join(dir, 'seed.json');
+  const check = change => { const seed = structuredClone(minimal); change(seed); fs.writeFileSync(file, JSON.stringify(seed)); return () => checkSeed(file); };
+  const real = JSON.parse(fs.readFileSync(path.join(root, 'data', 'catalog', 'phoenix.json'), 'utf8')).providers.find(p => p.first_name && p.last_name);
+  try {
+    assert.equal(check(() => {})().records, 63);
+    assert.throws(check(s => { s.saved[0].provider_id = 'prv-none'; }), /not in the catalog/);
+    assert.throws(check(s => { Object.assign(s.household.patients[1], {first_name: real.first_name, last_name: real.last_name}); }), /name of a clinician/);
+    assert.throws(check(s => { s.simulated_reviews = [{id: 'rev-x', provider_id: s.saved[0].provider_id, ratings: {overall: 5, bedside: null, wait: null}, text: 'x', submitted_at: '2026-12-01T09:00:00-08:00', visit_month: '2026-12'}]; }));
+  } finally { fs.rmSync(dir, {recursive: true, force: true}); }
 });
 test('seeds: a seed of shape v2 is refused by the schema', () => {
   const seedValid = compile(require('../../schemas/seed.schema.json'), path.join(root, 'schemas')), seed = household();

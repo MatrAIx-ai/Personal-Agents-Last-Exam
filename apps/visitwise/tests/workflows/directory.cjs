@@ -4,6 +4,9 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {fixture, T, refuses} = require('./util.cjs');
+const path = require('node:path');
+const {root} = require('../harness.cjs');
+const {readCatalog} = require('../catalog-check.cjs');
 const {kindOf} = require('../../src/reasons.cjs');
 
 test('directory: clinicians A to Z by last name, by letter, city, specialty and words, thirty a page', () => {
@@ -75,4 +78,22 @@ test('search box: words match the start of names, whole-name starts and common s
   assert.deepEqual(s('cobalt').carriers.map(c => c.id), ['cobaltcare']);
   assert.deepEqual(Object.values(s('zzzz')).filter(Array.isArray).flat(), []);
   assert.deepEqual(Object.values(s('  - ')).filter(Array.isArray).flat(), []);
+});
+
+test('practices: a large practice shows its first 30 clinicians and how many it has; providers.list pages through all of them', () => {
+  const f = fixture({packaged: true}), size = new Map(), files = readCatalog(path.join(root, 'data', 'catalog')).metros;
+  for (const [metro, file] of Object.entries(files)) for (const p of file.providers) { const k = p.practice_id; size.set(k, {metro, ids: [...(size.get(k)?.ids || []), p.id]}); }
+  const [practiceId, {metro, ids}] = [...size].filter(([, x]) => x.metro !== 'la').sort((a, b) => b[1].ids.length - a[1].ids.length)[0];
+  assert.ok(ids.length > 30, 'the package has a practice of more than 30');
+  const practice = f.call(T('practices.get'), {practice_id: practiceId});
+  assert.deepEqual([practice.provider_count, practice.providers.length, practice.metro.id], [ids.length, 30, metro]);
+  const listed = [];
+  for (let page = 1, pages = 1; page <= pages; page++) {
+    const r = f.call(T('providers.list'), {practice_id: practiceId, page});
+    assert.deepEqual([r.metro.id, r.total], [metro, ids.length], 'in the practice\'s own city, although the account is at home elsewhere');
+    pages = r.page_count; listed.push(...r.providers.map(p => p.id));
+  }
+  assert.deepEqual([...listed].sort(), [...ids].sort());
+  assert.equal(f.call(T('providers.list'), {practice_id: practiceId, metro: 'la'}).total, 0, 'a named city wins');
+  refuses(f, () => f.call(T('providers.list'), {practice_id: 'prac-none'}), 'not_found');
 });

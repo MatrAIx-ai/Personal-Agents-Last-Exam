@@ -590,18 +590,18 @@ tool('providers.availability', true,
   ['provider_id']);
 const letter = {type: 'string', pattern: '^([A-Z]|#)$'};
 const listHead = {metro: metroRef, letter: nullable(letter), letters: arr(obj({letter, count: int(1)}), 27), total: int(0), page: int(1), page_size: int(1), page_count: int(0)};
-tool('providers.list', true, 'Browse every provider of a city A to Z by last name, 30 a page, with or without open times (visitwise.search finds times). letters counts the rows per first letter.',
-  {metro: metroArg, letter, query: str(1, 100), city: str(1, 80), specialty_id: id, page}, {...listHead, providers: arr(providerRow, 30)});
+tool('providers.list', true, 'Browse every provider of a city A to Z by last name, 30 a page, with or without open times (visitwise.search finds times). practice_id lists one practice, in its own city unless metro is given. letters counts the rows per first letter.',
+  {metro: metroArg, letter, query: str(1, 100), city: str(1, 80), specialty_id: id, practice_id: id, page}, {...listHead, providers: arr(providerRow, 30)});
 tool('practices.get', true,
   'Read a practice: name, mark, phone, size band (how many clinicians, as a band; null when unknown), locations, the simulated ' +
   'cancellation policy in effect now and every policy version, the intake questions (with the specialties each applies ' +
-  'to) and its providers.',
+  'to), how many providers it has and the first 30 of them (providers.list with practice_id has them all).',
   {practice_id: id},
   {practice: obj({id, name: str(1, 200), mark, phone, size_band: nullable(sizeBand), cms_group_name: nullable(str(1, 200)),
     org_pac_id: nullable(str(10, 10))}), metro: metroRef, locations: arr(locationView, 200), policy: policyView,
     policy_versions: arr(policyView, 50), intake_questions: arr(obj({id, label: str(1, 300), kind: oneOfValues('text', 'yes_no', 'choice'),
       required: bool, options: nullable(arr(str(1, 120), 20)), specialty_ids: nullable(arr(id, 30))}), 40),
-    providers: arr(obj({id, display_name: str(1, 200), credential: nullable(str(1, 40)), photo: photoView, primary_specialty: specialtyRef}), 2000)},
+    provider_count: int(0), providers: arr(obj({id, display_name: str(1, 200), credential: nullable(str(1, 40)), photo: photoView, primary_specialty: specialtyRef}), 30)},
   ['practice_id']);
 tool('practices.list', true, 'Browse the practices of a city A to Z, 30 a page, with their cities, clinician count and most common specialties.',
   {metro: metroArg, letter, query: str(1, 100), city: str(1, 80), page},
@@ -681,13 +681,14 @@ tool('fees.list', true, 'List fee records, latest first: late cancellations and 
   {patient_id: id, status: oneOfValues('recorded', 'waived')},
   {fees: arr(obj({...feeView.properties, policy_version: int(1), appointment: obj({id, start: instant, tz_label: tzLabel, provider_name: str(1, 200), practice_name: str(1, 200), patient_id: id})}), 5000),
     totals: obj({recorded_cents: int(0), waived_cents: int(0)})});
+const reviewSort = oneOfValues('relevant', 'newest', 'highest', 'lowest');
 tool('reviews.list', true,
   'Read a provider\'s reviews: the published summary (count and averages, which cover more reviews than are stored), ' +
-  'the household\'s own reviews of the provider (mine, outside the count), and one page of five others with the reviewer and date as shown, sorted newest (default), highest or lowest; ' +
-  'ties newest first. A review shown without a date (submitted_at null) comes after the dated ones, in page order. origin simulated marks one a scenario event added.',
-  {provider_id: id, page, sort: oneOfValues('newest', 'highest', 'lowest')},
-  {provider_id: id, sort: oneOfValues('newest', 'highest', 'lowest'), page: int(1), page_size: int(1), page_count: int(0),
-    total: describe(int(0), 'Stored reviews.'), summary: reviewTotals, mine: arr(ownReviewView, 5000), reviews: arr(reviewView, 5)},
+  'the household\'s own reviews of the provider (mine, outside the count), and one page of five others with the reviewer and date as shown, sorted relevant (default: those with text first, then newest), newest, highest or lowest; ' +
+  'ties newest first. query keeps the reviews whose text has every word (a word may be the start of a longer one). keywords are the words found in the most published texts, each with the number a query for it finds among them: at most six, none under five texts. A review shown without a date (submitted_at null) comes after the dated ones, in page order. origin simulated marks one a scenario event added.',
+  {provider_id: id, page, query: str(1, 100), sort: reviewSort},
+  {provider_id: id, sort: reviewSort, query: nullable(str(1, 100)), page: int(1), page_size: int(1), page_count: int(0),
+    total: describe(int(0), 'Stored reviews that match.'), summary: reviewTotals, keywords: arr(obj({word: str(1, 60), count: int(2)}), 6), mine: arr(ownReviewView, 5000), reviews: arr(reviewView, 5)},
   ['provider_id']);
 tool('reviews.mine', true, 'List the household\'s own reviews, latest first, and the completed visits that have none yet.', {},
   {reviews: arr(ownReviewView, 5000), to_review: arr(obj({appointment_id: id, provider: providerSummary, patient_id: id, start: instant, tz_label: tzLabel}), 5000)});
