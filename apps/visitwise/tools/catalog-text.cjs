@@ -41,17 +41,22 @@ const DOCTORAL = new Set(['MD', 'DO', 'DDS', 'DMD', 'DPM', 'OD', 'DC', 'PhD', 'P
 
 // ---- organisations ------------------------------------------------------------------------------------------------
 const UPPER = new Set(('LLC LLP LP PC APC PLLC PLC PLLP PSC MD DO DDS DMD OD DC DPM PA NP PT OT SLP ENT OBGYN OB GYN MRI CT PET II III IV VI USA US UCLA USC UCSD UCSF UT UTMB UTHSC USMD NYU NYC NY CA TX AZ IL PA NJ SW NW NE SE ' +
-  'IPA MSO PHO CHW HCA BSW TMC JPS HHC SUNY CUNY VA DBA PM ER ICU TMJ IVF ABA EMG GI HIV AIDS YMCA LGBT LGBTQ AMG RMG UPMC CHOP FQHC SAPC SC WMC UIC UHS UHC EMS DMG IMG MDVIP USPI TPMG AA ABC LAC PIH').split(' '));
+  'IPA MSO PHO CHW HCA BSW TMC JPS HHC SUNY CUNY VA DBA PM ER ICU TMJ IVF ABA EMG GI HIV AIDS YMCA LGBT LGBTQ AMG RMG UPMC CHOP FQHC SAPC SC WMC UIC UHS UHC EMS DMG IMG MDVIP USPI TPMG AA ABC LAC PIH AAA AEG AKDHC AMB APMC ARS ATI CCCA CEP CSI ECS FACC FACS FPA HSC ICGH IDD IEMS ILMFC IPC IPS LIJ MHAR NLUC NYNJ OBHG ODR OSF OSSP PAM RCI RIC SMI UC UCI UCM UCP UVC USACS XXIII AHMC CHI CHSLI AMITA CHRISTUS WRS HBH SECVA DHEW WSTN MS').split(' '));
+// Names their owners write with inner capitals; capitals in the source hide where they are.
+const BRAND = {HONORHEALTH: 'HonorHealth', MEMORIALCARE: 'MemorialCare', BRONXCARE: 'BronxCare', CENTRASTATE: 'CentraState', MACNEAL: 'MacNeal', OAKBEND: 'OakBend', HEALTHSYSTEM: 'HealthSystem', ADVENTHEALTH: 'AdventHealth', UCHICAGO: 'UChicago',
+  DUPAGE: 'DuPage', NEXTCARE: 'NextCare', FASTMED: 'FastMed', CARENOW: 'CareNow', CITYMD: 'CityMD', REDICLINIC: 'RediClinic', MINUTECLINIC: 'MinuteClinic', SIMONMED: 'SimonMed', HEALTHTEXAS: 'HealthTexas', CLEARSKY: 'ClearSky', MYMD: 'MyMD', SCANX: 'ScanX', OPENMRI: 'OpenMRI'};
 const LOWER = new Set(['of', 'and', 'the', 'for', 'at', 'in', 'on', 'a', 'an', 'by', 'to', 'de', 'del', 'y', 'with', 'dba']);
 const WORDS = {ST: 'St', DR: 'Dr', DRS: 'Drs', MT: 'Mt', FT: 'Ft', INC: 'Inc', CO: 'Co', CORP: 'Corp', LTD: 'Ltd', DEPT: 'Dept', CTR: 'Ctr', HLTH: 'Hlth', SVCS: 'Svcs', GRP: 'Grp', PHYS: 'Phys', MGMT: 'Mgmt',
-  HTS: 'Hts', PKWY: 'Pkwy', BLVD: 'Blvd', MR: 'Mr', MRS: 'Mrs', MS: 'Ms', JR: 'Jr', SR: 'Sr', RX: 'Rx', RD: 'Rd'};
+  HTS: 'Hts', PKWY: 'Pkwy', BLVD: 'Blvd', MR: 'Mr', MRS: 'Mrs', JR: 'Jr', SR: 'Sr', RX: 'Rx', RD: 'Rd'};
 const capAll = w => w.toLowerCase().replace(/(^|[^\p{L}'\u2019])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/\bMc(\p{L})/gu, (m, a) => 'Mc' + a.toUpperCase()).replace(/\bO(['\u2019])(\p{L})/gu, (m, a, b) => 'O' + a + b.toUpperCase());
 function orgName(s) {
-  const t = collapse(s).replace(/\s+,/g, ',').replace(/[,;]+$/, '');
+  const t = collapse(s).replace(/\s+,/g, ',').replace(/,(?=[^\s\d])/g, ', ').replace(/(\w)- /g, '$1 - ').replace(/\.\.$/, '.').replace(/[,;]+$/, '').replace(/\s+-$/, '');
   if (!t || !isCaps(t)) return t || null;
   return t.split(/(\s+|-|\/|\()/).map((w, i, all) => {
     const bare = w.replace(/[^A-Z0-9&']/g, '');
     if (!/[A-Z]/.test(bare)) return w;
+    if (BRAND[bare]) return w.replace(bare, BRAND[bare]);
+    if (w === 'A' && (/^P$/.test(all[i - 2] || '') || all[i + 2] === '&' || /^DR\.?$/.test(all[i - 4] || ''))) return w;                            // "M D P A", "Texas A & M", "Dr Kelly A Cross"
     if (WORDS[bare]) return w.replace(bare, WORDS[bare]);
     if (bare === 'LA' && i > 0 && i === all.length - 1) return w;                       // "... of West LA"
     if (UPPER.has(bare) || /^(\w\.){2,}\w?,?$/.test(w)) return w;                       // LLC, P.A., M.D.
@@ -59,7 +64,35 @@ function orgName(s) {
     if ((!/[AEIOUY]/.test(bare) && bare.length <= 5 && /^[A-Z]+$/.test(bare)) || /^[A-Z]&[A-Z]$/.test(bare) || /^[A-Z]$/.test(bare)) return i > 0 && w === 'A' ? 'a' : w;   // no vowel: an abbreviation
     if (i > 0 && LOWER.has(w.toLowerCase()) && all[i - 1] !== '-') return w.toLowerCase();
     return capAll(w);
-  }).join('');
+  }).join('').replace(/\b(Luke's|Methodist|at) the (Woodlands|Vintage)\b/g, '$1 The $2').replace(/ - the /g, ' - The ').replace(/^LA (MRI|Imaging|Urgent)\b|^La (?=MRI\b)/, m => m.toUpperCase());
+}
+
+// ---- hospitals and schools: abbreviations written out ----------------------------------------------------------------
+// CMS cuts hospital names at 50 characters and abbreviates words. The words are written out from this table and each
+// change goes into data/catalog-report.json with the published name; nothing is renamed to a current brand.
+const LONG = {HLTH: 'HEALTH', MED: 'MEDICAL', CTR: 'CENTER', MEM: 'MEMORIAL', HOSP: 'HOSPITAL', UNIV: 'UNIVERSITY', HLTHCR: 'HEALTHCARE', MT: 'MOUNT'};
+const HOSPITAL = {                                              // by CMS facility number: names the rules cannot reach
+  '450779': 'TEXAS HEALTH HARRIS METHODIST HOSPITAL SOUTHWEST FORT WORTH', '450889': 'TEXAS INSTITUTE FOR SURGERY AT PRESBYTERIAN HOSPITAL', '450891': 'TEXAS HEALTH CENTER FOR DIAGNOSTICS & SURGERY PLANO',
+  '670335': 'UT HEALTH SAN ANTONIO MULTISPECIALTY & RESEARCH HOSPITAL', '050078': 'PROVIDENCE LITTLE COMPANY OF MARY MEDICAL CENTER SAN PEDRO', '450872': 'USMD HOSPITAL AT ARLINGTON LP', '450076': 'UNIVERSITY OF TEXAS M D ANDERSON CANCER CENTER, THE',
+  '050763': 'LA DOWNTOWN MEDICAL CENTER'
+};
+const HOSPITAL_CASE = {'030093': 'Banner Del E. Webb Medical Center', '670025': 'Baylor Scott & White The Heart Hospital Plano', '670347': 'Baylor Scott and White The Heart Hospital Corinth', '050763': 'L A Downtown Medical Center', '140010': 'NorthShore University HealthSystem - Evanston Hospital',
+  '050236': 'Adventist Health Simi Valley', '670102': 'AD Hospital East, LLC', '450076': 'University of Texas M D Anderson Cancer Center, The'};
+// "BAYLOR SCOTT AND WHITE MEDICAL CENTER FRISCO AT PG" is cut off too; the rest of it is in no source here, so it stays as published.
+function hospitalName(ccn, published) {
+  const p = collapse(published), long = (HOSPITAL[ccn] || p).split(/(\s+|-|\/|,)/).map(w => LONG[w] || w).join(''), name = HOSPITAL_CASE[ccn] || orgName(long);
+  return {name, published: p, written_out: name.toUpperCase().replace(/[^A-Z0-9]+/g, '') !== p.toUpperCase().replace(/[^A-Z0-9]+/g, '')};
+}
+// A group whose published name is all abbreviations, by its CMS group number (PAC).
+const PRACTICE = {'1759290901': 'DHEW Indian Health Service, Health Services and Mental Health Administration'};
+const practiceName = (pac, published) => PRACTICE[pac] || orgName(published);
+const SCHOOL = [[/\bCLVLND\b/, 'CLEVELAND'], [/\bWSTN RSV\b/, 'WESTERN RESERVE'], [/\bUNIFORMED SERVICES UHS FE\b/, 'UNIFORMED SERVICES UNIVERSITY OF THE HEALTH SCIENCES, F. EDWARD'], [/ \((CHI|KC|CAM)\/[^)]*\)/, ''], [/\bPACIFIC NW UN OF HS\b/, 'PACIFIC NORTHWEST UNIVERSITY OF HEALTH SCIENCES'],
+  [/\bOF MED & SCI\b/, 'OF MEDICINE & SCIENCE'], [/\bCOL\b/g, 'COLLEGE'], [/\bUNI?V?\b/g, 'UNIVERSITY'], [/\bHLTH\b/g, 'HEALTH'], [/\bOSTEO\b/g, 'OSTEOPATHIC'], [/\bMED\b/g, 'MEDICINE'], [/\bCALIF\b/, 'CALIFORNIA'], [/\bMEM\b/, 'MEMORIAL'], [/\bHSC\b/, 'HEALTH SCIENCE CENTER'], [/^AT STILL\b/, 'A.T. STILL'], [/\bR W JOHNSON\b/, 'ROBERT WOOD JOHNSON']];
+function schoolName(published) {
+  const p = collapse(published);
+  let t = p;
+  for (const [re, to] of SCHOOL) t = t.replace(re, to);
+  return {name: orgName(t), published: p, written_out: t !== p};
 }
 
 // ---- addresses ----------------------------------------------------------------------------------------------------
@@ -83,4 +116,4 @@ function splitStreet(a1, a2) {
 // The street line the geocoder gets: everything from a unit word on is dropped.
 const UNIT = /\s*(?:[,#]|\b(?:SUITE|SUITES|STE|SUIT|RM|ROOM|UNIT|FLOOR|FLR|FL|BLDG|BUILDING|DEPT|APT|LEVEL|LOWR|LBBY|MEZZ|OFC|OFFICE|PMB|BOX|TOWER|PAVILION|WING|SPC)\b)[\s\S]*$/i;
 const geocodeStreet = s => collapse(s).toUpperCase().replace(UNIT, '').replace(/\s+\d+(ST|ND|RD|TH)\s+FL.*$/, '').replace(/[.,]/g, '').trim();
-module.exports = {collapse, personName, suffixOf, credentialsOf, tidyCredentials, DEGREE, splitStreet, DOCTORAL, orgName, streetName, phone, geocodeStreet};
+module.exports = {collapse, personName, suffixOf, credentialsOf, tidyCredentials, DEGREE, splitStreet, DOCTORAL, orgName, hospitalName, schoolName, practiceName, PRACTICE, streetName, phone, geocodeStreet};

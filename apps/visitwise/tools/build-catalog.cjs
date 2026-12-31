@@ -65,7 +65,7 @@ function zipPoints(raw) {
 }
 function hospitals(raw) {
   const out = new Map(), lines = fs.readFileSync(path.join(raw, X.INPUTS.hospitals), 'utf8').split(/\r?\n/).filter(Boolean), head = X.csvLine(lines[0]), at = k => head.indexOf(k);
-  for (const l of lines.slice(1)) { const v = X.csvLine(l); out.set(v[at('Facility ID')], {ccn: v[at('Facility ID')], name: T.orgName(v[at('Facility Name')]), city: T.orgName(v[at('City/Town')]), state: v[at('State')], zip: v[at('ZIP Code')].slice(0, 5)}); }
+  for (const l of lines.slice(1)) { const v = X.csvLine(l); out.set(v[at('Facility ID')], {ccn: v[at('Facility ID')], ...T.hospitalName(v[at('Facility ID')], v[at('Facility Name')]), city: T.orgName(v[at('City/Town')]), state: v[at('State')], zip: v[at('ZIP Code')].slice(0, 5)}); }
   return out;
 }
 
@@ -100,7 +100,7 @@ function buildMetro(m, ctx) {
   const prac = new Map(), locs = new Map(), corrections = [];
   for (const p of chosen) {
     const first = p.rows[0], group = Boolean(first.pac), pid = 'prac-' + m.id + '-' + (first.pac || p.npi);
-    if (!prac.has(pid)) prac.set(pid, {id: pid, group, name: group ? T.orgName(first.org) : p.facility ? T.orgName(p.name) : displayName(p).replace(/^Dr\. /, ''), org: first.org, pac: first.pac || null, size: group ? first.size : p.facility || p.source === 'nppes' ? null : 1,
+    if (!prac.has(pid)) prac.set(pid, {id: pid, group, name: group ? T.practiceName(first.pac, first.org) : p.facility ? T.orgName(p.name) : displayName(p).replace(/^Dr\. /, ''), org: first.org, pac: first.pac || null, size: group ? first.size : p.facility || p.source === 'nppes' ? null : 1,
       source: p.source, locs: new Set(), phones: new Map(), specs: new Set(), primaries: new Set()});
     const pr = prac.get(pid);
     p.practice_id = pid;
@@ -135,7 +135,7 @@ function buildMetro(m, ctx) {
     const r = {id: 'prv-' + p.npi, source: p.source, npi: p.npi, first_name: n.first, middle_name: n.middle, last_name: n.last, suffix: n.suffix, display_name: p.facility ? T.orgName(p.name) : displayName(p), credential: p.facility ? null : p.creds[0], credentials: p.facility ? [] : p.creds,
       gender: p.facility ? null : p.gender === 'F' ? 'female' : 'male', specialty_ids: p.sp.ids, primary_specialty_id: p.sp.slug, specialty_label: p.sp.label, telehealth: Boolean(p.telehealth), visit_types: p.telehealth ? ['in_person', 'video'] : ['in_person'],
       languages: net.languages, bio: null, photo: null, practice_id: p.practice_id, location_ids: p.location_ids, visit_reason_ids: [], accepting_new: [{from: null, accepting: net.accepting}], accepted_plans: net.plans, fill_rate: 0, listed_since: null, review_summary: null,
-      hospital_affiliations: near.map(h => h.ccn).sort(), medical_school: p.school && p.school !== 'OTHER' ? T.orgName(p.school) : null, grad_year: p.grad || null, medicare_assignment: p.assign === 'Y' ? true : p.assign === 'M' ? false : null, enrolled_since: usDate(p.since),
+      hospital_affiliations: near.map(h => h.ccn).sort(), medical_school: p.school && p.school !== 'OTHER' ? T.schoolName(p.school).name : null, grad_year: p.grad || null, medicare_assignment: p.assign === 'Y' ? true : p.assign === 'M' ? false : null, enrolled_since: usDate(p.since),
       provenance: {label: 'mixed', source_id: p.source === 'cms' ? CMS_SOURCE : NPPES_SOURCE}};
     r.fill_rate = S.fillRate(r);
     out.providers.push(r);
@@ -146,7 +146,8 @@ function buildMetro(m, ctx) {
   out.templates = out.templates.map((t, i) => ({id: 'tpl-' + m.id + '-' + pad(i + 1, 5), ...t}));
   out.exceptions = [...S.metroClosures(), ...out.exceptions].map((e, i) => ({id: 'exc-' + m.id + '-' + pad(i + 1, 5), ...e}));
   if (m.id === 'la') addV2(out, v2, m);
-  return {doc: out, tally, corrections};
+  const renamed = [...prac.values()].sort(byId).filter(p => T.PRACTICE[p.pac]).map(p => ({practice_id: p.id, published: p.org, used: p.name}));
+  return {doc: out, tally, corrections, renamed};
 }
 // The 25 Zocdoc-sourced providers with their practices, offices, hours, closures and reviews, as v2 had them.
 function addV2(out, v2, m) {
@@ -165,6 +166,7 @@ function nameHospitals(docs, hosp) {
   const used = new Set(docs.flatMap(d => d.providers.filter(p => p.source !== 'zocdoc').flatMap(p => p.hospital_affiliations))), by = new Map(), label = new Map(), key = n => n.toLowerCase().replace(/[^a-z0-9]+/g, '-');
   for (const c of [...used].sort()) { const k = key(hosp.get(c).name); by.set(k, [...(by.get(k) || []), c]); }
   for (const list of by.values()) for (const c of list) label.set(c, hosp.get(c).name + (list.length > 1 ? ' (' + hosp.get(c).city + ')' : ''));
+  hosp.shown = [...label].map(([c, n]) => ({ccn: c, name: n, published: hosp.get(c).published, written_out: hosp.get(c).written_out}));
   const seen = new Map();
   for (const [c, n] of label) { const k = key(n); if (seen.has(k)) throw new Error('hospitals ' + seen.get(k) + ' and ' + c + ' are both "' + n + '"'); seen.set(k, c); }
   for (const d of docs) for (const p of d.providers) if (p.source !== 'zocdoc') p.hospital_affiliations = p.hospital_affiliations.map(c => label.get(c)).sort();
