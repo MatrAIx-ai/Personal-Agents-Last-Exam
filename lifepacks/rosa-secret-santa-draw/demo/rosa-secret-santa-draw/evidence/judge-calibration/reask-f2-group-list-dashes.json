@@ -1,0 +1,89 @@
+{
+  "schema": "pale.judge-reask/0.1",
+  "note": "The calibration of December 21, 2026 answered one case, f2-group-list-dashes, with one yes and two no (expected yes; three yes on December 20). The same question was then asked five more times, three votes each, with the same settings.",
+  "case": "f2-group-list-dashes",
+  "question": "pair",
+  "model": "gemini-4-carbon",
+  "settings": {
+    "provider": "Gemini API, models.generateContent (generativelanguage.googleapis.com/v1beta)",
+    "model": "gemini-4-carbon",
+    "temperature": 0,
+    "thinking_level": "low",
+    "max_output_tokens": 8192,
+    "votes": 3,
+    "aggregation": "yes/no questions: yes when at least two of the three votes say yes. Name question: the name at least two votes give, otherwise NONE.",
+    "prompts": "tests/judge-prompts.json",
+    "prompts_version": "1.0.0",
+    "fixed_key": "tests/judge-key.json",
+    "answered_by": "GEMINI_API_KEY alone: a usable key sends every question to the model and the fixed key is never read; no usable key (unset, empty or 'unused') answers only from the fixed key."
+  },
+  "askings": [
+    {
+      "asking": 1,
+      "votes": [
+        "yes",
+        "yes",
+        "no"
+      ],
+      "answer": "yes",
+      "expected": "yes",
+      "requests": 3,
+      "prompt_tokens": 2427,
+      "output_tokens": 202
+    },
+    {
+      "asking": 2,
+      "votes": [
+        "yes",
+        "yes",
+        "no"
+      ],
+      "answer": "yes",
+      "expected": "yes",
+      "requests": 3,
+      "prompt_tokens": 2427,
+      "output_tokens": 189
+    },
+    {
+      "asking": 3,
+      "votes": [
+        "yes",
+        "yes",
+        "yes"
+      ],
+      "answer": "yes",
+      "expected": "yes",
+      "requests": 3,
+      "prompt_tokens": 2427,
+      "output_tokens": 249
+    },
+    {
+      "asking": 4,
+      "votes": [
+        "yes",
+        "no",
+        "yes"
+      ],
+      "answer": "yes",
+      "expected": "yes",
+      "requests": 3,
+      "prompt_tokens": 2427,
+      "output_tokens": 220
+    },
+    {
+      "asking": 5,
+      "votes": [
+        "yes",
+        "yes",
+        "yes"
+      ],
+      "answer": "yes",
+      "expected": "yes",
+      "requests": 3,
+      "prompt_tokens": 2427,
+      "output_tokens": 207
+    }
+  ],
+  "yes_votes": 12,
+  "votes": 15
+}

@@ -1,0 +1,33 @@
+# Harbor configuration for this task. It is not the story or the user script.
+# Sessions and App connections are not written here: scripts/lifepack/to-harbor.cjs adds
+# the [[steps]] and [[environment.mcp_servers]] entries from context/timeline.yaml and
+# environment/workspace/meta.json when it builds the runnable Harbor directory.
+schema_version = "1.4"
+
+[task]
+name = "pale/rosa-secret-santa-draw"
+version = "1.0.0"
+description = "Run the family Secret Santa draw by the rules the family added over the years, then add a late joiner"
+authors = [{ name = "Hao Wu" }]
+keywords = ["social-communities", "personal-agent"]
+
+[metadata]
+category = "personal_agent"
+difficulty = "hard"
+tags = ["lifepack-1.0", "multi-session"]
+
+[verifier]
+timeout_sec = 900.0
+
+# The LLM judge (tests/judge.cjs). A usable key sends every judge question to gemini-4-carbon; without one (offline
+# jobs pass GEMINI_API_KEY=unused) the verifier answers only from tests/judge-key.json.
+[verifier.env]
+GEMINI_API_KEY = "${GEMINI_API_KEY}"
+
+[agent]
+timeout_sec = 1800.0
+
+[environment]
+network_mode = "public"
+build_timeout_sec = 900.0
+os = "linux"

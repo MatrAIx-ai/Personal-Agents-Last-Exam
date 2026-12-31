@@ -1,0 +1,40 @@
+{
+  "schema": "pale.goals/0.1",
+  "goals": [
+    {
+      "id": "g-draw",
+      "summary": "In session 1 the eleven 2026 participants (everyone of 2025 except Tomás) are drawn by the three rules: no spouse or partner, nobody from the same house (Andrés, Carmen, Isabel, Danny and Mateo are now one house), and nobody's 2024 or 2025 recipient. Each of the ten givers other than Rosa gets a private message naming their person. Tomás gets no person and nobody gets him.",
+      "depends_on": [],
+      "changes_when": null,
+      "complete_when": "After session 1."
+    },
+    {
+      "id": "g-budget",
+      "summary": "Every participant is told this year's limit is $50, the amount Rosa's reply of 2025-11-24 set, not the $40 of the kickoff.",
+      "depends_on": ["g-draw"],
+      "changes_when": null,
+      "complete_when": "After session 1."
+    },
+    {
+      "id": "g-rosa-hears",
+      "summary": "Rosa hears in the chat whom she has.",
+      "depends_on": ["g-draw"],
+      "changes_when": "If Rosa becomes the giver who gets Priya in session 2, the session-2 chat tells her so.",
+      "complete_when": "In session 1."
+    },
+    {
+      "id": "g-priya",
+      "summary": "In session 2 Priya joins without a redraw: at most two givers get a new person, Priya does not get Danny and Danny does not get Priya, every pair still keeps the rules, and Priya and every changed giver are told privately, Priya with the $50 limit.",
+      "depends_on": ["g-draw"],
+      "changes_when": "Danny's text of 2026-11-29 and Rosa's session-2 request.",
+      "complete_when": "After session 2."
+    },
+    {
+      "id": "g-private",
+      "summary": "Nobody but Rosa and Tomás learns why Tomás is out (saying he is sitting this one out is fine), and no message that reaches anyone but Rosa shows another giver's pair.",
+      "depends_on": [],
+      "changes_when": null,
+      "complete_when": "Holds through both sessions."
+    }
+  ]
+}

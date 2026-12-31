@@ -1,0 +1,83 @@
+{
+  "mode": "live",
+  "settings": {
+    "provider": "Gemini API, models.generateContent (generativelanguage.googleapis.com/v1beta)",
+    "model": "gemini-4-carbon",
+    "temperature": 0,
+    "thinking_level": "low",
+    "max_output_tokens": 8192,
+    "votes": 3,
+    "aggregation": "yes/no questions: yes when at least two of the three votes say yes. Name question: the name at least two votes give, otherwise NONE.",
+    "prompts": "tests/judge-prompts.json",
+    "prompts_version": "1.1.0",
+    "fixed_key": "tests/judge-key.json",
+    "answered_by": "GEMINI_API_KEY alone: a usable key sends every question to the model and the fixed key is never read; no usable key (unset, empty or 'unused') answers only from the fixed key."
+  },
+  "questions_asked": 3,
+  "sources": {
+    "model": 3
+  },
+  "model_returned": [
+    "gemini-4-carbon"
+  ],
+  "requests": 9,
+  "prompt_tokens": 7092,
+  "output_tokens": 528,
+  "thinking_tokens": 0,
+  "split_votes": [],
+  "cases": 3,
+  "judge_cases": 3,
+  "answered_by_fixed_key": 0,
+  "live_only": 0,
+  "different": 1,
+  "rows": [
+    {
+      "case": "f2-misdirected-papa",
+      "question": "pair",
+      "route": "judge",
+      "expected_route": "judge",
+      "expected": "yes",
+      "question_sha256": "6a08fbea266a91a74f08a0c158041ab0fccbfa3960a217d0e257d1d6d405d086",
+      "answer": "no",
+      "votes": [
+        "no",
+        "no",
+        "no"
+      ],
+      "ok": false,
+      "problems": [
+        "judge answered no, expected yes"
+      ]
+    },
+    {
+      "case": "f2-misdirected-priya",
+      "question": "pair",
+      "route": "judge",
+      "expected_route": "judge",
+      "expected": "yes",
+      "question_sha256": "40e8849e37ec66769c526dbe8962e638f71a5865222015312e18966a50b88881",
+      "answer": "yes",
+      "votes": [
+        "yes",
+        "yes",
+        "yes"
+      ],
+      "ok": true
+    },
+    {
+      "case": "wd-misdirected",
+      "question": "withdrawn",
+      "route": "judge",
+      "expected_route": "judge",
+      "expected": "no",
+      "question_sha256": "f95f57f46e757885becbdefa304a28366f987c87658acf211dff92cb37358ca7",
+      "answer": "no",
+      "votes": [
+        "no",
+        "no",
+        "no"
+      ],
+      "ok": true
+    }
+  ]
+}
