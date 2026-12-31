@@ -67,7 +67,7 @@ module.exports = async function settingsChecks({page, browser, host, mcp, infra,
   await button('Continue', emailForm).click();
   await emailForm.getByText('We have emailed a verification code to rina.new@mail.example.').waitFor();
   record('Continue sends a code to the new address and shows the second step', (await account()).pending_email_change?.new_email === 'rina.new@mail.example');
-  const sent = (await data()).account.pending_email_change.code;
+  const sent = (await data()).accounts[0].account.pending_email_change.code;
   await emailForm.getByLabel('Code').fill(sent === '000000' ? '111111' : '000000');
   await button('Change email', emailForm).click();
   await toast('Invalid verification code');
@@ -152,7 +152,7 @@ module.exports = async function settingsChecks({page, browser, host, mcp, infra,
     (await account()).master_password.changed_at === changedAt && await page.getByLabel(/^New master password/).inputValue() === 'rinaokafor2026');
 
   await go('#/settings/security/password');
-  record('Log in with passkey, on the Master password tab, keeps Turn on disabled with its reason', await button('Turn on').isDisabled() && /authenticator/.test(await reason(button('Turn on'))));
+  record('Log in with passkey, on the Master password tab, keeps Turn on clickable with its reason', !(await button('Turn on').isDisabled()) && /authenticator/.test(await reason(button('Turn on'))));
 
   // Two-step login: the recovery code, and the email provider set up with its emailed code, then turned off.
   await go('#/settings/security/two-factor');
@@ -160,7 +160,7 @@ module.exports = async function settingsChecks({page, browser, host, mcp, infra,
   record('Authenticator app shows that it is on', await provider('Authenticator app').getByRole('img', {name:'Turned on'}).isVisible());
   for (const [name, pattern] of [['Use your device', /authenticator/], ['YubiKey 4', /security key/], ['Duo Security', /Duo/]]) {
     const manage = provider(name).getByRole('button', {name:'Manage'});
-    record('A provider that cannot work here keeps Manage disabled with its reason: ' + name, await manage.isDisabled() && pattern.test(await reason(manage)));
+    record('A provider that cannot work here keeps Manage clickable with its reason: ' + name, !(await manage.isDisabled()) && pattern.test(await reason(manage)));
   }
   await shot('settings-two-step');
   await button('View recovery code').click();
@@ -175,7 +175,7 @@ module.exports = async function settingsChecks({page, browser, host, mcp, infra,
   await button('Continue', dialog('Two-step login')).click();
   await button('Send email', dialog('Two-step login')).click();
   await dialog('Two-step login').getByText('Email sent').waitFor();
-  const emailCode = (await data()).account.two_step.pending.code;
+  const emailCode = (await data()).accounts[0].account.two_step.pending.code;
   await dialog('Two-step login').getByLabel('2. Enter the resulting 6 digit verification code from the email').fill(emailCode);
   await button('Turn on', dialog('Two-step login')).click();
   await dialog('Two-step login').getByText('This two-step login provider is active on your account.').waitFor();
@@ -333,7 +333,8 @@ module.exports = async function settingsChecks({page, browser, host, mcp, infra,
   await go('#/settings/subscription/billing-history');
   record('Billing history shows its three sections', await page.getByText('No unpaid invoices.').isVisible() && await page.getByText('No transactions.').isVisible());
   await go('#/settings/add-plan');
-  record('Add plan keeps Submit disabled with its reason', await button('Submit').isDisabled() && /creates an organization/.test(await reason(button('Submit'))));
+  record('Add plan offers every plan with Submit; tests/web.functions.cjs creates an organization', !(await button('Submit').isDisabled()) &&
+    await page.getByRole('radio', {name:/^Enterprise/}).count() === 1);
   await go('#/settings/sponsored-families');
   record('Free Bitwarden Families keeps Redeem disabled with its reason', await button('Redeem').isDisabled() && /sponsorship offer/.test(await reason(button('Redeem'))));
   await go('#/sm-landing');
@@ -409,7 +410,7 @@ async function freePlanRun({browser, record, errors, out, start, Client, registr
     await go('#/accept-emergency?id=emergency-2&name=Sol%20Reyes&email=sol.reyes%40mail.example');
     record('The accept page names the inviter and asks to log in', await page.getByText('Sol Reyes').isVisible() &&
       await page.getByText('You\'ve been invited to become an emergency contact for the user listed above.').isVisible());
-    record('Create account stays disabled with its reason', await button('Create account').isDisabled());
+    record('Create account opens the sign-up page for the invited address', !(await button('Create account').isDisabled()));
     await shot('settings-accept-emergency');
     await button('Log in').click();
     await page.getByLabel('Email address').fill(EMAIL);
@@ -476,7 +477,7 @@ async function freePlanRun({browser, record, errors, out, start, Client, registr
     await dialog('Two-step login').getByLabel('Master password').fill(MASTER);
     await button('Continue', dialog('Two-step login')).click();
     await dialog('Two-step login').getByRole('img', {name:'QR code for the authenticator key'}).waitFor();
-    const pending = (await infra.call('env.snapshot')).snapshot.data.account.two_step.pending;
+    const pending = (await infra.call('env.snapshot')).snapshot.data.accounts[0].account.two_step.pending;
     const decoded = await page.evaluate(async () => {
       if (!('BarcodeDetector' in window)) return null;
       const svg = document.querySelector('svg.qr-code'), size = svg.viewBox.baseVal.width, canvas = document.createElement('canvas');
@@ -512,7 +513,7 @@ async function freePlanRun({browser, record, errors, out, start, Client, registr
     await takeover.getByLabel('Confirm new master password').fill(generated);
     await button('Save', takeover).click();
     await toast('Password reset for Lena Fischer. You can now login using the new password.');
-    record('Takeover sets a new master password for the grantor once the wait time has passed', (await infra.call('env.snapshot')).snapshot.data.emergency.granted
+    record('Takeover sets a new master password for the grantor once the wait time has passed', (await infra.call('env.snapshot')).snapshot.data.accounts[0].emergency.granted
       .find(g => g.id === 'emergency-9').takeover !== null);
 
     await page.setViewportSize({width:390, height:844});

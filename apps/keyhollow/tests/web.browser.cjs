@@ -19,6 +19,7 @@ const keyCrypto = require('../src/core/crypto.cjs');
 const {MASTER} = require('./support.cjs');
 const settingsChecks = require('./web.settings.cjs');
 const adminChecks = require('./web.admin.cjs');
+const functionChecks = require('./web.functions.cjs');
 const app = path.resolve(__dirname, '..'), root = path.resolve(app, '../..');
 const {start} = require(path.join(root, 'runtime/web/server.cjs')), {Client} = require(path.join(root, 'runtime/client.cjs'));
 const out = path.resolve(process.env.KEYHOLLOW_WEB_REPORT_DIR || path.join(root, '.artifacts/keyhollow-web'));
@@ -68,10 +69,13 @@ const EMAIL = 'rina.okafor@mail.example';
     await settled();
     record('The access link opens the log in page', await page.getByRole('heading', {name:'Log in to Keyhollow'}).isVisible());
     await shot('login');
-    for (const name of ['Log in with passkey', 'Use single sign-on', 'Create account']) {
+    // tests/web.functions.cjs clicks them; here each shows its reason in its row, and Create account is a link.
+    for (const name of ['Log in with passkey', 'Use single sign-on']) {
       const control = button(name);
-      record(name + ' stays visible, disabled, with its reason', await control.isDisabled() && /cannot|needs|holds/.test(await control.getAttribute('aria-describedby').then(id => page.locator('#' + id).textContent())));
+      record(name + ' can be clicked and shows its reason', !(await control.isDisabled()) &&
+        /cannot|needs/.test(await control.getAttribute('aria-describedby').then(id => page.locator('#' + id).textContent())));
     }
+    record('Create account opens the sign-up page', await page.getByRole('link', {name:'Create account'}).getAttribute('href') === '#/signup');
     await page.getByLabel('Email address').fill('not-an-email');
     await button('Continue').click();
     record('An invalid email is refused in words', await page.getByText('Input is not an email address.').isVisible());
@@ -299,7 +303,7 @@ const EMAIL = 'rina.okafor@mail.example';
     record('The Shared folders list shows the organization\'s folders', await heading() === 'Shared folders' && await tableRows().count() === 2);
     await shot('shared-folders');
     await page.getByRole('button', {name:'Options for Streaming'}).click();
-    record('Pin to sidebar stays with its reason', await page.getByRole('menuitem', {name:'Pin to sidebar'}).isDisabled());
+    record('Pin to sidebar is offered; tests/web.functions.cjs pins a folder', !(await page.getByRole('menuitem', {name:'Pin to sidebar'}).isDisabled()));
     await page.getByRole('menuitem', {name:'Edit info'}).click();
     await dialog('Edit shared folder Streaming').waitFor();
     await button('Cancel', dialog('Edit shared folder Streaming')).click();
@@ -717,6 +721,9 @@ const EMAIL = 'rina.okafor@mail.example';
 
     // The Admin Console: tests/web.admin.cjs uses every area on a fresh run of the fixture.
     await adminChecks({browser, record, errors, out, start, Client, registry, stateDir});
+
+    // The functions that used to stay disabled: tests/web.functions.cjs, on another fresh run of the fixture.
+    await functionChecks({browser, record, errors, out, start, Client, registry, stateDir});
 
     record('The console shows no errors or policy violations', errors.length === 0);
     report.passed = true;
