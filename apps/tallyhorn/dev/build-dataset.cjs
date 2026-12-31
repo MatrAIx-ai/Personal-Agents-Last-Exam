@@ -25,7 +25,8 @@ const F = require('./dataset/fantasy.cjs');
 const {outline2026} = require('./dataset/outline.cjs');
 const R = require('./real-league.cjs');
 const {expand, compact} = require('../src/compact.cjs');
-const {SOURCES} = require('./real-sources.cjs');
+const {SOURCES: SHARED_SOURCES, OTHER_VENUE_SOURCES} = require('./real-sources.cjs');
+const SOURCES = [...SHARED_SOURCES, ...OTHER_VENUE_SOURCES];
 
 const out = path.resolve(__dirname, '..'), dir = path.join(out, 'data/evaluation');
 const SEED = 20261130, CLOCK = '2026-11-30T12:00:00-08:00', CLOCK_MS = Date.parse(CLOCK), WINDOW = ['2025-01-01', '2026-12-31'];
@@ -176,7 +177,7 @@ const outline = outline2026({seed: SEED + 6, players, profiles, fixture, statusO
 const fantasyItems = outline.items.map(x => ({...x, group: x.type === 'event' ? 1 : 3}));
 
 // ---- Seeds ----
-const catalog = {league: fixture.league, seasons: fixture.seasons, regions: fixture.regions, venues: fixture.venues, teams: fixture.teams, players,
+const catalog = {league: fixture.league, seasons: fixture.seasons, regions: fixture.regions, venues: [...fixture.venues, ...R.otherVenues], teams: fixture.teams, players,
   channels: fixture.channels, services: fixture.services, games: games.sort((a, b) => Date.parse(a.scheduled.starts_at) - Date.parse(b.scheduled.starts_at) || a.game_id.localeCompare(b.game_id)),
   league_dates: R.league_dates, injury_updates: []};
 const ff = fixture.fantasy;
@@ -273,10 +274,10 @@ function declaration(id, description, seedText, seed, account, extraOutputs = {}
       {source_id: 'commons-twemoji-pictures', kind: 'collected', description: 'Nine Twemoji drawings from Wikimedia Commons: one picture for each of the eight fantasy teams (gui/public/img/fantasy/) and the default picture shown for every player and person (gui/public/img/people/silhouette.png), stored unchanged for the web page. gui/public/img/CREDITS.json gives each file\'s Commons page, author, licence and collection date. No record in the dataset is taken from them.',
         uri: 'https://commons.wikimedia.org/', license: 'CC BY 4.0, per file (CREDITS.json)', usage: 'permitted', collection: {method: 'Chosen on Wikimedia Commons and stored unchanged as 330 x 330 PNG files; dev/check-pictures.cjs checks each file and its credit', collected_at: TWEMOJI_COLLECTED}, generation: null},
     ],
-    transformations: ['Real games come from data/real/ through dev/real-league.cjs: each gets an ID, its season (regular season, or play-in and playoffs), its tip-off time in the home arena\'s zone, authored carriage (or, for the games listed in data/real/national-tv.json, the real network), and, if played before the dataset clock, a start and a final event with its real score (and, in the current season, its real end-of-quarter scores and a box score for the authored players). Real games after the clock are scheduled. The three NBA Cup championships are left out.',
+    transformations: ['Real games come from data/real/ through dev/real-league.cjs: each gets an ID, its season (regular season, or play-in and playoffs), its tip-off time in the zone of the home team\'s arena, its arena (the home team\'s, or the one in data/real/other-venues.json for the ' + R.REAL.other.games.length + ' games played elsewhere), authored carriage (or, for the games listed in data/real/national-tv.json, the real network), and, if played before the dataset clock, a start and a final event with its real score (and, in the current season, its real end-of-quarter scores and a box score for the authored players). Real games after the clock are scheduled. The three NBA Cup championships are left out.',
       'The account\'s history from 2025-01-01 to the dataset clock is replayed in time order through the App\'s tools (spoiler mode, seen marks, alert rules, the account\'s fantasy moves) and events (game results, injuries, waiver runs, trade offers); the replay\'s activity rows are dropped.',
       'Games from 22 October to 31 December 2024 are outside the coverage window; they are kept so the 2024-25 standings are complete.',
-      'Each seed record and its source: teams (tm-<abbr>), seasons and games (g-<date>-<away>-<home>, the date in the home arena\'s zone) correspond one to one to data/real/teams.json, seasons.json and games.json, whose records carry their balldontlie id; venues (v-<abbr>) to data/real/venues.json, each with its Wikidata item; the national channels and the networks of the games listed there to data/real/national-tv.json; each league date carries its page (source_url). Players, regions, regional channels, the league pass, services, the other per-game feeds, box scores, injuries and the account\'s records are authored or generated.'],
+      'Each seed record and its source: teams (tm-<abbr>), seasons and games (g-<date>-<away>-<home>, the date in the zone of the home team\'s arena) correspond one to one to data/real/teams.json, seasons.json and games.json, whose records carry their balldontlie id; the teams\' home arenas (v-<abbr>) to data/real/venues.json and the other arenas, with the games played there, to data/real/other-venues.json, each arena with its Wikidata item and each game with its pages; the national channels and the networks of the games listed there to data/real/national-tv.json; each league date carries its page (source_url). Players, regions, regional channels, the league pass, services, the other per-game feeds, box scores, injuries and the account\'s records are authored or generated.'],
     expected_counts: {records: records(seed).length, assets: 0},
     quality_policy: {duplicate_records: 'reject', duplicate_assets: 'reject', missing_assets: 'allow_declared'},
     review: {status: 'pending', reviewer: null, notes: 'The league, teams, arenas, seasons, national partners and games are real; the players and everything that follows from them are synthetic (the free data has no current rosters or box scores). Automated consistency and realism checks (tests/consistency.cjs, tests/realism.cjs) do not replace human review.'}};

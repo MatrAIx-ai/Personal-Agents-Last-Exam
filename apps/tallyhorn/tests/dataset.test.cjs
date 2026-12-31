@@ -65,6 +65,51 @@ test('dataset: consistency passes for both accounts, and each check fires on a b
   broken(s => {s.fantasy.claims.find(x => x.claim_id === 'cl-alder-260301-20').rank = 2;}, /claims of the .* run are ranked 2, not 1 to 1/);
 });
 
+// The games played away from the home team's arena, written out here so that a mistake in the table that builds the seeds
+// (data/real/other-venues.json) shows: the arena, its city and the tip-off there.
+const PLAYED_ELSEWHERE = {
+  'g-20241102-mia-was': ['Mexico City Arena', 'Mexico City', 'America/Mexico_City', '2024-11-02 19:30'],
+  'g-20241214-atl-mil': ['T-Mobile Arena', 'Las Vegas', 'America/Los_Angeles', '2024-12-14 13:30'],
+  'g-20241214-hou-okc': ['T-Mobile Arena', 'Las Vegas', 'America/Los_Angeles', '2024-12-14 17:30'],
+  'g-20250123-sas-ind': ['Accor Arena', 'Paris', 'Europe/Paris', '2025-01-23 20:00'],
+  'g-20250125-ind-sas': ['Accor Arena', 'Paris', 'Europe/Paris', '2025-01-25 18:00'],
+  'g-20250220-phx-sas': ['Moody Center', 'Austin', 'America/Chicago', '2025-02-20 20:30'],
+  'g-20250221-det-sas': ['Moody Center', 'Austin', 'America/Chicago', '2025-02-21 19:30'],
+  'g-20251101-dal-det': ['Mexico City Arena', 'Mexico City', 'America/Mexico_City', '2025-11-01 20:00'],
+  'g-20251213-nyk-orl': ['T-Mobile Arena', 'Las Vegas', 'America/Los_Angeles', '2025-12-13 14:30'],
+  'g-20251213-sas-okc': ['T-Mobile Arena', 'Las Vegas', 'America/Los_Angeles', '2025-12-13 18:00'],
+  'g-20260115-mem-orl': ['Uber Arena', 'Berlin', 'Europe/Berlin', '2026-01-15 20:00'],
+  'g-20260118-orl-mem': ['The O2 Arena', 'London', 'Europe/London', '2026-01-18 17:00'],
+  'g-20260219-phx-sas': ['Moody Center', 'Austin', 'America/Chicago', '2026-02-19 19:30'],
+  'g-20260221-sac-sas': ['Moody Center', 'Austin', 'America/Chicago', '2026-02-21 19:00'],
+  'g-20261023-hou-sas': ['Moody Center', 'Austin', 'America/Chicago', '2026-10-23 20:30'],
+  'g-20261107-den-ind': ['Mexico City Arena', 'Mexico City', 'America/Mexico_City', '2026-11-07 16:00'],
+};
+test('dataset: the 16 games played away from the home team\'s arena name their real arena, at the right time there; every other game is at the home team\'s', () => {
+  const there = (iso, timeZone) => new Intl.DateTimeFormat('sv-SE', {timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'}).format(new Date(iso));
+  for (const {seed, binding, clock} of [INES, NOA]) {
+    const ctx = {app_id: 'tallyhorn', binding, virtual_now: clock}, read = (name, args) => plugin.handleTool(ctx, seed, name, args).result;
+    const home = new Map(seed.teams.map(t => [t.team_id, t.venue_id]));
+    assert.deepEqual(seed.games.filter(g => g.scheduled.venue_id !== home.get(g.home_team_id)).map(g => g.game_id).sort(), Object.keys(PLAYED_ELSEWHERE).sort());
+    for (const [id, [name, city, zone, local]] of Object.entries(PLAYED_ELSEWHERE)) {
+      const {game} = read('tallyhorn.games.get', {game_id: id});
+      assert.deepEqual([game.venue.name, game.venue.city, there(game.starts_at, zone)], [name, city, local], id);
+      // The day in a game's ID is the home team's; at the arena it is the same day.
+      assert.equal(local.slice(0, 10).replace(/-/g, ''), id.slice(2, 10));
+      const listed = read('tallyhorn.games.list', {team_id: game.home_team.team_id, season_id: game.season_id, limit: 400}).games.find(g => g.game_id === id);
+      assert.deepEqual(listed.venue, game.venue);
+    }
+  }
+});
+
+test('dataset: games.list has no NBA Cup championship, and the league calendar has it on its day', () => {
+  const ctx = {app_id: 'tallyhorn', binding: INES.binding, virtual_now: INES.clock}, read = (name, args) => plugin.handleTool(ctx, INES.seed, name, args).result;
+  for (const [date, place] of [['2024-12-17', 'Las Vegas, Nevada'], ['2025-12-16', 'Las Vegas, Nevada'], ['2026-12-11', 'Indianapolis, Indiana']]) {
+    assert.equal(read('tallyhorn.games.list', {date}).total, 0);
+    assert.deepEqual(read('tallyhorn.league.calendar', {from_date: date, to_date: date, kind: 'cup'}).dates.map(d => [d.name, d.place]), [['NBA Cup championship game', place]]);
+  }
+});
+
 test('dataset: realism passes for both accounts, and each rule fires on a deliberately bad copy', () => {
   assert.deepEqual(realism(INES.seed, {clock: INES.clock}), []);
   assert.deepEqual(realism(NOA.seed, {clock: NOA.clock}), []);
@@ -98,6 +143,15 @@ test('dataset: realism passes for both accounts, and each rule fires on a delibe
     const s = structuredClone(INES.seed); mutate(s);
     const fired = realism(s, {clock: INES.clock}).map(p => p.rule);
     assert.ok(fired.includes(rule), rule + ' did not fire; fired: ' + [...new Set(fired)].join(', '));
+  }
+  // The real-data rule holds each game to its real arena, in both directions, and each arena to its city.
+  for (const [mutate, what] of [
+    [x => {x.games.find(g => g.game_id === 'g-20251213-sas-okc').scheduled.venue_id = 'v-okc';}, 'g-20251213-sas-okc differs'],
+    [x => {x.games.find(g => g.game_id === 'g-20251021-hou-okc').scheduled.venue_id = 'v-t-mobile-arena';}, 'g-20251021-hou-okc differs'],
+    [x => {x.venues.find(v => v.venue_id === 'v-uber-arena').city = 'Munich';}, 'v-uber-arena is not the real arena'],
+  ]) {
+    const s = structuredClone(INES.seed); mutate(s);
+    assert.ok(realism(s, {clock: INES.clock}).some(p => p.rule === 'real data' && p.detail.startsWith(what)), what);
   }
   // The names rule also checks players against the hashed list of real players' names: here a list holding one of ours.
   const {personHash} = require('../dev/dataset/util.cjs');

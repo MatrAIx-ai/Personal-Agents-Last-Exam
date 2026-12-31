@@ -397,6 +397,9 @@ const teamTile = (team, size = 24) => picture('/img/fantasy/' + encodeURICompone
 // A club's picture is a photograph of its home arena (v-<code> for the club tm-<code>): Game information shows it when the
 // game is played there, and nothing when it is played elsewhere.
 const atHomeArena = g => g.venue.venue_id === 'v-' + g.home_team.team_id.replace(/^tm-/, '');
+// A scoreboard row names the arena alone, and its city too when it is not the home team's arena (the NBA Cup semifinals,
+// a game abroad, the Spurs' games in Austin, a game that moved).
+const venueLine = g => (atHomeArena(g) ? g.venue.name : g.venue.name + ', ' + g.venue.city);
 
 // ---------- Host connection ----------
 // The Host's own words never reach the page: they are kept as `detail` (the busy-lock test below reads them) and the
@@ -1689,7 +1692,7 @@ function gameCard(g) {
     el('table', {class: 'lines', 'data-line-score': periods ? String(periods) : ''},
       periods ? el('thead', {}, el('tr', {}, el('th', {}, ''), ...Array.from({length: periods}, (_, i) => el('th', {class: 'num'}, periodName(i + 1))), el('th', {class: 'num'}, 'T'))) : null,
       el('tbody', {}, sideRow('away'), sideRow('home'))),
-    el('div', {class: 'ginfo'}, el('div', {}, el('small', {class: 'muted'}, 'Venue'), el('div', {}, g.venue.name)),
+    el('div', {class: 'ginfo'}, el('div', {}, el('small', {class: 'muted'}, 'Venue'), el('div', {}, venueLine(g))),
       el('div', {}, el('small', {class: 'muted'}, 'TV'), el('div', {}, g.feeds.map(f => f.channel_name).join(' · ') || 'Not televised'))),
     el('div', {class: 'glinks'}, link(['game', g.game_id], {class: 'btn', 'data-action': 'open-game'}, final ? 'Box score' : live ? 'Game page' : 'Preview')));
 }
@@ -1771,10 +1774,17 @@ const dayStep = (view, date, n) => {
   return d ? link([view, d], {class: 'btn', 'data-action': n < 0 ? 'prev-day' : 'next-day', 'aria-label': name}, text)
     : el('button', {type: 'button', disabled: true, 'data-action': n < 0 ? 'prev-day' : 'next-day', 'aria-label': name, title: n < 0 ? 'Tallyhorn shows no day before ' + day(FIRST_DAY, {dow: false}) : 'Tallyhorn shows no day after ' + day(LAST_DAY, {dow: false})}, text);
 };
+// The NBA Cup championship counts neither in the standings nor in the playoffs, and Tallyhorn's games do not include it.
+// The league calendar does: on its day, Scores and Where to watch say so and link there, so that they agree with it.
+const cupFinal = date => softPart(call(T.calendar, {from_date: date, to_date: date, kind: 'cup'}).then(x => ({game: x.dates.find(d => /championship/i.test(d.name))})), () => ({lost: true}));
+const cupNote = cup => cup.lost ? unread('The league calendar', {'data-part-missing': 'calendar'}) : !cup.game ? null
+  : el('p', {class: 'banner', 'data-cup-final': ''}, 'The NBA Cup championship game is on this day' + (cup.game.place ? ', in ' + cup.game.place : '')
+    + '. Tallyhorn does not carry that game or its score, because it does not count in the standings. ', link(['calendar'], {'data-action': 'open-calendar'}, 'League calendar'));
+const noGames = (date, cup) => cup.game ? empty('No other games', 'Tallyhorn has no other games on ' + day(date) + '.') : empty('No games', 'No games are scheduled on ' + day(date) + '.');
 async function showScores(r) {
   const note = dayNote(r.args[0]), date = r.args[0] && !note ? r.args[0] : today;
   // Each game card shows both teams' records as of that game, from the game read itself. The rail follows the page.
-  const {items: games, total} = await list(T.games, {date}, 'games'), side = railLater();
+  const [{items: games, total}, cup] = await Promise.all([list(T.games, {date}, 'games'), cupFinal(date)]), side = railLater();
   // The picker takes the days a page can show; a day typed outside them is refused with the page's own sentence.
   const pickBox = el('span', {class: 'inline-error', role: 'alert', 'data-picker-error': ''});
   // A day picked in the calendar opens at once. A day being typed is a valid date after almost every key, so it opens when
@@ -1805,9 +1815,9 @@ async function showScores(r) {
     el('h2', {class: 'title'}, 'Scores'), note,
     el('div', {class: 'datebar'}, dayStep('scores', date, -1),
       el('span', {class: 'day', 'data-day': date}, day(date)), dayStep('scores', date, 1), picker, goButton,
-      el('span', {class: 'muted'}, 'Times in ' + zoneName(account.time_zone)), pickBox), dayStrip('scores', date),
+      el('span', {class: 'muted'}, 'Times in ' + zoneName(account.time_zone)), pickBox), dayStrip('scores', date), cupNote(cup),
     games.length < total ? showing(1, games.length, total, 'game') : null,
-    games.length ? el('div', {class: 'scoreboard'}, ...games.map(g => gameCard(g))) : empty('No games', 'No games are scheduled on ' + day(date) + '.')), side));
+    games.length ? el('div', {class: 'scoreboard'}, ...games.map(g => gameCard(g))) : noGames(date, cup)), side));
 }
 
 // ---------- Where to watch for a date: the day's games by start time with their channels (ESPN's Where to Watch) ----------
@@ -1818,7 +1828,7 @@ async function showWatch(r) {
   const note = dayNote(r.args[0]), date = r.args[0] && !note ? r.args[0] : today;
   // One where-to-watch read for the whole day (the same calendar day in the account's zone), then a single-game read
   // only for a game it did not return.
-  const [{items: games, total}, dayWatch] = await Promise.all([list(T.games, {date}, 'games'), call(T.watch, {from_date: date, to_date: date})]);
+  const [{items: games, total}, dayWatch, cup] = await Promise.all([list(T.games, {date}, 'games'), call(T.watch, {from_date: date, to_date: date}), cupFinal(date)]);
   const found = new Map(dayWatch.games.map(w => [w.game_id, w]));
   const options = await Promise.all(games.map(g => found.get(g.game_id) || call(T.watch, {game_id: g.game_id}).then(x => x.games[0])));
   const row = (g, w) => el('article', {class: 'card pad', 'data-watch-game': g.away_team.name + ' at ' + g.home_team.name},
@@ -1830,8 +1840,8 @@ async function showWatch(r) {
       NO_BROADCASTS[w.options] || (w.watchable_with_held_services ? 'Your services can show it.' : 'None of your services can show it.')) : null);
   return paint(el('h2', {class: 'title'}, 'Where to watch'), note,
     el('p', {class: 'muted'}, 'Every game of the day in ' + account.region.name + ', with the channels that carry it and whether your services can show it. Times in ' + zoneName(account.time_zone) + '.'),
-    dayStrip('watch', date), games.length < total ? showing(1, games.length, total, 'game') : null,
-    games.length ? games.map((g, i) => row(g, options[i])) : empty('No games', 'No games are scheduled on ' + day(date) + '.'));
+    dayStrip('watch', date), cupNote(cup), games.length < total ? showing(1, games.length, total, 'game') : null,
+    games.length ? games.map((g, i) => row(g, options[i])) : noGames(date, cup));
 }
 
 // ---------- Game page: score, box score and where to watch ----------
@@ -1909,7 +1919,8 @@ async function showGame(r) {
   const info = el('section', {class: 'card rail-item', 'data-game-info': ''}, el('strong', {}, 'Game information'),
     el('p', {}, day(localDate(g.starts_at)) + ', ', tipEl(g.starts_at)), el('p', {}, g.venue.name + ', ' + g.venue.city),
     atHomeArena(g) ? el('img', {src: '/img/clubs/' + encodeURIComponent(g.home_team.team_id) + '.jpg', alt: g.venue.name + ', home arena of the ' + g.home_team.name,
-      class: 'venue-photo', 'data-venue-photo': '', decoding: 'async', loading: 'lazy'}) : null,
+      class: 'venue-photo', 'data-venue-photo': '', decoding: 'async', loading: 'lazy'})
+      : el('p', {class: 'muted', 'data-other-arena': ''}, 'Not the home arena of the ' + g.home_team.name + '.'),
     el('p', {class: 'muted'}, 'TV: ' + (g.feeds.map(f => f.channel_name).join(' · ') || 'not televised')));
   return titled(g.away_team.name + ' at ' + g.home_team.name + ', ' + day(localDate(g.starts_at), {dow: false}), paint(crumbs({text: 'Scores', path: ['scores', localDate(g.starts_at)]}, {text: g.away_team.name + ' at ' + g.home_team.name}),
     el('section', {class: 'card hero', 'data-game-hero': '', 'data-status': g.status},

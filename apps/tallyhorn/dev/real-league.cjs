@@ -5,6 +5,8 @@
 // Real, from data/real/ (see the importers dev/import-balldontlie.cjs and dev/import-venues.cjs):
 // - the NBA's 30 teams, their home arenas, and the national TV partners of each season (data/real/national-tv.json);
 // - the seasons: each regular season and, as a separate season record, its play-in and playoffs, with their real dates;
+// - the arenas of the games played away from the home team's own (data/real/other-venues.json, a table with each game's
+//   sources): the NBA Cup semifinals in Las Vegas, the games abroad and the Spurs' games in Austin;
 // - every game from 22 October 2024 to 31 December 2026 except the three NBA Cup championships (which count neither in
 //   the standings nor in the playoffs): its date, tip-off, teams, final score and the score of each period;
 // - the league calendar: dated league events (draft, free agency, Summer League, NBA Cup rounds ...) with their sources.
@@ -17,7 +19,7 @@ const fs = require('node:fs'), path = require('node:path'), crypto = require('no
 const {zonedTime, localDate} = require('../src/domain-utils.cjs');
 const read = name => JSON.parse(fs.readFileSync(path.resolve(__dirname, '../data/real', name + '.json'), 'utf8'));
 const REAL = {teams: read('teams').teams, venues: read('venues').venues, seasons: read('seasons').seasons, tv: read('national-tv').seasons,
-  games: read('games').games, dates: read('league-dates').dates};
+  games: read('games').games, dates: read('league-dates').dates, other: read('other-venues')};
 
 const slug = s => s.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const abbrOf = new Map(REAL.teams.map(t => [t.bdl_id, t.abbreviation]));
@@ -58,6 +60,9 @@ const venues = REAL.teams.map(t => {const v = venueOf.get(t.abbreviation); retur
 const teams = REAL.teams.map(t => ({team_id: teamId(t.abbreviation), name: t.name, location: t.city, nickname: t.nickname, abbreviation: t.abbreviation,
   home_region_id: regionOf(t.abbreviation), venue_id: 'v-' + t.abbreviation.toLowerCase()}));
 const teamByAbbr = new Map(teams.map(t => [t.abbreviation, t]));
+// The arenas that are no team's home, and the arena of each game played at one (by the game's source ID).
+const otherVenues = REAL.other.venues.map(v => ({venue_id: v.venue_id, name: v.name, city: v.city}));
+const playedAt = new Map(REAL.other.games.map(x => [x.bdl_id, x.venue_id]));
 
 // ---- Channels (national partners real; regional channels and the league pass authored) ----
 const NATIONAL = {ESPN: 'ch-espn', ABC: 'ch-abc', TNT: 'ch-tnt', NBC: 'ch-nbc', 'Prime Video': 'ch-prime-video'};
@@ -137,7 +142,7 @@ function toGame(g) {
   return {
     real: g,
     game: {game_id: gameId(g), season_id: seasonId(g.season, g.stage), home_team_id: teamId(home), away_team_id: teamId(away),
-      scheduled: {starts_at: zonedTime(Date.parse(g.starts_at_utc), tzOfAbbr(home)), venue_id: 'v-' + home.toLowerCase(),
+      scheduled: {starts_at: zonedTime(Date.parse(g.starts_at_utc), tzOfAbbr(home)), venue_id: playedAt.get(g.bdl_id) || 'v-' + home.toLowerCase(),
         feeds: structuredClone(FEEDS[gameId(g)] || realFeeds(gameId(g)) || feedsFor(g))}, updates: []},
     result: g.status === 'final' ? {home: g.home_score, away: g.away_score, home_periods: g.home_periods, away_periods: g.away_periods} : null,
   };
@@ -148,11 +153,20 @@ const games = REAL.games.map(toGame);
   for (const {game} of games) {if (ids.has(game.game_id)) throw new Error('Two games share the ID ' + game.game_id); ids.add(game.game_id);}
 }
 const gameById = new Map(games.map(x => [x.game.game_id, x]));
+{
+  const known = new Set(otherVenues.map(v => v.venue_id)), used = new Set(playedAt.values());
+  if (playedAt.size !== REAL.other.games.length || known.size !== otherVenues.length) throw Error('other-venues.json names a game or an arena twice');
+  for (const v of otherVenues) if (venues.some(h => h.venue_id === v.venue_id) || !used.has(v.venue_id)) throw Error('other-venues.json: ' + v.venue_id + ' is a home arena or has no game');
+  for (const x of REAL.other.games) {
+    if (gameById.get(x.game_id)?.real.bdl_id !== x.bdl_id) throw Error('other-venues.json names ' + x.game_id + ', which is not that real game');
+    if (!known.has(x.venue_id)) throw Error('other-venues.json: ' + x.game_id + ' names an unknown arena');
+  }
+}
 for (const id of REAL_TV.keys()) if (!gameById.has(id)) throw Error('national-tv.json names ' + id + ', which is not a real game');
 
 // ---- League calendar (real: dated league events from data/real/league-dates.json) ----
 const league_dates = REAL.dates.map(d => ({date_id: d.date_id, date: d.date, kind: d.kind, name: d.name, place: d.place, season_id: d.season_id,
   source_url: d.source_url}));
 
-module.exports = {REAL, slug, league, seasons, league_dates, seasonId, regions, DOMESTIC, venues, teams, teamByAbbr, teamId, tzOf, tzOfAbbr, channels, regionalId,
+module.exports = {REAL, slug, league, seasons, league_dates, seasonId, regions, DOMESTIC, venues, otherVenues, teams, teamByAbbr, teamId, tzOf, tzOfAbbr, channels, regionalId,
   NATIONAL, services, games, gameById, feedsFor, CURRENT};

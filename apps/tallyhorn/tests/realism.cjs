@@ -26,15 +26,16 @@ const REAL_NAMES = /\b(NBA|WNBA|ESPN|Lakers|Celtics|Warriors|Knicks|Bulls|Heat|S
 // mapping, so a mapping bug there shows up here).
 const SNAPSHOT = (() => {
   const read = f => JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname, '../data/real', f), 'utf8'));
-  const teams = read('teams.json').teams, venues = read('venues.json').venues, games = read('games.json').games;
+  const teams = read('teams.json').teams, venues = read('venues.json').venues, games = read('games.json').games, other = read('other-venues.json');
   const abbr = new Map(teams.map(t => [t.bdl_id, t.abbreviation])), zone = new Map(venues.map(v => [v.abbreviation, v.time_zone]));
   const day = (iso, tz) => new Intl.DateTimeFormat('en-CA', {timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date(Date.parse(iso)));
+  const elsewhere = new Map(other.games.map(x => [x.game_id, x.venue_id]));
   const byId = new Map(games.map(g => {
     const home = abbr.get(g.home_team), away = abbr.get(g.away_team);
     const id = 'g-' + day(g.starts_at_utc, zone.get(home)).replace(/-/g, '') + '-' + away.toLowerCase() + '-' + home.toLowerCase();
-    return [id, {g, home: 'tm-' + home.toLowerCase(), away: 'tm-' + away.toLowerCase(), season: 'nba-' + g.season + (g.stage === 'regular' ? '' : '-post')}];
+    return [id, {g, home: 'tm-' + home.toLowerCase(), away: 'tm-' + away.toLowerCase(), venue: elsewhere.get(id) || 'v-' + home.toLowerCase(), season: 'nba-' + g.season + (g.stage === 'regular' ? '' : '-post')}];
   }));
-  return {teams: new Map(teams.map(t => ['tm-' + t.abbreviation.toLowerCase(), t])), venues: new Map(venues.map(v => ['v-' + v.abbreviation.toLowerCase(), v])), byId};
+  return {teams: new Map(teams.map(t => ['tm-' + t.abbreviation.toLowerCase(), t])), venues: new Map([...venues.map(v => ['v-' + v.abbreviation.toLowerCase(), v]), ...other.venues.map(v => [v.venue_id, v])]), byId};
 })();
 // Facts checked by hand against the public record, so the snapshot itself is held to something: the 2025 Finals' Game 7
 // and the opening night of 2025-26.
@@ -173,14 +174,14 @@ function realism(seed, {clock, realPeople = REAL_PEOPLE_SHA256}) {
     const r = SNAPSHOT.teams.get(t.team_id);
     if (!r || r.name !== t.name || r.abbreviation !== t.abbreviation) flag('real data', t.team_id + ' is not the real team ' + (r ? r.name : ''));
   }
-  for (const v of seed.venues) if (SNAPSHOT.venues.get(v.venue_id)?.name !== v.name) flag('real data', v.venue_id + ' is not the real arena');
+  for (const v of seed.venues) if (SNAPSHOT.venues.get(v.venue_id)?.name !== v.name || SNAPSHOT.venues.get(v.venue_id).city !== v.city) flag('real data', v.venue_id + ' is not the real arena');
   const seenIds = new Set();
   for (const {g, final} of games) {
     const r = SNAPSHOT.byId.get(g.game_id);
     seenIds.add(g.game_id);
     if (!r) {flag('real data', g.game_id + ' is not a real game'); continue;}
     if (r.season !== g.season_id || r.home !== g.home_team_id || r.away !== g.away_team_id || ms(r.g.starts_at_utc) !== ms(g.scheduled.starts_at)
-      || g.scheduled.venue_id !== 'v-' + r.home.slice(3)) flag('real data', g.game_id + ' differs from the real game (teams, season, arena or tip-off)');
+      || g.scheduled.venue_id !== r.venue) flag('real data', g.game_id + ' differs from the real game (teams, season, arena or tip-off)');
     const real = r.g.status === 'final' ? {home: r.g.home_score, away: r.g.away_score, periods: r.g.home_periods.length} : null;
     if (final && (!real || final.score.home !== real.home || final.score.away !== real.away || final.period !== real.periods)) {
       flag('real data', g.game_id + ' has a final of ' + JSON.stringify(final.score) + ', not the real one');

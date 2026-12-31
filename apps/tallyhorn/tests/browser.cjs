@@ -1541,6 +1541,34 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
       check('S3 an off-season day shows the empty state', (await count(page, '[data-empty]')) === 1 && (await count(page, '[data-game]')) === 0);
       return await text(page, '[data-empty]');
     });
+    await step(page, 'Open Scores and Where to watch for Tuesday, December 16, 2025 (the NBA Cup championship), follow the link to Calendar, then open Scores for the next day.',
+      'Both pages say that the championship is on this day in Las Vegas and that Tallyhorn does not carry it, and neither says that no games are scheduled; Calendar lists it on Dec 16. The next day has no such line.', async () => {
+      const said = [];
+      for (const view of ['scores', 'watch']) {
+        await go(page, '#/' + view + '/2025-12-16');
+        const note = await text(page, '[data-cup-final]');
+        said.push(/NBA Cup championship game is on this day, in Las Vegas, Nevada\. Tallyhorn does not carry that game or its score/.test(note) && !(await text(page, '#page')).includes('No games are scheduled'));
+      }
+      await page.locator('[data-cup-final] [data-action=open-calendar]').click();
+      await page.waitForSelector('[data-calendar-date="ld-2025-12-16-cup"]');
+      const row = await text(page, '[data-calendar-date="ld-2025-12-16-cup"]');
+      await go(page, '#/scores/2025-12-17');
+      check('S3 Scores and Where to watch agree with Calendar on the day of an NBA Cup championship', said.every(Boolean) && /Dec 16.*NBA Cup championship game.*Las Vegas/s.test(row) && (await count(page, '[data-cup-final]')) === 0);
+      return row;
+    });
+    await step(page, 'Open the 2025 NBA Cup semifinal San Antonio at Oklahoma City, the Spurs\' game with Phoenix in Austin (Feb 19, 2026), and Scores for the semifinals\' day.',
+      'Each game page names the arena and city the game was played in (T-Mobile Arena, Las Vegas; Moody Center, Austin), says that it is not the home team\'s arena and shows no photograph; the scoreboard names the arena with its city.', async () => {
+      const seen = [];
+      for (const [id, place, team] of [['g-20251213-sas-okc', 'T-Mobile Arena, Las Vegas', 'Oklahoma City Thunder'], ['g-20260219-phx-sas', 'Moody Center, Austin', 'San Antonio Spurs']]) {
+        await go(page, '#/game/' + id);
+        const info = await text(page, '[data-game-info]');
+        seen.push(info.includes(place) && info.includes('Not the home arena of the ' + team + '.') && (await text(page, '[data-game-hero]')).includes(place) && (await count(page, '[data-venue-photo]')) === 0);
+      }
+      await go(page, '#/scores/2025-12-13');
+      const rows = await page.locator('[data-game] .ginfo').allTextContents();
+      check('S3 a game played away from the home team\'s arena shows its real place and no home-arena photograph', seen.every(Boolean) && rows.length === 2 && rows.every(x => x.includes('T-Mobile Arena, Las Vegas')));
+      return rows.join(' | ');
+    });
 
     // G1. The GUI standard as revised on 2026-12-16 for every App of that round: malformed, empty and unknown addresses,
     // tab titles, the status line, records changed elsewhere, an ended session, panels, required fields and wording.

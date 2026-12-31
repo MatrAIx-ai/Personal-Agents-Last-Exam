@@ -5,9 +5,13 @@
 // them the arena item is named here (LINKS) and the entry says so; everything else about it still comes from Wikidata.
 // Cities and time zones are authored (CITY and TIME_ZONE below), because Wikidata's are not consistent enough for this;
 // each entry marks which fields were authored.
-// Usage, from the package directory (needs the network): node dev/import-venues.cjs
+// The raw answer is saved, unchanged, as wikidata-home-arenas.json in the folder that WIKIDATA_RAW names, and its SHA-256
+// and time are printed, so that a record can name the answer it came from. The answer of 2026-12-12 was not kept.
+// Usage, from the package directory (needs the network): WIKIDATA_RAW=<folder> node dev/import-venues.cjs
 // The User-Agent contact comes from TALLYHORN_CONTACT when set.
-const fs = require('node:fs'), path = require('node:path');
+const crypto = require('node:crypto'), fs = require('node:fs'), path = require('node:path');
+const raw = process.env.WIKIDATA_RAW;
+if (!raw) throw new Error('Set WIKIDATA_RAW to the folder that keeps the raw Wikidata answer.');
 const teams = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../data/real/teams.json'), 'utf8')).teams;
 const QUERIED_ON = '2026-12-12';
 const TIME_ZONE = {ATL: 'America/New_York', BOS: 'America/New_York', BKN: 'America/New_York', CHA: 'America/New_York', CLE: 'America/New_York',
@@ -38,7 +42,10 @@ const file = uri => uri ? decodeURIComponent(uri.replace(/^.*Special:FilePath\//
   const res = await fetch(url, {headers: {'User-Agent': 'tallyhorn-data/1.0 (+' + (process.env.TALLYHORN_CONTACT || 'https://example.org') + ')',
     Accept: 'application/sparql-results+json'}});
   if (!res.ok) throw new Error('Wikidata answered ' + res.status);
-  const rows = (await res.json()).results.bindings;
+  const answer = Buffer.from(await res.arrayBuffer()), kept = path.join(raw, 'wikidata-home-arenas.json');
+  fs.writeFileSync(kept, answer, {flag: 'wx'}); // never over an earlier answer
+  console.log(kept + ', read ' + new Date().toISOString() + ', SHA-256 ' + crypto.createHash('sha256').update(answer).digest('hex'));
+  const rows = JSON.parse(answer.toString('utf8')).results.bindings;
   const venueOf = r => {
     const m = /Point\(([-\d.]+) ([-\d.]+)\)/.exec(r.coord?.value || '');
     return {wikidata: qid(r.venue.value), name: r.venueLabel.value, lat: m ? Number(Number(m[2]).toFixed(4)) : null, lon: m ? Number(Number(m[1]).toFixed(4)) : null,

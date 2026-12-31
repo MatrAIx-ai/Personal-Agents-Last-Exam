@@ -55,7 +55,7 @@ const SOURCES = [
 // Where each dated kind comes from, and why a synthetic kind is synthetic.
 const NO_SOURCE = 'no source this App may reuse has it';
 const PROVENANCE = {
-  'games played': ['mixed', 'real (balldontlie): date, tip-off, teams and final score, and the end-of-quarter scores in 2026-27; synthetic: the box scores of the synthetic players (2026-27), the minutes of the start and final events, the late fourth-quarter score of the fixture\'s games, and the channels that carry the game (except the 36 games with their real network, data/real/national-tv.json)'],
+  'games played': ['mixed', 'real (balldontlie): date, tip-off, teams and final score, and the end-of-quarter scores in 2026-27; synthetic: the box scores of the synthetic players (2026-27), the minutes of the start and final events, one late fourth-quarter score per 2026-27 game, and the channels that carry the game (except the 36 games with their real network, data/real/national-tv.json)'],
   'games scheduled': ['mixed', 'balldontlie: date, tip-off and teams of the published schedule; the channels that carry it are synthetic (' + NO_SOURCE + ')'],
   'postponements and reschedules': ['synthetic', 'a change of broadcast feeds (carriage is synthetic: ' + NO_SOURCE + ')'],
   'injury updates': ['synthetic', 'the players are synthetic (balldontlie\'s free tier has no current-roster endpoint, box scores or injuries, and made-up injury reports would be attributed to real people), and ' + NO_SOURCE + ' for injury reports'],
@@ -78,7 +78,7 @@ const PUBLIC_KINDS = new Set(['games played', 'games scheduled', 'postponements 
 const CATALOG = [
   ['league and seasons', 1 + seed.seasons.length, 'real', 'balldontlie (season dates from the games)'],
   ['teams', seed.teams.length, 'real', 'balldontlie'],
-  ['venues', seed.venues.length, 'real', 'Wikidata (cities and time zones authored)'],
+  ['venues', seed.venues.length, 'real', 'Wikidata (cities and time zones authored); the arenas of the games played away from the home team\'s are in data/real/other-venues.json'],
   ['national channels', seed.channels.filter(c => c.kind === 'national').length, 'real', 'English Wikipedia (each season\'s national partners)'],
   ['regions', seed.regions.length, 'synthetic', 'which metro areas each channel reaches: ' + NO_SOURCE],
   ['regional channels and the league pass', seed.channels.filter(c => c.kind !== 'national').length, 'synthetic', 'regional carriage: ' + NO_SOURCE],
@@ -90,7 +90,9 @@ const counted = [], excluded = [];
 for (const [source, field, list] of SOURCES) {
   for (const r of list) {
     const prov = PROVENANCE[source][0], date = dateOf(r.at), row = {...r, source, field, date, provenance: prov, real: prov !== 'synthetic', fully: prov === 'real'};
-    if (date < WINDOW[0] || date > WINDOW[1]) excluded.push({...row, reason: date < WINDOW[0] ? 'before the window: the 2024-25 season\'s games from October to December 2024, kept so its standings are complete' : 'after the window'});
+    if (date < WINDOW[0] || date > WINDOW[1]) excluded.push({...row, reason: date > WINDOW[1] ? 'after the window'
+      : source === 'league dates' ? 'before the window: the NBA Cup championship of the 2024-25 season, whose games are all kept'
+      : 'before the window: the 2024-25 season\'s games from October to December 2024, kept so its standings are complete'});
     else counted.push(row);
   }
 }
@@ -169,7 +171,8 @@ const lesson2 = measures(seed, {clock});
     const st = g.updates.find(u => u.kind === 'start'), at = (g.updates.filter(u => u.kind === 'schedule' && u.starts_at).at(-1) ?? g.scheduled).starts_at;
     if (st) (starts.get(g.scheduled.venue_id) || starts.set(g.scheduled.venue_id, []).get(g.scheduled.venue_id)).push([st.at, at]);
   }
-  const perVenue = [...starts.values()].map(l => ({delays: new Set(l.map(([a, b]) => Math.floor((Date.parse(a) - Date.parse(b)) / 60000))).size, seconds: new Set(l.map(([a]) => a.slice(17, 19))).size}));
+  // As in the realism rule, an arena counts from ten games on: the arenas of the few games played elsewhere are left out.
+  const perVenue = [...starts.values()].filter(l => l.length >= 10).map(l => ({delays: new Set(l.map(([a, b]) => Math.floor((Date.parse(a) - Date.parse(b)) / 60000))).size, seconds: new Set(l.map(([a]) => a.slice(17, 19))).size}));
   const slots = new Set(seed.games.map(g => ((g.updates.filter(u => u.kind === 'schedule' && u.starts_at).at(-1) ?? g.scheduled).starts_at).slice(14, 19)));
   const offers = f?.offers ?? [], runs = f?.waiver_runs ?? [];
   lesson2.times = {tip_off_slot_minutes: [...slots].sort(), venues: perVenue.length, fewest_start_delays_at_a_venue: Math.min(...perVenue.map(x => x.delays)),
@@ -256,7 +259,7 @@ function markdown() {
     ...Object.entries(lesson2.central).map(([k, x]) => row([k.replace(/_/g, ' '), x.n, x.mean, x.sd, (x.within_sd * 100).toFixed(1) + '%', (x.within_half_sd * 100).toFixed(1) + '%'])), '',
     `- Names: ${lesson2.names.names} team, venue, channel, service and fantasy team names; the most shared name stem ("${lesson2.names.most_shared_stem?.stem}") starts words in ${lesson2.names.most_shared_stem?.names ?? 0} names (limit 2); cross-products ${Object.values(lesson2.names.cross_products).reduce((a, b) => a + b, 0)}; ${lesson2.names.managers} managers with ${lesson2.names.distinct_manager_given_names} given names and ${lesson2.names.distinct_manager_surnames} surnames.`,
     `- Notices, as rendered: ${lesson2.notices.notices} notices, ${lesson2.notices.distinct_summaries} distinct summaries; the most repeated summary is in ${lesson2.notices.most_repeated_summary} and the most repeated phrase of its own in ${lesson2.notices.most_repeated_free_phrase} (limit ${lesson2.notices.limit}, that is 2% and at least 2). The template words are fixed product wording: counted with them, the most repeated phrase ("${lesson2.notices.phrase_with_template_words}") is in ${lesson2.notices.most_repeated_phrase_with_template_words} notices.`,
-    `- Times per source: tip-offs are scheduled at minutes ${lesson2.times.tip_off_slot_minutes.join(' and ')} past the hour (a league rule); at each of ${lesson2.times.venues} venues the actual starts come at ${lesson2.times.fewest_start_delays_at_a_venue} or more different delays and ${lesson2.times.fewest_start_seconds_at_a_venue} or more different seconds. Waiver runs are at 03:00 league time (a league rule) and are processed ${lesson2.times.waiver_processing_offsets_s.join(', ')} seconds later. ${lesson2.times.trade_offers} trade offers at ${lesson2.times.distinct_offer_times} different times of day.`, '',
+    `- Times per source: tip-offs are scheduled at minutes ${lesson2.times.tip_off_slot_minutes.join(' and ')} past the hour (a league rule); at each of the ${lesson2.times.venues} venues with ten or more games played the actual starts come at ${lesson2.times.fewest_start_delays_at_a_venue} or more different delays and ${lesson2.times.fewest_start_seconds_at_a_venue} or more different seconds. Waiver runs are at 03:00 league time (a league rule) and are processed ${lesson2.times.waiver_processing_offsets_s.join(', ')} seconds later. ${lesson2.times.trade_offers} trade offers at ${lesson2.times.distinct_offer_times} different times of day.`, '',
     '## Record counts by kind', '', row(['Kind', 'Records']), row(['---', '---:']), ...Object.entries(rc).map(([k, v]) => row([k.replace(/_/g, ' '), v])), '',
     '## By source', '', row(['Source', 'Date field', 'Records', 'Distinct dates', 'Earliest', 'Latest', 'After the clock', 'From the fixture']),
     row(['---', '---', '---:', '---:', '---', '---', '---:', '---:']),
