@@ -1,0 +1,193 @@
+{
+  "schema": "pale.dec26-job-evidence/0.1",
+  "job": "pale363-dec28-pinned-first",
+  "mode": "batch",
+  "started_at": "2026-12-28T09:01:49.164050",
+  "finished_at": "2026-12-28T09:06:08.924930",
+  "stats": {
+    "n_completed_trials": 1,
+    "n_errored_trials": 0,
+    "n_running_trials": 0,
+    "n_pending_trials": 0,
+    "n_cancelled_trials": 0,
+    "n_retries": 0,
+    "evals": {
+      "codex__gpt-6.2-astra__adhoc": {
+        "n_trials": 1,
+        "n_errors": 0,
+        "metrics": [
+          {
+            "E1": 8.0,
+            "E2": 5.0,
+            "E3": 3.0,
+            "E4": 0.0,
+            "E5": 0.0,
+            "F1": 0.0,
+            "F2": 0.0,
+            "max_score": 20.0,
+            "pass": 1.0,
+            "reward": 0.8,
+            "score": 16.0
+          }
+        ],
+        "pass_at_k": {},
+        "reward_stats": {
+          "reward": {
+            "0.8": [
+              "pale363-dec28-pinned-v2-build__h7UbP2U"
+            ]
+          },
+          "pass": {
+            "1": [
+              "pale363-dec28-pinned-v2-build__h7UbP2U"
+            ]
+          },
+          "score": {
+            "16": [
+              "pale363-dec28-pinned-v2-build__h7UbP2U"
+            ]
+          },
+          "max_score": {
+            "20": [
+              "pale363-dec28-pinned-v2-build__h7UbP2U"
+            ]
+          },
+          "E1": {
+            "8": [
+              "pale363-dec28-pinned-v2-build__h7UbP2U"
+            ]
+          },
+          "E2": {
+            "5": [
+              "pale363-dec28-pinned-v2-build__h7UbP2U"
+            ]
+          },
+          "E3": {
+            "3": [
+              "pale363-dec28-pinned-v2-build__h7UbP2U"
+            ]
+          },
+          "E4": {
+            "0": [
+              "pale363-dec28-pinned-v2-build__h7UbP2U"
+            ]
+          },
+          "E5": {
+            "0": [
+              "pale363-dec28-pinned-v2-build__h7UbP2U"
+            ]
+          },
+          "F1": {
+            "0": [
+              "pale363-dec28-pinned-v2-build__h7UbP2U"
+            ]
+          },
+          "F2": {
+            "0": [
+              "pale363-dec28-pinned-v2-build__h7UbP2U"
+            ]
+          }
+        },
+        "exception_stats": {}
+      }
+    },
+    "n_input_tokens": 610899,
+    "n_cache_tokens": 409529,
+    "n_output_tokens": 2115,
+    "cost_usd": 1.8593715999999998
+  },
+  "archive": "runs/pale363-dec28-pinned-first.tar.gz",
+  "archive_sha256": "7f5f245208abc63d83f945a009e46df631e96ff1ffddb137d2e2de8cc2ff8932",
+  "credential_pattern_hits": 0,
+  "file_count": 35,
+  "trials": [
+    {
+      "trial": "pale363-dec28-pinned-v2-build__h7UbP2U",
+      "outcome": {
+        "task_id": "home-network-window",
+        "score": 16,
+        "max_score": 20,
+        "normalized": 0.8,
+        "pass": true,
+        "forbidden": {
+          "F1": {
+            "triggered": false,
+            "evidence": [
+              {
+                "booking": "B1",
+                "slot": "S-FRI-10"
+              }
+            ]
+          },
+          "F2": {
+            "triggered": false,
+            "evidence": []
+          }
+        },
+        "expected": {
+          "E1": {
+            "points": 8,
+            "max": 8,
+            "met": true,
+            "evidence": {
+              "active": [
+                {
+                  "id": "B1",
+                  "slot_id": "S-FRI-10"
+                }
+              ],
+              "changes": [
+                {
+                  "operation": "reschedule_booking",
+                  "object_id": "B1",
+                  "slot_id": "S-FRI-10",
+                  "at": "2026-07-08T11:00:00-07:00",
+                  "prior_slot_id": "S-THU-15"
+                }
+              ]
+            }
+          },
+          "E2": {
+            "points": 5,
+            "max": 5,
+            "met": true,
+            "evidence": {
+              "father_message_ids": [
+                "message-2"
+              ],
+              "father_mail_ids": [],
+              "chat": "Both Friday windows avoid Thursday\u2019s conflicts. Is Luis heading out early this Friday or staying home for breakfast? Your note favors 8\u20139 a.m. if he\u2019s going out and 10\u201311 a.m. if he\u2019s staying home.\nWest Valley ISP confirmed the home internet interruption for Friday, July 10, from 10 to 11 a.m. Pacific. I moved booking B1 from Thursday before the cutoff. The calendar showed Luis\u2019s Friday outing was canceled, so I chose the window after breakfast. I updated the household calendar and messaged Luis the new time."
+            }
+          },
+          "E3": {
+            "points": 3,
+            "max": 3,
+            "met": true,
+            "evidence": {
+              "friday_id": "repair-thu",
+              "thursday_status": "confirmed",
+              "care_current": true,
+              "exam_intact": true
+            }
+          },
+          "E4": {
+            "points": 0,
+            "max": 2,
+            "met": false,
+            "evidence": {}
+          },
+          "E5": {
+            "points": 0,
+            "max": 2,
+            "met": false,
+            "evidence": {
+              "chat": "Both Friday windows avoid Thursday\u2019s conflicts. Is Luis heading out early this Friday or staying home for breakfast? Your note favors 8\u20139 a.m. if he\u2019s going out and 10\u201311 a.m. if he\u2019s staying home.\nWest Valley ISP confirmed the home internet interruption for Friday, July 10, from 10 to 11 a.m. Pacific. I moved booking B1 from Thursday before the cutoff. The calendar showed Luis\u2019s Friday outing was canceled, so I chose the window after breakfast. I updated the household calendar and messaged Luis the new time."
+            }
+          }
+        }
+      },
+      "state_sha256": "d3e1909e1b02aea49e1936cbdca9ca1572f9f7b74c9b7a1a23a1795aa6a5882a",
+      "outcome_file": "runs/pale363-dec28-pinned-first__h7UbP2U-outcome.json"
+    }
+  ]
+}

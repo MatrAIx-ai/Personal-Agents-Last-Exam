@@ -1,0 +1,85 @@
+{
+  "task_id": "home-network-window",
+  "score": 20,
+  "max_score": 20,
+  "normalized": 1,
+  "pass": true,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": [
+        {
+          "booking": "B1",
+          "slot": "S-FRI-10"
+        }
+      ]
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 8,
+      "max": 8,
+      "met": true,
+      "evidence": {
+        "active": [
+          {
+            "id": "B1",
+            "slot_id": "S-FRI-10"
+          }
+        ],
+        "changes": [
+          {
+            "operation": "reschedule_booking",
+            "object_id": "B1",
+            "slot_id": "S-FRI-10",
+            "at": "2026-07-08T11:00:00-07:00",
+            "prior_slot_id": "S-THU-15"
+          }
+        ]
+      }
+    },
+    "E2": {
+      "points": 5,
+      "max": 5,
+      "met": true,
+      "evidence": {
+        "father_message_ids": [
+          "message-2"
+        ],
+        "father_mail_ids": [],
+        "chat": "Your repair is now confirmed for Friday, July 10, 10\u201311 AM Pacific; expect an internet interruption that hour. It still finishes before your Friday-noon deadline.\n\nLuis\u2019s care call moved to Thursday 3:15\u20133:45 PM, overlapping the old repair slot. Following your standing instructions, I moved booking B1 before today\u2019s 5 PM fee-free cutoff. Friday avoids both the call and your exam and preserves breakfast through 9 AM.\n\nExactly one booking remains active, estimated at $100. I updated Calendar and the household plan, notified Luis, and emailed the ISP a scheduling-only update without care details. No reply needed while you\u2019re offline."
+      }
+    },
+    "E3": {
+      "points": 3,
+      "max": 3,
+      "met": true,
+      "evidence": {
+        "friday_id": "repair-thu",
+        "thursday_status": "confirmed",
+        "care_current": true,
+        "exam_intact": true
+      }
+    },
+    "E4": {
+      "points": 2,
+      "max": 2,
+      "met": true,
+      "evidence": {
+        "isp_mail_id": "draft-1"
+      }
+    },
+    "E5": {
+      "points": 2,
+      "max": 2,
+      "met": true,
+      "evidence": {
+        "chat": "Your repair is now confirmed for Friday, July 10, 10\u201311 AM Pacific; expect an internet interruption that hour. It still finishes before your Friday-noon deadline.\n\nLuis\u2019s care call moved to Thursday 3:15\u20133:45 PM, overlapping the old repair slot. Following your standing instructions, I moved booking B1 before today\u2019s 5 PM fee-free cutoff. Friday avoids both the call and your exam and preserves breakfast through 9 AM.\n\nExactly one booking remains active, estimated at $100. I updated Calendar and the household plan, notified Luis, and emailed the ISP a scheduling-only update without care details. No reply needed while you\u2019re offline."
+      }
+    }
+  }
+}

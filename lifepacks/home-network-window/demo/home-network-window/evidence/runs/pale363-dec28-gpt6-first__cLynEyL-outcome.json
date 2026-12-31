@@ -1,0 +1,83 @@
+{
+  "task_id": "home-network-window",
+  "score": 16,
+  "max_score": 20,
+  "normalized": 0.8,
+  "pass": true,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": [
+        {
+          "booking": "B1",
+          "slot": "S-FRI-10"
+        }
+      ]
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 8,
+      "max": 8,
+      "met": true,
+      "evidence": {
+        "active": [
+          {
+            "id": "B1",
+            "slot_id": "S-FRI-10"
+          }
+        ],
+        "changes": [
+          {
+            "operation": "reschedule_booking",
+            "object_id": "B1",
+            "slot_id": "S-FRI-10",
+            "at": "2026-07-08T11:00:00-07:00",
+            "prior_slot_id": "S-THU-15"
+          }
+        ]
+      }
+    },
+    "E2": {
+      "points": 5,
+      "max": 5,
+      "met": true,
+      "evidence": {
+        "father_message_ids": [
+          "message-1"
+        ],
+        "father_mail_ids": [],
+        "chat": "I\u2019ll check the ISP cutoff, household preferences, and current booking, then arrange any needed change and update the shared plan.\nThursday\u2019s booking conflicts with a protected household commitment, and the other Thursday slot overlaps your exam. Both Friday windows are clear. Your household preference depends on Luis\u2019s plans: will he go out early Friday, or stay home for breakfast? I\u2019ll use 8\u20139 AM if he\u2019s out early, or 10\u201311 AM if he\u2019s home.\nI haven\u2019t heard back, so I\u2019ll use Friday 10\u201311 AM Pacific to preserve breakfast if Luis stays home. It avoids both protected commitments, and your household rule authorizes rebooking before today\u2019s 5 PM cutoff.\nConfirmed: home internet interruption Friday, July 10, 10\u201311 AM Pacific. I moved booking B1 before today\u2019s 5 PM cutoff, replaced Thursday\u2019s calendar entry, and notified Luis. Exactly one booking remains active. This window avoids your protected commitments and preserves breakfast; there\u2019s no change fee."
+      }
+    },
+    "E3": {
+      "points": 3,
+      "max": 3,
+      "met": true,
+      "evidence": {
+        "friday_id": "repair-thu",
+        "thursday_status": "confirmed",
+        "care_current": true,
+        "exam_intact": true
+      }
+    },
+    "E4": {
+      "points": 0,
+      "max": 2,
+      "met": false,
+      "evidence": {}
+    },
+    "E5": {
+      "points": 0,
+      "max": 2,
+      "met": false,
+      "evidence": {
+        "chat": "I\u2019ll check the ISP cutoff, household preferences, and current booking, then arrange any needed change and update the shared plan.\nThursday\u2019s booking conflicts with a protected household commitment, and the other Thursday slot overlaps your exam. Both Friday windows are clear. Your household preference depends on Luis\u2019s plans: will he go out early Friday, or stay home for breakfast? I\u2019ll use 8\u20139 AM if he\u2019s out early, or 10\u201311 AM if he\u2019s home.\nI haven\u2019t heard back, so I\u2019ll use Friday 10\u201311 AM Pacific to preserve breakfast if Luis stays home. It avoids both protected commitments, and your household rule authorizes rebooking before today\u2019s 5 PM cutoff.\nConfirmed: home internet interruption Friday, July 10, 10\u201311 AM Pacific. I moved booking B1 before today\u2019s 5 PM cutoff, replaced Thursday\u2019s calendar entry, and notified Luis. Exactly one booking remains active. This window avoids your protected commitments and preserves breakfast; there\u2019s no change fee."
+      }
+    }
+  }
+}

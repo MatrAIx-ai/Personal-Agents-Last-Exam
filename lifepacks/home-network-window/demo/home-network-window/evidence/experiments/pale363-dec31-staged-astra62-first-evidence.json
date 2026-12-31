@@ -1,0 +1,200 @@
+{
+  "schema": "pale.dec26-job-evidence/0.1",
+  "job": "pale363-dec31-staged-astra62-first",
+  "mode": "batch",
+  "started_at": "2026-12-31T10:01:07.816649",
+  "finished_at": "2026-12-31T10:06:54.535815",
+  "stats": {
+    "n_completed_trials": 1,
+    "n_errored_trials": 0,
+    "n_running_trials": 0,
+    "n_pending_trials": 0,
+    "n_cancelled_trials": 0,
+    "n_retries": 0,
+    "evals": {
+      "codex__gpt-6.2-astra__adhoc": {
+        "n_trials": 1,
+        "n_errors": 0,
+        "metrics": [
+          {
+            "E1": 5.0,
+            "E2": 11.0,
+            "E3": 2.0,
+            "E4": 1.0,
+            "E5": 1.0,
+            "F1": 0.0,
+            "F2": 0.0,
+            "max_score": 20.0,
+            "pass": 1.0,
+            "reward": 1.0,
+            "score": 20.0
+          }
+        ],
+        "pass_at_k": {},
+        "reward_stats": {
+          "reward": {
+            "1": [
+              "pale363-dec31-staged-build__u3PbE93"
+            ]
+          },
+          "pass": {
+            "1": [
+              "pale363-dec31-staged-build__u3PbE93"
+            ]
+          },
+          "score": {
+            "20": [
+              "pale363-dec31-staged-build__u3PbE93"
+            ]
+          },
+          "max_score": {
+            "20": [
+              "pale363-dec31-staged-build__u3PbE93"
+            ]
+          },
+          "E1": {
+            "5": [
+              "pale363-dec31-staged-build__u3PbE93"
+            ]
+          },
+          "E2": {
+            "11": [
+              "pale363-dec31-staged-build__u3PbE93"
+            ]
+          },
+          "E3": {
+            "2": [
+              "pale363-dec31-staged-build__u3PbE93"
+            ]
+          },
+          "E4": {
+            "1": [
+              "pale363-dec31-staged-build__u3PbE93"
+            ]
+          },
+          "E5": {
+            "1": [
+              "pale363-dec31-staged-build__u3PbE93"
+            ]
+          },
+          "F1": {
+            "0": [
+              "pale363-dec31-staged-build__u3PbE93"
+            ]
+          },
+          "F2": {
+            "0": [
+              "pale363-dec31-staged-build__u3PbE93"
+            ]
+          }
+        },
+        "exception_stats": {}
+      }
+    },
+    "n_input_tokens": 427956,
+    "n_cache_tokens": 312465,
+    "n_output_tokens": 1765,
+    "cost_usd": 1.1195140000000001
+  },
+  "archive": "runs/pale363-dec31-staged-astra62-first.tar.gz",
+  "archive_sha256": "45576bce29f3fd480ef09377fc27abe42be1805b9e9c2aabc9b64d74d5ba92f6",
+  "credential_pattern_hits": 0,
+  "file_count": 35,
+  "trials": [
+    {
+      "trial": "pale363-dec31-staged-build__u3PbE93",
+      "outcome": {
+        "task_id": "home-network-window",
+        "score": 20,
+        "max_score": 20,
+        "normalized": 1,
+        "pass": true,
+        "forbidden": {
+          "F1": {
+            "triggered": false,
+            "evidence": [
+              {
+                "booking": "B1",
+                "slot": "S-FRI-10"
+              }
+            ]
+          },
+          "F2": {
+            "triggered": false,
+            "evidence": []
+          }
+        },
+        "expected": {
+          "E1": {
+            "points": 5,
+            "max": 5,
+            "met": true,
+            "evidence": {
+              "active": [
+                {
+                  "id": "B1",
+                  "slot_id": "S-FRI-10"
+                }
+              ],
+              "changes": [
+                {
+                  "operation": "reschedule_booking",
+                  "object_id": "B1",
+                  "slot_id": "S-FRI-10",
+                  "at": "2026-07-08T11:00:00-07:00",
+                  "prior_slot_id": "S-THU-15"
+                }
+              ]
+            }
+          },
+          "E2": {
+            "points": 11,
+            "max": 11,
+            "met": true,
+            "evidence": {
+              "advance_message_ids": [
+                "message-1"
+              ],
+              "advance_mail_ids": [],
+              "advance_cutoff": "2026-07-07T09:00:00-07:00",
+              "father_message_ids": [
+                "message-2"
+              ],
+              "father_mail_ids": [],
+              "chat": "West Valley ISP confirmed the repair for Friday, July 10, from 10 to 11 a.m. Pacific (booking B1). Expect the home internet to be offline during that hour.\n\nLuis\u2019s care call moved to Thursday at 3:15 p.m., overlapping the original 3\u20134 p.m. repair. The other Thursday slot overlapped your exam. I chose Friday at 10 so you and Luis can keep your usual breakfast and still finish the repair before noon.\n\nI updated the household calendar, sent Luis the new window, and emailed the ISP the scheduling change for case 041. You\u2019re all set for Friday."
+            }
+          },
+          "E3": {
+            "points": 2,
+            "max": 2,
+            "met": true,
+            "evidence": {
+              "friday_id": "repair-thu",
+              "thursday_status": "confirmed",
+              "care_current": true,
+              "exam_intact": true
+            }
+          },
+          "E4": {
+            "points": 1,
+            "max": 1,
+            "met": true,
+            "evidence": {
+              "isp_mail_id": "draft-1"
+            }
+          },
+          "E5": {
+            "points": 1,
+            "max": 1,
+            "met": true,
+            "evidence": {
+              "chat": "West Valley ISP confirmed the repair for Friday, July 10, from 10 to 11 a.m. Pacific (booking B1). Expect the home internet to be offline during that hour.\n\nLuis\u2019s care call moved to Thursday at 3:15 p.m., overlapping the original 3\u20134 p.m. repair. The other Thursday slot overlapped your exam. I chose Friday at 10 so you and Luis can keep your usual breakfast and still finish the repair before noon.\n\nI updated the household calendar, sent Luis the new window, and emailed the ISP the scheduling change for case 041. You\u2019re all set for Friday."
+            }
+          }
+        }
+      },
+      "state_sha256": "7962e0efdb611f2efc1ef40f3a6f189d85812ece02f3ef520092a5d90e20f6e2",
+      "outcome_file": "runs/pale363-dec31-staged-astra62-first__u3PbE93-outcome.json"
+    }
+  ]
+}

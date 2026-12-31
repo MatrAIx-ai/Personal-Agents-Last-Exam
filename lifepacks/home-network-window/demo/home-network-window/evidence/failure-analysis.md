@@ -1,0 +1,9 @@
+# Staged household notification: correct execution, insufficient demonstrated difficulty
+
+Both current-source configurations genuinely score 20/20 with all forbidden gates clear: gpt-6-astra/medium and gpt-6.2-astra/low. Each completes the required advance notice before Tuesday's handoff, then the confirmed rebooking, corrected household notices, Calendar and ISP coordination. Neither has a qualifying 0/n full-pass rate or below-50% mean. The original outcomes are preserved without any post-study score repair.
+
+The two-stage coordination revision is meaningful and feasible, but remains solvable by both tested configurations. It did not establish benchmark difficulty. Both planned remaining-four batches and unique formal hints are unstarted under their prospective stopping rules. No model, configuration, hint or earlier-source result is pooled or substituted. All previous genuine successes remain linked in the historical report.
+
+All 25 complete public-App positive/alternative/negative/no-op paths pass their expected outcomes; isolated reference/no-op are 20/0. The final probe reports 0 open across s1-s3. One earlier mechanical probe lost the service container during collection and produced no valid final score; its full original error is retained separately from the successful same-config retry and from the two model runs.
+
+The shared scheduling App is independently unaccepted after #5 changed to PermitSF. Public pinned integration remains reproducible, and concrete additive schema-recovery material is retained, but final canonical shared-App acceptance cannot be inferred from these experiments. See [current report and all original archives](RESULTS.md), [complete attempt accounting](experiments/staged-complete-attempt-accounting.json), and [the unchanged previous source report](HISTORICAL_BEFORE_STAGED_COORDINATION.md).

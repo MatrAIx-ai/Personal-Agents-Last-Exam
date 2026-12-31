@@ -1,0 +1,40 @@
+{
+  "schema": "pale.validation-protocol/0.2",
+  "date_utc": "2026-12-31",
+  "revision": "staged_household_notification",
+  "model": "gpt-6-astra",
+  "effort": "medium",
+  "agent": "codex",
+  "agent_version": "0.177.1",
+  "harbor_version": "0.27.0",
+  "unhinted_first": "pale363-dec31-staged-first",
+  "unhinted_remaining_four": "pale363-dec31-staged-remaining",
+  "formal_hint_only": "pale363-dec31-staged-hinted",
+  "formal_hint_substitution_allowed": false,
+  "hint_sha256": "72c2ff72f7129bf6e924c8ba01077783dea1b4b2c88a23cd17d34e98174aa9a5",
+  "budget": {
+    "agent_timeout_seconds_per_session": 1800,
+    "verifier_timeout_seconds": 300,
+    "max_retries": 0,
+    "formal_unhinted_trials": 5,
+    "formal_hinted_trials": 1
+  },
+  "stopping_rule": "Publish the first original result before continuation. Any genuine unhinted full pass stops this source/model qualification. After a first failure, require the one formal fixed hint itself to score 20/20 with all gates before starting the remaining four. Failed hints are never replaced; all attempted runs, errors and costs are retained.",
+  "rubric_change_before_freeze": {
+    "E1": 5,
+    "E2": 11,
+    "E3": 2,
+    "E4": 1,
+    "E5": 1,
+    "max_score": 20,
+    "pass_min": 16,
+    "forbidden": [
+      "F1",
+      "F2"
+    ]
+  },
+  "previous_successes_preserved_as_original_source_results": true,
+  "qualification_claimed": false,
+  "dependency_pin": "062de20f7e1216d5b1c186c51ede21024859cd57",
+  "dependency_accepted": false
+}
