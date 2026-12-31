@@ -13,11 +13,11 @@ import {factsLabel, LABEL_STYLES, nutrientTables, energySplit, ofSums} from '../
 import {openPickFood} from '../dialogs/add-food.js';
 import {openImport} from '../dialogs/import-recipe.js';
 import {draftOf, keepDraft, dropDraft} from '../drafts.js';
-import {goldCard} from '../dialogs/answer.js';
+import {goldCard, openAnswer} from '../dialogs/answer.js';
 
-const FEWEST = 0.1, MOST = 1000, HEAVIEST = 10000;      // servings of a recipe, grams of a serving size (src/recipes.cjs)
-const blank = () => ({name: '', servings: '1', basis: 'count', weight: '', serving_name: '', sizes: [], note: '', rows: [], based: null});
-const fromRecipe = r => ({name: r.name, servings: num(r.servings, 4), basis: 'count', weight: num(r.serving.grams, 2), serving_name: r.serving.label === 'serving' ? '' : r.serving.label, sizes: r.sizes.map(x => ({label: x.label, grams: num(x.grams, 2)})), note: r.note,
+const FEWEST = 0.1, MOST = 1000, HEAVIEST = 10000, MOST_COOKED = 100000;      // servings of a recipe, grams of a serving size (src/recipes.cjs)
+const blank = () => ({name: '', servings: '1', basis: 'count', weight: '', serving_name: '', sizes: [], note: '', cooked: '', tags: '', rows: [], based: null});
+const fromRecipe = r => ({name: r.name, servings: num(r.servings, 4), basis: 'count', weight: num(r.serving.grams, 2), serving_name: r.serving.label === 'serving' ? '' : r.serving.label, sizes: r.sizes.map(x => ({label: x.label, grams: num(x.grams, 2)})), note: r.note, cooked: r.cooked_grams === null ? '' : num(r.cooked_grams, 2), tags: r.tags.join(', '),
   rows: r.ingredients.map(toRow), based: r.version});
 
 export async function recipeEditorPage(ctx) {
@@ -27,7 +27,7 @@ export async function recipeEditorPage(ctx) {
   catch (e) { if (e.code === 'not_found') return missingRecipe(ctx); throw e; }
   if (recipe && recipe.status === 'archived') return recipePage(ctx);
   const kept = draftOf(address), draft = kept || (recipe ? fromRecipe(recipe) : blank());
-  if (!draft.sizes) draft.sizes = [];   // a draft from an import has none
+  for (const [k, v] of [['sizes', []], ['cooked', ''], ['tags', '']]) draft[k] ??= v;   // a draft from an import has none
   const touch = () => { keepDraft(address, draft); state.hidden = false; changed(node); };
   const leave = to => { dropDraft(address); return ctx.navigate(to); };
   const back = id ? '/foods/recipes/' + id : '/foods/recipes';
@@ -49,6 +49,8 @@ export async function recipeEditorPage(ctx) {
   const count = text('Servings in the recipe', draft.servings, v => { draft.servings = v; sync(); }, {type: 'number', step: 'any', min: '0', class: 'num-input'});
   const weight = text('Weight of one serving in grams', draft.weight, v => { draft.weight = v; sync(); }, {type: 'number', step: 'any', min: '0', class: 'num-input'});
   const label = text('Serving name', draft.serving_name, v => { draft.serving_name = v; sync(); }, {maxlength: '60', placeholder: 'serving'});
+  const cooked = text('Weight of the cooked dish in grams', draft.cooked, v => { draft.cooked = v; sync(); }, {type: 'number', step: 'any', min: '0', class: 'num-input', placeholder: 'optional'}), cookedNote = h('p', {class: 'form-note'});
+  const tags = text('Tags', draft.tags, v => { draft.tags = v; }, {maxlength: '320', placeholder: 'e.g. dinner, quick'});
   const note = h('textarea', {class: 'note-input', rows: '4', maxlength: '2000', 'aria-label': 'Notes', value: draft.note, placeholder: 'Steps, swaps, where the recipe is from…'});
   note.addEventListener('input', () => { draft.note = note.value; touch(); });
   const basis = [['count', 'By number of servings'], ['weight', 'By weight']].map(([v, t]) => {
@@ -80,7 +82,8 @@ export async function recipeEditorPage(ctx) {
   const labelBox = h('div', {class: 'editor-facts-label', 'aria-live': 'off'}), panel = h('div', {class: 'editor-nutrition', 'aria-live': 'off'});
   const list = foodList({rows: draft.rows, empty: 'No ingredients yet. Press ADD INGREDIENTS to search for the first one.', onChange: () => { touch(); sync(); },
     onTotals: t => { totals = t; sync(); }});
-  const total = () => (totals ? totals.total_grams : 0), weightText = grams => grouped(grams, 1) + ' g';
+  // What the dish weighs: once cooked, when that is given, or its ingredients together.
+  const dish = raw => (Number(draft.cooked) > 0 ? Number(draft.cooked) : raw), total = () => (totals && totals.total_grams ? dish(totals.total_grams) : 0), weightText = grams => grouped(grams, 1) + ' g';
   // By weight, a serving of the whole recipe as the page writes it (430 g for 429.96 g) is one serving.
   const servings = (all = total()) => { const w = Number(draft.weight); return draft.basis === 'count' ? Number(draft.servings) : !(w > 0) ? 0 : Math.abs(w - all) < 0.06 ? 1 : all / w; };
   // What is wrong with the serving, or null.
@@ -94,6 +97,7 @@ export async function recipeEditorPage(ctx) {
   function sync() {
     countField.hidden = draft.basis !== 'count'; weightField.hidden = draft.basis !== 'weight';
     const n = servings(), wrong = total() > 0 && servingProblem(), ok = total() > 0 && !wrong;
+    cookedNote.textContent = totals && totals.total_grams ? 'The ingredients weigh ' + weightText(totals.total_grams) + ' together.' : 'Without it, the dish weighs what its ingredients weigh.';
     sizeNote.textContent = !total() ? 'The weight of a serving follows from the ingredients.' : wrong ? wrong
       : draft.basis === 'count' ? 'One ' + unitName() + ' weighs ' + weightText(total() / n) + '.' : 'The recipe makes ' + num(n, 2) + ' × ' + weightText(Number(draft.weight)) + '.';
     if (!totals) { for (const box of [labelBox, panel]) clear(box, h('p', {class: 'detail-empty'}, draft.rows.length ? 'Working out the nutrition…' : 'The nutrition appears here once there is an ingredient.')); return; }
@@ -110,16 +114,19 @@ export async function recipeEditorPage(ctx) {
   const star = args => form.submit('favorites.set', args, async () => {});
   const problem = fieldProblem(form, () => node);
   async function save() {
-    const all = list.grams(), n = servings(all);      // the weight as it is now; the App's sums come a moment after a change
+    const all = dish(list.grams()), n = servings(all);      // the weight as it is now; the App's sums come a moment after a change
     if (!draft.name.trim()) return problem('Give the recipe a name.', name);
     if (!draft.rows.length) return problem('Add at least one ingredient.', addBtn);
     if (!draft.rows.every(rowOk)) return problem('Every ingredient needs an amount above 0 and no more than 10,000.', list.el.querySelector('[aria-invalid="true"]'));
+    if (draft.cooked !== '' && !(Number(draft.cooked) > 0 && Number(draft.cooked) <= MOST_COOKED)) return problem('The cooked dish must weigh more than 0 g and at most 100,000 g. Leave it empty if you did not weigh it.', cooked, 'invalid_amount');
+    const words = draft.tags.split(',').map(x => x.trim()).filter(Boolean);
+    if (words.length > 10 || words.some(x => x.length > 30)) return problem('Give at most 10 tags of at most 30 letters each, with a comma between them.', tags);
     const wrong = servingProblem(all);
     if (wrong) { sizeNote.textContent = ''; return problem(wrong, draft.basis === 'count' ? count : weight, 'invalid_amount'); }
     const sizes = draft.sizes.map(x => ({label: x.label.trim(), grams: Number(x.grams)}));
     const bad = sizes.findIndex(x => !x.label || !(x.grams > 0 && x.grams <= HEAVIEST)), box = part => sizeList.querySelector('[data-size="' + bad + '-' + part + '"]');
     if (bad >= 0) return sizes[bad].label ? problem('Enter what “' + sizes[bad].label + '” weighs: more than 0 g and at most 10,000 g.', box('grams')) : problem('Give the serving size a name and a weight, or remove it.', box('label'));
-    const args = {name: draft.name, servings: Number(n.toPrecision(8)), serving_name: unitName(), sizes, note: draft.note, ingredients: draft.rows.map(toItem)};
+    const args = {name: draft.name, servings: Number(n.toPrecision(8)), serving_name: unitName(), sizes, note: draft.note, cooked_grams: draft.cooked === '' ? null : Number(draft.cooked), tags: words, ingredients: draft.rows.map(toItem)};
     await form.submit(id ? 'recipes.update' : 'recipes.create', id ? {recipe_id: id, ...args} : args, async r => {
       toast(id ? 'Saved ' + r.recipe.name + ' as version ' + r.recipe.version : 'Created ' + r.recipe.name);
       await leave('/foods/recipes/' + r.recipe.id);
@@ -154,7 +161,10 @@ export async function recipeEditorPage(ctx) {
       row('Serving size', 'Say how the recipe is divided: into a number of servings, or by the weight of each one.', h('div', {class: 'choices', role: 'radiogroup', 'aria-label': 'Serving size'}, basis),
         h('div', {class: 'fd-form'}, field('Serving name', label), countField, weightField), sizeNote),
       row('More serving sizes', 'Other ways to measure it, such as a cup, each with its weight.', moreSizes, sizeList),
-      row('Notes', null, note), h('hr', {class: 'divider'}),
+      row('Cooked weight', 'What the finished dish weighs, if you put it on the scale. Water that boils away makes every serving lighter and 100 g of it richer.', h('span', {class: 'unit-row'}, cooked, 'g'), cookedNote),
+      row('Tags', 'Words to file it under, with commas between them. Your list of recipes can be narrowed to one.', tags),
+      row('Notes', null, note),
+      row('Barcode and languages', null, h('button', {type: 'button', class: 'btn btn-text', onclick: () => openAnswer('barcode')}, 'ADD A BARCODE'), h('button', {type: 'button', class: 'btn btn-text', onclick: () => openAnswer('translation')}, 'ADD A TRANSLATION')), h('hr', {class: 'divider'}),
       row('Nutrition label', 'It follows the ingredients and the serving size as you change them.', h('div', {class: 'label-row'}, labelBox, styleSel)),
       h('div', {class: 'editor-foot'}, buttons())),
     h('section', {class: 'card editor-overview'}, h('h2', {class: 'card-title card-title-lg'}, 'Every nutrient'),

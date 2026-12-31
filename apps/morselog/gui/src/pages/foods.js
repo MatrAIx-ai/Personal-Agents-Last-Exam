@@ -76,7 +76,12 @@ export async function customFoodsPage(ctx) {
 }
 
 export async function recipesPage(ctx) {
-  const {q, sort, items, total} = await listRead(ctx, 'recipes');
+  // With ?tag=… the list is narrowed to the recipes filed under that word; the tags in use stand above the list.
+  const filed = (await read('recipes.list', {})).recipes, same = (a, b) => a.toLowerCase() === b.toLowerCase(), tag = (ctx.query.get('tag') || '').trim();
+  const used = filed.flatMap(r => r.tags).filter((t, i, all) => all.findIndex(x => same(x, t)) === i).sort((a, b) => a.localeCompare(b, 'en')), found = await listRead(ctx, 'recipes'), {q, sort} = found;
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean), narrowed = filed.filter(r => r.tags.some(t => same(t, tag)) && words.every(w => r.name.toLowerCase().includes(w)));
+  if (sort === 'name') narrowed.sort((a, b) => a.name.localeCompare(b.name, 'en'));
+  const {items, total} = tag ? {items: narrowed, total: narrowed.length} : found;
   const rows = items.map(x => link('/foods/recipes/' + x.id, {class: 'list-row', role: 'listitem', dataset: {recipeId: x.id}},
     h('span', {class: 'row-main'}, h('span', {class: 'row-name'}, x.name),
       h('span', {class: 'row-sub'}, '1 ' + x.serving.label + ' (' + grouped(x.serving.grams, 1) + ' g) · ' + grouped(x.energy_per_serving) + ' kcal' +
@@ -86,6 +91,7 @@ export async function recipesPage(ctx) {
     searchLabel: 'Search recipes', searchHint: 'Find a recipe by name…', listLabel: 'Your recipes',
     empty: 'You have no recipes yet. Create one from its ingredients, or import one you have written down.',
     foot: countText(total, items.length, 'recipe', 'recipes', q)});
+  if (used.length) node.querySelector('.list-tools').after(h('p', {class: 'tag-row'}, 'Tags: ', used.map(t => link('/foods/recipes' + (same(t, tag) ? '' : '?tag=' + encodeURIComponent(t)), {class: 'tag', 'aria-current': same(t, tag) ? 'true' : null}, t))));
   node.classList.add('recipes-page');
   node.querySelector('.card').before(goldCard({picture: 'gold-recipe', title: 'Bring in recipes with Gold', text: 'Gold reads a recipe straight from its web page. Here you can paste the text of any recipe instead.'}));
   return {title: 'Custom Recipes', node};
@@ -160,7 +166,8 @@ export async function recipePage(ctx) {
     h('div', {class: 'detail-head'},
       h('div', {class: 'detail-titles'}, h('h1', {class: 'page-title'}, recipe.name, archived ? h('span', {class: 'badge badge-muted'}, 'Archived') : null),
         h('p', {class: 'page-desc'}, recipe.ingredients.length + (recipe.ingredients.length === 1 ? ' ingredient' : ' ingredients') + ' · makes ' + num(recipe.servings, 2) + (recipe.servings === 1 ? ' serving' : ' servings') +
-          ' of ' + grouped(recipe.serving.grams, 1) + ' g' + recipe.sizes.map(x => ' · ' + x.label + ' ' + grouped(x.grams, 1) + ' g').join('') + ' · version ' + recipe.version + ', ' + instant(recipe.created_at))),
+          ' of ' + grouped(recipe.serving.grams, 1) + ' g' + (recipe.cooked_grams === null ? '' : ' · weighs ' + grouped(recipe.cooked_grams, 1) + ' g cooked') + recipe.sizes.map(x => ' · ' + x.label + ' ' + grouped(x.grams, 1) + ' g').join('') + ' · version ' + recipe.version + ', ' + instant(recipe.created_at)),
+        recipe.tags.length ? h('p', {class: 'tag-row'}, recipe.tags.map(t => link('/foods/recipes?tag=' + encodeURIComponent(t), {class: 'tag'}, t))) : null),
       archived ? null : starButton({id: recipe.id, name: recipe.name, favorite: starred, write: args => form.submit('favorites.set', args, async () => {})}),
       archived ? null : h('div', {class: 'detail-actions'},
         link('/foods/recipes/' + recipe.id + '/edit', {class: 'btn'}, icon('edit', 'icon inline-icon'), 'Edit recipe'),
@@ -181,7 +188,8 @@ export async function recipePage(ctx) {
               h('td', {class: 'num'}, num(i.amount, 2)), h('td', {}, unitText(i.unit, i.grams, i.amount)),
               h('td', {class: 'num'}, i.energy === null ? 'n/a' : grouped(i.energy, 1) + ' kcal'), h('td', {class: 'num'}, grouped(i.grams, 1) + ' g')))),
             h('tfoot', {}, h('tr', {}, h('td', {}, 'Whole recipe'), h('td', {class: 'fl-src'}), h('td', {}), h('td', {}), h('td', {class: 'num'}, recipe.reported.energy === null ? 'n/a' : grouped(recipe.reported.energy * recipe.servings, 1) + ' kcal'),
-              h('td', {class: 'num'}, grouped(recipe.total_grams, 1) + ' g')))))),
+              h('td', {class: 'num'}, grouped(recipe.raw_grams, 1) + ' g')),
+              recipe.cooked_grams === null ? null : h('tr', {class: 'cooked-row'}, h('td', {}, 'Once cooked'), h('td', {class: 'fl-src'}), h('td', {}), h('td', {}), h('td', {}), h('td', {class: 'num'}, grouped(recipe.cooked_grams, 1) + ' g')))))),
         recipe.note ? h('section', {class: 'card'}, h('h2', {class: 'card-title'}, 'Notes'), h('p', {class: 'note-text'}, recipe.note)) : null,
         nutrientsCard(amounts, null, 'In one serving.'),
         versionsCard(recipe.versions, recipe.version))));

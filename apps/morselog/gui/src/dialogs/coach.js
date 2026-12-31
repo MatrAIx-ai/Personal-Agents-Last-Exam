@@ -55,7 +55,7 @@ async function today() {
 async function goals(ctx) {
   const o = await read('targets.overview', {}), {goals: g, targets: t, profile: p} = o, c = g.check_in, kcal = t.energy.kcal, held = t.rows.filter(r => r.set_by === 'professional').length;
   const gap = kcal === null || g.maintenance_kcal === null ? null : Math.round(kcal - g.maintenance_kcal);
-  return {say: [kcal === null ? 'No energy target is set.' : 'Your energy target is ' + grouped(kcal) + ' kcal a day' + (gap === null ? '.' : Math.abs(gap) < 20 ? ', about what keeps your weight.' : ', ' + grouped(Math.abs(gap)) + ' kcal ' + (gap < 0 ? 'below' : 'above') + ' what keeps your weight.'),
+  return {say: [kcal === null ? 'No energy target is set.' : 'You aim for ' + grouped(kcal) + ' kcal a day' + (gap === null ? '.' : Math.abs(gap) < 20 ? ', about what keeps your weight.' : ', ' + grouped(Math.abs(gap)) + ' kcal ' + (gap < 0 ? 'below' : 'above') + ' what keeps your weight.'),
     g.goal ? 'Your goal is ' + massText(g.goal.goal_kg, p.units) + (g.progress ? ', and you weigh ' + massText(g.progress.current_kg, p.units) + '.' : '.') : 'You have no weight goal.',
     c && c.pace_kg_per_week !== null ? 'Over the last four weeks you were ' + paceText(c.pace_kg_per_week, p.units) + '; the plan is ' + paceText(c.planned_kg_per_week, p.units) + '.' : g.goal ? 'There are too few weights in the last four weeks to see a pace. Weigh yourself once or twice a week.' : null,
     c && c.due ? 'Your weekly check-in is due.' : null,

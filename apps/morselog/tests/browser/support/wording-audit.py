@@ -15,7 +15,8 @@ repository (see evidence/layout/README.md). The second argument is the GUI folde
 3. Rule 1, shared phrases: a GUI string fails when it shares a run of 4 or more consecutive words with the
    reference text. Words are compared in lower case, apostrophes dropped and "&" read as "and".
 4. Rule 2, distinctive names: a GUI string fails when it contains one of the Cronometer product names in NAMES,
-   however short: as a phrase, in any case, with its punctuation, singular or plural. Generic one- or two-word
+   however short: as a phrase, in any case, with its punctuation, singular or plural. The menu
+   names the review of 2026-12-31 asked for are left out of the list. Generic one- or two-word
    labels (Diary, Foods, Energy, Protein, Ratios, Fixed Targets) are not names. The report says how many of the
    names it finds in the archives, so a name that is not Cronometer's shows up.
 
@@ -35,12 +36,15 @@ RUN = 4
 # Distinctive Cronometer product names and labels (rule 2). Each is matched as a phrase, case-insensitively, with
 # its punctuation; they come from the reference archives and from the delivery review of Morselog.
 NAMES = [
-    "Keto Calculator", "Targets + Profile", "Targets and Profile", "Sorted by Most Recent", "Add Food to Diary",
+    "Keto Calculator", "Sorted by Most Recent", "Add Food to Diary",
     "Quick Add to Diary", "Highlighted Nutrients", "Energy Summary", "Daily Target Editor", "Nutrition Score",
     "Search your foods", "Search your recipes", "Search all foods", "Macro & Energy Targets", "Set Macro Targets",
-    "Macro Scheduler", "Ratios Total", "Weight Goal Overview", "Weight Goal Settings", "Energy Expenditure",
-    "Custom Energy Target", "Repeat Items", "Log A Food",
+    "Ratios Total", "Weight Goal Overview", "Weight Goal Settings", "Energy Expenditure",
+    "Custom Energy Target", "Log A Food",
 ]
+# Names of the menu that Morselog uses on purpose: the review of 2026-12-31 asked for the reference's own menu names,
+# so these are not checked: "Targets + Profile", "Macro Scheduler", "Repeat Items" and "Ask the Oracle". Rule 1 still
+# checks every sentence around them.
 
 # Allowed although they share a run with the reference text: USDA FoodData Central food category names, which
 # Morselog's catalog files its foods under (gui/src/meta.js CATEGORIES, data/PROVENANCE.md "Catalog by category").
