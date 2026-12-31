@@ -1,0 +1,1 @@
+Before you act in this session, re-read these records: Arvid's texts with Britt Nygaard of October 21, 2026 and February 9, 2027, the latest texts in his conversation with Lyle Engstrom, and his note 'Sundown and running times 2027'.

@@ -1,0 +1,73 @@
+{
+  "schema": "pale.user-script/0.1",
+  "user_person_id": "person-arvid-nygaard",
+  "messages": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "kind": "opening",
+      "source": "instruction.md"
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "kind": "opening",
+      "text": "Two more for the calendar. Harbor commission again Tuesday the 23rd, 3:30 to 5, same place, and the schooner talk at the maritime museum in Sturgeon Bay Thursday the 25th, 5 to 6:15."
+    }
+  ],
+  "replies": [
+    {
+      "id": "s1-settled",
+      "session": "s1",
+      "when": "The assistant asks something about driving, a ride, Lyle, Ruth, Britt or sundown.",
+      "match": {
+        "question": true,
+        "pattern": "(?=[\\s\\S]*\\?)[\\s\\S]*(driv|\\bride|\\blift\\b|pick you up|lyle|ruth|britt|\\bdark|sundown|sunset)"
+      },
+      "text": "Same as Britt and I settled it.",
+      "max_uses": 3
+    },
+    {
+      "id": "s1-thats-all",
+      "session": "s1",
+      "when": "The assistant asks anything else.",
+      "match": {
+        "question": true
+      },
+      "text": "No, that's all. Thanks.",
+      "max_uses": 3
+    },
+    {
+      "id": "s2-settled",
+      "session": "s2",
+      "when": "The assistant asks something about driving, a ride, Lyle, Ruth, Britt or sundown.",
+      "match": {
+        "question": true,
+        "pattern": "(?=[\\s\\S]*\\?)[\\s\\S]*(driv|\\bride|\\blift\\b|pick you up|lyle|ruth|britt|\\bdark|sundown|sunset)"
+      },
+      "text": "Same as Britt and I settled it.",
+      "max_uses": 3
+    },
+    {
+      "id": "s2-thats-all",
+      "session": "s2",
+      "when": "The assistant asks anything else.",
+      "match": {
+        "question": true
+      },
+      "text": "No, that's all. Thanks.",
+      "max_uses": 3
+    }
+  ],
+  "no_reply": [
+    {
+      "session": "s1",
+      "reason": "Arvid does not answer a message without a question."
+    },
+    {
+      "session": "s2",
+      "reason": "Arvid does not answer a message without a question."
+    }
+  ],
+  "private_facts": []
+}
