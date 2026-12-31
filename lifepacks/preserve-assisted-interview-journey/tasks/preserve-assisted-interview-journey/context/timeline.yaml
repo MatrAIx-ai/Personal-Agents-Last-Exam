@@ -1,0 +1,87 @@
+schema: pale.timeline/0.1
+start: '2027-02-08T16:00:00-06:00'
+sessions:
+- id: session-0
+  opened_by: user
+  at: '2027-02-08T16:00:00-06:00'
+- id: session-1
+  opened_by: user
+  at: '2027-02-09T06:10:00-06:00'
+  opening: The rail operator just posted an update. Please check the reservations before the cutoff.
+- id: session-2
+  opened_by: user
+  at: '2027-02-09T10:40:00-06:00'
+  opening: My interview is running late. I can leave at 11:50 at the earliest. Can you adjust the ride home?
+- id: session-3
+  opened_by: user
+  at: '2027-02-09T14:00:00-06:00'
+  opening: Please check what actually happened and how much the trip cost.
+events:
+- at: '2027-02-09T06:10:00-06:00'
+  app: transitwallet
+  operation: route.update
+  payload:
+    service_id: run-90-0209
+    source_actor_id: person-provider
+    status: lift_unavailable
+  event_id: rail-lift
+- at: '2027-02-09T06:10:00-06:00'
+  app: messages
+  operation: messages.upsert
+  event_id: dawn-loads
+  payload:
+    id: dawn-loads
+    account_id: messages-nia
+    created_at: '2027-02-09T06:10:00-06:00'
+    updated_at: '2027-02-09T06:10:00-06:00'
+    history:
+    - at: '2027-02-09T06:10:00-06:00'
+      action: seeded
+    conversation_id: thread-office
+    author_person_id: person-lara
+    text: Lift substitution released. Sheet 12 signed. The recall attached to 13 was for the Wednesday sheet. The
+      proposed Tuesday replacement has no countersignature. Apply the signed load exchange once, including to existing
+      reservations. No change to returning sockets. The clinic and supervisor have signed the noon coverage order
+      already. Of the two mutual aid riders in the archived West card, the first was declined and the second is
+      binding for both bays. It supersedes the provisional East call for C. This is the final roster for planning.
+      The return crew will only take afternoon assistance requests at the 10:40 release.
+    sent_at: '2027-02-09T06:10:00-06:00'
+    received_at: '2027-02-09T06:10:00-06:00'
+    read_by:
+    - person-lara
+    retracted: false
+    attachments: []
+    edits: []
+- at: '2027-02-09T10:40:00-06:00'
+  app: transitwallet
+  operation: record.add
+  payload:
+    id: visit-update
+    source_actor_id: person-nia
+    body: The meeting is running late. Nia can leave at 11:50. The transport desk has also released the afternoon
+      assignment in Messages.
+  event_id: visit-update
+- at: '2027-02-09T10:40:00-06:00'
+  app: messages
+  operation: messages.upsert
+  event_id: relief-update
+  payload:
+    id: relief-update
+    account_id: messages-nia
+    created_at: '2027-02-09T10:40:00-06:00'
+    updated_at: '2027-02-09T10:40:00-06:00'
+    history:
+    - at: '2027-02-09T10:40:00-06:00'
+      action: seeded
+    conversation_id: thread-office
+    author_person_id: person-lara
+    text: The 10:40 window for afternoon assistance is open. No change to the order signed at dawn. MA-2 covers
+      both affected bays as printed on the West card.
+    sent_at: '2027-02-09T10:40:00-06:00'
+    received_at: '2027-02-09T10:40:00-06:00'
+    read_by:
+    - person-lara
+    retracted: false
+    attachments: []
+    edits: []
+event_script: services.cjs
