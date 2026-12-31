@@ -48,10 +48,11 @@ module.exports = P => {
     object_type: oneOfValues('share_grant', 'proposal'), object_id: id, object_version: int(1), title: str(1, 200), text: str(1, 2000), at: instant});
 
   // ---- settings (one object) ----
-  const settings = obj({
+  const settingsFields = {
     visible_nutrients: {type: 'object', additionalProperties: bool, description: 'Nutrient id -> shown or hidden, for those changed from the default.'},
     highlighted: arr(nutrientId, 8, 1),
     carbs: oneOfValues('net', 'total'),
+    net_carbs_without: arr(oneOfValues('fiber', 'sugar_alcohol', 'allulose', 'fructose'), 4),      // absent: fiber and sugar alcohol
     water: obj({unit: oneOfValues('fl oz', 'ml'), goal_ml: num, sizes_ml: arr(num, 6, 1), count_in_totals: bool}),
     // Expenditure: BMR (Mifflin-St Jeor, or entered), a baseline activity share of it, logged exercise, and optionally
     // the thermic effect of food. add_exercise raises the energy target by the exercise burned.
@@ -61,7 +62,7 @@ module.exports = P => {
       show_uncategorized: bool, show_macros: bool, start_week_on: oneOfValues('mon', 'sun')}),
     body_fat_pct: nullable(num),
     research_opt_in: bool
-  });
+  }, settings = obj(settingsFields, Object.keys(settingsFields).filter(k => k !== 'net_carbs_without'));
 
   return {
     WEEKDAYS, SCOPES,

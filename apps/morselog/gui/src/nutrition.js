@@ -2,7 +2,7 @@
 // `amounts` is what they read: get(id) -> {value, partial, missing}. A partial value is the sum of the foods that report
 // the nutrient when others do not; it is drawn as "≥ 3.2 mg" and never as a complete total.
 import {h, s} from './dom.js';
-import {NUTRIENTS, NUTRIENT_GROUPS, nutrientName, nutrientUnit} from './meta.js';
+import {NUTRIENTS, NUTRIENT_GROUPS, netCarbs, nutrientName, nutrientUnit} from './meta.js';
 import {grouped} from './format.js';
 
 // U.S. Daily Values for adults and children from 4 years: 21 CFR 101.9(c)(8)(iv) and (c)(9), based on 2,000 kcal a day.
@@ -21,8 +21,8 @@ export const ofSums = (sums, missing, count, share = 1) => ({of: 'foods', count,
 
 function withNet(amounts, id) {
   if (id !== 'net_carbs') return amounts.get(id);
-  const [carbs, fiber, polyols] = ['carbs', 'fiber', 'sugar_alcohol'].map(amounts.get);
-  return known(carbs.value) && known(fiber.value) ? {value: Math.max(0, carbs.value - fiber.value - (polyols.value || 0)), missing: 0, partial: carbs.partial || fiber.partial} : {value: null, missing: 0};
+  const value = netCarbs(x => amounts.get(x).value);
+  return {value, missing: 0, partial: value !== null && (amounts.get('carbs').partial || amounts.get('fiber').partial)};
 }
 const written = (a, id, digits) => (known(a.value) ? (a.partial ? '≥ ' : '') + grouped(a.value, id === 'energy' ? 1 : a.value >= 1000 ? 0 : a.value >= 100 ? 1 : digits) + ' ' + nutrientUnit(id) : 'n/a');
 const gap = (a, amounts) => (a.partial ? a.missing + ' of ' + amounts.count + ' foods do not report this nutrient' : null);

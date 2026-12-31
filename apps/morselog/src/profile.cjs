@@ -119,6 +119,7 @@ function checkSettings(args) {
   for (const id of Object.keys(args.visible_nutrients || {})) if (!nutrients.isNutrient(id)) fail('invalid_nutrient', 'visible_nutrients names an unknown nutrient.');
   for (const id of Object.keys(args.diary?.groups || {})) if (!MEALS.includes(id)) fail('invalid_arguments', 'diary.groups names an unknown diary group.');
   for (const name of Object.values(args.diary?.groups || {})) if (name !== null && !name.trim()) fail('invalid_arguments', 'A diary group name cannot be blank.');
+  if (args.net_carbs_without && new Set(args.net_carbs_without).size !== args.net_carbs_without.length) fail('invalid_arguments', 'net_carbs_without names a nutrient twice.');
   if (args.highlighted && new Set(args.highlighted).size !== args.highlighted.length) fail('invalid_arguments', 'A nutrient is highlighted twice.');
   if (args.water?.goal_ml !== undefined && !between(args.water.goal_ml, 0, 20000)) fail('invalid_range', 'The water goal is more than 0 and at most 20,000 ml.');
   if (args.water?.sizes_ml?.some(x => !between(x, 0, 5000))) fail('invalid_range', 'A glass or bottle holds more than 0 and at most 5,000 ml.');
@@ -132,7 +133,10 @@ function patchMap(map, changes, isDefault) {
     if (value === null || isDefault(id, value)) delete map[id]; else map[id] = value;
   }
 }
-const settingsGet = (ctx, state) => ({settings: copy(state.settings)});
+// What net carbs leave out; a state from before this choice keeps the usual two.
+const netWithout = settings => settings.net_carbs_without ?? ['fiber', 'sugar_alcohol'];
+const settingsView = settings => ({...copy(settings), net_carbs_without: [...netWithout(settings)]});
+const settingsGet = (ctx, state) => ({settings: settingsView(state.settings)});
 function settingsUpdate(ctx, state, args) {
   const changed = Object.keys(args), s = state.settings;
   if (!changed.length) fail('invalid_arguments', 'Give at least one setting to change.');
@@ -143,7 +147,7 @@ function settingsUpdate(ctx, state, args) {
   Object.assign(s.diary, diary);
   Object.assign(s.water, args.water);
   Object.assign(s.energy, args.energy);
-  for (const key of ['highlighted', 'carbs', 'body_fat_pct', 'research_opt_in']) if (args[key] !== undefined) s[key] = args[key];
+  for (const key of ['highlighted', 'carbs', 'net_carbs_without', 'body_fat_pct', 'research_opt_in']) if (args[key] !== undefined) s[key] = args[key];
   log(ctx, 'morselog.settings_updated', {changed_fields: changed});
   return settingsGet(ctx, state);
 }
@@ -153,4 +157,4 @@ function validate(d, {bad}) {
   try { checkSettings(s); checkLifeStages(d.profile.sex, d.profile.life_stage.filter(x => x.kind !== 'general')); } catch (e) { bad('The profile or settings are not valid: ' + e.message); }
 }
 
-module.exports = {expenditure, maintenance, facts, get, update, settingsGet, settingsUpdate, validate};
+module.exports = {netWithout, settingsView, expenditure, maintenance, facts, get, update, settingsGet, settingsUpdate, validate};

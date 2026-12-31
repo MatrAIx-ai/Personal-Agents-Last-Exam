@@ -125,6 +125,11 @@ test('macros: ratios from a common split, a sum off 100, fixed grams and the ket
   await act(btn(box, 'SEE HOW IT ADDS UP'));
   assert.match(await box.locator('.breakdown').innerText(), /Keeps your weight[\s\S]*Energy target/);
   await box.locator('.advanced summary').click();
+  const parts = box.getByRole('group', {name: 'Net carbs leave out'});
+  assert.deepEqual(await parts.getByRole('checkbox').evaluateAll(all => all.map(x => x.checked)), [true, true, false, false]);
+  await committed('settings.update', () => parts.getByLabel('Fructose').check());
+  assert.deepEqual((await call('settings.get')).settings.net_carbs_without, ['fiber', 'sugar_alcohol', 'fructose']);
+  await committed('settings.update', () => parts.getByLabel('Fructose').uncheck());
   await committed('settings.update', () => box.getByLabel('Total carbs').check());
   assert.match(await box.locator('.macro-row[data-macro="carbs"]').innerText(), /^Carbs/, 'the macro is named after what it counts');
   await committed('settings.update', () => box.getByRole('switch', {name: 'Exercise raises the target'}).click());

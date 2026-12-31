@@ -228,7 +228,7 @@ test('tour: save a diary meal, log it, and log what repeats', async () => {
   m = mark(page);
   const due = (await app('diary.get', {date: TODAY})).repeats_due;
   assert.ok(due.length >= 1);
-  await act(page.locator('.banner-repeat').getByRole('button'));
+  await act(page.locator('.banner-repeat').getByRole('button', {name: /^Log /}));
   committed(m, 'repeats.log');
   assert.deepEqual((await app('diary.get', {date: TODAY})).repeats_due, []);
   await s.step(page, 'repeats', 'The banner says ' + due.length + ' repeating item is due; Log item adds it', {since: m, readback: 'diary.get repeats_due: none left'});

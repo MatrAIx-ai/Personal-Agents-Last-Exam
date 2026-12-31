@@ -4,7 +4,7 @@
 import {h, icon, link, clear} from '../dom.js';
 import {read, writeForm} from '../bridge.js';
 import {ring, bar} from '../charts.js';
-import {MEALS, nameMeals, NUTRIENT, NUTRIENT_GROUPS, foodIcon, nutrientName, nutrientUnit, errorText} from '../meta.js';
+import {MEALS, nameMeals, setNetCarbs, netCarbs, NUTRIENT, NUTRIENT_GROUPS, foodIcon, nutrientName, nutrientUnit, errorText} from '../meta.js';
 import {dateMedium, dateNoYear, dateShort, dateDay, addDays, num, grouped, pct, foodName, unitText, time, clockText, localParts, monthBounds, addMonths, parseDate, monthYear, weekday, weekdayShort} from '../format.js';
 import {toast, confirm} from '../dialog.js';
 import {openAddFood} from '../dialogs/add-food.js';
@@ -79,7 +79,7 @@ function nutrientRow(spec, view, rows) {
     value = view.energy.consumed; target = view.energy.target; color = barColor(value, target);
     basis = target ? 'of the energy target, ' + grouped(target) + ' kcal' : '';
   } else if (spec.id === 'net_carbs') {
-    value = total.carbs === null || total.fiber === null ? null : Math.max(0, total.carbs - total.fiber - (total.sugar_alcohol || 0));
+    value = netCarbs(id => total[id]);
     ({target, text: basis} = rowBasis(spec, view, null)); color = barColor(value, target);
   } else {
     row = rows.get(spec.id) || null; value = total[spec.id]; color = barClass(row, value);
@@ -289,6 +289,7 @@ export async function diaryPage(ctx) {
   const view = await read('diary.get', ctx.params.date ? {date: ctx.params.date} : {});
   ctx.setAccount(view.account);
   nameMeals(view.settings.diary.groups);
+  setNetCarbs(view.settings);
   const date = view.date, today = view.today;
   if (!ctx.params.date) ctx.replace('/diary/' + date + location.search);
   ctx.setToday(today);

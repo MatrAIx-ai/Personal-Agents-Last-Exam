@@ -90,8 +90,8 @@ module.exports = ({P, area, views, tool, event}) => {
   tool('settings.get', true,
     'Read the settings: nutrients shown or hidden (only those changed from the default) and highlighted, net or total carbs, water goal and glass sizes, energy expenditure choices, diary groups and layout, body fat.', {}, {settings});
   tool('settings.update', false,
-    'Change any part of the settings; parts left out stay as they are. visible_nutrients and diary.groups change only the ids given, and null puts an id back to its default. carbs `net` counts carbs minus fiber and sugar alcohol. energy.bmr_kcal null uses the Mifflin-St Jeor formula (500 to 5,000 when entered); energy.baseline is a share of the BMR (none 0, sedentary 0.2, light 0.375, moderate 0.55, very 0.725); energy.tef adds 10% of the energy eaten; energy.add_exercise raises the day\'s energy target by logged exercise.',
-    {visible_nutrients: {type: 'object', additionalProperties: nullable(bool)}, highlighted: arr(nutrientId, 8, 1), carbs: s.carbs, water: partial(s.water), energy: partial(s.energy),
+    'Change any part of the settings; parts left out stay as they are. visible_nutrients and diary.groups change only the ids given, and null puts an id back to its default. carbs `net` counts carbs minus what net_carbs_without names: fiber and sugar alcohol unless changed. energy.bmr_kcal null uses the Mifflin-St Jeor formula (500 to 5,000 when entered); energy.baseline is a share of the BMR (none 0, sedentary 0.2, light 0.375, moderate 0.55, very 0.725); energy.tef adds 10% of the energy eaten; energy.add_exercise raises the day\'s energy target by logged exercise.',
+    {visible_nutrients: {type: 'object', additionalProperties: nullable(bool)}, highlighted: arr(nutrientId, 8, 1), carbs: s.carbs, net_carbs_without: s.net_carbs_without, water: partial(s.water), energy: partial(s.energy),
       diary: obj({...s.diary.properties, groups: {type: 'object', additionalProperties: nullable(str(1, 40))}}, []), body_fat_pct: nullable(num), research_opt_in: bool},
     {settings});
 

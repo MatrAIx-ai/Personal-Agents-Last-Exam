@@ -89,9 +89,9 @@ function diaryGet(ctx, state, args) {
   const expenditure = require('./body.cjs').expenditure(state, date, activity.exercise_kcal, consumed);
   // With "add exercise", what was burned above the baseline can be eaten back.
   const target = t.energy.kcal === null ? null : round(t.energy.kcal + (settings.energy.add_exercise ? activity.exercise_kcal : 0));
-  const net = settings.carbs === 'net', carbs = totals.nutrients.carbs;
+  const profile = require('./profile.cjs'), net = settings.carbs === 'net', carbs = totals.nutrients.carbs;
   const eaten = {protein: totals.nutrients.protein, fat: totals.nutrients.fat,
-    carbs: carbs === null || !net ? carbs : Math.max(0, carbs - (totals.nutrients.fiber ?? 0) - (totals.nutrients.sugar_alcohol ?? 0))};
+    carbs: carbs === null || !net ? carbs : Math.max(0, profile.netWithout(settings).reduce((left, id) => left - (totals.nutrients[id] ?? 0), carbs))};
   const g = t.macros ? t.macros.grams : {};
   const macro = id => ({consumed: round(eaten[id] ?? 0), target: g[id] === undefined ? null : g[id]});
   return {
@@ -106,7 +106,7 @@ function diaryGet(ctx, state, args) {
     macros: {mode: t.macros ? t.macros.mode : null, carbs_as: settings.carbs, protein: macro('protein'), carbs: macro('carbs'), fat: macro('fat')},
     repeats_due: require('./meals.cjs').repeatsDue(state, date), cycle: require('./cycle.cjs').onDate(state, date),
     analysis: require('./reports.cjs').scoresFor(state, date),
-    settings: copy(settings)
+    settings: profile.settingsView(settings)
   };
 }
 // The energy of each logged day from `from` to `to`, in no order; days without food are left out.

@@ -94,6 +94,23 @@ test('settings: any part can change, and nutrient and group maps keep only what 
   schemaRefuses(f, T('settings.update'), {theme: 'dark'});
 });
 
+test('settings: net carbs leave out what the account chooses, fiber and sugar alcohol unless it says otherwise', () => {
+  const f = fixture({seed: seedWith(s => { delete s.settings.net_carbs_without; s.settings.carbs = 'net'; })}), up = args => f.call(T('settings.update'), args).settings, day = '2026-11-15';
+  assert.deepEqual(f.call(T('settings.get')).settings.net_carbs_without, ['fiber', 'sugar_alcohol'], 'a state from before the choice');
+  f.call(T('entries.add'), {date: day, meal: 'lunch', food_id: 'fdc-173944', amount: 100, unit: 'g'});
+  const total = f.call(T('diary.get'), {date: day}).totals.nutrients, net = () => f.call(T('diary.get'), {date: day}).macros.carbs.consumed, left = ids => ids.reduce((x, id) => x - (total[id] ?? 0), total.carbs);
+  assert.ok(total.fiber > 0 && total.fructose > 0);
+  assert.ok(Math.abs(net() - left(['fiber', 'sugar_alcohol'])) < 0.01);
+  for (const ids of [['fructose', 'fiber'], ['allulose'], []]) {
+    assert.deepEqual(up({net_carbs_without: ids}).net_carbs_without, ids);
+    assert.ok(Math.abs(net() - left(ids)) < 0.01, ids.join());
+  }
+  up({carbs: 'total', net_carbs_without: ['fiber']});
+  assert.ok(Math.abs(net() - total.carbs) < 0.01, 'total carbs leave nothing out');
+  refuses(f, () => up({net_carbs_without: ['fiber', 'fiber']}), 'invalid_arguments');
+  schemaRefuses(f, T('settings.update'), {net_carbs_without: ['starch']});
+});
+
 // ---- weight goals ----
 test('goals: a goal sets the energy target through a target version, in kg or lb', () => {
   const f = fixture(), g0 = f.call(T('goals.get'));

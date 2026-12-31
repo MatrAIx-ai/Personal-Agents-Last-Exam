@@ -6,7 +6,7 @@
 import {connect, read} from './bridge.js';
 import {h, icon, link} from './dom.js';
 import {buildShell, setActive, setToday, setAccount} from './shell.js';
-import {errorText, nameMeals} from './meta.js';
+import {errorText, nameMeals, setNetCarbs} from './meta.js';
 import {isDate} from './format.js';
 import {loggedOut, loginHref, onSession} from './session.js';
 import {loginPage, signupPage, passwordPage} from './pages/auth.js';
@@ -100,6 +100,7 @@ export async function render({keepScroll = false, top = 0} = {}) {
       const today = await read('diary.get', {});
       learnAccount(today.account);
       nameMeals(today.settings.diary.groups);
+      setNetCarbs(today.settings);
       accountKnown = true;          // read once per page session, even if the App reported no account
       setToday(today.today);
     }

@@ -143,8 +143,9 @@ function macroBox({o, date, form, refresh, query, setQuery}) {
   return root;
 }
 
+const NET_PARTS = [['fiber', 'Fiber'], ['sugar_alcohol', 'Sugar alcohol'], ['allulose', 'Allulose'], ['fructose', 'Fructose']];
 export function energyCard(page) {
-  const {o, date, form, refresh} = page, {targets: t, settings} = o, kcal = t.energy.kcal, raised = raisedBy(o), edit = () => openEnergyTarget({t, date, refresh});
+  const {o, date, form, refresh} = page, {targets: t, settings} = o, without = settings.net_carbs_without, kcal = t.energy.kcal, raised = raisedBy(o), edit = () => openEnergyTarget({t, date, refresh});
   const more = h('div', {class: 'breakdown', id: 'breakdown', hidden: true}, breakdown(o));
   const show = h('button', {type: 'button', class: 'link-btn', 'aria-expanded': 'false', 'aria-controls': 'breakdown', onclick: () => {
     more.hidden = !more.hidden;
@@ -156,8 +157,10 @@ export function energyCard(page) {
   advanced.open = page.query.advanced === '1';
   advanced.addEventListener('toggle', () => page.setQuery({advanced: advanced.open ? '1' : ''}));
   advanced.append(
-    setRow('carbs', 'Which carbs count', 'Net carbs are total carbs without fiber and sugar alcohol.', choice({name: 'carbs', label: 'Which carbs count', value: settings.carbs,
+    setRow('carbs', 'Which carbs count', 'Net carbs are total carbs without what is ticked below.', choice({name: 'carbs', label: 'Which carbs count', value: settings.carbs,
       options: [['net', 'Net carbs'], ['total', 'Total carbs']], save: v => save({carbs: v}, 'carbs-' + v, v === 'net' ? 'The macro target now counts net carbs' : 'The macro target now counts total carbs')})),
+    setRow('net_carbs_without', 'Net carbs leave out', 'Few foods report allulose. Fructose is also part of the sugars in fruit.', h('div', {class: 'choices', role: 'group', 'aria-label': 'Net carbs leave out'}, NET_PARTS.map(([id, label]) =>
+      h('label', {class: 'choice'}, h('input', {type: 'checkbox', checked: without.includes(id), onchange: ev => save({net_carbs_without: NET_PARTS.map(x => x[0]).filter(x => (x === id ? ev.target.checked : without.includes(x)))}, 'net-' + id, 'Net carbs now ' + (ev.target.checked ? 'leave out ' : 'count ') + label.toLowerCase()), id: 'net-' + id}), label)))),
     setRow('add_exercise', 'Exercise raises the target', 'Energy burned in logged exercise is added to that day’s energy target.', toggle({label: 'Exercise raises the target', id: 'add-exercise', checked: settings.energy.add_exercise,
       save: on => save({energy: {add_exercise: on}}, 'add-exercise', on ? 'Exercise now raises the energy target' : 'Exercise no longer changes the energy target')})),
     f.el, link('/more/macros', {class: 'link-btn'}, 'DIFFERENT TARGETS FOR DIFFERENT WEEKDAYS'));

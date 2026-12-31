@@ -3,7 +3,7 @@
 // The whole page is one read, morselog.targets.overview.
 import {h, icon, link} from '../dom.js';
 import {read} from '../bridge.js';
-import {nutrientName} from '../meta.js';
+import {nutrientName, setNetCarbs} from '../meta.js';
 import {grouped, dateMedium, dateDay, isDate, instant} from '../format.js';
 import {pageForms} from '../forms.js';
 import {macrosText} from '../body-format.js';
@@ -42,6 +42,7 @@ function historyCard({o, date}) {
 export async function targetsPage(ctx) {
   const asked = ctx.query.get('date'), dated = isDate(asked);
   const o = await read('targets.overview', dated ? {date: asked} : {});
+  setNetCarbs(o.settings);
   ctx.setAccount(o.profile);
   if (!dated) ctx.setToday(o.date);
   const date = o.date, query = Object.fromEntries(ctx.query);

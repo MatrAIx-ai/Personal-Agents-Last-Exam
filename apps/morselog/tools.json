@@ -3013,6 +3013,18 @@
                 "total"
               ]
             },
+            "net_carbs_without": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "fiber",
+                  "sugar_alcohol",
+                  "allulose",
+                  "fructose"
+                ]
+              },
+              "maxItems": 4
+            },
             "water": {
               "type": "object",
               "properties": {
@@ -20420,6 +20432,18 @@
                 "total"
               ]
             },
+            "net_carbs_without": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "fiber",
+                  "sugar_alcohol",
+                  "allulose",
+                  "fructose"
+                ]
+              },
+              "maxItems": 4
+            },
             "water": {
               "type": "object",
               "properties": {
@@ -20567,7 +20591,7 @@
   },
   {
     "name": "morselog.settings.update",
-    "description": "Change any part of the settings; parts left out stay as they are. visible_nutrients and diary.groups change only the ids given, and null puts an id back to its default. carbs `net` counts carbs minus fiber and sugar alcohol. energy.bmr_kcal null uses the Mifflin-St Jeor formula (500 to 5,000 when entered); energy.baseline is a share of the BMR (none 0, sedentary 0.2, light 0.375, moderate 0.55, very 0.725); energy.tef adds 10% of the energy eaten; energy.add_exercise raises the day's energy target by logged exercise.",
+    "description": "Change any part of the settings; parts left out stay as they are. visible_nutrients and diary.groups change only the ids given, and null puts an id back to its default. carbs `net` counts carbs minus what net_carbs_without names: fiber and sugar alcohol unless changed. energy.bmr_kcal null uses the Mifflin-St Jeor formula (500 to 5,000 when entered); energy.baseline is a share of the BMR (none 0, sedentary 0.2, light 0.375, moderate 0.55, very 0.725); energy.tef adds 10% of the energy eaten; energy.add_exercise raises the day's energy target by logged exercise.",
     "read_only": false,
     "scope": "morselog.settings.update",
     "resource_target": "current account",
@@ -20695,6 +20719,18 @@
             "net",
             "total"
           ]
+        },
+        "net_carbs_without": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "fiber",
+              "sugar_alcohol",
+              "allulose",
+              "fructose"
+            ]
+          },
+          "maxItems": 4
         },
         "water": {
           "type": "object",
@@ -20982,6 +21018,18 @@
                 "net",
                 "total"
               ]
+            },
+            "net_carbs_without": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "fiber",
+                  "sugar_alcohol",
+                  "allulose",
+                  "fructose"
+                ]
+              },
+              "maxItems": 4
             },
             "water": {
               "type": "object",
@@ -22525,6 +22573,18 @@
                 "net",
                 "total"
               ]
+            },
+            "net_carbs_without": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "fiber",
+                  "sugar_alcohol",
+                  "allulose",
+                  "fructose"
+                ]
+              },
+              "maxItems": 4
             },
             "water": {
               "type": "object",
