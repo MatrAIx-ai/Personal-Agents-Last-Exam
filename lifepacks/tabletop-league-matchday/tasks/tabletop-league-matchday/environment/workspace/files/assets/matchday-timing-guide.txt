@@ -1,0 +1,19 @@
+MATCHDAY ROUTE, PICKUP & SETUP TIMING GUIDE (PALMER SQUARE -> MILWAUKEE AVE ROASTERS)
+=====================================================================================
+Kenji holds the only key to the café lending-locker padlock, so neither table can set up or begin play until Kenji arrives and completes the 20-minute cabinet unlock & shared 2-table setup.
+
+All legs are strictly sequential (NEVER overlap a pickup stop with driving or setup; no idle waiting before the first pickup’s ready time):
+1. Direct route (0 off-site pickups):
+   - Café rooms open for setup at 12:45 PM CST; base direct drive from Palmer Square is 15 min (plus any active Milwaukee Ave road-work delay).
+   - Arrive at Milwaukee Ave Roasters at 12:45 PM CST (or later if departure is delayed).
+   - Shared cabinet unlock & 2-table setup: 20 min -> both tables start at cafe_arrival + 20 min (e.g., 1:05 PM CST on a 12:45 PM arrival).
+
+2. With off-site pickup stop(s) en route:
+   - Drive from Palmer Square home to FIRST pickup stop (Kedzie Blvd or Fullerton Ave): 10 min -> depart home at (first_stop_ready_time - 10 min), or at the earliest available departure time if later.
+   - Kedzie Blvd stop (Lydia Chen — Box #G2): starts at max(arrival_at_stop, ready_time) and takes 15 min for pickup & component check.
+   - Short hop between Kedzie Blvd and Fullerton Ave (when making both stops): 5 min drive.
+   - Fullerton Ave stop (Tomasz Zielinski — Token Kit #HC-03): starts at max(arrival_at_stop, ready_time) and takes 10 min for pickup & disc count.
+   - Final drive AFTER finishing the last pickup stop to Milwaukee Ave Roasters: 15 min base (plus any active Milwaukee Ave traffic/lane-closure delay).
+   - Shared cabinet unlock & 2-table setup AFTER arriving at Milwaukee Ave Roasters: 20 min -> shared_play_start = cafe_arrival + 20 min.
+
+3. Both tables start together at shared_play_start; each table ends at (shared_play_start + game_base_time + teach_overhead) and must finish <= its room hard cutoff AND <= every seated player’s hard leave-by time.
