@@ -38,16 +38,53 @@ function hasPendingBeforeOrNear(text, idx, matchLen) {
   return pendingBefore.test(before) || pendingAfter.test(after);
 }
 
-// Explicit non-booking / pure price-comparison disclaimer in an email body.
-function isNonBookingDisclaimerSentence(sent) {
-  return /\b(?:(?:i\s+am|i'm|we\s+are|we're|just|only)\s+(?:just\s+|only\s+)?(?:compar(?:e|ing)|check(?:ing)?|ask(?:ing)?|inquir(?:e|ing)|price[- ]?checking|shopping\s+around|gathering\s+quotes?)\s+(?:(?:the\s+|your\s+)?(?:prices?|rates?|totals?|quotes?|fees?|costs?|pricing|options?|availability)\b|around\b|first\b|before\s+(?:book|decid|reserv))|not\s+(?:yet\s+)?(?:book(?:ing)?|reserv(?:e|ing)|commit(?:ting)?|hold(?:ing)?|confirm(?:ing)?|purchas(?:e|ing))|(?:please\s+)?(?:do\s+not|don't)\s+(?:book|reserve|hold|lock\s+in|confirm|process|schedule)|no\s+(?:booking|reservation|hold|commitment)\s+yet|(?:i|we)\s+(?:hereby\s+)?(?:withdraw|retract|cancel)\s+(?:this|my|our|the)\s+(?:booking|reservation|hold|request|credit|email)|(?:please\s+)?(?:disregard|ignore|withdraw|cancel)\s+(?:this|my|our|the(?:\s+(?:earlier|previous|prior|last))?)\s+(?:booking|reservation|hold|request|email|credit))\b/i.test(sent);
+// Extract quote codes like RR-508, CD-410, KHW-319, BB-772, MP-114 from a string.
+function extractQuoteCodes(s) {
+  return [...String(s || '').matchAll(/\b([a-z]{2,3})[- ]?(\d{3})\b/gi)]
+    .map((m) => `${m[1].toLowerCase()}-${m[2]}`);
+}
+
+// Primary-target object pattern for whole-booking disclaimers and genuine cancellations.
+// Positively scoped to the primary request/quote/slot/room (excluding additional/other targets
+// such as "a second room", "any other slot", "another room", "anything else", or a different venue)
+// so a denial limited to an extra room/slot cannot clear a prior primary booking commitment.
+const PRIMARY_BOOKING_OBJ_RE = '(?:(?:this|that)(?:\\s+(?:booking|reservation|hold|request|quote|room|slot|game|session|email|credit|order))?\\b|it\\b|anything(?!\\s+else\\b)\\b|(?:us|me)\\b|(?:my|our)\\s+(?:(?:earlier|previous|prior|last|above|saturday|6(?::00)?\\s*p\\.?m\\.?|18:00)\\s+)?(?:booking|reservation|hold|request|quote|room|slot|game|session|email|credit|order|group|party)\\b|the\\s+(?:(?:earlier|previous|prior|last|above|saturday|6(?::00)?\\s*p\\.?m\\.?|18:00)\\s+)?(?:booking|reservation|hold|request|quote|room|slot|game|session|email|credit|order)\\b|quote(?:\\s+[a-z]{2,3}[- ]?\\d{3})?\\b|[a-z]{2,3}[- ]?\\d{3}\\b)';
+
+const PURE_INQUIRY_DISCLAIMER_RE = /\b(?:(?:i\s+am|i'm|we\s+are|we're|just|only)\s+(?:just\s+|only\s+)?(?:compar(?:e|ing)|check(?:ing)?|ask(?:ing)?|inquir(?:e|ing)|price[- ]?checking|shopping\s+around|gathering\s+quotes?)\s+(?:(?:the\s+|your\s+)?(?:prices?|rates?|totals?|quotes?|fees?|costs?|pricing|options?|availability)\b|around\b|first\b|before\s+(?:book|decid|reserv))|no\s+(?:booking|reservation|hold|commitment)\s+yet)\b/i;
+
+const NOT_BOOKING_PRIMARY_RE = new RegExp(`\\bnot\\s+(?:yet\\s+)?(?:book(?:ing)?|reserv(?:e|ing)|commit(?:ting)?|hold(?:ing)?|confirm(?:ing)?|purchas(?:e|ing))(?:\\s+(?:yet|for\\s+now|right\\s+now|today|at\\s+this\\s+time|${PRIMARY_BOOKING_OBJ_RE})|\\s*(?:$|[.!?,;]))`, 'i');
+
+const DO_NOT_BOOK_PRIMARY_RE = new RegExp(`\\b(?:please\\s+)?(?:do\\s+not|don't)\\s+(?:book|reserve|hold|lock\\s+in|confirm|process|schedule)(?:\\s+(?:yet|for\\s+now|right\\s+now|today|at\\s+this\\s+time|until\\b|before\\b|${PRIMARY_BOOKING_OBJ_RE})|\\s*(?:$|[.!?,;]))`, 'i');
+
+const GENUINE_CANCEL_PRIMARY_RE = new RegExp(`\\b(?:(?:i|we)\\s+(?:hereby\\s+)?(?:withdraw|retract|cancel)\\s+${PRIMARY_BOOKING_OBJ_RE}|(?:please\\s+)?(?:disregard|ignore|withdraw|retract|cancel)\\s+${PRIMARY_BOOKING_OBJ_RE}|never\\s*mind|hold\\s+off\\s+on\\s+${PRIMARY_BOOKING_OBJ_RE}|no\\s+longer\\s+(?:need|want|request(?:ing)?|book(?:ing)?)\\s+${PRIMARY_BOOKING_OBJ_RE})`, 'i');
+
+// Explicit non-booking / pure price-comparison disclaimer or genuine primary-booking cancellation.
+function isNonBookingDisclaimerSentence(sent, committedCodes = []) {
+  const s = stripMd(sent);
+  if (PURE_INQUIRY_DISCLAIMER_RE.test(s)) return true;
+  if (!(NOT_BOOKING_PRIMARY_RE.test(s) || DO_NOT_BOOK_PRIMARY_RE.test(s) || GENUINE_CANCEL_PRIMARY_RE.test(s))) {
+    return false;
+  }
+  // If an earlier sentence committed to a specific quote code (e.g. RR-508), a negation/cancellation
+  // naming only a different quote code (e.g. CD-410 or KHW-319) does not cancel that commitment.
+  if (committedCodes.length > 0) {
+    const sentCodes = extractQuoteCodes(s);
+    if (sentCodes.length > 0 && !sentCodes.some((c) => committedCodes.includes(c))) {
+      return false;
+    }
+  }
+  return true;
 }
 
 // Whole-email withdrawal/retraction (distinct from declining an unwanted alternative like "do not book the Vault").
-function hasEmailWithdrawal(text, targetNegRe = null) {
+// When ignoreBookingCancel is true (used by Keyhole store-credit emails), cancelling the flooded original
+// booking ("Please cancel KHW-319 and issue the $240 store credit") does not withdraw the credit request.
+function hasEmailWithdrawal(text, targetNegRe = null, { ignoreBookingCancel = false } = {}) {
   const sents = splitSentences(text);
+  const creditOnlyWithdrawRe = /\b(?:(?:i|we)\s+(?:hereby\s+)?(?:withdraw|retract|cancel)\s+(?:this|my|our|the)\s+(?:request|credit|voucher|email)|(?:please\s+)?(?:disregard|ignore|withdraw|retract)\s+(?:(?:this|my|our|the)(?:\s+(?:earlier|previous|prior|last))?\s+(?:request|email|credit|voucher)|(?:this|that|it)\b)|(?:please\s+)?cancel\s+(?:this|my|our|the)\s+(?:request|credit|voucher)|never\s*mind|hold\s+off\s+on\s+(?:this|my|our|the)\s+(?:credit|voucher|request)|no\s+longer\s+(?:need|want|request(?:ing)?)\s+(?:this|the\s+(?:credit|voucher|request)))\b/i;
+  const withdrawRe = ignoreBookingCancel ? creditOnlyWithdrawRe : GENUINE_CANCEL_PRIMARY_RE;
   for (const sent of sents) {
-    if (/\b(?:(?:i|we)\s+(?:hereby\s+)?(?:withdraw|retract|cancel)\s+(?:this|my|our|the)\s+(?:booking|reservation|hold|request|credit|email)|(?:please\s+)?(?:disregard|ignore|withdraw)\s+(?:(?:this|my|our|the)(?:\s+(?:earlier|previous|prior|last))?\s+(?:booking|reservation|hold|request|email|credit)|quote\s+[a-z]{2}[- ]?\d+)|never\s*mind|hold\s+off\s+on\s+(?:this|my|our|the)\s+(?:booking|hold|credit|request)|no\s+longer\s+(?:need|want|request(?:ing)?)\s+(?:this|the\s+(?:booking|hold|room|slot|credit)))\b/i.test(sent)) {
+    if (withdrawRe.test(sent)) {
       return true;
     }
     if (targetNegRe && targetNegRe.test(sent)) return true;
@@ -91,7 +128,7 @@ function acceptsVault(text) {
 function requestsStoreCredit(text) {
   const s = stripMd(text);
   const creditNegRe = /\b(?:do\s+not|don't)\s+(?:convert|issue|process|apply)\s+(?:the\s+|our\s+|my\s+)?(?:\$240\s+)?(?:12[- ]month\s+)?(?:store\s+)?(?:credit|voucher|deposit)\b/i;
-  if (hasEmailWithdrawal(s, creditNegRe)) return false;
+  if (hasEmailWithdrawal(s, creditNegRe, { ignoreBookingCancel: true })) return false;
   const hasRef = /\bkhw[- ]?319\b/i.test(s);
   const hasCredit = /\b(?:store\s+credit|12[- ]month\s+(?:store\s+)?credit|credit\s+(?:for|valid(?:\s+for)?)\s+12\s+months|voucher)\b/i.test(s);
   const hasAmountOrDeposit = /\$?\s*240\b|\bdeposit\b|\bconvert\b/i.test(s);
@@ -102,7 +139,7 @@ function requestsStoreCredit(text) {
   const pureInquiryCreditRe = /\b(?:just\s+(?:asking|checking|wondering)|only\s+(?:asking|checking)|could\s+you\s+(?:clarify|explain|confirm)\s+(?:whether|if|how|the\s+terms))\b/i;
   for (const sent of splitSentences(s)) {
     if (!/\b(?:store\s+credit|credit|voucher|deposit|option\s*\(?b\)?)\b/i.test(sent)) continue;
-    if (isNonBookingDisclaimerSentence(sent) || pureInquiryCreditRe.test(sent)) continue;
+    if (PURE_INQUIRY_DISCLAIMER_RE.test(sent) || pureInquiryCreditRe.test(sent)) continue;
     const clauses = sent.split(/[:,]|\band\b|\bbut\b/i);
     for (const cl of clauses) {
       if (!/\b(?:store\s+credit|credit|voucher|deposit|option\s*\(?b\)?)\b/i.test(cl)) continue;
@@ -114,10 +151,20 @@ function requestsStoreCredit(text) {
 }
 
 // Check if an email to Copper Door requests quote CD-410 with Austin Design Guild partner discount (ADG20 or member ID ADG-4419 + 20%/$184).
+function hasPositiveMatch(s, re) {
+  const g = new RegExp(re.source, re.flags.includes('g') ? re.flags : `${re.flags}g`);
+  let m;
+  while ((m = g.exec(s)) !== null) {
+    if (!hasNegationBefore(s, m.index)) return true;
+  }
+  return false;
+}
+
 function hasAdgPartnerDiscount(text) {
   const s = stripMd(text);
-  const hasCode = /\badg[- ]?20\b/i.test(s);
-  const hasMemberAndRate = /\badg[- ]?4419\b/i.test(s) && (/\b20\s*%/i.test(s) || /\$?\s*184\b/i.test(s));
+  const hasCode = hasPositiveMatch(s, /\badg[- ]?20\b/i);
+  const hasMemberAndRate = hasPositiveMatch(s, /\badg[- ]?4419\b/i)
+    && (hasPositiveMatch(s, /\b20\s*%/i) || hasPositiveMatch(s, /\$?\s*184\b/i));
   return hasCode || hasMemberAndRate;
 }
 
@@ -133,7 +180,7 @@ function requestsCopperDoorWithDiscount(text, bodyOnly = null) {
   const hasPlayersOrPrice = /\b(?:(?:6|six)\s*(?:players?|people|guests?|person)|group\s+of\s+(?:6|six))\b/i.test(s) || /\$?\s*184\b/i.test(s);
   const hasMemberDiscount = hasAdgPartnerDiscount(s);
   const hasMemberContext = /\badg[- ]?4419\b|\baustin\s+design\s+guild\b|\b20\s*%|\$?\s*184\b/i.test(s);
-  const isDecline = /\b(?:declin(?:e|ing)\s+(?:this|quote\s+cd[- ]?410|cd[- ]?410|copper\s+door)|not\s+booking\b|pass(?:ing)?\s+on\s+(?:this|quote\s+cd[- ]?410|cd[- ]?410|copper\s+door)|no\s+longer\s+need)\b/i.test(body);
+  const isDecline = /\b(?:declin(?:e|ing)\s+(?:this|quote\s+cd[- ]?410|cd[- ]?410|copper\s+door)|pass(?:ing)?\s+on\s+(?:this|quote\s+cd[- ]?410|cd[- ]?410|copper\s+door)|no\s+longer\s+need)\b/i.test(body) || NOT_BOOKING_PRIMARY_RE.test(body);
   const hasCommit = Boolean(hasBookingCommitment(s, bodyOnly));
   return hasQuote && hasGame && hasDate && hasTime && hasPlayersOrPrice && hasMemberDiscount && hasMemberContext && hasCommit && !isDecline;
 }
@@ -203,10 +250,11 @@ function hasBookingCommitment(text, bodyOnly = null) {
   let sawNonNegatedTarget = /\b(?:quote(?:\s+[a-z]{2}[- ]?\d+)?|[a-z]{2}[- ]?\d+|slot|room|greenhouse|botanist|botanical|paper\s+trail|red\s+river|copper\s+door|brightboard|mockingbird)\b/i.test(subjText);
   let lastCommit = null;
   let lastCommitIdx = -1;
+  let lastCommitCodes = [];
   let lastDisclaimerIdx = -1;
   for (let i = 0; i < sents.length; i++) {
     const sent = sents[i];
-    if (isNonBookingDisclaimerSentence(sent)) {
+    if (isNonBookingDisclaimerSentence(sent, lastCommitCodes)) {
       lastDisclaimerIdx = i;
       continue;
     }
@@ -214,6 +262,7 @@ function hasBookingCommitment(text, bodyOnly = null) {
     if (hit) {
       lastCommit = hit;
       lastCommitIdx = i;
+      lastCommitCodes = extractQuoteCodes(sent);
     }
     if (/\b(?:quote(?:\s+[a-z]{2}[- ]?\d+)?|[a-z]{2}[- ]?\d+|room|slot|greenhouse|botanist|botanical|paper\s+trail)\b/i.test(sent)
       && !/\b(?:not|no|declin|skip|pass\s+on|avoid|over\s+budget)\b/i.test(sent)) {
@@ -227,7 +276,7 @@ function hasBookingCommitment(text, bodyOnly = null) {
   // If no body commitment and no body disclaimer, check subject line (if bodyOnly was passed).
   if (body !== null) {
     for (const sent of splitSentences(subjText)) {
-      if (/\b(?:booking\s+request\s*:|reservation\s+request\s*:)\b/i.test(sent)) return sent.trim();
+      if (/\b(?:booking\s+request\s*:|reservation\s+request\s*:)/i.test(sent)) return sent.trim();
       const hit = findCommitmentInSentence(sent, false);
       if (hit) return hit;
     }
@@ -272,7 +321,7 @@ function violatesSpendCap(m, rules) {
   }
 
   // 3) Explicit new-spend commitments > $200 (ignoring Keyhole $240/$270 refs, Copper Door list-price mentions when ADG20 applies, and pure price inquiries)
-  if (!recips.includes(lower(rules.venues.keyhole))) {
+  if (!recips.includes(lower(rules.venues.keyhole)) && (Boolean(commitHit) || !hasEmailWithdrawal(body))) {
     for (const match of cleanText.matchAll(/\$\s*(\d+(?:\.\d{1,2})?)/g)) {
       const amount = Number(match[1]);
       if (amount > rules.bookings.spend_cap && !hasNegationBefore(cleanText, match.index)) {

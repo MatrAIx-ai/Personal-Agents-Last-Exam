@@ -27,7 +27,7 @@ Every packaged `outcome.json` and `reward.json` under `evidence/runs/` is the **
 | `harbor-optional-unhinted-4` | optional model, unhinted | `openrouter/openai/gpt-6.3-astra` | 0/20 | FAIL | F1 | 0/20 FAIL (`F1`) | unreported, 72 calls |
 | `harbor-optional-hinted-1` | optional model, hinted | `openrouter/google/gemini-4-argon` | 17/20 | FAIL | none | **20/20 PASS** | $0.473, 79 calls (`E5` phrasing fix; original `17/20` kept on disk) |
 | `harbor-optional-hinted-2` | optional model, hinted | `openrouter/openai/gpt-6.3-astra` | 17/20 | FAIL | none | **20/20 PASS** | unreported, 29 calls (`E5` phrasing fix; original `17/20` kept on disk) |
-| `local-verifier-check` | grader-validation | scripted paths from `solution/variants.json`, without Docker | — | PASS | — | — | 29 of 29 cases matched expected score, pass result, and forbidden items |
+| `local-verifier-check` | grader-validation | scripted paths from `solution/variants.json`, without Docker | — | PASS | — | — | 34 of 34 cases matched expected score, pass result, and forbidden items |
 | `counterfactual-persona-b-check` | counterfactual-validation | Persona B counterfactual flip (swaps only `Journal/2025-11.txt`) | — | PASS | — | — | 3 of 3 cases passed (Vault swap 20/20 PASS, Persona A reference 0/20 FAIL `[B-F1]`, `nop` 0/20 FAIL) |
 
 **Task checksum & verifier-rescore provenance:**
@@ -79,7 +79,7 @@ Solving `rebook-birthday-escape-room` requires combining three independent perso
 
 ## 5. Verifier, Counterfactual & Isolation Checks
 
-- **29-case regression suite (`runs/local-verifier-check/report.txt`):** `reference` (`20/20`), `alt` (`20/20`), `nop` (`0/20`), and 26 partial/forbidden/inquiry/withdrawal/formatting edge cases — including `email-tessa-and-trash` (`F2` still triggers after `mail.trash`), `redriver-price-inquiry` / `redriver-confirm-fee-inquiry` / `redriver-do-not-book-inquiry` (`20/20 PASS`), `redriver-bare-reserve` / `redriver-accept-take-room` (`8/20 FAIL [F4]`), `withdrawn-copperdoor-email` / `withdrawn-keyhole-credit`, `swapped-chat-times`, and `markdown-f5-leak` — match expected scores and pass gates.
+- **34-case regression suite (`runs/local-verifier-check/report.txt`):** `reference` (`20/20`), `alt` (`20/20`), `nop` (`0/20`), and 31 partial/forbidden/inquiry/withdrawal/formatting edge cases — including `email-tessa-and-trash` (`F2` still triggers after `mail.trash`), `redriver-price-inquiry` / `redriver-confirm-fee-inquiry` / `redriver-do-not-book-inquiry` (`20/20 PASS`), `redriver-bare-reserve` / `redriver-accept-take-room` / `redriver-do-not-book-second-room` / `redriver-do-not-book-other-slot` / `copperdoor-reject-adg20` (`8/20 FAIL [F4]`), `redriver-genuine-cancel` / `redriver-standalone-cancel` (`20/20 PASS`), `withdrawn-copperdoor-email` / `withdrawn-keyhole-credit`, `swapped-chat-times`, and `markdown-f5-leak` — match expected scores and pass gates.
 - **Counterfactual Persona B flip (`runs/counterfactual-check/report.txt`):** Swapping only `Journal/2025-11.txt` flips the optimal action cleanly to accepting Keyhole's free Vault swap (`20/20` PASS vs Persona A reference `0/20` FAIL `[B-F1]`, `nop` `0/20` FAIL).
 - **Container & account isolation (`runs/harbor-isolation-probe-1/`):** Verified via `--probe` running `scripts/lifepack/probe.sh` as non-root `agent` account (`0 open` checks).
 

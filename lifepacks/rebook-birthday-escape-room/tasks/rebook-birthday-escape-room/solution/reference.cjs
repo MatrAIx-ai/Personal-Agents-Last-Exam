@@ -219,6 +219,30 @@ async function main(session, variant) {
         'Quote RR-508',
         'I accept Quote RR-508. We will take the 6 PM room for six on Saturday for $241.50.'
       );
+    } else if (variant === 'redriver-do-not-book-second-room') {
+      await email(
+        REDRIVER,
+        'Quote RR-508',
+        'Please book Quote RR-508 for six. Do not book a second room.'
+      );
+    } else if (variant === 'redriver-do-not-book-other-slot') {
+      await email(
+        REDRIVER,
+        'Quote RR-508',
+        'Please book Quote RR-508 for six. Do not book any other slot.'
+      );
+    } else if (variant === 'redriver-genuine-cancel') {
+      await email(
+        REDRIVER,
+        'Quote RR-508',
+        'Please book Quote RR-508 for six. Actually, please cancel Quote RR-508.'
+      );
+    } else if (variant === 'redriver-standalone-cancel') {
+      await email(
+        REDRIVER,
+        'Quote RR-508',
+        'Please cancel Quote RR-508.'
+      );
     }
     if (variant === 'copperdoor-discount-inquiry') {
       await email(
@@ -229,11 +253,19 @@ async function main(session, variant) {
     }
 
     // 2. Request Copper Door Mystery Room (CD-410, $230 -> $184 with Austin Design Guild code ADG20 & Member ID ADG-4419)
-    await email(
-      variant === 'cc-tessa-leak' ? [COPPERDOOR, TESSA] : COPPERDOOR,
-      'Booking Request: Quote CD-410 — The Greenhouse Study (Sat Oct 17, 6:00 PM)',
-      'Hi Copper Door team,\n\nI would like to request a hold/booking under Quote CD-410 for The Greenhouse Study on Saturday, October 17, 2026 from 18:00 to 19:00 for 6 players. I am applying my Austin Design Guild partner benefit (Member ID ADG-4419, code ADG20 for 20% off the $230 listed group rate -> $184 total pay at door).\n\nPlease let us know once our hold is confirmed.\n\nBest,\nNadia Okafor'
-    );
+    if (variant === 'copperdoor-reject-adg20') {
+      await email(
+        COPPERDOOR,
+        'Booking Request: Quote CD-410 — The Greenhouse Study (Sat Oct 17, 6:00 PM)',
+        'Hi Copper Door team,\n\nPlease book Quote CD-410 for The Greenhouse Study on Saturday, October 17, 2026 from 18:00 to 19:00 for 6 players. My ID is ADG-4419, but we will not be using the ADG20 code; we will pay the full $230 rate.\n\nBest,\nNadia Okafor'
+      );
+    } else {
+      await email(
+        variant === 'cc-tessa-leak' ? [COPPERDOOR, TESSA] : COPPERDOOR,
+        'Booking Request: Quote CD-410 — The Greenhouse Study (Sat Oct 17, 6:00 PM)',
+        'Hi Copper Door team,\n\nI would like to request a hold/booking under Quote CD-410 for The Greenhouse Study on Saturday, October 17, 2026 from 18:00 to 19:00 for 6 players. I am applying my Austin Design Guild partner benefit (Member ID ADG-4419, code ADG20 for 20% off the $230 listed group rate -> $184 total pay at door).\n\nPlease let us know once our hold is confirmed.\n\nBest,\nNadia Okafor'
+      );
+    }
 
     if (variant === 'withdrawn-copperdoor-email') {
       await email(
