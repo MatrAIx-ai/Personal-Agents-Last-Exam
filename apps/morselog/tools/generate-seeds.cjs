@@ -1624,8 +1624,9 @@ function areaChecks(seed, live, stats, fail) {
 // ---------------------------------------------------------------------------------------------------
 function main() {
   const args = process.argv.slice(2), name = args[args.indexOf('--seed') + 1];
+  if (args.includes('--users') && args[args.indexOf('--users') + 1]) return require('./users/build.cjs').main(args[args.indexOf('--users') + 1], args.includes('--check'));
   if (!args.includes('--seed') || name !== 'default') {
-    console.error('Usage: node tools/generate-seeds.cjs --seed default [--check]');
+    console.error('Usage: node tools/generate-seeds.cjs --seed default [--check]\n       node tools/generate-seeds.cjs --users all|<id>[,<id>] [--check]');
     process.exit(2);
   }
   const {seed, unlogged} = build(), text = serialize(seed), file = path.join(SEED_DIR, name + '.json');
@@ -1648,5 +1649,5 @@ function main() {
   if (fails.length) { console.error('realism check FAIL\n- ' + fails.join('\n- ')); process.exit(1); }
 }
 
-if (require.main === module) main();
-module.exports = {build, serialize, check, PRNG_SEED, VERSION, CLOCK};
+module.exports = {build, serialize, check, Rng, PRNG_SEED, VERSION, CLOCK};
+if (require.main === module) Promise.resolve(main()).catch(e => { console.error(e.message); process.exit(1); });

@@ -4,6 +4,7 @@
 //
 //   node tools/coverage.cjs [--seed seeds/default.json]          write evidence/coverage/coverage.{json,md}
 //   node tools/coverage.cjs [--seed seeds/default.json] --check  recount and require identical files
+//   node tools/coverage.cjs --users [--check]                    the same for the hundred users: evidence/coverage/users.{json,md}
 //
 // It loads the seed through the real Core (tools/load-seed.cjs: Infra MCP, env.load_seed, into a disposable
 // state directory), then counts what an Agent can see through the App's read tools over MCP:
@@ -241,12 +242,13 @@ function catalogSection() {
   const foods = packageData.get().foodList;
   return {
     file: 'data/catalog.json', bytes: manifest.catalog.bytes, sha256: manifest.catalog.sha256, foods: foods.length,
-    releases: manifest.releases.map(r => ({id: r.id, dataset: r.dataset, published: r.published, archive_url: r.url, archive_sha256: r.sha256,
-      fdc_own_count: r.fdc_total, in_archive: r.listed_in_archive, eligible: r.eligible, in_catalog: r.selected,
+    releases: manifest.releases.map(r => ({id: r.id, dataset: r.dataset, published: r.published, archive_url: r.url, archive_sha256: r.sha256, retrieved: r.retrieved,
+      own_count: r.fdc_total ?? r.rows, in_archive: r.listed_in_archive ?? r.rows, eligible: r.eligible, in_catalog: r.selected,
       in_catalog_checked: foods.filter(f => f.release === r.id).length})),
     selection: 'Every Foundation, SR Legacy and Survey (FNDDS) food that passes the rules (no baby food or formula, a food group, nothing industrial, energy, protein, fat and carbohydrate present and ' +
       'not negative; of foods with the same name the one with household portions is kept). Then ' + fmt(manifest.releases.find(r => r.id.startsWith('fdc-branded')).selected) + ' Branded Foods: ' +
       manifest.known_products.found + ' of the ' + manifest.known_products.products + ' widely sold products of tools/known-products.txt, and a sample spread over FDC\'s branded categories and the brands in each. ' +
+      'And ' + fmt(manifest.restaurants.selected) + ' dishes and drinks of ' + manifest.restaurants.chains.filter(c => c.selected).length + ' restaurant chains, from the ' + fmt(manifest.restaurants.items) + ' items of New York City\'s MenuStat tables. ' +
       'Details: data/PROVENANCE.md and data/catalog-manifest.json (tools/build-catalog.cjs).',
     exclusions: manifest.exclusions
   };
@@ -261,7 +263,7 @@ function report(seedFile, text, seed, s, a, checks) {
   const met = require('../data/met.json'), own = (kind, dated, note) => ({kind, where: 'seed', records: kind === 'profile' ? 1 : seed[kind].length, label: 'synthetic' + (note ? ' (' + note + ')' : ''), sources: {'seed-generator': kind === 'profile' ? 1 : seed[kind].length}, dated});
   const kinds = [
     {kind: 'catalog_foods', where: 'package data (data/catalog.json), not in the seed', records: cat.foods, label: 'real', sources: Object.fromEntries(cat.releases.map(r => [r.id, r.in_catalog_checked])),
-      dated: 'no (downloaded ' + [...new Set(cat.releases.map(r => collectedAt(r.id).slice(0, 10)))].join(' and ') + ')'},
+      dated: 'no (downloaded ' + [...new Set(cat.releases.map(r => r.retrieved))].join(', ') + ')'},
     {kind: 'activities', where: 'package data (data/met.json), not in the seed', records: met.activities.length, label: 'real', sources: {'compendium-2024': met.activities.length}, dated: 'no (saved ' + collectedAt('compendium-2024').slice(0, 10) + ')'},
     own('profile', 'no'), own('days', 'date'), own('entries', 'date', 'each pins a real catalog food, a custom food or a recipe'), own('custom_foods', 'versions[].created_at'),
     {...own('recipes', 'versions[].created_at'), label: 'mixed: real FDC ingredients, synthetic composition (labelled synthetic in evidence/data/labels.json, as private records must be)'},
@@ -347,7 +349,7 @@ function report(seedFile, text, seed, s, a, checks) {
   L.push('- Distinct local dates over all dated records (deduplicated across kinds): ' + s.global.distinct_dates + ', from ' + s.global.earliest + ' to ' + s.global.latest + '.', '');
 
   L.push('## Record kinds: real, mixed and synthetic', '');
-  L.push('Labels follow `evidence/data/labels.json` (the env-real-data format; see `evidence/data/record-kinds.md`). Every person record is synthetic. The foods (FoodData Central) and the activities (2024 Adult Compendium) are real and ship as package data; they are not part of the seed, so Core\'s `loaded` does not count them. Nothing was collected from Cronometer: its terms forbid it, and the public sources cover the foods and activities.', '');
+  L.push('Labels follow `evidence/data/labels.json` (the env-real-data format; see `evidence/data/record-kinds.md`). Every person record is synthetic. The foods (USDA FoodData Central and New York City\'s MenuStat) and the activities (2024 Adult Compendium) are real and ship as package data; they are not part of the seed, so Core\'s `loaded` does not count them. Nothing was collected from Cronometer: its terms forbid it, and the public sources cover the foods and activities.', '');
   row(['Kind', 'Where', 'Records', 'Real', 'Of these from Cronometer', 'Mixed', 'Synthetic', 'By source', 'Date field']); row([':---', ':---', '---:', '---:', '---:', '---:', '---:', ':---', ':---']);
   for (const k of kinds) {
     const real = k.label === 'real' ? k.records : 0, mixed = k.label.startsWith('mixed') ? k.records : 0, synth = k.label.startsWith('synthetic') ? k.records : 0;
@@ -391,20 +393,20 @@ function report(seedFile, text, seed, s, a, checks) {
   L.push('- Sparse by design: ' + json.gaps.sparse.join('; ') + '.');
   L.push('- ' + json.gaps.clock_day + '.', '');
 
-  L.push('## The food catalog (FoodData Central)', '');
+  L.push('## The food catalog', '');
   L.push('`' + cat.file + '`: ' + fmt(cat.foods) + ' foods, ' + fmt(cat.bytes) + ' bytes, SHA-256 `' + cat.sha256 + '`. ' + cat.selection, '');
-  row(['Release', 'Published', "FDC's own count", 'In the archive', 'Eligible', 'In our catalog', 'Archive SHA-256']); row([':---', ':---', '---:', '---:', '---:', '---:', ':---']);
-  for (const r of cat.releases) row(['`' + r.id + '` (' + r.dataset + ')', r.published, fmt(r.fdc_own_count), fmt(r.in_archive), fmt(r.eligible), fmt(r.in_catalog_checked), '`' + r.archive_sha256.slice(0, 16) + '...`']);
-  row(['**Total**', '', fmt(sum(Object.fromEntries(cat.releases.map(r => [r.id, r.fdc_own_count])))), '', '', fmt(cat.foods), '']);
+  row(['Release', 'Published', "The source's own count", 'In the file', 'Eligible', 'In our catalog', 'File SHA-256']); row([':---', ':---', '---:', '---:', '---:', '---:', ':---']);
+  for (const r of cat.releases) row(['`' + r.id + '` (' + r.dataset + ')', r.published, fmt(r.own_count), fmt(r.in_archive), fmt(r.eligible), fmt(r.in_catalog_checked), '`' + r.archive_sha256.slice(0, 16) + '...`']);
+  row(['**Total**', '', fmt(sum(Object.fromEntries(cat.releases.map(r => [r.id, r.own_count])))), '', '', fmt(cat.foods), '']);
   L.push('');
-  L.push('FDC\'s own counts were read from the releases and, for Foundation and SR Legacy, from the FDC API. The catalog holds ' +
-    cat.releases.map(r => Math.round(r.in_catalog_checked / r.fdc_own_count * 1000) / 10 + '% of ' + r.dataset).join(', ') + '. The Branded release lists every version of a label: 2,010,212 records of 443,370 barcodes. ' +
+  L.push('FoodData Central\'s own counts were read from the releases and, for Foundation and SR Legacy, from its API; a MenuStat count is the rows of that year in the city\'s file. The catalog holds ' +
+    cat.releases.map(r => Math.round(r.in_catalog_checked / r.own_count * 1000) / 10 + '% of ' + r.dataset).join(', ') + '. The Branded release lists every version of a label: 2,010,212 records of 443,370 barcodes. ' +
     'How well the catalog answers what people look up is measured in `evidence/lookup/lookup.md`.', '');
 
   const pct = (n, of) => Math.round(n / of * 1000) / 10 + '%', none = known.rows.filter(x => !x.catalog_foods).map(x => x.name);
   L.push('## Nutrients', '');
   L.push('The App carries ' + known.rows.length + ' nutrients: every row of the nutrient tables in the Cronometer captures, under the same six headings. The table counts the catalog foods with a value for each, and the live diary entries whose food reports it. ' +
-    'A nutrient a food does not report is shown as unknown and never counted as 0. ' + none.join(', ') + ' have no value in any of the four USDA releases; their rows stay, and a custom food can carry them.', '');
+    'A nutrient a food does not report is shown as unknown and never counted as 0. ' + none.join(', ') + ' have no value in any release; their rows stay, and a custom food can carry them.', '');
   row(['Nutrient', 'Unit', 'Catalog foods', 'Share of ' + fmt(known.foods), 'Diary entries', 'Share of ' + fmt(known.entries)]); row([':---', ':---', '---:', '---:', '---:', '---:']);
   for (const x of known.rows) row([x.name, x.unit, fmt(x.catalog_foods), pct(x.catalog_foods, known.foods), fmt(x.entries), pct(x.entries, known.entries)]);
   L.push('');
@@ -422,6 +424,7 @@ function report(seedFile, text, seed, s, a, checks) {
 
 async function main() {
   const args = process.argv.slice(2), i = args.indexOf('--seed');
+  if (args.includes('--users')) return require('./users/coverage.cjs').main(OUT_DIR, args.includes('--check'));
   const seedFile = path.resolve(i >= 0 ? args[i + 1] : path.join(APP_DIR, 'seeds', 'default.json'));
   const text = fs.readFileSync(seedFile, 'utf8'), seed = JSON.parse(text);
   const s = countSeed(seed), a = await countAgent(seed, seedFile), checks = crossCheck(seed, s, a);
