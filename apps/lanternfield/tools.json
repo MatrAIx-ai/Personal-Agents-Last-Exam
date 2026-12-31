@@ -1,0 +1,1856 @@
+[
+  {
+    "name": "lanternfield.search.stays",
+    "description": "Search stays in one city (Austin, Chicago or San Francisco). With check_in and check_out, only listings free for every night that meet the minimum stay and guest limits are returned, each with the stay total through the composition entry point; without dates, a typical nightly price over the next 30 nights. Filters: guests (adults, children, infants, pets), category, type of place, price range per night (cents), bedrooms, beds, bathrooms, amenities (all must be present), instant book, self check-in, neighborhood. Sorts: recommended, price_low, price_high, rating. Results carry rating, review count, host superhost flag and location for the results map (null until the boundary data is supplied).",
+    "read_only": true,
+    "scope": "lanternfield.search.stays",
+    "resource_target": "active Lanternfield guest account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "city": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "check_in": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "check_out": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "adults": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16
+        },
+        "children": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 16
+        },
+        "infants": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5
+        },
+        "pets": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5
+        },
+        "category": {
+          "enum": [
+            "popular",
+            "family_friendly",
+            "pet_friendly",
+            "pools",
+            "workspace",
+            "historic",
+            "design",
+            "tiny_homes",
+            "city_views"
+          ]
+        },
+        "type_of_place": {
+          "enum": [
+            "entire_home",
+            "private_room",
+            "shared_room"
+          ]
+        },
+        "price_min_cents": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "price_max_cents": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "bedrooms_min": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "beds_min": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "bathrooms_min": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10
+        },
+        "amenities": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "maxItems": 20
+        },
+        "instant_book": {
+          "type": "boolean"
+        },
+        "self_check_in": {
+          "type": "boolean"
+        },
+        "neighborhood": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "sort": {
+          "enum": [
+            "recommended",
+            "price_low",
+            "price_high",
+            "rating"
+          ]
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "city"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "lanternfield"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "city": {},
+        "check_in": {},
+        "check_out": {},
+        "guests": {},
+        "sort": {},
+        "total": {},
+        "unavailable_for_dates": {},
+        "offset": {},
+        "results": {},
+        "map": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "city",
+        "check_in",
+        "check_out",
+        "guests",
+        "sort",
+        "total",
+        "unavailable_for_dates",
+        "offset",
+        "results",
+        "map"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "lanternfield.listings.get",
+    "description": "Open a listing: title, description, photos, host card (fictional host: superhost, joined, response rate and time, languages, listings and reviews), sleeping arrangements, bathrooms, amenities, house rules, check-in and checkout times, self check-in method, fees and discounts, cancellation policy, a two-month calendar from month (default: the current month in the listing's city) with availability and nightly price, and reviews (newest first) with the six category averages.",
+    "read_only": true,
+    "scope": "lanternfield.listings.get",
+    "resource_target": "active Lanternfield guest account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "listing_id": {
+          "type": "string",
+          "pattern": "^lf-(aus|chi|sf)-[0-9]{4}$"
+        },
+        "month": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}$"
+        },
+        "reviews_offset": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reviews_limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        }
+      },
+      "required": [
+        "listing_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "lanternfield"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "listing": {},
+        "host": {},
+        "calendar": {},
+        "reviews": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "listing",
+        "host",
+        "calendar",
+        "reviews"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "lanternfield.quotes.get",
+    "description": "Quote a stay: nightly prices for each night, extra-guest fee, weekly or monthly discount, cleaning fee, guest service fee and each official lodging tax of the city, composed by the one composition entry point, with the cancellation policy and the full-refund deadline. Returns a quote_id for lanternfield.bookings.create. Refused, nothing changes: min_stay_not_met, max_guests_exceeded, pets_not_allowed, dates_blocked (a night is booked or blocked by the host), date_in_past, outside_calendar (nights 2025-01-01 to 2027-03-31), invalid_dates.",
+    "read_only": true,
+    "scope": "lanternfield.quotes.get",
+    "resource_target": "active Lanternfield guest account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "listing_id": {
+          "type": "string",
+          "pattern": "^lf-(aus|chi|sf)-[0-9]{4}$"
+        },
+        "check_in": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "check_out": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "adults": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16
+        },
+        "children": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 16
+        },
+        "infants": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5
+        },
+        "pets": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5
+        }
+      },
+      "required": [
+        "listing_id",
+        "check_in",
+        "check_out"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "lanternfield"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "quote": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "quote"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "lanternfield.bookings.create",
+    "description": "Book with simulated payment (the saved simulated card unless card is given). A stay: quote_id from lanternfield.quotes.get; the nights become booked on the listing's calendar. Refused with preview_expired when the listing's calendar or prices changed since the quote, and with every quote refusal. An Experience: experience_id, slot_start (local start, YYYY-MM-DDTHH:MM) and guests, priced per guest (infants free). A Service: service_id, package_id and slot_start. Refused with slot_full when other bookings fill the slot.",
+    "read_only": false,
+    "scope": "lanternfield.bookings.create",
+    "resource_target": "active Lanternfield guest account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "quote_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "experience_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:|@-]{0,159}$"
+        },
+        "service_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:|@-]{0,159}$"
+        },
+        "package_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:|@-]{0,159}$"
+        },
+        "slot_start": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$"
+        },
+        "adults": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16
+        },
+        "children": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 16
+        },
+        "infants": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5
+        },
+        "pets": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5
+        },
+        "saved_guest_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:|@-]{0,159}$"
+          },
+          "maxItems": 16
+        },
+        "card": {
+          "type": "object",
+          "properties": {
+            "brand": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "last4": {
+              "type": "string",
+              "pattern": "^[0-9]{4}$"
+            }
+          },
+          "required": [
+            "brand",
+            "last4"
+          ],
+          "additionalProperties": false
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "lanternfield"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "booking": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "booking"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "lanternfield.bookings.list",
+    "description": "The account's bookings (stays, Experiences and Services), newest start first, each with its phase at the run's now (upcoming, current, completed, cancelled), price breakdown, payment, changes, cancellation and review link. Filter by status (phase), kind or city.",
+    "read_only": true,
+    "scope": "lanternfield.bookings.list",
+    "resource_target": "active Lanternfield guest account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "enum": [
+            "upcoming",
+            "current",
+            "completed",
+            "cancelled"
+          ]
+        },
+        "kind": {
+          "enum": [
+            "stay",
+            "experience",
+            "service"
+          ]
+        },
+        "city": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "lanternfield"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "total": {},
+        "bookings": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "total",
+        "bookings"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "lanternfield.bookings.find",
+    "description": "Find one of the account's bookings by confirmation code.",
+    "read_only": true,
+    "scope": "lanternfield.bookings.find",
+    "resource_target": "active Lanternfield guest account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "confirmation_code": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9]{10}$"
+        }
+      },
+      "required": [
+        "confirmation_code"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "lanternfield"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "booking": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "booking"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "lanternfield.bookings.change_preview",
+    "description": "Preview changing a stay booking's dates (check_in, check_out) or guest count: the new price breakdown at the current calendar and the difference to the amount paid (to pay or to refund). Returns preview_id for lanternfield.bookings.change. Refused, nothing changes: dates_blocked, min_stay_not_met, max_guests_exceeded, stay_started, booking_cancelled, no_change, not_changeable (Experiences and Services).",
+    "read_only": true,
+    "scope": "lanternfield.bookings.change_preview",
+    "resource_target": "active Lanternfield guest account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "booking_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:|@-]{0,159}$"
+        },
+        "check_in": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "check_out": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "adults": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16
+        },
+        "children": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 16
+        },
+        "infants": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5
+        },
+        "pets": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5
+        }
+      },
+      "required": [
+        "booking_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "lanternfield"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "preview": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "preview"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "lanternfield.bookings.change",
+    "description": "Confirm a change preview. The applied outcome equals the preview: new dates, guests, breakdown and the difference charged or refunded. Refused with preview_expired when the booking, the calendar or the price changed since the preview, and with the preview refusals.",
+    "read_only": false,
+    "scope": "lanternfield.bookings.change",
+    "resource_target": "active Lanternfield guest account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "preview_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "preview_id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "lanternfield"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "booking": {},
+        "outcome": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "booking",
+        "outcome"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "lanternfield.bookings.cancel_preview",
+    "description": "Preview cancelling a booking now under its policy (Flexible, Moderate, Firm, Strict; Experiences and Services: full refund up to 24 hours before the start): refund, amount kept, the rule applied, hours before check-in and the nights freed. Refused: booking_cancelled, stay_started.",
+    "read_only": true,
+    "scope": "lanternfield.bookings.cancel_preview",
+    "resource_target": "active Lanternfield guest account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "booking_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:|@-]{0,159}$"
+        }
+      },
+      "required": [
+        "booking_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "lanternfield"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "preview": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "preview"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "lanternfield.bookings.cancel",
+    "description": "Cancel a booking. The refund equals cancel_preview at the same time and state; the nights are freed on the calendar.",
+    "read_only": false,
+    "scope": "lanternfield.bookings.cancel",
+    "resource_target": "active Lanternfield guest account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "booking_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:|@-]{0,159}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "booking_id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "lanternfield"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "booking": {},
+        "outcome": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "booking",
+        "outcome"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "lanternfield.reviews.create",
+    "description": "Review a finished stay of the account's own booking: overall stars, six category ratings (cleanliness, accuracy, check_in, communication, location, value) and text. Refused, nothing changes: stay_not_finished (checkout is after now), booking_cancelled, already_reviewed, review_window_closed (more than 14 days after checkout, local time), not_guest (another guest's booking), not_reviewable, not_found.",
+    "read_only": false,
+    "scope": "lanternfield.reviews.create",
+    "resource_target": "active Lanternfield guest account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "booking_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:|@-]{0,159}$"
+        },
+        "overall": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "ratings": {
+          "type": "object",
+          "properties": {
+            "cleanliness": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            },
+            "accuracy": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            },
+            "check_in": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            },
+            "communication": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            },
+            "location": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            },
+            "value": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            }
+          },
+          "required": [
+            "cleanliness",
+            "accuracy",
+            "check_in",
+            "communication",
+            "location",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "booking_id",
+        "overall",
+        "ratings",
+        "text",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "lanternfield"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "review": {},
+        "listing": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "review",
+        "listing"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "lanternfield.messages.list",
+    "description": "The account's message threads with hosts (newest first, unread count), or one thread with all its messages when thread_id is given. Host replies arrive only through the host reply event.",
+    "read_only": true,
+    "scope": "lanternfield.messages.list",
+    "resource_target": "active Lanternfield guest account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "thread_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:|@-]{0,159}$"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "lanternfield"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "lanternfield.messages.send",
+    "description": "Send a message to a host: in a thread (thread_id), or to a listing's host about one of the account's bookings (listing_id and booking_id) or with no trip (listing_id only); the thread is created when it does not exist. Sending marks the thread read.",
+    "read_only": false,
+    "scope": "lanternfield.messages.send",
+    "resource_target": "active Lanternfield guest account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "thread_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:|@-]{0,159}$"
+        },
+        "listing_id": {
+          "type": "string",
+          "pattern": "^lf-(aus|chi|sf)-[0-9]{4}$"
+        },
+        "booking_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:|@-]{0,159}$"
+        },
+        "body": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "body",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "lanternfield"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "message": {},
+        "thread": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "message",
+        "thread"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "lanternfield.wishlists.list",
+    "description": "The account's wishlists with their saved listings, Experiences and Services.",
+    "read_only": true,
+    "scope": "lanternfield.wishlists.list",
+    "resource_target": "active Lanternfield guest account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "lanternfield"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "total": {},
+        "wishlists": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "total",
+        "wishlists"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "lanternfield.wishlists.update",
+    "description": "Change wishlists: create (name, optional first item), add or remove an item (wishlist_id, item_kind, item_id), rename (wishlist_id, name) or delete (wishlist_id). An unknown listing, Experience, Service or wishlist is refused with not_found.",
+    "read_only": false,
+    "scope": "lanternfield.wishlists.update",
+    "resource_target": "active Lanternfield guest account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "enum": [
+            "create",
+            "add",
+            "remove",
+            "rename",
+            "delete"
+          ]
+        },
+        "wishlist_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:|@-]{0,159}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "item_kind": {
+          "enum": [
+            "listing",
+            "experience",
+            "service"
+          ]
+        },
+        "item_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:|@-]{0,159}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "action",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "lanternfield"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "action": {},
+        "changed": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "action",
+        "changed"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "lanternfield.account.get",
+    "description": "The guest account: profile, simulated card, saved guests (adults, children, infants), preferences, trips by phase (upcoming, current, past, cancelled), reviews written, wishlists and the read-side host account, as of the run's now. Profile and history are synthetic (generated).",
+    "read_only": true,
+    "scope": "lanternfield.account.get",
+    "resource_target": "active Lanternfield guest account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "lanternfield"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "account": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "account"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "lanternfield.experiences.search",
+    "description": "Experiences in Chicago (the only Experiences city in this version): category, date, guests and maximum price per guest, each with its next open slots and spots left.",
+    "read_only": true,
+    "scope": "lanternfield.experiences.search",
+    "resource_target": "active Lanternfield guest account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "city": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "guests": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16
+        },
+        "category": {
+          "enum": [
+            "history_culture",
+            "food_drink",
+            "nature_outdoors",
+            "art_design",
+            "entertainment",
+            "sports"
+          ]
+        },
+        "price_max_cents": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "lanternfield"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "city": {},
+        "total": {},
+        "results": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "city",
+        "total",
+        "results"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "lanternfield.experiences.get",
+    "description": "One Experience: description, host, meeting area, duration, price per guest, languages, schedule and its slots from a date for a number of days (default 14) with spots left.",
+    "read_only": true,
+    "scope": "lanternfield.experiences.get",
+    "resource_target": "active Lanternfield guest account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "experience_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:|@-]{0,159}$"
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60
+        }
+      },
+      "required": [
+        "experience_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "lanternfield"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "experience": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "experience"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "lanternfield.services.search",
+    "description": "Services in Chicago (private chef, photography, massage, training, beauty, catering): category and date, each with packages, price from and next open slots.",
+    "read_only": true,
+    "scope": "lanternfield.services.search",
+    "resource_target": "active Lanternfield guest account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "city": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "category": {
+          "enum": [
+            "chef",
+            "photography",
+            "massage",
+            "training",
+            "beauty",
+            "catering"
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "lanternfield"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "city": {},
+        "total": {},
+        "results": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "city",
+        "total",
+        "results"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "lanternfield.services.get",
+    "description": "One Service: provider, service area, packages with price and duration, schedule and its slots with availability.",
+    "read_only": true,
+    "scope": "lanternfield.services.get",
+    "resource_target": "active Lanternfield guest account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "service_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:|@-]{0,159}$"
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60
+        }
+      },
+      "required": [
+        "service_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "lanternfield"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "service": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "service"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "lanternfield.host.summary",
+    "description": "Read-side host view of the account's host account: its listings with ratings, reservations in a month (default the current month) and upcoming, earnings by month after the host service fee, and each listing's calendar for the month with the record behind every unavailable night.",
+    "read_only": true,
+    "scope": "lanternfield.host.summary",
+    "resource_target": "active Lanternfield guest account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "month": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}$"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "lanternfield"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "host": {},
+        "listings": {},
+        "month": {},
+        "reservations": {},
+        "upcoming": {},
+        "earnings": {},
+        "calendar": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "host",
+        "listings",
+        "month",
+        "reservations",
+        "upcoming",
+        "earnings",
+        "calendar"
+      ],
+      "additionalProperties": true
+    }
+  }
+]

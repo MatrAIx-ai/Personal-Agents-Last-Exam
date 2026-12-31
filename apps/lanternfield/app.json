@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "app_id": "lanternfield",
+  "version": "0.1.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:lanternfield (PR #475)"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/users/lf-user-review.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "lanternfield.host.replied",
+    "lanternfield.booking.host_cancelled",
+    "lanternfield.calendar.changed"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": false,
+    "ui": "web app on the shared Web Host (pale.web extension, contribution/gui.json)",
+    "real_delivery": false
+  },
+  "limitations": [
+    "Mode 'synthetic' is the only value the runtime accepts and means a simulated environment: nothing is booked or paid and nothing connects to the reference site. The business content is synthetic, not real: listings, fictional hosts, nightly prices, bookings of other guests, host blocks, reviews, messages, Experiences and Services are written by the lanternfield-gen generator (scripts/generate.cjs) and labelled synthetic with generator, version and seed. No data, text or picture comes from the reference site (airbnb.com) or from a dataset scraped from it. Real public inputs (city short-term rental registry counts, GSA per diem rates, neighborhood boundaries, Wikimedia Commons photographs, official tax rules) are planned; the USGS The National Map images used by the GUI are real and public domain; dataset/sources.json lists each input file, whether it is present, and the gap a missing one leaves.",
+    "Lodging taxes are provisional and unverified until the official rules are checked; every quote labels its tax lines with that status.",
+    "Listings have no map location until neighborhood boundary files are supplied (location null), so the results map shows the city and its center but no listing markers; the neighborhood list beside it filters the results. No photographs are bundled yet: gui/src/photos/photos.json is empty and every photo slot shows a plain \"No photo\" box until the owner runs scripts/collect-photos.cjs and scripts/build-photos.cjs (Wikimedia Commons, CC0, public domain, CC BY or CC BY-SA only, each credited with author and licence).",
+    "Implemented: all twenty-one tools of the approved proposal, the three events and the GUI (gui/index.html, gui/src/*.js) on the shared Web Host, which reads and writes only through the Lanternfield MCP tools. No Mail connection (out of scope in the proposal). Bookings of listings without instant book are confirmed at once (modeled). The logo is self-made.",
+    "Calendars cover nights from 2025-01-01 to 2027-03-31. Virtual now must be on or after 2026-12-01, the history cutoff of the generated bookings."
+  ],
+  "dataset": "contribution/dataset.json",
+  "contribution": "contribution/contribution.json"
+}
