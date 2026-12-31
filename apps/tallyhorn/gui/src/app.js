@@ -190,6 +190,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:now
 .pick-row>a{color:var(--th-ink);font-size:14px}
 [data-player-positions]{margin-top:10px}
 @media (max-width:760px){[data-injury-team] .scroll td.stick{padding-right:12px}}
+@media (max-width:430px){[data-injury-team] .scroll td.stick{padding-right:8px}}
 .claim-drop{display:flex;align-items:center;gap:8px;margin-top:6px}.claim-drop select{width:240px;min-width:0}.claim-drop button{flex:none}
 form[role=search]{flex-wrap:nowrap}form[role=search] button{flex:none}form[role=search] input{min-width:0}
 .claim-warning{color:var(--th-warn);font-weight:600;font-size:13px;margin:6px 0 0;max-width:60ch}
@@ -740,6 +741,7 @@ function putPlace(at, sections = true) {
   const wide = [...page.querySelectorAll('.scroll')];
   if (wide.length === at.xs.length) wide.forEach((n, i) => { if (at.xs[i]) n.scrollLeft = at.xs[i]; });
   if (Math.round(window.scrollY) !== at.y) window.scrollTo(0, at.y);
+  settling();
   placed = {at, y: Math.round(window.scrollY)};
 }
 // The column a table is sorted by (the standings, the players) is in view beside the columns that stay at the left.
@@ -1529,34 +1531,32 @@ function stillStopped(e, n) {
   return !!stopped && !!n && !n.disabled && page.contains(n) && aimOf(n) !== stopped.aim;
 }
 let began = null;   // the latest press: the control it went down on, if that could be pressed then, and where
-function stir() { stirred = performance.now(); settling(); }
+function stir() { stirred = performance.now(); easing(); }
 // A scroll the page did not make itself ends all this too: by a person, or by a script that brings a button into view and
-// then clicks it, which moves no mouse and turns no wheel. How far everything that scrolls has been scrolled, and its size,
-// is kept in `known`, and compared at each scroll and, because that is told late, at each press and before each redraw. It
-// is the page's own scroll when the size changed too (the browser keeps the place when something above it grows or shrinks),
-// or when it comes with something the page did or in the two frames after that (`easing`; see settling).
+// then clicks it, which moves no mouse and turns no wheel. Scroll events come late, so it is looked for at each press and
+// before each redraw too. `known` is where everything stood at the last look. When something above the controls in the page
+// grows or shrinks, the browser may scroll by as much to keep the place, or as far as a shorter page goes, a frame or two
+// later: `known` stays until that is over (`eased`), and only a place outside that reach is a scroll of somebody else's.
 const SCROLLERS = '.scroll, .checks, .drop-pick, .th-strip, .th-nav, dialog';
-let known = new Map(), easing = 0;
+let known = null, eased = 0;
+const topOf = n => n.getBoundingClientRect().top + window.scrollY;
+const look = () => { known = {y: window.scrollY, low: 0, high: 0, controls: [...page.querySelectorAll(PRESSABLE)].filter(n => { const at = n.getBoundingClientRect(); return inView(n) && at.bottom > 0 && at.top < window.innerHeight; }).map(n => [n, topOf(n)]),
+  parts: new Map([...document.querySelectorAll(SCROLLERS)].map(n => [n, [n.scrollLeft, n.scrollTop, n.scrollWidth, n.scrollHeight, n.clientWidth, n.clientHeight]]))}; };
 function scrolled() {
-  const now = new Map();
-  let moved = false;
-  for (const n of [document.scrollingElement, ...document.querySelectorAll(SCROLLERS)]) {
-    const size = [n.scrollWidth, n.scrollHeight, n.clientWidth, n.clientHeight].join(), was = known.get(n) || {x: 0, y: 0, size};
-    const far = Math.abs(n.scrollLeft - was.x) > 1 || Math.abs(n.scrollTop - was.y) > 1;
-    if (far && !easing && size === was.size) moved = true;
-    now.set(n, far || size !== was.size ? {x: n.scrollLeft, y: n.scrollTop, size} : was);
-  }
-  known = now;
+  const still = known?.controls.filter(([n]) => n.isConnected && inView(n));
+  if (!still || (known.controls.length && !still.length)) return look();   // the page has just been drawn anew
+  for (const [n, top] of still) { const by = topOf(n) - top; known.low = Math.min(known.low, by); known.high = Math.max(known.high, by); }
+  const by = window.scrollY - known.y, atEnd = by < 0 && window.scrollY + window.innerHeight >= document.scrollingElement.scrollHeight - 1;
+  const moved = !atEnd && (by < known.low - 1 || by > known.high + 1) || [...known.parts].some(([n, [x, y, ...size]]) => n.isConnected
+    && Math.max(Math.abs(n.scrollLeft - x), Math.abs(n.scrollTop - y)) > 1 && size.join() === [n.scrollWidth, n.scrollHeight, n.clientWidth, n.clientHeight].join());
   if (moved) press = seen = stopped = null;
+  if (!moved && !eased && known.high - known.low > 1) easing(); else if (moved || !eased) look();
 }
-// Called with every redraw and every scroll the page makes, and when the page's height has changed.
-function settling() {
-  easing++;
-  scrolled();
-  requestAnimationFrame(() => requestAnimationFrame(() => { scrolled(); easing--; }));
-}
+function easing() { eased++; scrolled(); requestAnimationFrame(() => requestAnimationFrame(() => { scrolled(); if (!--eased) look(); })); }
+// Called right after every scroll the page makes itself.
+function settling() { look(); easing(); }
 document.addEventListener('scroll', scrolled, {capture: true, passive: true});
-new ResizeObserver(settling).observe(document.body);
+new ResizeObserver(easing).observe(document.body);
 const pressable = t => { const n = t?.closest?.(PRESSABLE); return n ? n.control || n : null; };
 // The next day, page or week is the same control as the one pressed before it, though its address differs.
 const STEPS = '.tabs:not(.daystrip), [data-pager], .pager, .datebar, .th-nav';
@@ -2805,7 +2805,7 @@ async function showTrades(r) {
         }
       }
       if (key) {
-        if (opened) requestAnimationFrame(() => { dropBox.scrollIntoView({block: 'nearest'}); stir(); });
+        if (opened) requestAnimationFrame(() => { dropBox.scrollIntoView({block: 'nearest'}); settling(); stir(); });
         const short = need - checked('propose-drop').length;
         dropNote.dataset.dropNeed = String(need);
         dropNote.textContent = 'With this trade your roster would have ' + (room.roster_max + need) + ' players, and the most is ' + room.roster_max + '. Choose ' + players(need) + ' to drop'
@@ -3088,6 +3088,7 @@ async function refresh({keepStatus = false, background = false, nav = false, acc
       if (keep && wide.length === before.xs.length) wide.forEach((n, i) => { if (before.xs[i]) n.scrollLeft = before.xs[i]; });
       if (before.used && (document.activeElement === document.body || !document.activeElement)) { const n = byRef(before.used); if (n && !n.disabled && inView(n)) n.focus({preventScroll: true}); else refocus(before.was); }
     }
+    settling();
     // The page is on screen; the scores strip and the parts drawn after the page follow, before the status line says
     // the page is up to date.
     if (!background) {

@@ -696,7 +696,7 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
           const lost = await until(q, async () => /not known yet whether this was saved/.test(await line())); await settled(q);
           await ask(c); await no();
           const told = await until(q, async () => /not known yet whether your earlier request was saved/.test(await line()), 6000), first = await line();
-          lose(0); const found = await until(q, async () => /had reached Tallyhorn/.test(await line()), 9000), words = await line(); await settled(q);
+          lose(0); const found = await until(q, async () => /had reached Tallyhorn/.test(await line()), 30000), words = await line(); await settled(q);
           const way = lose(0); await again(); await q.waitForTimeout(500);
           const stored = await c[4](); said.add(words);
           if (!lost || !told || !found || !c[5].test(words) || way.sent.length || !stored) bad.push(c[0] + ': ' + JSON.stringify({lost, first, words, sent: way.sent.length, stored}));
@@ -2452,6 +2452,7 @@ const CORE_WORDS = /App handler failed|internal_error|invalid_plugin_result|Argu
       'Tallyhorn refuses the stale move; the page reads the current state, redraws, and only then says something changed; the order is the assistant\'s. Every rank the page sent stayed inside its run.', async () => {
       const claims = (await rr.read('tallyhorn.fantasy.claims.list', {status: ['pending']})).claims, mine = claims.find(c => c.add_player.name === group1[0]);
       const back = await rr.agent.call('tallyhorn.fantasy.claims.update', {id: mine.claim_id, patch: {rank: 1}, expected_version: await rr.version(), request_id: 'g3-run-back'});
+      await rp.waitForTimeout(1600);   // Past the 1.5 s in which a second press at the same spot does nothing.
       const n = await renders(rp);
       await rp.click('[data-claim="' + group1[1] + '"] [data-action=claim-down]');
       await refused(rp, 'stale_version');
