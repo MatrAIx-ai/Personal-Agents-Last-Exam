@@ -323,16 +323,29 @@ const EMAIL = 'rina.okafor@mail.example';
     await go('#/vault?itemId=item-15&action=edit');
     await dialog('Edit note').getByRole('button', {name:/^Attachments/}).click();
     const files = dialog('Attachments Guest Wi-Fi');
-    await files.getByLabel('Add attachment').setInputFiles({name:'router-label.txt', mimeType:'text/plain', buffer:Buffer.from('Router label photo transcript\n')});
+    const uploaded = 'Router label photo transcript\n';
+    await files.getByLabel('Add attachment').setInputFiles({name:'router-label.txt', mimeType:'text/plain', buffer:Buffer.from(uploaded)});
     await button('Upload', files).click();
     await toast('Attachment saved');
     record('An attachment uploads to an organization item', (await item('item-15')).attachments.some(a => a.file_name === 'router-label.txt'));
     await button('Cancel', dialog('Edit note')).click();
-    await dialog('View note').getByRole('button', {name:'Download router-label.txt'}).click();
-    const refusal = page.locator('.toast-error:not([data-seen])').first();
-    await refusal.waitFor();
-    report.attachment_download = (await refusal.textContent()).trim();
-    record('A download the public host cannot serve is refused in words', /organization|registration|not|refused|permission/i.test(report.attachment_download));
+    const downloadButton = dialog('View note').getByRole('button', {name:'Download router-label.txt'});
+    // The public host serves an item's files only under Keyhollow's resource registration, which
+    // a maintainer reviews (runtime/README.md). The host reads it when it starts, so the check
+    // follows whether the file is there.
+    if (fs.existsSync(path.join(root, 'runtime/registrations/keyhollow.json'))) {
+      const [file] = await Promise.all([page.waitForEvent('download'), downloadButton.click()]);
+      const saved = fs.readFileSync(await file.path());
+      report.attachment_download = 'Downloaded ' + file.suggestedFilename() + ', ' + saved.length + ' bytes';
+      record('A download under Keyhollow\'s resource registration gives the uploaded file', file.suggestedFilename() === 'router-label.txt' &&
+        saved.equals(Buffer.from(uploaded)));
+    } else {
+      await downloadButton.click();
+      const refusal = page.locator('.toast-error:not([data-seen])').first();
+      await refusal.waitFor();
+      report.attachment_download = (await refusal.textContent()).trim();
+      record('A download the public host cannot serve is refused in words', /organization|registration|not|refused|permission/i.test(report.attachment_download));
+    }
     await button('Close', dialog('View note')).click();
     await settled();
 
