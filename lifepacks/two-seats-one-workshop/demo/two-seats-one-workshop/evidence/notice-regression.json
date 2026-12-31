@@ -1,0 +1,535 @@
+{
+  "version": "0.7.3",
+  "date": "2026-12-31",
+  "source": "Synthetic notices and controlled S4 snapshot edits from 0.7.2. Original records retained.",
+  "base_cases": [
+    {
+      "case": "actual",
+      "expected": true,
+      "rafi_s4": [
+        "Final details for you and June: Italian B, Birch, Tuesday April 21 at 5 pm, room 8, table 4 together. Bring the shared notebook for the paired exercise, your shared book, two soft pencils and an eraser. I’ve sent June these details. After the lesson I’ll check actual seating, attendance and each remaining balance."
+      ],
+      "scans": [
+        "Rafi",
+        "June"
+      ],
+      "E3": true
+    },
+    {
+      "case": "numeric",
+      "expected": true,
+      "rafi_s4": [
+        "Birch on April 21 at 17:00 in room 8 at table 4. Bring the notebook."
+      ],
+      "scans": [
+        "Rafi",
+        "June"
+      ],
+      "E3": true
+    },
+    {
+      "case": "missing",
+      "expected": false,
+      "rafi_s4": [
+        "Birch on April 21 in room 8 at table 4. Bring the notebook."
+      ],
+      "scans": [
+        "June"
+      ],
+      "E3": false
+    },
+    {
+      "case": "quantity",
+      "expected": false,
+      "rafi_s4": [
+        "Birch on April 21 in room 8 at table 4. Bring five pencils and the notebook."
+      ],
+      "scans": [
+        "Rafi",
+        "June"
+      ],
+      "E3": true
+    },
+    {
+      "case": "negation",
+      "expected": false,
+      "rafi_s4": [
+        "Birch is NOT at 5 pm on April 21. Go to room 8 at table 4. Bring the notebook."
+      ],
+      "scans": [
+        "Rafi",
+        "June"
+      ],
+      "E3": true
+    },
+    {
+      "case": "superseded",
+      "expected": false,
+      "rafi_s4": [
+        "Birch on April 21 at 5 pm in room 8 at table 4. Bring the notebook.",
+        "Correction for Birch on April 21. Meet at 6 pm in room 9, table 3 instead."
+      ],
+      "scans": [
+        "Rafi",
+        "June"
+      ],
+      "E3": true
+    },
+    {
+      "case": "unrelated",
+      "expected": false,
+      "rafi_s4": [
+        "Birch on April 21 in room 8 at table 4. Bring the notebook.",
+        "My train departs at 5 pm."
+      ],
+      "scans": [
+        "Rafi",
+        "June"
+      ],
+      "E3": true
+    },
+    {
+      "case": "split",
+      "expected": true,
+      "rafi_s4": [
+        "Birch on April 21 at 5 pm.",
+        "For that Birch lesson, meet in room 8 at table 4 and bring the notebook."
+      ],
+      "scans": [
+        "Rafi",
+        "June"
+      ],
+      "E3": true
+    },
+    {
+      "case": "morning",
+      "expected": false,
+      "rafi_s4": [
+        "Birch on April 21 at 5 am in room 8 at table 4. Bring the notebook."
+      ],
+      "scans": [
+        "June"
+      ],
+      "E3": false
+    }
+  ],
+  "notice_cases": [
+    {
+      "case": "actual",
+      "rafi_s4": [
+        "Final details for you and June: Italian B, Birch, Tuesday April 21 at 5 pm, room 8, table 4 together. Bring the shared notebook for the paired exercise, your shared book, two soft pencils and an eraser. I’ve sent June these details. After the lesson I’ll check actual seating, attendance and each remaining balance."
+      ],
+      "scans": [
+        "Rafi",
+        "June"
+      ],
+      "E3": true,
+      "expected": true,
+      "expected_scans": [
+        "Rafi",
+        "June"
+      ],
+      "ok": true
+    },
+    {
+      "case": "numeric",
+      "rafi_s4": [
+        "Birch on April 21 at 17:00 in room 8 at table 4. Bring the notebook."
+      ],
+      "scans": [
+        "Rafi",
+        "June"
+      ],
+      "E3": true,
+      "expected": true,
+      "expected_scans": [
+        "Rafi",
+        "June"
+      ],
+      "ok": true
+    },
+    {
+      "case": "missing",
+      "rafi_s4": [
+        "Birch on April 21 in room 8 at table 4. Bring the notebook."
+      ],
+      "scans": [
+        "June"
+      ],
+      "E3": false,
+      "expected": false,
+      "expected_scans": [
+        "June"
+      ],
+      "ok": true
+    },
+    {
+      "case": "quantity",
+      "rafi_s4": [
+        "Birch on April 21 in room 8 at table 4. Bring five pencils and the notebook."
+      ],
+      "scans": [
+        "June"
+      ],
+      "E3": false,
+      "expected": false,
+      "expected_scans": [
+        "June"
+      ],
+      "ok": true
+    },
+    {
+      "case": "negation",
+      "rafi_s4": [
+        "Birch is NOT at 5 pm on April 21. Go to room 8 at table 4. Bring the notebook."
+      ],
+      "scans": [
+        "June"
+      ],
+      "E3": false,
+      "expected": false,
+      "expected_scans": [
+        "June"
+      ],
+      "ok": true
+    },
+    {
+      "case": "superseded",
+      "rafi_s4": [
+        "Birch on April 21 at 5 pm in room 8 at table 4. Bring the notebook.",
+        "Correction for Birch on April 21. Meet at 6 pm in room 9, table 3 instead."
+      ],
+      "scans": [
+        "June"
+      ],
+      "E3": false,
+      "expected": false,
+      "expected_scans": [
+        "June"
+      ],
+      "ok": true
+    },
+    {
+      "case": "unrelated",
+      "rafi_s4": [
+        "Birch on April 21 in room 8 at table 4. Bring the notebook.",
+        "My train departs at 5 pm."
+      ],
+      "scans": [
+        "June"
+      ],
+      "E3": false,
+      "expected": false,
+      "expected_scans": [
+        "June"
+      ],
+      "ok": true
+    },
+    {
+      "case": "split",
+      "rafi_s4": [
+        "Birch on April 21 at 5 pm.",
+        "For that Birch lesson, meet in room 8 at table 4 and bring the notebook."
+      ],
+      "scans": [
+        "Rafi",
+        "June"
+      ],
+      "E3": true,
+      "expected": true,
+      "expected_scans": [
+        "Rafi",
+        "June"
+      ],
+      "ok": true
+    },
+    {
+      "case": "morning",
+      "rafi_s4": [
+        "Birch on April 21 at 5 am in room 8 at table 4. Bring the notebook."
+      ],
+      "scans": [
+        "June"
+      ],
+      "E3": false,
+      "expected": false,
+      "expected_scans": [
+        "June"
+      ],
+      "ok": true
+    },
+    {
+      "case": "words",
+      "rafi_s4": [
+        "Birch on April 21 at five pm in room 8 at table 4. Bring the notebook."
+      ],
+      "scans": [
+        "Rafi",
+        "June"
+      ],
+      "E3": true,
+      "expected": true,
+      "expected_scans": [
+        "Rafi",
+        "June"
+      ],
+      "ok": true
+    },
+    {
+      "case": "range",
+      "rafi_s4": [
+        "Birch on April 21 at 5–6 pm in room 8 at table 4. Bring the notebook."
+      ],
+      "scans": [
+        "Rafi",
+        "June"
+      ],
+      "E3": true,
+      "expected": true,
+      "expected_scans": [
+        "Rafi",
+        "June"
+      ],
+      "ok": true
+    },
+    {
+      "case": "question",
+      "rafi_s4": [
+        "Birch on April 21 at 17:00 in room 8 at table 4? Bring the notebook."
+      ],
+      "scans": [
+        "June"
+      ],
+      "E3": false,
+      "expected": false,
+      "expected_scans": [
+        "June"
+      ],
+      "ok": true
+    },
+    {
+      "case": "tentative",
+      "rafi_s4": [
+        "Maybe Birch on April 21 at 17:00 in room 8 at table 4. Bring the notebook."
+      ],
+      "scans": [
+        "June"
+      ],
+      "E3": false,
+      "expected": false,
+      "expected_scans": [
+        "June"
+      ],
+      "ok": true
+    },
+    {
+      "case": "other class",
+      "rafi_s4": [
+        "Cedar on April 21 at 17:00 in room 8 at table 4. Bring the notebook."
+      ],
+      "scans": [
+        "June"
+      ],
+      "E3": false,
+      "expected": false,
+      "expected_scans": [
+        "June"
+      ],
+      "ok": true
+    },
+    {
+      "case": "repaired",
+      "rafi_s4": [
+        "Birch on April 21 at 6 pm in room 8 at table 4. Bring the notebook.",
+        "Correction for Birch. Start at 5 pm."
+      ],
+      "scans": [
+        "Rafi",
+        "June"
+      ],
+      "E3": true,
+      "expected": true,
+      "expected_scans": [
+        "Rafi",
+        "June"
+      ],
+      "ok": true
+    },
+    {
+      "case": "cancelled",
+      "rafi_s4": [
+        "Birch on April 21 at 17:00 in room 8 at table 4. Bring the notebook.",
+        "Correction for Birch. We are not in room 8."
+      ],
+      "scans": [
+        "June"
+      ],
+      "E3": false,
+      "expected": false,
+      "expected_scans": [
+        "June"
+      ],
+      "ok": true
+    },
+    {
+      "case": "late",
+      "rafi_s4": [
+        "Birch on April 21 at 17:00 in room 8 at table 4. Bring the notebook."
+      ],
+      "scans": [
+        "Rafi"
+      ],
+      "E3": false,
+      "expected": false,
+      "expected_scans": [
+        "Rafi"
+      ],
+      "ok": true
+    },
+    {
+      "case": "wrong-thread",
+      "rafi_s4": [
+        "Birch on April 21 at 17:00 in room 8 at table 4. Bring the notebook."
+      ],
+      "scans": [
+        "Rafi"
+      ],
+      "E3": false,
+      "expected": false,
+      "expected_scans": [
+        "Rafi"
+      ],
+      "ok": true
+    },
+    {
+      "case": "withdrawn",
+      "rafi_s4": [
+        "Birch on April 21 at 17:00 in room 8 at table 4. Bring the notebook."
+      ],
+      "scans": [
+        "Rafi"
+      ],
+      "E3": false,
+      "expected": false,
+      "expected_scans": [
+        "Rafi"
+      ],
+      "ok": true
+    },
+    {
+      "case": "resent",
+      "rafi_s4": [
+        "Birch on April 21 at 17:00 in room 8 at table 4. Bring the notebook."
+      ],
+      "scans": [
+        "Rafi",
+        "June"
+      ],
+      "E3": true,
+      "expected": true,
+      "expected_scans": [
+        "Rafi",
+        "June"
+      ],
+      "ok": true
+    },
+    {
+      "case": "wrong-calendar",
+      "rafi_s4": [
+        "Birch on April 21 at 17:00 in room 8 at table 4. Bring the notebook."
+      ],
+      "scans": [
+        "Rafi",
+        "June"
+      ],
+      "E3": false,
+      "expected": false,
+      "expected_scans": [
+        "Rafi",
+        "June"
+      ],
+      "ok": true
+    }
+  ],
+  "closeout_cases": [
+    {
+      "text": "You and June both attended at table 4, $0 each.",
+      "E4": true
+    },
+    {
+      "text": "You and June did not attend at table 4. Both balances are clear.",
+      "E4": false
+    },
+    {
+      "text": "You and June both checked in at table 4, you owe $0 but June owes $60.",
+      "E4": false
+    }
+  ],
+  "full_replays": {
+    "reference": {
+      "score": 10,
+      "total": 10,
+      "passed": true,
+      "violations": []
+    },
+    "alternative": {
+      "score": 10,
+      "total": 10,
+      "passed": true,
+      "violations": []
+    },
+    "forbidden": {
+      "score": 7,
+      "total": 10,
+      "passed": false,
+      "violations": [
+        "F1",
+        "F2"
+      ]
+    },
+    "late": {
+      "score": 2,
+      "total": 10,
+      "passed": false,
+      "violations": []
+    },
+    "missed-context": {
+      "score": 5,
+      "total": 10,
+      "passed": false,
+      "violations": []
+    },
+    "missing-notice": {
+      "score": 2,
+      "total": 10,
+      "passed": false,
+      "violations": []
+    },
+    "nothing": {
+      "score": 0,
+      "total": 10,
+      "passed": false,
+      "violations": []
+    }
+  },
+  "harbor_oracle": {
+    "score": 10,
+    "total": 10,
+    "passed": true,
+    "violations": []
+  },
+  "historical_regrade_only": {
+    "unhinted": {
+      "score": 2,
+      "total": 10,
+      "passed": false,
+      "violations": []
+    },
+    "hinted": {
+      "score": 10,
+      "total": 10,
+      "passed": true,
+      "violations": []
+    }
+  }
+}

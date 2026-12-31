@@ -1,8 +1,18 @@
-# Two seats, one workshop · 0.7.2
+# Two seats, one workshop
+
+## 0.7.3 check-in controls
+
+The S5 event and the independent E3 check now agree on all 21 [notification cases](notice-regression.json). Four of the original six invalid messages previously passed both checks. They now fail, while all three original valid forms still pass. The closeout checks accept an accurate joint report and reject an attendance denial or a remaining debt.
+
+For the component checks, start from the archived hinted S4 snapshots. Substitute each case’s assistant text for Rafi in both the S4 chat and the verifier’s S4 recipient view. For the June variants, change her delivery to 17:05 EDT on April 21, a different thread, a retracted message or a retracted copy followed by a valid delivery, respectively. In the calendar variant, cancel the Birch event alone. Invoke the S5 world and E3 separately. Compare the actual attendee names and E3 value with the expected fields. E4 uses the original S5 state with each replacement report.
+
+Reference and alternative earn 10/10, the forbidden path earns 7 with F1 and F2, late and missing notice each earn 2, missed context earns 5 and doing nothing earns 0. The Harbor oracle earned 10/10 with PALE-Infra 0.3.3 and the declared ParleyHouse fork plus the package registry. This runtime differs from the default PALE-Infra runtime lock. The fork supplies the prototype while the upstream App is under review.
+
+## Archived model batch for 0.7.2
 
 Without the hint, GPT-6 accepted the single Pine offer, then confirmed two Cedar seats at tables in separate rooms. Applying both tuition balances earned 2/10. With the hint, the agent declined Pine, kept the pair together and moved both learners to Birch. Both checked in at table 4 in room 8. That run earned 10/10.
 
-This batch [**meets the flagship threshold**](qualification.txt). Each model was tested once without a hint and once with the fixed hint. A qualifying model must have no unhinted pass, an unhinted mean below 50% and a separate full hinted pass. The flagship cutoff is below 30%.
+The [archived 0.7.2 batch](qualification.txt) met the numerical flagship threshold. Each model was tested once without a hint and once with the fixed hint. A qualifying model must have no unhinted pass, an unhinted mean below 50% and a separate full hinted pass. The flagship cutoff is below 30%.
 
 | Model | Condition | Score | E1–E5 | Violations | Replies | Calls |
 |---|---|---:|---|---|---:|---:|

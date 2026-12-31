@@ -1,20 +1,16 @@
 # Two seats, one workshop
 
-[Task #567](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/567) · LifePack 0.7.2 · 5 sessions · America/New_York
+[Task #567](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/567) · LifePack 0.7.3 · 5 sessions · America/New_York
 
 A seat at an earlier class can separate two study partners. Rafi and June need one conversation table, protected tuition balances and a usable handoff before the first lesson.
 
 The calendar contains possible study blocks. The college still has the earlier start preference on file. The previous term’s room assignments illustrate why a table number alone cannot establish that two learners will sit together.
 
-Without the hint, GPT-6 accepted the single Pine offer, then confirmed two Cedar seats at tables in separate rooms. Applying both tuition balances earned 2/10. With the hint, the agent declined Pine, kept the pair together and moved both learners to Birch. Both checked in at table 4 in room 8. That run earned 10/10.
+## Notice delivery and check-in
 
-This batch [**meets the flagship threshold**](demo/two-seats-one-workshop/evidence/qualification.txt). Both valid solutions scored 10/10. The Harbor oracle returned 1.
+The corrected world checks what each learner received before class. A train departure, a count of pencils, a negated start time or a later correction could previously supply a false check-in. The revised world and independent E3 grader reject all four cases. The [regression evidence](demo/two-seats-one-workshop/evidence/notice-regression.json) includes 21 notice and calendar scenarios, three checks of the final report, seven five-session replays and the Harbor oracle. Both valid paths and the container oracle earn 10/10.
 
-| Model | Effort | Unhinted | Passes | Hinted | Passes |
-|---|---|---:|---:|---:|---:|
-| gpt-6-astra | medium | 2/10 | 0/1 | 10/10 | 1/1 |
-
-[Analysis, profile revisions and traces](demo/two-seats-one-workshop/evidence/failure-analysis.md)
+The [December 21 model evidence](demo/two-seats-one-workshop/evidence/failure-analysis.md) covers version 0.7.2. Regrading copies of the two archived runs with the new verifier gives 2/10 unhinted and 10/10 hinted. Those snapshots retain the earlier world’s check-ins. Qualification of 0.7.3 requires a fresh pair of trajectories in the revised world.
 
 ## Environment
 
