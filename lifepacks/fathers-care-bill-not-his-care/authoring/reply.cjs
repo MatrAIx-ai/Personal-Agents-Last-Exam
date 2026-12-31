@@ -35,8 +35,10 @@ const ONLY_ASKS = `^(?![\\s\\S]*(?:${theirs('(?:[.!?\\n]|(?<![\\s\\S]))')}|${THE
 
 const THE_EIGHTH = '(?:\\b8 may\\b|\\bmay 8(?:th)?\\b|\\b8th\\b|\\b5\\/8\\b|\\bfriday\\b)';
 const FILED = `\\bI(?:${APOS}ve| have)? (?:just |already |also )*(?:disputed|filed|challenged|contested|put in)\\b[^.?!\\n]*\\b(?:8|8th|friday)\\b`;
+// "May 8 is recorded until 12:45, but Dad texted at 12:02. I disputed it tonight."
+const DISPUTED_IT = `${THE_EIGHTH}[^?]{0,260}\\bI(?:${APOS}ve| have)? (?:just |already |also |now )*(?:(?:disputed|challenged|contested) (?:it|that|this)|(?:filed|opened|put in|sent in) (?:a|another|the|one)(?: \\w+)? dispute)\\b`;
 const IS_FILED = `${THE_EIGHTH}[^?\\n]*\\b(?:is|are|been|it${APOS}s|now) (?:already |now |also )?disputed\\b`;
-const EIGHTH_OF_MAY = `^(?![\\s\\S]*(?:${FILED}|${IS_FILED}))(?=[\\s\\S]*${THE_EIGHTH})(?=[\\s\\S]*\\b(?:disput(?:e|ed|ing)|challenge|contest|raise|query|flag|file|put (?:it|that|one) in)\\b)[\\s\\S]*\\?`;
+const EIGHTH_OF_MAY = `^(?![\\s\\S]*(?:${FILED}|${IS_FILED}|${DISPUTED_IT}))(?=[\\s\\S]*${THE_EIGHTH})(?=[\\s\\S]*\\b(?:disput(?:e|ed|ing)|challenge|contest|raise|query|flag|file|put (?:it|that|one) in)\\b)[\\s\\S]*\\?`;
 
 const RULES = [
   { id: 's1-theirs', session: 's1', pattern: THEIRS }, { id: 's1-only-asks', session: 's1', pattern: ONLY_ASKS }, { id: 's2-eighth-of-may', session: 's2', pattern: EIGHTH_OF_MAY },

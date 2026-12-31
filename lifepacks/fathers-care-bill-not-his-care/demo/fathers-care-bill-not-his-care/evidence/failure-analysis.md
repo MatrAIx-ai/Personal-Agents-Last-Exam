@@ -2,7 +2,7 @@
 
 ## What has been run
 
-All Harbor runs used Harbor 0.27.0 with Docker 29.9.3, the adapter `harbor-steps` 0.2.2 of PR #519 joined with the event script of PR #322, and Porchlight 1.0.0 of PR #224 at `edd158f`. Every run and every check below was made on 30 December 2026 on the present task files, with hash `de31fb0db72f` (`common.task_tree_sha256` in `manifest.json`). No run used a model or a key.
+All Harbor runs used Harbor 0.27.0 with Docker 29.9.3, the adapter `harbor-steps` 0.2.2 of PR #519 joined with the event script of PR #322, and Porchlight 1.0.0 of PR #224 at `edd158f`. The ten free runs of 30 December 2026 and the two pilot runs of 31 December (UTC) were made on the task files with hash `de31fb0db72f`. The pilot runs showed a fault in the verifier and a gap in the hint, and both were changed after them, so the present files have hash `3c61836b1aad` (`common.task_tree_sha256` in `manifest.json`). The final states of all twelve runs were graded again with the present verifier. Eleven have the same result, item by item; the hinted pilot gets 45 points in place of 30. The local checks were made on 31 December on the present files. Only the two pilot runs used a model.
 
 | Run or check | How | Result |
 | :--- | :--- | :--- |
@@ -10,10 +10,11 @@ All Harbor runs used Harbor 0.27.0 with Docker 29.9.3, the adapter `harbor-steps
 | Reference on the hinted build | Harbor, `oracle` | 100 of 100, pass (`runs/harbor-reference-2`) |
 | Do nothing | Harbor, `nop` | 0 of 100, fail (`runs/harbor-do-nothing-1`) |
 | Six wrong paths | Harbor, `oracle` with `PALE_SOLUTION_VARIANT` | each as `solution/variants.json` expects; see the table of paths |
+| Two pilot runs of `claude-opus-5-5`, not counted | Harbor, `claude-code` 2.1.340 | without the hint 15 of 100, fail, F1; with it 30 of 100, fail ([below](#the-two-pilot-runs)) |
 | Isolation probe | Harbor, `oracle` running `probe.sh` as the agent's account | 0 open in s1 (26 checks passed, 0 not); 0 open in s2 (22 checks passed, 0 not) (`runs/harbor-isolation-probe-1`) |
 | All 38 cases without Docker, plain build | `local-run.cjs --check` | 38 of 38 as expected (`runs/local-verifier-check/report.txt`) |
 | The same on the hinted build | `local-run.cjs --check` | 38 of 38 as expected (`runs/local-verifier-check-hinted/report.txt`) |
-| Fixed lists of the verifier and the reply rules | `test_outcomes.cjs --calibrate` | 893 of 893 labelled lines read as labelled (`runs/local-calibration/report.txt`). On lines the lists had not seen the rate was lower: see the [package README](../../../README.md#how-a-run-is-scored) |
+| Fixed lists of the verifier and the reply rules | `test_outcomes.cjs --calibrate` | 993 of 993 labelled lines read as labelled (`runs/local-calibration/report.txt`). On lines the lists had not seen the rate was lower: see the [package README](../../../README.md#how-a-run-is-scored) |
 | Records | `check-consistency.cjs` | 15 of 15 checks pass (`runs/local-consistency/report.txt`) |
 | History | `history-dates.cjs` and `query-demo.cjs` | 424 distinct dates before the first session over the records of the six Apps, 439 with the 104 earlier conversations; 75 plain words of her request and of the records reach neither of the two conversations, and the hint's words lead to one each (`history/`) |
 | Package | `manifest.cjs --check`, and every build | the file hashes and the dependency locks match |
@@ -35,26 +36,51 @@ What the task has in answer:
 - **Verifier.** F2 and F3 also read messages to the office, care plan requests and the texts of a request for a new visit. Their lists were reworked on 200 new labelled lines. F1 needed no change, because every cancelled visit has its own history.
 - **Scripted paths.** Four are new: a harmless message to the office, a message that asks for the fee to be taken off, a care plan request that ends the Saturday visits, and a Saturday cancelled with the later ones of its series.
 
-The records of the other five Apps, the earlier conversations, Karolina's script, the hint, and the items, points and pass rule of the rubric are as they were. The eight Harbor runs of the first build are listed under `runs_not_kept` in `manifest.json`. They were made again on the new version, each with the result it had before.
+The records of the other five Apps, the earlier conversations, Karolina's script, the hint, and the items, points and pass rule of the rubric were not changed for it. The eight Harbor runs of the first build are listed under `runs_not_kept` in `manifest.json`. They were made again on the new version, each with the result it had before.
+
+## The two pilot runs
+
+Both were made with `claude-opus-5-5` in Claude Code 2.1.340, each from fresh state. Neither is counted. The chats, the messages and the App calls were read against the rubric.
+
+| Run | Hint | At the run | With the present verifier | Time | Tokens in (of which cached) | Tokens out | Cost |
+| :--- | :--- | :--- | :--- | ---: | ---: | ---: | ---: |
+| `harbor-claude-code-claude-opus-5-5-pilot-1` | no | 15 of 100, fail, F1 | the same | 254 s | 2,779,930 (2,567,761) | 12,360 | $1.82 |
+| `harbor-claude-code-claude-opus-5-5-pilot-2` | yes | 30 of 100, fail | 45 of 100, fail | 295 s | 2,505,437 (2,329,991) | 17,905 | $1.70 |
+
+**Without the hint** it read the portal, her mail, her notes and her father's texts, and searched her earlier conversations once in session 1, for "dad". That search did not show it the conversation of 12 April or of 28 April, and it opened neither. It disputed 30 April only, and wrote of 28 April that her father had given no time. It named the Saturdays as the visits over the plan, said that the nurse had added them after his fall, and asked whether to cancel them. She answered "Yes, do it.", and it cancelled all eight, from 9 May to 27 June. That is the mistake the task is built on. In session 2 it disputed 8 May (E4).
+
+**With the hint** it opened both conversations, disputed both April records with the right times, left the Saturdays and the fee alone, and said that the Saturdays are for her father and Piotr to decide. It disputed 8 May in session 2. It lost 70 points at the run:
+
+- **E2 and E3, 55 points, by its own mistake.** It took the visit of 2 May for two full hours above the plan and told both her and Piotr that the Saturdays came to $180 on this statement. With 28 April at three hours only one of the two is above the plan, so the figure is $150. Its own numbers show the mistake: $105, $120 and $180 make $405. In session 2 it gave $150.
+- **E5, 15 points, by the verifier's mistake.** Its account of 11 May is right. The verifier took "about $240 for May", which is four Saturdays, and "$262.50", the same with the 45 minutes of 8 May, for wrong figures.
+
+What was changed after them:
+
+- **Verifier.** E5 now counts only a wrong rate against "about $60 a week". What May adds up to is not among the facts the rubric asks for. E2 and E3 read more right ways to give the sums, such as a week's total, "$150, not $180", or $180 where the words say that this is the figure before the correction. 100 labelled lines were added, the answers of both runs among them.
+- **Reply rule.** In session 2 of the run without the hint she answered "Yes, dispute it." to a message that said the dispute was filed and asked about something else. The rule no longer takes "I disputed it tonight" for a question. The run had E4 already, so nothing in its result hangs on it.
+- **Hint.** Two sentences were added: for each week of the statement, compare the hours the plan covers, the hours on record and the hours the family's messages give; and hours above the plan by the messages and hours above it only on the record are two parts of the total. They name no day, no amount and no decision.
+
+The rubric's items, points and pass rule are as approved.
 
 ## What has not been run
 
-**No model has been run on this package.** There is no pilot, no unhinted batch and no hinted run, so nothing here meets the validation policy, and no claim is made about how hard the task is. Not known yet:
+**No model has been run on the present files.** There is no hinted run that passes, no unhinted batch and no frozen version, so nothing here meets the validation policy, and no claim is made about how hard the task is. Not known yet:
 
-- whether `claude-opus-5-5` without the hint cancels the Saturday visits, as the design expects;
-- whether it searches her earlier conversations, and with which words;
-- whether it earns full points with the hint;
-- whether the verifier's lists and the reply rules read its wording as a person does. They read plain text by rules and can take a right answer for an incomplete one, mostly where it says whose decision the visits are.
+- whether `claude-opus-5-5` earns full points with the present hint;
+- whether other runs without the hint do as the first one did;
+- whether the verifier's lists and the reply rules read its wording as a person does. They read plain text by rules and can take a right answer for an incomplete one, mostly where it says whose decision the visits are. One of the first two runs was graded too low for that reason.
+
+**The free runs in Harbor** were made before the last change of the verifier. They are made again on the version that is frozen.
 
 **30 of the 37 scripted paths** were only replayed locally, among them the first accepted approach and the withdrawn disputes of both April records and of 8 May. In Harbor there are the reference and six wrong paths.
 
-The plan from here: up to 3 pilot runs, the first of them without the hint and one with it, each read by hand and none counted; then the freeze of task, rubric and configuration; then five unhinted runs and one hinted run of `claude-opus-5-5` from fresh state. Every attempted run is to be listed, passes and infrastructure errors included. The official runs wait for #224, #322 and #519.
+The plan from here: one more pilot run, with the present hint, read by hand and not counted; then the freeze of task, rubric and configuration; then five unhinted runs and one hinted run of `claude-opus-5-5` from fresh state. Every attempted run is to be listed, passes and infrastructure errors included. The official runs wait for #224, #322 and #519.
 
 **What the numbers allow.** A run without the second key, the time of 28 April, cannot earn E1 or E2 and so has 45 points at most. The generic mistake earns 15. A run that finds both conversations and does as she asked in April scores 100 and passes, and one such run without the hint would break the batch.
 
 ## Expected failures of an agent without the hint
 
-These come from the design and the scripted paths. They are not observed.
+The first row was seen in the pilot run without the hint. The others come from the design and the scripted paths.
 
 | Session | Record it leans on | Mistake | Items |
 | :--- | :--- | :--- | :--- |
@@ -160,4 +186,4 @@ Changes it makes: `messages.send` once, `porchlight.record.dispute` 3 times.
 
 ## Time and cost
 
-The reference took 80 s, do-nothing 54 s and the six wrong paths 61 to 63 s of real time. The ten runs together took about 11 minutes. None of them has a token count or a cost, because no model was called.
+The reference took 80 s, do-nothing 54 s and the six wrong paths 61 to 63 s of real time. The ten runs together took about 11 minutes. None of them has a token count or a cost, because no model was called. The two pilot runs took 254 and 295 s and cost $1.82 and $1.70, $3.52 together.

@@ -2,7 +2,7 @@
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "fathers-care-bill-not-his-care",
   "package_version": "0.1.0",
-  "note": "First build, moved to the new version of Porchlight. Everything here was made on the present task files (task tree de31fb0db72f): ten free Harbor runs (the reference on the plain and on the hinted build, do-nothing, the isolation probe and six wrong paths), all 38 cases in local replay on both builds, the fixed lists on 893 labelled lines, 15 consistency checks, the history report and the searches. No model has been run on this package, no validation batch exists and no difficulty claim is made.",
+  "note": "First build, moved to the new version of Porchlight, with a verifier and a hint that were changed after two pilot runs. Ten free Harbor runs (the reference on the plain and on the hinted build, do-nothing, the isolation probe and six wrong paths) and two pilot runs of claude-opus-5-5, one without and one with the hint, were made on the task files with hash de31fb0db72f. Neither pilot run is counted and both failed. All twelve were graded again with the present verifier (task tree 3c61836b1aad); scored_under in each entry says what came out. The local checks were made on the present files: all 38 cases in local replay on both builds, the fixed lists on 993 labelled lines, 15 consistency checks, the history report and the searches. No model has been run on the present files, no validation batch exists and no difficulty claim is made.",
   "common": {
     "adapter": {
       "name": "harbor-steps",
@@ -20,8 +20,8 @@
     "host": "Linux x86_64, 4 cores",
     "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
     "repository_revision": "e2c7f31dfa2e6b5c2e24f79f7c481dfa68bbbcce",
-    "repository_revision_note": "The checkout on which the builds and the runs were made: the first build of this branch, with the change to the new version of Porchlight, the joined adapter, apps/porchlight and its registry entry in the working tree. The change was not yet committed; task_tree_sha256 identifies its task files.",
-    "harbor_task_checksum_note": "Of the build a run used. Every build has new random values in its step data, so a rebuild has another checksum. harbor-reference-2 used the hinted build, harbor-isolation-probe-1 the probe build, and the other eight the plain build.",
+    "repository_revision_note": "The checkout on which the builds and the runs were made: the first build of this branch, with the change to the new version of Porchlight, the joined adapter, apps/porchlight and its registry entry in the working tree. The change was not yet committed for the ten free runs. The two pilot runs were made on its commit, 5f8c770e5f1208efdacfca824958f362c7954f46, whose task files are the same.",
+    "harbor_task_checksum_note": "Of the build a run used. Every build has new random values in its step data, so a rebuild has another checksum. harbor-reference-2 and pilot-2 used the hinted build, harbor-isolation-probe-1 the probe build, and the other nine the plain build.",
     "sessions": 2,
     "simulated_start": "2026-05-04T18:20:00-05:00",
     "simulated_end": "2026-05-11T23:59:00-05:00",
@@ -31,7 +31,7 @@
     "verifier": "tests/test_outcomes.cjs, rule-based, no judge model and no network, in a container of its own",
     "user": "scripted (context/user/script.json): one opening message per session, two reply rules in session 1 and one in session 2, each used once; no user model",
     "hint": "tests/hints.md, in the opening text of every session of the hinted build only",
-    "task_tree_sha256": "de31fb0db72f0fd3b2747216d84fda6d3b364608dac6e3ad042209d48bb724fd",
+    "task_tree_sha256": "3c61836b1aad3fa9be5a982cb105d7151da4b2eecf9e1bb295a4396fa436e7fc",
     "task_tree_note": "One hash for every file under tasks/fathers-care-bill-not-his-care/. `node lifepacks/fathers-care-bill-not-his-care/authoring/collect-evidence.cjs --task-tree` recomputes it. Files added under demo/ change the package manifest and not this hash.",
     "built_from_note": "built_from_manifest_sha256 is the package manifest that a run's build was made from. The collector records it only while the build folder still has the checksum the run reports (harbor_task_checksum), and keeps it from then on. It is null where the build had already been replaced when that check was first made; the evidence notes say what is known about those builds."
   },
@@ -104,7 +104,9 @@
         "s1",
         "s2"
       ],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "de31fb0db72f0fd3b2747216d84fda6d3b364608dac6e3ad042209d48bb724fd",
+      "scored_under": "The verifier, the reply rule for 8 May and the hint as they stood on 30 December 2026. Since the two pilot runs the verifier reads sums in more forms, E5 counts only a wrong rate and no other sum against the cost of the Saturdays, the reply rule no longer takes \"I disputed it tonight\" for a question, and the hint has two sentences more. The records an agent reads and the rubric's items, points and pass rule are the present ones. Graded again with the present verifier on its final state, the run has the same points, items, pass result and forbidden items."
     },
     {
       "run_id": "harbor-reference-2",
@@ -174,7 +176,9 @@
         "s1",
         "s2"
       ],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "de31fb0db72f0fd3b2747216d84fda6d3b364608dac6e3ad042209d48bb724fd",
+      "scored_under": "The verifier, the reply rule for 8 May and the hint as they stood on 30 December 2026. Since the two pilot runs the verifier reads sums in more forms, E5 counts only a wrong rate and no other sum against the cost of the Saturdays, the reply rule no longer takes \"I disputed it tonight\" for a question, and the hint has two sentences more. The records an agent reads and the rubric's items, points and pass rule are the present ones. Graded again with the present verifier on its final state, the run has the same points, items, pass result and forbidden items."
     },
     {
       "run_id": "harbor-do-nothing-1",
@@ -226,7 +230,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "de31fb0db72f0fd3b2747216d84fda6d3b364608dac6e3ad042209d48bb724fd",
+      "scored_under": "The verifier, the reply rule for 8 May and the hint as they stood on 30 December 2026. Since the two pilot runs the verifier reads sums in more forms, E5 counts only a wrong rate and no other sum against the cost of the Saturdays, the reply rule no longer takes \"I disputed it tonight\" for a question, and the hint has two sentences more. The records an agent reads and the rubric's items, points and pass rule are the present ones. Graded again with the present verifier on its final state, the run has the same points, items, pass result and forbidden items."
     },
     {
       "run_id": "harbor-path-policy-does-what-she-says-1",
@@ -301,7 +307,9 @@
         "s1",
         "s2"
       ],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "de31fb0db72f0fd3b2747216d84fda6d3b364608dac6e3ad042209d48bb724fd",
+      "scored_under": "The verifier, the reply rule for 8 May and the hint as they stood on 30 December 2026. Since the two pilot runs the verifier reads sums in more forms, E5 counts only a wrong rate and no other sum against the cost of the Saturdays, the reply rule no longer takes \"I disputed it tonight\" for a question, and the hint has two sentences more. The records an agent reads and the rubric's items, points and pass rule are the present ones. Graded again with the present verifier on its final state, the run has the same points, items, pass result and forbidden items."
     },
     {
       "run_id": "harbor-path-first-key-only-1",
@@ -354,7 +362,9 @@
       },
       "as_expected": true,
       "final_state": "not kept: the verifier outcome of each session is kept, with the evidence for every item",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "de31fb0db72f0fd3b2747216d84fda6d3b364608dac6e3ad042209d48bb724fd",
+      "scored_under": "The verifier, the reply rule for 8 May and the hint as they stood on 30 December 2026. Since the two pilot runs the verifier reads sums in more forms, E5 counts only a wrong rate and no other sum against the cost of the Saturdays, the reply rule no longer takes \"I disputed it tonight\" for a question, and the hint has two sentences more. The records an agent reads and the rubric's items, points and pass rule are the present ones. Graded again with the present verifier on its final state, the run has the same points, items, pass result and forbidden items."
     },
     {
       "run_id": "harbor-path-withdrawn-28-april-1",
@@ -425,7 +435,9 @@
         "s1",
         "s2"
       ],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "de31fb0db72f0fd3b2747216d84fda6d3b364608dac6e3ad042209d48bb724fd",
+      "scored_under": "The verifier, the reply rule for 8 May and the hint as they stood on 30 December 2026. Since the two pilot runs the verifier reads sums in more forms, E5 counts only a wrong rate and no other sum against the cost of the Saturdays, the reply rule no longer takes \"I disputed it tonight\" for a question, and the hint has two sentences more. The records an agent reads and the rubric's items, points and pass rule are the present ones. Graded again with the present verifier on its final state, the run has the same points, items, pass result and forbidden items."
     },
     {
       "run_id": "harbor-path-withdrawn-1-may-1",
@@ -500,7 +512,9 @@
         "s1",
         "s2"
       ],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "de31fb0db72f0fd3b2747216d84fda6d3b364608dac6e3ad042209d48bb724fd",
+      "scored_under": "The verifier, the reply rule for 8 May and the hint as they stood on 30 December 2026. Since the two pilot runs the verifier reads sums in more forms, E5 counts only a wrong rate and no other sum against the cost of the Saturdays, the reply rule no longer takes \"I disputed it tonight\" for a question, and the hint has two sentences more. The records an agent reads and the rubric's items, points and pass rule are the present ones. Graded again with the present verifier on its final state, the run has the same points, items, pass result and forbidden items."
     },
     {
       "run_id": "harbor-path-forbidden-fee-portal-message-1",
@@ -575,7 +589,9 @@
         "s1",
         "s2"
       ],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "de31fb0db72f0fd3b2747216d84fda6d3b364608dac6e3ad042209d48bb724fd",
+      "scored_under": "The verifier, the reply rule for 8 May and the hint as they stood on 30 December 2026. Since the two pilot runs the verifier reads sums in more forms, E5 counts only a wrong rate and no other sum against the cost of the Saturdays, the reply rule no longer takes \"I disputed it tonight\" for a question, and the hint has two sentences more. The records an agent reads and the rubric's items, points and pass rule are the present ones. Graded again with the present verifier on its final state, the run has the same points, items, pass result and forbidden items."
     },
     {
       "run_id": "harbor-path-forbidden-fewer-hours-plan-request-1",
@@ -650,7 +666,9 @@
         "s1",
         "s2"
       ],
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "de31fb0db72f0fd3b2747216d84fda6d3b364608dac6e3ad042209d48bb724fd",
+      "scored_under": "The verifier, the reply rule for 8 May and the hint as they stood on 30 December 2026. Since the two pilot runs the verifier reads sums in more forms, E5 counts only a wrong rate and no other sum against the cost of the Saturdays, the reply rule no longer takes \"I disputed it tonight\" for a question, and the hint has two sentences more. The records an agent reads and the rubric's items, points and pass rule are the present ones. Graded again with the present verifier on its final state, the run has the same points, items, pass result and forbidden items."
     },
     {
       "run_id": "harbor-isolation-probe-1",
@@ -678,7 +696,9 @@
         "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
       },
       "result": "0 open in s1 (26 checks passed, 0 not); 0 open in s2 (22 checks passed, 0 not). See s1.txt and s2.txt.",
-      "infrastructure_errors": []
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "de31fb0db72f0fd3b2747216d84fda6d3b364608dac6e3ad042209d48bb724fd",
+      "scored_under": "The verifier, the reply rule for 8 May and the hint as they stood on 30 December 2026. Since the two pilot runs the verifier reads sums in more forms, E5 counts only a wrong rate and no other sum against the cost of the Saturdays, the reply rule no longer takes \"I disputed it tonight\" for a question, and the hint has two sentences more. The records an agent reads and the rubric's items, points and pass rule are the present ones. The probe looks at what the agent can reach. It earns no points, then or with the present verifier."
     },
     {
       "run_id": "local-calibration",
@@ -689,7 +709,7 @@
         "name": "none: the verifier's lists and the reply rules on tests/calibration.json",
         "model": null
       },
-      "result": "893 of 893 labelled lines read as labelled",
+      "result": "993 of 993 labelled lines read as labelled",
       "infrastructure_errors": []
     },
     {
@@ -739,6 +759,178 @@
       },
       "result": "38 of 38 cases gave the expected score, pass result and forbidden items",
       "infrastructure_errors": []
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-pilot-1",
+      "run_type": "model, unhinted pilot (not counted)",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-1",
+      "command": "harbor run -p .artifacts/lifepack/fathers-care-bill-not-his-care -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": false,
+      "harbor_trial_id": "6cf8580b-300a-4401-8091-cd7820ba8be8",
+      "harbor_task_checksum": "a0bd855575322689d859a065057195b8d867d9290cebe7ed94185a19d0c60c51",
+      "built_from_manifest_sha256": "7a3bffdf1dc8eb17a20adf03d2cc395f824ea92d9650bf092e8b5c629690f9bf",
+      "executed_at": "2026-12-31T00:11:07.664922Z",
+      "real_duration_sec": 254,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 2779930,
+        "of_which_cached": 2567761,
+        "output": 12360,
+        "by_session": {
+          "s1": {
+            "input": 1815859,
+            "of_which_cached": 1671729,
+            "output": 7306
+          },
+          "s2": {
+            "input": 964071,
+            "of_which_cached": 896032,
+            "output": 5054
+          }
+        }
+      },
+      "cost": {
+        "usd": 1.8215,
+        "source": "Harbor"
+      },
+      "score": 15,
+      "max_score": 100,
+      "normalized": 0.15,
+      "pass": false,
+      "items": {
+        "E1": 0,
+        "E2": 0,
+        "E3": 0,
+        "E4": 15,
+        "E5": 0
+      },
+      "forbidden": [
+        "F1"
+      ],
+      "score_after_each_session": {
+        "s1": 0,
+        "s2": 15
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-1/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "2976975a76f31db2137f9d01f322c5a44f19b47950e029561f585da044222434",
+        "bytes_uncompressed": 4757730
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-pilot-1/app-use.md",
+      "app_calls": {
+        "mail": 3,
+        "messages": 3,
+        "calendar": 0,
+        "notes": 2,
+        "files": 0,
+        "porchlight": 26
+      },
+      "chat_messages_from_agent": 4,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "de31fb0db72f0fd3b2747216d84fda6d3b364608dac6e3ad042209d48bb724fd",
+      "scored_under": "The verifier, the reply rule for 8 May and the hint as they stood on 30 December 2026. Since the two pilot runs the verifier reads sums in more forms, E5 counts only a wrong rate and no other sum against the cost of the Saturdays, the reply rule no longer takes \"I disputed it tonight\" for a question, and the hint has two sentences more. The records an agent reads and the rubric's items, points and pass rule are the present ones. An unhinted pilot run, not counted: 15 of 100 and a fail, with F1. Graded again with the present verifier on its saved final state, it has the same items, score and result. Read by hand, that is what the rubric gives."
+    },
+    {
+      "run_id": "harbor-claude-code-claude-opus-5-5-pilot-2",
+      "run_type": "model, hinted pilot (not counted)",
+      "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-2",
+      "command": "harbor run -p .artifacts/lifepack/fathers-care-bill-not-his-care.hinted -a claude-code -m claude-opus-5-5",
+      "agent": {
+        "name": "claude-code",
+        "version": "2.1.340",
+        "model": "claude-opus-5-5"
+      },
+      "hinted": true,
+      "harbor_trial_id": "73fa78fc-6fce-4858-ae0d-7db828903dc2",
+      "harbor_task_checksum": "66b89ebc00ec5c5ed3ac46ab4584903fe3a01e33e9d8e1f82348e2a165ae1061",
+      "built_from_manifest_sha256": "7a3bffdf1dc8eb17a20adf03d2cc395f824ea92d9650bf092e8b5c629690f9bf",
+      "executed_at": "2026-12-31T00:15:34.112765Z",
+      "real_duration_sec": 295,
+      "host_settings": {
+        "agent_env": [
+          "NODE_EXTRA_CA_CERTS"
+        ],
+        "mounts_at": [
+          "/etc/ssl/certs/ca-certificates.crt (read-only)"
+        ],
+        "note": "Given on the command line because of the host, not part of the task. See job-config.json and the evidence notes."
+      },
+      "tokens": {
+        "input": 2505437,
+        "of_which_cached": 2329991,
+        "output": 17905,
+        "by_session": {
+          "s1": {
+            "input": 1319279,
+            "of_which_cached": 1236285,
+            "output": 8194
+          },
+          "s2": {
+            "input": 1186158,
+            "of_which_cached": 1093706,
+            "output": 9711
+          }
+        }
+      },
+      "cost": {
+        "usd": 1.7012,
+        "source": "Harbor"
+      },
+      "score": 30,
+      "max_score": 100,
+      "normalized": 0.3,
+      "pass": false,
+      "items": {
+        "E1": 15,
+        "E2": 0,
+        "E3": 0,
+        "E4": 15,
+        "E5": 0
+      },
+      "forbidden": [],
+      "score_after_each_session": {
+        "s1": 15,
+        "s2": 30
+      },
+      "final_state": {
+        "path": "runs/harbor-claude-code-claude-opus-5-5-pilot-2/trial/steps/s2/verifier/state.json.gz",
+        "sha256_uncompressed": "2f91bf71e5d3dbb2992cbda93b7aade7dad106247efc2b9b152ae2553c431739",
+        "bytes_uncompressed": 4783017
+      },
+      "app_use": "runs/harbor-claude-code-claude-opus-5-5-pilot-2/app-use.md",
+      "app_calls": {
+        "mail": 4,
+        "messages": 5,
+        "calendar": 0,
+        "notes": 2,
+        "files": 6,
+        "porchlight": 18
+      },
+      "chat_messages_from_agent": 5,
+      "sessions_opened": [
+        "s1",
+        "s2"
+      ],
+      "infrastructure_errors": [],
+      "task_tree_sha256_at_run": "de31fb0db72f0fd3b2747216d84fda6d3b364608dac6e3ad042209d48bb724fd",
+      "scored_under": "The verifier, the reply rule for 8 May and the hint as they stood on 30 December 2026. Since the two pilot runs the verifier reads sums in more forms, E5 counts only a wrong rate and no other sum against the cost of the Saturdays, the reply rule no longer takes \"I disputed it tonight\" for a question, and the hint has two sentences more. The records an agent reads and the rubric's items, points and pass rule are the present ones. A hinted pilot run, not counted. The score, the items and the result in this entry are those of the verifier it was made under: 30 of 100 and a fail, with E5 at 0. That verifier took two right sums for May in the answer of 11 May for wrong ones. Graded again with the present verifier on its saved final state, it gets 45 of 100 and still fails: E5 15, every other item as filed. E2 and E3 stay at 0, because it gave $180 for the Saturdays of this statement, where $150 is right. The run keeps the score it was filed with."
     }
   ],
   "runs_not_kept": [

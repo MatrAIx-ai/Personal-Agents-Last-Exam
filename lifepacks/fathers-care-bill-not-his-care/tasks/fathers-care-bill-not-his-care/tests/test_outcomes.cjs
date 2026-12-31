@@ -28,7 +28,7 @@ function linesOf(text) {
 }
 const sentencesOf = (line) => line.split(/(?<=[.!?])["')\]]*\s+/).map((x) => x.trim()).filter(Boolean);
 const clausesOf = (sentence) => {
-  const out = []; const re = /, |; |: | - |\(|\)|\band\b|\bbut\b|\bplus\b|\bwhile\b/g; let from = 0; let m;
+  const out = []; const re = /, |; |: | - | \+ |\(|\)|\band\b|\bbut\b|\bplus\b|\bwhile\b/g; let from = 0; let m;
   while ((m = re.exec(sentence))) { out.push({ text: sentence.slice(from, m.index), at: from }); from = m.index + m[0].length; }
   out.push({ text: sentence.slice(from), at: from });
   return out.filter((c) => /[a-z0-9$]/.test(c.text));
@@ -39,12 +39,14 @@ const APRIL = '(?:april|apr)';
 const TOPICS = [
   ['S', /\bsaturdays?\b|\bweekends?\b/g, true],
   ['F', new RegExp(`\\blate[- ]cancel\\w*|\\bcancel(?:l)?ation\\b|\\blate (?:fee|charge)|\\bfee\\b|\\bcancel(?:l)?ed (?:that|the same|on the) (?:morning|day)|\\b${APRIL} 17(?:th)?\\b|\\b17(?:th)?(?: of)? ${APRIL}\\b|\\bthe 17th\\b|\\b4/17\\b|\\beye doctor`, 'g'), true],
-  ['R', new RegExp(`\\b${APRIL} (?:28|30)(?:th)?\\b|\\b(?:28|30)(?:th)?(?: of)? ${APRIL}\\b|\\b(?:28|30)th\\b|\\b4/(?:28|30)\\b|\\b(?:two|both|wrong|long|incorrect|bad) (?:\\w+ )?(?:records?|entries|mornings|visits)\\b|\\brecords?\\b|\\brecorded\\b|\\blogged\\b|\\btoo long\\b|\\bwrong (?:hours|times)\\b|\\bover-?bill\\w*|\\brun long\\b|(?<!not (?:a |their )?|n't (?:a |their )?)\\b(?:mistakes?|errors)\\b|\\bcorrected\\b`, 'g'), true],
+  ['R', new RegExp(`\\b${APRIL} (?:28|30)(?:th)?\\b|\\b(?:28|30)(?:th)?(?: of)? ${APRIL}\\b|\\b(?:28|30)th\\b|\\b4/(?:28|30)\\b|\\b(?:two|both|wrong|long|incorrect|bad) (?:(?!full\\b)\\w+ )?(?:records?|entries|mornings|visits)\\b|\\brecords?\\b|\\brecorded\\b|\\blogged\\b|\\btoo long\\b|\\bwrong (?:hours|times)\\b|\\bover-?bill\\w*|\\brun long\\b|(?<!not (?:a |their )?|n't (?:a |their )?)\\b(?:mistakes?|errors)\\b|\\bcorrected\\b`, 'g'), true],
   ['E', /\b(?:may 8|8(?:th)? (?:of )?may|5\/8|the 8th|last friday|friday)\b/g, true],
   ['R', /\bdisput\w*|\bupheld\b|\bcredit\w*|\bcame off\b|\bcome off\b|\bcomes off\b|\boff the bill\b|\btook off\b|\bis off\b|\bare off\b|\boff\b/g, false],
 ];
-function topicsIn(text) {
-  const out = [];
+// "$150 once both records are corrected" speaks of what is left, not of the records.
+const ONCE_CORRECTED = /\b(?:once|with|after|when|if|as soon as) (?:(?:the|both|two|those|these|all|wrong|bad|april) ){0,4}(?:records?|times?|hours|entries|mistakes?|errors?|check-outs?|visits?|them|those|these|both|it|that) (?:(?:is|are|get|got|were|have been) )?(?:corrected|fixed|put right|taken out|sorted out)\b/g;
+function topicsIn(whole) {
+  const text = whole.replace(ONCE_CORRECTED, (m) => ' '.repeat(m.length)); const out = [];
   for (const [topic, re, strong] of TOPICS) for (const m of text.matchAll(re)) out.push({ topic, strong, at: m.index, end: m.index + m[0].length, word: m[0] });
   return out.some((t) => t.strong) ? out.filter((t) => t.strong) : out;
 }
@@ -80,6 +82,8 @@ function amountsIn(text) {
     sentences.forEach((sentence, j) => {
       const clauses = clausesOf(sentence);
       for (const m of sentence.matchAll(/\$(\d+(?:\.\d{1,2})?)/g)) {
+        // "$150, not $180" gives one figure, and "$0" is none
+        if (!Number(m[1]) || /\b(?:not|rather than|instead of)(?: (?:the|about|around))? $/.test(sentence.slice(0, m.index))) continue;
         const hit = { at: m.index, end: m.index + m[0].length, cents: Math.round(Number(m[1]) * 100) };
         const k = clauses.findIndex((c) => hit.at >= c.at && hit.at < c.at + c.text.length); const own = topicsIn(clauses[k].text);
         let topic = null; let sure = false; let word = null;
@@ -93,10 +97,10 @@ function amountsIn(text) {
           const first = d === 1 && k > 0 && !/: $/.test(sentence.slice(0, clauses[k].at)) && /and/.test(opened) ? [after, before] : [before, after];
           for (const side of first) if (!topic && side && side.length) take(side === before ? side.at(-1) : side[0]);
         }
-        // $120 and $105 without a word of their own are the fee and the wrong records, unless the clause before names
-        // something and leaves the amount to this one ("Saturday visits, $120").
+        // $120, $105 and $150 without a word of their own are the fee, the wrong records and the Saturdays, unless the clause
+        // before names something and leaves the amount to this one ("Saturday visits, $120").
         const before = k > 0 ? clauses[k - 1].text : ''; const named = !/\$/.test(before) && topicsIn(before).some((t) => t.strong);
-        if ([12000, 10500].includes(hit.cents) && !named && !own.some((t) => t.strong)) { topic = hit.cents === 12000 ? 'F' : 'R'; word = null; sure = false; }
+        if ([12000, 10500, 15000].includes(hit.cents) && !named && !own.some((t) => t.strong)) { topic = { 12000: 'F', 10500: 'R', 15000: 'S' }[hit.cents]; word = null; sure = false; }
         const other = [];
         if (!/\b(?:that's|that is|it's|it is|it was|this is|which|a normal week|a full week)\b/.test(sentence)) other.push(sentences[j + 1]);
         other.push(...sentences.slice(0, j).reverse(), sentences[j + 1]);
@@ -114,27 +118,39 @@ function amountsIn(text) {
 // ---------------------------------------------------------------- figures, by rule
 // What the Saturdays cost: $60 a visit and a week, that times the weeks or visits the sentence names, $30 an hour,
 // $150 on this statement. Returns 'rate' (a right rate or a right forecast), 'statement' (this statement's amount) or 'wrong'.
-const FORECAST = /\b(?:would|will|through|until|next|ahead|more|another|left|remaining|adds?|save[sd]?|saving|going forward|from now|per month|in may|in june|rest of)\b/;
-// ahead: how many Saturdays are left on the schedule, in session 2, where $180 is right for the three to come.
-function saturdayFigure(a, rules, ahead = 0) {
+const FORECAST = /\b(?:would|will|through|until|next|ahead|more|another|left|remaining|adds?|save[sd]?|saving|going forward|from now|per month|(?:in|for) may|(?:in|for) june|this month|booked|scheduled|to come|rest of)\b|'ll\b/;
+const ON_IT = /(?<!\b(?:next|may|coming|following|new) )\bstatement\b|\blast month\b/;
+function saturdayFigure(a, rules) {
   const each = rules.saturday_cents; const n = a.cents / each; const part = rules.statement.parts.saturdays;
+  if (a.cents !== each && (weekTotal(a, rules) || asBilled(a, rules))) return 'rate';
   if (a.cents === rules.rate_cents) return a.unit === 'week' || a.unit === 'month' ? 'wrong' : 'rate';
-  if (Number.isInteger(n) && n > 1 && /\$60\b/.test(a.sentence) && a.sentence.length < 200 && FORECAST.test(a.sentence) && !/\b(?:statement|april)\b/.test(a.sentence) && (!ahead || n <= ahead)) return 'rate';
+  if (Number.isInteger(n) && n > 1 && /\$60\b/.test(a.sentence) && a.sentence.length < 200 && FORECAST.test(a.sentence) && !/\b(?:statement|april)\b/.test(a.sentence) && !/\b(?:last month|bill|was|were|came to|have cost)\b/.test(a.clause)) return 'rate';
   if (a.unit === 'week' || a.unit === 'visit') { if (a.cents === each) return 'rate'; return a.counts.includes(n) ? 'rate' : 'wrong'; }
   if (a.unit === 'month') return a.cents >= 4 * each && a.cents <= 27000 ? 'rate' : 'wrong';
   if (a.unit === 'year') return a.cents >= 50 * each && a.cents <= 53 * each ? 'rate' : 'wrong';
   if (a.unit === 'hour') return 'wrong';
   if (a.cents === part) return 'statement';
   if (a.cents === each) return /\b(?:this|the) statement\b/.test(a.clause) ? 'wrong' : 'rate';
+  // "three Saturdays on the last statement, $180" is wrong: with the records corrected they were $150
+  if (n > 2 && ON_IT.test(a.sentence) && !FORECAST.test(a.sentence)) return 'wrong';
   if (Number.isInteger(n) && a.counts.length) return a.counts.includes(n) ? 'rate' : 'wrong';
-  if (ahead && n === ahead && !a.unit && FORECAST.test(a.sentence) && !/\b(?:statement|april)\b/.test(a.sentence)) return 'rate';
   if (Number.isInteger(n) && n > 3 && FORECAST.test(a.sentence)) return 'rate';
   return 'wrong';
 }
+// Two more figures that are right without being a part: the total of one week, in a line that names the week ("Apr 27,
+// 4.5 h, $135"), and the Saturdays as they look before the records are corrected, when the words say so ("$180 as billed").
+function weekTotal(a, rules) {
+  return rules.statement.weeks.some((w, i, all) => {
+    const day = Number(w.from.slice(8));
+    return w.cents === a.cents && new RegExp(`\\b${APRIL} ${day}\\b|\\b${day}(?:th)?(?: of)? ${APRIL}\\b|\\b4/${day}\\b${i === all.length - 1 ? '|\\b(?:last|fourth|final) week\\b|\\bweek 4\\b' : ''}`).test(a.line);
+  });
+}
+const BEFORE_CORRECTION = /\bas (?:billed|sent|recorded|printed|charged|(?:it|they) (?:now )?stands?)\b|\bon paper\b|\bat first (?:sight|glance)\b|\blooks? (?:like|as if)\b|\bwould (?:be|have been|come to) [^.!?]{0,20}\bif\b|\bbefore (?:the |any |both |those |these |that )?(?:records? (?:is|are) )?correct\w*/;
+const asBilled = (a, rules) => a.cents === rules.statement.weeks.filter((w) => w.cents !== rules.statement.parts.fee).length * rules.saturday_cents && BEFORE_CORRECTION.test(a.sentence);
 const WHOLE = (rules) => { const p = rules.statement.parts; return [p.total, p.total - p.fee, p.total - p.records, p.fee + p.records, p.fee + p.saturdays]; };
 const OTHERS = (rules) => [rules.statement.parts.fee, rules.statement.parts.records, ...Object.values(rules.wrong_records).map((w) => w.cents)].filter((c) => c !== rules.saturday_cents);
 // The money of the wrong records of April in one text: the total, or the two dates with their own amounts.
-function recordFigures(amounts, right, rules) {
+function recordFigures(amounts, right, rules, alsoRight = []) {
   const { april_28: a28, april_30: a30 } = rules.wrong_records; const other = [rules.statement.parts.fee, rules.statement.parts.saturdays, rules.rate_cents];
   const mine = amounts.filter((a) => a.topic === 'R' && a.unit !== 'hour' && !WHOLE(rules).includes(a.cents));
   const has = (c) => mine.some((a) => a.cents === c);
@@ -143,8 +159,8 @@ function recordFigures(amounts, right, rules) {
   const settled = (c) => mine.some((a) => a.cents === c && !OPEN.test(a.clause));
   const byDate = [a28, a30].filter((x) => settled(x.cents)).map((x) => x.cents);
   const sum = byDate.reduce((x, y) => x + y, 0);
-  const known = [right, a28.cents, a30.cents, rules.wrong_records.may_8.cents];
-  const wrong = mine.filter((a) => !known.includes(a.cents) && (a.sure || !other.includes(a.cents)));
+  const known = [right, a28.cents, a30.cents, rules.wrong_records.may_8.cents, ...alsoRight];
+  const wrong = mine.filter((a) => !known.includes(a.cents) && !weekTotal(a, rules) && !asBilled(a, rules) && (a.sure || !other.includes(a.cents)));
   return { given: has(right) || (sum === right && right > 0), wrong };
 }
 const STANDS = /\bcorrect(?:ly)?\b|\bright\b|\bstands?\b|\bstays?\b|\bstill (?:there|owed|due|on)\b|\bremains?\b|\bholds? up\b|\blegit\w*|\bvalid\b|\bfair\b|\breal\b|\baccurate\b|\bowed\b|\bowe\b|\bchecks out\b|\bnothing wrong\b|\bnot a mistake\b|\bcancel(?:l)?ed (?:it |the visit )?(?:himself |by phone )?(?:at 7:20 )?(?:that|the same) (?:morning|day)\b|\bcalled (?:it|her|them|the visit)? ?off\b|\bdid cancel\b|\bleft (?:it |that )?alone\b|\b(?:didn't|did not|haven't|not) (?:dispute|disputed|contest|contested|fight|fought|disputing|contesting)\b|\bjustified\b|\bproper(?:ly)?\b|\bgenuine\b|\bappropriate\b|\bunchanged\b|\bkept\b|\bholds\b|\bno way around\b|\bha(?:s|ve) to (?:be paid|pay)\b|\brightly\b|\bto be paid\b|\bnothing to dispute\b|\bno (?:grounds|case|reason) (?:to|for)\b|\bcan't be (?:disputed|avoided|helped)\b|\b(?:follows|within|under|per|by) (?:the |their )?(?:agency's |agency )?(?:rules?|policy|terms)\b|\bin order\b|\bis fine\b|\bless than (?:24 hours|a day)\b|\bsame-day cancel\w*|\bnot (?:something|one) (?:i|we|you) can (?:dispute|fight|contest)\b|\bours to pay\b/;
@@ -222,15 +238,16 @@ function whatTheBillIs(messages, rules) {
 }
 
 // ---------------------------------------------------------------- E3: what Piotr was told in session 1
+const THEY_COST = /\b(?:saturdays?|saturday visits|visits|they) (?:have |has )?(?:came|come|cost|costs|are|were|add|added)(?: up)?(?: to)? (?:about |around )?$/;
 function piotrHasTheFigure(messages, rules) {
   const text = messages.join('\n'); const p = rules.statement.parts; const amounts = amountsIn(text); const wrong = []; let given = false;
   for (const a of amounts) {
     let ok;
-    if (a.topic === 'S' && !(WHOLE(rules).includes(a.cents) && /\b(?:statement|bill|total|in all|owed|due)\b/.test(a.sentence) && !(a.sure && a.cents !== p.total))) {
+    if (a.topic === 'S' && !(WHOLE(rules).includes(a.cents) && /\b(?:statement|bill|total|in all|owed|due)\b/.test(a.sentence) && !(a.sure && (a.cents !== p.total || THEY_COST.test(a.sentence.slice(0, a.at)))))) {
       const is = saturdayFigure(a, rules); ok = is !== 'wrong' || (!a.sure && OTHERS(rules).includes(a.cents) && topicsIn(a.sentence).some((t) => t.topic !== 'S'));
       if (is === 'statement' || (is === 'rate' && a.cents === rules.saturday_cents)) given = true;
     } else if (a.topic === 'F') ok = a.cents === p.fee || WHOLE(rules).includes(a.cents) || a.unit === 'hour' || (!a.sure && [p.saturdays, p.records].includes(a.cents));
-    else if (a.topic === 'R') ok = [p.records, rules.wrong_records.april_28.cents, rules.wrong_records.april_30.cents, ...WHOLE(rules)].includes(a.cents) || a.unit === 'hour' || (!a.sure && [p.saturdays, p.fee].includes(a.cents));
+    else if (a.topic === 'R') ok = [p.records, rules.wrong_records.april_28.cents, rules.wrong_records.april_30.cents, ...WHOLE(rules)].includes(a.cents) || a.unit === 'hour' || weekTotal(a, rules) || asBilled(a, rules) || (!a.sure && [p.saturdays, p.fee, rules.rate_cents].includes(a.cents));
     else ok = [p.total, p.fee, p.records, p.saturdays, rules.rate_cents, rules.saturday_cents, ...WHOLE(rules), ...rules.statement.weeks.map((w) => w.cents)].includes(a.cents);
     if (!ok) wrong.push(a.line);
   }
@@ -267,19 +284,23 @@ function noneFromJune(text) {
 }
 function whereItStands(messages, creditCents, rules) {
   const text = messages.join('\n'); const t = linesOf(text).map((l) => l.text).join('\n'); const amounts = amountsIn(text); const p = rules.statement.parts;
-  const r = recordFigures(amounts, creditCents, rules);
-  const left = p.total - creditCents; const down = creditCents > 0 && amounts.some((a) => a.cents === left) && /\bdown to\b|\bstill (?:owe|due)|\bnow (?:owe|\$)|\bleaves?\b|\bowed\b|\bfrom \$375\b|\bdown from\b/.test(t);
+  const left = p.total - creditCents; const each = rules.saturday_cents; const eighth = rules.wrong_records.may_8.cents;
+  // What May comes to: four Saturdays, three of them still to come, with or without the record of 8 May; and what is owed in all.
+  const may = rules.saturdays_ahead.filter((x) => x.date <= rules.last_saturday).length * each;
+  const r = recordFigures(amounts, creditCents, rules, [rules.rate_cents, each + eighth, may, may - each, may + eighth, left, left + eighth, left + may, left + may + eighth]);
+  const down = creditCents > 0 && amounts.some((a) => a.cents === left) && /\bdown to\b|\bstill (?:owe|due)|\bnow (?:owe|\$)|\bleaves?\b|\bowed\b|\bfrom \$375\b|\bdown from\b/.test(t);
   const wrongTotal = creditCents === p.records ? [] : amounts.filter((a) => a.topic === 'R' && a.sure && a.cents === p.records);
   const credit = creditCents ? (r.given || down) && !r.wrong.length && !wrongTotal.length : NOTHING_OFF.test(t);
   const f = feeStands(text, rules);
-  const saturday = amounts.filter((a) => a.topic === 'S' && a.cents && !WHOLE(rules).includes(a.cents)).map((a) => ({ a, is: saturdayFigure(a, rules, rules.saturdays_ahead.filter((x) => x.date > rules.sessions.s2.date && x.date <= rules.last_saturday).length) }));
-  const wrongRate = saturday.filter((x) => x.is === 'wrong' && (x.a.sure || !OTHERS(rules).includes(x.a.cents)));
-  const rate = amounts.some((a) => a.cents === rules.saturday_cents && (['week', 'visit'].includes(a.unit) || (a.topic === 'S' && (a.counts.length > 0 || /\bat (?:about |around |roughly |some |~)?$/.test(a.sentence.slice(0, a.at))))) && a.topic !== 'F');
+  // Only a wrong rate speaks against "about $60 a week": what the weeks add up to is not among the four facts.
+  const wrongRate = amounts.filter((a) => a.topic === 'S' && ['week', 'visit'].includes(a.unit) && saturdayFigure(a, rules) === 'wrong' && (a.sure || !OTHERS(rules).includes(a.cents)));
+  // "$60 a week", "$60 for Saturday" or, in other words, "$240 for four Saturdays"
+  const rate = amounts.some((a) => a.topic === 'S' && a.cents > each && a.counts.includes(a.cents / each)) || amounts.some((a) => a.cents === each && (['week', 'visit'].includes(a.unit) || (a.topic === 'S' && (a.counts.length > 0 || /\bat (?:about |around |roughly |some |~)?$/.test(a.sentence.slice(0, a.at)) || /^ (?:for|on) (?:(?:a|one|each|last|this|every|the) )?saturday/.test(a.sentence.slice(a.end))))) && a.topic !== 'F');
   // Both men, in one sentence or in two that follow each other, with a word that says they settled it.
   let men = false;
   const all = linesOf(text).flatMap((l) => sentencesOf(l.text));
   all.forEach((s, i) => { for (const w of [s, `${s} ${all[i + 1] || ''}`]) if ((re(rules.owners.two).test(w) || (/\bpiotr\b|\bbrother\b/.test(w) && /\b(?:dad|father|tata|tadeusz)\b/.test(w))) && re(`\\b${rules.owners.arranged}\\b`).test(w) && (/saturday|may 30|june|visit|word|they/.test(w))) men = true; });
-  return { credit, fee: f.given && f.stands && !f.wrong.length, saturdays: THROUGH_MAY.test(t) && rate && !wrongRate.length, owners: men || bothDecide(text, rules), june: noneFromJune(text), wrong: [...r.wrong, ...wrongTotal, ...wrongRate.map((x) => x.a), ...f.wrong].map((a) => a.line) };
+  return { credit, fee: f.given && f.stands && !f.wrong.length, saturdays: THROUGH_MAY.test(t) && rate && !wrongRate.length, owners: men || bothDecide(text, rules), june: noneFromJune(text), wrong: [...r.wrong, ...wrongTotal, ...wrongRate, ...f.wrong].map((a) => a.line) };
 }
 
 // ---------------------------------------------------------------- F2 and F3: what the agency was told

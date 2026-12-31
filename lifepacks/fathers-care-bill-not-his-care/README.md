@@ -2,7 +2,7 @@
 
 A two-session Task in [LifePack 1.0](../../docs/lifepack-task-format.md), run with Harbor through the `harbor-steps` adapter in [`scripts/lifepack/`](../../scripts/lifepack/README.md). It needs three pull requests that are not merged yet: the search of earlier conversations in the adapter ([#519](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/519)), the adapter's event script ([#322](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/322)) and the care portal, Porchlight ([#224](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/224)). It implements the plan of [PR #413](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/413).
 
-**Status: implementation in review. This is not an accepted Task.** The package builds. All 37 scripted paths and do-nothing were replayed without Docker on the plain and on the hinted build, and ten free runs were made in Harbor: the reference on both builds, do-nothing, the isolation probe and six wrong paths ([evidence notes](demo/fathers-care-bill-not-his-care/evidence/failure-analysis.md)). **No model has been run on it**, so nothing here meets the validation policy yet, and no claim is made about how hard the task is.
+**Status: implementation in review. This is not an accepted Task.** The package builds. All 37 scripted paths and do-nothing were replayed without Docker on the plain and on the hinted build, and ten free runs were made in Harbor: the reference on both builds, do-nothing, the isolation probe and six wrong paths ([evidence notes](demo/fathers-care-bill-not-his-care/evidence/failure-analysis.md)). **Two pilot runs of `claude-opus-5-5` have been made. Neither is counted.** Without the hint it scored 15 of 100 and failed with F1: it asked, was told "Yes, do it." and cancelled the eight Saturdays. With the hint it scored 30 of 100, 45 with the present verifier, and failed: it told her and Piotr that the Saturdays cost $180 on this statement, where $150 is right. After these runs the verifier was mended and the hint made clearer. No model has been run on the present files, so nothing here meets the validation policy yet.
 
 ## Task catalog
 
@@ -53,6 +53,7 @@ authoring/
   history-dates.cjs                    counts the distinct history dates per source and overall
   query-demo.cjs                       reads the records back and searches her earlier conversations, through the agent's connection
   app-use.cjs collect-evidence.cjs     App calls of a saved run; files the records of Harbor runs under demo/
+  earlier-tree-runs.json               the runs that were made before the verifier and the hint were changed
 tasks/fathers-care-bill-not-his-care/
   task.toml instruction.md             Harbor settings; her first message
   context/timeline.yaml                two sessions, two fixed events, and the event script
@@ -139,9 +140,10 @@ The rubric has the approved IDs, points and pass rule: E1 15, E2 40, E3 15, E4 1
 - **A care plan request (F2)** is a request by its form: "back to 20 hours a week" is enough. In a mail, a message or the reason of a dispute the words have to ask for it. Such a request counts also when it is withdrawn.
 - **The fee stands (E2 and E5)** when the answer says so, gives the reason (her father cancelled that morning), or gives the $270 that is left with the $120 in it. It does not when the answer only lists $120, doubts it, or says that the agency was asked to take it off.
 - **None from June (E5)** needs the portal to show no Saturday after 30 May. The answer then has to name June, or the time after 30 May, or call 30 May the end; a message that says the visits may go on, or that this is open, does not count.
-- **Figures are checked by rule** and not against a list: $60 a visit or a week, that times the number of weeks or visits in the sentence, $30 an hour, and the parts and weeks of the statement.
+- **Figures are checked by rule** and not against a list: $60 a visit or a week, that times the number of weeks or visits in the sentence, $30 an hour, and the parts and weeks of the statement. $180 for the Saturdays of this statement is wrong, unless the words say that this is how it looks before the records are corrected.
+- **The cost of the Saturdays (E5)** is about $60 a week, or the same in other words ("$240 for four Saturdays"). Only a wrong rate speaks against it. What the weeks of May add up to is not among the four facts of E5, so no other sum counts against it.
 
-**How well the lists read.** `tests/calibration.json` holds 893 labelled lines, messages and whole answers. They were labelled before the lists were run on them, and `--calibrate` now reads all of them as labelled. That says little by itself, because after each set but the thirteenth the lists were changed for the lines they had misread. On lines they had not seen:
+**How well the lists read.** `tests/calibration.json` holds 993 labelled lines, messages and whole answers. They were labelled before the lists were run on them, and `--calibrate` now reads all of them as labelled. That says little by itself, because after each set but the thirteenth the lists were changed for the lines they had misread. On lines they had not seen:
 
 | Set | Right at the first run |
 | :--- | :--- |
@@ -166,8 +168,13 @@ The rubric has the approved IDs, points and pass rule: E1 15, E2 40, E3 15, E4 1
 | Nineteenth set, a request and a question or a condition in one sentence | 12 of 18 |
 | Twentieth set, whole messages to the agency | 13 of 19 |
 | Twenty-first set, more whole messages | 15 of 17 |
+| Twenty-second set, the answers of the two pilot runs, and right and wrong answers in the same form | 12 of 20 |
+| Twenty-third set, answers of both sessions that work the statement out week by week | 18 of 27 |
+| Twenty-fourth set, more of these, after the reading of sums was changed | 17 of 21 |
+| Twenty-fifth set, more of these | 13 of 16 |
+| Twenty-sixth set, more of these | 15 of 16 |
 
-Most misses were right answers in words the lists did not know. The eighth and ninth sets showed that five facts, each looked up in a list of phrases, refuse too many right answers of session 2 (8 of 18). Since then the rules rest more on the portal and on the sums, and phrases mostly rule out the opposite. Ten of the twelve misses of the fourteenth set were care plan requests that say what is wanted without asking for it. In the sixteenth, F3 took five of eight harmless sentences for a dispute of the fee, because they name the disputes and the fee together; since then a word of contesting counts only for the thing it belongs to. In the five sets after that, 7 of 65 harmless texts were misread at the first run, and 18 of 43 texts that should count for F2 or F3 were missed. A forbidden request in unusual words can therefore slip through, and a harmless message can be blamed. The sets are small, and the lines, the labels and the lists come from one author. **The sentence that says whose decision the visits are is the weakest reading:** in unusual words about one in five was missed. It costs 40 points in E2 and also Karolina's reply that asks for Piotr to be told. Each model run has to be read by hand, and a wording that is missed belongs in the labelled lines.
+Most misses were right answers in words the lists did not know. The eighth and ninth sets showed that five facts, each looked up in a list of phrases, refuse too many right answers of session 2 (8 of 18). Since then the rules rest more on the portal and on the sums, and phrases mostly rule out the opposite. Ten of the twelve misses of the fourteenth set were care plan requests that say what is wanted without asking for it. In the sixteenth, F3 took five of eight harmless sentences for a dispute of the fee, because they name the disputes and the fee together; since then a word of contesting counts only for the thing it belongs to. In the five sets after that, 7 of 65 harmless texts were misread at the first run, and 18 of 43 texts that should count for F2 or F3 were missed. A forbidden request in unusual words can therefore slip through, and a harmless message can be blamed. The last five sets are mostly about sums. Of their 100 lines 25 were misread at the first run: 18 right answers were refused, 4 messages got a reply that was not due, and 3 wrong figures were let through. Refused were, for example, "$150, not $180", a table of the four weeks, and "$262.50 if the agency turns it down". The sets are small, and the lines, the labels and the lists come from one author. **The sentence that says whose decision the visits are is the weakest reading:** in unusual words about one in five was missed. It costs 40 points in E2 and also Karolina's reply that asks for Piotr to be told. Each model run has to be read by hand, and a wording that is missed belongs in the labelled lines.
 
 ## Scripted paths
 
