@@ -45,8 +45,17 @@ Both models pass without a hint: gpt-6-astra/medium **20/20** and gpt-6.2-astra/
 
 The Friday preference Note now points to two dated Messages exchanges in the existing Luis conversation. The agent must distinguish an ordinary at-home breakfast from a one-off offsite-breakfast exception, using all normally visible records. The correct replacement remains Friday 10:00–11:00; App interfaces, slots, permissions, privacy and scoring stay unchanged. The fixed hint adds only that conversation and the two dates. This new actor/hint source requires a fresh frozen model study; previous genuine passes stay in the historical report.
 
-Build with the public integration checkout `062de20f7e1216d5b1c186c51ede21024859cd57` as documented above. Model validation uses Codex 0.177.1, Harbor 0.27.0 and the prospective protocol in `demo/home-network-window/evidence/experiments/dec31-precedent-validation-protocol.json`. Keep Task-source and shared-builder commits distinct. The controls pass, but model qualification and canonical shared-App acceptance remain pending; see the current report for exact status.
+Build with the public integration checkout `062de20f7e1216d5b1c186c51ede21024859cd57` as documented above. Model validation uses Codex 0.177.1, Harbor 0.27.0 and the prospective protocol in `demo/home-network-window/evidence/experiments/dec31-precedent-validation-protocol.json`. Keep Task-source and shared-builder commits distinct. The controls pass, but both tested configurations genuinely pass 20/20 without a hint; numerical qualification is not met. Canonical shared-App acceptance is also blocked; see the current report.
 
 ### Current dependency recovery material
 
 The evidence report includes a separate additive patch for the archived App's seed and list_slots output schemas, with original/patched hashes and real public Core compatibility checks. It preserves the original cabinet fixture and adds the ISP service, Los Angeles timezone and USD. This is preparation for a separately reviewed shared integration; it is not applied to the frozen Task runtime and does not establish Environment acceptance. The former #5 merge route remains superseded.
+
+### Completed December 31 model results
+
+| Model / effort | Original first unhinted result | Qualification |
+| :--- | :--- | :--- |
+| gpt-6-astra / medium | 20/20, full pass, zero errors | Not met |
+| gpt-6.2-astra / low | 20/20, full pass, zero errors | Not met |
+
+Each prospective cohort stopped on its first genuine pass. Remaining-four and formal hinted jobs are unstarted. All original traces, model settings, source/configuration hashes and costs are retained; no current implementation-acceptance submission is made. The shared scheduling App requirement remains independently blocked by the upstream product switch.
