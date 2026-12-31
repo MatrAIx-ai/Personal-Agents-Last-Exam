@@ -11,10 +11,13 @@ const nextRun = (instant, period) => Math.floor(instant / period) * period + per
 const itemGone = (item, now) => item.deleted_at !== null && now >= nextRun(Date.parse(item.deleted_at) + TRASH_DAYS * DAY, DAY);
 const sendGone = (send, now) => now >= nextRun(Date.parse(send.deletion_date), FIVE_MINUTES);
 
+// Works on the whole seed: every account's items and Sends, and every organization's items.
 function sweep(data, virtualNow) {
   const now = Date.parse(virtualNow);
-  data.items = data.items.filter(i => !itemGone(i, now));
-  data.sends = data.sends.filter(s => !sendGone(s, now));
+  for (const holder of [...data.accounts, ...data.organizations]) {
+    if (holder.items.some(i => itemGone(i, now))) holder.items = holder.items.filter(i => !itemGone(i, now));
+  }
+  for (const a of data.accounts) if (a.sends.some(s => sendGone(s, now))) a.sends = a.sends.filter(s => !sendGone(s, now));
   return data;
 }
 module.exports = {sweep};

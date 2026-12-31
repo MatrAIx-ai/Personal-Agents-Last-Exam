@@ -81,4 +81,7 @@ const tools = [
   tool('keyhollow.account.delete', false, 'Delete the account after the master password. Refused while the account owns a paid organization; a free organization it solely owns is deleted with it.',
     mp, {deleted_at:dt, deleted_organization_ids:arr(any), ...c.message}, ['master_password'])
 ];
-module.exports = {seed, tools, events:[]};
+// Sign-ups that sent their verification email and wait for the master password. The token
+// is the one the emailed link carries.
+const signups = arr(obj({email:c.email, name:nul(str(1, 50)), receive_marketing:bool, token:{type:'string', pattern:'^[0-9a-f]{32}$'}, requested_at:dt}), {maxItems:1000});
+module.exports = {seed:{signups}, accountSeed:seed, tools, events:[]};

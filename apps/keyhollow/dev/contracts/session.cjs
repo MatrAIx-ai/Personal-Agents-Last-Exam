@@ -4,10 +4,15 @@ const c = require('./common.cjs');
 const {obj, arr, nul, en, str, any, dt, kindId, bool, tool} = c;
 
 const providers = en('authenticator', 'email');
+// The browser's one session, which names the account it belongs to; the challenge is that
+// account's pending two-step login.
 const seed = {
-  session:obj({status:en('logged_out', 'locked', 'unlocked'), remembered_email:nul(c.email), since:dt, device_id:kindId('device'),
-    challenge:nul(obj({started_at:dt, providers:arr(providers, {minItems:1, uniqueItems:true}), email_code:nul({type:'string', pattern:'^[0-9]{6}$'})})),
-    two_step_remembered_until:nul(dt),
+  session:obj({account_id:c.ID, status:en('logged_out', 'locked', 'unlocked'), remembered_email:nul(c.email), since:dt,
+    challenge:nul(obj({started_at:dt, providers:arr(providers, {minItems:1, uniqueItems:true}), email_code:nul({type:'string', pattern:'^[0-9]{6}$'})}))})
+};
+// Each account's part of it: its device for this web vault, "Remember me" for two-step login and its login requests.
+const accountSeed = {
+  session:obj({device_id:kindId('device'), two_step_remembered_until:nul(dt),
     // device_id is the device that asked: this browser for "Log in with device", or another
     // device whose request the Devices tab answers.
     auth_requests:arr(obj({id:kindId('auth_request'), device_id:kindId('device'), requested_at:dt, fingerprint_phrase:str(1, 200),
@@ -34,4 +39,4 @@ const tools = [
     {email:any}, {auth_request:obj({id:kindId('auth_request'), fingerprint_phrase:any, requested_at:dt}), session:sessionView}, ['email'])
 ];
 const events = [c.envelope('keyhollow.auth_request.answered', obj({request_id:c.ID, approved:bool, device_id:c.ID}))];
-module.exports = {seed, tools, events, sessionView};
+module.exports = {seed, accountSeed, tools, events, sessionView};

@@ -12,7 +12,10 @@ const item = obj({id:kindId('item'), type:c.itemType, organization_id:nul(kindId
   created_at:dt, revision_date:dt, archived_at:nul(dt), deleted_at:nul(dt),
   revisions:arr(obj({number:int(1), at:dt, actor_member_id:nul(kindId('member')), changed:arr(str(1, 100), {uniqueItems:true}), content:obj(c.content)}),
     {minItems:1, maxItems:2000})});
-const seed = {folders:arr(folder, {maxItems:10000}), items:arr(item, {maxItems:10000})};
+// An account keeps its folders and personal items, and its own folder and favourite for
+// organization items, which the organizations keep (see organizations.cjs).
+const accountSeed = {folders:arr(folder, {maxItems:10000}), items:arr(item, {maxItems:10000}),
+  organization_item_settings:arr(obj({item_id:kindId('item'), folder_id:nul(kindId('folder')), favorite:bool}), {maxItems:10000})};
 
 // Rows and the item dialog, with secret values replaced by null.
 const rowProps = {id:any, type:c.itemType, name:any, subtitle:nul(any), uri:nul(any), organization_id:nul(any), vault_name:any, collection_ids:arr(any),
@@ -81,4 +84,4 @@ const changes = obj({name:any, notes:nul(any), fields:c.fieldInput, login:obj({u
   card:obj(Object.fromEntries(['cardholder_name', 'brand', 'number', 'exp_month', 'exp_year', 'code'].map(k => [k, nul(any)])), []),
   identity:obj(Object.fromEntries(Object.keys(c.identity.properties).map(k => [k, nul(any)])), [])}, []);
 const events = [c.envelope('keyhollow.item.changed_by_member', obj({item_id:c.ID, member_id:c.ID, changes, device_type:c.deviceType}, ['item_id', 'member_id', 'changes']))];
-module.exports = {seed, tools, events};
+module.exports = {seed:{}, accountSeed, tools, events, item};

@@ -6,11 +6,12 @@
 // memberships count, because an invitation or a revoked seat carries no policy.
 const BOUND = new Set(['accepted', 'confirmed']);
 const EXEMPT = new Set(['owner', 'admin']);
+const {myMember} = require('./plans.cjs');
 
 function applying(data, type, {exemptAdmins = true} = {}) {
   const out = [];
   for (const org of data.organizations || []) {
-    const me = org.members.find(m => m.id === org.my_member_id);
+    const me = myMember(org);
     if (!me || !BOUND.has(me.status) || (exemptAdmins && EXEMPT.has(me.role))) continue;
     for (const p of org.policies) if (p.type === type && p.enabled) out.push({organization_id:org.id, data:p.data || {}});
   }
@@ -75,7 +76,7 @@ function binding(data, type) {
   if (type === 9) {
     return applying(data, type, {exemptAdmins:false}).filter(p => {
       const org = data.organizations.find(o => o.id === p.organization_id);
-      return org.members.find(m => m.id === org.my_member_id).role !== 'owner';
+      return myMember(org).role !== 'owner';
     });
   }
   return applying(data, type);

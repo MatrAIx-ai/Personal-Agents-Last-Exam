@@ -4,6 +4,7 @@
 // Admin Console inventory (section 11) and the public pricing pages, so a dataset
 // can change prices but never what a plan allows.
 const time = require('../time.cjs');
+const actor = require('./actor.cjs');
 const {fail} = require('../domain-utils.cjs');
 
 const PLANS = {
@@ -24,7 +25,8 @@ function personalPremiumStatus(premium, now, zone) {
   if (premium.status === 'pending_cancellation' && Date.parse(now) >= time.fromLocal(premium.renews_on, '00:00:00', zone)) return 'canceled';
   return premium.status;
 }
-const myMember = org => org.members.find(m => m.id === org.my_member_id);
+// The acting account's own membership, or undefined in an organization it does not belong to.
+const myMember = org => { const id = actor.current(); return id === null ? undefined : org.members.find(m => m.account_id === id); };
 // An organization's data reaches the account holder only once confirmed in an enabled organization.
 const confirmedIn = org => org.enabled && myMember(org)?.status === 'confirmed';
 

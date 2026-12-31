@@ -38,4 +38,4 @@ const tools = [
     ...c.message}, ['url'])
 ];
 const events = [c.envelope('keyhollow.send.accessed', obj({send_id:c.ID}))];
-module.exports = {seed:{sends:arr(send, {maxItems:1000})}, tools, events};
+module.exports = {seed:{}, accountSeed:{sends:arr(send, {maxItems:1000})}, tools, events};

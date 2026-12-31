@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const domains = require('../src/domains.cjs');
-const {seedWith} = require('./support.cjs');
+const {fixture} = require('./support.cjs');
 
 test('base domains follow the documented public suffix subset, and cover every site in the list', () => {
   const table = [['https://secure.chase.com/web/auth/dashboard', 'chase.com'], ['https://banking.us.barclays/', 'us.barclays'],
@@ -45,7 +45,7 @@ test('URI match detection: each of the six options and Default, as a boundary ta
 });
 
 test('equivalent domains join global groups the account has not excluded and its custom groups', () => {
-  const data = seedWith(() => {});
+  const data = fixture().data;
   const eq = domain => [...domains.equivalentDomains(data, domain)].sort();
   assert.deepEqual(eq('xfinity.com'), ['comcast.com', 'comcast.net', 'xfinity.com']);
   assert.deepEqual(eq('septakey.org'), ['septa.org', 'septakey.org']);

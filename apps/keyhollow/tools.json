@@ -27564,7 +27564,7 @@
   },
   {
     "name": "keyhollow.outbound",
-    "description": "Read recorded notices as stable CloudEvents in Mail's wire shape, all of them or those after a given notice ID. Reports no delivery state.",
+    "description": "Read recorded notices as stable CloudEvents in Mail's wire shape, all of them or those after a given notice ID. By default it lists the notices for the bound person's Mail; person_id lists another person's, such as the owner of another account in the seed. Notices to an address no account in the seed holds reach nobody and are never listed. Every notice names the bound account as its source, as Infra's router knows Keyhollow by it. Reports no delivery state.",
     "read_only": true,
     "scope": "keyhollow.outbound",
     "resource_target": "bound account",
@@ -27572,6 +27572,9 @@
       "type": "object",
       "properties": {
         "after": {
+          "type": "string"
+        },
+        "person_id": {
           "type": "string"
         }
       },

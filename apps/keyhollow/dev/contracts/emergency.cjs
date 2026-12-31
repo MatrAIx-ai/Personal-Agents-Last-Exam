@@ -5,13 +5,15 @@ const {obj, arr, nul, en, str, any, dt, int, bool, kindId, tool} = c;
 const {WAIT_DAYS, TYPES, STATUSES} = require('../../src/areas/emergency.cjs');
 
 const contact = obj({name:nul(str(1, 200)), email:c.email});
+// A trusted contact with an account in the seed is named by it, and sees the record among their own grants.
+const grantee = obj({account_id:nul(c.ID), name:nul(str(1, 200)), email:c.email});
 const accessType = en(...TYPES), waitDays = en(...WAIT_DAYS), status = en(...STATUSES);
 const common = {type:accessType, wait_days:waitDays, status, created_at:dt, recovery_initiated_at:nul(dt), last_notification_at:nul(dt)};
 // What a grantee with view access sees: the grantor's items, read only. A grant holds them
 // from the start, as the server does, and shows them only once access opens.
 const snapshotItem = obj({id:str(1, 100), type:c.itemType, ...c.content});
 const seed = {emergency:obj({
-  trusted:arr(obj({id:kindId('emergency'), grantee:contact, ...common}), {maxItems:100}),
+  trusted:arr(obj({id:kindId('emergency'), grantee, ...common}), {maxItems:100}),
   granted:arr(obj({id:kindId('emergency'), grantor:contact, ...common, vault_snapshot:nul(obj({taken_at:dt, items:arr(snapshotItem, {maxItems:10000})})),
     // A takeover sets the grantor's new master password, kept only as a salted hash.
     takeover:nul(obj({at:dt, master_password:obj({salt:str(1, 100), hash:str(1, 200)})}))}), {maxItems:100})})};
@@ -45,4 +47,4 @@ const events = [
   c.envelope('keyhollow.emergency.accepted', obj({id:c.ID, name:nul(str(1, 200))}, ['id'])),
   c.envelope('keyhollow.emergency.recovery_initiated', obj({id:c.ID}))
 ];
-module.exports = {seed, tools, events};
+module.exports = {seed:{}, accountSeed:seed, tools, events};

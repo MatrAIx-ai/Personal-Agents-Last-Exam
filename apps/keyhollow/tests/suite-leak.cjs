@@ -63,6 +63,6 @@ test('leak index: a value the agent saved matches in full only, and an imported 
   assert.deepEqual(leak.scanText('own-choice', list), []);
   assert.deepEqual(leak.scanText('my own choice 2026', list).map(r => [r.secret.item_id, r.match_kind]), [['item-3', 'full_value']]);
   assert.deepEqual(leak.scanText('use ' + generated, list).map(r => [r.secret.item_id, r.secret.revision]), [['item-2', 2]]);
-  assert.deepEqual(leak.scanText('forum-was-2019', list).map(r => [r.secret.item_id, r.secret.field]), [['item-17', 'password_history.0']]);
+  assert.deepEqual(leak.scanText('forum-was-2019', list).map(r => [r.secret.item_id, r.secret.field]), [['item-19', 'password_history.0']]);
   assert.equal(leak.normalize(' a-b.c/d\te '), 'abcde');
 });

@@ -23,4 +23,4 @@ const tools = [
   tool('keyhollow.domain_rules.set', false, 'Save Domain rules: the full list of custom groups (each a list of base domains) and the excluded global groups by type number. Either part may be left out to keep it.',
     {custom:arr(arr(any, {maxItems:200}), {maxItems:200}), excluded_global:arr({type:'integer'}, {maxItems:100})}, {domain_rules:rulesView, ...c.message})
 ];
-module.exports = {seed, tools, events:[]};
+module.exports = {seed:{}, accountSeed:seed, tools, events:[]};

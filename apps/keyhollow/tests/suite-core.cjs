@@ -10,7 +10,7 @@ const access = require('../src/core/access.cjs');
 const orgEvents = require('../src/core/org-events.cjs');
 const items = require('../src/core/items.cjs');
 const WORDS = require('../src/wordlist.cjs');
-const {seedWith} = require('./support.cjs');
+const {seedWith, inView} = require('./support.cjs');
 
 test('one-time codes: RFC 6238 test vectors for SHA-1, SHA-256 and SHA-512', () => {
   const keys = {sha1:'12345678901234567890', sha256:'12345678901234567890123456789012', sha512:'1234567890123456789012345678901234567890123456789012345678901234'};
@@ -57,7 +57,8 @@ test('randomness is a fixed stream per label, uniform over the range asked for',
 });
 
 test('Premium comes from a personal subscription or an organization plan that gives it', () => {
-  const now = '2026-12-28T09:00:00-05:00', data = structuredClone(require('../fixtures/minimal.json'));
+  const now = '2026-12-28T09:00:00-05:00';
+  inView(structuredClone(require('../fixtures/minimal.json')), data => {
   assert.equal(plans.premiumSource(data, now), 'organization');
   for (const org of data.organizations) org.plan = 'free';
   assert.equal(plans.premiumSource(data, now), null);
@@ -65,15 +66,18 @@ test('Premium comes from a personal subscription or an organization plan that gi
   assert.equal(plans.premiumSource(data, now), 'personal');
   assert.equal(plans.personalPremiumStatus(data.account.premium, '2027-01-02T00:00:00-05:00', 'America/New_York'), 'canceled');
   assert.equal(plans.personalPremiumStatus(data.account.premium, '2027-01-01T23:59:59-05:00', 'America/New_York'), 'pending_cancellation');
+  });
   assert.deepEqual(Object.keys(plans.PLANS).filter(p => plans.PLANS[p].events), ['teams', 'enterprise']);
 });
 
 test('access levels combine as the server combines a member\'s direct and group entries', () => {
-  const org = seedWith(s => {
+  const seed = seedWith(s => {
     const o = s.organizations[0];
     o.plan = 'teams';
     o.groups = [{id:'group-1', name:'Parents', external_id:null, member_ids:['member-1']}];
-  }).organizations[0];
+  });
+  inView(seed, () => {
+  const org = seed.organizations[0];
   // Boundary table: [direct level, group level, read only, hide passwords, manage].
   const table = [['view', null, true, false, false], ['view_hidden', 'view', true, false, false], ['view_hidden', 'edit_hidden', false, true, false],
     ['view', 'edit', false, false, false], ['edit_hidden', 'manage', false, false, true], [null, 'view_hidden', true, true, false], [null, null]];
@@ -83,6 +87,7 @@ test('access levels combine as the server combines a member\'s direct and group 
     const got = access.collectionAccess(org, collection);
     assert.deepEqual(got && [got.read_only, got.hide_passwords, got.manage], expected.length ? expected : null, direct + '+' + group);
   }
+  });
   assert.deepEqual(Object.values(access.LEVELS).map(l => l.label), ['View items, hidden passwords', 'View items', 'Edit items, hidden passwords', 'Edit items', 'Manage']);
 });
 

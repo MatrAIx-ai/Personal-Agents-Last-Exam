@@ -15,7 +15,7 @@ test('generator.generate makes a password with the saved options and keeps it in
   assert.match(result.value, /^(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9])[A-Za-z0-9]{14}$/);
   assert.deepEqual(f.call('keyhollow.generator.history.list').history.map(h => [h.id, h.kind]), [['generated-2', 'password'], ['generated-1', 'password']]);
   // The same request on the same state gives the same value.
-  const args = {expected_version:{epoch:1, revision:0}, request_id:'r-1'}, data = fixture().data;
+  const args = {expected_version:{epoch:1, revision:0}, request_id:'r-1'}, data = fixture().state;
   assert.deepEqual(plugin.handleTool(f.ctx, structuredClone(data), 'keyhollow.generator.generate', args).result,
     plugin.handleTool(f.ctx, structuredClone(data), 'keyhollow.generator.generate', args).result);
   rejects(f, () => generate(f, 'pin'), 'invalid_value');

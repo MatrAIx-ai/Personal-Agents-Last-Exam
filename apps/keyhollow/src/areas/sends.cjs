@@ -260,7 +260,6 @@ const EVENTS = {
 
 function validate(data, bad, {unique}) {
   unique(data.sends, 'Send');
-  if (new Set(data.sends.map(s => s.access_id)).size !== data.sends.length) bad('Two Sends share an access ID.');
   for (const s of data.sends) {
     const where = 'Send ' + s.id;
     if ((s.type === 'text') !== (s.text !== null) || (s.type === 'file') !== (s.file !== null)) bad(where + ' must hold exactly the block of its type.');
@@ -271,4 +270,9 @@ function validate(data, bad, {unique}) {
     if (ms(s.revision_date) < ms(s.created_at)) bad(where + ' was revised before it was created.');
   }
 }
-module.exports = {READS, WRITES, EVENTS, DELETION, validate};
+// A Send link names its access ID only, so one ID may open one Send in the whole seed.
+function validateShared(data, bad) {
+  const ids = data.accounts.flatMap(a => a.sends.map(s => s.access_id));
+  if (new Set(ids).size !== ids.length) bad('Two Sends share an access ID.');
+}
+module.exports = {READS, WRITES, EVENTS, DELETION, validate, validateShared};

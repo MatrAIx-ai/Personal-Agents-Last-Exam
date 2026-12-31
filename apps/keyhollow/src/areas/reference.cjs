@@ -20,7 +20,7 @@ const breachRecord = published => ({id:published.Name, source_id:'hibp-breaches'
 // server asks with includeUnverified=false, so unverified breaches are left out too.
 const searchable = breach => breach.is_verified && !breach.is_sensitive && !breach.is_retired;
 
-function validate(data, bad) {
+function validateShared(data, bad) {
   const r = data.reference;
   for (const [kind, list] of Object.entries(r)) {
     if (new Set(list.map(x => x.id)).size !== list.length) bad('Reference ' + kind + ' repeat an ID.');
@@ -45,4 +45,4 @@ function validate(data, bad) {
   if (new Set(accounts).size !== accounts.length) bad('A breached account is listed twice.');
   if (new Set(data.exposure.password_exposures.map(e => e.sha1)).size !== data.exposure.password_exposures.length) bad('A password hash is listed twice.');
 }
-module.exports = {READS:{}, WRITES:{}, validate, PLAN_IDS, SOURCES, HIBP_FIELDS, snake, breachRecord, searchable};
+module.exports = {READS:{}, WRITES:{}, validateShared, PLAN_IDS, SOURCES, HIBP_FIELDS, snake, breachRecord, searchable};

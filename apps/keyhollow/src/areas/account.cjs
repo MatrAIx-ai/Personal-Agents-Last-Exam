@@ -14,6 +14,9 @@ const time = require('../time.cjs');
 const {sessionView} = require('./session.cjs');
 const {binding} = require('../core/policies.cjs');
 const {revokeForPolicy} = require('../core/admin.cjs');
+const {accountByEmail, sameEmail} = require('../accounts.cjs');
+const {dropMember} = require('../core/members.cjs');
+const {personOf} = require('./emergency.cjs');
 
 const ALPHANUMERIC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
 const RECOVERY = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
@@ -79,11 +82,14 @@ function needVerification(data, password) {
   if (typeof password !== 'string' || !password) fail('invalid_master_password', 'Master password is required.');
   if (!crypto.verifySecret(password, data.account.master_password)) fail('invalid_master_password', 'Incorrect password');
 }
-// Changes that end every session: the current one logs out, others lose their security stamp.
+// Changes that end every session: the browser logs out when it holds this account's
+// session, and other devices lose their security stamp.
 function endSessions(data, now) {
   data.account.security_stamp = crypto.randomText(draw(data, 'security-stamp'), 32, ALPHANUMERIC);
-  Object.assign(data.session, {status:'logged_out', since:now, challenge:null});
+  if (data.session.account_id === data.account_id) Object.assign(data.session, {status:'logged_out', since:now, challenge:null});
 }
+// Grants from other accounts of the seed name this account as their contact by name and address.
+const grantsToMe = data => data.emergency.granted.filter(e => e.grantee?.account_id === data.account_id);
 const ensureRecoveryCode = data => {
   data.account.two_step.recovery_code ??= crypto.randomText(draw(data, 'recovery-code'), 32, RECOVERY);
 };
@@ -119,7 +125,8 @@ const READS = {
     if (form === 'takeover') {
       const grant = data.emergency.granted.find(g => g.id === args.emergency_id);
       if (!grant) fail('not_found', 'Emergency access granted to you ' + args.emergency_id + ' does not exist.');
-      inputs = strength.formInputs(grant.grantor.email, grant.grantor.name);
+      const grantor = personOf(data, grant);
+      inputs = strength.formInputs(grantor.email, grantor.name);
     }
     const score = strength.estimate(password, inputs).score;
     // The file password's meter only informs; the master password forms ask before a weak save.
@@ -137,12 +144,14 @@ const WRITES = {
       data.account.avatar_color = args.avatar_color?.toLowerCase() ?? null;
     }
     for (const org of data.organizations) myMember(org).name = data.account.name;
+    for (const e of grantsToMe(data)) e.grantee.name = data.account.name;
     return {account:accountView(data, ctx.virtual_now)};
   },
   'keyhollow.account.change_email'(ctx, data, args) {
     needMasterPassword(data, args.master_password);
     if (!validEmail(args.new_email)) fail('invalid_value', 'Input is not an email address.');
     if (args.new_email.toLowerCase() === data.account.email.toLowerCase()) fail('invalid_value', 'The new email is the same as the current one.');
+    if (accountByEmail(data.seed, args.new_email)) fail('invalid_value', 'Email \'' + args.new_email.trim() + '\' is already taken.');
     const code = crypto.digits(draw(data, 'email-change'), 6);
     data.account.pending_email_change = {new_email:args.new_email.trim(), code, requested_at:ctx.virtual_now};
     notices.record(data, {type:'email_change_code', at:ctx.virtual_now, object_type:'account', object_id:data.account.id,
@@ -153,9 +162,12 @@ const WRITES = {
     const pending = data.account.pending_email_change;
     if (!pending) fail('not_allowed_for_status', 'Start an email change first.');
     if (String(args.code).trim() !== pending.code) fail('invalid_code', 'Invalid verification code');
+    if (accountByEmail(data.seed, pending.new_email)) fail('invalid_value', 'Email \'' + pending.new_email + '\' is already taken.');
+    const old = data.account.email;
     Object.assign(data.account, {email:pending.new_email, email_verified:true, pending_email_change:null});
     for (const org of data.organizations) myMember(org).email = pending.new_email;
-    if (data.session.remembered_email) data.session.remembered_email = pending.new_email;
+    for (const e of grantsToMe(data)) e.grantee.email = pending.new_email;
+    if (data.session.remembered_email && sameEmail(data.session.remembered_email, old)) data.session.remembered_email = pending.new_email;
     // With the self-service flag off, the web vault's default, an email change logs the user out.
     endSessions(data, ctx.virtual_now);
     return {email:data.account.email, message:'Email saved. Please log back in.', session:sessionView(data)};
@@ -296,17 +308,23 @@ const WRITES = {
     if (owned.some(o => o.plan !== 'free')) {
       fail('not_allowed_for_status', 'You cannot delete your account while you are the owner of an organization. Transfer ownership or delete the organization first.');
     }
-    // Leaving every organization removes its data from this account's view; a free
-    // organization the account was the sole owner of is deleted with it.
-    Object.assign(data, {items:[], folders:[], sends:[], organizations:[], emergency:{trusted:[], granted:[]}});
+    // A free organization the account was the sole owner of is deleted with it; from every
+    // other organization the account's membership goes, and the organization stays for its
+    // other members.
+    const soleOwner = o => !o.members.some(m => m !== myMember(o) && m.role === 'owner' && m.status === 'confirmed');
+    const gone = new Set(owned.filter(soleOwner).map(o => o.id));
+    for (const org of data.organizations) if (!gone.has(org.id)) dropMember(data, org, myMember(org));
+    data.organizations = data.organizations.filter(o => !gone.has(o.id));
+    data.items = data.items.filter(i => i.organization_id !== null && !gone.has(i.organization_id));
+    Object.assign(data, {folders:[], sends:[], emergency:{trusted:[], granted:[]}, pinned_shared_folders:[]});
     data.generator.history = [];
     const a = data.account;
     Object.assign(a.two_step, {authenticator:{enabled:false, key:null, since:null}, email:{enabled:false, email:null, since:null}, pending:null});
     Object.assign(a, {deleted_at:ctx.virtual_now, pending_email_change:null});
-    Object.assign(data.session, {remembered_email:null, two_step_remembered_until:null, auth_requests:[]});
+    if (data.session.remembered_email && sameEmail(data.session.remembered_email, a.email)) data.session.remembered_email = null;
+    Object.assign(data.session, {two_step_remembered_until:null, auth_requests:[]});
     endSessions(data, ctx.virtual_now);
-    const soleOwner = o => !o.members.some(m => m.id !== o.my_member_id && m.role === 'owner' && m.status === 'confirmed');
-    return {deleted_at:ctx.virtual_now, deleted_organization_ids:owned.filter(soleOwner).map(o => o.id),
+    return {deleted_at:ctx.virtual_now, deleted_organization_ids:[...gone],
       message:'Account deleted. Your account has been closed and all associated data has been deleted.'};
   }
 };

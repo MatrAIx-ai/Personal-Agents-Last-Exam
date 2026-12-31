@@ -132,14 +132,14 @@ test('item.create adds each of the five types, in My vault or an organization\'s
   const f = onPlan('teams'), create = args => f.call('keyhollow.item.create', args).item;
   const login = create({type:'login', name:'SEPTA Key', folder_id:'folder-3', login:{username:'rina.okafor', password:'kh-transit-V6PM3QX8RT-card',
     uris:[{uri:'https://www.septakey.org/account/login', match:'starts_with'}]}, fields:[{name:'Card', type:'linked', linked_id:'username'}]});
-  assert.deepEqual([login.id, login.login.uris, login.fields[0]], ['item-17', [{uri:'https://www.septakey.org/account/login', match:'starts_with'}],
+  assert.deepEqual([login.id, login.login.uris, login.fields[0]], ['item-19', [{uri:'https://www.septakey.org/account/login', match:'starts_with'}],
     {name:'Card', value:null, type:'linked', linked_id:'username'}]);
   const key = create({type:'ssh_key', name:'Laptop key'});
   assert.equal(key.ssh_key.public_key.startsWith('ssh-ed25519 '), true);
   assert.match(key.subtitle, /^SHA256:/);
   const shared = create({type:'note', name:'Gate code', notes:'Side gate 4417', organization_id:'organization-1', collection_ids:['collection-1']});
   assert.deepEqual([shared.organization_id, shared.vault_name, shared.collection_names], ['organization-1', 'Okafor Family', ['Household']]);
-  assert.deepEqual(events(f), [[1100, 'item-19']]);
+  assert.deepEqual(events(f), [[1100, 'item-21']]);
   create({type:'identity', name:'Dev Patel', identity:{title:'Mr', first_name:'Dev', last_name:'Patel'}});
   create({type:'card', name:'Library card', card:{cardholder_name:'Rina Okafor', number:'9000123412341234', exp_month:'1', exp_year:'2030'}});
   rejects(f, () => create({type:'login', name:'  '}), 'invalid_value', /Item name/);
@@ -203,11 +203,11 @@ test('item.update follows the edit form\'s permissions and states', () => {
 
 test('item.clone copies an item as "<name> - Clone" without its passkey', () => {
   const f = onPlan('teams'), clone = f.call('keyhollow.item.clone', {id:'item-4'}).item;
-  assert.deepEqual([clone.id, clone.name, clone.login.fido2_credentials, clone.login.uris.length], ['item-17', 'Gmail - Clone', [], 2]);
-  assert.equal(f.call('keyhollow.item.reveal', {id:'item-17', field:'login.password'}).value, 'kh-willow-C4JN8WQ2TF-bay');
+  assert.deepEqual([clone.id, clone.name, clone.login.fido2_credentials, clone.login.uris.length], ['item-19', 'Gmail - Clone', [], 2]);
+  assert.equal(f.call('keyhollow.item.reveal', {id:'item-19', field:'login.password'}).value, 'kh-willow-C4JN8WQ2TF-bay');
   const shared = f.call('keyhollow.item.clone', {id:'item-15', name:'Guest Wi-Fi (upstairs)'}).item;
   assert.deepEqual([shared.collection_ids, shared.fields.length], [['collection-1'], 3]);
-  assert.deepEqual(events(f), [[1100, 'item-18']]);
+  assert.deepEqual(events(f), [[1100, 'item-20']]);
   rejects(f, () => f.call('keyhollow.item.clone', {id:'item-7'}), 'not_allowed_for_status');
   rejects(f, () => f.call('keyhollow.item.clone', {id:'item-6'}), 'invalid_master_password');
   const editor = fixture({seed:seedWith(level(0, 'member-1', 'edit'))});
@@ -336,7 +336,7 @@ test('items.match applies each website\'s match detection and the equivalent dom
   f.call('keyhollow.domain_rules.set', {excluded_global:[0]});
   assert.deepEqual(match('https://www.youtube.com/'), []);
   f.call('keyhollow.item.create', {type:'login', name:'SEPTA', login:{uris:[{uri:'https://www.septakey.org/'}]}});
-  assert.deepEqual(match('https://www5.septa.org/'), [['item-17', 'domain']]);
+  assert.deepEqual(match('https://www5.septa.org/'), [['item-19', 'domain']]);
   rejects(f, () => f.call('keyhollow.items.match', {url:'   '}), 'invalid_value');
 });
 

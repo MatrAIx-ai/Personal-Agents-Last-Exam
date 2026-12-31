@@ -51,8 +51,8 @@ test('a password-protected export reads back only with its file password', () =>
   const result = importAs(g, {format:'bitwarden_json', contents:out.contents, file_password:'file-pass-2026', folder_id:'folder-3'});
   assert.deepEqual(result.imported, {login:6, card:1, identity:1, note:1, ssh_key:1, folders:3});
   assert.deepEqual(g.data.folders.slice(3).map(x => x.name), ['Home/Finance', 'Home/Finance/Taxes', 'Home/Home']);
-  const copy = g.data.items.find(i => i.id === 'item-17');
-  assert.deepEqual([copy.name, copy.folder_id, copy.login.password, copy.password_history.map(h => h.password)], ['Chase', 'folder-4', 'kh-anchor-K7QX4MP2ZH-tide',
+  const copy = g.data.items.find(i => i.id === 'item-19');
+  assert.deepEqual([copy.name, copy.folder_id, copy.login.password, copy.password_history.map(h => h.password)], ['Chase', 'folder-5', 'kh-anchor-K7QX4MP2ZH-tide',
     ['kh-anchor-HN4VR7TQ2W-tide']]);
 });
 

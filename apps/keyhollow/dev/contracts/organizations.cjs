@@ -7,17 +7,18 @@ const {LEVELS} = require('../../src/core/access.cjs');
 const {PLANS} = require('../../src/core/plans.cjs');
 const {AREAS} = require('../../src/core/admin.cjs');
 const {PERMISSIONS, ROLES} = require('../../src/areas/organizations.cjs');
+const {item} = require('./vault.cjs');
 
 const status = en('invited', 'accepted', 'confirmed', 'revoked');
 const role = en(...Object.keys(ROLES));
 const level = en(...Object.keys(LEVELS));
-const member = obj({id:kindId('member'), person_id:nul(c.ID), name:nul(str(1, 200)), email:c.email, role,
+const member = obj({id:kindId('member'), person_id:nul(c.ID), account_id:nul(c.ID), name:nul(str(1, 200)), email:c.email, role,
   permissions:obj(Object.fromEntries(PERMISSIONS.map(p => [p, bool]))), status, revoked_from:nul(en('invited', 'accepted', 'confirmed')),
   revocation_reason:nul(int(0, 4)), two_step_enabled:bool, in_other_organizations:nul(bool), invited_at:dt, accepted_at:nul(dt), confirmed_at:nul(dt),
   revoked_at:nul(dt)});
 const settings = {allow_admin_access_all:bool, limit_collection_creation:bool, limit_collection_deletion:bool, limit_item_deletion:bool};
 const organization = obj({id:kindId('organization'), name:str(1, 200), billing_email:c.email, plan:en(...Object.keys(PLANS)), seats:int(1), enabled:bool,
-  created_at:dt, my_member_id:kindId('member'), settings:obj(settings),
+  created_at:dt, settings:obj(settings),
   subscription:nul(obj({status:en('active', 'trialing', 'past_due', 'canceled', 'unpaid', 'incomplete'), started_at:dt, renews_on:nul(date),
     canceled_at:nul(dt), interval:en('annually', 'monthly'), storage_gb:int(0), seat_limit:nul(int(1))})),
   billing:c.billing,
@@ -28,7 +29,8 @@ const organization = obj({id:kindId('organization'), name:str(1, 200), billing_e
   policies:arr(obj({type:int(0, 99), enabled:bool, data:loose, revision_date:dt}), {maxItems:50}),
   events:arr(obj({id:kindId('event'), type:int(1000, 2999), at:dt, acting_member_id:nul(kindId('member')), member_id:nul(kindId('member')),
     item_id:nul(kindId('item')), collection_id:nul(kindId('collection')), group_id:nul(kindId('group')), policy_type:nul(int(0, 99)),
-    send_id:nul(kindId('send')), device_type:nul(c.deviceType), ip_address:nul(str(2, 45))}), {maxItems:100000})});
+    send_id:nul(kindId('send')), device_type:nul(c.deviceType), ip_address:nul(str(2, 45))}), {maxItems:100000}),
+  items:arr(item, {maxItems:10000})});
 
 // Views.
 const org = {organization_id:any};
@@ -110,4 +112,5 @@ const events = [
     ['organization_id', 'member_id'])),
   c.envelope('keyhollow.member.left', obj({organization_id:c.ID, member_id:c.ID}))
 ];
-module.exports = {seed:{organizations:arr(organization, {maxItems:20})}, tools, events, PERMISSIONS};
+module.exports = {seed:{organizations:arr(organization, {maxItems:50})}, accountSeed:{pinned_shared_folders:arr(kindId('collection'), {uniqueItems:true, maxItems:500})},
+  tools, events, PERMISSIONS};

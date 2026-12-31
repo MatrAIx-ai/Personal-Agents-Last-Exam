@@ -182,7 +182,7 @@ test('keyhollow.emergency.invited adds a grant to "Designated as emergency conta
 test('keyhollow.emergency.accepted moves an invited trusted contact to "Needs confirmation"', () => {
   const f = fixture();
   f.event(event('ev-1', '2026-12-28T10:00:00-05:00', 'keyhollow.emergency.accepted', {id:'emergency-4', name:'Ama Okafor'}));
-  assert.deepEqual(f.data.emergency.trusted[2].grantee, {name:'Ama Okafor', email:'ama.okafor@mail.example'});
+  assert.deepEqual(f.data.emergency.trusted[2].grantee, {account_id:null, name:'Ama Okafor', email:'ama.okafor@mail.example'});
   assert.equal(rowOf(f, 'emergency-4').badge, 'Needs confirmation');
   rejects(f, () => f.event(event('ev-2', '2026-12-28T10:01:00-05:00', 'keyhollow.emergency.accepted', {id:'emergency-1'})), 'not_allowed_for_status');
   rejects(f, () => f.event(event('ev-3', '2026-12-28T10:01:00-05:00', 'keyhollow.emergency.accepted', {id:'emergency-2'})), 'not_found');

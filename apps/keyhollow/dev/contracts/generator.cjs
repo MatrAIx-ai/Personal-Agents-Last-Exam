@@ -28,4 +28,4 @@ const tools = [
     {}, {history:arr(obj({id:any, value:any, kind:any, at:dt}))}),
   tool('keyhollow.generator.history.clear', false, 'Clear the generator history ("Clear history").', {}, {cleared:int(1)})
 ];
-module.exports = {seed, tools, events:[]};
+module.exports = {seed:{}, accountSeed:seed, tools, events:[]};
