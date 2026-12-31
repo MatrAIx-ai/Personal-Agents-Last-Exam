@@ -2,7 +2,7 @@
 // The 72 Zocdoc specialties (the directory at zocdoc.com/specialty, saved 2026-12-18), keyed by Zocdoc's URL slug,
 // with the singular label a provider card shows, the CMS primary specialties that correspond (for the NPI join's
 // cross-check and the CMS counts), other card labels that file under the same specialty, and the hours profile the
-// synthetic office hours use. tools/build-seeds.cjs writes data/specialties.json from this table and the
+// synthetic office hours use. tools/build-reasons.cjs writes data/specialties.json from this table and the
 // parsed directory. `facility: true` marks entries Zocdoc lists for facilities rather than clinicians.
 //
 // [slug, singular, CMS pri_spec values, other card labels, hours profile, facility]
@@ -98,4 +98,18 @@ function slugOfLabel(label) {
 }
 const BY_CMS = new Map();
 for (const s of SPECIALTIES) for (const c of s.cms) BY_CMS.set(c, s.slug);
-module.exports = {SPECIALTIES, slugOfLabel, slugOfCms: c => BY_CMS.get(c) || null, isVirtualLabel: l => /\(virtual\)/i.test(String(l || ''))};
+// The first version's specialty ids to the Zocdoc slugs: its intake questions (tools/seed-text.cjs) are kept by those ids.
+const V1_SPECIALTY = {
+  'family-medicine': ['family-physicians', 'primary-care-doctors'], 'internal-medicine': ['internists', 'primary-care-doctors'], pediatrics: ['pediatricians'],
+  obgyn: ['obgyns', 'midwives'], dermatology: ['dermatologists'],
+  dentistry: ['dentists', 'cosmetic-dentists', 'pediatric-dentists', 'endodontists', 'periodontists', 'prosthodontists', 'oral-surgeons', 'orthodontists'],
+  psychiatry: ['psychiatrists'], psychology: ['psychologists'], 'therapy-counseling': ['therapist-counselors', 'marriage-and-family-therapists', 'psychotherapists'],
+  ophthalmology: ['ophthalmologists', 'eye-doctors'], optometry: ['optometrists', 'eye-doctors'], cardiology: ['cardiologists'],
+  orthopedics: ['orthopedic-surgeons', 'hand-surgeons', 'sports-medicine-specialists'], ent: ['ear-nose-throat-doctors'], gastroenterology: ['gastroenterologists'],
+  podiatry: ['podiatrists'], urology: ['urologists'], neurology: ['neurologists'], 'allergy-immunology': ['allergists'], endocrinology: ['endocrinologists'],
+  rheumatology: ['rheumatologists'], pulmonology: ['pulmonologists'], 'physical-therapy': ['physical-therapists'], chiropractic: ['chiropractors'],
+  'nurse-practitioner': ['nurse-practitioners', 'physician-assistants']
+};
+const V1_OF = {};
+for (const [v1, list] of Object.entries(V1_SPECIALTY)) for (const s of list) if (!V1_OF[s]) V1_OF[s] = v1;
+module.exports = {SPECIALTIES, V1_SPECIALTY, V1_OF, slugOfLabel, slugOfCms: c => BY_CMS.get(c) || null, isVirtualLabel: l => /\(virtual\)/i.test(String(l || ''))};

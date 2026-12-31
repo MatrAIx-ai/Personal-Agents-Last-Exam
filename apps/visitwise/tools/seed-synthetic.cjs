@@ -14,7 +14,7 @@ const catalogMod = require('../src/catalog.cjs');
 const noticesMod = require('../src/notices.cjs');
 const T = require('./seed-text.cjs');
 const SM = require('./specialty-map.cjs');
-const {V1_OF} = require('./seed-catalog.cjs');
+const {V1_OF} = require('./specialty-map.cjs');
 const {addDays, daysBetween, isoWeekday, minutesOf, hhmmOf, localIso, localToMs, wallClock, fnv1a32} = common;
 
 // ---------------------------------------------------------------------------------------------------------------

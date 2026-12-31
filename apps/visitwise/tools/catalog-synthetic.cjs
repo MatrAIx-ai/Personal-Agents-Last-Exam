@@ -5,7 +5,7 @@
 // office's own time zone. Deterministic: every draw comes from a stream named by the record's id.
 const T = require('./seed-text.cjs');
 const SM = require('./specialty-map.cjs');
-const {V1_OF} = require('./seed-catalog.cjs');
+const {V1_OF} = require('./specialty-map.cjs');
 
 const pad = (n, w) => String(n).padStart(w, '0');
 const addDays = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);

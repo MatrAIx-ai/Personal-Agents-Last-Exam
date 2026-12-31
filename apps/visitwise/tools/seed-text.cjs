@@ -1,5 +1,5 @@
 'use strict';
-// Hand-authored text bank for tools/build-seeds.cjs, through tools/seed-synthetic.cjs (build time only).
+// Hand-authored text bank for the build: tools/catalog-synthetic.cjs and tools/seed-synthetic.cjs (build time only).
 //
 // The words a v2 seed says that no page publishes: the practices' intake questions and the wording of the
 // household's notices. All of it was written for Visitwise; none of it is taken from the reference product or from
