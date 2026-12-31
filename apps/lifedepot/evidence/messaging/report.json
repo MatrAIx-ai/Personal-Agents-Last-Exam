@@ -1,0 +1,163 @@
+{
+  "passed": true,
+  "refusal": "receiver_rejected",
+  "checks": [
+    {
+      "check": "one mail per step, and a text message only when the order is ready",
+      "result": [
+        "ld-2-email-LD-O-1042.order_confirmation.1",
+        "ld-2-email-LD-O-1042.order_ready.1",
+        "ld-2-chat-LD-O-1042.order_ready.1"
+      ]
+    },
+    {
+      "check": "Messages refuses a store that is not in its binding",
+      "result": [
+        "rejected",
+        "receiver_rejected"
+      ]
+    },
+    {
+      "check": "nothing arrives after a refusal",
+      "result": true
+    },
+    {
+      "check": "delivered: ld-2-email-LD-O-1042.order_confirmation.1",
+      "result": "committed"
+    },
+    {
+      "check": "delivered: ld-2-email-LD-O-1042.order_ready.1",
+      "result": "committed"
+    },
+    {
+      "check": "delivered: ld-2-chat-LD-O-1042.order_ready.1",
+      "result": "committed"
+    },
+    {
+      "check": "the mailbox holds both mails",
+      "result": true
+    },
+    {
+      "check": "the conversation holds the text message",
+      "result": true
+    },
+    {
+      "check": "sending the same mail again is a duplicate",
+      "result": true
+    },
+    {
+      "check": "a retry adds nothing",
+      "result": true
+    },
+    {
+      "check": "an unknown mailbox is refused",
+      "result": "rejected"
+    },
+    {
+      "check": "changed content under a used ID is refused",
+      "result": "idempotency_conflict"
+    },
+    {
+      "check": "delivery problems never change the order",
+      "result": true
+    }
+  ],
+  "delivered": [
+    {
+      "specversion": "1.0",
+      "id": "ld-2-email-LD-O-1042.order_confirmation.1",
+      "source": "urn:pale:app:lifedepot:account:ld-acct-okafor",
+      "type": "org.pale.mail.notification.v1",
+      "datacontenttype": "application/json",
+      "dataschema": "urn:pale:email-payload:1",
+      "data": {
+        "channel": "channel.email",
+        "recipient": {
+          "kind": "app_account_ref",
+          "app_id": "mail",
+          "id": "mail-maya"
+        },
+        "source_object": {
+          "app_id": "lifedepot",
+          "account_id": "ld-acct-okafor",
+          "object_type": "order",
+          "object_id": "LD-O-1042"
+        },
+        "content": {
+          "title": "We got your order LD-O-1042",
+          "body": {
+            "format": "text/plain",
+            "text": "Thanks for your order.\n2 x Concealed cabinet hinge, 35 mm cup, full overlay, soft-close (2-pack): pickup at Life Depot Eastgate, 1200 Harbor Rd, about Wed, Nov 18, 2:00 PM\nTotal $26.52, paid with Visa ending in 4417.\n\nLife Depot"
+          },
+          "asset_ids": []
+        },
+        "extensions": []
+      },
+      "time": "2026-11-18T09:00:00-08:00",
+      "subject": "LD-O-1042"
+    },
+    {
+      "specversion": "1.0",
+      "id": "ld-2-email-LD-O-1042.order_ready.1",
+      "source": "urn:pale:app:lifedepot:account:ld-acct-okafor",
+      "type": "org.pale.mail.notification.v1",
+      "datacontenttype": "application/json",
+      "dataschema": "urn:pale:email-payload:1",
+      "data": {
+        "channel": "channel.email",
+        "recipient": {
+          "kind": "app_account_ref",
+          "app_id": "mail",
+          "id": "mail-maya"
+        },
+        "source_object": {
+          "app_id": "lifedepot",
+          "account_id": "ld-acct-okafor",
+          "object_type": "order",
+          "object_id": "LD-O-1042"
+        },
+        "content": {
+          "title": "Your order LD-O-1042 is ready for pickup",
+          "body": {
+            "format": "text/plain",
+            "text": "Order LD-O-1042 is ready at Life Depot Eastgate, 1200 Harbor Rd: 2 x Concealed cabinet hinge, 35 mm cup, full overlay, soft-close (2-pack). Pick it up by Mon, Nov 23, 10:00 PM.\n\nLife Depot"
+          },
+          "asset_ids": []
+        },
+        "extensions": []
+      },
+      "time": "2026-11-18T11:10:00-08:00",
+      "subject": "LD-O-1042"
+    },
+    {
+      "specversion": "1.0",
+      "id": "ld-2-chat-LD-O-1042.order_ready.1",
+      "source": "urn:pale:app:lifedepot:account:ld-acct-okafor",
+      "type": "org.pale.messages.chat.v1",
+      "datacontenttype": "application/json",
+      "dataschema": "urn:pale:messages:chat-payload:1",
+      "data": {
+        "channel": "channel.chat",
+        "recipient": {
+          "kind": "app_account_ref",
+          "app_id": "messages",
+          "id": "messages-maya"
+        },
+        "source_object": {
+          "app_id": "lifedepot",
+          "account_id": "ld-acct-okafor",
+          "object_type": "order",
+          "object_id": "LD-O-1042"
+        },
+        "content": {
+          "conversation_id": "conversation-home",
+          "text": "Life Depot: order LD-O-1042 is ready at Eastgate, 1200 Harbor Rd. Pick up by Mon, Nov 23, 10:00 PM.",
+          "attachments": []
+        },
+        "extensions": []
+      },
+      "time": "2026-11-18T11:10:00-08:00",
+      "subject": "LD-O-1042"
+    }
+  ]
+}

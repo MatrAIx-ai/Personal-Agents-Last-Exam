@@ -1,0 +1,3106 @@
+[
+  {
+    "name": "lifedepot.search",
+    "description": "Search the catalogue by words, department, category, brand, price, rating, size and specs. Returns matching SKUs with price, specs and stock at one store, plus the filters that apply. All words must match; no match returns an empty list. Prices are in cents.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "department": {
+          "enum": [
+            "appliances",
+            "building",
+            "electrical",
+            "flooring",
+            "hardware",
+            "heating-cooling",
+            "lighting",
+            "outdoors",
+            "paint",
+            "plumbing",
+            "storage",
+            "tools"
+          ]
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "family": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "brands": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "maxItems": 20
+        },
+        "min_price_cents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000000
+        },
+        "max_price_cents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000000
+        },
+        "min_rating": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 5
+        },
+        "max_dimensions_in": {
+          "type": "object",
+          "properties": {
+            "width": {
+              "type": "number",
+              "minimum": 0
+            },
+            "height": {
+              "type": "number",
+              "minimum": 0
+            },
+            "depth": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "required": [],
+          "additionalProperties": false,
+          "description": "Largest size that fits, in inches"
+        },
+        "specs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "value": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              }
+            },
+            "required": [
+              "name",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 10,
+          "description": "Exact spec values, for example {\"name\":\"Bulb base\",\"value\":\"E12\"}"
+        },
+        "on_sale": {
+          "type": "boolean"
+        },
+        "in_stock_at_store": {
+          "type": "boolean"
+        },
+        "store_id": {
+          "type": "string",
+          "pattern": "^S-\\d{2}$",
+          "description": "Store ID such as S-03; defaults to the home store"
+        },
+        "sort": {
+          "enum": [
+            "best_match",
+            "price_low",
+            "price_high",
+            "top_rated"
+          ]
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "store_id": {
+          "type": "string",
+          "pattern": "^S-\\d{2}$"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {},
+            "required": [
+              "sku",
+              "name",
+              "price_cents",
+              "specs",
+              "availability"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "facets": {
+          "type": "object",
+          "properties": {},
+          "required": [
+            "departments",
+            "categories",
+            "brands",
+            "specs"
+          ],
+          "additionalProperties": true
+        },
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "lifedepot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "total",
+        "offset",
+        "store_id",
+        "items",
+        "facets",
+        "status",
+        "app_id",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "read_only": true,
+    "scope": "lifedepot.catalogue",
+    "resource_target": "catalogue"
+  },
+  {
+    "name": "lifedepot.products.get",
+    "description": "Get one product: full specs, price and past monthly prices, parts it fits with, stock with aisle and bay at every store, return window, reviews and Q&A.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "sku": {
+          "type": "string",
+          "pattern": "^LD-[A-Z]{2}-\\d{5}$"
+        },
+        "store_id": {
+          "type": "string",
+          "pattern": "^S-\\d{2}$",
+          "description": "Store ID such as S-03; defaults to the home store"
+        }
+      },
+      "required": [
+        "sku"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "product": {
+          "type": "object",
+          "properties": {},
+          "required": [
+            "sku",
+            "name",
+            "price_cents",
+            "specs",
+            "availability",
+            "fits_with",
+            "return_days"
+          ],
+          "additionalProperties": true
+        },
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "lifedepot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "product",
+        "status",
+        "app_id",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "read_only": true,
+    "scope": "lifedepot.catalogue",
+    "resource_target": "catalogue"
+  },
+  {
+    "name": "lifedepot.availability",
+    "description": "Get the stock of one SKU, with aisle and bay, at one store or at all stores. Status is in_stock, limited (1 to 5 left), out_of_stock, online_only or backordered.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "sku": {
+          "type": "string",
+          "pattern": "^LD-[A-Z]{2}-\\d{5}$"
+        },
+        "store_id": {
+          "type": "string",
+          "pattern": "^S-\\d{2}$"
+        }
+      },
+      "required": [
+        "sku"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "sku": {
+          "type": "string",
+          "pattern": "^LD-[A-Z]{2}-\\d{5}$"
+        },
+        "name": {
+          "type": "string"
+        },
+        "online_available": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {},
+            "required": [
+              "store_id",
+              "store_name",
+              "status",
+              "available"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "lifedepot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "sku",
+        "name",
+        "online_available",
+        "items",
+        "status",
+        "app_id",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "read_only": true,
+    "scope": "lifedepot.catalogue",
+    "resource_target": "catalogue"
+  },
+  {
+    "name": "lifedepot.stores.list",
+    "description": "List the stores with address, hours, time zone, pickup cut-off, hold period and delivery fee.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {},
+            "required": [
+              "store_id",
+              "name",
+              "address",
+              "hours",
+              "time_zone"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "lifedepot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "items",
+        "status",
+        "app_id",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "read_only": true,
+    "scope": "lifedepot.stores",
+    "resource_target": "stores"
+  },
+  {
+    "name": "lifedepot.stores.get",
+    "description": "Get one store.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "store_id": {
+          "type": "string",
+          "pattern": "^S-\\d{2}$"
+        }
+      },
+      "required": [
+        "store_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "store": {
+          "type": "object",
+          "properties": {},
+          "required": [
+            "store_id",
+            "name",
+            "address",
+            "hours",
+            "time_zone"
+          ],
+          "additionalProperties": true
+        },
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "lifedepot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "store",
+        "status",
+        "app_id",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "read_only": true,
+    "scope": "lifedepot.stores",
+    "resource_target": "stores"
+  },
+  {
+    "name": "lifedepot.cart.get",
+    "description": "Get the cart with current prices and an estimate of the total.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "cart": {
+          "type": "object",
+          "properties": {},
+          "required": [
+            "version",
+            "lines",
+            "item_count",
+            "estimate"
+          ],
+          "additionalProperties": true
+        },
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "lifedepot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "cart",
+        "status",
+        "app_id",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "read_only": true,
+    "scope": "lifedepot.cart",
+    "resource_target": "cart"
+  },
+  {
+    "name": "lifedepot.cart.add",
+    "description": "Add a product to the cart. Each line has its own fulfillment: pickup at a store, ship to home, or delivery in a time window for bulky items. Paint can carry a tint.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "sku": {
+          "type": "string",
+          "pattern": "^LD-[A-Z]{2}-\\d{5}$"
+        },
+        "qty": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 99
+        },
+        "fulfillment": {
+          "enum": [
+            "pickup",
+            "ship",
+            "delivery"
+          ]
+        },
+        "store_id": {
+          "type": "string",
+          "pattern": "^S-\\d{2}$",
+          "description": "Store ID such as S-03; defaults to the home store"
+        },
+        "tint": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Colour name and code for tintable paint"
+        },
+        "cart_version": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Optional: the cart version you last read. A mismatch is rejected with conflict."
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false,
+          "description": "The App version returned by your latest read"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Your own ID for this write; reuse it only to retry the same call"
+        }
+      },
+      "required": [
+        "sku",
+        "fulfillment",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "line_id": {
+          "type": "string"
+        },
+        "cart": {
+          "type": "object",
+          "properties": {},
+          "required": [
+            "version",
+            "lines",
+            "item_count",
+            "estimate"
+          ],
+          "additionalProperties": true
+        },
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "lifedepot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "line_id",
+        "cart",
+        "status",
+        "app_id",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "read_only": false,
+    "scope": "lifedepot.cart",
+    "resource_target": "cart"
+  },
+  {
+    "name": "lifedepot.cart.update",
+    "description": "Change the quantity, fulfillment method or store of a cart line.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "line_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "qty": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 99
+        },
+        "fulfillment": {
+          "enum": [
+            "pickup",
+            "ship",
+            "delivery"
+          ]
+        },
+        "store_id": {
+          "type": "string",
+          "pattern": "^S-\\d{2}$"
+        },
+        "cart_version": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Optional: the cart version you last read. A mismatch is rejected with conflict."
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false,
+          "description": "The App version returned by your latest read"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Your own ID for this write; reuse it only to retry the same call"
+        }
+      },
+      "required": [
+        "line_id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "line_id": {
+          "type": "string"
+        },
+        "cart": {
+          "type": "object",
+          "properties": {},
+          "required": [
+            "version",
+            "lines",
+            "item_count",
+            "estimate"
+          ],
+          "additionalProperties": true
+        },
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "lifedepot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "line_id",
+        "cart",
+        "status",
+        "app_id",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "read_only": false,
+    "scope": "lifedepot.cart",
+    "resource_target": "cart"
+  },
+  {
+    "name": "lifedepot.cart.remove",
+    "description": "Remove a line from the cart.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "line_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "cart_version": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Optional: the cart version you last read. A mismatch is rejected with conflict."
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false,
+          "description": "The App version returned by your latest read"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Your own ID for this write; reuse it only to retry the same call"
+        }
+      },
+      "required": [
+        "line_id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "line_id": {
+          "type": "string"
+        },
+        "cart": {
+          "type": "object",
+          "properties": {},
+          "required": [
+            "version",
+            "lines",
+            "item_count",
+            "estimate"
+          ],
+          "additionalProperties": true
+        },
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "lifedepot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "line_id",
+        "cart",
+        "status",
+        "app_id",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "read_only": false,
+    "scope": "lifedepot.cart",
+    "resource_target": "cart"
+  },
+  {
+    "name": "lifedepot.checkout.preview",
+    "description": "Price the cart with tax, fees and promotions, without ordering. The preview is valid for 30 minutes. For delivery lines, pick a start time from delivery_windows; the first window is used otherwise.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "payment_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "delivery_window_start": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false,
+          "description": "The App version returned by your latest read"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Your own ID for this write; reuse it only to retry the same call"
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "preview": {
+          "type": "object",
+          "properties": {},
+          "required": [
+            "preview_id",
+            "expires_at",
+            "lines",
+            "totals"
+          ],
+          "additionalProperties": true
+        },
+        "delivery_windows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "store_id": {
+                "type": "string",
+                "pattern": "^S-\\d{2}$"
+              },
+              "start": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "end": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "store_id",
+              "start",
+              "end"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "lifedepot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "preview",
+        "delivery_windows",
+        "status",
+        "app_id",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "read_only": false,
+    "scope": "lifedepot.checkout",
+    "resource_target": "checkout"
+  },
+  {
+    "name": "lifedepot.checkout.place",
+    "description": "Place the order from a preview. Rejected with quote_changed, and nothing ordered, if a price, the stock or the cart changed since the preview.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "preview_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "pickup_person": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "contact_ref": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Someone other than the account holder who may collect the order; null removes them"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false,
+          "description": "The App version returned by your latest read"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Your own ID for this write; reuse it only to retry the same call"
+        }
+      },
+      "required": [
+        "preview_id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "order_id": {
+          "type": "string"
+        },
+        "order": {
+          "type": "object",
+          "properties": {},
+          "required": [
+            "order_id",
+            "kind",
+            "status",
+            "open",
+            "lines",
+            "totals",
+            "version"
+          ],
+          "additionalProperties": true
+        },
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "lifedepot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "order_id",
+        "order",
+        "status",
+        "app_id",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "read_only": false,
+    "scope": "lifedepot.checkout",
+    "resource_target": "checkout"
+  },
+  {
+    "name": "lifedepot.orders.list",
+    "description": "List online orders, newest first.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "sku": {
+          "type": "string",
+          "pattern": "^LD-[A-Z]{2}-\\d{5}$"
+        },
+        "open_only": {
+          "type": "boolean"
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "to": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {},
+            "required": [
+              "order_id",
+              "kind",
+              "status",
+              "open",
+              "lines",
+              "totals",
+              "version"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "lifedepot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "total",
+        "offset",
+        "items",
+        "status",
+        "app_id",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "read_only": true,
+    "scope": "lifedepot.orders",
+    "resource_target": "orders"
+  },
+  {
+    "name": "lifedepot.orders.get",
+    "description": "Get one online order or in-store receipt with the status of each line, promised dates, hold and return-by dates.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "order_id": {
+          "type": "string",
+          "pattern": "^(LD-O-\\d{4,}|R-S\\d{2}-\\d{4,})$"
+        }
+      },
+      "required": [
+        "order_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "order": {
+          "type": "object",
+          "properties": {},
+          "required": [
+            "order_id",
+            "kind",
+            "status",
+            "open",
+            "lines",
+            "totals",
+            "version"
+          ],
+          "additionalProperties": true
+        },
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "lifedepot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "order",
+        "status",
+        "app_id",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "read_only": true,
+    "scope": "lifedepot.orders",
+    "resource_target": "orders"
+  },
+  {
+    "name": "lifedepot.orders.modify",
+    "description": "Change one line before it is ready or shipped: quantity, fulfillment method, store or delivery window. The price difference is charged or refunded.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "order_id": {
+          "type": "string",
+          "pattern": "^(LD-O-\\d{4,}|R-S\\d{2}-\\d{4,})$"
+        },
+        "line_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "qty": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 99
+        },
+        "fulfillment": {
+          "enum": [
+            "pickup",
+            "ship",
+            "delivery"
+          ]
+        },
+        "store_id": {
+          "type": "string",
+          "pattern": "^S-\\d{2}$"
+        },
+        "delivery_window_start": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "order_version": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Optional: the order version you last read. A mismatch is rejected with conflict."
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false,
+          "description": "The App version returned by your latest read"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Your own ID for this write; reuse it only to retry the same call"
+        }
+      },
+      "required": [
+        "order_id",
+        "line_id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "order_id": {
+          "type": "string"
+        },
+        "order": {
+          "type": "object",
+          "properties": {},
+          "required": [
+            "order_id",
+            "kind",
+            "status",
+            "open",
+            "lines",
+            "totals",
+            "version"
+          ],
+          "additionalProperties": true
+        },
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "lifedepot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "order_id",
+        "order",
+        "status",
+        "app_id",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "read_only": false,
+    "scope": "lifedepot.orders",
+    "resource_target": "orders"
+  },
+  {
+    "name": "lifedepot.orders.cancel",
+    "description": "Cancel a whole order, or some of its lines, before they are ready or shipped. Refunds the lines.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "order_id": {
+          "type": "string",
+          "pattern": "^(LD-O-\\d{4,}|R-S\\d{2}-\\d{4,})$"
+        },
+        "line_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 20
+          },
+          "maxItems": 50
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "order_version": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Optional: the order version you last read. A mismatch is rejected with conflict."
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false,
+          "description": "The App version returned by your latest read"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Your own ID for this write; reuse it only to retry the same call"
+        }
+      },
+      "required": [
+        "order_id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "order_id": {
+          "type": "string"
+        },
+        "refund_cents": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000000
+        },
+        "order": {
+          "type": "object",
+          "properties": {},
+          "required": [
+            "order_id",
+            "kind",
+            "status",
+            "open",
+            "lines",
+            "totals",
+            "version"
+          ],
+          "additionalProperties": true
+        },
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "lifedepot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "order_id",
+        "refund_cents",
+        "order",
+        "status",
+        "app_id",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "read_only": false,
+    "scope": "lifedepot.orders",
+    "resource_target": "orders"
+  },
+  {
+    "name": "lifedepot.orders.set_pickup_person",
+    "description": "Name someone else who may collect the pickup lines, or remove them, before the order is ready.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "order_id": {
+          "type": "string",
+          "pattern": "^(LD-O-\\d{4,}|R-S\\d{2}-\\d{4,})$"
+        },
+        "pickup_person": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "contact_ref": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Someone other than the account holder who may collect the order; null removes them"
+        },
+        "order_version": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Optional: the order version you last read. A mismatch is rejected with conflict."
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false,
+          "description": "The App version returned by your latest read"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Your own ID for this write; reuse it only to retry the same call"
+        }
+      },
+      "required": [
+        "order_id",
+        "pickup_person",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "order_id": {
+          "type": "string"
+        },
+        "order": {
+          "type": "object",
+          "properties": {},
+          "required": [
+            "order_id",
+            "kind",
+            "status",
+            "open",
+            "lines",
+            "totals",
+            "version"
+          ],
+          "additionalProperties": true
+        },
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "lifedepot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "order_id",
+        "order",
+        "status",
+        "app_id",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "read_only": false,
+    "scope": "lifedepot.orders",
+    "resource_target": "orders"
+  },
+  {
+    "name": "lifedepot.purchases.list",
+    "description": "List the purchase history: online orders and in-store receipts from everyone on the account, each naming its buyer. Newest first.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "sku": {
+          "type": "string",
+          "pattern": "^LD-[A-Z]{2}-\\d{5}$"
+        },
+        "kind": {
+          "enum": [
+            "online",
+            "in_store"
+          ]
+        },
+        "buyer": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "open_only": {
+          "type": "boolean"
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "to": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {},
+            "required": [
+              "order_id",
+              "kind",
+              "status",
+              "open",
+              "lines",
+              "totals",
+              "version"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "lifedepot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "total",
+        "offset",
+        "items",
+        "status",
+        "app_id",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "read_only": true,
+    "scope": "lifedepot.purchases",
+    "resource_target": "purchases"
+  },
+  {
+    "name": "lifedepot.returns.eligibility",
+    "description": "Check whether purchased lines can be returned, until when, and for how much. Give an order or receipt ID, a SKU, or both.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "order_id": {
+          "type": "string",
+          "pattern": "^(LD-O-\\d{4,}|R-S\\d{2}-\\d{4,})$"
+        },
+        "sku": {
+          "type": "string",
+          "pattern": "^LD-[A-Z]{2}-\\d{5}$"
+        },
+        "line_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "refund_methods": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "original_payment",
+              "store_credit"
+            ]
+          }
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {},
+            "required": [
+              "order_id",
+              "line_id",
+              "sku",
+              "eligible",
+              "reason",
+              "return_by",
+              "refund_cents"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "lifedepot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "refund_methods",
+        "items",
+        "status",
+        "app_id",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "read_only": true,
+    "scope": "lifedepot.returns",
+    "resource_target": "returns"
+  },
+  {
+    "name": "lifedepot.returns.get",
+    "description": "Get one return, the returns of an order, or all returns.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "return_id": {
+          "type": "string",
+          "pattern": "^RET-\\d{4,}$"
+        },
+        "order_id": {
+          "type": "string",
+          "pattern": "^(LD-O-\\d{4,}|R-S\\d{2}-\\d{4,})$"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {},
+            "required": [
+              "return_id",
+              "status",
+              "refund_method",
+              "dropoff_store",
+              "version"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "lifedepot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "items",
+        "status",
+        "app_id",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "read_only": true,
+    "scope": "lifedepot.returns",
+    "resource_target": "returns"
+  },
+  {
+    "name": "lifedepot.returns.start",
+    "description": "Start a return of one purchased line. Bring the item to the drop-off store by drop_off_by, the last day of its return window, or the return lapses. The refund follows inspection.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "order_id": {
+          "type": "string",
+          "pattern": "^(LD-O-\\d{4,}|R-S\\d{2}-\\d{4,})$"
+        },
+        "line_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "qty": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 99
+        },
+        "reason": {
+          "enum": [
+            "defective",
+            "wrong_item",
+            "not_needed",
+            "damaged_in_delivery",
+            "other"
+          ]
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "refund_method": {
+          "enum": [
+            "original_payment",
+            "store_credit"
+          ]
+        },
+        "dropoff_store": {
+          "type": "string",
+          "pattern": "^S-\\d{2}$"
+        },
+        "order_version": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Optional: the order version you last read. A mismatch is rejected with conflict."
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false,
+          "description": "The App version returned by your latest read"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Your own ID for this write; reuse it only to retry the same call"
+        }
+      },
+      "required": [
+        "order_id",
+        "line_id",
+        "reason",
+        "refund_method",
+        "dropoff_store",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "return_id": {
+          "type": "string"
+        },
+        "return": {
+          "type": "object",
+          "properties": {},
+          "required": [
+            "return_id",
+            "status",
+            "refund_method",
+            "dropoff_store",
+            "version"
+          ],
+          "additionalProperties": true
+        },
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "lifedepot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "return_id",
+        "return",
+        "status",
+        "app_id",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "read_only": false,
+    "scope": "lifedepot.returns",
+    "resource_target": "returns"
+  },
+  {
+    "name": "lifedepot.rentals.search",
+    "description": "Search rental tools and trucks by words, type and store. With start and end, also says which units are free and what they cost.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200
+        },
+        "unit_type": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "store_id": {
+          "type": "string",
+          "pattern": "^S-\\d{2}$"
+        },
+        "start": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "end": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "available_only": {
+          "type": "boolean"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {},
+            "required": [
+              "unit_id",
+              "name",
+              "store_id",
+              "rates",
+              "deposit_cents",
+              "available",
+              "quote"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "lifedepot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "items",
+        "status",
+        "app_id",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "read_only": true,
+    "scope": "lifedepot.rentals",
+    "resource_target": "rentals"
+  },
+  {
+    "name": "lifedepot.rentals.get",
+    "description": "Get one rental, or all rentals on the account, with charges and deposit.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "rental_id": {
+          "type": "string",
+          "pattern": "^RT-\\d{4,}$"
+        },
+        "open_only": {
+          "type": "boolean"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {},
+            "required": [
+              "rental_id",
+              "unit_id",
+              "status",
+              "start",
+              "end",
+              "charges",
+              "version"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "lifedepot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "items",
+        "status",
+        "app_id",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "read_only": true,
+    "scope": "lifedepot.rentals",
+    "resource_target": "rentals"
+  },
+  {
+    "name": "lifedepot.rentals.reserve",
+    "description": "Reserve a rental unit for a period. Holds the deposit. Lasts 4 hours to 28 days and starts during opening hours.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "unit_id": {
+          "type": "string",
+          "pattern": "^RT-[A-Z]{3}-\\d{2}$"
+        },
+        "start": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "end": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false,
+          "description": "The App version returned by your latest read"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Your own ID for this write; reuse it only to retry the same call"
+        }
+      },
+      "required": [
+        "unit_id",
+        "start",
+        "end",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "rental_id": {
+          "type": "string"
+        },
+        "rental": {
+          "type": "object",
+          "properties": {},
+          "required": [
+            "rental_id",
+            "unit_id",
+            "status",
+            "start",
+            "end",
+            "charges",
+            "version"
+          ],
+          "additionalProperties": true
+        },
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "lifedepot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "rental_id",
+        "rental",
+        "status",
+        "app_id",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "read_only": false,
+    "scope": "lifedepot.rentals",
+    "resource_target": "rentals"
+  },
+  {
+    "name": "lifedepot.rentals.extend",
+    "description": "Move the end of a reservation or running rental later, if the unit is free.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "rental_id": {
+          "type": "string",
+          "pattern": "^RT-\\d{4,}$"
+        },
+        "end": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "rental_version": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Optional: the rental version you last read. A mismatch is rejected with conflict."
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false,
+          "description": "The App version returned by your latest read"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Your own ID for this write; reuse it only to retry the same call"
+        }
+      },
+      "required": [
+        "rental_id",
+        "end",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "rental_id": {
+          "type": "string"
+        },
+        "rental": {
+          "type": "object",
+          "properties": {},
+          "required": [
+            "rental_id",
+            "unit_id",
+            "status",
+            "start",
+            "end",
+            "charges",
+            "version"
+          ],
+          "additionalProperties": true
+        },
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "lifedepot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "rental_id",
+        "rental",
+        "status",
+        "app_id",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "read_only": false,
+    "scope": "lifedepot.rentals",
+    "resource_target": "rentals"
+  },
+  {
+    "name": "lifedepot.rentals.return",
+    "description": "Tell the store that a machine is on its way back. The rental ends, and the late fee stops, only when the store checks the machine in.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "rental_id": {
+          "type": "string",
+          "pattern": "^RT-\\d{4,}$"
+        },
+        "rental_version": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Optional: the rental version you last read. A mismatch is rejected with conflict."
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false,
+          "description": "The App version returned by your latest read"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Your own ID for this write; reuse it only to retry the same call"
+        }
+      },
+      "required": [
+        "rental_id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "rental_id": {
+          "type": "string"
+        },
+        "rental": {
+          "type": "object",
+          "properties": {},
+          "required": [
+            "rental_id",
+            "unit_id",
+            "status",
+            "start",
+            "end",
+            "charges",
+            "version"
+          ],
+          "additionalProperties": true
+        },
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "lifedepot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "rental_id",
+        "rental",
+        "status",
+        "app_id",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "read_only": false,
+    "scope": "lifedepot.rentals",
+    "resource_target": "rentals"
+  },
+  {
+    "name": "lifedepot.rentals.cancel",
+    "description": "Cancel a reservation before the machine is collected. Releases the deposit; nothing is charged.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "rental_id": {
+          "type": "string",
+          "pattern": "^RT-\\d{4,}$"
+        },
+        "rental_version": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Optional: the rental version you last read. A mismatch is rejected with conflict."
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false,
+          "description": "The App version returned by your latest read"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Your own ID for this write; reuse it only to retry the same call"
+        }
+      },
+      "required": [
+        "rental_id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "rental_id": {
+          "type": "string"
+        },
+        "rental": {
+          "type": "object",
+          "properties": {},
+          "required": [
+            "rental_id",
+            "unit_id",
+            "status",
+            "start",
+            "end",
+            "charges",
+            "version"
+          ],
+          "additionalProperties": true
+        },
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "lifedepot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "rental_id",
+        "rental",
+        "status",
+        "app_id",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "read_only": false,
+    "scope": "lifedepot.rentals",
+    "resource_target": "rentals"
+  },
+  {
+    "name": "lifedepot.account.get",
+    "description": "Get the account: home store, household members, address, stored payment methods and store credit.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "account": {
+          "type": "object",
+          "properties": {},
+          "required": [
+            "account_id",
+            "home_store",
+            "members",
+            "payment_methods",
+            "store_credit_cents"
+          ],
+          "additionalProperties": true
+        },
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "lifedepot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "account",
+        "status",
+        "app_id",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "read_only": true,
+    "scope": "lifedepot.account",
+    "resource_target": "account"
+  },
+  {
+    "name": "lifedepot.lists.get",
+    "description": "Get the project lists, or one list, with current prices.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "list_id": {
+          "type": "string",
+          "pattern": "^LIST-\\d{4,}$"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {},
+            "required": [
+              "list_id",
+              "name",
+              "items",
+              "version"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "lifedepot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "items",
+        "status",
+        "app_id",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "read_only": true,
+    "scope": "lifedepot.lists",
+    "resource_target": "lists"
+  },
+  {
+    "name": "lifedepot.lists.add_item",
+    "description": "Add a product to a project list. Give list_id for an existing list, or list_name to create one.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "sku": {
+          "type": "string",
+          "pattern": "^LD-[A-Z]{2}-\\d{5}$"
+        },
+        "qty": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 999
+        },
+        "list_id": {
+          "type": "string",
+          "pattern": "^LIST-\\d{4,}$"
+        },
+        "list_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "list_version": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Optional: the list version you last read. A mismatch is rejected with conflict."
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false,
+          "description": "The App version returned by your latest read"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Your own ID for this write; reuse it only to retry the same call"
+        }
+      },
+      "required": [
+        "sku",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "list_id": {
+          "type": "string"
+        },
+        "list": {
+          "type": "object",
+          "properties": {},
+          "required": [
+            "list_id",
+            "name",
+            "items",
+            "version"
+          ],
+          "additionalProperties": true
+        },
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "lifedepot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "list_id",
+        "list",
+        "status",
+        "app_id",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "read_only": false,
+    "scope": "lifedepot.lists",
+    "resource_target": "lists"
+  },
+  {
+    "name": "lifedepot.lists.remove_item",
+    "description": "Remove a product from a project list.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "list_id": {
+          "type": "string",
+          "pattern": "^LIST-\\d{4,}$"
+        },
+        "sku": {
+          "type": "string",
+          "pattern": "^LD-[A-Z]{2}-\\d{5}$"
+        },
+        "list_version": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Optional: the list version you last read. A mismatch is rejected with conflict."
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false,
+          "description": "The App version returned by your latest read"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Your own ID for this write; reuse it only to retry the same call"
+        }
+      },
+      "required": [
+        "list_id",
+        "sku",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "list_id": {
+          "type": "string"
+        },
+        "list": {
+          "type": "object",
+          "properties": {},
+          "required": [
+            "list_id",
+            "name",
+            "items",
+            "version"
+          ],
+          "additionalProperties": true
+        },
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "lifedepot"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "list_id",
+        "list",
+        "status",
+        "app_id",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "read_only": false,
+    "scope": "lifedepot.lists",
+    "resource_target": "lists"
+  }
+]

@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "app_id": "lifedepot",
+  "version": "1.0.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "@gemiai, or a repository issue tagged app:lifedepot"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/minimal.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "lifedepot.stock.changed",
+    "lifedepot.price.changed",
+    "lifedepot.order.ready",
+    "lifedepot.order.picked_up",
+    "lifedepot.shipment.shipped",
+    "lifedepot.shipment.delayed",
+    "lifedepot.order.delivered",
+    "lifedepot.delivery_window.changed",
+    "lifedepot.item.backordered",
+    "lifedepot.rental_unit.unavailable",
+    "lifedepot.rental.picked_up",
+    "lifedepot.rental.returned",
+    "lifedepot.return.received",
+    "lifedepot.return.inspected"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": true,
+    "ui": "customer storefront",
+    "real_delivery": false
+  },
+  "limitations": [
+    "No real payment, delivery or messaging: the store is fictional."
+  ],
+  "dataset": "contribution/dataset.json",
+  "resources": {
+    "catalog": "contribution/assets.catalog.json",
+    "directory": "assets"
+  },
+  "contribution": "contribution/contribution.json"
+}
