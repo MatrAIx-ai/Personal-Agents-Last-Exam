@@ -13,7 +13,7 @@ const {fail, nextId, nowIso, spokenTime, spokenDate, fnv1a32, APP} = require('./
 
 // The Mail deep link opens the appointments route of the proposal's wire example, with the appointment id; an account
 // notice opens the page that finishes the password reset.
-const DEEP_LINK_ROUTE = 'vw-appointments', RESET_ROUTE = 'vw-reset-password';
+const DEEP_LINK_ROUTE = 'vw-appointments', RESET_ROUTE = 'vw-password';
 const CATEGORY = {booking_confirmed: 'visits', rescheduled: 'visits', cancelled: 'visits', practice_cancelled: 'visits', practice_rescheduled: 'visits',
   reminder: 'reminders', plan_changed: 'insurance', fee_recorded: 'fees', review_request: 'reviews', password_reset: 'account'};
 const OPTIONAL = {reminder: 'reminders_email', review_request: 'review_requests_email'};

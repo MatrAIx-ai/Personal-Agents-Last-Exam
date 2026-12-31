@@ -50,7 +50,7 @@ test('password reset: one account notice, valid for an hour and once', () => {
   const n = f.call(T('notices.list'), {kind: 'password_reset'}).notices[0];
   assert.deepEqual([n.id, n.appointment_id, n.category, n.delivery], [id, null, 'account', 'email']);
   const {message} = f.call(T('notices.outbound'), {notice_id: id});
-  assert.deepEqual([message.subject, message.data.source_object.object_type, message.data.content.deep_link.route_id], ['acct-patient-001', 'account', 'vw-reset-password']);
+  assert.deepEqual([message.subject, message.data.source_object.object_type, message.data.content.deep_link.route_id], ['acct-patient-001', 'account', 'vw-password']);
   f.minutes(30);
   const done = f.call(T('session.reset_password'), {reset_id: 'rst-0001'});
   assert.deepEqual([done.session.signed_in, done.password_updated_at, f.call(T('account.get')).password_reset], [true, '2026-12-19T09:30:00-08:00', null]);

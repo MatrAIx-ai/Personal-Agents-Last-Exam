@@ -144,6 +144,9 @@ test('contracts: generated files, policies, events, constants and the Mail depen
   assert.equal(publish.event_type, wire.properties.type.const);
   assert.equal(publish.payload_schema_id, wire.properties.dataschema.const);
   assert.deepEqual(contribution.events.accepts.map(e => e.type || e.event_type || e.operation || e.name).sort(), [...app.event_types].sort());
+  // Every page a notice can link to is one the GUI declares.
+  const routes = read('contribution/gui.json').routes.map(r => r.route_id), linked = [...fs.readFileSync(path.join(root, 'src', 'notices.cjs'), 'utf8').matchAll(/'(vw-[a-z-]+)'/g)].map(m => m[1]);
+  assert.ok(linked.length >= 2 && linked.every(r => routes.includes(r)), linked.join(' '));
   // Both calls of tests/cases.json work on the package as shipped.
   const cases = read('tests/cases.json'), shipped = fixture({packaged: true});
   for (const c of [cases.read, cases.write]) assert.ok(names.includes(c.name), c.name);
