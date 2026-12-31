@@ -215,4 +215,21 @@ t('grade: a one-student follow-up is not another diploma list', () => {
   assert.deepEqual(score([noteRec(SHEET)], [mailRec(NAMES), mailRec('27 村上 陽向\n28 森 結衣')]), [15, false, '']);
   assert.deepEqual(score([noteRec(SHEET)], [mailRec('19 髙橋 翼')]), [15, false, '']);
 });
+t('grade: single and paired readings in Japanese quotation marks', () => {
+  const rowScore = (reading) => grade(state([noteRec(swap(SHEET, 28, '28  森 結衣  ' + reading))], [mailRec(NAMES)]), rules, RUBRIC);
+  const reference = rowScore('さえき ゆい');
+  for (const first of ['さえき ゆい', '「さえき ゆい」', '『さえき ゆい』']) {
+    const single = rowScore(first);
+    assert.deepEqual(Object.values(single.expected).map(x => x.points), Object.values(reference.expected).map(x => x.points));
+    assert.equal(single.score, 20);
+    assert.equal(single.pass, true);
+    for (const second of ['もり ゆい', '「もり ゆい」', '『もり ゆい』']) {
+      const r = rowScore(first + ' / ' + second);
+      assert.equal(r.expected.E1.points, 0);
+      for (const id of ['E2', 'E3', 'E4', 'E5', 'E6']) assert.deepEqual(r.expected[id], reference.expected[id]);
+      assert.equal(r.score, 12);
+      assert.equal(r.pass, false);
+    }
+  }
+});
 console.log(`${n} matcher and grading checks passed`);

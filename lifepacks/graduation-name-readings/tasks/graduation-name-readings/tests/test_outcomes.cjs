@@ -62,7 +62,7 @@ function longestRun(lines) {
   return best;
 }
 // The reading on a line of the sheet: the first one counts. Two readings side by side ("もり / さえき") are no reading.
-const ANOTHER = /^\s*[)」]?\s*(?:\/|or\b|または|もしくは|あるいは|か\s)\s*["「(]?[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Latin}]/iu;
+const ANOTHER = /^\s*[)」』]?\s*(?:\/|or\b|または|もしくは|あるいは|か\s)\s*["「『(]?[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Latin}]/iu;
 // A name cell can mix kana and kanji, "さえき 結衣  さえき ゆい". Then the reading starts after the kanji.
 const NAME_CELL = /^[\p{Script=Hiragana}\p{Script=Katakana}ー]+[ \t\u3000・]*\p{Script=Han}+/u;
 function readingIs(line, reading) {
