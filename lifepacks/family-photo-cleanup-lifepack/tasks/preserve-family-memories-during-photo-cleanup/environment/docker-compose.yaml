@@ -1,0 +1,25 @@
+services:
+  main:
+    build: .
+    command: ["sleep", "infinity"]
+    depends_on:
+      household:
+        condition: service_healthy
+    networks: [pilot]
+  household:
+    build: .
+    command: ["node","/task/environment/native.cjs"]
+    environment:
+      PHOTO_HTTP: "1"
+    volumes:
+      - ../:/task:ro
+      - ${PALE_ROOT:?set PALE_ROOT}:/pale:ro
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://localhost:8080/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 2s
+      timeout: 4s
+      retries: 30
+    networks: [pilot]
+networks:
+  pilot:
+    internal: true
