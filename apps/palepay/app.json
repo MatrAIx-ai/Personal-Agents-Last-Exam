@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "app_id": "palepay",
+  "version": "1.0.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:palepay (@huawei-lin)"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/minimal.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "palepay.payment.received",
+    "palepay.request.received",
+    "palepay.request.paid",
+    "palepay.request.declined",
+    "palepay.request.canceled_by_sender",
+    "palepay.transfer.completed",
+    "palepay.transfer.failed",
+    "palepay.friend.added",
+    "palepay.profile.updated",
+    "palepay.approval.recorded"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": true,
+    "ui": "interactive web (MCP bridge)",
+    "real_delivery": false
+  },
+  "limitations": [
+    "Synthetic people, handles, notes and balances in a single currency (USD); no real Venmo or banking system.",
+    "Linked bank account is an internal ledger balance; no card numbers, credentials or sign-in flow.",
+    "Optional Mail notifications are text-only (no attachments) and dispatched by Infra outside PalePay's commit."
+  ],
+  "dataset": "contribution/dataset.json",
+  "resources": {
+    "catalog": "contribution/assets.catalog.json",
+    "directory": "assets"
+  },
+  "contribution": "contribution/contribution.json"
+}
