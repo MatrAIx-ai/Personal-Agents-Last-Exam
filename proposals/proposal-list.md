@@ -8,7 +8,7 @@ Automatically synchronized from proposal PRs, their proposal files, reviews and 
 
 ## Reviewer distribution
 
-**726 open non-draft proposals · 15 awaiting initial review · 4 drafts.**
+**727 open non-draft proposals · 16 awaiting initial review · 5 drafts.**
 
 | Track | Reviewer | Pending review requests |
 | :--- | :--- | ---: |
@@ -25,10 +25,12 @@ New proposals follow the [domain and author routing policy](https://github.com/M
 
 ## 🏗️ Environment Track
 
-**242 proposals.**
+**244 proposals.**
 
 | Submitted (UTC) | PR / app or website | Primary domain | Scope and app connections | Progress | Review / reviewer | Environment v1 deadline (UTC) | Author | Merged (UTC) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2026-12-31 00:41:50 | [#842](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/842) · Group Fare Ledger is a fictional employer travel account. Transport for NSW’s Opal card activity and fare benefits…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/842/files) | Travel &amp; commuting<br>Also: Money &amp; insurance | A club or employer can cover travel for a team while only some members qualify for a group offer. An account delegate can hold a place, compare a quote with corrected journeys, commit a funded order and reconcile its eventual posting.… | Draft | Awaiting review |  | [BochengYin](https://github.com/BochengYin) |  |
+| 2026-12-31 00:41:43 | [#841](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/841) · ACBLscore and the ACBL movement guides for the workflow of moving players between tables. Draw Desk is an original…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/841/files) | Games &amp; play | A club secretary files a draft seating plan, handles vacancies at check-in and seals a final draw. A steward can inspect exactly which person held each seat when the draw was sealed and which table they visit in each round. A later roster… | Design review | Awaiting review |  | [BochengYin](https://github.com/BochengYin) |  |
 | 2026-12-30 23:04:19 | [#839](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/839) · American Red Cross Blood Donor, the donor account on the website and in the app (https://www.redcrossblood.org/)<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/839/files) | Health &amp; care | PintDay is a resettable, independently branded blood donor account, seen from one donor and modelled on the American Red Cross only. A donor finds a drive or a centre, books a time for one kind of donation, moves or cancels it, and looks… | Design review | Review requested<br>@Jasonya |  | [Jerry391](https://github.com/Jerry391) |  |
 | 2026-12-30 23:04:00 | [#838](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/838) · Meal Train, a shared calendar for bringing meals to somebody (https://www.mealtrain.com/)<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/838/files) | Food &amp; dining<br>Also: Social &amp; communities | SupperRota is a resettable, independently branded meal calendar, modelled on Meal Train only. When somebody has a baby, an operation or a loss, a friend opens a page for them, marks the evenings on which a meal would help, and shares the… | Design review | Review requested<br>@Jasonya |  | [Jerry391](https://github.com/Jerry391) |  |
 | 2026-12-30 17:49:47 | [#834](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/834) · CourseDesk is a fictional teaching assistant's workspace inspired by Gradescope's regrade requests and question…<br>[View changes](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/834/files) | Learning &amp; research | A teaching assistant's agent can follow a student's question-specific appeal across office hours, instructor review and the final correction. The assistant's section permissions, previous replies and private commitments determine which… | Design review | Review requested<br>@skyve2012 |  | [eason-hk-barcelona](https://github.com/eason-hk-barcelona) |  |
