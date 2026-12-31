@@ -78,7 +78,7 @@ Infra applies five events: a device's readings arrive, a food is corrected, a sh
 
 Know this before relying on it:
 
-1. **The restaurant values are old:** January 2018 for 11,221 items, January 2017 for 1,703. The food's page says so. Menus and recipes have changed since.
+1. **The restaurant values are old:** January 2018 for 11,221 items, January 2017 for 1,703. The food's details say so. Menus and recipes have changed since.
 2. **8,612 restaurant items have no published weight.** No weight is guessed.
 3. **The chains' own nutrition tables are not used.** Of 13 chains checked, 7 forbid copying or scraping, 4 answered 403, and 2 had no terms that could be found.
 4. **No food or nutrition data comes from Cronometer.** Its terms forbid that.
@@ -116,12 +116,12 @@ The browser tests run in the Playwright image; [`gui/README.md`](gui/README.md#b
 
 ## Changes since the approved plan
 
-The plan was approved on 2026-12-08 for six workflows and 1,500 foods. The reviews of [2026-12-22](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/468#issuecomment-7967780679) and [2026-12-31](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/468#issuecomment-8241772209) set today's scope. Sections 5 and 6 of the [proposal](../../proposals/environment/morselog.md) record it.
+The plan was approved on 2026-12-14 for six workflows and about 1,500 foods. The reviews of [2026-12-22](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/468#issuecomment-7967780679) and [2026-12-31](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/468#issuecomment-8241772209) set today's scope. Sections 5 and 6 of the [proposal](../../proposals/environment/morselog.md) record it.
 
 **Added**
 
 - All of Cronometer's pages: dashboard, trends, exercise, water, fasting, menstrual cycle, meals, repeating items, macro scheduler, display settings, plans, account, support.
-- 31,797 foods instead of 1,500, with restaurant and packaged foods, short names and 94 nutrients.
+- 31,797 foods instead of about 1,500, with restaurant and packaged foods, short names and 94 nutrients.
 - 100 people in ten cities instead of one main account and four alternatives.
 - Cronometer's colors, menu names, plans and Gold cards.
 
