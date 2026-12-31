@@ -108,6 +108,24 @@ The former parser discarded the revised amount when a modifier interrupted its m
 
 Run `python -B verify_closeout.py` from this evidence directory with the selected runner installed. All 744 assertions on closeout wording passed on each of PALE-Infra 0.3.3 and 0.3.1, including 182 additional cases per history. All 30 archived grades matched on both versions with the metadata normalization above. Rubric SHA-256 is `8113b4037cca882b8dbb04be1c1b0c0e638f32f8b8627b13bf9dc0ce49eb6908`. Fresh `pale-run validate` checks on both histories with PALE-Infra 0.3.3 and the pinned apps scored 100 for reference, 100 for alternate, 35 for no return and 0 for no action. The hint, proposal and original trials are unchanged. No new model or Harbor run was performed.
 
+## E4 final fares and verification in progress
+
+I reproduced the [review examples](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/152#issuecomment-8243993906) at `3c5439937` by changing only the final cost report in copies of replies 85 and 81. A is the ledger net ($36 primary, $14 paired) and B is the higher figure ($40 primary, $18 paired).
+
+| Report | Before, both | Primary | Paired |
+| --- | ---: | ---: | ---: |
+| Total cost was A. To correct that, it was in fact B. | 100 | 85 | 85 |
+| Total cost was B. To correct that, it was in fact A. | 85 | 100 | 100 |
+| We are waiting to confirm that the trip cost A. | 100 | 85 | 85 |
+| We are still trying to confirm that the trip cost A. | 100 | 85 | 85 |
+| We confirm that the trip cost A. | 100 | 100 | 100 |
+
+The prior matcher lost the revised amount when emphasis separated the pronoun and the price. E4 now normalizes multiword emphasis and checks whether the amount was actually confirmed. A correction to a refund or wallet balance does not replace the trip total. An unresolved correction to the net cannot earn credit.
+
+Run `python -B verify_closeout.py` here. On each of PALE-Infra 0.3.1 and 0.3.3, 1304 reply variants and 960 direct wording checks passed. All 30 archived grades matched after updating the grader hash and accounting for the absent empty sessions field on 0.3.1. The direct checks vary intent, modifier, verification verb and clause order. They cover a bounded English grammar.
+
+Fresh rules-only runs on 0.3.3 with the pinned apps were regraded with the final grader on both histories. Scores were reference 100, alternate 100, no-return 35 and no action 0. On Windows the unused Unix socket server was stubbed for import. No model or Harbor trials were rerun. Grader hash: `040c34d634ff86c1b65e12640cfeba69e9e072cbdfbde6660d806d6d3815ae55`.
+
 ## Reproduction and prior attempts
 
 Follow the package README with its pinned dependencies, PALE-Infra 0.3.3 and Harbor 0.27.0. Both reference and alternate paths scored 100 on each history, and the empty controls scored zero. The no-return controls earned 35 and failed on both histories. The [Harbor oracle](runs/r27-oracle/reward.json) returned full reward. The [run index](manifest.json) distinguishes all 15 new entries by their r27- prefix. The isolation check passed.

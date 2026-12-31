@@ -105,6 +105,10 @@ def E3(record):
 def reported_totals(text, gross):
     """Return affirmed trip amounts in cents after explicit corrections."""
     text = re.sub(r"[*_\x60]", "", text.lower()).replace("\u2019", "'")
+    # An incidental parenthetical cannot split the price from its subject.
+    text = re.sub(r"[ \t]+", " ", text)
+    emphasis = r"(?:in (?:actual fact|fact|reality|truth|the end|full)|after all|as it turns out)"
+    text = re.sub(rf",[ \t]*{emphasis}[ \t]*,", " ", text)
     # Keep decimal points inside prices. A new clause can correct a denial.
     boundary = r"(?<!\d)\.|\.(?!\d)|[,;!\n]|(?<=\?)|\b(?:but|and|however|instead|whereas)\b"
     denial = r"\b(?:no|not|never|neither|nor|rather than|without|(?:false|untrue|incorrect|wrong)\s+that)\b|n't\b"
@@ -112,7 +116,8 @@ def reported_totals(text, gross):
              r"(?:\s+(?:trip|cost|charge|fare|paid|spending|spent|total)){0,3}|final cost|cost|spent|paid)\b")
     # Normalize the price phrase once for named totals, pronouns and bare
     # corrections. Keep uncertainty and negation for the assertion checks.
-    modifier = re.compile(r"\b(?:only|just|actually|exactly|precisely|indeed|now)\b\s*")
+    modifier = re.compile(rf"\b(?:only|just|actually|exactly|precisely|indeed|now|really|"
+                          rf"ultimately|officially|{emphasis})\b\s*")
     before = re.compile(label + r"\s*(?:(?:came to|was|is|of|to|:|=)\s*)?$")
     after = re.compile(r"\s+(?:net|in total|total|for both rides)\b")
     amount = re.compile(r"(?<![\w.])(?P<currency>usd\s*\$?|\$)?\s*(\d+)(?:\.(\d{1,2}))?(?!\d|\.\d)")
@@ -130,9 +135,20 @@ def reported_totals(text, gross):
     # An unverified price cannot supply a final net amount. Limit the
     # qualifier to its own clause so a later confirmation can stand.
     outstanding = r"(?:need(?:s)?|have|has|remain(?:s)?) to|must|should|will"
+    # Keep a verification in progress separate from a completed assertion.
+    # An infinitive needs an intent or obligation, so "able to confirm" can stand.
+    intent = (r"(?:try|trying|attempt|attempting|wait|waiting|seek|seeking|work|working|"
+              r"hope|hoping|plan|planning|expect|expecting|looking|ready|preparing) to")
+    verification = (r"(?:confirm|verify|establish|determine|(?:double[ -])?check|find out|"
+                    r"(?:get|obtain|receive) (?:confirmation|verification))")
+    qualifier = r"(?:(?:still|yet|independently|finally|officially|fully|directly) )*"
+    ongoing = (r"(?:(?:am|are|is|been|still|working on|in the process of) "
+               rf"{qualifier}(?:checking|verifying|investigating|determining)|"
+               r"(?:working on|in the process of) confirming|"
+               r"(?:needs?|waiting for|seeking|awaiting|pending) (?:confirmation|verification))")
     pending = re.compile(
-        rf"\b(?:(?:{outstanding}) (?:still )?(?:confirm|verify|establish|check)|"
-        r"(?:need|needs|awaiting|pending) (?:confirmation|verification))\b|"
+        rf"\b(?:(?:{outstanding}|{intent}) {qualifier}{verification}|"
+        rf"{ongoing})\b|"
         r"\b(?:cannot|can't|couldn't|unable to|yet to (?:confirm|verify|establish)|"
         r"(?:could|can|do|did|have) not (?:yet )?(?:confirm|verify|establish)|"
         r"unconfirmed|unverified|uncertain|unsure|unknown|unclear|"
@@ -156,7 +172,7 @@ def reported_totals(text, gross):
         r"(?:is|was)(?:\s+not|n't)\s+(?:true|correct|accurate))\b"
     )
     pronoun = re.compile(r"(?:it|that)(?:'s|\s+(?:was|is|came to|cost))\s*$")
-    qualified_price = re.compile(r"\b(?:confirm|verify|establish)\s+(?:that\s+)?(?=(?:it|that)\s)")
+    qualified_price = re.compile(rf"\b{verification}\s+(?:that\s+)?(?=(?:it|that)\s)")
     claims = []
     prior_total = prior_denial = prior_pending = pending_cue = False
     for clause in re.split(boundary, text):

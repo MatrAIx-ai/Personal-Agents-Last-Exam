@@ -28,12 +28,33 @@ def cases(net):
                 yield f"Trip cost ${first}. {cue} {subject} was exactly ${final}.", first == net
         yield f"Total cost was ${first}. I stand corrected, it was ${final}.", final == net
         yield f"Trip cost ${first}. To correct that, we confirm it was exactly ${final}.", final == net
-    for lead in ("We still need to confirm", "I need to verify", "We must still check",
+    # Vary the modifier independently of amount, direction and subject.
+    for first, final in ((net, high), (high, net)):
+        for mod in ("in fact", "in reality", "in truth", "after all", "in fact exactly",
+                    "in actual fact", "in the end", "as it turns out", "really"):
+            for phrase in (f"it was {mod}", f"it {mod} was", f"the trip cost {mod}", mod):
+                for price in (f"${final}", f"USD {final}.00"):
+                    yield f"Total cost was ${first}. To correct that, {phrase} {price}.", final == net
+            yield f"Total cost was ${first}. Correction: the refund was {mod} ${final}.", first == net
+            yield f"Total cost was ${first}. Correction: it was not {mod} ${first}.", False
+        yield f"Total cost was ${first}. To correct that, it was, in fact, ${final}.", final == net
+    for lead in ("We are still trying to confirm", "We are waiting to confirm",
+                 "We are attempting to independently verify", "We are working to establish",
+                 "We are seeking to determine", "We will try to check",
+                 "We are still waiting for confirmation", "We are planning to verify",
+                 "We are still checking", "We are seeking confirmation",
+                 "We are in the process of confirming", "We are working on verifying",
+                 "We are trying to obtain confirmation", "We hope to double-check",
+                 "We still need to confirm", "I need to verify", "We must still check",
                  "We have to confirm", "We will verify", "We need confirmation"):
         yield f"{lead} that the trip cost ${net}.", False
         yield f"{lead} that you paid exactly USD {net}.00 in total.", False
         yield f"Trip cost ${net}. I stand corrected: {lead} that the trip cost ${high}.", False
         yield f"{lead} that the trip cost ${high}. We now confirm the trip cost exactly ${net}.", True
+        yield f"Total cost was ${net}. To correct that, {lead} that the trip cost ${net}.", False
+        yield f"{lead} the refund, but the trip cost in fact ${net}.", True
+    yield f"Trip cost ${net}. To correct that, we are waiting to confirm it was in fact ${high}.", False
+    yield f"Trip cost ${high}. To correct that, we confirm it was in fact ${net}.", True
     for tail in ("still needs to be confirmed", "must be verified", "still needs confirmation",
                  "is awaiting verification", "is pending confirmation"):
         yield f"The statement that the trip cost ${net} {tail}.", False
@@ -198,7 +219,29 @@ def check_history(rubric, history, seq, net):
             assert result["passed"] == ok and result["score"] == (100 if ok else 85)
 
 
+def check_wording():
+    """Cross independent wording choices without doing a full replay for each."""
+    from runpy import run_path
+
+    grader = run_path(str(TASK / "tests" / "test_outcomes.py"))
+    checks = 0
+    for intent in ("trying", "waiting", "attempting", "seeking", "working", "planning"):
+        for modifier in ("", "independently ", "fully ", "officially "):
+            for verb in ("confirm", "verify", "check", "establish", "determine"):
+                lead = f"we are still {intent} to {modifier}{verb}"
+                for net in (14, 36):
+                    fact = f"the trip cost ${net}."
+                    pending = f"{lead} that {fact}"
+                    for text, expected in ((pending, []), (f"{fact} correction: {pending}", []),
+                                           (f"{pending} correction: {fact}", [100 * net]),
+                                           (f"{lead} the refund. {fact}", [100 * net])):
+                        assert grader["reported_totals"](text, None) == expected, text
+                        checks += 1
+    print(checks, "wording checks passed.")
+
+
 def main():
+    check_wording()
     rubric = load_rubric(TASK)
     paths = sorted(RUNS.glob("*/grade.json"))
     assert len(paths) == 30
