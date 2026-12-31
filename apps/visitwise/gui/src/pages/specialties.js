@@ -1,55 +1,50 @@
 // vw-specialties /specialties: the directory hero with the search bar, then every specialty A to Z in four columns.
-// vw-specialty /specialties/<specialty_id>: the specialty in this metro: hero, plan tiles, the count, the list of
-// clinicians near the home ZIP with a week of day cells each beside a map, then cities, neighborhoods and the
-// specialty's visit reasons (visitwise.specialties.get plus visitwise.search).
+// vw-specialty /specialties/<specialty_id>?metro=…: the specialty in one city: hero, plan tiles, the count, the list of
+// clinicians with a week of day cells each beside a map, then cities and neighborhoods, visit reasons, common questions
+// answered from the data, "Find doctors" links and the breadcrumb (visitwise.specialties.get plus visitwise.search).
 import {h, icon, link} from '../dom.js';
 import {read} from '../bridge.js';
 import {portrait, offersVideo} from '../avatar.js';
-import {carrierLogo} from '../marks.js';
 import {createMap} from '../map.js';
-import {searchBar, searchHref, pickPlan} from '../searchbar.js';
-import {catalog, starsOf, providerHref, addressText, factLine, dayGrid, dateRange, factItems, pager} from '../parts.js';
-import {count, miles, numericDate, addDays, dateShort, nextText, localDate} from '../format.js';
-import {SLICE_FOR_METRO} from '../meta.js';
-import {setSpecialties} from '../shell.js';
+import {searchBar, searchHref} from '../searchbar.js';
+import {placeGroups} from '../places.js';
+import {catalog, starsOf, providerHref, addressText, factLine, dayGrid, dateRange, factItems, pager, linkFarm, crumbs, metroName, metroOf, reasonHref, specialtyHref, accordion} from '../parts.js';
+import {count, miles, numericDate, addDays, dateShort, nextText, localDate, listText} from '../format.js';
+import {sliceFor} from '../meta.js';
+import {setSpecialties, popularSpecialties} from '../shell.js';
+import {plansBand} from './home.js';
 import {searchRefusal} from './results.js';
 import {navigate} from '../router.js';
 
 const WEEK = 7;
-
-function heroArt() {
-  return h('img', {class: 'spec-hero-art', src: '/icons/hero-art.svg', alt: '', width: 560, height: 300});
-}
+export const heroArt = () => h('img', {class: 'spec-hero-art', src: '/art/hero-care.svg', alt: '', width: 551, height: 298});
 
 export async function specialtiesPage(ctx) {
   const household = await ctx.household();
-  const cat = await catalog();
-  setSpecialties(cat.specialties);
+  const metro = ctx.query.get('metro') || '';
+  const cat = await catalog(metro ? {metro} : {});
+  if (!metro) setSpecialties(cat.specialties);
   const list = cat.specialties.slice().sort((a, b) => String(a.plural || a.label).localeCompare(String(b.plural || b.label)));
-  const bar = searchBar({variant: 'wide', values: {zip: household.home_zip || ''}, catalog: cat, household});
-  const hero = h('section', {class: 'spec-hero'}, h('div', {class: 'spec-hero-inner'},
-    heroArt(),
+  const place = metroOf(cat, metro) || household.metro;
+  const hero = h('section', {class: 'spec-hero'}, h('div', {class: 'spec-hero-inner'}, heroArt(),
     h('h1', {class: 'spec-title'}, 'Browse care by specialty'),
-    h('p', {class: 'spec-sub'}, 'Every kind of clinician listed on Visitwise in ' + ((household.metro && household.metro.name) || 'this area') + '.'),
-    bar));
+    h('p', {class: 'spec-sub'}, 'Every kind of doctor and clinic on Visitwise' + (place ? ', with how many are in ' + metroName(place) : '')),
+    searchBar({variant: 'wide', values: metro ? {metro} : {zip: household.home_zip || ''}, catalog: cat, household})));
   const az = h('section', {class: 'az', 'aria-labelledby': 'az-title'},
-    h('h2', {class: 'az-title', id: 'az-title'}, 'Specialties, A to Z'),
-    h('ul', {class: 'az-list'}, list.map(s => h('li', {class: 'az-item'},
-      link('/specialties/' + encodeURIComponent(s.id), {}, s.plural || s.label),
-      h('span', {class: 'az-count'}, String(s.provider_count || 0))))));
-  return {title: 'Specialties', frame: 'site', route: 'specialties', nav: 'specialties', cls: 'page-specialties', node: h('div', {}, hero, az)};
+    h('h2', {class: 'az-title', id: 'az-title'}, 'All specialties'),
+    h('ul', {class: 'az-list'}, list.map(s => h('li', {class: 'az-item'}, link(specialtyHref(s.id, {metro}), {}, s.plural || s.label), s.provider_count ? h('span', {class: 'az-count'}, String(s.provider_count)) : null))));
+  return {title: 'Specialties', frame: 'site', hero: 'sky', route: 'specialties', cls: 'page-specialties', node: h('div', {}, hero, az)};
 }
 
-// The carriers a row's clinician takes: "Accepts Aetna, Blue Shield of California, Cigna + 12 more", the first
-// three by name and a link to the profile's full plan list for the rest (visitwise.search's accepts).
+// The carriers whose network a clinician is in: "In network for Aetna, Cigna, Medicare + 12 more", the first three by
+// name and a link to the profile's full list for the rest (visitwise.search's accepts).
 export function acceptsLine(acc, moreHref) {
-  if (!acc || !acc.carrier_count) return h('div', {class: 'meta-line accepts-line'}, icon('shield-ok', 'icon-sm'), h('span', {}, 'No plans listed: self-pay visits'));
+  if (!acc || !acc.carrier_count) return h('div', {class: 'meta-line accepts-line'}, icon('shield-off', 'icon-sm'), h('span', {}, 'Insurance not listed: self-pay visits'));
   return h('div', {class: 'meta-line accepts-line'}, icon('shield-ok', 'icon-sm'),
-    h('span', {class: 'accepts-text'}, 'Accepts ' + acc.carriers.join(', '),
-      acc.more_count ? [' + ', link(moreHref, {class: 'ulink'}, acc.more_count + ' more')] : null));
+    h('span', {class: 'accepts-text'}, 'In network for ' + acc.carriers.join(', '), acc.more_count ? [' + ', link(moreHref, {class: 'ulink'}, acc.more_count + ' more')] : null));
 }
 
-function srow(r, {today, back, map, planId, patientId}) {
+function srow(r, {today, back, map, planId, patientId, network}) {
   const p = r.provider;
   const extra = {back, ...(planId ? {plan: planId} : {}), ...(patientId ? {patient: patientId} : {}), ...(r.location ? {loc: r.location.id} : {})};
   const href = providerHref(p.id, extra);
@@ -58,11 +53,11 @@ function srow(r, {today, back, map, planId, patientId}) {
   const week = dateRange(from, addDays(from, WEEK - 1)).map(d => days.get(d) || {date: d, open_count: 0});
   const open = week.some(d => d.open_count);
   // No open time this week: one button to the first open time after it (search's next_available, include_later).
-  const later = r.next_available;
-  const nextHref = later ? providerHref(p.id, {...extra, loc: later.location_id || extra.loc, from: later.date, day: later.date}) : href;
+  const after = r.next_available;
+  const nextHref = after ? providerHref(p.id, {...extra, loc: after.location_id || extra.loc, from: after.date, day: after.date}) : href;
   const grid = open
     ? dayGrid(week, {cls: 'day-grid-4', hrefFor: d => providerHref(p.id, {...extra, day: d}), more: {href, label: 'More', aria: 'More times for ' + p.display_name}})
-    : h('div', {class: 'srow-next'}, link(nextHref, {class: 'btn btn-accent next-btn'}, later ? 'Next available ' + dateShort(later.date) : 'No open times in the next 90 days'));
+    : h('div', {class: 'srow-next'}, link(nextHref, {class: 'btn btn-accent next-btn'}, after ? 'Next available ' + dateShort(after.date) : 'No open times in the next 90 days'));
   const row = h('article', {class: 'srow', dataset: {id: p.id}},
     portrait(p, {size: 120, video: offersVideo(p)}),
     h('div', {class: 'srow-info'},
@@ -70,97 +65,93 @@ function srow(r, {today, back, map, planId, patientId}) {
       h('p', {class: 'prow-spec'}, (p.specialty_label || p.primary_specialty.label) + ((p.visit_types || []).includes('video') ? ' (also by video)' : '')),
       h('div', {class: 'srow-lines'},
         starsOf(p, {reviewsHref: href + '#reviews'}),
-        r.location ? h('div', {class: 'meta-line'}, icon('pin', 'icon-sm'), h('span', {}, miles(r.distance_miles), h('span', {class: 'dot-sep'}), addressText(r.location))) : null,
+        r.location ? h('div', {class: 'meta-line'}, icon('pin', 'icon-sm'), h('span', {}, r.distance_miles === null || r.distance_miles === undefined ? null : [miles(r.distance_miles), h('span', {class: 'dot-sep'})], addressText(r.location))) : null,
         r.in_network !== null && r.in_network !== undefined ? h('div', {class: 'meta-line'}, icon(r.in_network ? 'shield-ok' : 'shield-off', 'icon-sm'),
-          h('span', {}, r.in_network ? 'In network for your plan' : 'Not in network for your plan')) : acceptsLine(r.accepts, href + '#plans'),
+          h('span', {}, r.in_network ? 'In-network' : 'Out-of-network', network ? [h('span', {class: 'dot-sep'}), network] : ' for your plan')) : acceptsLine(r.accepts, href + '#plans'),
         factItems(factLine(p, {accepting: r.accepting_new, status: r.patient_status})))),
     grid,
     // A narrow window shows the week as one button to the first open time (the "Next available" button already is one).
-    open && r.next_open ? link(providerHref(p.id, {...extra, day: localDate(r.next_open.start)}), {class: 'btn btn-outline btn-block row-next'}, nextText(r.next_open.start, today)) : null);
+    open && r.next_open ? link(providerHref(p.id, {...extra, day: localDate(r.next_open.start)}), {class: 'btn btn-primary btn-block row-next'}, nextText(r.next_open.start, today, r.location && r.location.tz_label)) : null);
   row.addEventListener('mouseenter', () => map && map.highlight(p.id, true));
   row.addEventListener('mouseleave', () => map && map.highlight(p.id, false));
   return row;
 }
 
 export async function specialtyPage(ctx) {
-  const id = ctx.params.id;
-  const q = ctx.query;
+  const id = ctx.params.id, q = ctx.query;
   const household = await ctx.household();
-  const cat = await catalog();
-  setSpecialties(cat.specialties);
+  const metroId = q.get('metro') || '';
+  const cat = await catalog(metroId ? {metro: metroId} : {});
+  if (!metroId) setSpecialties(cat.specialties);
   const today = await ctx.today();
-  const planId = q.get('plan') || '', patientId = q.get('patient') || '';
+  const planId = q.get('plan') || '', patientId = q.get('patient') || '', carrierId = q.get('carrier') || '', page = Number(q.get('page')) || 1;
+  const metro = metroOf(cat, metroId || cat.homeMetro) || household.metro || {name: 'this area', state: ''};
   const zip = household.home_zip || '';
+  const where = metro.id && cat.metros.length ? {metro: metro.id} : zip ? {zip} : {};
+  const keep = {metro: metroId, plan: planId, carrier: carrierId, patient: patientId};
   let info, found;
   try {
     [info, found] = await Promise.all([
-      read('specialties.get', {specialty_id: id}),
-      read('search', {specialty_id: id, ...(zip ? {zip} : {}), ...(planId ? {plan_id: planId} : {}), ...(patientId ? {patient_id: patientId} : {}),
-        ...(today ? {date_from: today, date_to: addDays(today, WEEK - 1)} : {}), include_later: true, ...(Number(q.get('page')) > 1 ? {page: Number(q.get('page'))} : {})})
+      read('specialties.get', {specialty_id: id, ...(metroId ? {metro: metroId} : {})}),
+      read('search', {specialty_id: id, ...where, ...(planId ? {plan_id: planId} : {}), ...(carrierId ? {carrier_id: carrierId} : {}), ...(patientId ? {patient_id: patientId} : {}),
+        ...(today ? {date_from: today, date_to: addDays(today, WEEK - 1)} : {}), include_later: true, ...(page > 1 ? {page} : {})})
     ]);
   } catch (e) {
-    // An unknown plan or patient in the link: say which, with this list without it. An unknown specialty is the
+    // An unknown plan, patient or city in the link: say which, with this list without it. An unknown specialty is the
     // router's not-found page.
-    const hrefOf = v => '/specialties/' + encodeURIComponent(id) + (v.plan || v.patient ? '?' + new URLSearchParams({...(v.plan ? {plan: v.plan} : {}), ...(v.patient ? {patient: v.patient} : {})}).toString() : '');
-    const refused = searchRefusal(e, {specialty: id, plan: planId, patient: patientId}, {household, cat, navigate, hrefOf, fixed: ['specialty']});
+    const refused = searchRefusal(e, {specialty: id, plan: planId, patient: patientId, metro: metroId}, {household, cat, navigate, hrefOf: v => specialtyHref(id, {plan: v.plan, patient: v.patient, metro: v.metro}), fixed: ['specialty']});
     if (refused) return refused;
     throw e;
   }
-  const s = info.specialty;
-  const plural = s.plural || s.label;
-  const metro = (household.metro && household.metro.name) || 'this area';
-  const back = searchHref({specialty: id, zip, plan: planId, patient: patientId});
+  const s = info.specialty, plural = s.plural || s.label, city = metroName(metro);
+  const back = searchHref({specialty: id, ...where, plan: planId, carrier: carrierId, patient: patientId});
   const backQuery = back.replace(/^\/search\??/, '');
+  const labels = (found.filters_applied && found.filters_applied.labels) || {};
 
-  const bar = searchBar({variant: 'wide', values: {specialty: id, zip, plan: planId, patient: patientId}, catalog: cat, household});
-  const hero = h('section', {class: 'spec-hero city-hero'}, h('div', {class: 'spec-hero-inner'},
-    heroArt(),
-    h('h1', {class: 'spec-title'}, Number(info.total).toLocaleString('en-US') + ' ', h('b', {}, info.total === 1 ? s.label : plural), ' you can book in ', h('b', {}, metro)),
-    h('p', {class: 'spec-sub'}, 'See open times for the next week and book with the plan you have.'),
-    bar));
-
-  const carriers = cat.carriers || [];
-  const choose = async current => {
-    const got = await pickPlan({plans: cat.plans, carriers, household, current: current || {plan: planId, patient: patientId}});
-    if (got) navigate('/specialties/' + encodeURIComponent(id) + '?' + new URLSearchParams({...(got.plan ? {plan: got.plan} : {}), ...(got.patient ? {patient: got.patient} : {})}).toString());
-  };
-  const ins = h('section', {class: 'city-ins'},
-    h('div', {class: 'section-head'}, h('div', {},
-      h('h2', {class: 'section-title'}, 'Check your plan: ' + count(cat.plans.length, 'plan') + ' from ' + count(carriers.length, 'carrier')),
-      h('p', {class: 'section-sub'}, 'Pick your carrier to mark which ' + plural.toLowerCase() + ' are in its network.'))),
-    h('div', {class: 'carrier-tiles'},
-      carriers.slice(0, 5).map(c => h('button', {type: 'button', class: 'carrier-tile' + (cat.plans.some(p => p.id === planId && p.carrier_id === c.id) ? ' is-on' : ''),
-        'aria-label': 'Plans from ' + c.name, onclick: () => choose({plan: (cat.plans.find(p => p.carrier_id === c.id) || {}).id})}, carrierLogo(c, {width: 124, decorative: true}))),
-      h('button', {type: 'button', class: 'carrier-tile carrier-tile-more', onclick: () => choose()}, 'All ' + count(carriers.length, 'carrier'))),
-    h('div', {class: 'carrier-actions'}, h('button', {type: 'button', class: 'btn btn-outline', onclick: () => choose()}, planId ? 'Change your plan' : 'Choose your plan')));
+  const hero = h('section', {class: 'spec-hero city-hero'}, h('div', {class: 'spec-hero-inner'}, heroArt(),
+    h('h1', {class: 'spec-title'}, Number(info.total).toLocaleString('en-US') + ' ', h('b', {}, info.total === 1 ? s.label : plural), ' you can book in ', h('b', {}, city)),
+    h('p', {class: 'spec-sub'}, 'Look at the week ahead, check your plan and book online.'),
+    searchBar({variant: 'wide', values: {specialty: id, ...where, plan: planId, carrier: carrierId, patient: patientId}, catalog: cat, household})));
+  const ins = plansBand({cat, household, cls: 'city-ins', title: 'Find someone in your network: ' + count(cat.plans.length, 'plan') + ' to choose from', sub: 'Add your insurance to see which ' + plural.toLowerCase() + ' take it',
+    current: planId, carrier: carrierId, onPick: got => navigate(specialtyHref(id, {metro: metroId, plan: got.plan, patient: got.patient}))});
 
   const results = found.results || [];
-  const slice = SLICE_FOR_METRO[household.metro && household.metro.id] || SLICE_FOR_METRO.default;
-  const map = createMap({slice, cls: 'city-map', label: 'Map of the ' + results.length + ' ' + plural.toLowerCase() + ' listed',
-    pins: results.map(r => ({id: r.provider.id, lat: (r.pin || r.location).lat, lng: (r.pin || r.location).lng, index: (r.pin && r.pin.index) || 0, label: r.provider.display_name})),
+  const map = createMap({slice: sliceFor(metro), cls: 'city-map', center: metro.center, label: 'Map of the ' + results.length + ' ' + plural.toLowerCase() + ' listed',
+    expand: {label: 'Search by location', icon: 'search', onclick: () => navigate(back)},
+    pins: results.filter(r => r.pin || r.location).map(r => ({id: r.provider.id, lat: (r.pin || r.location).lat, lng: (r.pin || r.location).lng, index: (r.pin && r.pin.index) || 0, label: r.provider.display_name})),
     onPinClick: pid => { const r = results.find(x => x.provider.id === pid);
       navigate(providerHref(pid, {back: backQuery, ...(planId ? {plan: planId} : {}), ...(patientId ? {patient: patientId} : {}), ...(r && r.location ? {loc: r.location.id} : {})})); }});
-  const rows = h('div', {class: 'srows'}, results.map(r => srow(r, {today, back: backQuery, map, planId, patientId})));
-  const pageHref = n => { const qs = new URLSearchParams({...(planId ? {plan: planId} : {}), ...(patientId ? {patient: patientId} : {}), ...(n > 1 ? {page: n} : {})}).toString(); return '/specialties/' + encodeURIComponent(id) + (qs ? '?' + qs : ''); };
-  const pagerNav = pager(found.page || 1, found.page_count || 1, {hrefOf: pageHref, label: 'Result pages'});
+  const pagerNav = pager(found.page || 1, found.page_count || 1, {hrefOf: n => specialtyHref(id, {...keep, page: n}), label: 'Result pages'});
   const listing = h('section', {class: 'city-section'},
-    h('div', {class: 'city-count'}, h('h2', {class: 'city-count-title'}, count(info.total, s.label.toLowerCase(), plural.toLowerCase()) + ' in ' + metro),
-      h('p', {class: 'city-count-sub'}, 'Listed clinicians with the open times their practices publish on Visitwise.'),
-      link(back, {class: 'ulink'}, 'Search with more filters')),
+    h('div', {class: 'city-count'}, h('h2', {class: 'city-count-title'}, count(info.total, s.label.toLowerCase(), plural.toLowerCase()) + ' in ' + city),
+      h('p', {class: 'city-count-sub'}, 'Listed from public records. Open times are the ones you can book on Visitwise.'), link('/help/how-search-works', {class: 'ulink'}, 'How our search works')),
     h('div', {class: 'city-layout'},
-      h('div', {}, h('div', {class: 'city-list-head'}, h('h3', {class: 'city-list-title'}, 'Near ' + ((found.filters_applied.labels && found.filters_applied.labels.place) || zip)),
-        h('span', {class: 'city-updated'}, today ? 'Open times as of ' + numericDate(today) : '')),
-      results.length ? rows : h('p', {class: 'empty'}, 'No ' + plural.toLowerCase() + ' are listed near this ZIP yet.'), pagerNav),
-      map.el));
+      h('div', {}, h('div', {class: 'city-list-head'}, h('h3', {class: 'city-list-title'}, planId || carrierId ? count(found.total, 'provider') + ' in network' : 'All providers'), h('span', {class: 'city-updated'}, today ? 'Open times as of ' + numericDate(today) : '')),
+        results.length ? h('div', {class: 'srows'}, results.map(r => srow(r, {today, back: backQuery, map, planId, patientId, network: labels.plan || labels.carrier})))
+          : h('p', {class: 'empty'}, 'No ' + plural.toLowerCase() + ' match here yet. ', link(specialtyHref(id, {metro: metroId}), {class: 'ulink'}, 'See all of them')), pagerNav), map.el));
 
-  const cities = info.by_city || [];
+  const cities = info.by_city || [], reasons = info.visit_reasons || [];
   const more = h('section', {class: 'city-section'}, h('div', {class: 'city-more'},
-    h('div', {}, h('h2', {class: 'city-more-title'}, plural + ' by city and neighborhood'),
-      cities.length ? h('ul', {class: 'hood-list'}, cities.flatMap(c => [h('li', {class: 'hood-item'}, h('b', {}, c.city + ' (' + c.count + ')')),
-        ...(c.neighborhoods || []).map(n => h('li', {class: 'hood-item'}, n.name + ' (' + n.count + ')'))])) : h('p', {class: 'muted'}, 'No locations listed.')),
-    h('div', {}, h('h2', {class: 'city-more-title'}, 'Visit reasons'),
-      h('div', {class: 'chip-list'}, (info.visit_reasons || []).map(r => link(searchHref({specialty: id, reason: r.id, zip, plan: planId, patient: patientId}), {class: 'chip'}, r.label))))));
+    h('div', {}, h('h2', {class: 'city-more-title'}, plural + (metro.id === 'nyc' ? ' by borough and neighborhood' : ' by city and neighborhood')),
+      cities.length ? h('ul', {class: 'hood-list'}, placeGroups(cities, metro.id).flatMap(g => [
+        h('li', {class: 'hood-item'}, g.linked ? link(searchHref({specialty: id, city: g.name, metro: metro.id}), {class: 'ulink'}, g.name) : h('b', {}, g.name), ' (' + g.n + ')'),
+        ...g.places.map(x => h('li', {class: 'hood-item is-inner'}, x.city ? link(searchHref({specialty: id, city: x.city, metro: metro.id}), {class: 'ulink'}, x.name) : x.name, ' (' + x.n + ')'))])) : h('p', {class: 'muted'}, 'No locations listed.')),
+    h('div', {}, h('h2', {class: 'city-more-title'}, 'What people see them for'), h('div', {class: 'chip-list'}, reasons.slice(0, 40).map(r => link(searchHref({specialty: id, reason: r.id, ...where, plan: planId, patient: patientId}), {class: 'chip'}, r.label))))));
 
-  return {title: plural + ' in ' + metro, frame: 'site', route: 'specialty', nav: 'specialties', cls: 'page-specialty',
-    node: h('div', {}, hero, ins, listing, more)};
+  // Common questions, answered from this list.
+  const soon = results.map(r => (r.next_open && r.next_open.start) || (r.next_available && (r.next_available.start || r.next_available.date))).filter(Boolean).sort()[0];
+  const video = results.filter(r => offersVideo(r.provider)).length;
+  const faq = h('section', {class: 'city-section'}, h('div', {class: 'dir-block faq'}, h('h2', {class: 'city-more-title'}, 'Common questions about ' + plural.toLowerCase()),
+    accordion('How soon can I see a ' + s.label.toLowerCase() + ' in ' + metro.name + '?', h('p', {}, soon ? 'The earliest open time on this page is ' + dateShort(localDate(soon)) + '. ' : 'Nobody on this page has an open time in the coming week. ', 'Change the dates in the search to look further ahead. ', link(back, {class: 'ulink'}, 'See open times'))),
+    accordion('How do I find one who takes my insurance?', h('p', {}, 'Add your plan at the top of this page. The list then shows only ' + plural.toLowerCase() + ' who are in network on the days shown. Always confirm with the office before a visit.')),
+    accordion('Can I have a video visit?', h('p', {}, video ? count(video, 'person', 'people') + ' on this page also ' + (video === 1 ? 'sees' : 'see') + ' patients by video. ' : 'Nobody on this page offers video visits. ', link(searchHref({specialty: id, ...where, type: 'video'}), {class: 'ulink'}, 'Search for video visits'))),
+    reasons.length ? accordion('What can I book a visit for?', h('p', {}, 'Among others: ' + listText(reasons.slice(0, 6).map(r => r.label.toLowerCase()), 6) + '.')) : null));
+
+  const farm = linkFarm([
+    ['Specialties', [...popularSpecialties(cat.specialties.filter(x => x.provider_count), 15).map(x => [metro.name + ' ' + (x.plural || x.label), specialtyHref(x.id, {metro: metroId})]), ['More specialties', '/specialties' + (metroId ? '?metro=' + metroId : '')]]],
+    ['Locations', [...cat.metros.filter(m => m.id !== metro.id).map(m => [metroName(m) + ' ' + plural, specialtyHref(id, {metro: m.id})]), ['More locations', '/locations']]],
+    ['Insurances', [...cat.carriers.slice(0, 11).map(c => [c.name + ' ' + plural, specialtyHref(id, {metro: metroId, carrier: c.id})]), ['More insurances', '/insurance']]],
+    ['More', reasons.slice(0, 11).map(r => [r.label, reasonHref(r, metroId)])]]);
+  return {title: plural + ' in ' + city, frame: 'site', hero: 'sky', route: 'specialty', cls: 'page-specialty', flush: true,
+    node: h('div', {}, hero, ins, listing, more, faq, farm, crumbs([[plural, specialtyHref(id)], [city, null]]))};
 }

@@ -1,68 +1,111 @@
-// Path routes (the Host serves index.html for any extensionless path when pale.web.spa is true):
-//   /                         vw-home          /search?…               vw-results (all search state in the query)
-//   /doctor/<provider_id>     vw-provider      /specialties            vw-specialties
-//   /specialties/<id>         vw-specialty     /book/<hold_id>         vw-book (step and choices in the query)
-//   /appointments             vw-appointments  /appointments/<id>      vw-appointment (?booked=1: confirmation)
+// Path routes (the Host serves index.html for any extensionless path when pale.web.spa is true). The table below is the
+// list; contribution/gui.json names the same routes. All page state is in the URL, so reload, back/forward and a direct
+// visit return the same page. Every page re-reads the App when it renders; there is no browser-side business store. (The
+// booking page draws a choice it has not sent yet, a reason, plan or answer, again from the reads it already holds; see
+// pages/book.js.) A page is ready (body[data-ready], #page aria-busy=false) once it is in the document and its maps have
+// their first view.
 // Deep links: a notice links to {app_id: visitwise, route_id, object_id}. /open?route_id=…&object_id=… and
 // /appointments?object_id=… both resolve to the canonical path (vw-appointments with an id opens that appointment),
 // and the address bar is replaced with it, so reload and back/forward behave like a normal visit.
-// Routing state is the URL only, so reload, back/forward and a direct visit return the same page and state. Every
-// page re-reads the App when it renders; there is no browser-side business store. (The booking page draws a choice
-// it has not sent yet, a reason, plan or answer, again from the reads it already holds; see pages/book.js.)
-// A page is ready (body[data-ready], #page aria-busy=false) once it is in the document and its maps have their
-// first view.
 import {connect, read} from './bridge.js';
 import {h, icon, link} from './dom.js';
-import {buildShell, setActive, setAccount, setFrame, setSheet, setSpecialties} from './shell.js';
+import {buildShell, setAccount, setFrame, setSheet, setSpecialties} from './shell.js';
 import {catalog} from './parts.js';
-import {errorText, BRAND, SLICE_FOR_METRO} from './meta.js';
-import {mapsSettled, preloadMap} from './map.js';
+import {errorText, BRAND} from './meta.js';
+import {mapsSettled} from './map.js';
 import {localDate} from './format.js';
+import {signedIn, loginWall} from './session.js';
 import {homePage} from './pages/home.js';
 import {resultsPage} from './pages/results.js';
 import {providerPage} from './pages/provider.js';
 import {specialtiesPage, specialtyPage} from './pages/specialties.js';
+import {doctorsPage, practicesPage, practicePage, hospitalsPage, hospitalPage, insurersPage, insurerPage, locationsPage, locationPage, reasonListPage, reasonPage} from './pages/directories.js';
 import {bookPage} from './pages/book.js';
 import {appointmentsPage, appointmentPage} from './pages/appointments.js';
+import {reschedulePage, cancelPage, reviewPage} from './pages/visit-actions.js';
+import {careTeamPage, messagesPage, insurancePage, familyPage, reviewsPage, feesPage, profilePage, settingsPage} from './pages/account.js';
+import {loginPage, signupPage, passwordPage} from './pages/auth.js';
+import {helpPage, helpTopicPage, howPage, aboutPage, privacyChoicesPage} from './pages/info.js';
 
 const ID = '([A-Za-z0-9][A-Za-z0-9_.:~-]{0,119})';
+const one = path => new RegExp('^' + path + '/' + ID + '$');
+const id = m => ({id: decodeURIComponent(m[1])});
+// `account`: the page is someone's own (their visits, people, plans, messages), so a logged-out visitor is asked to log in.
 const ROUTES = [
-  {re: /^\/$/, page: homePage, nav: 'home'},
-  {re: /^\/search$/, page: resultsPage, nav: 'search'},
-  {re: new RegExp('^/doctor/' + ID + '$'), page: providerPage, nav: 'search', missing: 'provider', params: m => ({id: decodeURIComponent(m[1])})},
-  {re: /^\/specialties$/, page: specialtiesPage, nav: 'specialties'},
-  {re: new RegExp('^/specialties/' + ID + '$'), page: specialtyPage, nav: 'specialties', missing: 'specialty', params: m => ({id: decodeURIComponent(m[1])})},
-  {re: new RegExp('^/book/' + ID + '$'), page: bookPage, nav: 'book', missing: 'book', params: m => ({id: decodeURIComponent(m[1])})},
-  {re: /^\/appointments$/, page: appointmentsPage, nav: 'appointments'},
-  {re: new RegExp('^/appointments/' + ID + '$'), page: appointmentPage, nav: 'appointments', missing: 'appointment', params: m => ({id: decodeURIComponent(m[1])})}
+  {id: 'vw-home', path: '/', page: homePage},
+  {id: 'vw-results', path: '/search', page: resultsPage},
+  {id: 'vw-provider', re: one('/doctor'), page: providerPage, missing: 'provider', params: id},
+  {id: 'vw-specialties', path: '/specialties', page: specialtiesPage},
+  {id: 'vw-specialty', re: one('/specialties'), page: specialtyPage, missing: 'specialty', params: id},
+  {id: 'vw-doctors', path: '/doctors', page: doctorsPage},
+  {id: 'vw-practices', path: '/practices', page: practicesPage},
+  {id: 'vw-practice', re: one('/practices'), page: practicePage, missing: 'practice', params: id},
+  {id: 'vw-hospitals', path: '/hospitals', page: hospitalsPage},
+  {id: 'vw-hospital', re: one('/hospitals'), page: hospitalPage, missing: 'hospital', params: id},
+  {id: 'vw-insurers', path: '/insurance', page: insurersPage},
+  {id: 'vw-insurer', re: one('/insurance'), page: insurerPage, missing: 'insurer', params: id},
+  {id: 'vw-locations', path: '/locations', page: locationsPage},
+  {id: 'vw-location', re: one('/locations'), page: locationPage, missing: 'location', params: id},
+  {id: 'vw-conditions', path: '/conditions', page: ctx => reasonListPage(ctx, 'condition')},
+  {id: 'vw-procedures', path: '/procedures', page: ctx => reasonListPage(ctx, 'procedure')},
+  {id: 'vw-treatments', path: '/treatments', page: ctx => reasonListPage(ctx, 'treatment')},
+  {id: 'vw-reason', re: new RegExp('^/(?:conditions|procedures|treatments)/' + ID + '$'), page: reasonPage, missing: 'reason', params: id},
+  {id: 'vw-book', re: one('/book'), page: bookPage, account: 'Log in to book this visit', missing: 'book', params: id},
+  {id: 'vw-appointments', path: '/appointments', page: appointmentsPage, account: 'Your appointments'},
+  {id: 'vw-appointment', re: one('/appointments'), page: appointmentPage, account: 'Your visit', missing: 'appointment', params: id},
+  {id: 'vw-reschedule', re: new RegExp('^/appointments/' + ID + '/reschedule$'), page: reschedulePage, account: 'Reschedule a visit', missing: 'appointment', params: id},
+  {id: 'vw-cancel', re: new RegExp('^/appointments/' + ID + '/cancel$'), page: cancelPage, account: 'Cancel a visit', missing: 'appointment', params: id},
+  {id: 'vw-review', re: new RegExp('^/appointments/' + ID + '/review$'), page: reviewPage, account: 'Review a visit', missing: 'appointment', params: id},
+  {id: 'vw-care-team', path: '/care-team', page: careTeamPage, account: 'Your care team'},
+  {id: 'vw-messages', path: '/messages', page: messagesPage, account: 'Your messages'},
+  {id: 'vw-insurance-cards', path: '/account/insurance', page: insurancePage, account: 'Your insurance'},
+  {id: 'vw-family', path: '/account/family', page: familyPage, account: 'Your family'},
+  {id: 'vw-my-reviews', path: '/account/reviews', page: reviewsPage, account: 'Your reviews'},
+  {id: 'vw-fees', path: '/account/fees', page: feesPage, account: 'Fees'},
+  {id: 'vw-profile', path: '/account/profile', page: profilePage, account: 'Your profile'},
+  {id: 'vw-settings', path: '/account/settings', page: settingsPage, account: 'Settings'},
+  {id: 'vw-login', path: '/login', page: loginPage},
+  {id: 'vw-signup', path: '/signup', page: signupPage},
+  {id: 'vw-password', path: '/password', page: passwordPage},
+  {id: 'vw-how-it-works', path: '/how-it-works', page: howPage},
+  {id: 'vw-help', path: '/help', page: helpPage},
+  {id: 'vw-help-topic', re: one('/help'), page: helpTopicPage, params: id},
+  {id: 'vw-about', path: '/about', page: aboutPage},
+  {id: 'vw-about-page', re: one('/about'), page: aboutPage, params: id},
+  {id: 'vw-privacy-choices', path: '/privacy-choices', page: privacyChoicesPage}
 ];
+const routeOf = path => ROUTES.find(r => (r.path ? r.path === path : r.re.test(path)));
 
 let shell, seq = 0;
 
 // Route ids from contribution/gui.json, for deep links. An object id fills the route's one path parameter;
-// vw-appointments with an object id is the appointment itself, as the booking notice's wire example has it.
-const LINK_PATHS = {
-  'vw-home': () => '/', 'vw-results': () => '/search', 'vw-specialties': () => '/specialties',
-  'vw-provider': id => id && '/doctor/' + encodeURIComponent(id),
-  'vw-specialty': id => id ? '/specialties/' + encodeURIComponent(id) : '/specialties',
-  'vw-book': id => id && '/book/' + encodeURIComponent(id),
-  'vw-appointments': id => id ? '/appointments/' + encodeURIComponent(id) : '/appointments',
-  'vw-appointment': id => id ? '/appointments/' + encodeURIComponent(id) : '/appointments'
-};
+// vw-appointments with an object id is the appointment itself, as the booking notice's wire example has it. The routes of
+// one visit's page (/appointments/<id>/cancel) put the id in the middle.
+const OBJECT_PATHS = {'vw-provider': '/doctor/', 'vw-specialty': '/specialties/', 'vw-practice': '/practices/', 'vw-hospital': '/hospitals/', 'vw-insurer': '/insurance/', 'vw-location': '/locations/',
+  'vw-reason': '/conditions/', 'vw-book': '/book/', 'vw-appointments': '/appointments/', 'vw-appointment': '/appointments/', 'vw-help-topic': '/help/', 'vw-about-page': '/about/'};
+const LIST_PATHS = {'vw-specialty': '/specialties', 'vw-practice': '/practices', 'vw-hospital': '/hospitals', 'vw-insurer': '/insurance', 'vw-location': '/locations', 'vw-reason': '/conditions', 'vw-appointment': '/appointments', 'vw-help-topic': '/help', 'vw-about-page': '/about'};
+const VISIT_ACTIONS = {'vw-reschedule': '/reschedule', 'vw-cancel': '/cancel', 'vw-review': '/review'};
+function linkPath(routeId, object) {
+  const enc = object ? encodeURIComponent(object) : '';
+  if (VISIT_ACTIONS[routeId]) return enc ? '/appointments/' + enc + VISIT_ACTIONS[routeId] : '/appointments';
+  if (enc && OBJECT_PATHS[routeId]) return OBJECT_PATHS[routeId] + enc;
+  const r = ROUTES.find(x => x.id === routeId);
+  return (r && r.path) || LIST_PATHS[routeId] || null;
+}
 const ID_ONLY = new RegExp('^' + ID + '$');
 function deepLink(url, path) {
   const object = url.searchParams.get('object_id');
   if (object !== null && !ID_ONLY.test(object)) return null;
-  if (path === '/appointments' && object) return LINK_PATHS['vw-appointments'](object);
+  if (path === '/appointments' && object) return linkPath('vw-appointments', object);
   if (path !== '/open') return null;
-  const app = url.searchParams.get('app_id'), make = LINK_PATHS[url.searchParams.get('route_id') || ''];
-  return (app && app !== 'visitwise') || !make ? null : (make(object) || null);
+  const app = url.searchParams.get('app_id');
+  return app && app !== 'visitwise' ? null : linkPath(url.searchParams.get('route_id') || '', object);
 }
 
 function notFound(path) {
-  return {title: 'Page not found', frame: 'app', node: h('div', {class: 'page-plain'},
+  return {title: 'Page not found', frame: 'site', route: 'not-found', node: h('div', {class: 'page-plain'},
     h('h1', {class: 'page-title'}, 'Page not found'),
-    h('p', {class: 'page-desc'}, path === '/open' ? 'This link does not name a Visitwise page this version can open.'
+    h('p', {class: 'page-desc'}, path === '/open' ? 'This link does not name a Visitwise page.'
       : 'There is no Visitwise page at this address.'),
     link('/', {class: 'btn btn-primary'}, 'Go to the home page'))};
 }
@@ -72,6 +115,11 @@ function notFound(path) {
 const MISSING = {
   provider: ['We couldn’t find that clinician', 'This link does not match any clinician on Visitwise. It may be mistyped, or the clinician may no longer be listed.', '/', 'Home'],
   specialty: ['We couldn’t find that specialty', 'This link does not match any specialty on Visitwise. The full list is one click away.', '/specialties', 'Specialties'],
+  practice: ['We couldn’t find that practice', 'This link does not match any practice on Visitwise. You can look it up by name.', '/practices', 'Practices'],
+  hospital: ['We couldn’t find that hospital', 'This link does not match any hospital on Visitwise.', '/hospitals', 'Hospitals'],
+  insurer: ['We couldn’t find that carrier', 'This link does not match any insurance carrier on Visitwise.', '/insurance', 'Insurance carriers'],
+  location: ['We don’t cover that city', 'Visitwise lists clinicians in ten city areas. Pick one of them.', '/locations', 'Locations'],
+  reason: ['We couldn’t find that visit reason', 'This link does not match any condition, procedure or treatment on Visitwise.', '/conditions', 'Conditions'],
   appointment: ['We couldn’t find that visit', 'This link does not match any visit in your household. All your visits are listed on one page.', '/appointments', 'All visits'],
   book: ['We couldn’t find that time', 'This booking link does not match any time held in your household. Search again and hold an open time.', '/', 'Home']
 };
@@ -79,7 +127,7 @@ function missingPage(route, params, e) {
   if (!route || !route.missing || !e || e.code !== 'not_found') return null;
   if (route.missing !== 'book' && !String(e.message || '').includes(params.id)) return null;
   const [title, line, href, label] = MISSING[route.missing];
-  return {title, frame: 'app', route: 'not-found', node: h('div', {class: 'page-plain', dataset: {code: 'not_found'}},
+  return {title, frame: 'site', route: 'not-found', node: h('div', {class: 'page-plain', dataset: {code: 'not_found'}},
     h('h1', {class: 'page-title'}, title), h('p', {class: 'page-desc'}, line),
     link(href, {class: 'btn btn-primary'}, label))};
 }
@@ -189,7 +237,7 @@ export async function render({keepScroll = false} = {}) {
     url = new URL(location.href);
     path = url.pathname;
   }
-  const route = ROUTES.find(r => r.re.test(path));
+  const route = routeOf(path);
   const params = route && route.params ? route.params(path.match(route.re)) : {};
   const page = shell.page;
   page.setAttribute('aria-busy', 'true');
@@ -220,7 +268,7 @@ export async function render({keepScroll = false} = {}) {
   let result;
   try {
     try {
-      result = route ? await route.page(ctx) : notFound(path);
+      result = !route ? notFound(path) : route.account && !signedIn(await ctx.household()) ? loginWall(route.account) : await route.page(ctx);
     } catch (e) {
       result = missingPage(route, params, e);
       if (!result) throw e;
@@ -229,9 +277,9 @@ export async function render({keepScroll = false} = {}) {
     if (!household) await ctx.household().catch(() => null);
   } catch (e) {
     if (my !== seq) return null;
-    setFrame('app', null);
+    setFrame('site', null);
     setSheet(false);
-    setActive(route ? route.nav : null);
+    document.body.dataset.route = 'error';
     page.replaceChildren(failed(e, () => render({keepScroll})));
     document.title = BRAND;
     page.setAttribute('aria-busy', 'false');
@@ -240,11 +288,10 @@ export async function render({keepScroll = false} = {}) {
     return null;
   }
   if (my !== seq) return null;      // a newer navigation replaced this one
-  setFrame(result.frame || 'app', result.search || null);
+  setFrame(result.frame || 'site', result.search || null, result.hero || '');
   setSheet(!!result.sheet);
-  setActive(result.nav === undefined ? (route && route.nav) : result.nav);
   document.body.dataset.route = result.route || '';
-  page.className = 'page ' + (result.cls || '');
+  page.className = 'page ' + (result.cls || '') + (result.flush ? ' is-flush' : '');
   const focused = keepScroll ? focusKey(page) : null;
   page.replaceChildren(result.node);
   document.title = result.title + ' · ' + BRAND;
@@ -256,12 +303,12 @@ export async function render({keepScroll = false} = {}) {
   page.setAttribute('aria-busy', 'false');
   document.documentElement.classList.remove('is-loading');
   document.body.dataset.ready = 'true';
-  // The footer's top specialties, once per session from the catalogue (cached, so most pages add no read).
-  if (!footerFilled) { footerFilled = true; catalog().then(c => setSpecialties(c.specialties)).catch(() => { footerFilled = false; }); }
+  // The Browse menu's specialties, once per session from the catalogue (cached, so most pages add no read).
+  if (!menuFilled) { menuFilled = true; catalog().then(c => setSpecialties(c.specialties)).catch(() => { menuFilled = false; }); }
   if (result.after) result.after();
   return result;
 }
-let footerFilled = false;
+let menuFilled = false;
 
 function onClick(ev) {
   const a = ev.target.closest && ev.target.closest('a[data-link]');
@@ -285,7 +332,6 @@ function onClick(ev) {
 }
 
 export async function start() {
-  preloadMap(SLICE_FOR_METRO.default);
   await connect();
   shell = buildShell();
   document.addEventListener('click', onClick);

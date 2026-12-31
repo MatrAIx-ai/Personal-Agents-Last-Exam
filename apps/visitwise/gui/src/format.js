@@ -1,8 +1,7 @@
 // Formatting for dates, times, distances, ratings and money, the way a booking site shows them.
-// Visitwise counts every local time, "today" and weekday in America/Los_Angeles (the App's zone), never the
-// browser's. Calendar dates (YYYY-MM-DD) are formatted in UTC so no zone can shift them; instants
-// ("2026-11-19T14:30:00-08:00") are shown in the App's zone.
-export const ZONE = 'America/Los_Angeles';
+// A time is always the office's own: the App sends each instant with its local offset ("2026-11-19T14:30:00-05:00"), and
+// it is shown as written, with the office's zone label after it (tz_label: "ET"), never converted to the browser's zone or
+// to the household's. Calendar dates (YYYY-MM-DD) are formatted in UTC so no zone can shift them.
 
 const cache = new Map();
 function dtf(options) {
@@ -33,19 +32,21 @@ export function addDays(d, n) {
 }
 export const daysBetween = (a, b) => Math.round((parseDate(b) - parseDate(a)) / 86400000);
 
-// The local date and time of an instant in the App's zone.
-export function localParts(iso) {
-  const p = dtf({timeZone: ZONE, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'})
-    .formatToParts(new Date(iso)).reduce((o, x) => ({...o, [x.type]: x.value}), {});
-  return {date: p.year + '-' + p.month + '-' + p.day, time: p.hour + ':' + p.minute};
+// The local date and the wall time of an instant, as the App wrote them.
+export const localDate = iso => String(iso || '').slice(0, 10);
+export function time(iso) {                                                                                      // "2:30 PM"
+  const m = /T(\d{2}):(\d{2})/.exec(String(iso || ''));
+  if (!m) return '';
+  const hh = Number(m[1]);
+  return ((hh % 12) || 12) + ':' + m[2] + ' ' + (hh < 12 ? 'AM' : 'PM');
 }
-export const localDate = iso => localParts(iso).date;
-export const time = iso => dtf({timeZone: ZONE, hour: 'numeric', minute: '2-digit'}).format(new Date(iso));   // "2:30 PM"
-export const instant = iso => dtf({timeZone: ZONE, weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}).format(new Date(iso));
-export const instantLong = iso => dtf({timeZone: ZONE, weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'}).format(new Date(iso))
-  + ' at ' + time(iso);
-export const instantDay = iso => dtf({timeZone: ZONE, month: 'short', day: 'numeric', year: 'numeric'}).format(new Date(iso));
-export const zoneShort = iso => (dtf({timeZone: ZONE, timeZoneName: 'short'}).formatToParts(new Date(iso)).find(p => p.type === 'timeZoneName') || {}).value || 'PT';
+export const timeTz = (iso, tz) => time(iso) + (tz ? ' ' + tz : '');                                             // "2:30 PM ET"
+export const instant = (iso, tz) => dateShort(localDate(iso)) + ', ' + timeTz(iso, tz);
+export const instantLong = (iso, tz) => dateLong(localDate(iso)) + ' at ' + timeTz(iso, tz);
+export const instantDay = iso => dateMedium(localDate(iso));
+// The zone label of an instant sent without one, from its offset (the account's own clock).
+const OFFSETS = {'-05:00': 'ET', '-06:00': 'CT', '-07:00': 'MT', '-08:00': 'PT'};
+export const zoneShort = iso => OFFSETS[(/([+-]\d{2}:\d{2})$/.exec(String(iso || '')) || [])[1]] || '';
 
 // "Today", "Tomorrow" or "Thu, Nov 19", relative to the App's today.
 export function relDay(d, today) {
@@ -67,14 +68,12 @@ export function rangeWords(from, to, today, {between = false} = {}) {
   if (!to || to === from) return today && from === today ? day(from) : 'on ' + day(from);
   return (between ? 'between ' : 'from ') + day(from) + ', ' + (between ? 'and ' : 'through ') + dateShort(to);
 }
-// "Next available today", "tomorrow" or "on Tue, Dec 22".
-export function nextText(iso, today) {
+// "Next open time today at 2:30 PM PT", "tomorrow at …" or "Tue, Dec 22 at …".
+export function nextText(iso, today, tz) {
   if (!iso) return 'No open times in these dates';
-  const d = localDate(iso);
+  const d = localDate(iso), at = ' at ' + timeTz(iso, tz);
   const n = today ? daysBetween(today, d) : 99;
-  if (n === 0) return 'Next opening today at ' + time(iso);
-  if (n === 1) return 'Next opening tomorrow at ' + time(iso);
-  return 'Next opening ' + dateShort(d) + ' at ' + time(iso);
+  return n === 0 ? 'Next open time today' + at : n === 1 ? 'Next open time tomorrow' + at : 'Next open time ' + dateShort(d) + at;
 }
 
 // Numbers.

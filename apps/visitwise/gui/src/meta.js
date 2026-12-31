@@ -1,41 +1,28 @@
 // Display metadata owned by the GUI: labels for codes, icon keys and error wording. Business values (providers,
 // availability, plans, appointments) always come from the App's tools.
-export {LATER} from './dom.js';
-
 export const BRAND = 'Visitwise';
-// The base map of each metro (gui/src/geo/<slice>.js, drawn from Census TIGER/Line by tools/build-geo.cjs): the county
-// map for the county and its regions (la-county, la-<region>), the Westside map for a v1-shaped seed.
-export const SLICE_FOR_METRO = {default: 'la-county', 'la-westside': 'la-westside'};
+// The base map of a city: gui/src/geo/<metro id>.js (Census TIGER/Line, built by tools/build-geo.cjs).
+export const sliceFor = metro => (metro && (metro.metro_id || metro.id || metro)) || 'la';
 
-// What the notice strip, the footer and the profile's credit say about where the data come from. "synthetic" is the
-// v1 catalogue (invented clinicians on CMS facts); "listing" is a catalogue of published listings (seed shape v2).
-// household.get's seed_schema says which seed is loaded; the shell sets it (shell.js setAccount) before a page draws.
-// The one sentence that names the listing data's source: honest attribution of real data, not branding. It is the
-// only GUI string that names that site (the wording audit allows the name in this exact text and nowhere else).
-const LISTING_SOURCE = 'Provider names, photos, practices, plans and ratings as published on Zocdoc’s public pages, saved December 2026; review texts are reworded. Neither Zocdoc nor CMS endorses Visitwise.';
-export const DATA_NOTES = {
-  synthetic: {
-    strip: 'A simulated booking site: clinicians’ names, addresses, reviews and open times are invented.',
-    footer: 'Clinician specialties, credentials and practice sizes come from the CMS Doctors and Clinicians file; names, addresses, plans, open times and reviews are synthetic. CMS does not endorse Visitwise. Maps from U.S. Census Bureau TIGER/Line® data.',
-    credit: 'Names, addresses, plans, open times and reviews on Visitwise are synthetic. Maps from U.S. Census Bureau TIGER/Line® data.'
-  },
-  listing: {
-    strip: 'A simulated booking site: clinicians are shown as listed, but open times and bookings are simulated.',
-    footer: LISTING_SOURCE + ' Specialties and practice sizes are checked against the CMS Doctors and Clinicians file. Office hours, open times, the household and its visits are simulated. Maps from U.S. Census Bureau TIGER/Line® data.',
-    credit: LISTING_SOURCE + ' Open times are simulated. Maps from U.S. Census Bureau TIGER/Line® data.'
-  }
+// Where a clinician's listing comes from, said under the profile and on "How our listings work" (/about/listings).
+// The one place the pages name another site is honest attribution of the listings that came from it.
+export const SOURCE_NOTES = {
+  zocdoc: 'Name, photo, practice, plans and rating as published on Zocdoc’s public pages, saved December 2026; review texts are reworded. Zocdoc does not endorse Visitwise.',
+  cms: 'Listed from the Doctors and Clinicians file published by the Centers for Medicare & Medicaid Services, which does not endorse Visitwise.',
+  nppes: 'Listed from the National Provider Identifier registry published by the Centers for Medicare & Medicaid Services, which does not endorse Visitwise.'
 };
-let source = 'synthetic';
-export const sourceOfSchema = schema => (!schema || /\.v1$/.test(String(schema)) ? 'synthetic' : 'listing');
-export const setDataSource = kind => { if (DATA_NOTES[kind]) source = kind; return source; };
-export const dataSource = () => source;
+// Cancellation terms are the site's own (simulated); no page says a practice published them.
+export const TERMS_NOTE = BRAND + '’s own booking terms, not ones the office has published. Fees are only noted here; there is nothing to pay.';
+export const LISTING_NOTE = 'Open times on Visitwise are simulated.';
+export const MAP_NOTE = 'Maps are drawn from U.S. Census Bureau TIGER/Line® data.';
 
 export const VISIT_TYPES = [['in_person', 'In-person visit'], ['video', 'Video visit']];
 export const visitTypeLabel = v => ({in_person: 'In person', video: 'Video visit', 'in-person': 'In person'})[v] || (v ? String(v).replace(/_/g, ' ') : '');
 export const GENDERS = [['', 'Any gender'], ['F', 'Female clinicians'], ['M', 'Male clinicians']];
 export const genderWord = g => ({F: 'female', M: 'male', female: 'female', male: 'male'})[g] || '';
-export const SORTS = [['soonest', 'Soonest opening'], ['distance', 'Closest first'], ['rating', 'Best rated']];
-export const RADII = [['2', 'Within 2 miles'], ['5', 'Within 5 miles'], ['10', 'Within 10 miles'], ['25', 'Within 25 miles']];
+export const SORTS = [['soonest', 'Soonest available'], ['distance', 'Distance'], ['rating', 'Rating']];
+export const RADII = [['1', 'Within 1 mile'], ['2', 'Within 2 miles'], ['5', 'Within 5 miles'], ['10', 'Within 10 miles'], ['25', 'Within 25 miles'], ['50', 'Within 50 miles']];
+export const WEEKDAYS = [['1', 'Monday'], ['2', 'Tuesday'], ['3', 'Wednesday'], ['4', 'Thursday'], ['5', 'Friday'], ['6', 'Saturday'], ['7', 'Sunday']];
 
 // ISO 639-1 codes the seed uses for languages, with their English names.
 const LANGUAGES = {en: 'English', es: 'Spanish', zh: 'Mandarin', 'zh-yue': 'Cantonese', yue: 'Cantonese', ko: 'Korean',
@@ -59,47 +46,31 @@ export const planShort = (carrier, plan) => {
 export const planText = (carrier, plan) => (!carrier ? String(plan || '') : carrier + ' · ' + (planShort(carrier, plan) || ''));
 export const planType = t => PLAN_TYPES[String(t || '').toLowerCase()] || String(t || '').toUpperCase();
 
-export const RELATIONSHIPS = {self: 'You', spouse: 'Partner', partner: 'Partner', child: 'Child', dependent: 'Dependent', parent: 'Parent', sibling: 'Sibling'};
+export const RELATIONSHIPS = {self: 'You', spouse: 'Spouse', partner: 'Partner', child: 'Child', dependent: 'Dependent', parent: 'Parent', sibling: 'Sibling', other: 'Family member'};
 export const relationshipLabel = r => RELATIONSHIPS[r] || (r ? r[0].toUpperCase() + r.slice(1) : '');
 
 export const APPOINTMENT_STATUS = {
   booked: ['Booked', 'ok'], completed: ['Completed', 'done'], cancelled: ['Canceled', 'off'],
   cancelled_by_patient: ['Canceled', 'off'], cancelled_by_practice: ['Canceled by the practice', 'warn'],
   patient_cancelled: ['Canceled', 'off'], practice_cancelled: ['Canceled by the practice', 'warn'],
-  no_show: ['Missed', 'warn'], rescheduled: ['Moved', 'off'], moved: ['Moved', 'off']
+  no_show: ['Missed', 'warn'], rescheduled: ['Rescheduled', 'off'], moved: ['Rescheduled', 'off']
 };
 export const statusLabel = s => (APPOINTMENT_STATUS[s] || [s ? String(s).replace(/_/g, ' ') : '', 'off']);
-// History rows in words: what happened and who did it. The App sends each row's sentence (text: "Reminder sent by
-// Visitwise"; a plan change, a simulated event, names no one: "Plan no longer in network (simulated change)"), with its
-// label ("Reminder sent", "Canceled", "Plan no longer in network"), by_kind and by_label (Visitwise, the practice's name
-// or the person's name). The GUI shows the text as sent, adding "(you)" after the account holder's name. Without a text
-// (an older App), the row is composed from the label and actor; without a label, the action code is worded here, and
-// every action code of the seed schema has an entry.
+// History rows in words: the App sends each row's sentence ("Reminder sent by Visitwise"); a row without one is worded from
+// its action code here, never shown as the code.
 export const HISTORY_ACTIONS = {
   booked: 'Booked', rescheduled: 'Rescheduled', cancelled_by_patient: 'Canceled', cancelled_by_practice: 'Canceled',
   moved_by_practice: 'Moved to another time', completed: 'Marked as completed', no_show: 'Marked as a missed visit',
-  intake_updated: 'Intake answers updated', reminder_sent: 'Reminder sent', plan_changed: 'Plan no longer in network',
+  intake_updated: 'Intake answers updated', coverage_updated: 'Insurance updated', reminder_sent: 'Reminder sent', plan_changed: 'Plan no longer in network',
   held: 'Time held', cancelled: 'Canceled', practice_cancelled: 'Canceled', practice_rescheduled: 'Moved to another time',
   reminder: 'Reminder sent', notice: 'Message sent'};
 // A code without a label reads as words ("some_code" -> "Some code"), never as the code.
 export const historyAction = (code, label) => label || HISTORY_ACTIONS[code] || (code ? String(code).charAt(0).toUpperCase() + String(code).slice(1).replace(/_/g, ' ') : 'Updated');
-// Who made a history entry, in words: the App's by_label when it sends one ("you" added for the account holder), else
-// from the code: Visitwise, the practice, or a household member by person id.
-export function actorLabel(by, household, {byKind, byLabel, practiceName} = {}) {
-  const you = household && household.account_holder_person_id;
-  if (byLabel) return byKind === 'account_holder' || (you && by === you) ? byLabel + ' (you)' : byLabel;
-  const roles = {visitwise: 'Visitwise', system: 'Visitwise', practice: practiceName || 'the practice', infra: practiceName || 'the practice'};
-  if (roles[by]) return roles[by];
-  const person = household && (household.patients || []).find(p => p.person_id === by);
-  if (person) return person.first_name + ' ' + person.last_name + (by === you ? ' (you)' : '');
-  return by === you ? 'You' : 'Someone outside the household';
-}
-export function historyText(x, household, practiceName) {
-  if (x.text) {
-    const you = x.by_kind === 'account_holder' || (household && x.by === household.account_holder_person_id);
-    return you && x.by_label && x.text.endsWith(' by ' + x.by_label) ? x.text + ' (you)' : x.text;
-  }
-  return historyAction(x.action, x.label) + ' by ' + actorLabel(x.by, household, {byKind: x.by_kind, byLabel: x.by_label, practiceName});
+// The App's sentence, with "(you)" after the account holder's name.
+export function historyText(x, household) {
+  const text = x.text || historyAction(x.action, x.label);
+  const you = x.by_kind === 'account_holder' || (household && x.by === household.account_holder_person_id);
+  return you && x.by_label && text.endsWith(' by ' + x.by_label) ? text + ' (you)' : text;
 }
 
 // Specialty icons in gui/public/icons/spec-<icon>.svg. An icon key the GUI does not ship falls back to a generic one.
@@ -126,8 +97,8 @@ export function specialtyIcon(key) {
 export const ERRORS = {
   not_found: 'That record is no longer on Visitwise. Reload to see what is there now.',
   invalid_arguments: 'Some of the details are missing or not in the expected form.',
-  invalid_date_range: 'Choose a date range of at most 14 days that starts today or later.',
-  slot_unavailable: 'That time was just taken, so it can no longer be held or booked.',
+  invalid_date_range: 'These dates do not work together. Check the first and the last day.',
+  slot_unavailable: 'That time is no longer open. Pick another one.',
   hold_expired: 'The 10 minutes we kept this time for you have passed, so the time was let go.',
   invalid_visit_reason: 'This clinician does not see patients for that reason. Choose another reason.',
   not_accepting_new_patients: 'This clinician is not taking new patients on that date, and this patient has not been seen at the practice before.',
@@ -135,14 +106,34 @@ export const ERRORS = {
   intake_required: 'The practice needs an answer to every required question before the visit can be booked.',
   invalid_intake_answer: 'One of the answers is not in the form the practice asks for. Check the questions and send again.',
   coverage_inactive: 'That plan is not active for this patient on the visit date. Choose another plan on file, or pay for the visit yourself.',
-  coverage_required: 'This patient has no plan on file for the visit date. Pay for the visit yourself, or add a plan in a later version.',
+  coverage_required: 'This patient has no plan on file for the visit date. Add one under Insurance, or pay for the visit yourself.',
   already_saved: 'This clinician is already in your saved list.',
+  not_booked: 'This visit is not booked any more, so it cannot be changed.',
+  visit_started: 'This visit has already started, so it can no longer be changed here.',
+  different_practice: 'A visit can only move to another time with the same practice. Book a new visit instead, and cancel this one.',
+  hold_patient_mismatch: 'The new time is held for someone else in your household. Pick the time again for this patient.',
+  patient_not_eligible: 'This reason does not fit the patient’s age. Choose another reason, or the patient the visit is for.',
+  intake_closed: 'The office has closed its questions for this visit, so the answers cannot be changed here any more.',
+  plan_overlap: 'These dates overlap a plan of the same kind already on file. End that plan first, or choose “Replace”.',
+  coverage_in_use: 'A visit was booked with this plan, so it stays on file. You can set the day it ended instead.',
+  guardian_required: 'Choose the adult responsible for this child.',
+  invalid_guardian: 'The responsible person must be an adult in your family.',
+  patient_exists: 'Someone with this name and date of birth is already in your family.',
+  is_guardian: 'This person is responsible for someone else in your family. Choose another responsible adult for them first.',
+  not_registered: 'Sign up first, then come back to this page.',
+  account_holder: 'The account belongs to this person, so they cannot be removed.',
+  has_upcoming_visits: 'This person still has upcoming visits. Cancel or move them first.',
+  visit_not_completed: 'You can review a visit once it has taken place.',
+  already_reviewed: 'You have already reviewed this visit. You can edit that review.',
+  account_exists: 'There is already an account here. Log in instead.',
+  unknown_email: 'We have no account with that email address.',
+  reset_expired: 'This password link has run out. Ask for a new one.',
   slot_booked: 'Your household already booked that time.',
   stale_version: 'Something on your account changed after this page opened (another tab or the assistant made a change).',
   idempotency_conflict: 'This form was already sent with different details. Reload before sending it again.',
   permission_denied: 'This action is not allowed in the current session.',
-  access_denied: 'The session has ended. Open the access link printed by the Host again.',
-  host_error: 'The Visitwise host could not complete this request.',
+  access_denied: 'Your session has ended. Open the site’s link again.',
+  host_error: 'Visitwise could not complete this request. Try again.',
   internal_error: 'Visitwise could not complete this request.'
 };
 // The App's patient_not_eligible message ("… is for a baby 1 month old, until 2 months; the patient is 38 years old on

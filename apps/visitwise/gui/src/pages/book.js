@@ -20,9 +20,10 @@ import {read, allowed} from '../bridge.js';
 import {portrait} from '../avatar.js';
 import {practiceMark} from '../marks.js';
 import {inline, writer} from '../dialog.js';
-import {addressText} from '../parts.js';
-import {dateLong, dateMedium, time, instant, localDate, money, plural, addDays, age as ageOf} from '../format.js';
-import {ERRORS, slotIdsIn, relationshipLabel, visitTypeLabel, planType, planText, eligibleText} from '../meta.js';
+import {addressText, catalog} from '../parts.js';
+import {searchBar} from '../searchbar.js';
+import {dateLong, dateMedium, time, timeTz, instant, localDate, money, plural, addDays, age as ageOf} from '../format.js';
+import {ERRORS, slotIdsIn, relationshipLabel, visitTypeLabel, planType, planText, eligibleText, TERMS_NOTE} from '../meta.js';
 import {navigate} from '../router.js';
 import {slotLabel} from './provider.js';
 
@@ -94,6 +95,8 @@ export async function bookPage(ctx) {
     alternatives = (wide.days || []).flatMap(d => d.slots || []).filter(x => x.state === 'open' && x.slot_id !== slotId).slice(0, 3).map(x => x.slot_id);
   }
   const loc = (prov.locations || []).find(l => l.id === parsed.location_id);
+  const tz = hold.tz_label || (loc && loc.tz_label) || '';          // the office's zone, after every time
+  const homeTz = (household.metro && household.metro.tz_label) || tz;   // the hold's own clock is the account's
   const visitDate = parsed.date;
   const status = prov.patient_status || 'new';
 
@@ -152,7 +155,7 @@ export async function bookPage(ctx) {
   // An alternative at another of the provider's locations names its street.
   const altLabel = sid => {
     const a = parseSlot(sid), l = a && a.location_id !== parsed.location_id ? (prov.locations || []).find(x => x.id === a.location_id) : null;
-    return slotLabel(sid) + (l ? ' · ' + l.street : '');
+    return slotLabel(sid, tz) + (l ? ' · ' + l.street : '');
   };
   const backBtn = label => link(backHref, {class: 'btn btn-small btn-outline'}, label || 'Back to the profile');
   const row = (...xs) => h('div', {class: 'btn-row'}, xs);
@@ -217,7 +220,7 @@ export async function bookPage(ctx) {
           + ', so the visit can only be booked as self-pay.');
         return true;
       case 'out_of_network':
-        u.error(e, null, row(selfPayBtn()), p.display_name + ' does not take ' + (cov ? planText(cov.carrier_name, cov.plan_name) : 'this plan') + ' on '
+        u.error(e, null, row(selfPayBtn()), p.display_name + ' is out of network for ' + (cov ? planText(cov.carrier_name, cov.plan_name) : 'this plan') + ' on '
           + dateLong(visitDate) + '. Choose another plan on file, or pay for the visit yourself.');
         return true;
       case 'invalid_intake_answer': {
@@ -273,13 +276,13 @@ export async function bookPage(ctx) {
       () => set({patient: x.id, cov: '', pay: '', reason: ''})))),
     h('p', {class: 'policy-note'}, status === 'returning'
       ? (patient ? patient.first_name : 'This patient') + ' has been seen at ' + prov.practice.name + ' before: this is a returning-patient visit.'
-      : (patient ? patient.first_name : 'This patient') + ' is new to ' + prov.practice.name + '.' + (p.accepting_new_today === false ? ' The clinician is not taking new patients today.' : ''))]);
+      : (patient ? patient.first_name : 'This patient') + ' is new to ' + prov.practice.name + '.' + (p.accepting_new_today === false ? ' The clinician is not taking new patients today.' : '')), link('/account/family', {class: 'ulink small'}, 'Add someone to your family')]);
   const s3 = step(3, 'coverage', 'How the visit is paid', selfPay ? 'Self-pay' : cov ? planText(cov.carrier_name, cov.plan_name) : '',
     h('div', {class: 'choice-list choice-list-1'},
       covs.map(c => {
         const on = activeOn(c), net = on && inNet(c.plan_id);
         return radio('coverage', c.id, !selfPay && c.id === covId, planText(c.carrier_name, c.plan_name) + ' (' + planType(c.plan_type) + ')',
-          (on ? (net ? 'In network on ' + dateLong(visitDate) : 'Not in network on the visit date') : 'Not active on the visit date')
+          (on ? (net ? 'In-network on ' + dateLong(visitDate) : 'Out of network on the visit date') : 'Not active on the visit date')
           + ' · Member ' + c.member_id, () => set({cov: c.id, pay: ''}, {local: true}), !on);
       }),
       radio('coverage', 'self', selfPay, 'Pay for this visit myself', 'The practice bills you directly; no plan is used.', () => set({pay: 'self', cov: ''}, {local: true}))));
@@ -347,6 +350,7 @@ export async function bookPage(ctx) {
     for (const x of questions) if (answers[x.id] !== undefined && answers[x.id] !== '') intake[x.id] = answers[x.id];
     const args = {hold_id: holdId, patient_id: patientId, visit_reason_id: reasonId, intake_answers: intake};
     if (selfPay) args.self_pay = true; else if (covId) args.coverage_id = covId;
+    if (note.value.trim()) args.note = note.value.trim();
     // A resent request that Core had already applied comes back as a `duplicate` receipt of the same booking.
     w.submit('appointments.book', args, r => {
       answersByHold.delete(holdId);
@@ -357,14 +361,18 @@ export async function bookPage(ctx) {
   release.addEventListener('click', () => w.submit('slots.release', {hold_id: holdId}, () => navigate(q.get('back') || ('/doctor/' + encodeURIComponent(p.id)))));
   if (!alive) release.disabled = true;
   box.append(ui.conflictBox, ui.errorBox, h('div', {class: 'btn-row'}, confirm, release), why);
+  // A note to the office, kept in the page until it is sent with the booking.
+  const note = h('textarea', {class: 'textarea', rows: 2, maxlength: 500, 'aria-label': 'Note for the office', placeholder: 'Anything the office should know before the visit', oninput: ev => { answers['note:'] = ev.target.value; }});
+  note.value = answers['note:'] || '';
   const s5 = step(5, 'review', 'Review and book', '', [
     h('dl', {class: 'review-list'},
       h('dt', {}, 'Visit'), h('dd', {}, (reason ? reason.label : 'Reason not chosen') + ' · ' + visitTypeLabel(parsed.visit_type)),
-      h('dt', {}, 'When'), h('dd', {}, slot ? dateLong(localDate(slot.start)) + ' at ' + time(slot.start) : dateLong(visitDate) + ' at ' + time(hold.start)),
+      h('dt', {}, 'When'), h('dd', {}, dateLong(visitDate) + ' at ' + timeTz((slot || hold).start, tz)),
       h('dt', {}, 'Patient'), h('dd', {}, patient ? patient.first_name + ' ' + patient.last_name + ' (' + (status === 'returning' ? 'returning' : 'new') + ' patient)' : ''),
       h('dt', {}, 'Payment'), h('dd', {}, selfPay ? 'Self-pay' : cov ? planText(cov.carrier_name, cov.plan_name) : 'Not chosen')),
-    h('p', {class: 'policy-note'}, 'Policy of ' + prov.practice.name + ': cancel at least ' + policy.cancel_window_hours + ' ' + plural(policy.cancel_window_hours, 'hour')
-      + ' ahead or pay ' + money(policy.late_cancel_fee_cents) + '; a missed visit costs ' + money(policy.no_show_fee_cents) + '.'
+    h('div', {class: 'field'}, h('span', {class: 'field-label'}, 'Note for the office (optional)'), note),
+    h('p', {class: 'policy-note'}, 'Cancel at least ' + policy.cancel_window_hours + ' ' + plural(policy.cancel_window_hours, 'hour')
+      + ' ahead or pay ' + money(policy.late_cancel_fee_cents) + '; a missed visit costs ' + money(policy.no_show_fee_cents) + '. These are ' + TERMS_NOTE
       + (policy.intake_cutoff_hours ? ' Answers can be changed until ' + policy.intake_cutoff_hours + ' hours before the visit.' : '')),
     box]);
 
@@ -375,10 +383,10 @@ export async function bookPage(ctx) {
   const nextTimes = () => alternatives.length
     ? 'The clinician\'s next open ' + (alternatives.length === 1 ? 'time is' : 'times are') + ' below; holding one keeps your choices.'
     : 'The clinician has no other open time in the next 14 days.';
-  const endedText = hold.status === 'released' ? 'You let this time go' + (hold.released_at ? ' at ' + time(hold.released_at) : '') + ', so it is no longer held'
-    : 'The hold on this time has ended' + (exp ? ' (it was kept until ' + instant(exp) + ')' : '');
+  const endedText = hold.status === 'released' ? 'You let this time go' + (hold.released_at ? ' at ' + timeTz(hold.released_at, homeTz) : '') + ', so it is no longer held'
+    : 'The hold on this time has ended' + (exp ? ' (it was kept until ' + instant(exp, homeTz) + ')' : '');
   const holdBar = alive
-    ? h('div', {class: 'hold-bar', role: 'status'}, icon('clock', 'icon'), h('span', {}, 'This time is held for you until ', h('span', {class: 'hold-time'}, exp ? time(exp) : 'the hold ends'), ' (simulated time). Book before then.'))
+    ? h('div', {class: 'hold-bar', role: 'status'}, icon('clock', 'icon'), h('span', {}, 'This time is held for you until ', h('span', {class: 'hold-time'}, exp ? timeTz(exp, homeTz) : 'the hold ends'), '. Book before then.'))
     : taken
       ? h('div', {class: 'hold-bar is-expired is-taken', role: 'alert', dataset: {code: 'slot_unavailable', reason: code}}, icon('warning', 'icon'),
         h('div', {class: 'hold-body'}, h('span', {}, lostSentence(code, true) + ' ' + nextTimes()), altButtons()))
@@ -395,11 +403,11 @@ export async function bookPage(ctx) {
       h('div', {}, link('/doctor/' + encodeURIComponent(p.id), {class: 'pcard-name'}, p.display_name), h('p', {class: 'pcard-spec'}, p.primary_specialty.label))),
     h('div', {class: 'summary-lines'},
       h('div', {class: 'summary-line'}, icon('calendar', 'icon'), h('div', {}, h('p', {class: 'summary-strong'}, dateLong(visitDate)),
-        h('p', {}, time(hold.start) + ' – ' + time(hold.end)))),
+        h('p', {}, time(hold.start) + ' – ' + timeTz(hold.end, tz)))),
       h('div', {class: 'summary-line'}, icon(parsed.visit_type === 'video' ? 'video' : 'pin', 'icon'), h('div', {},
         h('p', {class: 'summary-strong'}, parsed.visit_type === 'video' ? 'Video visit' : prov.practice.name),
         h('p', {}, parsed.visit_type === 'video' ? 'The practice sends the link before the visit.' : addressText(loc)))),
-      h('div', {class: 'summary-line'}, practiceMark(prov.practice.mark, {size: 22}), h('p', {}, prov.practice.name + ' · ' + ((loc && loc.phone) || prov.practice.phone || '')))));
+      h('div', {class: 'summary-line'}, practiceMark(prov.practice.mark, {size: 22}), h('p', {}, prov.practice.name + ' · ' + ((loc && loc.phone) || prov.practice.phone || 'Phone not listed')))));
 
   const node = h('div', {class: 'book-page'},
     link(q.get('back') || ('/doctor/' + encodeURIComponent(p.id)), {class: 'sheet-back'}, icon('chevron-left', 'icon-sm'), h('span', {}, 'Back to the profile')),
@@ -407,5 +415,5 @@ export async function bookPage(ctx) {
       h('div', {}, h('h1', {class: 'book-h1'}, 'Book your visit with ' + p.display_name), holdBar,
         h('div', {class: 'steps'}, s1, s2, s3, s4, s5)),
       summary));
-  return {title: 'Book with ' + p.display_name, frame: 'app', route: 'book', nav: 'search', cls: 'page-book', node};
+  return {title: 'Book with ' + p.display_name, frame: 'app', route: 'book', cls: 'page-book', search: searchBar({variant: 'compact', values: {zip: (loc && loc.zip) || household.home_zip || ''}, catalog: await catalog(), household}), node};
 }

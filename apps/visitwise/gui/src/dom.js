@@ -55,43 +55,32 @@ export function link(href, attrs, ...children) {
   return h('a', {...attrs, href, 'data-link': ''}, ...children);
 }
 
-// A control that is out of scope for this version: visibly disabled (aria-disabled, so hover and focus still reach it), with
-// the reason shown as a tooltip on hover and focus (CSS, from data-later) and as its accessible description (one
-// shared hidden element, so the name stays the visible text). Non-button tags get role="link" unless given a role.
-export const LATER = 'Coming in a later version';
-// One shared hidden description per reason (the accessible name stays the visible text).
-const hints = new Map();
-function hintFor(reason) {
-  if (!hints.has(reason)) hints.set(reason, 'vw-hint-' + (hints.size + 1));
-  const id = hints.get(reason);
-  if (!document.getElementById(id)) document.body.append(h('span', {id, class: 'sr-only'}, 'Not available: ' + reason + '.'));
-  return id;
+// A control whose function does not exist on this site (a phone app, a phone assistant, practice accounts): it stays
+// where a visitor looks for it, can be clicked, and answers in a small dialog that says plainly it is not available
+// here and, where there is one, what to use instead. `alternative`: [label, href].
+export function notHere(tag, attrs, {title, text, alternative} = {}, ...children) {
+  const extra = tag === 'button' ? {type: 'button'} : {role: 'button', tabindex: '0'};
+  const el = h(tag, {...attrs, ...extra, 'aria-haspopup': 'dialog', dataset: {...((attrs && attrs.dataset) || {}), nothere: title}}, ...children);
+  const open = async ev => {
+    ev.preventDefault();
+    const {modal} = await import('./dialog.js');
+    const m = modal({title, cls: 'not-here'});
+    m.body.append(h('div', {class: 'modal-text'}, [].concat(text).map(t => h('p', {}, t))));
+    if (alternative) m.foot.append(link(alternative[1], {class: 'btn btn-outline', onclick: () => m.close()}, alternative[0]));
+    m.foot.append(h('button', {type: 'button', class: 'btn btn-primary', onclick: () => m.close()}, 'OK'));
+  };
+  el.addEventListener('click', open);
+  if (tag !== 'button') el.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') open(ev); });
+  return el;
 }
-// A control shown disabled with a reason of its own ("Only the 40 reviews saved with this listing are on Visitwise").
-export function unavailable(tag, reason, attrs, ...children) {
-  const cls = ((attrs && attrs.class) || '') + ' is-later';
-  const extra = tag === 'button' ? {type: 'button'} : {tabindex: '0', role: (attrs && attrs.role) || 'link'};
-  return h(tag, {...attrs, ...extra, class: cls.trim(), 'aria-disabled': 'true', title: reason, 'data-later': reason,
-    'aria-describedby': hintFor(reason), onclick: ev => { ev.preventDefault(); ev.stopPropagation(); }}, ...children);
-}
-const LATER_HINT = 'vw-later-hint';
-function laterHint() {
-  if (!document.getElementById(LATER_HINT)) document.body.append(h('span', {id: LATER_HINT, class: 'sr-only'}, 'Not available in this version. ' + LATER + '.'));
-  return LATER_HINT;
-}
-export function later(tag, attrs, ...children) {
-  const cls = ((attrs && attrs.class) || '') + ' is-later';
-  const extra = tag === 'button' ? {type: 'button'} : {tabindex: '0', role: (attrs && attrs.role) || 'link'};
-  return h(tag, {...attrs, ...extra, class: cls.trim(), 'aria-disabled': 'true', title: LATER, 'data-later': LATER,
-    'aria-describedby': laterHint(), onclick: ev => { ev.preventDefault(); ev.stopPropagation(); }}, ...children);
-}
-// The same for a control the current session's permissions do not allow (a scenario profile without writes).
+// A control the current session's permissions do not allow (a scenario profile without writes): greyed (aria-disabled, so hover
+// and focus still reach it), with the reason as its tooltip.
 export const NOT_ALLOWED = 'Not allowed in this session';
 export function denied(el) {
-  el.classList.add('is-later');
+  el.classList.add('is-off-now');
   el.setAttribute('aria-disabled', 'true');
   el.setAttribute('title', NOT_ALLOWED);
-  el.dataset.later = NOT_ALLOWED;
+  el.dataset.why = NOT_ALLOWED;
   el.addEventListener('click', ev => { ev.preventDefault(); ev.stopImmediatePropagation(); }, true);
   return el;
 }

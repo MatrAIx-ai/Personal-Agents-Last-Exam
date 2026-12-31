@@ -3,11 +3,11 @@
 // The Host binds to 127.0.0.1 only. Used by the browser tests and, from the command line, for looking at the GUI
 // by hand:
 //
-//   node apps/visitwise/tests/browser/support/host.cjs [--seed seed-<n>|minimal|FILE] [--events FILE] [--run RUN]
+//   node apps/visitwise/tests/browser/support/host.cjs [--seed NAME|minimal|FILE] [--events FILE] [--run RUN]
 //                                                       [--state-dir DIR] [--port PORT]
 //
-// --seed seed-<n> loads seeds/seed-<n>.json (seed-1 is the Westside, the household's home region); --seed minimal loads
-// fixtures/minimal.json (the smoke fixture). Without --seed, seed-1 is used when it exists and minimal otherwise. --events applies a JSON array of scheduled Infra
+// --seed NAME loads seeds/NAME.json; --seed minimal loads fixtures/minimal.json (the smoke fixture). Without --seed it is the
+// seed gui/serve.cjs opens: seeds/default.json, else the first seed in the App's format, else minimal. --events applies a JSON array of scheduled Infra
 // events (env.apply_event) after the load. The access link is printed; open it once to start a session.
 //
 // Besides the Host, the returned object holds two separate MCP connections on the same run: `agent` (role agent,
@@ -22,26 +22,20 @@ const crypto = require('node:crypto');
 const ROOT = path.resolve(__dirname, '..', '..', '..', '..', '..');
 const APP_DIR = path.join(ROOT, 'apps', 'visitwise');
 const REGISTRY = path.join(ROOT, 'visitwise.registry.json');
-const SEEDS = path.join(APP_DIR, 'seeds');
-const SEED_1 = path.join(SEEDS, 'seed-1.json');
-const MINIMAL = path.join(APP_DIR, 'fixtures', 'minimal.json');
 const {start} = require(path.join(ROOT, 'runtime', 'web', 'server.cjs'));
 const {Client} = require(path.join(ROOT, 'runtime', 'client.cjs'));
+const serve = require(path.join(APP_DIR, 'gui', 'serve.cjs'));
 const {mailSeed, routerConfig} = require(path.join(APP_DIR, 'examples', 'deliver-to-mail.cjs'));
 
 const readJson = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 
-// The seed to load: a name or a file. Returns {name, file, data}.
+// The seed to load: a name or a file. Returns {name, file}.
 function seedFile(name = 'auto') {
-  if (name === 'auto') name = fs.existsSync(SEED_1) ? 'seed-1' : 'minimal';
-  if (/^seed-\d+$/.test(name) && fs.existsSync(path.join(SEEDS, name + '.json'))) return {name, file: path.join(SEEDS, name + '.json')};
-  if (name === 'minimal') return {name, file: MINIMAL};
-  if (fs.existsSync(name)) return {name: path.basename(name, '.json'), file: path.resolve(name)};
-  throw new Error('Unknown seed ' + name + ' (use seed-<n> for a file in seeds/, minimal or a file path)');
+  const file = serve.seedFile(name === 'auto' ? '' : name);
+  return {name: path.basename(file, '.json'), file};
 }
-// Every seed in seeds/ (seed-<n>.json, not its .events or .provenance file), in number order.
-const allSeeds = () => fs.readdirSync(SEEDS).filter(f => /^seed-\d+\.json$/.test(f))
-  .sort((a, b) => Number(a.match(/\d+/)[0]) - Number(b.match(/\d+/)[0])).map(f => f.replace(/\.json$/, ''));
+// Every seed in seeds/ the App can load, by name, the default first.
+const allSeeds = () => serve.loadable();
 
 async function connect(app, role, run, stateDir, name) {
   const c = new Client(app, role, run, stateDir, name || ('visitwise-browser-' + app + '-' + role), {registry: REGISTRY});
@@ -161,7 +155,7 @@ if (require.main === module) {
   for (let i = 2; i < process.argv.length; i += 2) {
     const k = process.argv[i], v = process.argv[i + 1];
     if (!['--seed', '--events', '--run', '--state-dir', '--port'].includes(k) || !v) {
-      console.error('Usage: host.cjs [--seed seed-<n>|minimal|FILE] [--events FILE] [--run RUN] [--state-dir DIR] [--port PORT]');
+      console.error('Usage: host.cjs [--seed NAME|minimal|FILE] [--events FILE] [--run RUN] [--state-dir DIR] [--port PORT]');
       process.exit(2);
     }
     if (k === '--port') args.port = Number(v);

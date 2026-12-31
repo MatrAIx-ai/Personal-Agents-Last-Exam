@@ -1,36 +1,44 @@
-// vw-home /: the hero search, the plans section (carrier tiles and the plan picker), two rows of clinician cards
-// from visitwise.search (best rated, soonest open), the popular specialties, how booking works, this household's
-// next visits and saved clinicians, then the reference's lower bands filled from our data: a band for practices
-// (disabled, later version), clinicians by city and common visit reasons by specialty.
-import {h, icon, link, later} from '../dom.js';
-import {read} from '../bridge.js';
+// vw-home /: the reference's home page from top to bottom with our own words, drawings and data: the hero search, the
+// plans band, two rows of clinician cards (visitwise.search), the specialties band, three cards on how it works, the
+// phone app, practices and health systems, clinicians by city, jobs and common visit reasons. Someone who is logged in
+// also sees their next visits and their care team under the hero.
+import {h, icon, link, notHere} from '../dom.js';
+import {read, allowed} from '../bridge.js';
 import {portrait, offersVideo} from '../avatar.js';
 import {carrierLogo} from '../marks.js';
 import {searchBar, searchHref, pickPlan} from '../searchbar.js';
-import {catalog, starsOf, providerHref, factLine, factItems, placeText, reasonsFor} from '../parts.js';
-import {nextText, count, instantDay, time} from '../format.js';
-import {specialtyIcon, statusLabel} from '../meta.js';
+import {catalog, starsOf, providerHref, factLine, factItems, placeText, accordion, reasonHref, specialtyHref, metroName, reasonsFor} from '../parts.js';
+import {localDate, daysBetween, dateShort, count, instantDay, timeTz} from '../format.js';
+import {specialtyIcon, statusLabel, BRAND} from '../meta.js';
 import {setSpecialties} from '../shell.js';
+import {signedIn} from '../session.js';
+import {NOT_HERE, storeBadges} from '../links.js';
 import {navigate} from '../router.js';
 
 const CARDS = 10;
 
-function card(r, today, extra) {
+function openText(start, today) {
+  if (!start) return 'No open times in the next two weeks';
+  const n = daysBetween(today, localDate(start));
+  return 'Next available ' + (n === 0 ? 'today' : n === 1 ? 'tomorrow' : 'on ' + dateShort(localDate(start)));
+}
+export function clinicianCard(r, today, extra) {
   const p = r.provider;
   const href = providerHref(p.id, {...extra, ...(r.location ? {loc: r.location.id} : {})});
-  const place = placeText(r.location);
   return h('article', {class: 'pcard'},
     h('div', {class: 'pcard-top'}, portrait(p, {size: 96, video: offersVideo(p)}),
-      h('div', {}, link(href, {class: 'pcard-name'}, p.display_name), h('p', {class: 'pcard-spec'}, p.primary_specialty.label),
+      h('div', {}, link(href, {class: 'pcard-name'}, p.display_name), h('p', {class: 'pcard-spec'}, p.specialty_label || p.primary_specialty.label),
         h('div', {class: 'pcard-rating'}, starsOf(p)))),
-    place ? h('p', {class: 'pcard-place'}, icon('pin', 'icon-sm'), place) : null,
+    r.location ? h('p', {class: 'pcard-place'}, icon('pin', 'icon-sm'), placeText(r.location) + ', ' + r.location.state) : null,
     factItems(factLine(p, {accepting: r.accepting_new, status: r.patient_status}), 'pcard-tags'),
-    h('p', {class: 'pcard-next'}, r.next_open ? nextText(r.next_open.start, today) : 'No openings in the next two weeks'),
-    link(href, {class: 'btn btn-primary btn-block'}, 'See open times'));
+    h('p', {class: 'pcard-next'}, openText(r.next_open && r.next_open.start, today)),
+    link(href, {class: 'btn btn-primary btn-block'}, 'Book online'));
 }
 
 function cardRow({key, title, sub, result, today, allHref, extra}) {
-  const track = h('div', {class: 'pcards'}, (result.results || []).slice(0, CARDS).map(r => card(r, today, extra)));
+  const xs = (result.results || []).slice(0, CARDS);
+  if (!xs.length) return null;
+  const track = h('div', {class: 'pcards'}, xs.map(r => clinicianCard(r, today, extra)), result.total > xs.length ? h('div', {class: 'pcard pcard-more'}, link(allHref, {class: 'btn btn-outline'}, 'See more')) : null);
   const step = dir => () => { track.scrollBy({left: dir * Math.max(track.clientWidth - 24, 200), behavior: 'smooth'}); };
   const prev = h('button', {type: 'button', class: 'icon-btn carousel-btn', 'aria-label': 'Earlier cards', onclick: step(-1)}, icon('chevron-left'));
   const next = h('button', {type: 'button', class: 'icon-btn carousel-btn', 'aria-label': 'More cards', onclick: step(1)}, icon('chevron-right'));
@@ -40,147 +48,137 @@ function cardRow({key, title, sub, result, today, allHref, extra}) {
   return h('section', {class: 'home-' + key + ' section'},
     h('div', {class: 'section-head'},
       h('div', {}, h('h2', {class: 'section-title'}, title), h('p', {class: 'section-sub'}, sub)),
-      h('div', {class: 'section-tools'}, link(allHref, {class: 'ulink'}, 'See all ' + count(result.total || 0, 'clinician')), prev, next)),
-    (result.results || []).length ? track : h('p', {class: 'empty'}, 'No clinicians match yet.'));
+      h('div', {class: 'section-tools'}, link(allHref, {class: 'ulink'}, 'See all (' + Number(result.total || 0).toLocaleString('en-US') + ')'), prev, next)), track);
 }
+
+// The plans band: six tiles, five carriers and "See all", as the reference's; a tile opens that carrier's plans.
+export function plansBand({cat, household, title, sub, onPick, cls, current = '', carrier = ''}) {
+  const carriers = (cat.carriers || []);
+  const choose = async c => {
+    const got = await pickPlan({plans: cat.plans, carriers, household, current: {plan: current}, carrier: c || ''});
+    if (got) onPick(got);
+  };
+  return h('section', {class: cls},
+    h('div', {class: 'section-head'}, h('div', {}, h('h2', {class: 'section-title'}, title), h('p', {class: 'section-sub'}, sub))),
+    h('div', {class: 'carrier-tiles'}, carriers.slice(0, 5).map(c => h('button', {type: 'button', class: 'carrier-tile' + (c.id === carrier || cat.plans.some(p => p.id === current && p.carrier_id === c.id) ? ' is-on' : ''), 'aria-label': 'Plans from ' + c.name,
+      onclick: () => choose(c.id)}, carrierLogo(c, {width: 124, decorative: true}))),
+    h('button', {type: 'button', class: 'carrier-tile carrier-tile-more', onclick: () => choose()}, 'See all (' + carriers.length.toLocaleString('en-US') + ')')),
+    h('div', {class: 'carrier-actions'}, h('button', {type: 'button', class: 'btn btn-outline', onclick: () => choose()}, current ? 'Change your insurance' : 'Add your insurance coverage')));
+}
+
+// The specialties the reference lists under each city.
+const CITY_LINKS = [['primary-care-doctors', 'Doctors'], ['dentists', 'Dentists'], ['pediatric-dentists', 'Pediatric Dentists'], ['pediatricians', 'Pediatricians'], ['dermatologists', 'Dermatologists'],
+  ['obgyns', 'OB-GYNs'], ['psychiatrists', 'Psychiatrists'], ['therapist-counselors', 'Therapists'], ['eye-doctors', 'Eye Doctors'], ['ear-nose-throat-doctors', 'ENT Doctors'], ['urgent-care', 'Urgent Care']];
+const REASON_GROUPS = [['Medical', ['obgyns', 'primary-care-doctors', 'dermatologists', 'gastroenterologists', 'ear-nose-throat-doctors']], ['Dental', ['dentists', 'orthodontists', 'oral-surgeons']],
+  ['Mental health', ['psychiatrists', 'psychologists', 'therapist-counselors']], ['Vision', ['eye-doctors', 'optometrists', 'ophthalmologists']]];
 
 export async function homePage(ctx) {
   const household = await ctx.household();
   const cat = await catalog();
   setSpecialties(cat.specialties);
-  const today = await ctx.today();
-  const type = ctx.query.get('type') === 'video' ? 'video' : '';
+  const today = await ctx.today(), inside = signedIn(household);
   const zip = household.home_zip || '';
-  const specs = cat.specialties.slice().sort((a, b) => (a.order || 99) - (b.order || 99) || String(a.label).localeCompare(b.label));
-  // The two carousels: family doctors and pediatricians (v1 and v2 ids), else the specialties with the most clinicians.
-  const byCount = specs.filter(s => s.provider_count !== 0).sort((a, b) => (b.provider_count || 0) - (a.provider_count || 0));
-  const pick = (ids, not) => (ids.find(id => specs.some(s => s.id === id)) || (byCount.find(s => s.id !== not) || {}).id || '');
-  const firstSpec = pick(['family-medicine', 'family-physicians']);
-  const secondSpec = pick(['pediatrics', 'pediatricians'], firstSpec);
-  const spec = id => specs.find(s => s.id === id) || {label: '', plural: ''};
-  const [rated, soonest, upcoming] = await Promise.all([
-    firstSpec ? read('search', {specialty_id: firstSpec, sort: 'rating', ...(zip ? {zip} : {}), ...(type ? {visit_type: type} : {})}) : null,
-    secondSpec ? read('search', {specialty_id: secondSpec, sort: 'soonest', ...(zip ? {zip} : {}), ...(type ? {visit_type: type} : {})}) : null,
-    read('appointments.list', {when: 'upcoming'})
+  const spec = id => cat.specialties.find(s => s.id === id);
+  const first = ['primary-care-doctors', 'family-physicians', 'internists'].map(spec).find(s => s && s.provider_count) || cat.specialties[0];
+  const second = ['dentists', 'pediatricians', 'dermatologists'].map(spec).find(s => s && s.provider_count && s !== first) || cat.specialties[1];
+  const metro = household.metro || {};
+  // The first row is the city's best-rated primary care: the first of these specialties with a published rating, or else the
+  // first one, unrated and without the claim.
+  const care = [first, ...['family-physicians', 'internists', 'pediatricians'].map(spec).filter(s => s && s !== first && s.provider_count)].slice(0, 3);
+  const area = metro.id ? {metro: metro.id} : zip ? {zip} : {}, isRated = r => (r.results || []).some(x => x.provider.review_count);
+  const [tops, soonest, upcoming, hospitals] = await Promise.all([
+    Promise.all(care.map(s => read('search', {specialty_id: s.id, sort: 'rating', ...area}))),
+    read('search', {specialty_id: second.id, sort: 'soonest', ...(zip ? {zip} : {})}),
+    inside ? read('appointments.list', {when: 'upcoming'}) : null,
+    allowed('hospitals.list') ? read('hospitals.list', {}).catch(() => null) : null
   ]);
-  const place = (rated && rated.filters_applied && rated.filters_applied.labels && rated.filters_applied.labels.place) || zip;
 
-  // Hero.
-  const toggle = h('div', {class: 'visit-toggle', role: 'group', 'aria-label': 'Visit type'},
-    [['', 'In-person visit'], ['video', 'Video visit']].map(([v, label]) => h('button', {type: 'button', class: type === v ? 'is-on' : '',
-      'aria-pressed': String(type === v), onclick: () => { ctx.replace(v ? '/?type=video' : '/'); ctx.refresh(); }}, label)));
-  const bar = searchBar({variant: 'hero', values: {zip, type}, catalog: cat, household});
+  const at = Math.max(0, tops.findIndex(isRated)), rated = tops[at], best = care[at];
+
+  // Hero. The reference's switch offers an assistant beside the classic search; ours says that it is not available here.
+  const bar = searchBar({variant: 'hero', values: {zip}, catalog: cat, household});
   const hero = h('section', {class: 'home-hero'},
-    h('h1', {class: 'home-title'}, 'Find a clinician nearby, ', h('br'), 'see their open times and book'),
-    h('p', {class: 'home-sub'}, 'Search by specialty, visit reason or name, with your plan.'),
-    toggle, bar);
+    h('h1', {class: 'home-title'}, 'Find a doctor nearby', h('br'), ' who takes your plan'),
+    h('p', {class: 'home-sub'}, 'Not feeling well, or due for a checkup? Start here.'),
+    h('div', {class: 'mode-toggle', role: 'group', 'aria-label': 'Kind of search'},
+      notHere('button', {}, NOT_HERE.assistant, icon('sparkle'), 'Care assistant'), h('button', {type: 'button', class: 'is-on', 'aria-pressed': 'true', onclick: () => bar.querySelector('input').focus()}, 'Classic search')),
+    bar);
 
-  // Plans.
-  const carriers = cat.carriers || [];
-  const choose = async current => {
-    const got = await pickPlan({plans: cat.plans, carriers, household, current: current || {}});
-    if (got) navigate(searchHref({specialty: firstSpec, zip, plan: got.plan, patient: got.patient, type}));
-  };
-  const tiles = h('div', {class: 'carrier-tiles'},
-    carriers.slice(0, 5).map(c => h('button', {type: 'button', class: 'carrier-tile', 'aria-label': 'Plans from ' + c.name,
-      onclick: () => choose({plan: (cat.plans.find(p => p.carrier_id === c.id) || {}).id})}, carrierLogo(c, {width: 124}))),
-    h('button', {type: 'button', class: 'carrier-tile carrier-tile-more', onclick: () => choose()}, 'All ' + count(carriers.length, 'carrier')));
-  const plans = h('section', {class: 'home-plans section section-band'},
-    h('div', {class: 'section-head'}, h('div', {},
-      h('h2', {class: 'section-title'}, 'Search with your plan: ' + count(cat.plans.length, 'plan') + ' from ' + count(carriers.length, 'carrier')),
-      h('p', {class: 'section-sub'}, 'Pick your carrier to see which ' + (spec(firstSpec).plural || 'clinicians').toLowerCase() + ' are in its network.'))),
-    tiles,
-    h('div', {class: 'carrier-actions'}, h('button', {type: 'button', class: 'btn btn-outline', onclick: () => choose()}, 'Choose your plan')));
-
-  // Clinician rows.
-  const rows = [];
-  if (rated) rows.push(cardRow({key: 'rated', title: 'Top-reviewed ' + (spec(firstSpec).plural || spec(firstSpec).label).toLowerCase() + ' near ' + place,
-    sub: 'Ranked by the overall rating patients gave after their visits', result: rated, today,
-    allHref: searchHref({specialty: firstSpec, zip, sort: 'rating', type})}));
-  if (soonest) rows.push(cardRow({key: 'soonest', title: (spec(secondSpec).plural || spec(secondSpec).label) + ' with openings soonest',
-    sub: 'The earliest open times near ' + place + ', first', result: soonest, today,
-    allHref: searchHref({specialty: secondSpec, zip, type})}));
-
-  // Popular specialties.
-  const popular = specs.slice().sort((a, b) => (b.provider_count || 0) - (a.provider_count || 0) || (a.order || 99) - (b.order || 99)).slice(0, 6);
-  const tilesSpec = h('section', {class: 'home-specs section section-band'},
-    h('div', {class: 'section-head'}, h('div', {}, h('h2', {class: 'section-title'}, 'Popular specialties')),
-      h('div', {class: 'section-tools'}, link('/specialties', {class: 'ulink'}, 'All specialties, A to Z'))),
-    h('div', {class: 'spec-tiles'}, popular.map(s => link('/specialties/' + encodeURIComponent(s.id), {class: 'spec-tile'},
-      h('span', {class: 'spec-tile-icon'}, icon(specialtyIcon(s.icon || s.id), 'icon')), h('span', {}, s.plural || s.label)))));
-
-  // This household: the next visits and saved clinicians.
-  const next = (upcoming.appointments || []).filter(a => a.status === 'booked').slice(0, 3);
-  const visits = h('section', {class: 'home-visits-sec section'},
-    h('div', {class: 'section-head'}, h('div', {}, h('h2', {class: 'section-title'}, 'Your next visits')),
-      h('div', {class: 'section-tools'}, link('/appointments', {class: 'ulink'}, 'All appointments'))),
-    next.length ? h('div', {class: 'home-visits'}, next.map(a => link('/appointments/' + encodeURIComponent(a.id), {class: 'visit-line'},
-      portrait(a.provider, {size: 48}),
-      h('span', {class: 'visit-when'}, instantDay(a.start) + ' at ' + time(a.start)),
-      h('span', {class: 'visit-who'}, a.provider.display_name + ' · ' + a.visit_reason.label),
-      h('span', {class: 'visit-for'}, 'For ' + a.patient.first_name),
-      h('span', {class: 'status-chip status-' + statusLabel(a.status)[1]}, statusLabel(a.status)[0]))))
-      : h('p', {class: 'empty'}, 'No upcoming visits. Search above to book one.'));
+  // Someone's own visits and clinicians, once logged in.
+  const next = ((upcoming && upcoming.appointments) || []).filter(a => a.status === 'booked').slice(0, 3);
   const saved = household.saved_providers || [];
-  const savedSec = saved.length ? h('section', {class: 'home-saved section'},
-    h('div', {class: 'section-head'}, h('div', {}, h('h2', {class: 'section-title'}, 'Saved clinicians')),
-      h('div', {class: 'section-tools'}, link('/appointments?tab=saved', {class: 'ulink'}, 'Manage saved'))),
-    h('div', {class: 'saved-strip'}, saved.slice(0, 6).map(p => link(providerHref(p.id), {class: 'saved-chip'},
-      portrait(p, {size: 40}), h('span', {}, h('span', {class: 'saved-name'}, p.display_name), h('span', {class: 'saved-spec'}, p.primary_specialty.label)))))) : null;
+  const mine = !inside ? null : h('section', {class: 'home-mine'}, h('div', {class: 'mine-cols'},
+    h('div', {class: 'home-visits-sec'}, h('div', {class: 'section-head'}, h('h2', {class: 'section-title'}, 'Your next visits'), link('/appointments', {class: 'ulink'}, 'All appointments')),
+      next.length ? h('div', {class: 'home-visits'}, next.map(a => link('/appointments/' + encodeURIComponent(a.id), {class: 'visit-line'}, portrait(a.provider, {size: 48}),
+        h('span', {class: 'visit-when'}, instantDay(a.start) + ', ' + timeTz(a.start, a.tz_label)), h('span', {class: 'visit-who'}, a.provider.display_name + ' · ' + a.visit_reason.label),
+        h('span', {class: 'status-chip status-' + statusLabel(a.status)[1]}, statusLabel(a.status)[0]), h('span', {class: 'visit-for'}, 'For ' + a.patient.first_name))))
+        : h('p', {class: 'empty'}, 'No upcoming visits. Search above to book one.')),
+    h('div', {class: 'home-saved'}, h('div', {class: 'section-head'}, h('h2', {class: 'section-title'}, 'Your care team'), link('/care-team', {class: 'ulink'}, 'See all')),
+      saved.length ? h('div', {class: 'saved-strip'}, saved.slice(0, 3).map(p => link(providerHref(p.id), {class: 'saved-chip'}, portrait(p, {size: 48}),
+        h('span', {}, h('span', {class: 'saved-name'}, p.display_name), h('span', {class: 'saved-spec'}, p.primary_specialty.label)))))
+        : h('p', {class: 'empty'}, 'Save a doctor to keep them here.'))));
 
-  // How booking works: three steps, each with a link that does it.
-  const steps = [
-    ['search', 'Start with what you need', 'Search by specialty, visit reason or a clinician’s name, near home or any ZIP code in the county.', 'Browse specialties', '/specialties'],
-    ['calendar', 'Compare open times', 'Every listing shows its open times for the next two weeks, the plans it takes and how patients rated it.', 'See clinicians near you', searchHref({zip})],
-    ['check', 'Hold a time, then book', 'A time is held for you for ten minutes while you answer the practice’s questions and confirm.', 'See today’s open times', searchHref({zip, from: today, to: today})]];
-  const how = h('section', {class: 'home-how section', id: 'how-it-works', 'aria-labelledby': 'how-title'},
-    h('div', {class: 'section-head'}, h('div', {}, h('h2', {class: 'section-title', id: 'how-title'}, 'How booking on Visitwise works'),
-      h('p', {class: 'section-sub'}, 'From a search to a booked visit in three steps.'))),
-    h('div', {class: 'how-cards'}, steps.map(([ic, title, text, label, href], i) => h('article', {class: 'how-card'},
-      h('span', {class: 'how-icon'}, icon(ic, 'icon')), h('p', {class: 'how-step'}, 'Step ' + (i + 1)),
-      h('h3', {class: 'how-title'}, title), h('p', {class: 'how-text'}, text), link(href, {class: 'btn btn-outline'}, label)))));
+  const plural = s => String(s.plural || s.label);
+  const plans = plansBand({cat, household, cls: 'home-plans section', title: 'Find someone in your network: ' + count(cat.plans.length, 'plan') + ' to choose from',
+    sub: 'Add your insurance to see ' + plural(first).toLowerCase() + ' who take it', onPick: got => navigate(searchHref({specialty: first.id, zip, plan: got.plan, patient: got.patient}))});
 
-  // For practices: this version has no practice accounts, so the band's action is disabled with the reason.
-  const practices = h('section', {class: 'home-practices section section-band', 'aria-labelledby': 'prac-title'},
-    h('div', {class: 'practices-band'},
-      h('div', {}, h('h2', {class: 'section-title', id: 'prac-title'}, 'Run a practice?'),
-        h('p', {class: 'section-sub'}, 'Practices publish their open times on Visitwise and patients book them directly.'),
-        h('ul', {class: 'practice-points'}, ['Patients see your open times next to your plans and ratings', 'Bookings arrive with the intake answers you ask for', 'Your cancellation policy is shown before every booking']
-          .map(x => h('li', {}, icon('check', 'icon-sm'), h('span', {}, x)))),
-        later('button', {class: 'btn btn-primary'}, 'Add your practice')),
-      h('img', {class: 'practices-art', src: '/icons/hero-art.svg', alt: '', width: 420, height: 225})));
+  const hasRatings = isRated(rated);
+  const rows = [
+    cardRow({key: 'rated', title: hasRatings ? 'Highly rated ' + plural(best).toLowerCase() : plural(best) + ' near you',
+      sub: hasRatings ? 'Ordered by what patients said after their visits' : 'In and around ' + metroName(metro), result: rated, today, allHref: searchHref({specialty: best.id, metro: metro.id, zip: metro.id ? '' : zip, sort: hasRatings ? 'rating' : ''})}),
+    cardRow({key: 'soonest', title: plural(second) + ' you can see soon', sub: 'The earliest open times first', result: soonest, today, allHref: searchHref({specialty: second.id, zip})})].filter(Boolean);
 
-  // Clinicians by city: the App's city list for this region when household.get has one (metro.cities), else the
-  // cities of the offices the searches above found. Each city opens a search near one of its ZIP codes.
-  const cityList = (() => {
-    const fromApp = household.metro && Array.isArray(household.metro.cities) ? household.metro.cities : null;
-    if (fromApp && fromApp.length && typeof fromApp[0] === 'object') return fromApp.filter(c => c && (c.zip || c.home_zip)).map(c => ({name: c.name || c.city, zip: c.zip || c.home_zip, n: c.provider_count}));
-    const seen = new Map();
-    for (const r of [...((rated && rated.results) || []), ...((soonest && soonest.results) || [])]) {
-      const l = r.location;
-      if (!l || !l.city || !/^\d{5}$/.test(l.zip || '')) continue;
-      if (!seen.has(l.city)) seen.set(l.city, new Map());
-      const z = seen.get(l.city);
-      z.set(l.zip, (z.get(l.zip) || 0) + 1);
-    }
-    return [...seen].map(([name, zips]) => ({name, zip: [...zips].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0][0]}));
-  })().sort((a, b) => a.name.localeCompare(b.name));
-  const cities = cityList.length ? h('section', {class: 'home-cities section', id: 'by-city', 'aria-labelledby': 'city-title'},
-    h('div', {class: 'section-head'}, h('div', {}, h('h2', {class: 'section-title', id: 'city-title'}, 'Find clinicians by city'),
-      h('p', {class: 'section-sub'}, 'Every clinician with open times near a city in ' + ((household.metro && household.metro.name) || 'this area') + '.'))),
-    h('ul', {class: 'city-grid'}, cityList.map(c => h('li', {}, link(searchHref({zip: c.zip}), {class: 'ulink'}, c.name),
-      c.n ? h('span', {class: 'az-count'}, String(c.n)) : null)))) : null;
+  const TOP = [['primary-care-doctors', 'Primary Care'], ['dentists', 'Dentist'], ['obgyns', 'OB-GYN'], ['dermatologists', 'Dermatologist'], ['psychiatrists', 'Psychiatrist'], ['eye-doctors', 'Eye Doctor']];
+  const top = TOP.filter(([id]) => spec(id)).map(([id, label]) => ({id, label, icon: spec(id).icon}));
+  for (const s of cat.specialties.slice().sort((a, b) => (b.provider_count || 0) - (a.provider_count || 0))) if (top.length < 6 && !top.some(t => t.id === s.id)) top.push({id: s.id, label: s.label, icon: s.icon});
+  const specs = h('section', {class: 'home-specs section'}, h('div', {class: 'section-head'}, h('h2', {class: 'section-title'}, 'What people look for most')),
+    h('div', {class: 'spec-tiles'}, top.map(s => link(specialtyHref(s.id), {class: 'spec-tile'}, h('span', {class: 'spec-tile-icon'}, icon(specialtyIcon(s.icon || s.id), 'icon')), h('span', {}, s.label)))));
 
-  // Common visit reasons, by the four specialties with the most clinicians.
-  const groups = popular.slice(0, 4).map(s => ({s, reasons: reasonsFor(cat, s.id).slice(0, 8)})).filter(g => g.reasons.length);
-  const reasons = groups.length ? h('section', {class: 'home-reasons section', id: 'visit-reasons', 'aria-labelledby': 'reasons-title'},
-    h('div', {class: 'section-head'}, h('div', {}, h('h2', {class: 'section-title', id: 'reasons-title'}, 'Common visit reasons'),
-      h('p', {class: 'section-sub'}, 'Search for the reason you need a visit; the list shows who sees patients for it.'))),
-    h('div', {class: 'reason-cols'}, groups.map(({s, reasons: rs}) => h('div', {class: 'reason-col'},
-      h('h3', {class: 'reason-col-title'}, link('/specialties/' + encodeURIComponent(s.id), {}, s.plural || s.label)),
-      h('ul', {}, rs.map(r => h('li', {}, link(searchHref({specialty: s.id, reason: r.id, zip}), {class: 'ulink'}, r.label))),
-        h('li', {class: 'reason-more'}, link('/specialties/' + encodeURIComponent(s.id), {class: 'reason-more-link'}, 'More about ' + (s.plural || s.label).toLowerCase()))))))) : null;
+  const prop = (art, title, label, href) => h('article', {class: 'prop-card'}, h('img', {src: '/art/' + art + '.svg', alt: '', width: 296, height: 296}), h('h3', {}, title), link(href, {class: 'btn btn-outline'}, label));
+  const props = h('section', {class: 'home-props', id: 'how-it-works', 'aria-labelledby': 'props-title'}, h('h2', {id: 'props-title'}, 'Care that fits around you'),
+    h('div', {class: 'prop-cards'}, prop('prop-plan', 'See who takes your plan', 'See specialties', '/specialties'), prop('prop-reviews', 'Read what patients say', 'See doctors', searchHref({zip, sort: 'rating'})),
+      prop('prop-book', 'Pick a time and book it online', 'See open times', searchHref({zip, from: today, to: today}))));
 
-  return {title: 'Find and book care', frame: 'site', route: 'home', nav: 'home', cls: 'page-home',
-    node: h('div', {class: 'home'}, hero, plans, ...rows, tilesSpec, how, visits, savedSec, practices, cities, reasons)};
+  const app = h('section', {class: 'home-app', 'aria-labelledby': 'app-title'}, h('div', {class: 'home-app-inner'},
+    h('div', {class: 'home-app-text'}, h('h2', {id: 'app-title'}, 'Every visit,', h('br'), ' in your pocket'), h('p', {}, 'Search, book and keep track of your family’s visits from your phone.'), storeBadges()),
+    h('img', {class: 'home-app-art', src: '/art/app-phone.svg', alt: '', width: 696, height: 570})));
+
+  const practices = h('section', {class: 'home-two', 'aria-labelledby': 'prac-title'}, h('img', {src: '/art/practice-desk.svg', alt: '', width: 696, height: 475}),
+    h('div', {}, h('p', {class: 'eyebrow'}, BRAND + ' for private practices'), h('h2', {id: 'prac-title'}, 'Run a practice with open times to fill?'),
+      h('ul', {class: 'dots'}, h('li', {}, 'Be found by patients who are looking nearby'), h('li', {}, 'Let them book online, day or night'),
+        h('li', {}, 'Have calls answered by ', notHere('button', {class: 'link-btn'}, NOT_HERE.phone, 'an AI phone assistant'), h('span', {class: 'tag-new'}, 'New'))),
+      link('/about/practices', {class: 'btn btn-primary'}, 'Learn about listing your practice')));
+
+  const hosp = ((hospitals && hospitals.hospitals) || []).slice().sort((a, b) => b.provider_count - a.provider_count).slice(0, 6);
+  const systems = h('section', {class: 'home-systems', 'aria-labelledby': 'sys-title'}, h('div', {}, h('p', {class: 'eyebrow'}, BRAND + ' for health systems'),
+    h('h2', {id: 'sys-title'}, 'Look up doctors by hospital'), notHere('button', {class: 'btn btn-primary'}, NOT_HERE.enterprise, 'Partner with ' + BRAND)),
+  h('div', {class: 'system-names'}, hosp.length ? hosp.map(x => link('/hospitals/' + encodeURIComponent(x.id), {class: 'system-name'}, x.name)) : link('/hospitals', {class: 'system-name'}, 'Browse hospitals')));
+
+  // Clinicians by city: each city's links are read when its row opens, so only specialties with a clinician there are listed.
+  const cityLinks = m => async () => {
+    const got = await read('locations.get', {metro: m.id});
+    const have = new Map((got.specialties || []).map(s => [s.id, s.count]));
+    const medicare = cat.carriers.find(c => /^medicare$/i.test(c.name));
+    const xs = CITY_LINKS.filter(([id]) => have.get(id)).map(([id, label]) => [m.name + ' ' + label, specialtyHref(id, {metro: m.id})]);
+    if (medicare) xs.push([m.name + ' Medicare', '/insurance/' + encodeURIComponent(medicare.id) + '?metro=' + m.id]);
+    if ((got.hospitals || []).length) xs.push([m.name + ' Hospitals', '/hospitals?metro=' + m.id]);
+    xs.push(['More in ' + m.name, '/locations/' + m.id]);
+    return h('div', {class: 'acc-links'}, xs.map(([t, href]) => link(href, {}, t)));
+  };
+  const cities = cat.metros.length ? h('section', {'aria-labelledby': 'city-title', id: 'by-city'}, h('h2', {class: 'section-title', id: 'city-title'}, 'Find doctors and dentists by city'),
+    h('div', {class: 'acc-grid'}, cat.metros.map(m => accordion(m.name, cityLinks(m))))) : null;
+
+  const jobs = h('section', {class: 'home-jobs', 'aria-labelledby': 'jobs-title'}, h('div', {}, h('p', {class: 'eyebrow'}, BRAND + ' jobs'), h('h2', {id: 'jobs-title'}, 'Help people get the care they need'),
+    link('/about/careers', {class: 'btn btn-primary'}, 'View job openings')), h('img', {src: '/art/jobs-team.svg', alt: '', width: 560, height: 464}));
+
+  const groups = REASON_GROUPS.map(([label, ids]) => {
+    const lists = ids.map(id => reasonsFor(cat, id)), out = [];
+    for (let i = 0; out.length < 12 && lists.some(l => i < l.length); i++) for (const l of lists) if (l[i] && out.length < 12 && !out.includes(l[i])) out.push(l[i]);
+    return [label, out];
+  }).filter(([, xs]) => xs.length);
+  const reasons = h('section', {'aria-labelledby': 'reasons-title', id: 'visit-reasons'}, h('h2', {class: 'section-title', id: 'reasons-title'}, 'Common visit reasons'),
+    h('div', {class: 'acc-grid'}, groups.map(([label, xs]) => accordion(label, h('div', {class: 'acc-links'}, xs.map(r => link(reasonHref(r), {}, r.label)))))));
+
+  return {title: 'Find a doctor and book online', frame: 'site', route: 'home', cls: 'page-home', flush: true,
+    node: h('div', {class: 'home'}, hero, mine, plans, ...rows, specs, props, app, practices, systems, h('div', {class: 'home-band'}, cities, jobs, reasons))};
 }

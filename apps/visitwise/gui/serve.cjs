@@ -1,7 +1,7 @@
 'use strict';
 // Start the PALE Web Host for Visitwise with a seed loaded through the Infra MCP, to look at the GUI by hand:
 //
-//   node apps/visitwise/gui/serve.cjs [--seed seed-1|minimal|FILE] [--run RUN] [--state-dir DIR] [--port PORT]
+//   node apps/visitwise/gui/serve.cjs [--seed NAME|minimal|FILE] [--run RUN] [--state-dir DIR] [--port PORT]
 //
 // Run it from the repository root. It does three things, each with the public runtime:
 // 1. Starts the Host: `node runtime/web/server.cjs --app visitwise --registry visitwise.registry.json --run RUN
@@ -11,7 +11,8 @@
 //    with fixtures/binding.json and fixtures/policies.json. The Infra connection then closes; the browser has no
 //    Infra route.
 // 3. Prints the Host's access link. Open it once; Ctrl-C stops the Host.
-// --seed seed-1 (the default) loads seeds/seed-1.json; --seed minimal loads fixtures/minimal.json. The run must be
+// --seed NAME loads seeds/NAME.json; --seed minimal loads fixtures/minimal.json. Without --seed it is seeds/default.json, or
+// else the first seed in seeds/ in this App's format, or else the minimal fixture. The run must be
 // new: the default is a fresh run in a new directory under the system's temporary folder. A run that already holds
 // a loaded seed is left as it is: the script stops the Host it started and exits without loading anything.
 const fs = require('node:fs');
@@ -27,11 +28,11 @@ const {Client} = require(path.join(ROOT, 'runtime', 'client.cjs'));
 const readJson = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 
 function options(argv) {
-  const o = {seed: 'seed-1', run: 'vw-review-' + crypto.randomBytes(4).toString('hex'), stateDir: '', port: ''};
+  const o = {seed: '', run: 'vw-review-' + crypto.randomBytes(4).toString('hex'), stateDir: '', port: ''};
   for (let i = 0; i < argv.length; i += 2) {
     const key = argv[i], value = argv[i + 1];
     if (!['--seed', '--run', '--state-dir', '--port'].includes(key) || value === undefined) {
-      throw new Error('Usage: node apps/visitwise/gui/serve.cjs [--seed seed-1|minimal|FILE] [--run RUN] [--state-dir DIR] [--port PORT]');
+      throw new Error('Usage: node apps/visitwise/gui/serve.cjs [--seed NAME|minimal|FILE] [--run RUN] [--state-dir DIR] [--port PORT]');
     }
     o[{'--seed': 'seed', '--run': 'run', '--state-dir': 'stateDir', '--port': 'port'}[key]] = value;
   }
@@ -39,12 +40,21 @@ function options(argv) {
   return o;
 }
 
-function seedFile(name) {
-  if (name === 'seed-1') return path.join(APP_DIR, 'seeds', 'seed-1.json');
-  if (name === 'minimal') return path.join(APP_DIR, 'fixtures', 'minimal.json');
-  if (fs.existsSync(name)) return path.resolve(name);
-  throw new Error('Unknown seed ' + name + ' (use seed-1, minimal or a file path)');
+// The seeds of seeds/ this version of the App can load (an older format is refused by env.load_seed), default first.
+const SEEDS = path.join(APP_DIR, 'seeds'), MINIMAL = path.join(APP_DIR, 'fixtures', 'minimal.json');
+function loadable() {
+  const schema = readJson(MINIMAL).schema;
+  return fs.readdirSync(SEEDS).filter(f => f.endsWith('.json') && !/\.(events|provenance)\.json$/.test(f) && readJson(path.join(SEEDS, f)).schema === schema)
+    .sort((a, b) => (b === 'default.json') - (a === 'default.json') || a.localeCompare(b, 'en', {numeric: true})).map(f => f.slice(0, -5));
 }
+function seedFile(name) {
+  if (!name) name = loadable()[0] || 'minimal';
+  if (name === 'minimal') return MINIMAL;
+  if (/^[\w-]+$/.test(name) && fs.existsSync(path.join(SEEDS, name + '.json'))) return path.join(SEEDS, name + '.json');
+  if (fs.existsSync(name)) return path.resolve(name);
+  throw new Error('Unknown seed ' + name + ' (use a name in seeds/, minimal or a file path)');
+}
+module.exports = {seedFile, loadable};
 
 // The Host, started as its own command. Resolves {child, accessUrl} once it prints the access link.
 function startHost(o) {
@@ -103,4 +113,4 @@ async function main() {
   console.log('Ctrl-C stops the Host.');
 }
 
-main().catch(e => { console.error(e.message || e); process.exitCode = 1; });
+if (require.main === module) main().catch(e => { console.error(e.message || e); process.exitCode = 1; });

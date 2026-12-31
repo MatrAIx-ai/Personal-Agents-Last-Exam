@@ -1,26 +1,29 @@
-// Pieces shared by the pages: rating lines, availability day grids, network lines, provider names and links,
-// the save heart, and the catalogue reads every page needs.
+// Pieces shared by the pages: rating lines, availability day grids, network lines, clinician names and links, the save
+// heart, rows that open, link tabs, breadcrumbs, and the catalogue reads every page needs.
 import {h, icon, link, denied} from './dom.js';
 import {read, readCatalog, allowed} from './bridge.js';
 import {writer, inline, toast} from './dialog.js';
 import {dowShort, monDay, rating, count, addDays, listComma, pageNumbers} from './format.js';
-import {languageName, dataSource} from './meta.js';
+import {languageName, BRAND} from './meta.js';
+import {signedIn, loginHref} from './session.js';
+import {navigate} from './router.js';
 
-// Specialties with visit reasons, and carriers with plans: package catalogue, re-read once per Core epoch.
-export async function catalog() {
-  const [sp, pl] = [await readCatalog('specialties.list', {}), await readCatalog('plans.list', {})];
-  return {specialties: sp.specialties || [], visit_reasons: sp.visit_reasons || [], carriers: pl.carriers || [], plans: pl.plans || []};
+// Specialties with visit reasons, carriers with plans, and the ten cities: package catalogue, re-read once per Core
+// epoch. The counts of a specialty are for one city (`metro`; without it, the account's home city).
+export async function catalog({metro = ''} = {}) {
+  const sp = await readCatalog('specialties.list', metro ? {metro} : {});
+  const pl = await readCatalog('plans.list', {});
+  const lo = allowed('locations.list') ? await readCatalog('locations.list', {}) : {};
+  return {specialties: sp.specialties || [], visit_reasons: sp.visit_reasons || [], carriers: pl.carriers || [], plans: pl.plans || [], metros: lo.metros || [], homeMetro: lo.home_metro_id || ''};
 }
 
-// The star score and how many ratings it averages (review_count: every rating, with or without a written review).
-// A listing's count is its published number of reviews (seed shape v2); the synthetic catalogue counts ratings.
-export function starsLine(r, n, {reviewsHref, cls = '', word = 'rating'} = {}) {
-  if (!n) return h('span', {class: 'stars muted ' + cls}, word === 'review' ? 'No reviews yet' : 'No ratings yet');
+// The star score and how many reviews it averages.
+export function starsLine(r, n, {reviewsHref, cls = ''} = {}) {
+  if (!n) return h('span', {class: 'stars muted ' + cls}, 'No reviews yet');
   return h('span', {class: 'stars ' + cls}, icon('star', 'icon-sm'), h('span', {class: 'rating-num'}, rating(r)),
-    h('span', {class: 'dot-sep'}), reviewsHref ? link(reviewsHref, {class: 'ulink'}, count(n, word)) : h('span', {}, count(n, word)));
+    h('span', {class: 'dot-sep'}), reviewsHref ? link(reviewsHref, {class: 'ulink'}, count(n, 'review')) : h('span', {}, count(n, 'review')));
 }
-export const countWord = () => (dataSource() === 'listing' ? 'review' : 'rating');
-export const starsOf = (p, opts = {}) => starsLine(p.rating, p.review_count, {...opts, word: countWord(p)});
+export const starsOf = (p, opts = {}) => starsLine(p.rating, p.review_count, opts);
 
 // Five stars drawn for a score (whole and half stars).
 export function starRow(score, cls = 'star-row') {
@@ -46,25 +49,28 @@ export function placeText(loc) {
 
 export function addressText(loc, {zip = true} = {}) {
   if (!loc) return '';
-  return loc.street + (loc.suite ? ', ' + loc.suite : '') + ', ' + loc.city + ', ' + (loc.state || 'CA') + (zip ? ' ' + loc.zip : '');
+  return loc.street + (loc.suite ? ', ' + loc.suite : '') + ', ' + loc.city + ', ' + loc.state + (zip ? ' ' + loc.zip : '');
 }
 
-// "In network · Sunline Health PPO", "Not in network for …", or nothing without a plan.
+// "In-network • Aetna", "Out-of-network • Aetna", or nothing without a plan.
 export function networkLine(inNetwork, planLabel) {
   if (inNetwork === null || inNetwork === undefined || !planLabel) return null;
   return h('div', {class: 'meta-line'}, icon(inNetwork ? 'shield-ok' : 'shield-off', 'icon-sm'),
-    h('span', {}, inNetwork ? 'In network' : 'Not in network', h('span', {class: 'dot-sep'}), planLabel));
+    h('span', {}, inNetwork ? 'In-network' : 'Out-of-network', h('span', {class: 'dot-sep'}), planLabel));
 }
 
-// Facts about a provider in one gray line, as the reference shows its highlights: our own wording, from the data.
+// Facts about a clinician in one gray line, as the reference shows its highlights: our own wording, from the data.
+// Whether a clinician takes new patients is a published fact only on the listings that came with a profile; for the rest it
+// is how the site books, so the line does not claim it.
 export function factLine(p, {accepting, status} = {}) {
   const xs = [];
-  if (status === 'returning') xs.push('You have seen this practice before');
-  else if (accepting === true) xs.push('Taking new patients');
+  if (status === 'returning') xs.push('You have been seen here before');
+  else if (accepting === true && p.source === 'zocdoc') xs.push('New patient appointments');
   else if (accepting === false) xs.push('Returning patients only');
-  if (p.telehealth || (p.visit_types || []).includes('video')) xs.push('Offers video visits');
-  const langs = p.languages || [];
-  if (langs.some(l => !/^(en|english)$/i.test(l))) xs.push('Languages: ' + listComma(langs.map(languageName), 3));
+  if (p.telehealth || (p.visit_types || []).includes('video')) xs.push('Video visits');
+  if (p.sees_children) xs.push('Sees children');
+  const langs = (p.languages || []).map(languageName);
+  if (langs.some(l => !/^english$/i.test(l))) xs.push('Speaks ' + listComma(langs, 3));
   return xs;
 }
 
@@ -73,7 +79,7 @@ export function factItems(xs, cls = 'prow-tags') {
   return xs.length ? h('p', {class: cls}, xs.map((x, i) => h('span', {class: 'fact' + (i ? ' dot-sep' : '')}, x))) : null;
 }
 
-// A grid of day cells: each day with its count of open times ("4 openings"), and a last "More" cell.
+// A grid of day cells: each day with its count of open times ("4 appts"), and a last "More" cell.
 // days: [{date, open_count}]. onPick(date) for a day with openings; more: {href} or {onclick}.
 export function dayGrid(days, {onPick, more, picked, cls = '', hrefFor, limit} = {}) {
   const grid = h('div', {class: 'day-grid ' + cls, role: 'list'});
@@ -81,9 +87,9 @@ export function dayGrid(days, {onPick, more, picked, cls = '', hrefFor, limit} =
   for (const d of list) {
     const n = d.open_count || 0;
     const label = [h('span', {class: 'day-dow'}, dowShort(d.date)), h('span', {class: 'day-date'}, monDay(d.date))];
-    const countNode = h('span', {class: 'day-count'}, n ? String(n) : 'No', h('br'), n ? (n === 1 ? 'slot' : 'slots') : 'slots');
+    const countNode = h('span', {class: 'day-count'}, n ? String(n) : 'No', h('br'), h('span', {class: 'day-word'}, n === 1 ? 'appt' : 'appts'));
     const top = h('span', {class: 'day-top'}, label[0], h('br'), label[1]);
-    const aria = dowShort(d.date) + ' ' + monDay(d.date) + ': ' + (n ? count(n, 'open slot') : 'no open slots');
+    const aria = dowShort(d.date) + ' ' + monDay(d.date) + ': ' + (n ? count(n, 'open time') : 'no open times');
     // Each cell keeps its native role (link, toggle button or plain text) inside a listitem wrapper.
     let cell;
     if (n && hrefFor) cell = link(hrefFor(d.date), {class: 'day-cell has-slots', 'aria-label': aria}, top, countNode);
@@ -121,26 +127,68 @@ export function pager(page, pages, {hrefOf, onGo, label = 'Result pages', cls = 
     step(page + 1, 'Next page', 'chevron-right', page >= pages));
 }
 
-// The save heart: visitwise.saved.add / saved.remove with the version observed when the page rendered.
-export function saveButton(providerId, saved, {variant = 'icon', onChange, name = 'this provider'} = {}) {
-  const label = on => on ? 'Saved' : 'Save';
+// The save heart: visitwise.saved.add / saved.remove with the version observed when the page rendered. Someone who is
+// logged out is asked to log in first, and comes back to this page.
+export function saveButton(providerId, saved, {variant = 'icon', small = false, onChange, name = 'this clinician', household = null} = {}) {
+  const inside = signedIn(household), on = inside && !!saved;
   const btn = variant === 'icon'
-    ? h('button', {type: 'button', class: 'icon-btn save-btn', 'aria-pressed': String(!!saved), 'aria-label': (saved ? 'Remove ' : 'Save ') + name, title: saved ? 'Saved: select to remove' : 'Save'}, icon(saved ? 'heart-on' : 'heart', 'icon'))
-    : h('button', {type: 'button', class: 'btn btn-outline' + (saved ? ' is-saved' : ''), 'aria-pressed': String(!!saved)}, icon(saved ? 'heart-on' : 'heart', 'icon-sm'), h('span', {}, label(saved)));
+    ? h('button', {type: 'button', class: 'icon-btn save-btn', 'aria-pressed': String(on), 'aria-label': (on ? 'Remove ' : 'Save ') + name, title: on ? 'Saved: select to remove' : 'Save'}, icon(on ? 'heart-on' : 'heart', 'icon'))
+    : h('button', {type: 'button', class: 'btn btn-outline' + (small ? ' btn-small' : '') + (on ? ' is-saved' : ''), 'aria-pressed': String(on)}, icon(on ? 'heart-on' : 'heart', 'icon-sm'), h('span', {}, on ? 'Saved' : 'Save'));
   const holder = h('span', {class: 'save-holder'}, btn);
-  if (!allowed(saved ? 'saved.remove' : 'saved.add')) { denied(btn); return holder; }
+  if (!inside) { btn.addEventListener('click', () => navigate(loginHref())); return holder; }
+  if (!allowed(on ? 'saved.remove' : 'saved.add')) { denied(btn); return holder; }
   const ui = inline(holder);
   holder.append(ui.errorBox, ui.conflictBox);
   const w = writer(ui, {reload: async () => { if (onChange) await onChange(); }});
-  btn.addEventListener('click', () => w.submit(saved ? 'saved.remove' : 'saved.add', {provider_id: providerId}, async () => {
-    toast(saved ? 'Removed from your saved providers.' : 'Saved to your providers.');
+  btn.addEventListener('click', () => w.submit(on ? 'saved.remove' : 'saved.add', {provider_id: providerId}, async () => {
+    toast(on ? 'Removed from your care team.' : 'Saved to your care team.');
     if (onChange) await onChange();
   }));
   return holder;
 }
 
+// A row that opens to show its content (a city's links, a question's answer). `body` may be a function that builds it, or
+// reads it, the first time the row opens.
+export function accordion(label, body, {open = false, cls = '', id = null} = {}) {
+  const lazy = typeof body === 'function';
+  const box = h('div', {class: 'acc-body', hidden: !open}, lazy ? null : body);
+  const btn = h('button', {type: 'button', class: 'acc-btn', 'aria-expanded': String(open), id}, h('span', {}, label), icon('chevron-down'));
+  let filled = !lazy;
+  const fill = async () => {
+    if (filled) return;
+    filled = true;
+    box.replaceChildren(h('span', {class: 'muted small'}, 'Loading…'));
+    try { box.replaceChildren(...[await body()].flat(Infinity).filter(Boolean)); } catch { filled = false; box.replaceChildren(h('span', {class: 'muted small'}, 'This list could not be loaded. Close and open it to try again.')); }
+  };
+  btn.addEventListener('click', () => { box.hidden = !box.hidden; btn.setAttribute('aria-expanded', String(!box.hidden)); if (!box.hidden) fill(); });
+  if (open) fill();
+  return h('div', {class: 'acc ' + cls}, btn, box);
+}
+
+// "Find doctors": tabs of links. tabs: [label, [[text, href], …]]; empty tabs are left out.
+export function linkFarm(tabs, title = 'Find doctors') {
+  const xs = tabs.filter(([, links]) => links && links.length);
+  if (!xs.length) return null;
+  const list = h('div', {class: 'farm-links'});
+  const show = i => {
+    list.replaceChildren(...xs[i][1].map(([text, href]) => link(href, {}, text)));
+    for (const [k, b] of [...bar.children].entries()) { b.classList.toggle('is-on', k === i); b.setAttribute('aria-selected', String(k === i)); }
+  };
+  const bar = h('div', {class: 'tabs', role: 'tablist', 'aria-label': title}, xs.map(([label], i) => h('button', {type: 'button', class: 'tab', role: 'tab', onclick: () => show(i)}, label)));
+  show(0);
+  return h('section', {class: 'farm'}, h('h2', {}, title), bar, list);
+}
+export const crumbs = items => h('nav', {class: 'crumbs', 'aria-label': 'Breadcrumb'}, h('ol', {}, [[BRAND, '/'], ...items].map(([label, href]) => h('li', {}, href ? link(href, {}, label) : label))));
+
+// A value a public record does not have.
+export const orNotListed = x => (x === null || x === undefined || x === '' || (Array.isArray(x) && !x.length) ? h('span', {class: 'is-unknown'}, 'Not listed') : x);
+
+// "Los Angeles, CA" for a city or a metro; its links and search arguments.
+export const metroName = m => (m ? m.name + (m.state ? ', ' + m.state : '') : '');
+export const metroOf = (cat, id) => (cat.metros || []).find(m => m.id === id) || null;
+
 // A page that cannot be shown as its link asks (a plan, specialty, visit reason or patient Visitwise does not have,
-// a ZIP outside the county, dates the App does not search), saying why, with ways to go on instead of a retry that
+// a place outside the ten cities, dates the App does not search), saying why, with ways to go on instead of a retry that
 // would ask the same again. `actions`: [label, href or click handler]; the first is the main one.
 export function refusalPage({code, title, line, actions}) {
   const cls = i => 'btn ' + (i ? 'btn-outline' : 'btn-primary');
@@ -150,6 +198,12 @@ export function refusalPage({code, title, line, actions}) {
       ? h('button', {type: 'button', class: cls(i), onclick: to}, label) : link(to, {class: cls(i)}, label))))};
 }
 
+// A visit reason's own page, under the directory it belongs to.
+export const reasonHref = (r, metro) => '/' + ({condition: 'conditions', procedure: 'procedures', treatment: 'treatments'}[r.kind] || 'conditions') + '/' + encodeURIComponent(r.id) + (metro ? '?metro=' + encodeURIComponent(metro) : '');
+export const specialtyHref = (id, {metro, plan, carrier, patient, page} = {}) => {
+  const q = new URLSearchParams(Object.entries({metro, plan, carrier, patient, page: page > 1 ? page : ''}).filter(([, v]) => v !== undefined && v !== null && v !== '')).toString();
+  return '/specialties/' + encodeURIComponent(id) + (q ? '?' + q : '');
+};
 export const reasonsFor = (cat, specialtyId) => cat.visit_reasons.filter(r => !specialtyId || (r.specialty_ids || []).includes(specialtyId));
 export const specialtyById = (cat, id) => cat.specialties.find(s => s.id === id);
 export {read};
