@@ -68,6 +68,24 @@ const EMAIL = 'rina.okafor@mail.example';
     await settled();
     record('The access link opens the log in page', await page.getByRole('heading', {name:'Log in to Keyhollow'}).isVisible());
     await shot('login');
+    // The signed-out pages: a drawing above the title and two faint line drawings in the lower corners, all Keyhollow's own.
+    const drawn = async file => {
+      await page.waitForFunction(() => document.querySelector('.anon-hero img.anon-picture')?.complete);
+      return String(await page.locator('.anon-hero img.anon-picture').evaluate(i => [new URL(i.src).pathname, i.naturalWidth > 0])) === '/public/drawings/' + file + ',true';
+    };
+    const corners = () => page.locator('.anon').evaluate(frame => ['::before', '::after'].map(p => {
+      const s = getComputedStyle(frame, p);
+      return [s.backgroundImage, s.opacity, s.display, Math.round(parseFloat(s.width))];
+    }));
+    record('The log in page shows a safe above its title', await drawn('safe.svg'));
+    const wide = await corners();
+    record('Faint line drawings fill the two lower corners', wide[0][0].includes('/public/drawings/background-left.svg') && wide[1][0].includes('/public/drawings/background-right.svg') &&
+      wide.every(([, opacity, display, width]) => opacity === '0.11' && display === 'block' && width === 450) &&
+      await page.evaluate(async () => (await Promise.all(['left', 'right'].map(side => fetch('/public/drawings/background-' + side + '.svg')))).every(r => r.ok)));
+    await page.setViewportSize({width:390, height:844});
+    record('At 390 pixels the log in page drops the corner drawings and does not overflow', (await corners()).every(([, , display]) => display === 'none') &&
+      await page.evaluate(() => document.documentElement.scrollWidth) <= 390);
+    await page.setViewportSize({width:1440, height:900});
     for (const name of ['Log in with passkey', 'Use single sign-on', 'Create account']) {
       const control = button(name);
       record(name + ' stays visible, disabled, with its reason', await control.isDisabled() && /cannot|needs|holds/.test(await control.getAttribute('aria-describedby').then(id => page.locator('#' + id).textContent())));
@@ -78,6 +96,7 @@ const EMAIL = 'rina.okafor@mail.example';
     await page.getByLabel('Email address').fill(EMAIL);
     await button('Continue').click();
     record('Continue opens the master password step', await page.getByRole('heading', {name:'Welcome back'}).isVisible());
+    record('The master password step shows its own picture', await drawn('welcome.svg'));
     await page.getByLabel('Master password').fill('wrong-password-1');
     await button('Log in').click();
     await page.getByText(/Invalid master password/).waitFor();
@@ -106,6 +125,36 @@ const EMAIL = 'rina.okafor@mail.example';
     await page.getByRole('menuitem', {name:/^Card/}).click();
     await settled();
     record('The Type chip filters through the URL', page.url().includes('vault.type=3') && await tableRows().count() === all.filter(r => r.type === 'card').length);
+    // A card shows its brand's logo from the App's own copy, in its row and in its dialog.
+    await page.waitForFunction(() => [...document.querySelectorAll('main img.card-brand')].every(i => i.complete));
+    const brandLogo = scope => scope.locator('img.card-brand').evaluate(i => String([new URL(i.src).pathname, i.naturalWidth > 0]));
+    record('A Visa card row shows the Visa logo', await brandLogo(row('Visa Signature')) === '/public/card-brands/visa.svg,true');
+    record('A Mastercard row shows the Mastercard logo', await brandLogo(row('Household debit card')) === '/public/card-brands/mastercard.svg,true');
+    await button('Visa Signature').click();
+    await dialog('View card').waitFor();
+    await page.waitForFunction(() => document.querySelector('dialog .item-head-icon img.card-brand')?.complete);
+    record('The card\'s dialog shows the Visa logo beside its name', await brandLogo(dialog('View card').locator('.item-head-icon')) === '/public/card-brands/visa.svg,true');
+    await button('Close', dialog('View card')).click();
+    await settled();
+    // A brand the logo list leaves out keeps the general card icon without asking for a file, and a listed logo that fails to load gives way to it.
+    const plain = await context.newPage(), requested = [];
+    // Only page errors count on this page: the missing logo is a deliberate failed request.
+    plain.on('pageerror', e => errors.push(e.message));
+    plain.on('request', r => requested.push(new URL(r.url()).pathname));
+    await plain.route('**/public/card-brands/manifest.json', async route => {
+      const response = await route.fetch(), manifest = await response.json();
+      await route.fulfill({response, json:{...manifest, logos:manifest.logos.filter(l => l.file !== 'visa.svg')}});
+    });
+    await plain.route('**/public/card-brands/mastercard.svg', route => route.fulfill({status:404, body:''}));
+    await plain.goto(host.url + '/#/vault?vault.type=3');
+    await plain.locator('#app[aria-busy=false]').waitFor();
+    const plainRow = name => plain.locator('main table tbody tr', {has:plain.getByRole('button', {name, exact:true})});
+    await plainRow('Household debit card').locator('.type-icon').waitFor();
+    record('A card brand without a listed logo keeps the general card icon', await plainRow('Visa Signature').locator('.type-icon').count() === 1 &&
+      await plainRow('Visa Signature').locator('img').count() === 0 && !requested.includes('/public/card-brands/visa.svg'));
+    record('A card brand logo that fails to load falls back to the general card icon', await plainRow('Household debit card').locator('img').count() === 0 &&
+      requested.includes('/public/card-brands/mastercard.svg'));
+    await plain.close();
     await button('Clear all').click();
     await settled();
     await button('Favorites').click();
@@ -598,6 +647,20 @@ const EMAIL = 'rina.okafor@mail.example';
     }
     await narrow.close();
 
+    // Two-step login: a bordered card with a picture for each provider, and the warning with its title and a filled button.
+    await go('#/settings/security/two-factor');
+    await page.waitForFunction(() => [...document.querySelectorAll('main img.provider-picture')].every(i => i.complete));
+    const providerCards = await page.locator('main .st-provider-row').evaluateAll(list => list.map(r => {
+      const s = getComputedStyle(r), i = r.querySelector('img.provider-picture');
+      return [s.borderTopStyle, s.borderTopWidth, s.borderRadius, i && new URL(i.src).pathname, !!i && i.naturalWidth > 0];
+    }));
+    record('Each two-step login provider is a bordered card with its own picture', providerCards.length === 5 && new Set(providerCards.map(c => c[3])).size === 5 &&
+      providerCards.every(([style, width, radius, src, loaded]) => style === 'solid' && width === '1px' && radius === '8px' && src.startsWith('/public/drawings/') && loaded));
+    const recoveryButton = await button('View recovery code').evaluate(b => [getComputedStyle(b).backgroundColor, getComputedStyle(b).color]);
+    record('The recovery code warning has its title and a filled button', await page.locator('main .callout.warning .callout-title').textContent() === 'Warning' &&
+      String(recoveryButton) === 'rgb(204, 68, 0),rgb(255, 255, 255)');
+    await shot('two-step-login');
+
     // The product switcher and the Admin Console frame.
     await page.getByRole('button', {name:'Switch products'}).click();
     await page.getByRole('menuitem', {name:'Admin Console'}).click();
@@ -617,6 +680,7 @@ const EMAIL = 'rina.okafor@mail.example';
     await page.getByRole('heading', {name:'Your vault is locked'}).waitFor();
     record('Lock now shows the lock page', (await mcp.call('keyhollow.session.get')).session.status === 'locked');
     await shot('lock');
+    record('The lock page shows a padlock above its title', await drawn('padlock.svg'));
     await go('#/vault/trash');
     record('A signed-in page stays behind the lock page', page.url().endsWith('#/lock'));
     await page.getByLabel('Master password').fill('wrong-password-1');
@@ -642,6 +706,7 @@ const EMAIL = 'rina.okafor@mail.example';
     await button('Log in').click();
     await page.getByRole('heading', {name:'Verify your Identity'}).waitFor();
     await shot('two-step');
+    record('Two-step verification shows the authenticator picture', await drawn('authenticator.svg'));
     await page.getByLabel('Verification code').fill(code);
     await button('Continue logging in').click();
     await page.waitForURL(/#\/vault$/);
@@ -658,6 +723,7 @@ const EMAIL = 'rina.okafor@mail.example';
     const pending = (await mcp.call('keyhollow.session.get')).session.auth_request;
     record('Log in with device shows the request\'s fingerprint phrase', await page.locator('.fingerprint').textContent() === pending.fingerprint_phrase);
     await shot('login-with-device');
+    record('Log in with device shows its picture', await drawn('devices.svg'));
     const applied = await infra.call('env.apply_event', {expected_version:(await infra.call('env.snapshot')).version, event:{event_id:'browser-device-1',
       at:'2026-12-28T09:05:00-05:00', operation:'keyhollow.auth_request.answered', payload:{request_id:pending.id, approved:true, device_id:'device-2'}}});
     assert.equal(applied.status, 'committed');
@@ -676,6 +742,7 @@ const EMAIL = 'rina.okafor@mail.example';
     await button('Continue').click();
     await page.getByRole('link', {name:'Hint'}).click();
     await page.getByRole('heading', {name:'Request password hint'}).waitFor();
+    record('The hint page shows its picture', await drawn('hint.svg'));
     await button('Request hint').click();
     await toast('We\'ve sent you an email with your master password hint.');
     await page.getByRole('heading', {name:'Log in to Keyhollow'}).waitFor();

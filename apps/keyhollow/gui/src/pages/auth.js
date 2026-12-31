@@ -17,6 +17,7 @@ import {button, busy} from '../components/controls.js';
 import {textField, passwordField, checkbox, checkEmail, checkMin} from '../components/forms.js';
 import {toast, errorToast} from '../components/toast.js';
 import {simpleDialog, openDialog} from '../components/dialog.js';
+import {heroPicture} from '../components/pictures.js';
 
 const HOST = 'vault.keyhollow.example';
 const REASONS = {
@@ -34,7 +35,7 @@ export function anonFrame(root, {title, subtitle, illustration = 'lock', card, s
   document.title = 'Keyhollow Web vault';
   clear(root, h('div', {class:'anon'},
     h('div', {class:'anon-logo'}, h('img', {src:'/favicon.svg', alt:''}), 'Keyhollow'),
-    h('div', {class:'anon-hero'}, h('div', {class:'illustration', 'aria-hidden':'true'}, icon(illustration)), h('h1', {}, title), subtitle && h('p', {}, subtitle)),
+    h('div', {class:'anon-hero'}, heroPicture(illustration), h('h1', {}, title), subtitle && h('p', {}, subtitle)),
     h('main', {class:'anon-card'}, card),
     secondary && h('div', {class:'anon-secondary'}, secondary),
     h('footer', {class:'anon-footer'}, h('div', {}, footer || ['Accessing: ', h('strong', {}, HOST)]),

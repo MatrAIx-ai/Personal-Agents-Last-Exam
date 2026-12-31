@@ -72,6 +72,18 @@ test('the pages are served by the public Web Host and read and write only throug
       assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), logo.sha256, logo.file);
       assert.equal(logo.source, breach.logo_path, logo.file);
     }
+    // Keyhollow's drawings and the card brand logos: each folder holds exactly the files its manifest lists, served as recorded.
+    for (const [folder, key] of [['drawings', 'drawings'], ['card-brands', 'logos']]) {
+      const listed = (await (await fetch(origin + '/public/' + folder + '/manifest.json', {headers})).json())[key];
+      assert.deepEqual(listed.map(p => p.file).sort(), fs.readdirSync(path.join(app, 'gui/public', folder)).filter(f => f !== 'manifest.json').sort(), folder);
+      for (const picture of listed) {
+        const r = await fetch(origin + '/public/' + folder + '/' + picture.file, {headers}), bytes = Buffer.from(await r.arrayBuffer());
+        assert.ok(r.headers.get('content-type').startsWith(picture.content_type), picture.file);
+        assert.equal(bytes.length, picture.bytes, picture.file);
+        assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'), picture.sha256, picture.file);
+        assert.ok(!/<script|foreignObject|\son[a-z]+\s*=|href="(?!#|data:image\/)/i.test(bytes.toString('utf8')), picture.file + ' has no script, event attribute or outside reference');
+      }
+    }
     // No inline script or style, and no request to another origin.
     const page = fs.readFileSync(path.join(app, web.page), 'utf8');
     assert.ok(!/<script(?![^>]*\bsrc=)/.test(page) && !/\sstyle=/.test(page) && !/<style/.test(page), 'the document has no inline script or style');

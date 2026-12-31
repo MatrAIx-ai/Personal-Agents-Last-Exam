@@ -116,6 +116,7 @@ button:disabled { cursor: not-allowed; }
   background: var(--avatar, var(--tile-purple));
 }
 .site-icon { width: 24px; height: 24px; border-radius: var(--radius-md); flex: none; }
+.card-brand { width: 24px; height: 19px; object-fit: contain; flex: none; }
 .type-icon { width: 24px; height: 24px; color: var(--fg-body); display: inline-flex; align-items: center; justify-content: center; flex: none; }
 
 /* ---------- buttons ---------- */
@@ -627,6 +628,7 @@ dialog.drawer::backdrop { background: transparent; }
 .item-head { display: flex; align-items: center; gap: 8px; }
 .item-head .item-head-icon { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; flex: none; }
 .item-head .item-head-icon .site-icon { width: 36px; height: 36px; }
+.item-head .item-head-icon .card-brand { width: 36px; height: 28px; }
 .item-head .item-head-icon .globe { width: 36px; height: 36px; border-radius: 50%; background: var(--bg-alt); color: var(--fg-subtle); display: flex; align-items: center; justify-content: center; }
 .item-head h3 { font-size: 18px; line-height: 26px; overflow-wrap: anywhere; }
 .item-places { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 12px; font-size: 14px; }
@@ -683,18 +685,22 @@ dialog.drawer::backdrop { background: transparent; }
 .tabs button[aria-selected="true"] { color: var(--brand); border-bottom-color: var(--brand); }
 
 /* ---------- signed-out pages ---------- */
-.anon { min-height: 100vh; display: flex; flex-direction: column; align-items: center; background: var(--bg-alt); padding: 32px 16px 24px; }
+.anon { position: relative; min-height: 100vh; display: flex; flex-direction: column; align-items: center; background: var(--bg-alt); padding: 32px 16px 24px; }
+/* Light line drawings in the two lower corners, faded and sized as the web vault draws them behind its signed-out pages. */
+.anon::before, .anon::after {
+  content: ""; position: absolute; bottom: 0; width: 35%; max-width: 450px; opacity: 0.11; pointer-events: none;
+  background-repeat: no-repeat; background-size: contain;
+}
+.anon::before { left: 0; aspect-ratio: 500 / 226; background-image: url("/public/drawings/background-left.svg"); background-position: left bottom; }
+.anon::after { right: 0; aspect-ratio: 500 / 296; background-image: url("/public/drawings/background-right.svg"); background-position: right bottom; }
 .anon-logo { display: flex; align-items: center; gap: 10px; align-self: flex-start; margin: 0 0 24px 8px; color: var(--fg-heading); font-size: 24px; font-weight: 600; }
 .anon-logo img { width: 32px; height: 32px; }
 .anon-hero { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 8px 0 24px; text-align: center; max-width: 480px; }
-.anon-hero .illustration {
-  display: flex; align-items: center; justify-content: center; width: 72px; height: 72px; margin-bottom: 8px; border-radius: 50%;
-  background: var(--bg); color: var(--brand); border: 1px solid var(--border);
-}
-.anon-hero .illustration .icon { width: 36px; height: 36px; stroke-width: 1.5; }
+.anon-picture { width: 96px; height: 96px; }
+@media (max-width: 639px) { .anon-picture { width: 80px; height: 80px; } }
 .anon-hero h1 { font-size: 30px; line-height: 40px; }
 .anon-hero p { color: var(--fg-body); overflow-wrap: anywhere; }
-.anon-card { width: 100%; max-width: 480px; padding: 32px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-xl); }
+.anon-card { position: relative; z-index: 1; width: 100%; max-width: 480px; padding: 32px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-xl); }
 .anon-card .button.block + .button.block, .anon-card .has-reason.block + .has-reason.block, .anon-card .button.block + .has-reason.block { margin-top: 12px; }
 .anon-card .or { margin: 12px 0; text-align: center; color: var(--fg-subtle); font-size: 14px; }
 .anon-card .hint-link { display: inline-block; margin: -8px 0 20px; font-size: 14px; font-weight: 600; }
@@ -751,6 +757,7 @@ dialog.drawer::backdrop { background: transparent; }
   .dialog-footer { padding: 12px 16px; flex-wrap: wrap; }
   .field-row { flex-direction: column; gap: 0; }
   .anon-card { padding: 20px; }
+  .anon::before, .anon::after { display: none; }
   .card-grid { grid-template-columns: 1fr; padding: 12px; }
 }
 .filter-chip .applied-label { padding: 3px 4px 3px 8px; }
@@ -958,11 +965,15 @@ h1.settings-section-title, .settings-section.major > h1 { font-size: 30px; line-
 .half { max-width: 50%; }
 .st-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .rule { margin: 24px 0; border: 0; border-top: 1px solid var(--border); }
-.button.warning { background: var(--bg); border-color: var(--warning); color: var(--warning); }
-.button.warning:hover:not(:disabled) { background: var(--warning-soft); }
+.button.warning { background: var(--warning); border-color: var(--warning); color: #fff; }
+.button.warning:hover:not(:disabled) { background: #b23300; border-color: #b23300; }
 .callout-body { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .callout-title + .callout-text { margin-top: 4px; }
 .callout-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+/* A titled callout sets its icon beside the title, with the text and buttons below both, as the web vault's callouts do. */
+.callout:has(> .callout-body > .callout-title) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 8px; }
+.callout:has(> .callout-body > .callout-title) > .callout-body { display: contents; }
+.callout:has(> .callout-body > .callout-title) :is(.callout-text, .callout-actions) { grid-column: 1 / -1; }
 .callout.success { border-color: #a7dfba; background: var(--success-soft); }
 .callout.success > .icon { color: var(--success); }
 .help-link { width: 24px; height: 24px; color: var(--fg-subtle); }
@@ -997,15 +1008,17 @@ form[aria-label="Change email"] .half { margin-bottom: 16px; }
 
 /* Security */
 .st-provider-list { margin: 0; padding: 0; list-style: none; }
-.st-provider-row { display: flex; align-items: center; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--border-light); }
-.st-provider-picture {
-  display: flex; align-items: center; justify-content: center; flex: none; width: 70px; height: 56px;
-  border-radius: var(--radius-lg); background: var(--brand-soft); color: var(--brand);
+.st-provider-row {
+  display: flex; align-items: center; gap: 12px; padding: 16px 12px 16px 0; margin-bottom: 6px;
+  border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg);
 }
-.st-provider-picture .icon { width: 28px; height: 28px; }
-.st-provider-text { flex: 1; min-width: 0; }
+.st-provider-picture { display: flex; align-items: center; justify-content: center; flex: none; min-width: 120px; }
+.provider-picture { width: 70px; height: 70px; }
+/* Beside the navigation the column is narrow, so the picture keeps less room and the text more. */
+@media (max-width: 1023px) { .st-provider-picture { min-width: 88px; } }
+.st-provider-text { flex: 1; min-width: 0; padding: 8px 16px 8px 12px; }
 .st-provider-text h3 { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 16px; line-height: 24px; }
-.st-provider-text p { color: var(--fg-body); font-size: 14px; }
+.st-provider-text p { margin-top: 8px; color: var(--fg-body); font-size: 14px; }
 .turned-on { display: inline-flex; color: var(--success); }
 .turned-on .icon { width: 18px; height: 18px; }
 .recovery-code { margin: 8px 0; font-family: var(--font-mono); font-size: 22px; line-height: 32px; text-align: center; overflow-wrap: anywhere; }
@@ -1111,8 +1124,10 @@ form[aria-label="Change email"] .half { margin-bottom: 16px; }
   .table .col-first { display: none; }
   .table .col-access { width: 104px; }
   .table .col-recent { width: 40%; }
-  .st-provider-row { flex-wrap: wrap; }
-  .st-provider-picture { width: 56px; height: 48px; }
+  .st-provider-row { flex-wrap: wrap; padding-left: 12px; }
+  .st-provider-picture { min-width: 0; }
+  .provider-picture { width: 56px; height: 56px; }
+  .st-provider-text { padding: 0; }
   .billing-card { padding: 16px; }
   /* A tab bar wider than the screen, such as Security's six tabs, scrolls sideways. */
   .page-tabs { overflow-x: auto; }
@@ -1135,7 +1150,7 @@ html.theme-dark {
   --border: #314158; --border-light: #263449; --border-strong: #45556c;
   --danger: #ff8080; --danger-soft: #3a1518; --success: #5fd48a; --success-soft: #10301f; --warning: #ffa25f; --warning-soft: #3a2410; --info-soft: #14254a;
 }
-html.theme-dark .button.primary, html.theme-dark .button.danger { color: #0f172b; }
+html.theme-dark .button.primary, html.theme-dark .button.danger, html.theme-dark .button.warning { color: #0f172b; }
 html.theme-dark .badge.danger, html.theme-dark .callout.danger { border-color: #6b2a2e; }
 html.theme-dark .badge.success, html.theme-dark .callout.success { border-color: #1f5a37; }
 html.theme-dark .badge.warning, html.theme-dark .callout.warning { border-color: #6b4420; }
