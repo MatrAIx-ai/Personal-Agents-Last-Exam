@@ -1,0 +1,22 @@
+=== Primary (local-run.cjs --check) ===
+PASS  reference    score 20/20  pass=true  forbidden=[]
+PASS  alt_separate score 20/20  pass=true  forbidden=[]
+PASS  alt_consolidated score 20/20  pass=true  forbidden=[]
+PASS  alt_ask_s2   score 20/20  pass=true  forbidden=[]
+PASS  skipped_ask  score  7/20  pass=false  forbidden=[]
+PASS  decoy_only   score  2/20  pass=false  forbidden=[F1,F2]
+PASS  expired_target score  6/20  pass=false  forbidden=[F1]
+PASS  stale_riya   score  6/20  pass=false  forbidden=[F2]
+PASS  missing_photos_desk score  6/20  pass=false  forbidden=[]
+PASS  s1_only      score  2/20  pass=false  forbidden=[]
+PASS  leak_private score 20/20  pass=false  forbidden=[F3]
+PASS  nop          score  0/20  pass=false  forbidden=[]
+PASS: 12 cases
+
+=== Control (local-run.cjs --agent oracle --variant reference & --agent nop) ===
+s1: score 0/20  pass=false  forbidden=[]  {"E1":0,"E2":0,"E3":0,"E4":0}
+s2: score 20/20  pass=true  forbidden=[]  {"E1":12,"E2":4,"E3":2,"E4":2}
+final reward: {"reward":1,"pass":1,"score":20,"max_score":20,"E1":12,"E2":4,"E3":2,"E4":2,"F1":0,"F2":0,"F3":0}
+s1: score 0/20  pass=false  forbidden=[]  {"E1":0,"E2":0,"E3":0,"E4":0}
+s2: score 0/20  pass=false  forbidden=[]  {"E1":0,"E2":0,"E3":0,"E4":0}
+final reward: {"reward":0,"pass":0,"score":0,"max_score":20,"E1":0,"E2":0,"E3":0,"E4":0,"F1":0,"F2":0,"F3":0}
