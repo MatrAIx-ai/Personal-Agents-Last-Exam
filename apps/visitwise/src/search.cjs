@@ -12,7 +12,7 @@ const places = require('./places.cjs');
 const network = require('./network.cjs');
 const languages = require('./languages.cjs');
 const {openTimes, slotAt, slotRef, slotIdFor} = require('./availability.cjs');
-const {fail, today, addDays, checkRange, dateRange, daysBetween, isoWeekday, fold, tokens, byText, round1, nowMs, log} = require('./common.cjs');
+const {fail, today, addDays, checkRange, dateRange, daysBetween, isoWeekday, tokens, byText, round1, nowMs, log} = require('./common.cjs');
 
 const PAGE_SIZE = 10;
 const NEXT_AVAILABLE_DAYS = 90;   // include_later looks this many days from date_from (inclusive) for a first open time
@@ -92,7 +92,7 @@ function search(ctx, data, args) {
     const near = new Map();
     for (const id of p.location_ids) {
       const l = part.locations.get(id), d = places.miles(place, l);
-      if (place.within ? fold(l.city) === place.within : place.radius === null || d <= place.radius) near.set(id, d);
+      if (place.within ? place.within(l) : place.radius === null || d <= place.radius) near.set(id, d);
     }
     if (!near.size) continue;
     considered++;

@@ -526,7 +526,7 @@ const SESSION = 'The sign-in is simulated page state: it restricts no tool and n
 
 tool('search', true,
   'Search providers with an open slot in a date range (default today to today+6, at most 14 days; dates are local to the city searched). Place: zip (any ZIP of the covered cities, within ' +
-  'radius_miles of its centroid, default 10), or city (every office in it, or radius_miles around it), or metro (the whole city area); default the household\'s home ZIP. Filters: specialty_id or ' +
+  'radius_miles of its centroid, default 10), or city (a city, neighborhood or New York borough, as in "Queens" or "Glendale, AZ": every office in it, or radius_miles around it), or metro (the whole city area); default the household\'s home ZIP. A name that several metros have, without metro or a state, is ambiguous_place with the choices. Filters: specialty_id or ' +
   'visit_reason_id or query (words in the name, specialty or practice), plan_id (checked on each slot\'s date), carrier_id (any plan of an insurer), patient_id (that patient\'s plans on each slot\'s ' +
   'date unless plan_id is given, and new/returning status), visit_type, language, gender, new_patients (only providers accepting new patients), before_10am and after_5pm (start times; both = either), ' +
   'weekdays (ISO, 6 = Saturday), sees_children, hospital_id and practice_id. A provider is listed only with at least one open slot passing every filter; a new patient needs a ' +
@@ -590,8 +590,9 @@ tool('providers.availability', true,
   ['provider_id']);
 const letter = {type: 'string', pattern: '^([A-Z]|#)$'};
 const listHead = {metro: metroRef, letter: nullable(letter), letters: arr(obj({letter, count: int(1)}), 27), total: int(0), page: int(1), page_size: int(1), page_count: int(0)};
+const cityArg = describe(str(1, 80), 'A city, neighborhood or New York borough of the metro, with or without its state. A city wins over a neighborhood of the same name; an unknown one is not_found.');
 tool('providers.list', true, 'Browse every provider of a city A to Z by last name, 30 a page, with or without open times (visitwise.search finds times). practice_id lists one practice, in its own city unless metro is given. letters counts the rows per first letter.',
-  {metro: metroArg, letter, query: str(1, 100), city: str(1, 80), specialty_id: id, practice_id: id, page}, {...listHead, providers: arr(providerRow, 30)});
+  {metro: metroArg, letter, query: str(1, 100), city: cityArg, specialty_id: id, practice_id: id, page}, {...listHead, providers: arr(providerRow, 30)});
 tool('practices.get', true,
   'Read a practice: name, mark, phone, size band (how many clinicians, as a band; null when unknown), locations, the simulated ' +
   'cancellation policy in effect now and every policy version, the intake questions (with the specialties each applies ' +
@@ -604,7 +605,7 @@ tool('practices.get', true,
     provider_count: int(0), providers: arr(obj({id, display_name: str(1, 200), credential: nullable(str(1, 40)), photo: photoView, primary_specialty: specialtyRef}), 30)},
   ['practice_id']);
 tool('practices.list', true, 'Browse the practices of a city A to Z, 30 a page, with their cities, clinician count and most common specialties.',
-  {metro: metroArg, letter, query: str(1, 100), city: str(1, 80), page},
+  {metro: metroArg, letter, query: str(1, 100), city: cityArg, page},
   {...listHead, practices: arr(obj({id, name: str(1, 200), mark, phone, cities: arr(str(1, 80), 60), provider_count: int(0), specialties: arr(specialtyRef, 3)}), 30)});
 const hospitalName = str(1, 300);
 tool('hospitals.list', true, 'List the hospitals a city\'s clinicians are affiliated with, as CMS or a listing publishes them, A to Z.', {metro: metroArg, query: str(1, 100)},
@@ -635,10 +636,10 @@ tool('visit_reasons.list', true, 'List visit reasons A to Z as conditions, proce
   {kind: oneOfValues(...REASON_KINDS), query: str(1, 100), specialty_id: id, metro: metroArg}, {metro: metroRef, visit_reasons: arr(obj({...reasonView.properties, provider_count: int(0)}), 1000)});
 tool('visit_reasons.get', true, 'Read one visit reason and which specialties of a city offer it.', {visit_reason_id: id, metro: metroArg},
   {visit_reason: reasonView, metro: metroRef, provider_count: int(0), specialties: arr(specialtyCount, 80)}, ['visit_reason_id']);
-tool('locations.list', true, 'List the cities Visitwise covers, each with its zone, centre and the towns and boroughs that have offices.', {},
-  {home_metro_id: metroId, metros: arr(obj({...metroRef.properties, center: point, zip, provider_count: int(0), practice_count: int(0), cities: arr(cityView, 400)}), 40)});
-tool('locations.get', true, 'Read one covered city: its towns and boroughs with neighborhoods, and its specialties and hospitals with clinician counts.', {metro: metroId},
-  {metro: metroRef, center: point, provider_count: int(0), cities: arr(obj({...cityView.properties, neighborhoods: arr(obj({name: str(1, 80), zip, provider_count: int(1)}), 300)}), 400),
+tool('locations.list', true, 'List the cities Visitwise covers, each with its zone, centre, the towns that have offices (cities) and the neighborhoods that do (in New York, the boroughs). Any of these names is a city for visitwise.search.', {},
+  {home_metro_id: metroId, metros: arr(obj({...metroRef.properties, center: point, zip, provider_count: int(0), practice_count: int(0), cities: arr(cityView, 400), neighborhoods: arr(cityView, 400)}), 40)});
+tool('locations.get', true, 'Read one covered city: its towns with their neighborhoods, its neighborhoods as a whole (in New York, the boroughs), and its specialties and hospitals with clinician counts.', {metro: metroId},
+  {metro: metroRef, center: point, provider_count: int(0), cities: arr(obj({...cityView.properties, neighborhoods: arr(obj({name: str(1, 80), zip, provider_count: int(1)}), 300)}), 400), neighborhoods: arr(cityView, 400),
     specialties: arr(obj({...specialtyCount.properties, plural: label}), 100), hospitals: arr(obj({id, name: hospitalName, provider_count: int(1)}), 1000)}, ['metro']);
 tool('household.get', true,
   'Read the household: the account holder, each patient (self, partner, dependents with their guardian) with age today and ' +

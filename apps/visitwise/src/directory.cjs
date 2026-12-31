@@ -4,6 +4,7 @@
 // catalog, with or without open times; visitwise.search is for finding a time.
 const catalog = require('./catalog.cjs');
 const {kindOf} = require('./reasons.cjs');
+const places = require('./places.cjs');
 const {fold, tokens, byText, fail} = require('./common.cjs');
 
 const PAGE_SIZE = 30;
@@ -27,26 +28,27 @@ function specialtyCounts(ix, providers) {
   for (const p of providers) for (const s of p.specialty_ids) n.set(s, (n.get(s) || 0) + 1);
   return [...n].map(([id, count]) => ({...catalog.specialtyRef(ix, id), count})).sort((a, b) => b.count - a.count || byText(x => x.label)(a, b));
 }
-const cityKey = text => fold(text).replace(/,\s*[a-z]{2}$/, '').trim();
+// Which offices count when a list is asked for one city or neighborhood: all of them without a name.
+const officesOf = (ix, part, city) => (city ? places.officeIn(ix, part.metro, city) : () => true);
 
 // ---- clinicians, practices, hospitals ---------------------------------------------------------------------------
 const lastName = p => p.last_name || p.display_name.replace(/^dr\.?\s+/i, '');
 function providersList(ctx, data, args) {
   const ix = catalog.index(data), practice = args.practice_id ? catalog.practice(ix, args.practice_id) : null;
   // A practice brings its own city unless one is named.
-  const part = practice && !args.metro ? ix.store.locate('practice', practice.id, ix.home.id) : partFor(ix, args.metro), words = args.query ? tokens(args.query) : [], city = args.city ? cityKey(args.city) : null;
+  const part = practice && !args.metro ? ix.store.locate('practice', practice.id, ix.home.id) : partFor(ix, args.metro), words = args.query ? tokens(args.query) : [], within = officesOf(ix, part, args.city);
   if (args.specialty_id) catalog.specialty(ix, args.specialty_id);
   const all = keep(part, 'providers', () => [...part.list].sort((a, b) => byText(lastName)(a, b) || byText(p => p.first_name || '')(a, b) || (a.id < b.id ? -1 : 1)));
-  const office = p => p.location_ids.find(id => !city || fold(part.locations.get(id).city) === city);
+  const office = p => p.location_ids.find(id => within(part.locations.get(id)));
   const rows = all.filter(p => (!practice || p.practice_id === practice.id) && (!args.specialty_id || p.specialty_ids.includes(args.specialty_id)) && (!words.length || matches(words, part.factsOf(p).words)) && office(p));
   const {rows: shown, head} = paged(rows, lastName, args);
   return {metro: catalog.metroRef(part.metro), ...head, providers: shown.map(p => catalog.providerRow(ix, p, office(p)))};
 }
 function practicesList(ctx, data, args) {
-  const ix = catalog.index(data), part = partFor(ix, args.metro), words = args.query ? tokens(args.query) : [], city = args.city ? cityKey(args.city) : null;
+  const ix = catalog.index(data), part = partFor(ix, args.metro), words = args.query ? tokens(args.query) : [], within = officesOf(ix, part, args.city);
   const all = keep(part, 'practices', () => [...part.practices.values()].sort((a, b) => byText(p => p.name)(a, b) || (a.id < b.id ? -1 : 1)));
   const cities = p => [...new Set(p.location_ids.map(id => part.locations.get(id).city))];
-  const rows = all.filter(p => (!words.length || matches(words, tokens(p.name))) && (!city || cities(p).some(c => fold(c) === city)));
+  const rows = all.filter(p => (!words.length || matches(words, tokens(p.name))) && p.location_ids.some(id => within(part.locations.get(id))));
   const {rows: shown, head} = paged(rows, p => p.name, args);
   return {metro: catalog.metroRef(part.metro), ...head, practices: shown.map(p => {
     const people = part.byPractice.get(p.id) || [];
@@ -138,17 +140,18 @@ function reasonGet(ctx, data, args) {
 }
 
 // ---- locations ------------------------------------------------------------------------------------------------------
-const metroView = part => ({...catalog.metroRef(part.metro), center: {...part.metro.center}, zip: part.metro.home_zip, provider_count: part.list.length, practice_count: part.practices.size,
-  cities: part.cities().map(c => ({...c}))});
+const metroView = (ix, part) => ({...catalog.metroRef(part.metro), center: {...part.metro.center}, zip: part.metro.home_zip, provider_count: part.list.length, practice_count: part.practices.size,
+  cities: part.cities().map(c => ({...c})), neighborhoods: places.neighborhoods(ix, part).map(h => ({...h}))});
 function locationsList(ctx, data) {
   const ix = catalog.index(data);
-  return {home_metro_id: ix.home.id, metros: [...ix.store.metros.keys()].map(id => metroView(ix.store.part(id)))};
+  return {home_metro_id: ix.home.id, metros: [...ix.store.metros.keys()].map(id => metroView(ix, ix.store.part(id)))};
 }
 function locationGet(ctx, data, args) {
   const ix = catalog.index(data), part = partFor(ix, args.metro), cities = byCity(ix, part, part.list);
   const first = zips => [...zips].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0][0];
   return {metro: catalog.metroRef(part.metro), center: {...part.metro.center}, provider_count: part.list.length,
     cities: part.cities().map(c => ({...c, neighborhoods: [...(cities.get(c.name)?.hoods || [])].map(([name, h]) => ({name, zip: first(h.zips), provider_count: h.providers.size})).sort(byText(x => x.name))})),
+    neighborhoods: places.neighborhoods(ix, part).map(h => ({...h})),
     specialties: specialtyCounts(ix, part.list).map(s => ({...s, plural: ix.pkg.specialty.get(s.id).plural || s.label})),
     hospitals: [...part.hospitals.values()].map(h => ({id: h.id, name: h.name, provider_count: h.providers.length})).sort(byText(h => h.name))};
 }
