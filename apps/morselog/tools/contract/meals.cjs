@@ -22,12 +22,12 @@ module.exports = ({P, area, views, tool}) => {
     {items: itemsInput}, {items: arr(itemView, 100), total_grams: nullable(num), nutrients: nutrientValues, missing: missingCounts}, ['items']);
 
   // ---- recipes ----
-  const recipeInput = {name: str(1, 200), servings: num, serving_name: str(1, 60), sizes: arr(portion, 10), note: str(0, 2000), ingredients: itemsInput};
+  const recipeInput = {name: str(1, 200), servings: num, serving_name: str(1, 60), sizes: arr(portion, 10), note: str(0, 2000), cooked_grams: nullable(num), tags: arr(str(1, 30), 10), ingredients: itemsInput};
   tool('recipes.create', false,
-    'Create a recipe from ingredients and the number of servings it makes (0.1 to 1,000; it may be a fraction). ' + ITEMS + ' An ingredient may be another recipe, but not a food without a published weight. serving_name names one serving ("bowl"; default "serving"); sizes adds other ways to measure it, each with its weight in grams ({label: "cup", grams: 240}). Names of active recipes are unique regardless of case. The recipe can then be logged like any food, by the serving or by weight.',
+    'Create a recipe from ingredients and the number of servings it makes (0.1 to 1,000; it may be a fraction). ' + ITEMS + ' An ingredient may be another recipe, but not a food without a published weight. serving_name names one serving ("bowl"; default "serving"); sizes adds other ways to measure it, each with its weight in grams ({label: "cup", grams: 240}). cooked_grams is what the finished dish weighs when that differs from its ingredients: its values per 100 g and the weight of a serving follow it (more than 0, at most 100,000). tags are up to 10 words to file it under. Names of active recipes are unique regardless of case. The recipe can then be logged like any food, by the serving or by weight.',
     recipeInput, {recipe: recipeView}, ['name', 'servings', 'ingredients']);
   tool('recipes.update', false,
-    'Create the next version of an active recipe. Give what changes; `ingredients` replaces the whole list, in the order given. Diary entries keep the version they were logged with. A recipe that would contain itself, directly or through another recipe, is refused (recipe_cycle).',
+    'Create the next version of an active recipe. Give what changes; `ingredients` replaces the whole list, in the order given, and takes the cooked weight off unless cooked_grams comes with it; cooked_grams null takes it off too; tags replaces all tags. Diary entries keep the version they were logged with. A recipe that would contain itself, directly or through another recipe, is refused (recipe_cycle).',
     {recipe_id: id, ...recipeInput}, {recipe: recipeView}, ['recipe_id']);
   tool('recipes.archive', false,
     'Archive a recipe. It can no longer be changed, logged or used as a new ingredient; diary entries, meals and recipes that hold it keep it.',

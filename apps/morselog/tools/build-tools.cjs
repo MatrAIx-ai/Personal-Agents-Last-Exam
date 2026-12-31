@@ -76,7 +76,7 @@ const customVersion = obj({version: int(1), name: str(1, 200), category,
 const customFood = obj({id, status: oneOfValues('active', 'archived'), versions: arr(customVersion, 200, 1)});
 const ingredient = obj({food: foodRef, amount: num, unit});
 const recipeVersion = obj({version: int(1), name: str(1, 200), servings: nonneg, ingredients: arr(ingredient, 100, 1), created_at: instant,
-  serving_name: str(1, 60), sizes: arr(portion, 10, 1), note: str(0, 2000)}, ['version', 'name', 'servings', 'ingredients', 'created_at']);
+  serving_name: str(1, 60), sizes: arr(portion, 10, 1), note: str(0, 2000), cooked_grams: num, tags: arr(str(1, 30), 10, 1)}, ['version', 'name', 'servings', 'ingredients', 'created_at']);
 const recipe = obj({id, status: oneOfValues('active', 'archived'), versions: arr(recipeVersion, 200, 1)});
 const targetLimit = obj({minimum: nullable(nonneg), maximum: nullable(nonneg), set_by: oneOfValues('self', 'professional'), override: bool},
   ['set_by', 'override']);
@@ -218,12 +218,14 @@ const searchItem = obj({id, version: int(1), kind: oneOfValues('catalog', 'custo
   updated_at: nullable(instant), source: foodSource});
 const ingredientView = obj({food: foodSummary, amount: num, unit, grams: nullable(num), energy: nullable(num)});
 const recipeRow = obj({id, version: int(1), name: str(1, 200), status: oneOfValues('active', 'archived'), servings: num,
-  ingredient_count: int(1), serving, energy_per_serving: nullable(num), created_at: instant, updated_at: instant});
+  ingredient_count: int(1), serving, energy_per_serving: nullable(num), tags: arr(str(1, 30), 10), created_at: instant, updated_at: instant});
 // per_serving is null for a nutrient that some ingredient does not report; `reported` sums the ingredients that do, and
 // `missing` counts the others.
+// total_grams is what the finished dish weighs: cooked_grams when the recipe gives it, else raw_grams, its ingredients together.
 const recipeView = obj({id, version: int(1), latest_version: int(1), status: oneOfValues('active', 'archived'),
   name: str(1, 200), servings: num, note: str(0, 2000), created_at: instant,
-  ingredients: arr(obj({...ingredientView.properties, grams: num, portions: arr(portion, 110)}), 100), total_grams: num, serving, sizes: arr(portion, 10),
+  ingredients: arr(obj({...ingredientView.properties, grams: num, portions: arr(portion, 110)}), 100), total_grams: num, raw_grams: num, cooked_grams: nullable(num),
+  tags: arr(str(1, 30), 10), serving, sizes: arr(portion, 10),
   per_serving: nutrientValues, reported: nutrientValues, missing: missingCounts,
   versions: arr(obj({version: int(1), name: str(1, 200), servings: num, created_at: instant}), 200)});
 

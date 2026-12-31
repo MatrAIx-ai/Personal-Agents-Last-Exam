@@ -358,6 +358,27 @@ test('meals: suggestions close unmet minimums and never pass a maximum or the en
   refuses(f, () => f.call(T('foods.suggest'), {category: 'planets'}), 'invalid_arguments');
 });
 
+test('meals: the cooked weight of a recipe sets its values per 100 g and its serving; tags are kept once each', () => {
+  const f = fixture(), BANANA = 'fdc-173944', kcal = per100(BANANA, 'energy'), recipe = {name: 'Baked bananas', servings: 2, ingredients: [{food_id: BANANA, amount: 400, unit: 'g'}]};
+  const raw = f.call(T('recipes.create'), recipe).recipe;
+  assert.deepEqual([raw.raw_grams, raw.cooked_grams, raw.total_grams, raw.serving.grams, raw.tags], [400, null, 400, 200, []]);
+  assert.deepEqual(Object.keys(f.data.recipes.at(-1).versions[0]).sort(), ['created_at', 'ingredients', 'name', 'servings', 'version'], 'nothing is stored for what was not given');
+  const cooked = f.call(T('recipes.update'), {recipe_id: raw.id, cooked_grams: 320, tags: [' Dessert ', 'dessert', 'Quick']}).recipe;
+  assert.deepEqual([cooked.version, cooked.raw_grams, cooked.cooked_grams, cooked.total_grams, cooked.serving.grams, cooked.tags], [2, 400, 320, 320, 160, ['Dessert', 'Quick']]);
+  close(cooked.per_serving.energy, 2 * kcal);
+  close(f.call(T('foods.get'), {food_id: raw.id}).food.nutrients.energy, kcal * 400 / 320);
+  const log = (amount, unit) => f.call(T('entries.add'), {date: '2026-11-18', meal: 'snacks', food_id: raw.id, amount, unit}).entry;
+  close(log(1, 'serving').energy, 2 * kcal); close(log(160, 'g').energy, 2 * kcal);
+  assert.deepEqual(f.call(T('recipes.list')).recipes.find(x => x.id === raw.id).tags, ['Dessert', 'Quick']);
+  assert.equal(f.call(T('recipes.update'), {recipe_id: raw.id, note: 'Bake 20 minutes.'}).recipe.cooked_grams, 320, 'another change keeps it');
+  assert.equal(f.call(T('recipes.update'), {recipe_id: raw.id, ingredients: [{food_id: BANANA, amount: 600, unit: 'g'}]}).recipe.cooked_grams, null, 'other ingredients weigh something else');
+  for (const cooked_grams of [0, -5, 100001]) refuses(f, () => f.call(T('recipes.update'), {recipe_id: raw.id, cooked_grams}), 'invalid_amount');
+  refuses(f, () => f.call(T('recipes.update'), {recipe_id: raw.id, tags: ['  ']}), 'invalid_arguments');
+  const seed = f.data;
+  seed.recipes.at(-1).versions[0].cooked_grams = 0;
+  assert.throws(() => fixture({seed}), /Seed schema|impossible cooked weight/, 'a stored recipe cannot weigh nothing');
+});
+
 test('meals: foods.rank orders by one nutrient per 100 g, serving or 100 kcal', () => {
   const f = fixture(), rank = args => f.call(T('foods.rank'), {nutrient: 'fiber', limit: 100, ...args});
   const common = catalog().foodList.filter(x => x.category === 'fruits' && !/branded/i.test(catalog().releases.get(x.release).dataset));

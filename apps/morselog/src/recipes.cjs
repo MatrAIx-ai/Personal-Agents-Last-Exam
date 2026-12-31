@@ -34,7 +34,7 @@ const measured = (r, items) => items.map(i => {
 // ---- reads ----
 function row(food, record) {
   return {id: food.id, version: food.version, name: food.name, status: food.status, servings: food.servings,
-    ingredient_count: food.parts.length, serving: servingView(food.serving), energy_per_serving: food.per_serving.energy, ...foods.recency(record)};
+    ingredient_count: food.parts.length, serving: servingView(food.serving), energy_per_serving: food.per_serving.energy, tags: [...food.tags], ...foods.recency(record)};
 }
 // Most recently updated first (the latest version's created_at), then name, then id.
 function list(ctx, state, args) {
@@ -52,7 +52,7 @@ function view(state, id, version) {
     reported[n] = sum === null ? null : round(sum / food.servings);
   }
   return {id: food.id, version: food.version, latest_version: food.latest_version, status: food.status, name: food.name, servings: food.servings,
-    note: food.recipe_note, created_at: food.created_at, ingredients: food.parts.map(p => itemView(r, p.ingredient)), total_grams: round(food.total_grams),
+    note: food.recipe_note, created_at: food.created_at, ingredients: food.parts.map(p => itemView(r, p.ingredient)), total_grams: round(food.total_grams), raw_grams: round(food.raw_grams), cooked_grams: food.cooked_grams === null ? null : round(food.cooked_grams), tags: [...food.tags],
     serving: servingView(food.serving), sizes: food.portions.slice(1).map(p => ({...p})), per_serving: food.per_serving, reported, missing: food.missing,
     versions: record.versions.map(v => ({version: v.version, name: v.name, servings: v.servings, created_at: v.created_at}))};
 }
@@ -96,13 +96,30 @@ function checkSizes(list, serving) {
     return {label: name, grams};
   });
 }
-// serving_name, sizes and note are stored only when given ("serving", no other size and no note otherwise).
-function version(ctx, number, {name, servings, serving_name, sizes, note, ingredients}) {
+// The words a person files a recipe under: trimmed, each once regardless of case.
+function checkTags(list) {
+  const seen = new Set(), out = [];
+  for (const t of list) {
+    const tag = t.trim();
+    if (!tag) fail('invalid_arguments', 'A tag cannot be blank.');
+    if (!seen.has(fold(tag))) { seen.add(fold(tag)); out.push(tag); }
+  }
+  return out;
+}
+const MOST_COOKED = 100000;
+function checkCooked(grams) {
+  if (!(grams > 0 && grams <= MOST_COOKED)) fail('invalid_amount', 'The cooked dish must weigh more than 0 g and at most 100,000 g.');
+}
+// serving_name, sizes, note, cooked_grams and tags are stored only when given ("serving", nothing else otherwise).
+function version(ctx, number, {name, servings, serving_name, sizes, note, cooked_grams, tags, ingredients}) {
+  if (cooked_grams !== undefined && cooked_grams !== null) checkCooked(cooked_grams);
+  const words = checkTags(tags || []);
   const label = (serving_name || '').trim();
   if (units.isMassUnit(label)) fail('invalid_arguments', 'A serving cannot be named after a mass unit.');
   const others = checkSizes(sizes || [], label || 'serving');
   return {version: number, name: name.trim(), servings, ingredients, created_at: ctx.virtual_now,
-    ...(label && label !== 'serving' ? {serving_name: label} : {}), ...(others.length ? {sizes: others} : {}), ...(note && note.trim() ? {note} : {})};
+    ...(label && label !== 'serving' ? {serving_name: label} : {}), ...(others.length ? {sizes: others} : {}), ...(note && note.trim() ? {note} : {}),
+    ...(cooked_grams ? {cooked_grams} : {}), ...(words.length ? {tags: words} : {})};
 }
 function create(ctx, state, args) {
   checkName(state, args.name); checkServings(args.servings);
@@ -120,13 +137,15 @@ function find(state, id) {
 function update(ctx, state, args) {
   const record = find(state, args.recipe_id), prev = latestOf(record);
   if (record.status === 'archived') fail('archived_food', 'An archived recipe cannot be changed.');
-  const changes = ['name', 'servings', 'serving_name', 'sizes', 'note', 'ingredients'].filter(k => args[k] !== undefined);
-  if (!changes.length) fail('invalid_arguments', 'Give at least one of name, servings, serving_name, sizes, note or ingredients.');
+  const changes = ['name', 'servings', 'serving_name', 'sizes', 'note', 'cooked_grams', 'tags', 'ingredients'].filter(k => args[k] !== undefined);
+  if (!changes.length) fail('invalid_arguments', 'Give at least one of name, servings, serving_name, sizes, note, cooked_grams, tags or ingredients.');
   if (args.name !== undefined) checkName(state, args.name, record.id);
   if (args.servings !== undefined) checkServings(args.servings);
   const ingredients = args.ingredients ? storeIngredients(resolver(state), args.ingredients, new Set(prev.ingredients.map(i => i.food.id))) : prev.ingredients;
   if (args.ingredients && reaches(state, ingredients, record.id)) fail('recipe_cycle', 'A recipe cannot contain itself, directly or through another recipe.');
-  record.versions.push(version(ctx, prev.version + 1, {...prev, ...args, ingredients}));
+  // Other ingredients weigh something else once cooked, so the old cooked weight goes unless a new one comes with them.
+  const {cooked_grams: _old, ...kept} = prev;
+  record.versions.push(version(ctx, prev.version + 1, {...(args.ingredients ? kept : prev), ...args, ingredients}));
   log(ctx, 'morselog.recipe_versioned', {record_id: record.id, version: prev.version + 1, changed_fields: changes});
   return {recipe: view(state, record.id)};
 }
@@ -142,6 +161,7 @@ function validate(state, {bad}) {
   const names = new Set();
   for (const x of state.recipes) {
     if (x.versions.some(v => reaches(state, v.ingredients, x.id))) bad('Recipe ' + x.id + ' contains itself.');
+    if (x.versions.some(v => v.cooked_grams !== undefined && !(v.cooked_grams > 0 && v.cooked_grams <= MOST_COOKED))) bad('Recipe ' + x.id + ' has an impossible cooked weight.');
     if (x.status !== 'active') continue;
     const key = fold(latestOf(x).name);
     if (names.has(key)) bad('Two active recipes share a name (case-insensitive).');

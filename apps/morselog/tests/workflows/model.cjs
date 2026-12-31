@@ -156,7 +156,7 @@ test('data: the catalog is consistent with the nutrient registry and the unit ru
   const c = catalog(), ids = new Set(), names = new Set(), registry = new Set(c.registry.map(n => n.id));
   assert.ok(c.foodList.length >= 30);
   for (const food of c.foodList) {
-    assert.ok(!ids.has(food.id) && food.id === 'fdc-' + food.fdc_id, food.id);
+    assert.ok(!ids.has(food.id) && (food.id.startsWith('rst-') ? food.fdc_id === null : food.id === 'fdc-' + food.fdc_id), food.id);
     ids.add(food.id);
     assert.ok(!names.has(food.name), 'unique name ' + food.name);
     names.add(food.name);

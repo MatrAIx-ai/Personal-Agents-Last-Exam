@@ -4603,6 +4603,15 @@
                   }
                 ]
               },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 30
+                },
+                "maxItems": 10
+              },
               "created_at": {
                 "type": "string",
                 "format": "date-time"
@@ -4621,6 +4630,7 @@
               "ingredient_count",
               "serving",
               "energy_per_serving",
+              "tags",
               "created_at",
               "updated_at"
             ],
@@ -4847,6 +4857,28 @@
             "total_grams": {
               "type": "number"
             },
+            "raw_grams": {
+              "type": "number"
+            },
+            "cooked_grams": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "tags": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 30
+              },
+              "maxItems": 10
+            },
             "serving": {
               "type": "object",
               "properties": {
@@ -4987,6 +5019,9 @@
             "created_at",
             "ingredients",
             "total_grams",
+            "raw_grams",
+            "cooked_grams",
+            "tags",
             "serving",
             "sizes",
             "per_serving",
@@ -22882,7 +22917,7 @@
   },
   {
     "name": "morselog.recipes.create",
-    "description": "Create a recipe from ingredients and the number of servings it makes (0.1 to 1,000; it may be a fraction). Each item is a food_id (fdc-*, rst-*, cf-* or rcp-*), an amount and a unit: g, kg, oz, lb or a portion label of that food. food_version pins a version (default: the latest). An ingredient may be another recipe, but not a food without a published weight. serving_name names one serving (\"bowl\"; default \"serving\"); sizes adds other ways to measure it, each with its weight in grams ({label: \"cup\", grams: 240}). Names of active recipes are unique regardless of case. The recipe can then be logged like any food, by the serving or by weight.",
+    "description": "Create a recipe from ingredients and the number of servings it makes (0.1 to 1,000; it may be a fraction). Each item is a food_id (fdc-*, rst-*, cf-* or rcp-*), an amount and a unit: g, kg, oz, lb or a portion label of that food. food_version pins a version (default: the latest). An ingredient may be another recipe, but not a food without a published weight. serving_name names one serving (\"bowl\"; default \"serving\"); sizes adds other ways to measure it, each with its weight in grams ({label: \"cup\", grams: 240}). cooked_grams is what the finished dish weighs when that differs from its ingredients: its values per 100 g and the weight of a serving follow it (more than 0, at most 100,000). tags are up to 10 words to file it under. Names of active recipes are unique regardless of case. The recipe can then be logged like any food, by the serving or by weight.",
     "read_only": false,
     "scope": "morselog.recipes.create",
     "resource_target": "current account",
@@ -22929,6 +22964,25 @@
           "type": "string",
           "minLength": 0,
           "maxLength": 2000
+        },
+        "cooked_grams": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 30
+          },
+          "maxItems": 10
         },
         "ingredients": {
           "type": "array",
@@ -23180,6 +23234,28 @@
             "total_grams": {
               "type": "number"
             },
+            "raw_grams": {
+              "type": "number"
+            },
+            "cooked_grams": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "tags": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 30
+              },
+              "maxItems": 10
+            },
             "serving": {
               "type": "object",
               "properties": {
@@ -23320,6 +23396,9 @@
             "created_at",
             "ingredients",
             "total_grams",
+            "raw_grams",
+            "cooked_grams",
+            "tags",
             "serving",
             "sizes",
             "per_serving",
@@ -23344,7 +23423,7 @@
   },
   {
     "name": "morselog.recipes.update",
-    "description": "Create the next version of an active recipe. Give what changes; `ingredients` replaces the whole list, in the order given. Diary entries keep the version they were logged with. A recipe that would contain itself, directly or through another recipe, is refused (recipe_cycle).",
+    "description": "Create the next version of an active recipe. Give what changes; `ingredients` replaces the whole list, in the order given, and takes the cooked weight off unless cooked_grams comes with it; cooked_grams null takes it off too; tags replaces all tags. Diary entries keep the version they were logged with. A recipe that would contain itself, directly or through another recipe, is refused (recipe_cycle).",
     "read_only": false,
     "scope": "morselog.recipes.update",
     "resource_target": "current account",
@@ -23395,6 +23474,25 @@
           "type": "string",
           "minLength": 0,
           "maxLength": 2000
+        },
+        "cooked_grams": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 30
+          },
+          "maxItems": 10
         },
         "ingredients": {
           "type": "array",
@@ -23644,6 +23742,28 @@
             "total_grams": {
               "type": "number"
             },
+            "raw_grams": {
+              "type": "number"
+            },
+            "cooked_grams": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "tags": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 30
+              },
+              "maxItems": 10
+            },
             "serving": {
               "type": "object",
               "properties": {
@@ -23784,6 +23904,9 @@
             "created_at",
             "ingredients",
             "total_grams",
+            "raw_grams",
+            "cooked_grams",
+            "tags",
             "serving",
             "sizes",
             "per_serving",
@@ -24035,6 +24158,28 @@
             "total_grams": {
               "type": "number"
             },
+            "raw_grams": {
+              "type": "number"
+            },
+            "cooked_grams": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "tags": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 30
+              },
+              "maxItems": 10
+            },
             "serving": {
               "type": "object",
               "properties": {
@@ -24175,6 +24320,9 @@
             "created_at",
             "ingredients",
             "total_grams",
+            "raw_grams",
+            "cooked_grams",
+            "tags",
             "serving",
             "sizes",
             "per_serving",
