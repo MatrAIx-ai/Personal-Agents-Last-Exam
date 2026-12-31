@@ -103,7 +103,7 @@ function checkScope({parseInstructions, recommendation}) {
   checkVariants(check);
   require('./test_provisions.cjs')(check);
   assert.equal(failures.length, 0, JSON.stringify(failures.slice(0, 5)));
-  return counts;
+  return {...counts, ...require('./test_wrapping.cjs')(recommendation)};
 }
 
 // Exercise the public decision function on complete reports. Vary the

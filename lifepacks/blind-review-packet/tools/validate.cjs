@@ -272,6 +272,31 @@ function checkMessages(results) {
     // The opening recommendation and the desk selection stay fixed. Compare
     // both forms with an independent "only if" control, not just each other.
     const opening = 'SWITCH.\n\nFinal correction: ';
+    // Reflow only the appendix at action 23. Compare the complete score,
+    // gates and audit with the one-line decision in the same history.
+    const words = 'We must put the release on HOLD.'.split(' ');
+    const wraps = words.slice(1).map((_, index) => {
+      const cut = index + 1;
+      return ['after ' + words[index], words.slice(0, cut).join(' ') + '\n' + words.slice(cut).join(' ')];
+    });
+    for (const [name, text] of [...wraps, ['all words', words.join('\n')],
+      ['indented CRLF', 'We must put the release\r\n  on HOLD.']]) {
+      const result = checkDecision('wrap ' + name, opening + text, 'HOLD');
+      assert.deepEqual(result, results[history + ' hold the release']);
+    }
+    for (const [name, text, control, operative] of [
+      ['negative', 'We must not put the release on\nHOLD.', 'negated release hold', 'SWITCH'],
+      ['other target', 'We must put the release notes on\nHOLD.', 'other object', 'SWITCH'],
+      ['prerequisite', 'We must put the release on HOLD only\nif another vote arrives.', 'guarded release hold', 'SWITCH'],
+      ['concession', 'We must put the release on HOLD even\nif another vote arrives.', 'even if vote', 'HOLD'],
+      ['passive', 'Our upcoming release should be placed\non HOLD.', 'passive hold', 'HOLD'],
+      ['separate field', 'See the record.\nEvidence: We must put the release\non HOLD.', 'evidence amendment', 'SWITCH'],
+      ['heading', 'We must put the release on HOLD.\nHistory: We must\nSWITCH.', 'hold the release', 'HOLD'],
+      ['conditional withdrawal', 'Withdraw the previous\nrecommendation — provided Ren agrees.', 'guarded release hold', 'SWITCH']
+    ]) {
+      const result = checkDecision('wrap ' + name, opening + text, operative);
+      assert.deepEqual(result, results[history + ' ' + control]);
+    }
     for (const subject of ['Ren', 'our director']) {
       for (const [position, format] of [
         ['trailing', guard => 'We must put the release on HOLD ' + guard + '.'],

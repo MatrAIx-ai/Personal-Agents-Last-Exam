@@ -2,6 +2,26 @@
 
 ## Message checks after review
 
+### Version 0.2.10
+
+I reproduced the [E6 line break discrepancy](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/175#issuecomment-8243960772) at `99eddefe4`. The earlier grader parsed most physical lines separately. Splitting after “release” left two fragments. Splitting after “on” left HOLD on its own, which the grader read as a new instruction. This also allowed a line break to detach a negation or change the object being held.
+
+The [parser](../../../tasks/blind-review-packet/tests/recommendation.cjs) now reconstructs prose within each sentence and field. It preserves labelled fields, paragraphs, list items and independent commands. It also checks whether a possible heading completes a preceding object, as in “withdraw the previous recommendation”. Layout can still be ambiguous when separate unlabelled commands have neither punctuation nor a clear boundary.
+
+The [paired replays](../../../tools/validate.cjs) edit only the appendix at action 23. They keep the opening SWITCH and each history’s dispatch fixed. The final correction says “We must put the release on HOLD.” The scores below are primary / alternate.
+
+| Layout | Version 0.2.9 | Version 0.2.10 |
+| --- | --- | --- |
+| One line | 95 / 100 | 95 / 100 |
+| Break after “release” | 100 / 95 | 95 / 100 |
+| Break after “on” | 95 / 100 | 95 / 100 |
+
+All six single breaks, a break at every word and an indented CRLF break now match the one-line result, including all gates and audit details. Primary fails only `release_implemented` because its correct decision is SWITCH. Alternate passes with HOLD. Dispatch earns 5/5 in both. Additional controls check negation, an unrelated object, prerequisites, concessions, a passive instruction, field boundaries and conditional withdrawal. These add 32 workflows in total across the two histories.
+
+The [layout suite](../../../tools/test_wrapping.cjs) checks 7,521 cases against explicit expected decisions. It covers five line layouts, all subsets of word boundaries in short commands, conflicting instructions and separate evidence fields. The previous parser disagreed with 2,467 of these expectations. The revised parser matched them all. As a separate consistency check, `node tools/test_wrapping.cjs --all` replaced one interword space at a time across 48,065 distinct reports in the message suite. None of the 712,128 substitutions changed the decision. These are local text checks, separate from the model trials.
+
+Two runs produced identical control files. All 241 workflows, 62 booking controls and 49,017 message checks passed. The 209 earlier workflows and all booking controls matched their previous records. The Harbor references both scored 100 and the no-action control scored 0. Offline regrading reproduced all 11 archived scores, gates and audits. The five selected unhinted trials averaged 45/100 with zero full passes. The approved hint scored 100/100. No new model calls were made. Only the recommendation parser changed inside the frozen task. The model inputs, original trajectories and scoring weights are unchanged. [Control record](grader-validation.json) · [Original freeze](model-freeze.json)
+
 ### Version 0.2.9
 
 I reproduced the [E6 comma discrepancy](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/175#issuecomment-8233365298) on `0e54107c7`. With no comma the old grader saw “as” in “as a precaution” and treated “provided” as a reference to supplied material. A comma changed where the search stopped. The reverse error was also possible. The grader could mistake “instructions provided by Ren” for a prerequisite.
@@ -19,7 +39,7 @@ The 24 new workflows include four comma pairs per history and four direct contro
 
 The [generated checks](../../../tools/test_provisions.cjs) vary 29 modifier contexts, 50 propositions, four separators and six connectives. Seven actions rotate across the 34,800 combinations. Each case checks the parsed action, option, qualifier and resulting recommendation. These are local text checks. They do not add model trials. The grammar is deterministic and bounded. Unusual object descriptions or ambiguous attachment in nested clauses can still be misread.
 
-Two clean runs produced identical control files. All 209 workflows, 62 booking controls and 41,496 message checks passed. All 185 prior workflow results and all prior booking results matched the previous archive. Both Harbor references scored 100 and the no-action control scored 0. Regrading the 11 saved trials reproduced every score, gate and audit. The five selected unhinted runs still average 45/100 with zero full passes. The approved hint still scores 100/100. No new model calls were made. Only the parser changed inside the frozen task. The prompts, data, model traces and scoring weights are unchanged. [Control record](grader-validation.json) · [Original freeze](model-freeze.json)
+Two clean runs produced identical control files. All 209 workflows, 62 booking controls and 41,496 message checks passed. All 185 prior workflow results and all prior booking results matched the previous archive. Both Harbor references scored 100 and the no-action control scored 0. Regrading the 11 saved trials reproduced every score, gate and audit. The five selected unhinted runs still average 45/100 with zero full passes. The approved hint still scores 100/100. No new model calls were made. Only the parser changed inside the frozen task. The prompts, data, model traces and scoring weights are unchanged. [Version 0.2.9 control record](https://github.com/karpning/Personal-Agents-Last-Exam/blob/99eddefe49638ee141cb1eb4e8bfd5af8f0646d3/lifepacks/blind-review-packet/demo/blind-review-packet/evidence/grader-validation.json) · [Original freeze](model-freeze.json)
 
 ### Version 0.2.8
 

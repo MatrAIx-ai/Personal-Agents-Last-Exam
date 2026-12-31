@@ -36,7 +36,7 @@ def catalog():
         {"id":"packet-chat", "kind":"agent-adapter", "version":"0.1.0", "source":"tools/packet_agent.py"},
     ]
     return {"format":"lifepack", "format_version":"1.0", "package_id":"blind-review-packet",
-            "package_version":"0.2.9", "tasks":[{"id":"blind-review-packet", "path":TASK,
+            "package_version":"0.2.10", "tasks":[{"id":"blind-review-packet", "path":TASK,
             "proposal_url":UPSTREAM+"/pull/175", "primary_domain":"Learning & research", "secondary_domains":[],
             "dependencies":[d["id"] for d in deps]}], "dependencies":deps, "files":files}
 

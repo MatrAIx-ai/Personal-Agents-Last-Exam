@@ -30,7 +30,9 @@ python3 tools/manifest.py
 PYTHONDONTWRITEBYTECODE=1 python3 tools/verify_evidence.py
 ```
 
-The following commands reproduce 209 workflows and 62 booking cases against the pinned project runtime. Version 0.2.9 also runs 41,496 message checks. These include [34,800 generated variations](tools/test_provisions.cjs) that test whether punctuation and wording preserve the intended scope of each instruction. Run `node tools/test_messages.cjs` for the message checks alone or `node tools/test_scope.cjs` to isolate how the [recommendation parser](tasks/blind-review-packet/tests/recommendation.cjs) handles qualifiers. The offline verifier checks two revised grader files against the original inference freeze, pins the added parser separately and compares all 11 regraded results with the archived scores. [Review and trial impact](demo/blind-review-packet/evidence/failure-analysis.md#message-checks-after-review)
+The following commands reproduce 241 workflows and 62 booking cases against the pinned project runtime. Version 0.2.10 also runs 49,017 message checks. These include [34,800 generated wording variations](tools/test_provisions.cjs) and [7,521 layout checks](tools/test_wrapping.cjs). Run `node tools/test_messages.cjs` for the message checks alone. For an additional cross-check, `node tools/test_wrapping.cjs --all` inserts a line break at each interword space in turn across the suite's distinct recommendation reports.
+
+The offline verifier checks two revised grader files against the original inference freeze, pins the added [recommendation parser](tasks/blind-review-packet/tests/recommendation.cjs) separately and compares all 11 regraded results with the archived scores. [Review and trial impact](demo/blind-review-packet/evidence/failure-analysis.md#message-checks-after-review)
 
 ```sh
 work=$(mktemp -d)

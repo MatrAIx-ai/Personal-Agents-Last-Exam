@@ -2,11 +2,11 @@
 
 // Parse the scope and the instruction separately. A heading can introduce
 // a decision, amend it, or start an unrelated section (such as evidence).
+const background = /\b(?:evidence|rationale|history|examples?|notes?|receipts?|justification|explanation)\b/;
 function field(line) {
   const text = line.trim().replace(/^[-#> |•]+/, '').replace(/[ \t]+/g, ' ');
   const label = text.match(/^([^:=|–—]{1,72}?)\s*(?::(?!\d)|[=|–—]|\s-\s)\s*(.*)$/);
   const name = (label ? label[1] : text).trim();
-  const background = /\b(?:evidence|rationale|history|examples?|notes?|receipts?|justification|explanation)\b/;
   if (background.test(name) && (label || name.split(' ').length <= 3))
     return {kind:'other', body:''};
 
@@ -65,8 +65,8 @@ function directive(clause) {
     .replace(/\b(?:an? )?(?:immediate|temporary|permanent) (?=switch\b|stay\b|hold\b)/, '');
   const replacement = value.match(/^(?:replace|substitute|change) (?:the )?(?:switch|stay|hold)(?: recommendation)? (?:with|to) (switch|stay|hold)\b/);
   if (replacement) return {action:'choose', option:replacement[1].toUpperCase(), replaces:true};
-  if (/^(?:withdraw|revoke|disregard|ignore|cancel|scratch|retract|rescind) (?:that|this|it|(?:the|my|our) (?:previous|prior|earlier|original|above|recommendation|decision|instruction|(?:switch|hold|stay) recommendation))\b/.test(value))
-    return {action:'withdraw'};
+  const withdrawal = value.match(/^(?:withdraw|revoke|disregard|ignore|cancel|scratch|retract|rescind) (?:that|this|it|(?:the|my|our) (?:(?:previous|prior|earlier|original|above)(?: (?:recommendation|decision|instruction))?|recommendation|decision|instruction|(?:switch|hold|stay) recommendation))\b(.*)$/);
+  if (withdrawal) return {action:'withdraw', suffix:withdrawal[1].trim()};
   const command = holdInstruction(value).match(/^(?:(do not|don't|never|not|no|avoid|cannot|can't|reject|cancel|withdraw|rule out) )?(?:choose |issue |select |dispatch |go with |recommend )?(switch|stay|hold)\b(.*)$/);
   if (command) {
     const [, negative, option, rest] = command;
@@ -361,29 +361,89 @@ function parseInstructions(body) {
   return events;
 }
 
-// A wrapped line can be part of a conditional instruction. Keep it with
-// its heading, while a new labelled field always starts a separate scope.
+// Determine the document structure before interpreting individual words.
+// An explicit label, list item or paragraph can open a new field. A piece
+// of a wrapped sentence such as "decision on HOLD" cannot do so by itself.
+function standaloneBackground(title) {
+  return background.exec(title)?.[0] === title;
+}
+const titlePrefix = /^(?:(?:the|my|our|director's) )?(?:final|revised|updated|correct(?:ed)?|new|amended|latest|one last)$/;
+function completeCommand(body) {
+  const event = directive(body);
+  return event && !event.suffix && !parseInstructions(body).some(e => e.qualifiers.length);
+}
+
+// Labels with punctuation and Markdown items delimit the field even
+// after a fragment. A bare title or dash can also be ordinary prose,
+// so require a complete preceding command for those weaker boundaries.
+function fieldStart(block, line) {
+  if (/^(?:#{1,6}\s|[-+•>]\s|\|)/.test(line)) return true;
+  if (/^[^:=|–—]{1,72}(?::(?!\d)|[=|])/.test(line)) return true;
+  const title = line.split(/\s*[–—]|\s-\s/, 1)[0].trim();
+  const {kind, body} = field(title);
+  const instruction = (kind === 'decision' || kind === 'amend') && (!body || directive(body));
+  if (!standaloneBackground(title) && !instruction) return false;
+  const prior = field(block.join(' '));
+  // A bare noun at the end of an evidence sentence cannot re-open the
+  // decision field. An explicit heading can.
+  if (prior.kind === 'other') return kind === 'amend' || !!body || line !== title;
+  // A heading noun can finish the preceding object instead, e.g.
+  // "withdraw the previous" followed by "recommendation".
+  return completeCommand(prior.body) && !completeCommand(prior.body + ' ' + title);
+}
+
+// Recover a title that wraps before its noun. A heading on a line of
+// its own keeps its role when followed by several lines of prose.
+function linesOf(sentence) {
+  const lines = sentence.split('\n').map(s => s.trim()).filter(Boolean);
+  for (let i = lines.length - 2; i >= 0; i--) {
+    const title = lines[i].replace(/^#{1,6}\s*/, '');
+    if (title && !titlePrefix.test(title)) continue;
+    const joined = lines[i] + ' ' + lines[i + 1];
+    if (!title || field(joined).kind === 'amend') lines.splice(i, 2, joined);
+  }
+  return lines;
+}
+
+// Unpunctuated commands on separate lines can conflict. Read the whole
+// remaining text, since the second command may itself be wrapped. A
+// fragment inside a condition or the object of a verb stays attached.
+function emitField(parts, lines) {
+  if (!lines.length) return;
+  let body = lines[0];
+  for (let i = 1; i < lines.length; i++) {
+    const previous = field(body);
+    if (completeCommand(previous.body) && directive(lines.slice(i).join(' '))) {
+      parts.push(previous);
+      body = lines[i];
+    } else body += ' ' + lines[i];
+  }
+  parts.push(field(body));
+}
+
 function sections(report) {
   const parts = [];
-  const text = String(report || '').normalize('NFKC').replace(/[*_\x60]/g, '')
+  const text = String(report || '').normalize('NFKC')
+    .replace(/\r\n?|\u2028/g, '\n')
+    .replace(/^[ \t]*\*[ \t]+/gm, '• ')
+    .replace(/[*_\x60]/g, '')
     .replace(/’/g, "'")
     .replace(/\b(\p{Lu})\.(?=\s*\p{Lu})/gu, '$1')
     .replace(/\b(dr|mr|mrs|ms|prof|sr|jr|co|inc|ltd)\.(?=\s+\p{L})/giu, '$1')
     .toLowerCase();
-  for (const sentence of text.split(/[.;!]+|(?<=\?)/)) {
-    let previous;
-    for (const raw of sentence.split(/[\r\n\u2028\u2029]+/)) {
-      if (!raw.trim()) continue;
-      const part = field(raw);
-      if (previous && part.kind === 'continuation' &&
-          (!previous.body || /[,—–(]$/.test(previous.body) || qualifier(tokenize(part.body), 0) ||
-           /\b(?:provided|providing|assuming|supposing|condition|event|that|if|unless|when|once)$/.test(previous.body))) {
-        previous.body = (previous.body + ' ' + part.body).trim();
-      } else {
-        parts.push(part);
-        previous = part;
+  for (const sentence of text.split(/[.;!\u2029]+|(?<=\?)|\n[ \t]*\n/)) {
+    let block = [];
+    for (const line of linesOf(sentence)) {
+      if (block.length && fieldStart(block, line)) {
+        emitField(parts, block);
+        block = [];
       }
+      // Preserve the title's role when its body begins on the next line.
+      const heading = line.replace(/^#+\s*/, '');
+      const bare = standaloneBackground(heading) || /^(?:[\w' ]+ )?(?:correction|amendment|revision|update|erratum)$/.test(heading);
+      block.push(!block.length && bare ? line + ':' : line);
     }
+    emitField(parts, block);
   }
   return parts;
 }
