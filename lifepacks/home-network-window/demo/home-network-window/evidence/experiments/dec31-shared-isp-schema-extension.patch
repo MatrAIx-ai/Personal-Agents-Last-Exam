@@ -1,0 +1,122 @@
+--- a/apps/home-repair-slots/schemas/seed.schema.json
++++ b/apps/home-repair-slots/schemas/seed.schema.json
+@@ -7,7 +7,8 @@
+     },
+     "service": {
+       "enum": [
+-        "Cabinet-hinge adjustment"
++        "Cabinet-hinge adjustment",
++        "Home network repair"
+       ]
+     },
+     "constraints": {
+@@ -23,12 +24,14 @@
+         },
+         "timezone": {
+           "enum": [
+-            "Asia/Shanghai"
++            "Asia/Shanghai",
++            "America/Los_Angeles"
+           ]
+         },
+         "currency": {
+           "enum": [
+-            "CNY"
++            "CNY",
++            "USD"
+           ]
+         },
+         "budget_minor": {
+@@ -182,11 +185,26 @@
+       "items": {
+         "type": "object",
+         "properties": {
+-          "month": {"type":"string","pattern":"^202[56]-(0[1-9]|1[0-2])$"},
+-          "naics": {"enum":["236118","238350"]},
+-          "active_locations": {"type":"integer","minimum":0}
+-        },
+-        "required": ["month","naics","active_locations"],
++          "month": {
++            "type": "string",
++            "pattern": "^202[56]-(0[1-9]|1[0-2])$"
++          },
++          "naics": {
++            "enum": [
++              "236118",
++              "238350"
++            ]
++          },
++          "active_locations": {
++            "type": "integer",
++            "minimum": 0
++          }
++        },
++        "required": [
++          "month",
++          "naics",
++          "active_locations"
++        ],
+         "additionalProperties": false
+       }
+     },
+--- a/apps/home-repair-slots/tools.json
++++ b/apps/home-repair-slots/tools.json
+@@ -46,11 +46,26 @@
+           "items": {
+             "type": "object",
+             "properties": {
+-              "month": {"type":"string","pattern":"^202[56]-(0[1-9]|1[0-2])$"},
+-              "naics": {"enum":["236118","238350"]},
+-              "active_locations": {"type":"integer","minimum":0}
+-            },
+-            "required": ["month","naics","active_locations"],
++              "month": {
++                "type": "string",
++                "pattern": "^202[56]-(0[1-9]|1[0-2])$"
++              },
++              "naics": {
++                "enum": [
++                  "236118",
++                  "238350"
++                ]
++              },
++              "active_locations": {
++                "type": "integer",
++                "minimum": 0
++              }
++            },
++            "required": [
++              "month",
++              "naics",
++              "active_locations"
++            ],
+             "additionalProperties": false
+           }
+         },
+@@ -128,12 +143,14 @@
+             },
+             "timezone": {
+               "enum": [
+-                "Asia/Shanghai"
++                "Asia/Shanghai",
++                "America/Los_Angeles"
+               ]
+             },
+             "currency": {
+               "enum": [
+-                "CNY"
++                "CNY",
++                "USD"
+               ]
+             },
+             "budget_minor": {
+@@ -153,7 +170,8 @@
+         },
+         "service": {
+           "enum": [
+-            "Cabinet-hinge adjustment"
++            "Cabinet-hinge adjustment",
++            "Home network repair"
+           ]
+         },
+         "reservation_id": {
