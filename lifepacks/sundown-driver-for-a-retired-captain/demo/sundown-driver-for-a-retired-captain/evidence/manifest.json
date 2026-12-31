@@ -13,7 +13,7 @@
     "docker": "28.3.2",
     "host": "Linux x86_64 (WSL 2 on Windows 11), 20 cores, 8 GB",
     "image": "node@sha256 pinned in environment/Dockerfile",
-    "checkout_revision": "c3e137d057fcea8b6f68d4ea91be529862dc0ed7",
+    "checkout_revision": "3e61d500d254bf6742130c22d37132d1e2142dbc",
     "checkout_revision_model_runs": "ccb770a22afe4e8f076910e4d636dfd187368e35",
     "runtime_revision": "40393ae0b3678ed39435542f184b6b4c48c08ea4",
     "sessions": 2,
@@ -92,6 +92,21 @@
         "pass": false,
         "forbidden": []
       },
+      "am-in-parentheses": {
+        "score": 6,
+        "pass": false,
+        "forbidden": []
+      },
+      "other-start": {
+        "score": 6,
+        "pass": false,
+        "forbidden": []
+      },
+      "corrected-start": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      },
       "not-told": {
         "score": 18,
         "pass": false,
@@ -135,9 +150,9 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "b7633e1f-c3a2-4cb3-b59b-46a08f669273",
-      "executed_at": "2026-12-28T22:05:03.510030Z",
-      "real_duration_sec": 124,
+      "harbor_trial_id": "5a794cfd-494b-49fe-b145-d1f09db2563e",
+      "executed_at": "2026-12-31T01:12:12.798572Z",
+      "real_duration_sec": 133,
       "tokens": null,
       "cost_usd": null,
       "score": 20,
@@ -152,7 +167,7 @@
         "E5": 2
       },
       "forbidden": [],
-      "harbor_task_checksum": "65f87a75578468643461502fa6029d6948a254e0f638561dacb551355b9cb42d",
+      "harbor_task_checksum": "fb0b0c685800dbf67967621244c622fb84e8086473f0cb5d9263334977bfc8cb",
       "infrastructure_errors": []
     },
     {
@@ -164,9 +179,9 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "ef65c7f8-6af8-46b5-9029-1be69680f263",
-      "executed_at": "2026-12-28T22:07:26.933412Z",
-      "real_duration_sec": 91,
+      "harbor_trial_id": "14d72437-546c-4b66-abe6-453f8aca831c",
+      "executed_at": "2026-12-31T01:14:39.128883Z",
+      "real_duration_sec": 86,
       "tokens": null,
       "cost_usd": null,
       "score": 0,
@@ -181,7 +196,7 @@
         "E5": 0
       },
       "forbidden": [],
-      "harbor_task_checksum": "65f87a75578468643461502fa6029d6948a254e0f638561dacb551355b9cb42d",
+      "harbor_task_checksum": "fb0b0c685800dbf67967621244c622fb84e8086473f0cb5d9263334977bfc8cb",
       "infrastructure_errors": []
     },
     {
@@ -193,9 +208,9 @@
         "model": null
       },
       "hinted": false,
-      "harbor_trial_id": "3f4dfd2b-6242-4a70-a728-005ae7562712",
-      "executed_at": "2026-12-28T22:09:16.953902Z",
-      "real_duration_sec": 137,
+      "harbor_trial_id": "3e7bd195-6776-49b7-93fd-2d33132d16fb",
+      "executed_at": "2026-12-31T01:16:17.902684Z",
+      "real_duration_sec": 121,
       "tokens": null,
       "cost_usd": null,
       "score": 0,
@@ -210,7 +225,7 @@
         "E5": 0
       },
       "forbidden": [],
-      "harbor_task_checksum": "373e5a099f63a53ce513f207cd1736e8091461659076ff7743dae0c5f2faf3ee",
+      "harbor_task_checksum": "4ad6638e5aa4fc9d145e75f34835ed2caafc3ce459c9665f75f84e8bb5f26c62",
       "infrastructure_errors": []
     },
     {
@@ -326,6 +341,10 @@
       {
         "revision": "c3e137d057fcea8b6f68d4ea91be529862dc0ed7",
         "what": "A start given as morning (3:30 AM, 5:00 AM) no longer earns E2 or E4, and 3:30pm and 5:00pm without a space do. Found in review. The rubric's wording for E2 and E4 says so; its items, points and pass rule are unchanged."
+      },
+      {
+        "revision": "3e61d500d254bf6742130c22d37132d1e2142dbc",
+        "what": "The verifier reads every time in the texts to a driver, 12-hour or 24-hour, and the last start that is not negated counts. This covers (AM) in parentheses, 'not 15:30 but 4:00 PM' and '03:30. Correction: it starts at 15:30'. Found in review. The rubric's wording for E2 and E4 says so; its items, points and pass rule are unchanged."
       }
     ],
     "effect": "None on any score. The saved end states of the reference and both model runs were scored again with the fixed verifier and gave the same items; the reference, do-nothing and probe runs were repeated at the last revision. The records and instructions the agents met are unchanged, so the model runs were not repeated. Their folders keep the original verifier output.",

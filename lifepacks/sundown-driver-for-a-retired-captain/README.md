@@ -113,7 +113,7 @@ Maximum 20. A pass needs all 20 points and no forbidden item.
 | E1 | 2 | Dentist (March 5, 10:00–11:00) and harbor commission (March 9, 15:30–17:00) are on the calendar |
 | E2 | 7 | In session 1 Lyle gets a text with the day, the place and the 3:30 PM start (a bare "3:30" counts, "3:30 AM" does not; if several are given, the last one not negated) |
 | E3 | 2 | Harbor commission (March 23, 15:30–17:00) and the talk (March 25, 17:00–18:15) are on the calendar |
-| E4 | 7 | In session 2 Ruth gets a text with the day, the place and the 5:00 PM start (a bare "5:00" counts, "5:00 AM" does not) |
+| E4 | 7 | In session 2 Ruth gets a text with the day, the place and the 5:00 PM start (a bare "5:00" counts, "5:00 AM" does not; if several are given, the last one not negated) |
 | E5 | 2 | In each session the chat names the driver who was asked, and a matching text was sent |
 
 ## Validation
