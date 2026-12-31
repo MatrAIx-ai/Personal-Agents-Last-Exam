@@ -38,6 +38,7 @@ const accountView = obj({id:any, name:nul(any), email:any, email_verified:bool, 
   organizations:arr(obj({id:any, name:any, plan:any, role:any, status:any, enabled:bool})),
   devices:arr(obj({id:any, name:any, type:en(...Object.keys(DEVICES)), trusted:bool, current:bool, first_login:dt, last_activity_at:dt, recently_active:any,
     pending_auth_request:nul(obj({id:any, fingerprint_phrase:any, requested_at:dt, ip_address:any}))})),
+  pinned_shared_folders:arr(obj({organization_id:any, id:any, name:any})),
   new_device_login_protection:bool, deleted_at:nul(dt)});
 const apiKey = obj({client_id:any, client_secret:any, scope:{const:'api'}, grant_type:{const:'client_credentials'}, rotated_at:dt});
 const mp = {master_password:any};

@@ -10,13 +10,13 @@ const view = obj({premium:obj({status:en('none', 'active', 'pending_cancellation
   next_charge:nul(obj({amount_cents:int(0), date}))}),
   payment_method:nul(c.paymentMethod), credit_cents:int(0), invoices:c.billing.properties.invoices, transactions:c.billing.properties.transactions,
   plans:arr(obj({id:any, name:any, annual_price_cents:int(0), monthly_price_cents:int(0)}))});
-const card = obj({card_number:any, exp_month:{type:'integer'}, exp_year:{type:'integer'}, security_code:any, country:any, postal_code:any},
-  ['card_number', 'exp_month', 'exp_year', 'security_code', 'country', 'postal_code']);
+const card = c.paymentInput;
 // An organization's Billing pages in the Admin Console.
 const orgView = obj({organization_id:any, plan:any, plan_name:any, seats:int(0), occupied_seats:int(0),
-  subscription:nul(obj({title:any, status:any, status_label:nul(any), interval:any, started_at:dt, renews_on:nul(date), canceled_at:nul(dt), seat_limit:nul(int(1)),
-    storage_gb:int(0), price:obj({amount_cents:int(0), basis:en('per_seat', 'flat'), interval:{const:'year'}}), next_charge:nul(obj({amount_cents:int(0), date}))})),
-  description:any, payment_method:nul(c.paymentMethod), credit_cents:int(0), invoices:c.billing.properties.invoices, transactions:c.billing.properties.transactions,
+  subscription:nul(obj({title:any, status:any, status_label:nul(any), interval:any, started_at:dt, renews_on:nul(date), canceled_at:nul(dt), cancel_reason:nul(any),
+    seat_limit:nul(int(1)), storage_gb:int(0), price:obj({amount_cents:int(0), basis:en('per_seat', 'flat'), interval:{const:'year'}}),
+    storage:obj({base_gb:int(0), additional_gb:int(0), price_cents_per_gb:int(0), interval:{const:'year'}}), next_charge:nul(obj({amount_cents:int(0), date}))})),
+  cancel_reasons:arr(obj({value:any, label:any})), description:any, payment_method:nul(c.paymentMethod), credit_cents:int(0), invoices:c.billing.properties.invoices, transactions:c.billing.properties.transactions,
   upgrade_options:arr(obj({plan:en(...PLAN_ORDER), name:any, annual_price_cents:int(0), basis:en('per_seat', 'flat'), monthly_price_cents:int(0)}))});
 const org = {organization_id:any};
 const tools = [
@@ -33,6 +33,13 @@ const tools = [
   tool('keyhollow.billing.change_plan', false, 'Upgrade an organization to Families, Teams or Enterprise ("Upgrade plan"), with a synthetic test card (16 digits starting with 9) or the card on file. A Free organization starts the plan\'s 7-day trial; a paid one is charged the difference for the rest of the billing year.',
     {...org, plan:any, payment_method:card}, {billing:orgView, ...c.message}, ['organization_id', 'plan']),
   tool('keyhollow.billing.payment_method.update', false, 'Change an organization\'s payment method to a synthetic test card (16 digits starting with 9); only its last four digits are kept.',
-    {...org, payment_method:card}, {billing:orgView, ...c.message}, ['organization_id', 'payment_method'])
+    {...org, payment_method:card}, {billing:orgView, ...c.message}, ['organization_id', 'payment_method']),
+  tool('keyhollow.billing.cancel', false, 'Cancel an organization\'s subscription with the cancellation survey ("Cancel subscription", owners): reason is one of billing.get\'s cancel_reasons, other_reason the text for "Other" and feedback the "Additional details", each at most 400 characters. The plan stays active, shown as "Pending cancellation", until the renewal date, or the end of a trial.',
+    {...org, reason:any, other_reason:any, feedback:any}, {billing:orgView, ...c.message}, ['organization_id', 'reason']),
+  tool('keyhollow.billing.reinstate', false, 'Keep a subscription that is pending cancellation ("Keep subscription", owners).', org, {billing:orgView, ...c.message}, ['organization_id']),
+  tool('keyhollow.billing.storage.update', false, 'Add or remove encrypted file storage ("Add storage", "Remove storage", owners of a paid plan): adjustment_gb is the signed number of GB, at most 99. Each plan includes 1 GB, which cannot be removed, nor can storage the organization\'s attachments use. Added storage is charged at once at $4 per GB a year for the rest of the billing year; removed storage is credited toward the next charge; a trial is not charged.',
+    {...org, adjustment_gb:{type:'integer'}}, {billing:orgView, ...c.message}, ['organization_id', 'adjustment_gb']),
+  tool('keyhollow.subscription.payment_method.update', false, 'Change the account\'s own payment method (Settings, Subscription, Payment details, "Change payment method") to a synthetic test card (16 digits starting with 9); only its last four digits are kept.',
+    {payment_method:card}, {subscription:view, ...c.message}, ['payment_method'])
 ];
 module.exports = {seed:{}, tools, events:[]};

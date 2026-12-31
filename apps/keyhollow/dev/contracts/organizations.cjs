@@ -19,8 +19,10 @@ const member = obj({id:kindId('member'), person_id:nul(c.ID), account_id:nul(c.I
 const settings = {allow_admin_access_all:bool, limit_collection_creation:bool, limit_collection_deletion:bool, limit_item_deletion:bool};
 const organization = obj({id:kindId('organization'), name:str(1, 200), billing_email:c.email, plan:en(...Object.keys(PLANS)), seats:int(1), enabled:bool,
   created_at:dt, settings:obj(settings),
+  // cancel_reason and cancel_feedback keep the cancellation survey's answer.
   subscription:nul(obj({status:en('active', 'trialing', 'past_due', 'canceled', 'unpaid', 'incomplete'), started_at:dt, renews_on:nul(date),
-    canceled_at:nul(dt), interval:en('annually', 'monthly'), storage_gb:int(0), seat_limit:nul(int(1))})),
+    canceled_at:nul(dt), cancel_reason:nul(str(1, 50)), cancel_feedback:nul(str(1, 1000)), interval:en('annually', 'monthly'), storage_gb:int(0),
+    seat_limit:nul(int(1))})),
   billing:c.billing,
   members:arr(member, {minItems:1, maxItems:1000}),
   groups:arr(obj({id:kindId('group'), name:str(1, 100), external_id:nul(str(1, 300)), member_ids:arr(kindId('member'), {uniqueItems:true})}), {maxItems:500}),
@@ -40,14 +42,15 @@ const organizationView = obj({id:any, name:any, plan:any, plan_name:any, seats:i
   abilities:obj({groups:bool, event_logs:bool, policies:bool, custom_roles:bool, reports:bool, member_access_report:bool, premium_for_members:bool,
     max_collections:nul(int(0)), max_seats:nul(int(0))}),
   areas:arr(obj({area:en(...AREAS.map(a => a.area)), title:any, access})),
-  info:nul(obj({billing_email:any, fingerprint_phrase:any, settings:obj(settings)}))});
+  info:nul(obj({billing_email:any, fingerprint_phrase:any, settings:obj(settings),
+    item_counts:obj({login:int(0), note:int(0), card:int(0), identity:int(0), ssh_key:int(0)})}))});
 const access_row = obj({id:any, name:any, level, level_label:any});
 const memberRow = obj({id:any, name:nul(any), email:any, status, status_label:nul(any), role, role_label:any, permissions:arr(en(...PERMISSIONS)),
   two_step_enabled:bool, groups:arr(obj({id:any, name:any})), collections:arr(access_row), revocation_reason:nul(any), invited_at:dt, accepted_at:nul(dt),
   confirmed_at:nul(dt), revoked_at:nul(dt), me:bool, actions:arr(en('reinvite', 'confirm', 'update', 'event_logs', 'restore', 'revoke', 'remove')),
   fingerprint_phrase:nul(any)});
 const groupRow = obj({id:any, name:any, external_id:nul(any), members:arr(obj({id:any, name:any, email:any, role, status})), collections:arr(access_row)});
-const collectionRow = obj({id:any, name:any, display_name:any, parent:nul(any), external_id:nul(any), items:int(0),
+const collectionRow = obj({id:any, name:any, display_name:any, parent:nul(any), external_id:nul(any), items:int(0), pinned:bool,
   my_access:nul(obj({read_only:bool, hide_passwords:bool, manage:bool})), permissions:obj({edit:bool, delete:bool, view_access:bool}),
   access:nul(arr(obj({member_id:nul(any), group_id:nul(any), name:any, invited:bool, level, level_label:any})))});
 const eventRow = obj({id:any, at:dt, type:int(1000, 2999), type_name:any, description:{type:'string'}, client:any, ip_address:nul(any),
@@ -68,8 +71,15 @@ const tools = [
     org, {organization:organizationView}, ['organization_id']),
   tool('keyhollow.organization.update', false, 'Save Organization info (owners): the organization name (at most 50 characters) and billing email, and the shared folder settings allow_admin_access_all, limit_collection_creation, limit_collection_deletion and limit_item_deletion. Records "Edited <organization> vault settings." and one event for each setting turned on or off.',
     {...org, name:any, billing_email:any, settings:obj(settings, [])}, {organization:organizationView, ...c.message}, ['organization_id']),
-  tool('keyhollow.organization.leave', false, 'Leave an organization ("Leave" in the vault\'s organization menu). The last confirmed owner cannot leave. The organization and its items leave the account\'s view.',
+  tool('keyhollow.organization.leave', false, 'Leave an organization ("Leave" in the vault\'s organization menu). The last confirmed owner cannot leave. The organization and its items leave the account\'s view and stay for the other members.',
     org, {organization_id:any, removed_item_ids:arr(any), ...c.message}, ['organization_id']),
+  tool('keyhollow.organization.create', false, 'Create an organization ("New organization", which opens Settings, Add plan, or "Start free Families trial" on the Premium page), as its confirmed owner with a "Default collection" shared folder. name is the vault name (at most 50 characters) and billing_email the billing email. plan is free (at most 2 members and 2 shared folders, and one free organization per owner), families (6 members), teams or enterprise (seats, per member). A paid plan takes a synthetic test card (16 digits starting with 9) and optional additional_storage_gb (0 to 99, at $4 per GB a year), and starts its free trial, so the card is charged when the trial ends. Refused while a Single organization membership policy binds the account.',
+    {name:any, billing_email:any, plan:any, seats:{type:'integer'}, additional_storage_gb:{type:'integer'}, payment_method:c.paymentInput},
+    {organization:organizationView, ...c.message}, ['name', 'billing_email', 'plan']),
+  tool('keyhollow.organization.delete', false, 'Delete an organization (owners, "Delete organization" in the danger zone of Organization info) after the master password. Its items, shared folders, groups, policies, billing and event logs go with it; its members keep their accounts. organization.get lists the items by type for the dialog.',
+    {...org, master_password:any}, {id:any, ...c.message}, ['organization_id', 'master_password']),
+  tool('keyhollow.organization.purge_vault', false, 'Purge an organization\'s vault (owners, "Purge vault" in the danger zone) after the master password: every item of the organization is deleted for good. Records "Purged <organization> vault.".',
+    {...org, master_password:any}, {organization_id:any, deleted_items:int(0), ...c.message}, ['organization_id', 'master_password']),
   tool('keyhollow.members.list', true, 'List the Members page: status is all (every member but revoked ones), invited, needs_confirmation or revoked; search matches email, member ID or name. Rows sort by email and list each member\'s badge, role, groups or shared folders, two-step login and the row menu actions the account holder may take. Also gives the toggle counts, the seats and whether the "Confirm members" banner shows.',
     {...org, status:any, search:any}, {organization_id:any, status_filter:any, members:arr(memberRow), counts:obj({all:int(0), invited:int(0), needs_confirmation:int(0), revoked:int(0)}),
       seats:obj({total:int(0), occupied:int(0)}), user_management:bool, confirm_banner:bool}, ['organization_id']),
@@ -99,6 +109,8 @@ const tools = [
   tool('keyhollow.collection.update', false, 'Edit a shared folder\'s name, parent (full name, or null for none) or access list (replaces it). Folders nested under it keep their own names.',
     {...one, name:any, parent:nul(any), access:folderAccess}, {collection:collectionRow, ...c.message}, ['organization_id', 'id']),
   tool('keyhollow.collection.delete', false, 'Delete a shared folder; its items stay in the organization.', one, {id:any, ...c.message}, ['organization_id', 'id']),
+  tool('keyhollow.collection.pin', false, 'Pin a shared folder to the side navigation, or unpin it (pinned false), as "Pin to sidebar" and "Unpin from sidebar" do. Pins belong to the signed-in account and are kept in its own state; account.get lists them.',
+    {...one, pinned:bool}, {pinned_shared_folders:arr(any), ...c.message}, ['organization_id', 'id', 'pinned']),
   tool('keyhollow.events.list', true, 'Read Event logs (Teams and Enterprise), newest first, 50 at a time. start and end are local times "YYYY-MM-DDTHH:MM" in the account\'s time zone, as the From and To controls; by default 30 days ago at 00:00 to today at 23:59, and the range may not exceed 367 days. member_id gives the events a member performed, item_id an item\'s events and send_id a Send\'s events. Pass continuation_token to load more.',
     {...org, start:any, end:any, member_id:any, item_id:any, send_id:any, continuation_token:any},
     {organization_id:any, start:dt, end:dt, events:arr(eventRow), continuation_token:nul(any)}, ['organization_id']),

@@ -129,4 +129,5 @@ require('./suite-reports.cjs');
 require('./suite-organizations.cjs');
 require('./suite-policies.cjs');
 require('./suite-billing.cjs');
+require('./suite-functions.cjs');
 require('./suite-datasets.cjs');

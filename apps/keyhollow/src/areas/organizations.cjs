@@ -13,7 +13,9 @@ const admin = require('../core/admin.cjs');
 const {POLICIES, policyInfo} = require('../core/policies.cjs');
 const {validEmail} = require('../core/user.cjs');
 const time = require('../time.cjs');
-const {checkBilling, addSeats} = require('./billing.cjs');
+const {checkBilling, addSeats, syntheticCard, nextYear, planPrice, invoice, annualCost} = require('./billing.cjs');
+const {needMasterPassword} = require('../core/user.cjs');
+const {binding} = require('../core/policies.cjs');
 const members = require('../core/members.cjs');
 const {accountByEmail, findAccount, sameEmail} = require('../accounts.cjs');
 const {dropMember} = members;
@@ -101,6 +103,9 @@ const canEditGroupAccess = (org, me, c) => ((admin.isAdmin(me) || isCustom(me, '
   canEditCollection(org, me, c);
 
 // ---------- views ----------
+// The owner's "Delete organization" dialog lists the items it deletes by type, outside the trash.
+const itemCounts = (data, org) => Object.fromEntries(['login', 'note', 'card', 'identity', 'ssh_key']
+  .map(t => [t, data.items.filter(i => i.organization_id === org.id && !i.deleted_at && i.type === t).length]));
 function organizationView(data, org) {
   const me = myMember(org), plan = PLANS[org.plan];
   return {id:org.id, name:org.name, plan:org.plan, plan_name:plan.name, seats:org.seats, occupied_seats:admin.seated(org), enabled:org.enabled,
@@ -108,7 +113,8 @@ function organizationView(data, org) {
     abilities:{groups:plan.groups, event_logs:plan.events, policies:plan.policies, custom_roles:plan.custom_roles, reports:plan.reports,
       member_access_report:plan.member_access_report, premium_for_members:plan.premium_for_members, max_collections:plan.max_collections, max_seats:plan.max_seats},
     areas:admin.AREAS.map(a => ({area:a.area, title:a.title, access:admin.areaAccess(org, me, a.area)})),
-    info:me.role === 'owner' ? {billing_email:org.billing_email, fingerprint_phrase:crypto.fingerprintPhrase('organization:' + org.id), settings:{...org.settings}} : null};
+    info:me.role === 'owner' ? {billing_email:org.billing_email, fingerprint_phrase:crypto.fingerprintPhrase('organization:' + org.id), settings:{...org.settings},
+      item_counts:itemCounts(data, org)} : null};
 }
 function memberActions(org, me, m) {
   if (!admin.canManageUsers(me)) return [];
@@ -152,7 +158,7 @@ function accessRows(org, c) {
 function collectionRow(data, org, c) {
   const me = myMember(org), grant = access.collectionAccess(org, c);
   return {id:c.id, name:c.name, display_name:lastSegment(c.name), parent:parentOf(c.name), external_id:c.external_id,
-    items:data.items.filter(i => i.organization_id === org.id && !i.deleted_at && i.collection_ids.includes(c.id)).length,
+    items:data.items.filter(i => i.organization_id === org.id && !i.deleted_at && i.collection_ids.includes(c.id)).length, pinned:data.pinned_shared_folders.includes(c.id),
     my_access:grant ? {read_only:grant.read_only, hide_passwords:grant.hide_passwords, manage:grant.manage} : null,
     permissions:{edit:canEditCollection(org, me, c), delete:canDeleteCollection(org, me, c), view_access:canViewAccess(org, me, c)},
     access:canViewAccess(org, me, c) ? accessRows(org, c) : null};
@@ -495,6 +501,82 @@ const WRITES = {
     dropMember(data, org, me);
     orgEvents.record(data, org, 1516, {acting_member_id:me.id, member_id:me.id}, ctx.virtual_now);
     return {organization_id:org.id, removed_item_ids:removed, message:'You left the organization'};
+  },
+  // "Add plan" (New organization) and "Start free Families trial": the signed-in account
+  // creates an organization and becomes its confirmed owner, with a Default collection it
+  // manages, as the server creates one. A paid plan starts its free trial, so the card is
+  // kept and charged only when the trial ends.
+  'keyhollow.organization.create'(ctx, data, args) {
+    const now = ctx.virtual_now, plan = args.plan ?? 'free';
+    if (!PLANS[plan]) fail('invalid_value', 'Plans are free, families, teams and enterprise.');
+    const name = String(args.name ?? '').trim(), email = String(args.billing_email ?? '').trim();
+    if (!name) fail('invalid_value', 'Vault name: Input is required.');
+    if ([...name].length > 50) fail('invalid_value', 'Vault name: Input must not exceed 50 characters in length.');
+    if (!email) fail('invalid_value', 'Billing email: Input is required.');
+    if (!validEmail(email)) fail('invalid_value', 'Input is not an email address.');
+    if (binding(data, 3).length) {
+      fail('not_allowed_for_status', 'Your current organization has a policy that does not allow you to join more than one organization. Please contact your organization admins or sign up from a different Bitwarden account.');
+    }
+    if (plan === 'free' && data.organizations.some(o => o.plan === 'free' && myMember(o).role === 'owner' && myMember(o).status === 'confirmed')) {
+      fail('not_allowed_for_status', 'You can only be an admin of one free organization.');
+    }
+    const price = planPrice(data, plan), perUser = price.price_basis === 'per_user';
+    const seats = plan === 'free' ? PLANS.free.max_seats : plan === 'families' ? PLANS.families.max_seats : args.seats ?? 1;
+    if (perUser && (!Number.isInteger(seats) || seats < 1 || seats > 100000)) fail('invalid_value', 'User seats: Input value must be at least 1.');
+    const storage = args.additional_storage_gb ?? 0;
+    if (!Number.isInteger(storage) || storage < 0) fail('invalid_value', 'Additional storage (GB): Input value must be at least 0.');
+    if (storage > 99 || (plan === 'free' && storage)) fail('invalid_value', plan === 'free' ? 'Free organizations have no file storage.' : 'Input value must not exceed 99.');
+    let method = null, subscription = null;
+    if (plan !== 'free') {
+      if (!args.payment_method) fail('invalid_value', 'Payment method: Input is required.');
+      method = syntheticCard(args.payment_method, now, data.account.time_zone);
+      const today = time.localDate(now, data.account.time_zone), trial = price.trial_days ?? 0;
+      subscription = {status:trial ? 'trialing' : 'active', started_at:now, renews_on:trial ? time.shiftDate(today, trial) : nextYear(today),
+        canceled_at:null, cancel_reason:null, cancel_feedback:null, interval:'annually', storage_gb:1 + storage, seat_limit:null};
+    }
+    const id = nextId(data, 'organization'), a = data.scope.rec;
+    const owner = {id:nextId(data, 'member'), person_id:a.owner_person_id, account_id:a.account_id, name:a.account.name, email:a.account.email, role:'owner',
+      permissions:Object.fromEntries(PERMISSIONS.map(p => [p, false])), status:'confirmed', revoked_from:null, revocation_reason:null, two_step_enabled:false,
+      in_other_organizations:null, invited_at:now, accepted_at:now, confirmed_at:now, revoked_at:null};
+    const org = {id, name, billing_email:email, plan, seats, enabled:true, created_at:now,
+      settings:{allow_admin_access_all:true, limit_collection_creation:false, limit_collection_deletion:false, limit_item_deletion:false},
+      subscription, billing:{payment_method:method, credit_cents:0, invoices:[], transactions:[]},
+      members:[owner], groups:[], collections:[{id:nextId(data, 'collection'), name:'Default collection', external_id:null,
+        access:[{member_id:owner.id, group_id:null, level:'manage'}]}], policies:[], events:[], items:[]};
+    data.organizations.push(org);
+    // A plan without a free trial is charged at once for its first year.
+    if (subscription?.status === 'active') invoice(data, org.billing, now, annualCost(data, org), price.name + ' plan, annual');
+    return {organization:organizationView(data, org), message:'Your new organization is ready to go!'};
+  },
+  // "Delete organization" in the danger zone: the owner confirms with the master password,
+  // and the organization goes with its items, members, shared folders and event logs. The
+  // members' accounts stay; they are no longer associated with it.
+  'keyhollow.organization.delete'(ctx, data, args) {
+    const org = admin.adminOrganization(data, args.organization_id, 'organization_info');
+    needMasterPassword(data, args.master_password);
+    data.organizations = data.organizations.filter(o => o !== org);
+    data.items = data.items.filter(i => i.organization_id !== org.id);
+    return {id:org.id, message:'The organization and all associated data has been deleted.'};
+  },
+  // "Purge vault" in the danger zone: every item of the organization is deleted for good.
+  'keyhollow.organization.purge_vault'(ctx, data, args) {
+    const org = admin.adminOrganization(data, args.organization_id, 'organization_info');
+    needMasterPassword(data, args.master_password);
+    const removed = data.items.filter(i => i.organization_id === org.id).length;
+    data.items = data.items.filter(i => i.organization_id !== org.id);
+    orgEvents.recordMine(data, org, 1601, {}, ctx.virtual_now);
+    return {organization_id:org.id, deleted_items:removed, message:'Vault purged.'};
+  },
+  // "Pin to sidebar" and "Unpin from sidebar" on a shared folder. The web vault keeps pins
+  // on the device; Keyhollow keeps them in the account's own state, as the pages keep
+  // nothing in browser storage.
+  'keyhollow.collection.pin'(ctx, data, args) {
+    const org = access.needConfirmed(data, args.organization_id), c = findCollection(org, args.id);
+    if (!canViewAllCollections(myMember(org)) && !access.collectionAccess(org, c)) fail('organization_access_denied', 'You cannot reach this shared folder.');
+    const pinned = data.pinned_shared_folders.includes(c.id);
+    if (pinned === !!args.pinned) fail('not_allowed_for_status', args.pinned ? 'This shared folder is already pinned.' : 'This shared folder is not pinned.');
+    data.pinned_shared_folders = args.pinned ? [...data.pinned_shared_folders, c.id] : data.pinned_shared_folders.filter(id => id !== c.id);
+    return {pinned_shared_folders:[...data.pinned_shared_folders], message:args.pinned ? 'Pinned to sidebar' : 'Unpinned from sidebar'};
   },
   'keyhollow.member.invite'(ctx, data, args) {
     const org = manageUsers(data, args.organization_id), me = myMember(org), now = ctx.virtual_now;

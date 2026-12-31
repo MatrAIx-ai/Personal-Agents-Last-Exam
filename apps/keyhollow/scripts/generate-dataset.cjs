@@ -263,7 +263,7 @@ function build(spec) {
     const method = (o.card.brand ? o.card.brand + ', ' : '') + '*' + o.card.last4;
     data.organizations.push({id, name:o.name, billing_email:o.billing_email, plan:o.plan, seats:o.seats, enabled:true, created_at:now,
       settings:{allow_admin_access_all:true, limit_collection_creation:false, limit_collection_deletion:false, limit_item_deletion:false, ...o.settings},
-      subscription:{status:'active', started_at:now, renews_on:time.shiftDate(localDate(now), 365), canceled_at:null, interval:'annually', storage_gb:1, seat_limit:null},
+      subscription:{status:'active', started_at:now, renews_on:time.shiftDate(localDate(now), 365), canceled_at:null, cancel_reason:null, cancel_feedback:null, interval:'annually', storage_gb:1, seat_limit:null},
       billing:{payment_method:{type:'card', brand:o.card.brand, last4:o.card.last4, exp_month:o.card.exp_month, exp_year:o.card.exp_year}, credit_cents:0,
         invoices:[{id:invoice, number:'KH-' + invoice.split('-')[1].padStart(4, '0'), date:now, amount_cents:amount, status:'paid', description:invoiceText(o, price)}],
         transactions:[{id:charge, date:now, type:'charge', amount_cents:amount, method, refunded:false}]},

@@ -69,7 +69,12 @@ function accountView(data, now) {
         first_login:d.created_at, last_activity_at:d.last_activity_at, recently_active:recentlyActive(data, d, now),
         pending_auth_request:request ? {id:request.id, fingerprint_phrase:request.fingerprint_phrase, requested_at:request.requested_at, ip_address:d.ip_address} : null};
     }),
-    new_device_login_protection:a.new_device_login_protection, deleted_at:a.deleted_at};
+    new_device_login_protection:a.new_device_login_protection, deleted_at:a.deleted_at,
+    // The shared folders this account pinned to its side navigation, in the order pinned.
+    pinned_shared_folders:data.pinned_shared_folders.map(id => {
+      const org = data.organizations.find(o => o.collections.some(c => c.id === id)), c = org.collections.find(x => x.id === id);
+      return {organization_id:org.id, id, name:c.name};
+    })};
 }
 // The Devices tab's default order: this session, then devices with a pending request,
 // then the most recently active, then the most recent first login.

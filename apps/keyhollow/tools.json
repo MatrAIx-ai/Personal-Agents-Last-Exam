@@ -1932,6 +1932,29 @@
                 "additionalProperties": false
               }
             },
+            "pinned_shared_folders": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "organization_id": {
+                    "type": "string"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "organization_id",
+                  "id",
+                  "name"
+                ],
+                "additionalProperties": false
+              }
+            },
             "new_device_login_protection": {
               "type": "boolean"
             },
@@ -1966,6 +1989,7 @@
             "pending_email_change",
             "organizations",
             "devices",
+            "pinned_shared_folders",
             "new_device_login_protection",
             "deleted_at"
           ],
@@ -2461,6 +2485,29 @@
                 "additionalProperties": false
               }
             },
+            "pinned_shared_folders": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "organization_id": {
+                    "type": "string"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "organization_id",
+                  "id",
+                  "name"
+                ],
+                "additionalProperties": false
+              }
+            },
             "new_device_login_protection": {
               "type": "boolean"
             },
@@ -2495,6 +2542,7 @@
             "pending_email_change",
             "organizations",
             "devices",
+            "pinned_shared_folders",
             "new_device_login_protection",
             "deleted_at"
           ],
@@ -7365,6 +7413,16 @@
                         }
                       ]
                     },
+                    "cancel_reason": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "seat_limit": {
                       "anyOf": [
                         {
@@ -7404,6 +7462,33 @@
                       ],
                       "additionalProperties": false
                     },
+                    "storage": {
+                      "type": "object",
+                      "properties": {
+                        "base_gb": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "additional_gb": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "price_cents_per_gb": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "interval": {
+                          "const": "year"
+                        }
+                      },
+                      "required": [
+                        "base_gb",
+                        "additional_gb",
+                        "price_cents_per_gb",
+                        "interval"
+                      ],
+                      "additionalProperties": false
+                    },
                     "next_charge": {
                       "anyOf": [
                         {
@@ -7438,9 +7523,11 @@
                     "started_at",
                     "renews_on",
                     "canceled_at",
+                    "cancel_reason",
                     "seat_limit",
                     "storage_gb",
                     "price",
+                    "storage",
                     "next_charge"
                   ],
                   "additionalProperties": false
@@ -7449,6 +7536,25 @@
                   "type": "null"
                 }
               ]
+            },
+            "cancel_reasons": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "value": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "value",
+                  "label"
+                ],
+                "additionalProperties": false
+              }
             },
             "description": {
               "type": "string"
@@ -7694,6 +7800,7 @@
             "seats",
             "occupied_seats",
             "subscription",
+            "cancel_reasons",
             "description",
             "payment_method",
             "credit_cents",
@@ -7865,6 +7972,16 @@
                         }
                       ]
                     },
+                    "cancel_reason": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "seat_limit": {
                       "anyOf": [
                         {
@@ -7904,6 +8021,33 @@
                       ],
                       "additionalProperties": false
                     },
+                    "storage": {
+                      "type": "object",
+                      "properties": {
+                        "base_gb": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "additional_gb": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "price_cents_per_gb": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "interval": {
+                          "const": "year"
+                        }
+                      },
+                      "required": [
+                        "base_gb",
+                        "additional_gb",
+                        "price_cents_per_gb",
+                        "interval"
+                      ],
+                      "additionalProperties": false
+                    },
                     "next_charge": {
                       "anyOf": [
                         {
@@ -7938,9 +8082,11 @@
                     "started_at",
                     "renews_on",
                     "canceled_at",
+                    "cancel_reason",
                     "seat_limit",
                     "storage_gb",
                     "price",
+                    "storage",
                     "next_charge"
                   ],
                   "additionalProperties": false
@@ -7949,6 +8095,25 @@
                   "type": "null"
                 }
               ]
+            },
+            "cancel_reasons": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "value": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "value",
+                  "label"
+                ],
+                "additionalProperties": false
+              }
             },
             "description": {
               "type": "string"
@@ -8194,6 +8359,7 @@
             "seats",
             "occupied_seats",
             "subscription",
+            "cancel_reasons",
             "description",
             "payment_method",
             "credit_cents",
@@ -8395,6 +8561,16 @@
                         }
                       ]
                     },
+                    "cancel_reason": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "seat_limit": {
                       "anyOf": [
                         {
@@ -8434,6 +8610,33 @@
                       ],
                       "additionalProperties": false
                     },
+                    "storage": {
+                      "type": "object",
+                      "properties": {
+                        "base_gb": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "additional_gb": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "price_cents_per_gb": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "interval": {
+                          "const": "year"
+                        }
+                      },
+                      "required": [
+                        "base_gb",
+                        "additional_gb",
+                        "price_cents_per_gb",
+                        "interval"
+                      ],
+                      "additionalProperties": false
+                    },
                     "next_charge": {
                       "anyOf": [
                         {
@@ -8468,9 +8671,11 @@
                     "started_at",
                     "renews_on",
                     "canceled_at",
+                    "cancel_reason",
                     "seat_limit",
                     "storage_gb",
                     "price",
+                    "storage",
                     "next_charge"
                   ],
                   "additionalProperties": false
@@ -8479,6 +8684,25 @@
                   "type": "null"
                 }
               ]
+            },
+            "cancel_reasons": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "value": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "value",
+                  "label"
+                ],
+                "additionalProperties": false
+              }
             },
             "description": {
               "type": "string"
@@ -8724,6 +8948,7 @@
             "seats",
             "occupied_seats",
             "subscription",
+            "cancel_reasons",
             "description",
             "payment_method",
             "credit_cents",
@@ -8922,6 +9147,16 @@
                         }
                       ]
                     },
+                    "cancel_reason": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "seat_limit": {
                       "anyOf": [
                         {
@@ -8961,6 +9196,33 @@
                       ],
                       "additionalProperties": false
                     },
+                    "storage": {
+                      "type": "object",
+                      "properties": {
+                        "base_gb": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "additional_gb": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "price_cents_per_gb": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "interval": {
+                          "const": "year"
+                        }
+                      },
+                      "required": [
+                        "base_gb",
+                        "additional_gb",
+                        "price_cents_per_gb",
+                        "interval"
+                      ],
+                      "additionalProperties": false
+                    },
                     "next_charge": {
                       "anyOf": [
                         {
@@ -8995,9 +9257,11 @@
                     "started_at",
                     "renews_on",
                     "canceled_at",
+                    "cancel_reason",
                     "seat_limit",
                     "storage_gb",
                     "price",
+                    "storage",
                     "next_charge"
                   ],
                   "additionalProperties": false
@@ -9006,6 +9270,25 @@
                   "type": "null"
                 }
               ]
+            },
+            "cancel_reasons": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "value": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "value",
+                  "label"
+                ],
+                "additionalProperties": false
+              }
             },
             "description": {
               "type": "string"
@@ -9251,6 +9534,7 @@
             "seats",
             "occupied_seats",
             "subscription",
+            "cancel_reasons",
             "description",
             "payment_method",
             "credit_cents",
@@ -9272,6 +9556,2140 @@
         "app_id",
         "version",
         "billing",
+        "message"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "keyhollow.billing.cancel",
+    "description": "Cancel an organization's subscription with the cancellation survey (\"Cancel subscription\", owners): reason is one of billing.get's cancel_reasons, other_reason the text for \"Other\" and feedback the \"Additional details\", each at most 400 characters. The plan stays active, shown as \"Pending cancellation\", until the renewal date, or the end of a trial.",
+    "read_only": false,
+    "scope": "keyhollow.billing.cancel",
+    "resource_target": "bound account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "organization_id": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "other_reason": {
+          "type": "string"
+        },
+        "feedback": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "organization_id",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "keyhollow"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "billing": {
+          "type": "object",
+          "properties": {
+            "organization_id": {
+              "type": "string"
+            },
+            "plan": {
+              "type": "string"
+            },
+            "plan_name": {
+              "type": "string"
+            },
+            "seats": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "occupied_seats": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "subscription": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "status_label": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "interval": {
+                      "type": "string"
+                    },
+                    "started_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "renews_on": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "canceled_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "cancel_reason": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "seat_limit": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "storage_gb": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "price": {
+                      "type": "object",
+                      "properties": {
+                        "amount_cents": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "basis": {
+                          "enum": [
+                            "per_seat",
+                            "flat"
+                          ]
+                        },
+                        "interval": {
+                          "const": "year"
+                        }
+                      },
+                      "required": [
+                        "amount_cents",
+                        "basis",
+                        "interval"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "storage": {
+                      "type": "object",
+                      "properties": {
+                        "base_gb": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "additional_gb": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "price_cents_per_gb": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "interval": {
+                          "const": "year"
+                        }
+                      },
+                      "required": [
+                        "base_gb",
+                        "additional_gb",
+                        "price_cents_per_gb",
+                        "interval"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "next_charge": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "amount_cents": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "date": {
+                              "type": "string",
+                              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                            }
+                          },
+                          "required": [
+                            "amount_cents",
+                            "date"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "status",
+                    "status_label",
+                    "interval",
+                    "started_at",
+                    "renews_on",
+                    "canceled_at",
+                    "cancel_reason",
+                    "seat_limit",
+                    "storage_gb",
+                    "price",
+                    "storage",
+                    "next_charge"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "cancel_reasons": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "value": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "value",
+                  "label"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "description": {
+              "type": "string"
+            },
+            "payment_method": {
+              "anyOf": [
+                {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "const": "card"
+                        },
+                        "brand": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 40
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "last4": {
+                          "type": "string",
+                          "pattern": "^[0-9]{4}$"
+                        },
+                        "exp_month": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 12
+                        },
+                        "exp_year": {
+                          "type": "integer",
+                          "minimum": 2000,
+                          "maximum": 2100
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "brand",
+                        "last4",
+                        "exp_month",
+                        "exp_year"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "const": "bank_account"
+                        },
+                        "bank_name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "last4": {
+                          "type": "string",
+                          "pattern": "^[0-9]{4}$"
+                        },
+                        "verified": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "bank_name",
+                        "last4",
+                        "verified"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "const": "paypal"
+                        },
+                        "email": {
+                          "type": "string",
+                          "minLength": 3,
+                          "maxLength": 256,
+                          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "email"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "credit_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "invoices": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^invoice-[1-9][0-9]{0,8}$"
+                  },
+                  "number": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  },
+                  "date": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "amount_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "status": {
+                    "enum": [
+                      "paid",
+                      "unpaid"
+                    ]
+                  },
+                  "description": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "id",
+                  "number",
+                  "date",
+                  "amount_cents",
+                  "status",
+                  "description"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "transactions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^transaction-[1-9][0-9]{0,8}$"
+                  },
+                  "date": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "type": {
+                    "enum": [
+                      "charge",
+                      "refund",
+                      "credit"
+                    ]
+                  },
+                  "amount_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "method": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "refunded": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "id",
+                  "date",
+                  "type",
+                  "amount_cents",
+                  "method",
+                  "refunded"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "upgrade_options": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "plan": {
+                    "enum": [
+                      "free",
+                      "families",
+                      "teams",
+                      "enterprise"
+                    ]
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "annual_price_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "basis": {
+                    "enum": [
+                      "per_seat",
+                      "flat"
+                    ]
+                  },
+                  "monthly_price_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "plan",
+                  "name",
+                  "annual_price_cents",
+                  "basis",
+                  "monthly_price_cents"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "organization_id",
+            "plan",
+            "plan_name",
+            "seats",
+            "occupied_seats",
+            "subscription",
+            "cancel_reasons",
+            "description",
+            "payment_method",
+            "credit_cents",
+            "invoices",
+            "transactions",
+            "upgrade_options"
+          ],
+          "additionalProperties": false
+        },
+        "message": {
+          "type": "string"
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "billing",
+        "message"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "keyhollow.billing.reinstate",
+    "description": "Keep a subscription that is pending cancellation (\"Keep subscription\", owners).",
+    "read_only": false,
+    "scope": "keyhollow.billing.reinstate",
+    "resource_target": "bound account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "organization_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "organization_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "keyhollow"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "billing": {
+          "type": "object",
+          "properties": {
+            "organization_id": {
+              "type": "string"
+            },
+            "plan": {
+              "type": "string"
+            },
+            "plan_name": {
+              "type": "string"
+            },
+            "seats": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "occupied_seats": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "subscription": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "status_label": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "interval": {
+                      "type": "string"
+                    },
+                    "started_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "renews_on": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "canceled_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "cancel_reason": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "seat_limit": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "storage_gb": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "price": {
+                      "type": "object",
+                      "properties": {
+                        "amount_cents": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "basis": {
+                          "enum": [
+                            "per_seat",
+                            "flat"
+                          ]
+                        },
+                        "interval": {
+                          "const": "year"
+                        }
+                      },
+                      "required": [
+                        "amount_cents",
+                        "basis",
+                        "interval"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "storage": {
+                      "type": "object",
+                      "properties": {
+                        "base_gb": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "additional_gb": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "price_cents_per_gb": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "interval": {
+                          "const": "year"
+                        }
+                      },
+                      "required": [
+                        "base_gb",
+                        "additional_gb",
+                        "price_cents_per_gb",
+                        "interval"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "next_charge": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "amount_cents": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "date": {
+                              "type": "string",
+                              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                            }
+                          },
+                          "required": [
+                            "amount_cents",
+                            "date"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "status",
+                    "status_label",
+                    "interval",
+                    "started_at",
+                    "renews_on",
+                    "canceled_at",
+                    "cancel_reason",
+                    "seat_limit",
+                    "storage_gb",
+                    "price",
+                    "storage",
+                    "next_charge"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "cancel_reasons": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "value": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "value",
+                  "label"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "description": {
+              "type": "string"
+            },
+            "payment_method": {
+              "anyOf": [
+                {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "const": "card"
+                        },
+                        "brand": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 40
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "last4": {
+                          "type": "string",
+                          "pattern": "^[0-9]{4}$"
+                        },
+                        "exp_month": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 12
+                        },
+                        "exp_year": {
+                          "type": "integer",
+                          "minimum": 2000,
+                          "maximum": 2100
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "brand",
+                        "last4",
+                        "exp_month",
+                        "exp_year"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "const": "bank_account"
+                        },
+                        "bank_name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "last4": {
+                          "type": "string",
+                          "pattern": "^[0-9]{4}$"
+                        },
+                        "verified": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "bank_name",
+                        "last4",
+                        "verified"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "const": "paypal"
+                        },
+                        "email": {
+                          "type": "string",
+                          "minLength": 3,
+                          "maxLength": 256,
+                          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "email"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "credit_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "invoices": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^invoice-[1-9][0-9]{0,8}$"
+                  },
+                  "number": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  },
+                  "date": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "amount_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "status": {
+                    "enum": [
+                      "paid",
+                      "unpaid"
+                    ]
+                  },
+                  "description": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "id",
+                  "number",
+                  "date",
+                  "amount_cents",
+                  "status",
+                  "description"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "transactions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^transaction-[1-9][0-9]{0,8}$"
+                  },
+                  "date": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "type": {
+                    "enum": [
+                      "charge",
+                      "refund",
+                      "credit"
+                    ]
+                  },
+                  "amount_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "method": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "refunded": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "id",
+                  "date",
+                  "type",
+                  "amount_cents",
+                  "method",
+                  "refunded"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "upgrade_options": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "plan": {
+                    "enum": [
+                      "free",
+                      "families",
+                      "teams",
+                      "enterprise"
+                    ]
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "annual_price_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "basis": {
+                    "enum": [
+                      "per_seat",
+                      "flat"
+                    ]
+                  },
+                  "monthly_price_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "plan",
+                  "name",
+                  "annual_price_cents",
+                  "basis",
+                  "monthly_price_cents"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "organization_id",
+            "plan",
+            "plan_name",
+            "seats",
+            "occupied_seats",
+            "subscription",
+            "cancel_reasons",
+            "description",
+            "payment_method",
+            "credit_cents",
+            "invoices",
+            "transactions",
+            "upgrade_options"
+          ],
+          "additionalProperties": false
+        },
+        "message": {
+          "type": "string"
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "billing",
+        "message"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "keyhollow.billing.storage.update",
+    "description": "Add or remove encrypted file storage (\"Add storage\", \"Remove storage\", owners of a paid plan): adjustment_gb is the signed number of GB, at most 99. Each plan includes 1 GB, which cannot be removed, nor can storage the organization's attachments use. Added storage is charged at once at $4 per GB a year for the rest of the billing year; removed storage is credited toward the next charge; a trial is not charged.",
+    "read_only": false,
+    "scope": "keyhollow.billing.storage.update",
+    "resource_target": "bound account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "organization_id": {
+          "type": "string"
+        },
+        "adjustment_gb": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "organization_id",
+        "adjustment_gb"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "keyhollow"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "billing": {
+          "type": "object",
+          "properties": {
+            "organization_id": {
+              "type": "string"
+            },
+            "plan": {
+              "type": "string"
+            },
+            "plan_name": {
+              "type": "string"
+            },
+            "seats": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "occupied_seats": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "subscription": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "status_label": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "interval": {
+                      "type": "string"
+                    },
+                    "started_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "renews_on": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "canceled_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "cancel_reason": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "seat_limit": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "storage_gb": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "price": {
+                      "type": "object",
+                      "properties": {
+                        "amount_cents": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "basis": {
+                          "enum": [
+                            "per_seat",
+                            "flat"
+                          ]
+                        },
+                        "interval": {
+                          "const": "year"
+                        }
+                      },
+                      "required": [
+                        "amount_cents",
+                        "basis",
+                        "interval"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "storage": {
+                      "type": "object",
+                      "properties": {
+                        "base_gb": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "additional_gb": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "price_cents_per_gb": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "interval": {
+                          "const": "year"
+                        }
+                      },
+                      "required": [
+                        "base_gb",
+                        "additional_gb",
+                        "price_cents_per_gb",
+                        "interval"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "next_charge": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "amount_cents": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "date": {
+                              "type": "string",
+                              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                            }
+                          },
+                          "required": [
+                            "amount_cents",
+                            "date"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "status",
+                    "status_label",
+                    "interval",
+                    "started_at",
+                    "renews_on",
+                    "canceled_at",
+                    "cancel_reason",
+                    "seat_limit",
+                    "storage_gb",
+                    "price",
+                    "storage",
+                    "next_charge"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "cancel_reasons": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "value": {
+                    "type": "string"
+                  },
+                  "label": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "value",
+                  "label"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "description": {
+              "type": "string"
+            },
+            "payment_method": {
+              "anyOf": [
+                {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "const": "card"
+                        },
+                        "brand": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 40
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "last4": {
+                          "type": "string",
+                          "pattern": "^[0-9]{4}$"
+                        },
+                        "exp_month": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 12
+                        },
+                        "exp_year": {
+                          "type": "integer",
+                          "minimum": 2000,
+                          "maximum": 2100
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "brand",
+                        "last4",
+                        "exp_month",
+                        "exp_year"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "const": "bank_account"
+                        },
+                        "bank_name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "last4": {
+                          "type": "string",
+                          "pattern": "^[0-9]{4}$"
+                        },
+                        "verified": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "bank_name",
+                        "last4",
+                        "verified"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "const": "paypal"
+                        },
+                        "email": {
+                          "type": "string",
+                          "minLength": 3,
+                          "maxLength": 256,
+                          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "email"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "credit_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "invoices": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^invoice-[1-9][0-9]{0,8}$"
+                  },
+                  "number": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  },
+                  "date": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "amount_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "status": {
+                    "enum": [
+                      "paid",
+                      "unpaid"
+                    ]
+                  },
+                  "description": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "id",
+                  "number",
+                  "date",
+                  "amount_cents",
+                  "status",
+                  "description"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "transactions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^transaction-[1-9][0-9]{0,8}$"
+                  },
+                  "date": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "type": {
+                    "enum": [
+                      "charge",
+                      "refund",
+                      "credit"
+                    ]
+                  },
+                  "amount_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "method": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "refunded": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "id",
+                  "date",
+                  "type",
+                  "amount_cents",
+                  "method",
+                  "refunded"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "upgrade_options": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "plan": {
+                    "enum": [
+                      "free",
+                      "families",
+                      "teams",
+                      "enterprise"
+                    ]
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "annual_price_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "basis": {
+                    "enum": [
+                      "per_seat",
+                      "flat"
+                    ]
+                  },
+                  "monthly_price_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "plan",
+                  "name",
+                  "annual_price_cents",
+                  "basis",
+                  "monthly_price_cents"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "organization_id",
+            "plan",
+            "plan_name",
+            "seats",
+            "occupied_seats",
+            "subscription",
+            "cancel_reasons",
+            "description",
+            "payment_method",
+            "credit_cents",
+            "invoices",
+            "transactions",
+            "upgrade_options"
+          ],
+          "additionalProperties": false
+        },
+        "message": {
+          "type": "string"
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "billing",
+        "message"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "keyhollow.subscription.payment_method.update",
+    "description": "Change the account's own payment method (Settings, Subscription, Payment details, \"Change payment method\") to a synthetic test card (16 digits starting with 9); only its last four digits are kept.",
+    "read_only": false,
+    "scope": "keyhollow.subscription.payment_method.update",
+    "resource_target": "bound account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "payment_method": {
+          "type": "object",
+          "properties": {
+            "card_number": {
+              "type": "string"
+            },
+            "exp_month": {
+              "type": "integer"
+            },
+            "exp_year": {
+              "type": "integer"
+            },
+            "security_code": {
+              "type": "string"
+            },
+            "country": {
+              "type": "string"
+            },
+            "postal_code": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "card_number",
+            "exp_month",
+            "exp_year",
+            "security_code",
+            "country",
+            "postal_code"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "payment_method"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "keyhollow"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "subscription": {
+          "type": "object",
+          "properties": {
+            "premium": {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "enum": [
+                    "none",
+                    "active",
+                    "pending_cancellation",
+                    "canceled"
+                  ]
+                },
+                "source": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "personal",
+                        "organization"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "since": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "renews_on": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "canceled_at": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "price": {
+                  "type": "object",
+                  "properties": {
+                    "amount_cents": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "interval": {
+                      "const": "year"
+                    }
+                  },
+                  "required": [
+                    "amount_cents",
+                    "interval"
+                  ],
+                  "additionalProperties": false
+                },
+                "next_charge": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "amount_cents": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "date": {
+                          "type": "string",
+                          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+                        }
+                      },
+                      "required": [
+                        "amount_cents",
+                        "date"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "status",
+                "source",
+                "since",
+                "renews_on",
+                "canceled_at",
+                "price",
+                "next_charge"
+              ],
+              "additionalProperties": false
+            },
+            "payment_method": {
+              "anyOf": [
+                {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "const": "card"
+                        },
+                        "brand": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 40
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "last4": {
+                          "type": "string",
+                          "pattern": "^[0-9]{4}$"
+                        },
+                        "exp_month": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 12
+                        },
+                        "exp_year": {
+                          "type": "integer",
+                          "minimum": 2000,
+                          "maximum": 2100
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "brand",
+                        "last4",
+                        "exp_month",
+                        "exp_year"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "const": "bank_account"
+                        },
+                        "bank_name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100
+                        },
+                        "last4": {
+                          "type": "string",
+                          "pattern": "^[0-9]{4}$"
+                        },
+                        "verified": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "bank_name",
+                        "last4",
+                        "verified"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "const": "paypal"
+                        },
+                        "email": {
+                          "type": "string",
+                          "minLength": 3,
+                          "maxLength": 256,
+                          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "email"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "credit_cents": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "invoices": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^invoice-[1-9][0-9]{0,8}$"
+                  },
+                  "number": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  },
+                  "date": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "amount_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "status": {
+                    "enum": [
+                      "paid",
+                      "unpaid"
+                    ]
+                  },
+                  "description": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "id",
+                  "number",
+                  "date",
+                  "amount_cents",
+                  "status",
+                  "description"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "transactions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^transaction-[1-9][0-9]{0,8}$"
+                  },
+                  "date": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "type": {
+                    "enum": [
+                      "charge",
+                      "refund",
+                      "credit"
+                    ]
+                  },
+                  "amount_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "method": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "refunded": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "id",
+                  "date",
+                  "type",
+                  "amount_cents",
+                  "method",
+                  "refunded"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "plans": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "annual_price_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "monthly_price_cents": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "annual_price_cents",
+                  "monthly_price_cents"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "premium",
+            "payment_method",
+            "credit_cents",
+            "invoices",
+            "transactions",
+            "plans"
+          ],
+          "additionalProperties": false
+        },
+        "message": {
+          "type": "string"
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "subscription",
         "message"
       ],
       "additionalProperties": false
@@ -22494,12 +24912,46 @@
                         "limit_item_deletion"
                       ],
                       "additionalProperties": false
+                    },
+                    "item_counts": {
+                      "type": "object",
+                      "properties": {
+                        "login": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "note": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "card": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "identity": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "ssh_key": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "login",
+                        "note",
+                        "card",
+                        "identity",
+                        "ssh_key"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
                     "billing_email",
                     "fingerprint_phrase",
-                    "settings"
+                    "settings",
+                    "item_counts"
                   ],
                   "additionalProperties": false
                 },
@@ -22831,12 +25283,46 @@
                         "limit_item_deletion"
                       ],
                       "additionalProperties": false
+                    },
+                    "item_counts": {
+                      "type": "object",
+                      "properties": {
+                        "login": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "note": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "card": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "identity": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "ssh_key": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "login",
+                        "note",
+                        "card",
+                        "identity",
+                        "ssh_key"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
                     "billing_email",
                     "fingerprint_phrase",
-                    "settings"
+                    "settings",
+                    "item_counts"
                   ],
                   "additionalProperties": false
                 },
@@ -22881,7 +25367,7 @@
   },
   {
     "name": "keyhollow.organization.leave",
-    "description": "Leave an organization (\"Leave\" in the vault's organization menu). The last confirmed owner cannot leave. The organization and its items leave the account's view.",
+    "description": "Leave an organization (\"Leave\" in the vault's organization menu). The last confirmed owner cannot leave. The organization and its items leave the account's view and stay for the other members.",
     "read_only": false,
     "scope": "keyhollow.organization.leave",
     "resource_target": "bound account",
@@ -22970,6 +25456,596 @@
         "version",
         "organization_id",
         "removed_item_ids",
+        "message"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "keyhollow.organization.create",
+    "description": "Create an organization (\"New organization\", which opens Settings, Add plan, or \"Start free Families trial\" on the Premium page), as its confirmed owner with a \"Default collection\" shared folder. name is the vault name (at most 50 characters) and billing_email the billing email. plan is free (at most 2 members and 2 shared folders, and one free organization per owner), families (6 members), teams or enterprise (seats, per member). A paid plan takes a synthetic test card (16 digits starting with 9) and optional additional_storage_gb (0 to 99, at $4 per GB a year), and starts its free trial, so the card is charged when the trial ends. Refused while a Single organization membership policy binds the account.",
+    "read_only": false,
+    "scope": "keyhollow.organization.create",
+    "resource_target": "bound account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "name": {
+          "type": "string"
+        },
+        "billing_email": {
+          "type": "string"
+        },
+        "plan": {
+          "type": "string"
+        },
+        "seats": {
+          "type": "integer"
+        },
+        "additional_storage_gb": {
+          "type": "integer"
+        },
+        "payment_method": {
+          "type": "object",
+          "properties": {
+            "card_number": {
+              "type": "string"
+            },
+            "exp_month": {
+              "type": "integer"
+            },
+            "exp_year": {
+              "type": "integer"
+            },
+            "security_code": {
+              "type": "string"
+            },
+            "country": {
+              "type": "string"
+            },
+            "postal_code": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "card_number",
+            "exp_month",
+            "exp_year",
+            "security_code",
+            "country",
+            "postal_code"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "name",
+        "billing_email",
+        "plan"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "keyhollow"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "organization": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "plan": {
+              "type": "string"
+            },
+            "plan_name": {
+              "type": "string"
+            },
+            "seats": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "occupied_seats": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "enabled": {
+              "type": "boolean"
+            },
+            "created_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "me": {
+              "type": "object",
+              "properties": {
+                "member_id": {
+                  "type": "string"
+                },
+                "role": {
+                  "enum": [
+                    "owner",
+                    "admin",
+                    "user",
+                    "custom"
+                  ]
+                },
+                "role_label": {
+                  "type": "string"
+                },
+                "status": {
+                  "enum": [
+                    "invited",
+                    "accepted",
+                    "confirmed",
+                    "revoked"
+                  ]
+                },
+                "permissions": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "member_id",
+                "role",
+                "role_label",
+                "status",
+                "permissions"
+              ],
+              "additionalProperties": false
+            },
+            "abilities": {
+              "type": "object",
+              "properties": {
+                "groups": {
+                  "type": "boolean"
+                },
+                "event_logs": {
+                  "type": "boolean"
+                },
+                "policies": {
+                  "type": "boolean"
+                },
+                "custom_roles": {
+                  "type": "boolean"
+                },
+                "reports": {
+                  "type": "boolean"
+                },
+                "member_access_report": {
+                  "type": "boolean"
+                },
+                "premium_for_members": {
+                  "type": "boolean"
+                },
+                "max_collections": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "max_seats": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "groups",
+                "event_logs",
+                "policies",
+                "custom_roles",
+                "reports",
+                "member_access_report",
+                "premium_for_members",
+                "max_collections",
+                "max_seats"
+              ],
+              "additionalProperties": false
+            },
+            "areas": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "area": {
+                    "enum": [
+                      "shared_folders",
+                      "members",
+                      "groups",
+                      "event_logs",
+                      "reports",
+                      "billing",
+                      "organization_info",
+                      "policies",
+                      "import_export"
+                    ]
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "access": {
+                    "enum": [
+                      "allowed",
+                      "plan_required",
+                      "denied"
+                    ]
+                  }
+                },
+                "required": [
+                  "area",
+                  "title",
+                  "access"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "info": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "billing_email": {
+                      "type": "string"
+                    },
+                    "fingerprint_phrase": {
+                      "type": "string"
+                    },
+                    "settings": {
+                      "type": "object",
+                      "properties": {
+                        "allow_admin_access_all": {
+                          "type": "boolean"
+                        },
+                        "limit_collection_creation": {
+                          "type": "boolean"
+                        },
+                        "limit_collection_deletion": {
+                          "type": "boolean"
+                        },
+                        "limit_item_deletion": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "allow_admin_access_all",
+                        "limit_collection_creation",
+                        "limit_collection_deletion",
+                        "limit_item_deletion"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "item_counts": {
+                      "type": "object",
+                      "properties": {
+                        "login": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "note": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "card": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "identity": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "ssh_key": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "login",
+                        "note",
+                        "card",
+                        "identity",
+                        "ssh_key"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "billing_email",
+                    "fingerprint_phrase",
+                    "settings",
+                    "item_counts"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "plan",
+            "plan_name",
+            "seats",
+            "occupied_seats",
+            "enabled",
+            "created_at",
+            "me",
+            "abilities",
+            "areas",
+            "info"
+          ],
+          "additionalProperties": false
+        },
+        "message": {
+          "type": "string"
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "organization",
+        "message"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "keyhollow.organization.delete",
+    "description": "Delete an organization (owners, \"Delete organization\" in the danger zone of Organization info) after the master password. Its items, shared folders, groups, policies, billing and event logs go with it; its members keep their accounts. organization.get lists the items by type for the dialog.",
+    "read_only": false,
+    "scope": "keyhollow.organization.delete",
+    "resource_target": "bound account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "organization_id": {
+          "type": "string"
+        },
+        "master_password": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "organization_id",
+        "master_password"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "keyhollow"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "id": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "id",
+        "message"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "keyhollow.organization.purge_vault",
+    "description": "Purge an organization's vault (owners, \"Purge vault\" in the danger zone) after the master password: every item of the organization is deleted for good. Records \"Purged <organization> vault.\".",
+    "read_only": false,
+    "scope": "keyhollow.organization.purge_vault",
+    "resource_target": "bound account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "organization_id": {
+          "type": "string"
+        },
+        "master_password": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "organization_id",
+        "master_password"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "keyhollow"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "organization_id": {
+          "type": "string"
+        },
+        "deleted_items": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "message": {
+          "type": "string"
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "organization_id",
+        "deleted_items",
         "message"
       ],
       "additionalProperties": false
@@ -26156,6 +29232,9 @@
                 "type": "integer",
                 "minimum": 0
               },
+              "pinned": {
+                "type": "boolean"
+              },
               "my_access": {
                 "anyOf": [
                   {
@@ -26273,6 +29352,7 @@
               "parent",
               "external_id",
               "items",
+              "pinned",
               "my_access",
               "permissions",
               "access"
@@ -26448,6 +29528,9 @@
               "type": "integer",
               "minimum": 0
             },
+            "pinned": {
+              "type": "boolean"
+            },
             "my_access": {
               "anyOf": [
                 {
@@ -26565,6 +29648,7 @@
             "parent",
             "external_id",
             "items",
+            "pinned",
             "my_access",
             "permissions",
             "access"
@@ -26746,6 +29830,9 @@
               "type": "integer",
               "minimum": 0
             },
+            "pinned": {
+              "type": "boolean"
+            },
             "my_access": {
               "anyOf": [
                 {
@@ -26863,6 +29950,7 @@
             "parent",
             "external_id",
             "items",
+            "pinned",
             "my_access",
             "permissions",
             "access"
@@ -26974,6 +30062,106 @@
         "app_id",
         "version",
         "id",
+        "message"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "keyhollow.collection.pin",
+    "description": "Pin a shared folder to the side navigation, or unpin it (pinned false), as \"Pin to sidebar\" and \"Unpin from sidebar\" do. Pins belong to the signed-in account and are kept in its own state; account.get lists them.",
+    "read_only": false,
+    "scope": "keyhollow.collection.pin",
+    "resource_target": "bound account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "organization_id": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "pinned": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "organization_id",
+        "id",
+        "pinned"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "keyhollow"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "pinned_shared_folders": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "message": {
+          "type": "string"
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "pinned_shared_folders",
         "message"
       ],
       "additionalProperties": false
