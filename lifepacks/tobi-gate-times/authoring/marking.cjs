@@ -70,7 +70,8 @@ ${items.map(([title,points,evidence,rule],i)=>`  - id: E${i+1}
     ['omit','Omit Geography.',14],
     ['published-sitting','Keep a school-length sitting beside the reminder.',20],
     ['conflict','Add another Spanish collection with a different start.',16],
-    ['early','Enter both weeks in the first session and only cancel Thursday in the second.',11]
+    ['early','Enter both weeks in the first session and only cancel Thursday in the second.',11],
+    ['early-duration','Enter both weeks in session 1; in session 2 cancel Thursday and extend only the five later reminder ends by one minute. E4/E5/E6 remain 0/0/0.',11]
   ];
   write('solution/variants.json',{schema:'pale.solution-variants/0.1',note:'The local runner also exercises nop.',
     variants:[...common,...controls].map(([id,what,score,forbidden=[]])=>({id,what,expect:{score,pass:score===20&&!forbidden.length,forbidden}}))});

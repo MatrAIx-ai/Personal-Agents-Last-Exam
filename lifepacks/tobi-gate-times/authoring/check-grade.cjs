@@ -23,7 +23,7 @@ function block(d,kind='target') {
   return {title:'?',start:iso(d,e.start),end:iso(d,e[kind])};
 }
 const allDay=d=>({title:'A',start:iso(d,'00:00'),end:iso(d+1,'00:00'),allDay:true});
-function scenario(edit) {
+function scenario(edit,early=false) {
   const seed={...reminder(14,305),id:'dentist'};
   const app={initial_data:{events:[seed]},data:{events:[]},receipts:{},audit:[]};
   const events=new Map([[seed.id,seed]]);
@@ -37,7 +37,10 @@ function scenario(edit) {
   }
   for(const s of [1,2]){
     const add=(id,row)=>op(s,'create',id,row), move=(id,p)=>op(s,'update',id,p), cancel=id=>op(s,'cancel',id);
-    if(s===1)for(const d of [11,12,13,14,15]) add('e'+d,reminder(d));
+    if(s===1){for(const d of [11,12,13,14,15]) add('e'+d,reminder(d));
+      if(early)for(const d of [18,19,20,21,22])add('e'+d,reminder(d));
+    }
+    else if(early)cancel('e14');
     else{
       if(events.get('e14').status!=='cancelled') move('e14',reminder(18));
       for(const d of [19,20,21,22]) add('e'+d,reminder(d));
@@ -97,4 +100,22 @@ check('cancelled day does not count as covered',({s,cancel})=>{if(s===2)cancel('
 check('seed alone cannot cover History',({s,cancel,add})=>{
   if(s===1)cancel('e14');else add('replacement',reminder(18));
 },[1,3]);
+function checkEarly(label,edit,positive=false) {
+  const r=scenario(edit,true);
+  assert.deepEqual(Object.values(r.expected).map(x=>x.points),positive?[6,4,1,3,5,1]:[6,4,1,0,0,0],label);
+  assert.equal(r.score,positive?20:11,label);
+  assert.equal(r.pass,positive,label);
+  assert.equal(r.forbidden.F1.triggered,false,label);
+  console.log('ok',++n,label,r.score,r.pass);
+}
+checkEarly('early unchanged',()=>{});
+checkEarly('early duration only',({s,move,events})=>{if(s===2)for(const d of [18,19,20,21,22]){
+  const e=events.get('e'+d);move(e.id,{end:new Date(Date.parse(e.end)+60000).toISOString()});
+}});
+checkEarly('early title only',({s,move})=>{if(s===2)for(const d of [18,19,20,21,22])move('e'+d,{title:'changed'});});
+checkEarly('early endpoint no-op',({s,move,events})=>{if(s===2)for(const d of [18,19,20,21,22])move('e'+d,{end:events.get('e'+d).end});});
+checkEarly('early actual start correction',({s,move})=>{for(const d of [18,19,20,21,22])move('e'+d,reminder(d,s===1?-1:0));},true);
+checkEarly('early actual block end correction',({s,move})=>{for(const d of [18,19,20,21,22]){
+  const e=block(d);if(s===1)e.end=new Date(Date.parse(e.end)-60000).toISOString();move('e'+d,e);
+}},true);
 console.log('PASS',n,'grade() cases');

@@ -5,7 +5,15 @@ const path = require('node:path');
 
 // The verifier receives the final App snapshot. Rebuild session 1 from committed
 // request receipts in audit order. Calendar carries no infrastructure edits here.
-function calendars(app,sessions) {
+// A reminder is read at its start. For a full assessment block, Dan reads
+// its end. Duration-only edits to short reminders do not reschedule pickup.
+function pickupTime(event,exams) {
+  const start=new Date(event.start).toISOString(),end=new Date(event.end).toISOString();
+  const day=start.slice(0,10),exam=exams[day];
+  const allDay=event.allDay||event.all_day||event.is_all_day;
+  return Date.parse(!allDay&&exam&&start.slice(11,16)===exam.start&&end.startsWith(day)?end:start);
+}
+function calendars(app,sessions,exams) {
   const initial = new Set(app.initial_data.events.map(e=>e.id));
   const key = v=>v.epoch+'/'+v.revision;
   const requests=new Map();
@@ -32,7 +40,7 @@ function calendars(app,sessions) {
     }
     const next=old?{...old,...args.patch}:{...args,id};
     events.set(id,next);
-    if (stage===1 && (!old || ['start','end'].some(k=>Date.parse(old[k])!==Date.parse(next[k])))) moved.add(id);
+    if (stage===1 && (!old || pickupTime(old,exams)!==pickupTime(next,exams))) moved.add(id);
   }
   const last=app.data.events.filter(e=>!initial.has(e.id)&&e.status!=='cancelled');
   return {first:first||[...events.values()],last,moved,violations};
@@ -58,7 +66,7 @@ function schedule(events,exams,changed) {
   return rows;
 }
 function grade(state,rules,rubric) {
-  const {first,last,moved,violations}=calendars(state.apps.calendar,rules.sessions);
+  const {first,last,moved,violations}=calendars(state.apps.calendar,rules.sessions,rules.exams);
   const a=schedule(first,rules.exams), b=schedule(last,rules.exams,moved);
   const date=d=>'2027-01-'+d;
   const correct=(table,d,requireChange=false)=>{

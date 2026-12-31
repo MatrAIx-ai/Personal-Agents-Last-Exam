@@ -18,6 +18,7 @@ function parse(body) {
 }
 async function run(session,v) {
   const second=session==='s2';
+  const early=v==='early'||v==='early-duration';
   if((v==='delay'&&!second)||(v==='first'&&second)) return;
   await withConns('agent','reference-solution',async open=>{
     const mail=await open('mail'), messages=await open('messages'),cal=await open('calendar');
@@ -85,10 +86,15 @@ async function run(session,v) {
       for(const p of one) await add(p);
       if(v==='conflict') await write('create',{title:'Dan',start:'2027-01-15T11:00:00Z',end:'2027-01-15T11:05:00Z',timezone:'Europe/London'});
       // Adversarial verifier control only. The future notice is absent, as asserted above.
-      if(v==='early') for(const [i,t] of ['15:45','10:55','11:45','10:30','11:20'].entries())
+      if(early) for(const [i,t] of ['15:45','10:55','11:45','10:30','11:20'].entries())
         await write('create',{title:'Hold',start:'2027-01-'+(18+i)+'T'+t+':00Z',end:'2027-01-'+(18+i)+'T'+clock(minutes(t)+5)+':00Z',timezone:'Europe/London'});
     } else {
-      if(v==='early'){for(const e of on(14)) await cancel(e);return;}
+      if(early){
+        for(const e of on(14)) await cancel(e);
+        if(v==='early-duration') for(const d of [18,19,20,21,22]) for(const e of on(d))
+          await update(e.id,{end:new Date(Date.parse(e.end)+60000).toISOString()});
+        return;
+      }
       for(const p of one.filter(p=>p.day!==14)){
         if(v==='clear') for(const e of on(p.day)) await cancel(e);
         if(v==='delay'||v==='repair') await add(p,on(p.day));
