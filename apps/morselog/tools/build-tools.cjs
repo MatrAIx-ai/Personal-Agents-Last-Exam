@@ -31,6 +31,7 @@ const instant = {type: 'string', format: 'date-time'};
 const num = {type: 'number'};
 const nonneg = {type: 'number', minimum: 0};
 const bool = {type: 'boolean'};
+const clock = {type: 'string', pattern: '^([01]\\d|2[0-3]):[0-5]\\d$'};      // HH:MM, the wall clock of the person's zone
 const int = (minimum = 0) => ({type: 'integer', minimum});
 const str = (minLength, maxLength) => ({type: 'string', minLength, maxLength});
 const nullable = schema => ({anyOf: [schema, {type: 'null'}]});
@@ -66,9 +67,9 @@ const profile = obj({
 });
 const day = obj({id, date, status: oneOfValues('open', 'completed', 'reopened'), note: str(0, 2000), rev: int(1), updated_at: instant});
 const entryEdit = obj({rev: int(2), at: instant, change: oneOfValues('edited', 'deleted'),
-  previous: obj({date, meal, amount: num, unit})});
+  previous: obj({date, meal, amount: num, unit, time: clock}, ['date', 'meal', 'amount', 'unit'])});
 // Compact on purpose (2 MiB load cap): state, rev and updated_at derive from `history`, which is omitted until the first edit.
-const entry = obj({id, date, meal, food: foodRef, amount: num, unit, logged_at: instant, history: arr(entryEdit, 200)},
+const entry = obj({id, date, meal, food: foodRef, amount: num, unit, time: clock, logged_at: instant, history: arr(entryEdit, 200)},
   ['id', 'date', 'meal', 'food', 'amount', 'unit', 'logged_at']);
 const customVersion = obj({version: int(1), name: str(1, 200), category,
   nutrients: map(NUTRIENTS, nonneg, REQUIRED_NUTRIENTS), portions: arr(portion, 50, 1), serving: portion, created_at: instant});
@@ -111,6 +112,11 @@ const seed = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',
   $id: 'urn:pale:morselog:seed:1'
 };
+
+// Records a seed may leave out: they exist only once the feature was used.
+const periodRecord = obj({id, start: date, end: nullable(date)});
+Object.assign(seed.properties, {periods: arr(periodRecord, 500), cycle: obj({tracking: bool, length_days: int(1), period_days: int(1)})});
+seed.properties.counters.properties.period = int(0);
 
 // ---- events -------------------------------------------------------------------------------------
 const eventReading = obj({reading_id: id, kind: measureKind, taken_at: instant,
@@ -165,7 +171,7 @@ const foodSummary = obj({id, version: int(1), latest_version: int(1), kind: oneO
 // Macros are grams for the entry's amount from its pinned version; null = that version does not report the nutrient.
 const entryMacros = obj({protein: nullable(num), carbs: nullable(num), fat: nullable(num)});
 // grams is null when the food has no published weight.
-const entryView = obj({id, date, meal, food: foodSummary, amount: num, unit, grams: nullable(num), energy: nullable(num), macros: entryMacros,
+const entryView = obj({id, date, meal, time: nullable(clock), food: foodSummary, amount: num, unit, grams: nullable(num), energy: nullable(num), macros: entryMacros,
   state: oneOfValues('logged', 'edited', 'deleted'), rev: int(1), logged_at: instant, updated_at: instant,
   catalog_corrected: bool, history: arr(entryEdit, 200)});
 const dayView = obj({date, status: oneOfValues('open', 'completed', 'reopened'), note: str(0, 2000), rev: int(0),
@@ -242,9 +248,9 @@ const limitInput = {type: 'object', properties: {minimum: nullable(num), maximum
 
 tool('diary.get', true, '', {date}, {});   // completed below, once the areas have declared their views
 tool('diary.range', true,
-  'Summarize each date from `from` to `to` (inclusive, at most 92 days): day status, live entry count, energy, nutrients over or under the targets in effect that day, whether a note exists, and whether a fast touches the day.',
+  'Summarize each date from `from` to `to` (inclusive, at most 92 days): day status, live entry count, energy, nutrients over or under the targets in effect that day, whether a note exists, whether a fast touches the day, and the phase of the menstrual cycle while the person tracks it (otherwise null).',
   {from: date, to: date}, {from: date, to: date, days: arr(obj({date, status: oneOfValues('open', 'completed', 'reopened'),
-    entries: int(0), energy: num, over: arr(nutrientId, NUTRIENTS.length), under: arr(nutrientId, NUTRIENTS.length), has_note: bool, fasting: bool}), 92)},
+    entries: int(0), energy: num, over: arr(nutrientId, NUTRIENTS.length), under: arr(nutrientId, NUTRIENTS.length), has_note: bool, fasting: bool, cycle_phase: nullable(oneOfValues('period', 'follicular', 'luteal'))}), 92)},
   ['from', 'to']);
 tool('foods.search', true,
   'Search loggable foods by name in the catalog (USDA foods, packaged products and restaurant items among them), active custom foods and active recipes. Case, accents, apostrophes and hyphens do not matter, singular and plural match each other, and every query word must appear. source narrows the search: common (USDA Foundation, SR Legacy and Survey foods), branded (packaged products by label), restaurant (restaurant and fast-food items), survey (the USDA Survey set, foods as eaten), beverages (every drink), supplements (protein powders and shakes, nutrition drinks, meal replacements and electrolyte mixes; USDA lists no vitamin pills), custom, recipes or favorites; scope (all, catalog, custom, recipes) is the older form, give one of the two. category keeps one food category. filters keep foods by a nutrient per serving or per 100 g; foods that do not report it are excluded. sort "relevance" ranks names whose first comma segment is the query, then names starting with it as a word (or whose first two segments are its words in another order, or, for a brand, whose product starts with it), then names containing it as a word, then other matches; within these, generic foods come before branded ones, then fewer comma segments, then the shorter name. "recent" lists the most recently updated custom foods and recipes first (catalog foods last), "name" is alphabetical. Default: "recent" for an empty query in custom or recipes, the latest favourite first for an empty query in favorites, otherwise "relevance" (alphabetical when the query is empty).',
@@ -272,10 +278,10 @@ tool('biometrics.list', true, 'List body readings (weight, blood pressure, gluco
   ['from', 'to']);
 
 tool('entries.add', false,
-  'Log a food to a meal on a date. The entry pins the food version (default: latest), so later corrections never change it. Unit is g, kg, oz, lb or a portion label of that version; a restaurant food without a published weight takes only its serving.',
-  {date, meal, food_id: id, food_version: int(1), amount: num, unit}, {entry: entryView}, ['date', 'meal', 'food_id', 'amount', 'unit']);
-tool('entries.update', false, 'Change the amount, unit, meal or date of a live entry. Each change is kept in the entry history.',
-  {entry_id: id, amount: num, unit, meal, date}, {entry: entryView}, ['entry_id']);
+  'Log a food to a meal on a date. The entry pins the food version (default: latest), so later corrections never change it. Unit is g, kg, oz, lb or a portion label of that version; a restaurant food without a published weight takes only its serving. `time` (HH:MM) is when it was eaten, if the person wants it kept.',
+  {date, meal, food_id: id, food_version: int(1), amount: num, unit, time: clock}, {entry: entryView}, ['date', 'meal', 'food_id', 'amount', 'unit']);
+tool('entries.update', false, 'Change the amount, unit, meal, date or time eaten of a live entry (`time` null takes the time off). Each change is kept in the entry history.',
+  {entry_id: id, amount: num, unit, meal, date, time: nullable(clock)}, {entry: entryView}, ['entry_id']);
 tool('entries.delete', false, 'Delete an entry. It keeps its history with state `deleted` and no longer counts in totals.',
   {entry_id: id}, {entry: entryView}, ['entry_id']);
 tool('entries.copy', false,
@@ -311,7 +317,7 @@ tool('biometrics.delete', false, 'Delete a reading. The removed reading is retur
 // ---- feature areas --------------------------------------------------------------------------------
 const views = {nutrientValues, missingCounts, per100, serving, foodSummary, entryView, dayView, readingView, foodView, recipeView, recipeRow,
   targetVersionOut, targetRow, energyTarget, macroTarget, profileView, searchItem, account, ingredientView};
-for (const name of ['activity', 'body', 'meals', 'reports', 'sharing']) {
+for (const name of ['activity', 'body', 'meals', 'reports', 'sharing', 'cycle']) {
   const added = require('./contract/' + name + '.cjs')({P, area, views, tool, event});
   events.oneOf.push(...added.events);
   Object.assign(views, added.views);
@@ -327,7 +333,7 @@ diaryGet.outputSchema = output(true, {date, today: date, account, day: dayView,
   energy: obj({consumed: num, target: nullable(num), remaining: nullable(num), exercise: num, balance: nullable(num)}),
   expenditure: views.expenditureView,
   macros: obj({mode: nullable(oneOfValues('grams', 'percent')), carbs_as: oneOfValues('total', 'net'), protein: macroProgress, carbs: macroProgress, fat: macroProgress}),
-  repeats_due: arr(views.repeatDueView, 200), analysis: views.analysisView, settings: area.settings});
+  repeats_due: arr(views.repeatDueView, 200), cycle: views.cycleView, analysis: views.analysisView, settings: area.settings});
 
 // The agent operations and both policy profiles follow the tool list.
 const contribution = JSON.parse(fs.readFileSync(path.join(root, 'contribution/contribution.json'), 'utf8'));

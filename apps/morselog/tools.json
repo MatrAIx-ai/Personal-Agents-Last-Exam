@@ -140,6 +140,17 @@
                       "snacks"
                     ]
                   },
+                  "time": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "food": {
                     "type": "object",
                     "properties": {
@@ -329,6 +340,10 @@
                               "type": "string",
                               "minLength": 1,
                               "maxLength": 120
+                            },
+                            "time": {
+                              "type": "string",
+                              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
                             }
                           },
                           "required": [
@@ -355,6 +370,7 @@
                   "id",
                   "date",
                   "meal",
+                  "time",
                   "food",
                   "amount",
                   "unit",
@@ -394,6 +410,17 @@
                       "snacks"
                     ]
                   },
+                  "time": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "food": {
                     "type": "object",
                     "properties": {
@@ -583,6 +610,10 @@
                               "type": "string",
                               "minLength": 1,
                               "maxLength": 120
+                            },
+                            "time": {
+                              "type": "string",
+                              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
                             }
                           },
                           "required": [
@@ -609,6 +640,7 @@
                   "id",
                   "date",
                   "meal",
+                  "time",
                   "food",
                   "amount",
                   "unit",
@@ -648,6 +680,17 @@
                       "snacks"
                     ]
                   },
+                  "time": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "food": {
                     "type": "object",
                     "properties": {
@@ -837,6 +880,10 @@
                               "type": "string",
                               "minLength": 1,
                               "maxLength": 120
+                            },
+                            "time": {
+                              "type": "string",
+                              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
                             }
                           },
                           "required": [
@@ -863,6 +910,7 @@
                   "id",
                   "date",
                   "meal",
+                  "time",
                   "food",
                   "amount",
                   "unit",
@@ -902,6 +950,17 @@
                       "snacks"
                     ]
                   },
+                  "time": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "food": {
                     "type": "object",
                     "properties": {
@@ -1091,6 +1150,10 @@
                               "type": "string",
                               "minLength": 1,
                               "maxLength": 120
+                            },
+                            "time": {
+                              "type": "string",
+                              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
                             }
                           },
                           "required": [
@@ -1117,6 +1180,7 @@
                   "id",
                   "date",
                   "meal",
+                  "time",
                   "food",
                   "amount",
                   "unit",
@@ -1156,6 +1220,17 @@
                       "snacks"
                     ]
                   },
+                  "time": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "food": {
                     "type": "object",
                     "properties": {
@@ -1345,6 +1420,10 @@
                               "type": "string",
                               "minLength": 1,
                               "maxLength": 120
+                            },
+                            "time": {
+                              "type": "string",
+                              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
                             }
                           },
                           "required": [
@@ -1371,6 +1450,7 @@
                   "id",
                   "date",
                   "meal",
+                  "time",
                   "food",
                   "amount",
                   "unit",
@@ -1450,7 +1530,8 @@
                       "mood",
                       "energy_level",
                       "stress",
-                      "pain"
+                      "pain",
+                      "stool_type"
                     ]
                   },
                   {
@@ -2522,6 +2603,48 @@
           },
           "maxItems": 200
         },
+        "cycle": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "day": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "phase": {
+                  "anyOf": [
+                    {
+                      "enum": [
+                        "period",
+                        "follicular",
+                        "luteal"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "day",
+                "phase"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "analysis": {
           "type": "object",
           "properties": {
@@ -3028,6 +3151,7 @@
         "expenditure",
         "macros",
         "repeats_due",
+        "cycle",
         "analysis",
         "settings"
       ],
@@ -3036,7 +3160,7 @@
   },
   {
     "name": "morselog.diary.range",
-    "description": "Summarize each date from `from` to `to` (inclusive, at most 92 days): day status, live entry count, energy, nutrients over or under the targets in effect that day, whether a note exists, and whether a fast touches the day.",
+    "description": "Summarize each date from `from` to `to` (inclusive, at most 92 days): day status, live entry count, energy, nutrients over or under the targets in effect that day, whether a note exists, whether a fast touches the day, and the phase of the menstrual cycle while the person tracks it (otherwise null).",
     "read_only": true,
     "scope": "morselog.diary.range",
     "resource_target": "current account",
@@ -3325,6 +3449,20 @@
               },
               "fasting": {
                 "type": "boolean"
+              },
+              "cycle_phase": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "period",
+                      "follicular",
+                      "luteal"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             },
             "required": [
@@ -3335,7 +3473,8 @@
               "over",
               "under",
               "has_note",
-              "fasting"
+              "fasting",
+              "cycle_phase"
             ],
             "additionalProperties": false
           },
@@ -5862,7 +6001,8 @@
                 "mood",
                 "energy_level",
                 "stress",
-                "pain"
+                "pain",
+                "stool_type"
               ]
             },
             {
@@ -5965,7 +6105,8 @@
                       "mood",
                       "energy_level",
                       "stress",
-                      "pain"
+                      "pain",
+                      "stool_type"
                     ]
                   },
                   {
@@ -6135,7 +6276,7 @@
   },
   {
     "name": "morselog.entries.add",
-    "description": "Log a food to a meal on a date. The entry pins the food version (default: latest), so later corrections never change it. Unit is g, kg, oz, lb or a portion label of that version; a restaurant food without a published weight takes only its serving.",
+    "description": "Log a food to a meal on a date. The entry pins the food version (default: latest), so later corrections never change it. Unit is g, kg, oz, lb or a portion label of that version; a restaurant food without a published weight takes only its serving. `time` (HH:MM) is when it was eaten, if the person wants it kept.",
     "read_only": false,
     "scope": "morselog.entries.add",
     "resource_target": "current account",
@@ -6170,6 +6311,10 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 120
+        },
+        "time": {
+          "type": "string",
+          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
         },
         "request_id": {
           "type": "string",
@@ -6252,6 +6397,17 @@
                 "snacks"
               ]
             },
+            "time": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "food": {
               "type": "object",
               "properties": {
@@ -6441,6 +6597,10 @@
                         "type": "string",
                         "minLength": 1,
                         "maxLength": 120
+                      },
+                      "time": {
+                        "type": "string",
+                        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
                       }
                     },
                     "required": [
@@ -6467,6 +6627,7 @@
             "id",
             "date",
             "meal",
+            "time",
             "food",
             "amount",
             "unit",
@@ -6497,7 +6658,7 @@
   },
   {
     "name": "morselog.entries.update",
-    "description": "Change the amount, unit, meal or date of a live entry. Each change is kept in the entry history.",
+    "description": "Change the amount, unit, meal, date or time eaten of a live entry (`time` null takes the time off). Each change is kept in the entry history.",
     "read_only": false,
     "scope": "morselog.entries.update",
     "resource_target": "current account",
@@ -6528,6 +6689,17 @@
         "date": {
           "type": "string",
           "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "time": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "request_id": {
           "type": "string",
@@ -6606,6 +6778,17 @@
                 "snacks"
               ]
             },
+            "time": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "food": {
               "type": "object",
               "properties": {
@@ -6795,6 +6978,10 @@
                         "type": "string",
                         "minLength": 1,
                         "maxLength": 120
+                      },
+                      "time": {
+                        "type": "string",
+                        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
                       }
                     },
                     "required": [
@@ -6821,6 +7008,7 @@
             "id",
             "date",
             "meal",
+            "time",
             "food",
             "amount",
             "unit",
@@ -6939,6 +7127,17 @@
                 "snacks"
               ]
             },
+            "time": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
             "food": {
               "type": "object",
               "properties": {
@@ -7128,6 +7327,10 @@
                         "type": "string",
                         "minLength": 1,
                         "maxLength": 120
+                      },
+                      "time": {
+                        "type": "string",
+                        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
                       }
                     },
                     "required": [
@@ -7154,6 +7357,7 @@
             "id",
             "date",
             "meal",
+            "time",
             "food",
             "amount",
             "unit",
@@ -7295,6 +7499,17 @@
                   "lunch",
                   "dinner",
                   "snacks"
+                ]
+              },
+              "time": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                  },
+                  {
+                    "type": "null"
+                  }
                 ]
               },
               "food": {
@@ -7486,6 +7701,10 @@
                           "type": "string",
                           "minLength": 1,
                           "maxLength": 120
+                        },
+                        "time": {
+                          "type": "string",
+                          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
                         }
                       },
                       "required": [
@@ -7512,6 +7731,7 @@
               "id",
               "date",
               "meal",
+              "time",
               "food",
               "amount",
               "unit",
@@ -10893,7 +11113,8 @@
                 "mood",
                 "energy_level",
                 "stress",
-                "pain"
+                "pain",
+                "stool_type"
               ]
             },
             {
@@ -11045,7 +11266,8 @@
                     "mood",
                     "energy_level",
                     "stress",
-                    "pain"
+                    "pain",
+                    "stool_type"
                   ]
                 },
                 {
@@ -11366,7 +11588,8 @@
                     "mood",
                     "energy_level",
                     "stress",
-                    "pain"
+                    "pain",
+                    "stool_type"
                   ]
                 },
                 {
@@ -11653,7 +11876,8 @@
                     "mood",
                     "energy_level",
                     "stress",
-                    "pain"
+                    "pain",
+                    "stool_type"
                   ]
                 },
                 {
@@ -16725,7 +16949,8 @@
                       "mood",
                       "energy_level",
                       "stress",
-                      "pain"
+                      "pain",
+                      "stool_type"
                     ]
                   },
                   {
@@ -16903,7 +17128,8 @@
                               "mood",
                               "energy_level",
                               "stress",
-                              "pain"
+                              "pain",
+                              "stool_type"
                             ]
                           },
                           {
@@ -17230,7 +17456,8 @@
                     "mood",
                     "energy_level",
                     "stress",
-                    "pain"
+                    "pain",
+                    "stool_type"
                   ]
                 },
                 {
@@ -17408,7 +17635,8 @@
                             "mood",
                             "energy_level",
                             "stress",
-                            "pain"
+                            "pain",
+                            "stool_type"
                           ]
                         },
                         {
@@ -17713,7 +17941,8 @@
                     "mood",
                     "energy_level",
                     "stress",
-                    "pain"
+                    "pain",
+                    "stool_type"
                   ]
                 },
                 {
@@ -17891,7 +18120,8 @@
                             "mood",
                             "energy_level",
                             "stress",
-                            "pain"
+                            "pain",
+                            "stool_type"
                           ]
                         },
                         {
@@ -26148,6 +26378,17 @@
                   "snacks"
                 ]
               },
+              "time": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "food": {
                 "type": "object",
                 "properties": {
@@ -26337,6 +26578,10 @@
                           "type": "string",
                           "minLength": 1,
                           "maxLength": 120
+                        },
+                        "time": {
+                          "type": "string",
+                          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
                         }
                       },
                       "required": [
@@ -26363,6 +26608,7 @@
               "id",
               "date",
               "meal",
+              "time",
               "food",
               "amount",
               "unit",
@@ -27297,6 +27543,17 @@
                   "snacks"
                 ]
               },
+              "time": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "food": {
                 "type": "object",
                 "properties": {
@@ -27486,6 +27743,10 @@
                           "type": "string",
                           "minLength": 1,
                           "maxLength": 120
+                        },
+                        "time": {
+                          "type": "string",
+                          "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
                         }
                       },
                       "required": [
@@ -27512,6 +27773,7 @@
               "id",
               "date",
               "meal",
+              "time",
               "food",
               "amount",
               "unit",
@@ -36463,6 +36725,698 @@
         "app_id",
         "version",
         "proposal"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "morselog.cycle.get",
+    "description": "Read the menstrual cycle on a date (default: today): the day of the cycle, its phase (period, follicular, or luteal: the last 14 days before the next period) and when the next period may start, worked out from the periods recorded, with those periods, the latest first. The lengths are the average of the last six cycles once three periods are known, and the entered ones until then. day and phase are null before the first period, more than a week after a period was due, and in a pregnancy. It is an estimate, not contraception or medical advice. The diary shows it only while `tracking` is on.",
+    "read_only": true,
+    "scope": "morselog.cycle.get",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "morselog"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "tracking": {
+          "type": "boolean"
+        },
+        "length_days": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "period_days": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "usual": {
+          "type": "object",
+          "properties": {
+            "length_days": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "period_days": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "cycles": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "length_days",
+            "period_days",
+            "cycles"
+          ],
+          "additionalProperties": false
+        },
+        "day": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 1
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "phase": {
+          "anyOf": [
+            {
+              "enum": [
+                "period",
+                "follicular",
+                "luteal"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "next_period": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "periods": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "start": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "end": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "days": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "start",
+              "end",
+              "days"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 500
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "date",
+        "tracking",
+        "length_days",
+        "period_days",
+        "usual",
+        "day",
+        "phase",
+        "next_period",
+        "periods",
+        "total"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "morselog.cycle.log",
+    "description": "Record a period by its first day and, once it is over, its last day. Neither can be later than today, a period lasts at most 15 days, and two periods begin at least 10 days apart (invalid_state).",
+    "read_only": false,
+    "scope": "morselog.cycle.log",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "start": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "end": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "start",
+        "request_id",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "morselog"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "period": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "start": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "end": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "days": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "start",
+            "end",
+            "days"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "period"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "morselog.cycle.update",
+    "description": "Correct the first or the last day of a period; `end` null means that it is not over yet. The rules of cycle.log apply.",
+    "read_only": false,
+    "scope": "morselog.cycle.update",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "period_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "start": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "end": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "period_id",
+        "request_id",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "morselog"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "period": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "start": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "end": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "days": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "start",
+            "end",
+            "days"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "period"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "morselog.cycle.delete",
+    "description": "Delete a recorded period. The removed period is returned.",
+    "read_only": false,
+    "scope": "morselog.cycle.delete",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "period_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "period_id",
+        "request_id",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "morselog"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "period": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "start": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "end": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "days": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "start",
+            "end",
+            "days"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "period"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "morselog.cycle.set",
+    "description": "Turn cycle tracking on or off, and enter the usual length of a cycle (15 to 60 days) and of a period (1 to 15 days). Turning it off keeps the recorded periods.",
+    "read_only": false,
+    "scope": "morselog.cycle.set",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tracking": {
+          "type": "boolean"
+        },
+        "length_days": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "period_days": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "request_id",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "morselog"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "cycle": {
+          "type": "object",
+          "properties": {
+            "tracking": {
+              "type": "boolean"
+            },
+            "length_days": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "period_days": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "tracking",
+            "length_days",
+            "period_days"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "cycle"
       ],
       "additionalProperties": false
     }

@@ -14,5 +14,6 @@ require('./workflows/body.cjs');         // 7. profile, goals, measures, macro s
 require('./workflows/meals.cjs');        // 8. recipes, saved meals, repeating items, suggestions
 require('./workflows/reports.cjs');      // 9. dashboard, reports, export
 require('./workflows/sharing.cjs');      // 10. grants, preview, proposals, notices
+require('./workflows/cycle.cjs');        // 11. the menstrual cycle, and the time of day on an entry
 require('./workflows/perf.cjs');         // size per 1,000 entries and read speed on a large account
 require('./workflows/coverage.cjs');     // where the foods of a seed come from, as tools/coverage.cjs counts them

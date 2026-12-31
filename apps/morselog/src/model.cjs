@@ -23,10 +23,10 @@ const KINDS = [['entry', 'entries'], ['custom_food', 'custom_foods'], ['recipe',
   ['biometric', 'biometrics'], ['catalog_correction', 'catalog_corrections'], ['exercise', 'exercise'], ['water', 'water'], ['fast', 'fasts'],
   ['weight_goal', 'weight_goals'], ['custom_measure', 'custom_measures'], ['macro_template', 'macro_templates'], ['schedule', 'macro_schedules'],
   ['day_target', 'day_targets'], ['saved_meal', 'saved_meals'], ['repeat_item', 'repeat_items'], ['favorite', 'favorites'], ['grant', 'grants'],
-  ['proposal', 'proposals'], ['notice', 'notices']];
+  ['proposal', 'proposals'], ['notice', 'notices'], ['period', 'periods']];      // periods: absent until one is recorded
 const ARRAYS = ['days', ...KINDS.map(([, key]) => key)];
 
-function records(d) { return ARRAYS.flatMap(key => d[key]); }
+function records(d) { return ARRAYS.flatMap(key => d[key] || []); }
 function objects(d) { return records(d).map(r => r.id); }
 
 function checkProfile(d) {
@@ -45,9 +45,9 @@ function checkIdsAndCounters(d) {
     if (seen.has(r.id)) bad('Record ID ' + r.id + ' is used twice.');
     seen.add(r.id);
   }
-  for (const [kind, key] of KINDS) for (const r of d[key]) {
+  for (const [kind, key] of KINDS) for (const r of d[key] || []) {
     const n = idNumber(kind, r.id);
-    if (n !== null && n > d.counters[kind]) bad('counters.' + kind + ' is below the existing ID ' + r.id + '.');
+    if (n !== null && n > (d.counters[kind] ?? 0)) bad('counters.' + kind + ' is below the existing ID ' + r.id + '.');
   }
 }
 

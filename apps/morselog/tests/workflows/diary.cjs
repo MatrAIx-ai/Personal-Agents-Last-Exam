@@ -207,7 +207,7 @@ test('diary: today defaults to the local date of the virtual clock; ranges are c
   const d16 = range.days.find(d => d.date === DAY);
   assert.deepEqual([d16.entries, d16.has_note, d16.status], [10, true, 'open']);
   assert.ok(d16.over.includes('sodium'), 'the 1,500 mg professional cap is exceeded on 2026-11-16');
-  assert.deepEqual(range.days.find(d => d.date === '2026-11-01'), {date: '2026-11-01', status: 'open', entries: 0, energy: 0, over: [], under: [], has_note: false, fasting: false});
+  assert.deepEqual(range.days.find(d => d.date === '2026-11-01'), {date: '2026-11-01', status: 'open', entries: 0, energy: 0, over: [], under: [], has_note: false, fasting: false, cycle_phase: null});
 });
 
 test('diary: every entry view carries protein, carbs and fat in grams for its amount from its pinned version', () => {

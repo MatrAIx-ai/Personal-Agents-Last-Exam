@@ -24,11 +24,13 @@ function measure(r, e) {
 }
 function entryView(r, e) {
   const {food, ...held} = measure(r, e), meta = entryMeta(e), energy = food.nutrients.energy;
-  return {id: e.id, date: e.date, meal: e.meal, food: summary(food), amount: e.amount, unit: e.unit, grams: round(held.grams),
+  return {id: e.id, date: e.date, meal: e.meal, time: e.time ?? null, food: summary(food), amount: e.amount, unit: e.unit, grams: round(held.grams),
     energy: energy === undefined ? null : round(held.factor * energy), macros: macrosIn(food, held), state: meta.state, rev: meta.rev,
     logged_at: e.logged_at, updated_at: meta.updated_at, catalog_corrected: food.kind === 'catalog' && food.version < food.latest_version,
     history: copy(e.history || [])};
 }
+// What an edit or a deletion replaces. `time` (when it was eaten, HH:MM) is there only for an entry that has one.
+const previousOf = e => ({date: e.date, meal: e.meal, amount: e.amount, unit: e.unit, ...(e.time ? {time: e.time} : {})});
 function findEntry(state, id) {
   const e = state.entries.find(x => x.id === id);
   if (!e) fail('not_found', 'No entry has this ID.');
@@ -102,7 +104,7 @@ function diaryGet(ctx, state, args) {
       balance: expenditure.total === null ? null : round(expenditure.total - consumed)},
     expenditure,
     macros: {mode: t.macros ? t.macros.mode : null, carbs_as: settings.carbs, protein: macro('protein'), carbs: macro('carbs'), fat: macro('fat')},
-    repeats_due: require('./meals.cjs').repeatsDue(state, date),
+    repeats_due: require('./meals.cjs').repeatsDue(state, date), cycle: require('./cycle.cjs').onDate(state, date),
     analysis: require('./reports.cjs').scoresFor(state, date),
     settings: copy(settings)
   };
@@ -130,7 +132,7 @@ function diaryRange(ctx, state, args) {
     if (!byDate.has(e.date)) byDate.set(e.date, []);
     byDate.get(e.date).push(e);
   }
-  const plan = targets.planner(state), fasting = require('./activity.cjs').fastingOn(ctx, state), days = [];
+  const plan = targets.planner(state), fasting = require('./activity.cjs').fastingOn(ctx, state), phase = require('./cycle.cjs').phaseOn(state), days = [];
   for (let date = args.from; date <= args.to; date = addDays(date, 1)) {
     const entries = byDate.get(date) || [], totals = dayTotals(r, entries), over = [], under = [];
     if (entries.length) {
@@ -142,7 +144,7 @@ function diaryRange(ctx, state, args) {
     }
     const d = notes.get(date);
     days.push({date, status: d ? d.status : 'open', entries: entries.length, energy: totals.nutrients.energy ?? 0, over, under,
-      has_note: !!(d && d.note), fasting: fasting(date)});
+      has_note: !!(d && d.note), fasting: fasting(date), cycle_phase: phase(date)});
   }
   return {from: args.from, to: args.to, days};
 }
@@ -155,7 +157,7 @@ function add(ctx, state, args) {
   if (food.status === 'archived') fail('archived_food', 'This food is archived and cannot be logged.');
   units.toGrams(food, args.amount, args.unit);
   const e = {id: nextId(state, 'entry'), date: args.date, meal: args.meal, food: {id: food.id, version: food.version},
-    amount: args.amount, unit: args.unit, logged_at: ctx.virtual_now};
+    amount: args.amount, unit: args.unit, ...(args.time ? {time: args.time} : {}), logged_at: ctx.virtual_now};
   state.entries.push(e);
   log(ctx, 'morselog.entry_logged', {record_id: e.id, food_id: food.id, food_version: food.version});
   return {entry: entryView(resolver(state), e)};
@@ -164,16 +166,16 @@ function add(ctx, state, args) {
 function update(ctx, state, args) {
   const e = findEntry(state, args.entry_id);
   if (!isLive(e)) fail('invalid_state', 'A deleted entry cannot be changed.');
-  const changed = ['amount', 'unit', 'meal', 'date'].filter(k => args[k] !== undefined);
-  if (!changed.length) fail('invalid_arguments', 'Give at least one of amount, unit, meal or date.');
+  const changed = ['amount', 'unit', 'meal', 'date', 'time'].filter(k => args[k] !== undefined);
+  if (!changed.length) fail('invalid_arguments', 'Give at least one of amount, unit, meal, date or time.');
   if (args.date !== undefined) requireDate(args.date);
   assertWritable(state, e.date);
   if (args.date !== undefined && args.date !== e.date) assertWritable(state, args.date);
   const next = {date: args.date ?? e.date, meal: args.meal ?? e.meal, amount: args.amount ?? e.amount, unit: args.unit ?? e.unit};
   units.toGrams(resolver(state).resolve(e.food.id, e.food.version), next.amount, next.unit);
-  e.history = [...(e.history || []), {rev: entryMeta(e).rev + 1, at: ctx.virtual_now, change: 'edited',
-    previous: {date: e.date, meal: e.meal, amount: e.amount, unit: e.unit}}];
+  e.history = [...(e.history || []), {rev: entryMeta(e).rev + 1, at: ctx.virtual_now, change: 'edited', previous: previousOf(e)}];
   Object.assign(e, next);
+  if (args.time) e.time = args.time; else if (args.time === null) delete e.time;
   log(ctx, 'morselog.entry_edited', {record_id: e.id, changed_fields: changed});
   return {entry: entryView(resolver(state), e)};
 }
@@ -182,8 +184,7 @@ function remove(ctx, state, args) {
   const e = findEntry(state, args.entry_id);
   if (!isLive(e)) fail('invalid_state', 'This entry is already deleted.');
   assertWritable(state, e.date);
-  e.history = [...(e.history || []), {rev: entryMeta(e).rev + 1, at: ctx.virtual_now, change: 'deleted',
-    previous: {date: e.date, meal: e.meal, amount: e.amount, unit: e.unit}}];
+  e.history = [...(e.history || []), {rev: entryMeta(e).rev + 1, at: ctx.virtual_now, change: 'deleted', previous: previousOf(e)}];
   log(ctx, 'morselog.entry_deleted', {record_id: e.id});
   return {entry: entryView(resolver(state), e)};
 }
@@ -204,7 +205,7 @@ function copyEntries(ctx, state, args) {
     fail('archived_food', 'An entry to copy uses an archived food.');
   }
   const created = source.map(e => ({id: nextId(state, 'entry'), date: args.to_date, meal: args.to_meal ?? e.meal,
-    food: {id: e.food.id, version: e.food.version}, amount: e.amount, unit: e.unit, logged_at: ctx.virtual_now}));
+    food: {id: e.food.id, version: e.food.version}, amount: e.amount, unit: e.unit, ...(e.time ? {time: e.time} : {}), logged_at: ctx.virtual_now}));
   state.entries.push(...created);
   log(ctx, 'morselog.entries_copied', {count: created.length});
   const after = resolver(state);

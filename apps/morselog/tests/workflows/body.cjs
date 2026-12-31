@@ -185,7 +185,7 @@ test('goals: the weekly check-in keeps the goal and sets the energy from the pre
 // ---- measures ----
 test('measures: every built-in measure is listed with its units and range, and stores a reading', () => {
   const f = fixture(), list = f.call(T('measures.list')).measures;
-  assert.equal(list.length, 40);
+  assert.equal(list.length, 41);
   assert.deepEqual([...new Set(list.map(m => m.category))], ['body', 'cardio', 'labs', 'mental']);
   for (const m of list) for (const u of m.units) for (const r of u.ranges) assert.ok(r.minimum < r.maximum, m.kind + ' ' + u.unit);
   const bp = list.find(m => m.kind === 'blood_pressure');

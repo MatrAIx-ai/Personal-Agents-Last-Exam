@@ -13,11 +13,11 @@ const ID_FORMATS = {
   target_version: ['tv-', 4], biometric: ['bio-', 6], catalog_correction: ['cc-', 4],
   exercise: ['ex-', 6], water: ['wat-', 6], fast: ['fast-', 4], weight_goal: ['wg-', 4], custom_measure: ['cm-', 4],
   macro_template: ['mt-', 4], schedule: ['ms-', 4], day_target: ['dt-', 4], saved_meal: ['meal-', 4], repeat_item: ['rep-', 4],
-  favorite: ['fav-', 4], grant: ['share-', 4], proposal: ['prop-', 4], notice: ['ntc-', 6]
+  favorite: ['fav-', 4], grant: ['share-', 4], proposal: ['prop-', 4], notice: ['ntc-', 6], period: ['per-', 4]
 };
 function nextId(data, kind) {
   const [prefix, width] = ID_FORMATS[kind];
-  data.counters[kind] += 1;
+  data.counters[kind] = (data.counters[kind] ?? 0) + 1;      // a counter added later is absent until its first use
   return prefix + String(data.counters[kind]).padStart(width, '0');
 }
 // The numeric part of an id written in a counter's format, or null for ids in any other format.

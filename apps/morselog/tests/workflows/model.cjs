@@ -196,7 +196,7 @@ test('invariance: read tools never mutate data, even internally (deep-frozen inp
     ['foods.totals', {items: [{food_id: 'fdc-171148', amount: 100, unit: 'g'}]}], ['recipes.import', {text: 'Toast\nServes 1\n2 slices whole-wheat bread'}],
     ['meals.list', {}], ['meals.get', {meal_id: full.saved_meals[0].id}], ['repeats.list', {date: DAY}], ['foods.suggest', {}], ['foods.rank', {nutrient: 'fiber'}],
     ['dashboard.get', {}], ['reports.summary', range], ['reports.scores', {}], ['reports.export', {kind: 'diary', ...range}],
-    ['shares.list', {}], ['shares.preview', {grant_id: full.grants[0].id}], ['proposals.list', {}], ['notices.outbound', {}], ['account.get', {}], ['diary.get', {date: DAY}]];
+    ['shares.list', {}], ['shares.preview', {grant_id: full.grants[0].id}], ['proposals.list', {}], ['notices.outbound', {}], ['account.get', {}], ['cycle.get', {}], ['diary.get', {date: DAY}]];
   assert.deepEqual([...new Set([...calls, ...area].map(x => x[0]))].sort(), Object.keys(READS).sort());
   const fullBefore = JSON.stringify(full);
   for (const [name, args] of area) assert.equal(plugin.handleTool(c, full, T(name), args).data, full, name + ' returns the same data object');

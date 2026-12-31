@@ -11,6 +11,7 @@
 | `meals.cjs` | recipes, saved meals, repeating items, favourites, suggestions, nutrient search |
 | `reports.cjs` | dashboard, reports, export |
 | `sharing.cjs` | grants, preview, proposals, outgoing notices |
+| `cycle.cjs` | the menstrual cycle |
 
 An area file exports `({P, area, views, tool, event}) => ({events})`. `P` holds the schema primitives, `area` the records
 of `state.cjs`, `views` the shapes tools return. `tool(name, readOnly, description, input, output, requiredInput)` declares a tool;
