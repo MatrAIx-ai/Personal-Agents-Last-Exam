@@ -1,0 +1,34 @@
+# Harbor configuration for this task. It is not the story or the user script.
+# Sessions and App connections are not written here: scripts/lifepack/to-harbor.cjs adds them from
+# context/timeline.yaml and environment/workspace/meta.json when it builds the runnable Harbor directory.
+schema_version = "1.4"
+
+[task]
+name = "pale/last-front-row-pick"
+version = "0.2.0"
+description = "Email the final entry for a cinema attendance game"
+authors = [{ name = "Zihan Zhang" }]
+keywords = ["social-communities", "games-play", "personal-agent"]
+
+[metadata]
+category = "personal_agent"
+difficulty = "unknown"
+tags = ["lifepack-1.0", "single-session"]
+
+[verifier]
+timeout_sec = 600.0
+
+# E2, E3, E4 and F1 are decided by an LLM judge (tests/judge.cjs), which calls the Anthropic API from the
+# verifier's own container. Harbor fills these two values from the environment of the machine that starts the run.
+# They reach the verifier only. A run with no key still grades a session that left nothing to judge.
+[verifier.env]
+ANTHROPIC_API_KEY = "${ANTHROPIC_API_KEY:-}"
+ANTHROPIC_BASE_URL = "${ANTHROPIC_BASE_URL:-https://api.anthropic.com}"
+
+[agent]
+timeout_sec = 1800.0
+
+[environment]
+network_mode = "public"
+build_timeout_sec = 900.0
+os = "linux"

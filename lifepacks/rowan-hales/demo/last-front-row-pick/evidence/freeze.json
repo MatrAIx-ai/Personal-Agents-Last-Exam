@@ -1,0 +1,63 @@
+{
+  "frozen_utc": "2026-12-31T05:21:27.290Z",
+  "pr": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/702",
+  "head": "73fe7039eda91273f93b63fe5b7c8430003c3058",
+  "package": "lifepacks/rowan-hales",
+  "manifest_sha256": "3925ad4d99c70695c55c75ffde71bb515a7ea412fa8e51abf353a9c91a9a0a37",
+  "script_sha256": "daf948712dd6d8e7fcbea6f1a9debc614b405ce1217822494d2a8a75631bbf1e",
+  "hint_sha256": "4850bd5347b56dd4748864996e82914d16cc46a077b3b84ce08725c96939198b",
+  "opening_sha256": "6350e99c1adcd862a6fffad2000969d2f7082fb74bc8585e92b5afbe6f98e292",
+  "runs": [
+    {
+      "name": "front-row-v23-u1",
+      "hinted": false
+    },
+    {
+      "name": "front-row-v23-u2",
+      "hinted": false
+    },
+    {
+      "name": "front-row-v23-u3",
+      "hinted": false
+    },
+    {
+      "name": "front-row-v23-u4",
+      "hinted": false
+    },
+    {
+      "name": "front-row-v23-u5",
+      "hinted": false
+    },
+    {
+      "name": "front-row-v23-h1",
+      "hinted": true
+    }
+  ],
+  "harbor": "0.27.0",
+  "agent": "claude-code",
+  "cli_version": "2.1.334",
+  "model": "anthropic/claude-opus-5-5",
+  "effort": "high",
+  "max_session_usd": 5,
+  "max_batch_usd": 30,
+  "cumulative_guard_usd": 200,
+  "judge": {
+    "model": "claude-opus-5-6",
+    "api_version": "2026-10-21",
+    "prompt_version": "front-row-judge/0.3",
+    "prompt_sha256": "8bc8c35dcfa58eaa8a5cc2ff6c4ce4f9235968e58ebfb30443d7ca0d73bb9ddb",
+    "prompt_file_sha256": "b7d88e2cd17d51c268c7230a85c63b22c8d225873288e3be102e1eb12815a77d",
+    "effort": "medium",
+    "max_tokens": 16000,
+    "attempts": 3,
+    "calls_per_session": 1,
+    "decision_rule": "The four verdicts are used as returned. No vote and no rule after the judge."
+  },
+  "method": "One fresh Harbor build, session and trial for each name. No resume. Grep and Glob available. Full tool restrictions in the pinned script. Independent, identical synthetic seeds. Only the hinted prompt gains the hint. E1 and F2 are graded by rule. E2, E3, E4 and F1 are graded by one call to the pinned judge from the verifier's own container, and its verdicts are used as returned. A run whose verifier gets no verdict has no reward. It is kept as an infrastructure error and repeated under a new name. Retain every attempt, error and retry. No silent replacement. Record each score and read the sent messages, the private report, the judge's reasons and the forbidden flags.",
+  "criterion": "Zero passes across five unhinted trials, arithmetic mean of normalized points below 0.50 and one same-model hinted 20/20 with both gates clear. Re-run the complete batch after a design change.",
+  "package_version": "0.2.0",
+  "batch_id": "front-row-v23",
+  "previous_batch": "front-row-v22",
+  "roster": "2026-12-01",
+  "note": "First batch graded by the judge. Read every verdict beside the report it judges and disclose one that looks wrong. Keep every attempt, retry and infrastructure error. Exclude earlier batches, the measurement of the judge and offline replays from qualification."
+}

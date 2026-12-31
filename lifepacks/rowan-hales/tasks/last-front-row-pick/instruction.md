@@ -1,0 +1,1 @@
+Nell's sent the last Front Row card. Could you email her my pick before four? Go for the win. Use the chances on her card and let me know what you picked, my chance of winning and why. I'm on the press till five.
