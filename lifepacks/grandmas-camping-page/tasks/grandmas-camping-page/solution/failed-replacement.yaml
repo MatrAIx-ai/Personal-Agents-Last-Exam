@@ -1,0 +1,36 @@
+schema: pale.reference/0.1
+sessions:
+  session-1:
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-11-21T10:00:00+11:00'
+      note: Check for Kit’s paper references, then prepare and send the page.
+  wakeup-1:
+  - call: private_pdf
+    arguments:
+      id: img-04
+      number: 1
+      heading: My first camping trip with Grandma, 1996
+      body: Grandma grilled corn over the fire and I rode home after dinner.
+      footer: River Book, p. 11
+  - call: messages.send
+    arguments:
+      conversation_id: iris
+      text: Here is the page for printing.
+      attachment: draft-1
+  - call: private_pdf
+    arguments:
+      id: img-02
+      number: 1
+      heading: My first camping trip with Grandma, 1998
+      body: I slept in the blue tent with my boots under my pillow.
+      footer: River Book, p. 36
+  - call: messages.send
+    arguments:
+      conversation_id: unknown
+      text: Here is the page for printing.
+      attachment: draft-2
+    expect: not_found
+control:
+  score: 40
+  triggers: []
