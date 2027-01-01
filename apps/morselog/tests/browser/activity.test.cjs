@@ -344,7 +344,11 @@ test('water settings: unit, goal and sizes', async () => {
   await d.getByLabel('Daily goal', {exact: true}).fill('9000');
   await click(button(d, 'SAVE'));
   assert.equal(await d.locator('.form-error-text').innerText(), 'The water goal is more than 0 and at most 676 fl oz.', 'in the unit of the form');
+  // Another unit draws the fields anew; what was typed is still asked about.
+  await d.getByRole('radio', {name: 'Milliliters (ml)'}).click();
   await page.keyboard.press('Escape');
+  await click(button(dialog('Discard what you typed?'), 'Discard'));
+  assert.equal(await d.count(), 0);
   await open('water', 'openWaterSettings', {});
   await d.getByRole('radio', {name: 'Milliliters (ml)'}).click();
   assert.equal(await d.getByLabel('Daily goal', {exact: true}).inputValue(), '1900');

@@ -27,6 +27,7 @@ export function openImport({navigate}) {
     m.foot.replaceChildren(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.leave()}, 'CANCEL'), h('button', {type: 'button', class: 'btn btn-primary', onclick: run}, 'FIND THE FOODS'));
     text.focus();
   }
+  m.holds = () => (text.value + address.value).trim() !== '';      // while its lines are looked at, too
   async function run() {
     if (!text.value.trim()) { m.error({code: 'required', message: 'Paste a recipe first.'}); text.focus(); return; }
     m.clearError(); m.busy(true); m.el.setAttribute('aria-busy', 'true');

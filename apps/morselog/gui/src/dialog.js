@@ -48,8 +48,9 @@ export function modal({title, cls = '', subtitle, light = false, choices = false
       if (api.onclose) api.onclose();
       if (!stack.length) dialogSteps.closed();
     },
-    // Whether closing would lose a text or a number that was typed.
-    unsaved: () => !light && work.changed().length > 0,
+    // Whether closing would lose a text or a number that was typed. A dialog that draws its fields anew says so itself (`holds`).
+    holds: () => work.changed().length > 0,
+    unsaved: () => !light && api.holds(),
     // Closes, after a question when that would lose work. Resolves to whether it closed.
     async leave() {
       if (dlg.hasAttribute('data-busy')) return false;

@@ -131,6 +131,7 @@ export function openWaterSettings({refresh}) {
   m.body.append(form);
   m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.leave()}, 'CANCEL'), save);
   let saved, next, w;
+  m.holds = () => JSON.stringify(next) !== JSON.stringify(saved);      // another unit draws every field anew
 
   function draw() {
     const amountInput = (label, ml, set) => h('input', {type: 'number', class: 'num-input', min: '0', step: 'any', 'aria-label': label, value: ml ? String(shown(ml, next.unit)) : '',

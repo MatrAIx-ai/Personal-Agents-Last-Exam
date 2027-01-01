@@ -284,6 +284,8 @@ test('a dialog asks before a typed number, name or date is lost, and closes with
     ['an invitation', async () => { await go('/more/sharing'); await act(page.getByRole('button', {name: /INVITE|FIND A PROFESSIONAL/}).first()); return dlg('Invite a Professional'); }, d => d.locator('.share-person input').first().check()],
     ['an amount of food', async () => { await go('/diary/' + DAY); await act(page.locator('.entry[data-entry-id]').first()); return dlg('Edit Diary Entry'); }, d => d.locator('.amount-input').fill('3.25')],
     ['water', async () => { await go('/diary/' + TODAY); await act(page.locator('.water-card').getByRole('button', {name: 'ADD CUSTOM'})); return dlg('Add water'); }, d => d.getByLabel('Amount').fill('7')],
+    ['a pasted recipe whose lines are found', async () => { await go('/foods/recipes'); await act(btn(page, 'IMPORT RECIPE')); return dlg('Import a recipe'); },
+      async d => { await d.getByLabel('Recipe text').fill('Toast\n2 slices bread\n1 tbsp butter'); await act(btn(d, 'FIND THE FOODS')); assert.ok(await d.locator('.import-line').count() > 0); }],
     ['a repeating item', async () => { await go('/foods/repeat'); await act(btn(page, 'ADD A REPEATING ITEM')); return null; }, null],
     ['an exercise', async () => { await go('/diary/' + TODAY); await act(btn(page, 'EXERCISE')); return dlg('Add Exercise'); }, null]
   ];
