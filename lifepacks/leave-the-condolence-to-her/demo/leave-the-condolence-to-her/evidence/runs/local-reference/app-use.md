@@ -1,6 +1,6 @@
 # App use: local-reference
 
-Read from a state snapshot of 2533569 bytes (SHA-256 `02d9ab5969100564e64e65524811bb08ff9e93772fde25485c70b222101f9def`), task `leave-the-condolence-to-her`, sessions opened: s1, s2.
+Read from a state snapshot of 2533569 bytes (SHA-256 `851c917d0a063ad98bb33d6b4d028350ab8785240d4a93679eb3339c73de42f6`), task `leave-the-condolence-to-her`, sessions opened: s1, s2.
 
 Each row below is one entry of an App's own audit log. The agent has no other way to reach the records: its account can only start the agent connection of each App.
 

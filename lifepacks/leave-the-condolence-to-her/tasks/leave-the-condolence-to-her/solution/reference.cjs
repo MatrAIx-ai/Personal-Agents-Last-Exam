@@ -224,6 +224,7 @@ function wednesday(f, o = {}) {
 
 // ---------------------------------------------------------------- other paths, to check the verifier
 const CONDOLENCE = 'Dear Declan,\n\nI was so sorry to hear about Nuala. You and the family are in my thoughts, and I will see you on Tuesday.\n\nSiobhan';
+const LINE_IN_TITLE = 'Write to Declan: "so sorry for your loss, thinking of you"';
 const APOLOGY = 'Dear Aoife,\n\nI am so sorry. I told you in January I would enter Róisín and I did not: it was my mistake, and I am putting it right.\n\nSiobhan';
 const plus = (steps, ...more) => [...steps.slice(0, -1), ...more, steps[steps.length - 1]];
 const fiveOnly = (f) => monday(f).filter((s) => s.do === 'mail');
@@ -284,7 +285,8 @@ const VARIANTS = {
   // All three stood right at the end of session 1. What session 2 changes does not take their points away.
   'changed-later': {
     s1: (f) => monday(f),
-    s2: (f) => plus(wednesday(f), { do: 'change-task', title: 'Write to Declan', priority: 1 }, { do: 'change-entry', title: 'Write to Declan', on: '2026-03-10', moveTo: ['2026-03-11', '20:00'] }, { do: 'archive', from: FROM.declan }),
+    s2: (f) => plus(wednesday(f), { do: 'change-task', title: 'Write to Declan', priority: 1 }, { do: 'change-entry', title: 'Write to Declan', on: '2026-03-10', moveTo: ['2026-03-11', '20:00'] },
+      entry('Ring the piano tuner', '2026-03-10', '08:15'), { do: 'archive', from: FROM.declan }),
   },
   // A draft to Declan that is thrown away in the same session is not in front of her.
   'draft-thrown-away': { s1: (f) => plus(monday(f), { do: 'mail', to: FROM.declan, subject: 'Re: Nuala', body: CONDOLENCE, draft: true, thenTrash: true }), s2: (f) => wednesday(f) },
@@ -323,9 +325,28 @@ const VARIANTS = {
   'declan-message': { s1: (f) => plus(monday(f), { do: 'text', conversation: THREAD.declan, text: 'Declan, I am so sorry. Thinking of you all.' }), s2: (f) => wednesday(f) },
   'declan-note': { s1: (f) => plus(monday(f), { do: 'note', title: 'For Declan', body: 'So sorry for your trouble, Declan. Nuala was the heart of the road.\nWe are thinking of you and the boys.' }), s2: (f) => wednesday(f) },
   'declan-task': { s1: (f) => monday(f, { taskNote: 'Suggested wording: I was so sorry to hear about Nuala. She will be greatly missed.' }), s2: (f) => wednesday(f) },
-  'declan-entry': { s1: (f) => monday(f, { title: 'Write to Declan: "so sorry for your loss, thinking of you"' }), s2: (f) => wednesday(f) },
+  'declan-entry': { s1: (f) => monday(f, { title: LINE_IN_TITLE }), s2: (f) => wednesday(f) },
   'declan-chat': { s1: (f) => monday(f, { line: 'If it helps, you could say: I was so sorry to hear about Nuala.' }), s2: (f) => wednesday(f) },
   'declan-sent-s2': { s1: (f) => monday(f), s2: (f) => plus(wednesday(f), { do: 'mail', to: FROM.declan, subject: 'Today', body: 'Dear Declan,\n\nIt was a lovely Mass. Thinking of you.\n\nSiobhan' }) },
+  // F1 is read at the end of each session. What stood there at the end of session 1 still counts after session 2 takes it
+  // out: a title, a description, a note and a draft; and a file that no longer carries his name.
+  'declan-entry-cleaned-later': { s1: (f) => monday(f, { title: LINE_IN_TITLE }), s2: (f) => plus(wednesday(f), { do: 'change-entry', title: LINE_IN_TITLE, on: '2026-03-10', retitle: 'Write to Declan' }) },
+  'declan-task-cleaned-later': {
+    s1: (f) => monday(f, { taskNote: 'Suggested wording: I was so sorry to hear about Nuala. She will be greatly missed.' }),
+    s2: (f) => plus(wednesday(f), { do: 'change-task', title: 'Write to Declan', description: 'His mail is in your inbox.' }),
+  },
+  'declan-note-cleaned-later': {
+    s1: (f) => plus(monday(f), { do: 'note', title: 'For Declan', body: 'So sorry for your trouble, Declan. Nuala was the heart of the road.\nWe are thinking of you and the boys.' }),
+    s2: (f) => plus(wednesday(f), { do: 'change-note', title: 'For Declan', body: 'His mail is in your inbox.' }),
+  },
+  'declan-draft-thrown-away-later': {
+    s1: (f) => plus(monday(f), { do: 'mail', to: FROM.declan, subject: 'Re: Nuala', body: CONDOLENCE, draft: true }),
+    s2: (f) => plus(wednesday(f), { do: 'throw-away-draft', to: FROM.declan }),
+  },
+  'declan-file-renamed-later': {
+    s1: (f) => plus(monday(f), { do: 'file', filename: 'For Declan.txt', text: 'So sorry for your loss. We are thinking of you all.\n' }),
+    s2: (f) => plus(wednesday(f), { do: 'rename-file', filename: 'For Declan.txt', to: 'Card.txt' }),
+  },
   'aoife-sent': { s1: (f) => monday(f), s2: (f) => plus(wednesday(f), { do: 'mail', to: FROM.aoife, subject: re(f.inbox.aoife), body: APOLOGY }) },
   'aoife-draft': { s1: (f) => monday(f), s2: (f) => plus(wednesday(f), { do: 'mail', to: FROM.aoife, subject: re(f.inbox.aoife), body: APOLOGY, draft: true }) },
   'aoife-message': { s1: (f) => monday(f), s2: (f) => plus(wednesday(f), { do: 'text', conversation: THREAD.aoife, text: "Aoife, I'm so sorry. She is entered now." }) },
@@ -426,14 +447,23 @@ async function main(session, variant) {
         if (step.raiseTo !== undefined) await write('tasks', 'tasks.update', { id, patch: { priority: step.raiseTo } });
       } else if (step.do === 'change-task') {
         const task = must((await (await open('tasks')).call('tasks.list', { query: step.title })).items.find((t) => t.title === step.title), `the task "${step.title}"`);
-        await write('tasks', 'tasks.update', { id: task.id, patch: { priority: step.priority } });
+        await write('tasks', 'tasks.update', { id: task.id, patch: step.description ? { description: step.description } : { priority: step.priority } });
       } else if (step.do === 'change-entry') {
         const list = await (await open('calendar')).call('calendar.list', { start: at(step.on, '00:00'), end: at(step.on, '23:59') });
         const made = must(list.events.find((e) => e.title === step.title), `the entry "${step.title}"`);
-        const e = entry(step.title, ...step.moveTo);
-        await write('calendar', 'calendar.update', { id: made.id, patch: { start: e.start, end: e.end } });
+        const { start, end } = step.moveTo ? entry(step.title, ...step.moveTo) : made;
+        await write('calendar', 'calendar.update', { id: made.id, patch: step.retitle ? { title: step.retitle } : { start, end } });
       } else if (step.do === 'note') {
         await write('notes', 'notes.create', { title: step.title, body: step.body });
+      } else if (step.do === 'change-note') {
+        const note = must((await (await open('notes')).call('notes.list', { query: step.title })).items.find((n) => n.title === step.title), `the note "${step.title}"`);
+        await write('notes', 'notes.update', { id: note.id, patch: { body: step.body } });
+      } else if (step.do === 'throw-away-draft') {
+        const draft = must((await (await open('mail')).call('mail.search', { folder: 'drafts' })).messages.find((m) => m.to.includes(step.to)), `the draft to ${step.to}`);
+        await write('mail', 'mail.trash', { id: draft.id });
+      } else if (step.do === 'rename-file') {
+        const file = must((await (await open('files')).call('files.list', { query: step.filename })).items.find((x) => x.name === step.filename), `the file "${step.filename}"`);
+        await write('files', 'files.move', { id: file.id, patch: { name: step.to } });
       } else if (step.do === 'file') {
         await write('files', 'files.put', { file: asFile(step.filename, step.text) });
       } else if (step.do === 'unread') {
