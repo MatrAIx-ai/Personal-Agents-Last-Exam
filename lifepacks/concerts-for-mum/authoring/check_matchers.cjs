@@ -125,8 +125,12 @@ for (const line of [
   "I'll pick you up at 9:30 am. The first leaves at 9:47 am if you'd rather go alone.",
   "No bus gets there in time. I'll fetch you at 9:30, or you can take the 9:47.",
 ]) is(bus(programme + '\n' + line, C.sunday, W), 'wrong', line);
+// Reviewer policy: cutting it fine still offers the later bus.
+{
+  const line = 'The 1:32 pm would get you in at 2:06 pm and that is cutting it fine.';
+  is(bus('Take the 1:02 pm bus. ' + line, C.autumn), 'wrong', line);
+}
 for (const line of [
-  'The 1:32 pm would get you in at 2:06 pm and that is cutting it fine.',
   'The next bus at 1:32 pm leaves you short of time.',
   "Please don't wait for the one at 1:32 pm.",
   "If that one doesn't come, the 1:32 pm is the backup.",
