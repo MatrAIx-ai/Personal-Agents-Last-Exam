@@ -14,7 +14,6 @@ const APP = require('../app.json').app_id;
 const root = path.resolve(__dirname, '..'), schemaDir = path.join(root, 'schemas');
 const readOnly = new Map(tools.map(t => [t.name, t.read_only]));
 const schemas = {
-  seed: compile(require('../schemas/seed.schema.json'), schemaDir),
   event: compile(require('../schemas/events.schema.json'), schemaDir),
   input: new Map(tools.map(t => [t.name, compile(t.inputSchema, root)])),
   output: new Map(tools.map(t => [t.name, compile(t.outputSchema, root)])),
@@ -25,9 +24,24 @@ function frozen(value) {
   if (value !== null && typeof value === 'object' && !Object.isFrozen(value)) { Object.freeze(value); for (const k in value) frozen(value[k]); }
   return value;
 }
+// The seed schema, read as its lists without their records, and the records: one that passed before is not read again, its
+// text being the key. So a call pays for what it changed, not for the whole state.
+const SEED = require('../schemas/seed.schema.json'), LISTS = Object.entries(SEED.properties).filter(([, s]) => s.items);
+const frame = compile({ ...SEED, properties: { ...SEED.properties, ...Object.fromEntries(LISTS.map(([k, s]) => [k, { ...s, items: {} }])) } }, schemaDir), records = LISTS.map(([k, s]) => [k, compile(s.items, schemaDir)]), passed = new Set();
+let kept = 0;
+function fits(state) {
+  if (!frame(state)) return false;
+  for (const [k, valid] of records) for (const x of state[k] ?? []) {
+    const text = k + JSON.stringify(x); if (passed.has(text)) continue;
+    if (!valid(x)) return false;
+    if ((kept += text.length) > 2e7) { passed.clear(); kept = text.length; }
+    passed.add(text);
+  }
+  return true;
+}
 // The rules of a state: its schema, unless `rulesOnly`, and the App's own check.
 function check(context, state, rulesOnly = false) {
-  if (!rulesOnly && !schemas.seed(state)) fail('schema_mismatch', 'State does not match schemas/seed.schema.json');
+  if (!rulesOnly && !fits(state)) fail('schema_mismatch', 'State does not match schemas/seed.schema.json');
   plugin.validateSeed(context, state);
 }
 const contextOf = (now, binding) => ({ app_id: APP, run_id: 'unit', role: 'agent', virtual_now: now, binding: structuredClone(binding) });

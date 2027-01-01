@@ -125,7 +125,7 @@ const empty=(title,text,...more)=>el('div',{class:'empty'},el('h3',{},title),el(
 const say=text=>{const s=document.getElementById('status');if(s){s.textContent=text;delete s.dataset.error;}};
 const setCount=n=>{const c=document.querySelector('.collection-count');if(c)c.textContent=String(n);};
 // Async parts of a view mark themselves loaded, so a reader (or a test) knows the values are in.
-const loaded=node=>{node.dataset.loaded='true';requestAnimationFrame(retitle);return node;};
+const loaded=node=>{delete node.dataset.late;node.dataset.loaded='true';requestAnimationFrame(retitle);return node;};
 
 // ---- maps: the nation, the area of a forecast office, and a place ------------------------------------------------
 // dev/pictures.cjs draws the base maps from public outlines and writes every forecast zone, county and marine zone as a
@@ -637,6 +637,7 @@ const officeSource=ui=>{const w=aux(ui).sources||[];return (w.find(s=>s.id==='nw
 const gridSource=ui=>(aux(ui).sources||[]).find(s=>s.id==='ndfd')?.id||officeSource(ui);
 // A part of a page that is filled once its data is read; it says so when the data cannot be read.
 function filled(node,read){
+  node.dataset.late='';   // until its content is there
   (async()=>{const parts=await read();if(parts!==undefined)node.replaceChildren(...[parts].flat().filter(Boolean));loaded(node);})()
     .catch(e=>{node.replaceChildren(el('p',{role:'alert',class:'rs-error'},e.message));loaded(node);});
   return node;
@@ -1056,20 +1057,23 @@ const sitePage=(ui,title,trail,...body)=>siteFrame(ui,'rs-sitepage',el('h1',{},t
 const siteFrame=(ui,cls,title,path,...body)=>el('div',{class:'rs-listpage '+cls},el('div',{class:'rs-homecols'},el('div',{class:'rs-homemain'},title?siteHead(title,path):null,...body),customizeBox(ui)),followRow());
 const siteHead=(title,path)=>el('div',{class:'rs-officehead'},el('div',{class:'rs-intro'},title,path),el('div',{class:'rs-officearea'},el('strong',{},'Rainshadow'),el('span',{},'National Pages')));
 // ---- pages of weather.gov that the App carries ------------------------------------------------------------------------
-// gui/www/site/ holds the pages behind the weather service's Safety, Information, Education and About with their words,
-// pictures and looks (dev/site.cjs): a page is a tree of [element, number of its look, attributes, ...children]. It is drawn
-// by the DOM alone. What a page cannot do here keeps its place and opens a page that says why.
+// gui/www/site/ holds the pages behind the weather service's Safety, Information, Education and About with their words and
+// looks (dev/site.cjs), a section of the site to a file, and js/packs.js opens their pictures: a page is a tree of [element,
+// number of its look, attributes, ...children]. It is drawn by the DOM alone. What a page cannot do here keeps its place and
+// opens a page that says why.
 let siteTable=null;
-const siteIndex=()=>siteTable??=import('/site/index.js').then(m=>{const ix=m.default,low=o=>new Map(Object.entries(o).map(([k,v])=>[sitePath(k),v]));return {pages:low(ix.pages),out:low(ix.out),also:low(ix.also||{}),programs:ix.programs||{}};});
+const siteIndex=()=>siteTable??=import('/site/index.js').then(m=>{const ix=m.default,low=o=>new Map(Object.entries(o).map(([k,v])=>[sitePath(k),v]));return {pages:low(Object.fromEntries(Object.entries(ix.pages).map(([k,v])=>[k,[...v,k]]))),out:low(ix.out),also:low(ix.also||{}),programs:ix.programs||{}};});
 const sitePath=p=>decodeURIComponent(p).toLowerCase().replace(/\/index\.html?$/,'').replace(/\.(s?html?|php)$/,'').replace(/\/+$/,'')||'/';
-// A copied page's title and file by its address, or null.
-async function siteEntry(path){const ix=await siteIndex(),p=sitePath(path),at=ix.pages.get(p)||ix.pages.get(String(ix.also.get(p)||'').toLowerCase());return at?{file:at[0],title:at[1]}:null;}
-function siteTree(ui,page){
+// A copied page's title, its file and its address there, or null.
+async function siteEntry(path){const ix=await siteIndex(),p=sitePath(path),at=ix.pages.get(p)||ix.pages.get(String(ix.also.get(p)||'').toLowerCase());return at?{file:at[0],title:at[1],address:at[2]}:null;}
+// `held` has the addresses of the pictures of its archives.
+function siteTree(ui,page,held){
+  const shown=file=>held?.get(file)||'',looks=page.looks.map(l=>l.replace(/url\("\/img\/site\/([^"]+)"\)/g,(m,f)=>'url("'+shown(f)+'")'));
   const root=el('div',{class:'rs-site'}),parts=new Map(),openers=[],tabs=[],slides=[],series=new Map(),maps=new Map();Object.assign(root.style,page.base);
   const press=(e,act)=>{e.setAttribute('role','button');e.tabIndex=0;e.addEventListener('click',x=>{x.preventDefault();act();});e.addEventListener('keydown',x=>{if(x.key==='Enter'||x.key===' '){x.preventDefault();act();}});};
   const link=(e,href)=>{
-    e.setAttribute('href',href);
-    if(href.startsWith('/img/')){e.target='_blank';e.rel='noopener';return;}
+    const picture=href.startsWith('/img/site/');e.setAttribute('href',picture?shown(href.slice(10)):href);
+    if(picture||href.startsWith('/img/')){e.target='_blank';e.rel='noopener';return;}
     e.addEventListener('click',x=>{if(x.metaKey||x.ctrlKey||x.shiftKey)return;x.preventDefault();if(href.startsWith('#'))seek(root,href.slice(1));else openPage(ui,href).catch(ui.error);});
   };
   const show=(id,open)=>{const part=parts.get(id);if(!part)return;part.hidden=!open;for(const o of openers)if(o.id===id){o.e.setAttribute('aria-expanded',String(open));const sign=o.e.querySelector('[data-sign]');if(sign)sign.textContent=open?'–':'+';}requestAnimationFrame(()=>roomy(root));};
@@ -1078,7 +1082,7 @@ function siteTree(ui,page){
   let within=0;const today=isoToWall(aux(ui).now||'2999-01-01T00:00:00Z',accountZone(ui)).slice(0,10);
   const draw=n=>{
     if(typeof n==='string')return n;
-    const [tag,look,a,...kids]=n,css=page.looks[look]||'';
+    const [tag,look,a,...kids]=n,css=looks[look]||'';
     if(tag==='own')return a.what==='customize'?customizeBox(ui):a.what==='follow'?followRow(a.links||FOLLOW,a.feed):a.what==='loaded'?el('div',{class:'rs-loadedat'},'Loaded: '+isoToWall(aux(ui).now||'2026-01-01T00:00:00Z',accountZone(ui)).replace(/-/g,'/').replace('T',' ').slice(0,16)+':00'):a.program?el('div',{class:'rs-toprow rs-sitetop'},findBox(ui),programNews(page.path.split('/')[1])):topRow(ui);
     if(tag==='nation'){const box=el('div',{class:'rs-sitenation'},later(async()=>{const r=await nationalHazards(ui),m=pageLink(null,'/',{'aria-label':'The map of the front page'});m.append(drawnMap('us','Watches, warnings and advisories in effect',r.hazards).box);return m;}));box.style.cssText=css;box.style.maxWidth=a.w+'px';return box;}
     if(tag==='drop'){const list=el('ul',{},kids.map(([t,h])=>{const x=el('a',{},t);if(h)link(x,h);return el('li',{},x);}));return el('div',{class:'rs-drop'},list);}
@@ -1114,10 +1118,10 @@ function siteTree(ui,page){
     }
     const e=el(tag==='img'?'img':tag);if(css)e.style.cssText=css;
     if(tag==='img'){
-      e.src='/'+(a.own||'img/site/'+a.src);e.alt=a.alt||'';e.loading='lazy';e.decoding='async';
+      e.src=a.own?'/'+a.own:shown(a.src);e.alt=a.alt||'';e.loading='lazy';e.decoding='async';
       if(typeof a.w==='number'){e.style.width=a.w+'px';if(a.r)e.style.aspectRatio=String(a.r);}else if(a.w)e.style.width=a.w;
       if(a.map){e.useMap='#site-'+a.map;const fit=()=>{const m=maps.get(a.map),k=e.clientWidth/(typeof a.w==='number'?a.w:e.naturalWidth);if(m&&k)for(const x of m.children)x.coords=x.dataset.coords.split(',').map(v=>Math.round(v*k)).join(',');};e.addEventListener('load',fit);addEventListener('resize',fit);}
-      if(a.show){press(e,()=>gallery(slides,a.show-1));e.classList.add('rs-siteshow');}
+      if(a.show){press(e,()=>gallery(slides,a.show-1,shown));e.classList.add('rs-siteshow');}
       return e;
     }
     if(tag==='map'){e.name='site-'+a.name;maps.set(a.name,e);}
@@ -1133,9 +1137,9 @@ function siteTree(ui,page){
     if(a.shut)e.hidden=true;
     if(a.pane)e.dataset.pane='1';
     if(a.open){openers.push({id:a.open,e,group:a.group});if(a.bar)e.classList.add('rs-sitebar');if(a.mark)e.classList.add('rs-sitemark');press(e,()=>{const open=parts.get(a.open)?.hidden;if(open&&a.group)for(const o of openers)if(o.group&&o.id!==a.open)show(o.id,false);show(a.open,open);});}
-    if(a.gallery)press(e,()=>gallery(series.get(a.gallery)||[],0));
+    if(a.gallery)press(e,()=>gallery(series.get(a.gallery)||[],0,shown));
     if(a.sort){press(e,()=>sortRows(e.closest('table'),...a.sort));e.setAttribute('role','columnheader');}
-    if(a.tab){tabs.push({e,off:css,on:page.looks[a.on]||css,id:a.tab});if(a.chosen)e.style.cssText=page.looks[a.on]||css;press(e,()=>{for(const t of tabs){const on=t.id===a.tab;t.e.style.cssText=on?t.on:t.off;t.e.setAttribute('aria-selected',String(on));const part=parts.get(t.id);if(part)part.hidden=!on;}requestAnimationFrame(()=>roomy(root));});e.setAttribute('role','tab');e.setAttribute('aria-selected',String(Boolean(a.chosen)));}
+    if(a.tab){tabs.push({e,off:css,on:looks[a.on]||css,id:a.tab});if(a.chosen)e.style.cssText=looks[a.on]||css;press(e,()=>{for(const t of tabs){const on=t.id===a.tab;t.e.style.cssText=on?t.on:t.off;t.e.setAttribute('aria-selected',String(on));const part=parts.get(t.id);if(part)part.hidden=!on;}requestAnimationFrame(()=>roomy(root));});e.setAttribute('role','tab');e.setAttribute('aria-selected',String(Boolean(a.chosen)));}
     if(a.href)within++;
     e.append(...kids.map(draw).filter(x=>x!==null));
     if(a.href)within--;
@@ -1200,18 +1204,18 @@ function turning(list,{w,h}){
   let seen=false;const clock=setInterval(()=>{if(box.isConnected)seen=true;else if(seen)return clearInterval(clock);if(seen&&!document.hidden&&!box.matches(':hover,:focus-within')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)turn(at+1);},4000);
   return box;
 }
-function gallery(slides,first){
+function gallery(slides,first,shown){
   let at=first;const box=el('dialog',{class:'rs-gallery','aria-label':'Pictures'}),frame=el('div',{class:'rs-galleryframe'}),count=el('span',{class:'rs-muted'});
-  const step=d=>{do at=(at+d+slides.length)%slides.length;while(!slides[at]&&d);paint();},paint=()=>{const s=slides[at];frame.replaceChildren(s?picture('/img/site/'+s[2].src,s[2].alt||''):el('p',{},'This picture is not available here.'));count.textContent=(at+1)+' / '+slides.length;};
+  const step=d=>{do at=(at+d+slides.length)%slides.length;while(!slides[at]&&d);paint();},paint=()=>{const s=slides[at];frame.replaceChildren(s?picture(shown(s[2].src),s[2].alt||''):el('p',{},'This picture is not available here.'));count.textContent=(at+1)+' / '+slides.length;};
   box.append(el('div',{class:'rs-gallerybar'},count,button('‹',()=>step(-1),false,{'aria-label':'Previous picture'}),button('›',()=>step(1),false,{'aria-label':'Next picture'}),button('×',()=>box.close(),false,{'aria-label':'Close'})),frame);
   box.addEventListener('close',()=>box.remove());paint();document.body.append(box);box.showModal();
 }
 function copiedPage(ui,u){
-  const box=el('div',{class:'rs-listpage rs-copied'});
+  const box=el('div',{class:'rs-listpage rs-copied'},el('p',{class:'rs-muted'},'Loading…'));
   return filled(box,async()=>{
     const at=await siteEntry(u.pathname);
     if(!at){const out=(await siteIndex()).out.get(sitePath(u.pathname));return out?siteAbsent(ui,'www.weather.gov'+u.pathname,''):sitePage(ui,'Page not found',['Not found'],el('p',{},'There is no page at '+u.pathname+'.'),pageLink('Go to the front page','/'));}
-    const page=(await import('/site/'+at.file)).default,tree=siteTree(ui,page);box.dataset.title=page.title;
+    const page=(await import('/site/'+at.file)).default[at.address],tree=siteTree(ui,page,page.packs&&await (await import('/js/packs.js')).pictures(page.packs));box.dataset.title=page.title;
     requestAnimationFrame(()=>requestAnimationFrame(()=>roomy(tree)));
     if(u.hash.length>1)requestAnimationFrame(()=>requestAnimationFrame(()=>seek(tree,decodeURIComponent(u.hash.slice(1)))));
     const foot=(await siteIndex()).programs[page.path.split('/')[1]]?.foot;

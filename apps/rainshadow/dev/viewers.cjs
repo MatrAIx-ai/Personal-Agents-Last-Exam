@@ -48,7 +48,7 @@ function tree(html, { looks, place, pic }) {
 
 // ---- the pages ---------------------------------------------------------------------------------------------------------------
 // The pages of weather.gov that the site carries, and its rules for the addresses that lead to a page of its own.
-const site = require('./site.cjs'), carried = new Map(fs.readdirSync(path.join(WWW, 'site')).filter(f => f !== 'index.js').map(f => (/"path":"([^"]+)"/.exec(fs.readFileSync(path.join(WWW, 'site', f), 'utf8').slice(0, 2000)) ?? [])[1]).filter(Boolean).map(p => [site.address(p).toLowerCase().replace(/\/(index)?$/, ''), site.address(p)]));
+const site = require('./site.cjs'), carried = new Map(Object.keys(require('./packs.cjs').value(fs.readFileSync(path.join(WWW, 'site/index.js'), 'utf8')).pages).map(p => [p.toLowerCase().replace(/\/(index)?$/, ''), p]));
 // Entries of the big list that the menu of the site has too, or that a page of its own answers.
 const MENU = [[/solcalc\/sunrise/, '/forecast/sun'], [/past-weather-zip-code/, '/past/certified'], [/OUTLOOKS_index/, '/forecast/climate'], [/ocean\.weather\.gov\/marine_areas/, '/forecast/marine'], [/mag\.ncep\.noaa\.gov/, '/information/models'], [/cpc\.ncep\.noaa\.gov\/products\/Drought/, '/forecast/drought'], [/uv_index/, '/forecast/uv'],
   [/wpc\.ncep\.noaa\.gov\/ww\.shtml/, '/forecast/winter'], [/swpc\.noaa\.gov\/products\/alerts/, '/forecast/space'], [/weather\.gov\/jetstream/, '/education/jetstream'], [/om\/hazstats/, '/hazstat'], [/om\/winter/, '/safety/winter'], [/weather\.gov\/airquality/, '/safety/airquality'], [/om\/marine\/home/, '/marine'], [/^(www\.)?ncep\.noaa\.gov\/$/, '/ncep'], [/nws-best-practices/, '/not-available/nws-employees']];

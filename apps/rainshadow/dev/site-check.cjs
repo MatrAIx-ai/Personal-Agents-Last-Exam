@@ -9,7 +9,7 @@
 // opened on the App's own host. Every line of text of the one is looked for in the other, with its distance from the
 // left edge, its size, weight and colour. Parts that open on a click are opened on both sides. Left out of the count:
 // the site's news strip of the day, in whose place the App shows its own clock's.
-const fs = require('node:fs'), path = require('node:path'), { words } = require('./words.cjs');
+const fs = require('node:fs'), path = require('node:path'), { words } = require('./words.cjs'), { value } = require('./packs.cjs');
 const ROOT = path.resolve(__dirname, '..'), OUT = path.join(ROOT, 'evidence/data'), argv = process.argv.slice(2), arg = n => { const i = argv.indexOf(n); return i < 0 ? null : argv[i + 1]; };
 const LINES = `(root => {
   const box = root.getBoundingClientRect(), out = [], walk = document.createTreeWalker(root, 4);
@@ -30,8 +30,8 @@ async function main() {
   const sets = read(/^pages(-\d+)?\.json$/), pages = Object.assign({}, ...sets.map(s => s.pages)), css = Object.assign({}, ...sets.map(s => s.css)), pictures = Object.assign({}, ...read(/^pictures(-\d+)?\.json$/).map(s => s.pictures));
   const plain = u => { let t = u.replace(/^https?:\/\//, '').replace(/^www\.nws\.noaa\.gov\/|^weather\.gov\//, 'www.weather.gov/'); try { t = decodeURIComponent(t); } catch { /* as it is */ } return t.replace(/\/{2,}/g, '/'); };
   const held = new Map(Object.entries(pictures).map(([u, p]) => [plain(u), p]));
-  const text = f => fs.readFileSync(path.join(ROOT, 'gui/www/site', f), 'utf8'), value = t => JSON.parse(t.slice(t.indexOf('export default ') + 15).trim().replace(/;$/, ''));
-  const index = value(text('index.js')).pages, wanted = argv.filter((a, i) => a.startsWith('/') && !(argv[i - 1] || '').startsWith('--')), list = wanted.length ? wanted : Object.keys(index);
+  const bundles = new Map(), bundle = f => bundles.get(f) ?? bundles.set(f, value(fs.readFileSync(path.join(ROOT, 'gui/www/site', f), 'utf8'))).get(f);
+  const index = bundle('index.js').pages, wanted = argv.filter((a, i) => a.startsWith('/') && !(argv[i - 1] || '').startsWith('--')), list = wanted.length ? wanted : Object.keys(index);
   const { chromium } = require(require.resolve('playwright', { paths: [path.resolve(pw)] })), chrome = arg('--chrome');
   const browser = await chromium.launch({ ...(chrome ? { executablePath: chrome } : {}), args: ['--no-sandbox', '--disable-background-networking', '--disable-component-update'] });
   const theirs = await (await browser.newContext({ viewport: { width: 1360, height: 960 } })).newPage(), ours = await (await browser.newContext({ viewport: { width: 1360, height: 960 } })).newPage();
@@ -43,7 +43,7 @@ async function main() {
   await ours.goto(url); await ready();
   const rows = [];
   for (const address of list) {
-    const from = value(text(index[address][0])).path, page = pages[from];
+    const from = bundle(index[address][0])[address].path, page = pages[from];
     await theirs.goto('about:blank');
     await theirs.evaluate(({ html, sheets }) => {
       document.open(); document.write('<!doctype html><html><head><base href="https://www.weather.gov/"></head><body style="margin:0"></body></html>'); document.close();

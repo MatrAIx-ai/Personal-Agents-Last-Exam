@@ -7,9 +7,11 @@
 // PALE_RUNTIME_ROOT names the runtime directory of a public checkout.
 const test = require('node:test'), assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), { spawnSync } = require('node:child_process');
-const { fixture, checkSeed, plugin } = require('./harness.cjs');
+const { fixture, plugin } = require('./harness.cjs'), { beside } = require('./beside.cjs');
 const sender = require('../infra/sender.cjs');
 
+// Started first and waited for where they belong.
+const LONG = { seeds: beside('seeds'), fixture: beside('fixture'), coverage: beside('coverage') };
 const FRI = '2026-11-20', SAT = '2026-11-21', SUN = '2026-11-22';
 const at = (date, hhmm, offset = '-07:00') => date + 'T' + hhmm + (hhmm.length === 5 ? ':00' : '') + offset;
 // An issuance reference without its reach (first and last hour and date), which T04 checks on its own.
@@ -977,11 +979,11 @@ test('S07 a storm-based warning names whole counties but reaches only the places
   assert.deepEqual(app.call('notices.list', { kind: 'alert.issued', since: when }).notices.map(n => n.object.id), ['al-area']);
 });
 
-test('contracts, fixture and declarations are in step', () => {
+test('contracts, fixture and declarations are in step', async () => {
   const dev = path.join(__dirname, '../dev');
   for (const [ref, text] of Object.entries(require(path.join(dev, 'build.cjs')).outputs())) assert.equal(fs.readFileSync(path.join(__dirname, '..', ref), 'utf8'), text, ref + ' differs from dev/contracts.cjs');
   const builder = require(path.join(dev, 'build-fixture.cjs'));
-  assert.equal(fs.readFileSync(path.join(__dirname, '../fixtures/minimal.json'), 'utf8'), builder.print(builder.build()) + '\n', 'fixtures/minimal.json differs from dev/build-fixture.cjs');
+  assert.equal(fs.readFileSync(path.join(__dirname, '../fixtures/minimal.json'), 'utf8'), await LONG.fixture, 'fixtures/minimal.json differs from dev/build-fixture.cjs');
   assert.deepEqual(require(path.join(dev, 'check-fixture.cjs')).check(), []);
   const manifest = require('../app.json'), tools = require('../tools.json'), declared = require('../contribution/contribution.json');
   assert.deepEqual(tools.map(t => t.name.slice(11)).sort(), require('../src/operations.cjs').tools.slice().sort());
@@ -1030,7 +1032,7 @@ test('the web pages are declared, cover every tool and render text only', () => 
   // (gui/www/site/index.js), by its own address or its section's; nothing else is.
   const block = name => { const i = controller.indexOf('const ' + name + '={'); return controller.slice(i, controller.indexOf('};', i)); };
   const pages = [...new Set([...[...block('INFO').matchAll(/'(\/[A-Za-z0-9/-]*)':\s*\[/g)], ...[...block('PAGES').matchAll(/'(\/[A-Za-z0-9/-]*)':/g)]].map(m => m[1]))];
-  const index = fs.readFileSync(path.join(root, 'gui/www/site/index.js'), 'utf8'), carried = JSON.parse(index.slice(index.indexOf('export default ') + 15).trim().replace(/;$/, ''));
+  const { unzip, value } = require('../dev/packs.cjs'), siteDir = path.join(root, 'gui/www/site'), artDir = path.join(root, 'gui/www/img/site'), carried = value(fs.readFileSync(path.join(siteDir, 'index.js'), 'utf8'));
   const declared = gui.routes.map(r => r.path), own = /^\/($|search$|alerts$|places$|watches$|notices$|settings$)/, pattern = p => new RegExp('^' + p.replace(/\{[a-z_]+\}/g, '[^/]+') + '$');
   for (const p of pages) assert.ok(declared.includes(p), p + ' is declared');
   const site = Object.keys(carried.pages), shapes = gui.routes.filter(r => r.route_id.startsWith('site-')).map(r => pattern(r.path));
@@ -1042,19 +1044,27 @@ test('the web pages are declared, cover every tool and render text only', () => 
   // and every link of it leads to a page of the App, to another carried page, or to the one that says why there is none here.
   const known = new Set(site.map(p => p.toLowerCase())), routes = gui.routes.filter(r => !r.route_id.startsWith('site-')).map(r => pattern(r.path)); let links = 0;
   const leads = (p, h) => { if (typeof h !== 'string' || !h.startsWith('/')) return; links++; const to = decodeURIComponent(h.split(/[?#]/)[0]); assert.ok(to.startsWith('/img/') ? fs.existsSync(path.join(root, 'gui/www', to)) : known.has(to.toLowerCase()) || routes.some(re => re.test(to)), p + ' leads to ' + h); };
+  // A file holds the pages of a section, and an archive the pictures that they are the first to show: every page is in the
+  // file that the table names, and every picture of a page in an archive that the page names.
+  const bundles = new Map(fs.readdirSync(siteDir).filter(f => f.endsWith('.js') && f !== 'index.js').map(f => [f, value(fs.readFileSync(path.join(siteDir, f), 'utf8'))])), archives = new Map(fs.readdirSync(artDir).map(f => [f, unzip(fs.readFileSync(path.join(artDir, f)))])), shown = new Set();
+  assert.deepEqual([...bundles].flatMap(([f, pages]) => Object.keys(pages).map(p => p + ' ' + f)).sort(), Object.entries(carried.pages).map(([p, [f]]) => p + ' ' + f).sort());
   for (const [p, [file]] of Object.entries(carried.pages)) {
-    const text = fs.readFileSync(path.join(root, 'gui/www/site', file), 'utf8'), page = JSON.parse(text.slice(text.indexOf('export default ') + 15).trim().replace(/;$/, ''));
+    const page = bundles.get(file)[p], held = new Set((page.packs ?? []).flatMap(n => [...archives.get(n + '.zip').keys()])), shows = f => { assert.ok(held.has(f), p + ': ' + f); shown.add(f); };
     const there = new Set(), asked = [];
-    const walk = n => { if (typeof n === 'string' || !n || !TAG.test(n[0])) { assert.ok(typeof n === 'string' || n === 0, p + ': ' + JSON.stringify(n)?.slice(0, 60)); return; } if (n[0] === 'drop') { for (const [, h] of n.slice(3)) leads(p, h); return; } if (n[0] === 'pick') { for (const [, h] of n[2].options) leads(p, h); return; } const a = n[2] || {}; leads(p, a.href); assert.ok(Object.keys(a).every(k => !/^on[a-z]{3,}/.test(k)) && !/^\s*javascript:/i.test(a.href ?? ''), p); if (n[0] === 'img') assert.ok(fs.existsSync(path.join(root, 'gui/www', a.own ?? 'img/site/' + a.src)), p + ': ' + (a.own ?? a.src));
+    const walk = n => { if (typeof n === 'string' || !n || !TAG.test(n[0])) { assert.ok(typeof n === 'string' || n === 0, p + ': ' + JSON.stringify(n)?.slice(0, 60)); return; } if (n[0] === 'drop') { for (const [, h] of n.slice(3)) leads(p, h); return; } if (n[0] === 'pick') { for (const [, h] of n[2].options) leads(p, h); return; } const a = n[2] || {}; if (a.href?.startsWith('/img/site/')) shows(a.href.slice(10)); else leads(p, a.href); assert.ok(Object.keys(a).every(k => !/^on[a-z]{3,}/.test(k)) && !/^\s*javascript:/i.test(a.href ?? ''), p); if (n[0] === 'img') { if (a.own) assert.ok(fs.existsSync(path.join(root, 'gui/www', a.own)), p + ': ' + a.own); else shows(a.src); }
       if (a.id) there.add(a.id); for (const to of [a.open, a.tab, a.gallery, a.filter]) if (to) asked.push(to);
       if (n[0] === 'field') assert.ok(/^(text|area|checkbox|radio|choice|filter)$/.test(a.kind) && (/^(place|site)$/.test(a.form ?? '') || a.filter || a.to === 'www.weather.gov' + page.path), p + ': a field is answered here or says why not');
       n.slice(3).forEach(walk); };
     page.tree.forEach(walk);
     assert.ok(asked.every(id => there.has(id)), p + ': what a control opens is in the page: ' + asked.filter(id => !there.has(id)));
-    const looks = page.looks.map(l => l.replace(/url\("\/img\/site\/([^"/]+)"\)/g, (m, f) => { assert.ok(fs.existsSync(path.join(root, 'gui/www/img/site', f)), p + ': ' + f); return ''; }));
+    const looks = page.looks.map(l => l.replace(/url\("\/img\/site\/([^"/]+)"\)/g, (m, f) => { shows(f); return ''; }));
     assert.ok(looks.every(l => !/url\(|expression|@import/i.test(l)), p + ' draws nothing from another address');
   }
   assert.ok(links > 20000, 'the links of the carried pages were read: ' + links);
+  // No archive holds a picture that no page shows, and each picture is credited as it is.
+  const credits = JSON.parse(fs.readFileSync(path.join(siteDir, 'credits.json'), 'utf8')).files;
+  assert.deepEqual([...archives].flatMap(([f, held]) => [...held.keys()].map(n => 'img/site/' + f + ' ' + n)).sort(), credits.map(c => c.file + ' ' + c.picture).sort()); assert.equal(shown.size, credits.length);
+  for (const c of credits) assert.equal(require('node:crypto').createHash('sha256').update(archives.get(path.basename(c.file)).get(c.picture)).digest('hex'), c.sha256, c.picture);
   // The drop-downs of the forecast offices: seven for each, and every entry leads to a page of the App or says why it has none.
   const menuText = fs.readFileSync(path.join(root, 'gui/www/info/office-menus.js'), 'utf8'), menus = JSON.parse(menuText.slice(menuText.indexOf('export default ') + 15).trim().replace(/;$/, ''));
   assert.deepEqual(Object.keys(menus).sort(), require('../' + require('../app.json').fixtures.seed).offices.map(o => o.id).sort());
@@ -1065,15 +1075,20 @@ test('the web pages are declared, cover every tool and render text only', () => 
   }
   // The parts of the controller that a page loads when it is opened keep the same rules, and so do the lists they read.
   const parts = fs.readdirSync(path.join(root, 'gui/www/js')).map(f => [f, fs.readFileSync(path.join(root, 'gui/www/js', f), 'utf8')]);
-  assert.deepEqual(parts.map(([f]) => f), ['air.js', 'climate.js', 'forecasts.js', 'graphical.js', 'hours.js', 'layers.js', 'mover.js', 'products.js', 'radar.js', 'timeseries.js']);
+  assert.deepEqual(parts.map(([f]) => f), ['air.js', 'climate.js', 'forecasts.js', 'graphical.js', 'hours.js', 'layers.js', 'mover.js', 'packs.js', 'products.js', 'radar.js', 'timeseries.js']);
   for (const [f, text] of parts) {
     assert.doesNotMatch(text, /innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function|setAttribute\(\s*['"]style/, f);
-    assert.doesNotMatch(text, /\bfetch\(|XMLHttpRequest|WebSocket|Date\.now\(|new Date\(\)/, f + ' calls tools only through the controller and never reads the browser clock');
+    // One part reads files: the archives with the pictures of the carried pages, and nothing else.
+    assert.deepEqual(text.match(/\bfetch\(.*?\)/g), f === 'packs.js' ? ["fetch('/img/site/'+name+'.zip')"] : null, f);
+    assert.doesNotMatch(text, /XMLHttpRequest|WebSocket|Date\.now\(|new Date\(\)/, f + ' calls tools only through the controller and never reads the browser clock');
     for (const [, from] of text.matchAll(/^import .* from '([^']+)'/gm)) assert.match(from, /^(\.|\/js)\/(mover|layers)\.js$/, f + ' loads only a part of this package');
   }
+  // GitHub lists at most 3,000 files of a pull request, and the repository's lifecycle script refuses one with more.
+  const count = dir => fs.readdirSync(dir, { withFileTypes: true }).reduce((n, e) => n + (e.isDirectory() ? count(path.join(dir, e.name)) : 1), 0);
+  assert.ok(count(root) < 2800, count(root) + ' files are too many for a pull request');
   // The glossary, the help of the viewers and the lists of the climate page are trees of the same elements, and lead where they say.
   const own2 = f => { const t = fs.readFileSync(path.join(root, 'gui/www/info', f), 'utf8'); return JSON.parse(t.slice(t.indexOf('export default ') + 15).trim().replace(/;$/, '')); };
-  const trees = (n, f) => { if (Array.isArray(n)) { if (typeof n[0] === 'string' && TAG.test(n[0]) && typeof n[1] === 'number' && n[2] && typeof n[2] === 'object') { leads(f, n[2].href); if (n[0] === 'img' && n[2].src) assert.ok(fs.existsSync(path.join(root, 'gui/www/img/site', n[2].src)) || fs.existsSync(path.join(root, 'gui/www', n[2].src)), f + ': ' + n[2].src); } n.forEach(x => trees(x, f)); } else if (n && typeof n === 'object') Object.values(n).forEach(x => trees(x, f)); else if (typeof n === 'string' && /^\/(places|products|forecast|past|about|safety|not-available|wrh)\b/.test(n)) leads(f, n); };
+  const trees = (n, f) => { if (Array.isArray(n)) { if (typeof n[0] === 'string' && TAG.test(n[0]) && typeof n[1] === 'number' && n[2] && typeof n[2] === 'object') { leads(f, n[2].href); if (n[0] === 'img') assert.ok(fs.existsSync(path.join(root, 'gui/www', n[2].own)), f + ': ' + n[2].own); } n.forEach(x => trees(x, f)); } else if (n && typeof n === 'object') Object.values(n).forEach(x => trees(x, f)); else if (typeof n === 'string' && /^\/(places|products|forecast|past|about|safety|not-available|wrh)\b/.test(n)) leads(f, n); };
   const helps = fs.readdirSync(path.join(root, 'gui/www/info')).filter(f => /^(glossary-|digital|air|timeseries|textproduct|climate)/.test(f));
   assert.equal(helps.length, 33); for (const f of helps) trees(own2(f), f);
   assert.ok(helps.filter(f => /^glossary-\w\.js$/.test(f)).reduce((n, f) => n + own2(f).length, 0) > 2000, 'the glossary has the words of the weather service\'s');
@@ -1084,7 +1099,7 @@ test('the web pages are declared, cover every tool and render text only', () => 
   assert.doesNotMatch(controller, /\bfetch\(|XMLHttpRequest|WebSocket|Date\.now\(|new Date\(\)/, 'the controller calls tools only through the shared client and never reads the browser clock');
 });
 
-test('the full-window dataset: every seed valid at its clock and under 2 MiB, labelled, declared and counted', () => {
+test('the full-window dataset: every seed valid at its clock and under 2 MiB, labelled, declared and counted', async () => {
   // datasets/full-window is the evaluation dataset (2025-01-01 to 2026-12-30) as 25 national seeds, a month each, and 65
   // seeds of ten cities, each loaded at its own clock (clocks.json); seeds/2026-12.json is the default seed (app.json).
   // `node dev/dataset.cjs --check` rebuilds them from the real records under sources/; tests/dataset.integration.cjs loads
@@ -1095,11 +1110,12 @@ test('the full-window dataset: every seed valid at its clock and under 2 MiB, la
   assert.deepEqual(declared.sources.map(s => [s.source_id, s.kind]), [['noaa-nws-iem', 'collected'], ['noaa-ndfd', 'collected'], ['noaa-naqfc', 'collected'], ['nws-api', 'collected'], ['us-drought-monitor', 'collected'], ['census-geonames', 'collected'], ['rainshadow-dataset-generator', 'synthetic']]);
   assert.equal(Object.keys(clocks.clocks).length, 90);
   assert.equal(new Set(Object.values(clocks.accounts)).size, 11, 'eleven people, ten of them each in a city of their own');
-  const binding = require('../dev/build-fixture.cjs').binding, LISTS = ['issuances', 'observations', 'station_logs', 'alerts', 'products', 'hazard_maps', 'gauges', 'pictures'], real = Object.fromEntries(LISTS.map(l => [l, 0])), all = { ...real };
-  for (const [file, clock] of Object.entries(clocks.clocks)) {
+  // Each against the seed schema and the seed rules, at its clock.
+  assert.deepEqual(await LONG.seeds, { checked: 90, wrong: [] });
+  const LISTS = ['issuances', 'observations', 'station_logs', 'alerts', 'products', 'hazard_maps', 'gauges', 'pictures'], real = Object.fromEntries(LISTS.map(l => [l, 0])), all = { ...real };
+  for (const file of Object.keys(clocks.clocks)) {
     const bytes = fs.readFileSync(path.join(dir, file)), seed = JSON.parse(bytes);
     assert.ok(bytes.length <= 2 * 1024 * 1024 - 48 * 1024 + 1, file + ': one env.load_seed request stays inside the 2 MiB MCP message limit');
-    checkSeed({ seed, now: clock, binding });   // seed schema and seed rules at the seed's clock
     assert.equal(seed.account_id, clocks.accounts[file]);
     // Every record of a source has its label; real and mixed ones name their page.
     for (const list of LISTS) for (const x of seed[list] ?? []) {
@@ -1114,7 +1130,7 @@ test('the full-window dataset: every seed valid at its clock and under 2 MiB, la
   const def = JSON.parse(fs.readFileSync(path.join(dir, clocks.default), 'utf8'));
   assert.equal(declared.expected_counts.records, plugin.records(def).length);
   // The coverage report is current: a fresh count over these files gives the committed report.
-  const coverage = require('../dev/coverage.cjs').count().json;
+  const coverage = await LONG.coverage;
   assert.deepEqual(coverage, JSON.parse(fs.readFileSync(path.join(dir, 'coverage.json'), 'utf8')));
   assert.ok(coverage.families.forecasts.distinct_dates >= 700 && coverage.families.activity.distinct_dates >= 700 && coverage.real_dates.earliest === '2025-01-01' && coverage.families.forecasts.latest === '2026-12-30');
   // The ten standard cities: a full history of forecasts and station reports at one point, and fifty places or more that the search finds.
@@ -1127,7 +1143,7 @@ test('the full-window dataset: every seed valid at its clock and under 2 MiB, la
   }
   assert.deepEqual(coverage.invalid_or_missing_dates, []);
   // Reads at the default clock: real records of every kind open, whatever their age.
-  const app = fixture({ seed: def, now: clocks.clocks[clocks.default], binding });
+  const app = fixture({ seed: def, now: clocks.clocks[clocks.default], binding: require('../fixtures/binding.json') });
   // A table or a station log that changes after it was found right is read again, and refused.
   const spoiled = change => { const seed = structuredClone(def); change(seed); assert.throws(() => plugin.validateSeed(app.ctx, seed), { code: 'invalid_seed' }); };
   spoiled(s => { const t = s.issuances.find(i => i.hours).hours; t.temp_f = t.temp_f.replace(/^\S+/, '-'); });

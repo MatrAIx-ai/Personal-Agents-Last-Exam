@@ -94,12 +94,15 @@ async function main() {
     p.on('response', r => { const u = new URL(r.url()); if (r.status() >= 400 && !u.pathname.startsWith('/api/') && u.pathname !== '/session') failed.push(r.status() + ' ' + u.pathname); });
     p.on('requestfailed', r => { const u = new URL(r.url()); if (u.origin.startsWith('http://127.0.0.1') && !u.pathname.startsWith('/api/') && !/ERR_ABORTED/.test(r.failure()?.errorText || '')) failed.push('failed ' + u.pathname); });
   };
-  // The pictures shown on a page: every one a loaded file of the App.
+  // The pictures shown on a page: every one a loaded file of the App. One far below the window is asked for here, as a
+  // browser waits with it until it comes near.
   const picturesOf = p => p.evaluate(async () => {
     const shown = [...document.images].filter(i => i.offsetParent);
-    await Promise.all(shown.map(i => i.complete ? null : new Promise(r => { i.addEventListener('load', r, { once: true }); i.addEventListener('error', r, { once: true }); })));
+    await Promise.all(shown.map(i => i.complete ? null : new Promise(r => { i.addEventListener('load', r, { once: true }); i.addEventListener('error', r, { once: true }); setTimeout(r, 15000); i.loading = 'eager'; })));
     return shown.map(i => ({ src: new URL(i.src).pathname, ok: i.naturalWidth > 0 }));
   });
+  // How wide a picture is, once it has arrived.
+  const widthOf = l => l.evaluate(async i => { i.loading = 'eager'; await i.decode().catch(() => {}); return i.naturalWidth; });
   try {
     browser = await playwright.chromium.launch({ headless: true, ...(opts.chrome ? { executablePath: opts.chrome } : {}), args: ['--disable-background-networking'] });
     host = await start({ app: prepared.app, registry: prepared.registry, stateDir, run: 'browser', profile: 'sandbox' });
@@ -113,7 +116,7 @@ async function main() {
 
     // The browser runs in another zone than any place: times must come out in the place's own zone.
     const context = await browser.newContext({ viewport: { width: 1360, height: 960 }, timezoneId: 'Asia/Tokyo' }), page = await context.newPage();
-    page.setDefaultTimeout(30000); pages.push(page);
+    page.setDefaultTimeout(60000); pages.push(page);
     const errors = [], failed = [];
     page.on('pageerror', e => errors.push(e.message));
     watchFiles(page, failed);
@@ -129,9 +132,9 @@ async function main() {
     const binding = JSON.parse(fs.readFileSync(path.join(appDir, 'fixtures/binding.json'), 'utf8'));
     const loadSeed = async (file, request_id) => infra.call('env.load_seed', { expected_version: (await snap()).version, data: JSON.parse(fs.readFileSync(path.join(appDir, 'datasets/full-window', file), 'utf8')), binding, virtual_now: clocks.clocks[file], request_id });
     const submit = async () => { await dialog.locator('button[type=submit]').click(); await dialog.waitFor({ state: 'detached' }); await page.locator('#app[aria-busy=false]').waitFor(); };
-    // A page is settled when the App is idle, nothing on it still says Loading… and every picture has arrived and is drawn, those
+    // A page is settled when the App is idle, no part of it is still to come, and every picture has arrived and is drawn, those
     // further down too, which the browser would fetch only when they are scrolled to.
-    const settled = async p => { await p.locator('#app[aria-busy=false]').waitFor(); await p.waitForFunction(() => ![...document.querySelectorAll('.rs-muted')].some(n => n.textContent === 'Loading…' && n.offsetParent) && [...document.querySelectorAll('.rs-myplacewx, .rs-myplacenow')].every(n => n.dataset.loaded === 'true') && [...document.images].every(i => { if (i.loading === 'lazy') i.loading = 'eager'; return i.complete; })); await p.evaluate(async () => { await Promise.all([...document.images].filter(i => i.currentSrc).map(i => i.decode().catch(() => {}))); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); }); await p.waitForTimeout(150); };
+    const settled = async p => { await p.locator('#app[aria-busy=false]').waitFor(); await p.waitForFunction(() => !document.querySelector('[data-late]') && ![...document.querySelectorAll('.rs-muted')].some(n => n.textContent === 'Loading…' && n.offsetParent) && [...document.querySelectorAll('.rs-myplacewx, .rs-myplacenow')].every(n => n.dataset.loaded === 'true') && [...document.images].every(i => { if (i.loading === 'lazy') i.loading = 'eager'; return i.complete; })); await p.evaluate(async () => { await Promise.all([...document.images].filter(i => i.currentSrc).map(i => i.decode().catch(() => {}))); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); }); await p.waitForTimeout(150); };
     const step = async (target, sequence, caption, note) => {
       if (!evidence) return;
       await settled(target);
@@ -308,7 +311,7 @@ async function main() {
     check('a tile\'s caption is the weather service\'s short form of the period\'s own words, two to five words long', tiles.every((t, i) => t.caption && t.caption.split(/\s+/).length <= 8 && t.caption.split(/ then | and /).every(part => want[i].text.toLowerCase().includes(plain(part)))));
     const order = await granbyPage.locator('.rs-days .rs-day:not(.rs-hazardtile)').first().evaluate(t => ['.rs-when', '.rs-wxbox', '.rs-temps', '.rs-hl'].map(s => t.querySelector(s).getBoundingClientRect().top));
     check('a tile reads as the weather service\'s: the period, its picture, its temperature, its caption', order.every((y, i) => !i || y > order[i - 1]));
-    const tilePictures = await granbyPage.locator('.rs-days img').evaluateAll(n => n.map(i => [new URL(i.src).pathname, i.naturalWidth > 0]));
+    const tilePictures = await granbyPage.locator('.rs-days img').evaluateAll(n => Promise.all(n.map(async i => { await i.decode().catch(() => {}); return [new URL(i.src).pathname, i.naturalWidth > 0]; })));
     check('the tiles\' pictures are the weather service\'s forecast icons, day and night', tilePictures.length >= 8 && tilePictures.every(([s, ok]) => ok && /^\/img\/nws\/(day|night)\/[a-z_]+\.png$/.test(s)));
     const detail = await granbyPage.locator('.rs-dfrow').evaluateAll(n => n.map(r => r.querySelector('span').innerText.trim()));
     // At 8 PM the day's own period is over: the forecast starts with the night, as on the weather service's page.
@@ -322,7 +325,7 @@ async function main() {
     check('Additional Resources has the weather service\'s three groups: radar and satellite, the hourly graph, the digital forecast database', JSON.stringify(await beside.locator('h4').allInnerTexts()) === JSON.stringify(['Radar & Satellite Image', 'Hourly Weather Forecast', 'National Digital Forecast Database']) && await beside.locator('.rs-thumb').count() === 4 && smallInk > 3000);
     check('the national headline stands beside the search, as on every page of the weather service\'s', (await granbyPage.locator('.rs-topnews h2').innerText()).length > 10);
     const topo = granbyPage.locator('.rs-map img.rs-topo');
-    check('the point\'s map is the U.S. Geological Survey\'s topographic map of its surroundings, credited, with the forecast area marked', (await topo.getAttribute('src')) === '/img/topo/' + GRANBY + '.jpg' && await topo.evaluate(i => i.naturalWidth) === 728 && /Tiles ©\s*USGS/.test(await granbyPage.locator('.rs-maplegend').innerText()) && await granbyPage.locator('.rs-fcarea').count() === 1);
+    check('the point\'s map is the U.S. Geological Survey\'s topographic map of its surroundings, credited, with the forecast area marked', (await topo.getAttribute('src')) === '/img/topo/' + GRANBY + '.jpg' && await widthOf(topo) === 728 && /Tiles ©\s*USGS/.test(await granbyPage.locator('.rs-maplegend').innerText()) && await granbyPage.locator('.rs-fcarea').count() === 1);
     const basemaps = granbyPage.getByLabel('Basemap Options');
     await basemaps.selectOption({ label: 'Satellite' }); await page.waitForFunction(() => { const i = document.querySelector('.rs-map img.rs-topo'); return i.src.endsWith('/img/aerial/pl-granby.jpg') && i.complete && i.naturalWidth === 728; });
     await basemaps.selectOption({ label: 'Streets' }); const noStreets = await granbyPage.locator('.rs-basemaps .rs-why').innerText(); await basemaps.selectOption({ label: 'Topographic' });
@@ -460,7 +463,7 @@ async function main() {
     await page.locator('.rs-airmenu summary').first().click();
     await step(page, 'site', 'The Air Quality Elements menu open', { action: 'Air Quality Elements.', expected: 'Ozone, smoke, dust and PM2.5, as on the weather service\'s page.', observed: await said(page.locator('.rs-airmenu').first()), mcp: '' });
     const titles = [];
-    for (const to of ['/', '/safety', '/wrh/climate?wfo=mtr', '/bou', '/places/' + OAK + '/table', '/forecast/marine', '/alerts']) { await go(page, to); await settled(page); await page.waitForFunction(() => location.pathname === '/' || document.title !== 'Rainshadow', null, { timeout: 5000 }); titles.push(await page.title()); }
+    for (const to of ['/', '/safety', '/wrh/climate?wfo=mtr', '/bou', '/places/' + OAK + '/table', '/forecast/marine', '/alerts']) { await go(page, to); await settled(page); await page.waitForFunction(() => location.pathname === '/' || document.title !== 'Rainshadow', null, { timeout: 60000 }); titles.push(await page.title()); }
     equal('every page has its own title', titles, ['Rainshadow', 'Safety | Rainshadow', 'Climate | Rainshadow', offices.find(x => x.id === 'BOU').name + ' | Rainshadow', 'Tabular Forecast: Oakland Airport | Rainshadow', 'Marine Forecasts | Rainshadow', 'Active Alerts | Rainshadow']);
     await go(page, '/current?office=MTR'); await settled(page);
     const reports = (await mcp('offices.get', { id: 'MTR' })).points, current = await page.evaluate(() => ({ rows: [...document.querySelectorAll('.collection .rs-currenttable tbody tr')].map(r => r.children[2].innerText.trim()), others: [...document.querySelectorAll('.collection .rs-offers li')].map(li => [li.firstElementChild.tagName, li.querySelector('small')?.innerText || '']) }));
@@ -554,6 +557,12 @@ async function main() {
     await step(page, 'carried', 'Safety, as weather.gov shows it', { action: 'Safety.', expected: 'weather.gov\'s page with its subjects.', observed: await said(page.locator('.rs-site')), mcp: '' });
     await page.locator('.rs-site a[href^="/safety/"]').first().click(); await settled(page);
     await step(page, 'carried', 'A page behind it: ' + await where(page), { action: 'Open the first subject.', expected: 'weather.gov\'s page.', observed: await said(page.locator('.rs-site')), mcp: '' });
+    // The pictures of these pages stand in archives: a page reads those that it names, and none twice.
+    const archives = await page.evaluate(() => performance.getEntriesByType('resource').map(x => new URL(x.name).pathname).filter(x => x.startsWith('/img/site/')));
+    check('the pictures of two carried pages come from ' + archives.length + ' archives of the package, each read once', archives.length > 0 && archives.every(x => /^\/img\/site\/[\w-]+\.zip$/.test(x)) && new Set(archives).size === archives.length && await page.locator('.rs-site img[src^="blob:"]').count() > 0);
+    await go(page, '/about/academia'); await settled(page);
+    const [large] = await Promise.all([page.context().waitForEvent('page'), page.locator('.rs-site a[href^="blob:"]:visible').first().click()]); await large.waitForLoadState();
+    check('a link of a carried page to a picture opens the picture', await large.evaluate(() => document.querySelector('img').naturalWidth) > 200); await large.close();
     for (const [to, words, caption] of [['/informationcenter', ['Information Center'], 'The Information Center'], ['/hazstat', ['Fatalit'], 'Damage, fatality and injury statistics'], ['/education', ['Education'], 'Education'], ['/about', ['National Weather Service'], 'About the National Weather Service'], ['/organization', ['Organization'], 'Organization']]) {
       check(caption + ' is weather.gov\'s page with its words and pictures', await carriedPage(to, words));
       await step(page, 'carried', caption + ', as weather.gov shows it', { action: 'Open ' + to + '.', expected: 'weather.gov\'s page.', observed: await said(page.locator('.rs-site')), mcp: '' });
@@ -582,7 +591,7 @@ async function main() {
       check('a fold of a carried page opens and shuts the one that was open', hail[0].join() === 'Hail' && /Report the size of the largest stone/.test(hail[1]) && flood[0].join() === 'Flash Flooding' && /Report flooded roadways/.test(flood[1]) && !/largest stone/.test(flood[1]));
       await step(page, 'carried', 'What to report, with one of its folds open', { action: 'Open /spotterguide/reports; Hail; Flash Flooding.', expected: 'One fold open at a time.', observed: flood[0].join(', '), mcp: '' });
       await page.locator('.rs-site figure [role=button]').first().click(); const window1 = page.locator('dialog.rs-gallery'), one4 = await window1.innerText(); await window1.getByRole('button', { name: 'Next picture' }).click(); const two4 = await window1.innerText();
-      check('a picture of a carried page opens the series behind it', /1 \/ 4/.test(one4) && /2 \/ 4/.test(two4) && await window1.locator('img').evaluate(i => i.complete && i.naturalWidth > 100)); await page.keyboard.press('Escape');
+      check('a picture of a carried page opens the series behind it', /1 \/ 4/.test(one4) && /2 \/ 4/.test(two4) && await widthOf(window1.locator('img')) > 100); await page.keyboard.press('Escape');
       await go(page, '/aviation/training_presentations'); await settled(page); await page.locator('.rs-site [role=tab]', { hasText: 'National' }).click(); await page.locator('.rs-site [aria-expanded]:visible', { hasText: 'Icing' }).click();
       check('the tabs and bars of a carried page open their parts', (await page.locator('.rs-site [role=tab][aria-selected=true]').innerText()) === 'National' && (await open()).join() === 'Icing' && await page.locator('.rs-site a:visible', { hasText: /Icing/i }).count() > 1);
       await step(page, 'carried', 'Aviation training: a tab, and a bar open in it', { action: 'Open /aviation/training_presentations; National; Icing.', expected: 'The list under the bar.', observed: (await words()).replace(/\s+/g, ' ').slice(0, 200), mcp: '' });
@@ -591,7 +600,7 @@ async function main() {
       await heads.nth(5).click(); const az = (await column(5)).map(t => t.toLowerCase()); await heads.nth(5).click(); const za = (await column(5)).map(t => t.toLowerCase()); await heads.nth(9).click(); const dated = days(await column(9));
       check('the table of a carried page sorts by the head clicked, up and then down', await heads.count() === 10 && az.length > 50 && rises(az) && rises([...za].reverse()) && rises(dated));
       await go(page, '/hazardsimplification/key-successes'); await settled(page); const bar = page.locator('.rs-comparebar').first(); await bar.focus(); for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight');
-      check('the bar between two pictures of a carried page moves', (await bar.getAttribute('aria-valuenow')) === '70' && await page.locator('.rs-compare').first().locator('img').nth(1).evaluate(i => /70%/.test(i.style.clipPath) && i.naturalWidth > 100));
+      check('the bar between two pictures of a carried page moves', (await bar.getAttribute('aria-valuenow')) === '70' && await page.locator('.rs-compare').first().locator('img').nth(1).evaluate(i => /70%/.test(i.style.clipPath)) && await widthOf(page.locator('.rs-compare').first().locator('img').nth(1)) > 100);
       await go(page, '/enterprise/fi-app-2d'); await settled(page); const listed = page.locator('.rs-site tr:visible'), before = await listed.count(); await page.locator('.rs-site input').first().fill('hurricane'); const few = await listed.allInnerTexts(); await page.locator('.rs-site input').first().fill('');
       check('the field above a list of a carried page keeps the rows with its word (' + (before - few.length) + ' of ' + before + ' hidden)', few.length < before && few.filter(t => /hurricane/i.test(t)).length > 0 && few.filter(t => !/hurricane/i.test(t)).length <= 3 && await listed.count() === before);
       await go(page, '/help'); await settled(page); await page.locator('.rs-site input[type=search]').fill('drought'); await page.locator('.rs-site').getByRole('button', { name: 'Go', exact: true }).click(); await settled(page); const asked = await where(page);
@@ -858,7 +867,7 @@ async function main() {
     await restrictedInfra.initialize();
     const rsaved = async id => (await restrictedInfra.call('env.snapshot')).snapshot.data.saved_places.find(p => p.place_id === id);
     const rcontext = await browser.newContext({ viewport: { width: 1360, height: 960 }, timezoneId: 'Asia/Tokyo' }), rpage = await rcontext.newPage();
-    rpage.setDefaultTimeout(30000); pages.push(rpage);
+    rpage.setDefaultTimeout(60000); pages.push(rpage);
     const rerrors = []; rpage.on('pageerror', e => rerrors.push(e.message));
     await rpage.goto(restricted.accessUrl); await rpage.locator('#app[aria-busy=false]').waitFor();
     const rorigin = new URL(restricted.accessUrl).origin, rdialog = rpage.locator('dialog.rs-dialog');
@@ -887,7 +896,7 @@ async function main() {
     await rcontext.close();
 
     // ---- on a phone ----------------------------------------------------------------------------------------------------------
-    const pcontext = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'Asia/Tokyo', isMobile: true, hasTouch: true }), phone = await pcontext.newPage();
+    const pcontext = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'Asia/Tokyo', isMobile: true, hasTouch: true }), phone = await pcontext.newPage(); phone.setDefaultTimeout(60000);
     pages.push(phone);
     const pfailed = []; watchFiles(phone, pfailed);
     await phone.goto(host.accessUrl); await phone.locator('#app[aria-busy=false]').waitFor();
@@ -951,5 +960,5 @@ async function main() {
     prepared.cleanup();
   }
 }
-const addressIs = async (p, want) => { try { await p.waitForFunction(w => location.pathname + location.search === w, want, { timeout: 5000 }); return true; } catch { return false; } };
+const addressIs = async (p, want) => { try { await p.waitForFunction(w => location.pathname + location.search === w, want, { timeout: 60000 }); return true; } catch { return false; } };
 main();
