@@ -64,9 +64,9 @@ test('meals: a recipe may use recipes, but one that reaches itself is recipe_cyc
   const outer = f.call(T('recipes.create'), {name: 'Brunch plate', servings: 1, ingredients: [{food_id: inner.id, amount: 1, unit: 'serving'}, g(SOUP)]}).recipe;
   close(outer.ingredients[0].energy, inner.per_serving.energy);
   // A nutrient only some ingredients of the inner recipe report still counts in the outer one, and is marked as a gap.
-  assert.ok(inner.missing.vitamin_c > 0 && inner.reported.vitamin_c > 0 && inner.per_serving.vitamin_c === null);
-  assert.ok(outer.reported.vitamin_c >= inner.reported.vitamin_c && outer.missing.vitamin_c > 0);
-  close(f.call(T('foods.totals'), {items: [{food_id: inner.id, amount: 1, unit: 'serving'}]}).nutrients.vitamin_c, inner.reported.vitamin_c);
+  assert.ok(inner.missing.vitamin_c > 0 && inner.per_serving.vitamin_c > 0);
+  assert.ok(outer.per_serving.vitamin_c >= inner.per_serving.vitamin_c && outer.missing.vitamin_c > 0);
+  close(f.call(T('foods.totals'), {items: [{food_id: inner.id, amount: 1, unit: 'serving'}]}).nutrients.vitamin_c, inner.per_serving.vitamin_c);
   const third = f.call(T('recipes.create'), {name: 'Party tray', servings: 4, ingredients: [{food_id: outer.id, amount: 4, unit: 'serving'}]}).recipe;
   refuses(f, () => f.call(T('recipes.update'), {recipe_id: inner.id, ingredients: [g(inner.id)]}), 'recipe_cycle');
   refuses(f, () => f.call(T('recipes.update'), {recipe_id: inner.id, ingredients: [g(BANANA), g(outer.id)]}), 'recipe_cycle');

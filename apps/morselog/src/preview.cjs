@@ -34,14 +34,14 @@ function food(r, e) {
 function diaryParts(state, entries, date, period) {
   const r = resolver(state), status = d => state.days.find(x => x.date === d)?.status ?? 'open';
   const on = d => entries.filter(e => e.date === d), dayEntries = on(date);
-  const byDay = [];
+  const {gaps: _gaps, ...totals} = dayTotals(r, dayEntries), byDay = [];
   for (let d = period.from; d <= period.to; d = addDays(d, 1)) {
     const list = on(d);
     byDay.push({date: d, entries: list.length, energy: dayTotals(r, list).nutrients.energy ?? 0, status: status(d)});
   }
   return {
     day: {status: status(date), meals: Object.fromEntries(MEALS.map(m => [m, dayEntries.filter(e => e.meal === m).map(e => food(r, e))])),
-      totals: {...dayTotals(r, dayEntries), entries: dayEntries.length}},
+      totals: {...totals, entries: dayEntries.length}},
     energy_by_day: byDay
   };
 }

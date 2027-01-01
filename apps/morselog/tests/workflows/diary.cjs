@@ -2,7 +2,7 @@
 // Workflow 1: diary entries, units, version pinning, copy, notes, completed days, totals and missing values.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {fixture, T, DAY, refuses, food, per100, close, entriesOf} = require('./util.cjs');
+const {fixture, T, DAY, refuses, food, per100, close, entriesOf, catalog} = require('./util.cjs');
 
 const SALMON = 'fdc-171998';      // portions: "0.5 fillet" only (no cup)
 const BANANA = 'fdc-173944';
@@ -236,18 +236,13 @@ test('diary: every entry view carries protein, carbs and fat in grams for its am
   assert.deepEqual(f.call(T('entries.delete'), {entry_id: copies[0].id}).entry.macros, copies[0].macros);
 });
 
-test('diary: entry macros are null only when no part of the pinned version reports the nutrient', () => {
+test('diary: an entry macro is null when the pinned version does not report it, never 0', () => {
   const foods = require('../../src/foods.cjs'), macrosIn = (food, grams) => foods.macrosIn(food, {grams, factor: grams / 100});
   const plain = {kind: 'custom', nutrients: {protein: 10, carbs: 50}};
   assert.deepEqual(macrosIn(plain, 50), {protein: 5, carbs: 25, fat: null}, 'an absent value is null, never 0');
   assert.deepEqual(macrosIn({kind: 'catalog', nutrients: {protein: 0, carbs: 0, fat: 0}}, 80), {protein: 0, carbs: 0, fat: 0});
-  // A recipe without a per-100 g fat value (one ingredient lacks it) sums the ingredients that report it.
-  const withFat = {kind: 'catalog', nutrients: {protein: 20, carbs: 0, fat: 10}};
-  const recipe = {kind: 'recipe', nutrients: {protein: 15, carbs: 25}, total_grams: 200,
-    parts: [{food: plain, grams: 100, factor: 1}, {food: withFat, grams: 100, factor: 1}]};
-  assert.deepEqual(macrosIn(recipe, 100), {protein: 15, carbs: 25, fat: 5}, 'half the recipe holds half of the 10 g fat');
-  const noFat = {...recipe, parts: [{food: plain, grams: 100, factor: 1}, {food: plain, grams: 100, factor: 1}]};
-  assert.equal(macrosIn(noFat, 100).fat, null, 'no ingredient reports fat');
+  // Every food of the catalog reports energy and the three macros, and a custom food has to give them, so a recipe has them too.
+  for (const id of ['energy', 'protein', 'carbs', 'fat']) assert.ok(catalog().foodList.every(x => x.nutrients[id] !== undefined), id);
 });
 
 test('diary: diary.get names the account and its time zone', () => {

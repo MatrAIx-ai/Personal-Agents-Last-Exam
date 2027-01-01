@@ -36,7 +36,7 @@ module.exports = ({P, tool}) => {
   // ---- summary ----
   const limits = {minimum: nullable(num), maximum: nullable(num)};
   const nutrientSummary = obj({nutrient: nutrientId, name: str(1, 100), unit: str(1, 20), group: str(1, 40), average: nullable(num),
-    lowest: nullable(dated), highest: nullable(dated), ...limits, days_averaged: int(0), days_low_coverage: int(0),
+    lowest: nullable(dated), highest: nullable(dated), ...limits, days_averaged: int(0), days_partial: int(0), days_low_coverage: int(0),
     days_under: int(0), days_within: int(0), days_over: int(0), days_not_judged: int(0), shown: {...bool, description: 'Whether the diary shows this nutrient (settings).'},
     targets: arr(obj({from: date, to: date, ...limits, set_by: nullable(oneOfValues('default', 'self', 'professional'))}), MAX_DAYS)});
   const measureSummary = obj({id, kind: id, field: str(1, 40), name: str(1, 80), unit: str(1, 20), category: str(1, 40), readings: int(0),
@@ -45,11 +45,12 @@ module.exports = ({P, tool}) => {
   const loggedFood = obj({meal, name: str(1, 300), amount: num, unit, kcal: nullable(num)});
   const summaryDay = {date, status: oneOfValues('open', 'completed', 'reopened'), counted: bool, entries: int(0),
     values: openMap(nullable(num), 'Nutrient id -> amount that day; null = no food reports it. Empty on a day with no food.'),
+    partial: {...arr(nutrientId, NUTRIENTS.length), description: 'Nutrients whose amount is a lower bound that day.'},
     under: arr(nutrientId, NUTRIENTS.length), over: arr(nutrientId, NUTRIENTS.length), exercise_minutes: nonneg, exercise_kcal: nonneg, water_ml: nonneg,
     foods: arr(loggedFood, 2000), note: str(0, 2000)};
   tool('reports.summary', true,
     'Summarize a date range (inclusive, at most 366 days): `from` to `to`, or the `last_days` days up to `to` (default: the last 28 days up to today). For each chosen nutrient: the average, lowest and highest day, and how many days were under, within or over the target in effect on that day (`minimum` and `maximum` are the averages of those limits, `targets` lists them by period). ' +
-    'Energy counts as within when it is no more than 10% from its target. Averages use the counted days: days with food (`days`: "logged", the default) or only completed days ("completed"), and skip a day on which no food reports the nutrient; `days_low_coverage` counts days on which more than half of the foods do not report it, so the true amount may be higher. ' +
+    'Energy counts as within when it is no more than 10% from its target. Averages use the counted days: days with food (`days`: "logged", the default) or only completed days ("completed"), and skip a day on which no food reports the nutrient; `days_partial` counts days on which some food, or part of a recipe, does not report it, so the amount is a lower bound (`partial` names them in each daily row), and `days_low_coverage` the days on which more than half do not. ' +
     '`nutrients` defaults to energy, protein, carbs, fat and the highlighted nutrients of the settings. Also returned: average target scores, nutrient balances over all counted foods (PRAL per day), exercise, water, each body measure with readings up to `to` (`latest` may be older than the range), and one row per day (`daily`: false leaves out the daily rows and measure points). ' +
     '`foods`: true adds each day\'s foods and note, for at most 31 days.',
     {from: date, to: date, last_days: {type: 'integer', minimum: 1, maximum: MAX_DAYS}, nutrients: arr(nutrientId, NUTRIENTS.length, 1), days: oneOfValues('logged', 'completed'), daily: bool, foods: bool},
@@ -70,7 +71,7 @@ module.exports = ({P, tool}) => {
   // ---- export ----
   tool('reports.export', true,
     'Export a date range (inclusive, at most 366 days) as CSV text (UTF-8, comma separated, first row = column names). `kind`: "diary" has one row per logged food, "nutrients" one row per day with totals, day status and note, "biometrics" one row per reading value, "exercise" one row per exercise. ' +
-    '`nutrients` chooses the nutrient columns of the first two (default: the main label nutrients for diary, every nutrient for nutrients). An empty cell means not reported. Text that a spreadsheet would run as a formula starts with an apostrophe. An export above 1.5 MB is refused with range_too_large.',
+    '`nutrients` chooses the nutrient columns of the first two (default: the main label nutrients for diary, every nutrient for nutrients). An empty cell means not reported, and the last column, Partly reported, names the nutrients whose amount in that row is a lower bound. Text that a spreadsheet would run as a formula starts with an apostrophe. An export above 1.5 MB is refused with range_too_large.',
     {kind: oneOfValues('diary', 'nutrients', 'biometrics', 'exercise'), from: date, to: date, nutrients: arr(nutrientId, NUTRIENTS.length, 1)},
     {kind: oneOfValues('diary', 'nutrients', 'biometrics', 'exercise'), from: date, to: date, filename: str(1, 120), mime_type: {const: 'text/csv'},
       columns: arr(str(1, 120), 110), rows: int(0), text: {type: 'string'}}, ['kind', 'from', 'to']);

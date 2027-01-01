@@ -63,7 +63,7 @@ function eatenOn(state, date) {
   const {isLive} = require('./diary.cjs');   // here, because the diary itself uses this module
   const r = resolver(state), items = state.entries.filter(e => e.date === date && isLive(e)).map(e => {
     const food = r.resolve(e.food.id, e.food.version);
-    return {...units.measure(food, e.amount, e.unit), per100: food.nutrients};
+    return {...units.measure(food, e.amount, e.unit), food};
   });
   return nutrients.totals(items).nutrients.energy ?? 0;
 }

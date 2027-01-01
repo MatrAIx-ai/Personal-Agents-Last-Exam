@@ -330,7 +330,6 @@ test('foods: recipes sum their pinned ingredients and log by the serving', () =>
   assert.deepEqual(recipe.ingredients.map(i => [i.food.id, i.food.version]), [['fdc-173904', 1], ['fdc-746778', 1], ['fdc-171711', 1],
     ['fdc-169640', 1], [GRANOLA, 2]]);
   assert.equal(recipe.missing.caffeine, recipe.ingredients.filter(i => per100Of(i.food.id, 'caffeine') === undefined).length);
-  if (recipe.missing.vitamin_d > 0) assert.equal(recipe.per_serving.vitamin_d, null, 'a partial sum is never shown as complete');
   const entry = f.call(T('entries.add'), {date: '2026-11-18', meal: 'breakfast', food_id: OATS, amount: 1, unit: 'serving'}).entry;
   close(entry.energy, energy / 2);
   close(entry.grams, recipe.total_grams / 2);
@@ -340,12 +339,12 @@ test('foods: recipes sum their pinned ingredients and log by the serving', () =>
   refuses(f, () => f.call(T('recipes.get'), {recipe_id: 'rcp-0404'}), 'not_found');
   refuses(f, () => f.call(T('recipes.get'), {recipe_id: GRANOLA}), 'not_found');
   refuses(f, () => f.call(T('recipes.get'), {recipe_id: OATS, version: 2}), 'not_found');
-  // `reported` sums the ingredients that report a nutrient, so a gap in one of them hides nothing.
+  // per_serving sums the ingredients that report a nutrient, so a gap in one of them hides nothing; `missing` says how many do not.
   for (const n of catalog().registry) {
     const known = recipe.ingredients.filter(i => per100Of(i.food.id, n.id) !== undefined);
-    if (!known.length) assert.equal(recipe.reported[n.id], null, n.id);
-    else close(recipe.reported[n.id], known.reduce((s, i) => s + i.grams / 100 * per100Of(i.food.id, n.id), 0) / 2);
-    if (!recipe.missing[n.id]) assert.equal(recipe.reported[n.id], recipe.per_serving[n.id], n.id);
+    assert.equal(recipe.missing[n.id], recipe.ingredients.length - known.length, n.id);
+    if (!known.length) assert.equal(recipe.per_serving[n.id], null, n.id);
+    else close(recipe.per_serving[n.id], known.reduce((s, i) => s + i.grams / 100 * per100Of(i.food.id, n.id), 0) / 2);
   }
 
   function per100Of(id, n) {

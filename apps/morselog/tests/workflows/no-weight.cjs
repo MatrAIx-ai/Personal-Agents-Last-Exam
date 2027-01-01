@@ -108,7 +108,7 @@ test('no weight: no tool, page preview or export puts a number of grams beside i
   assert.ok(seen >= 6, 'the food was met ' + seen + ' times');
   const lines = f.call(T('reports.export'), {kind: 'diary', from: TODAY, to: TODAY, nutrients: ['energy']}).text.split(/\r?\n/), line = lines.find(l => l.includes('Harbor fish taco'));
   assert.match(lines[0], /Weight \(g\)/);
-  assert.match(line, /,2,serving,,860$/, 'the weight stays empty: ' + line);
+  assert.match(line, /,2,serving,,860,$/, 'the weight stays empty: ' + line);
   refused(f, () => f.event({...require('../../examples/events.json').find(e => e.operation.endsWith('catalog.corrected')), event_id: 'evt-no-weight', payload: {food_id: ID, nutrient: 'sodium',
     corrected: {value: 100, unit: 'mg', per: '100 g'}, note: 'x'}}), 'invalid_event');
   // What a professional sees of the day, on the delivered account, which shares its diary.

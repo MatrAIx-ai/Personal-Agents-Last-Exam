@@ -208,7 +208,7 @@ test('reports.export: every kind reads back as the records', () => {
 test('reports.export: formulas, quotes and line breaks in text are made safe', () => {
   const texts = ['=HYPERLINK("http://example.test","x")', '+1+cmd|calc', '-2+3', '@SUM(A1:A9)', '\t=1+1', '\r=1+1', '-12.5', 'Plain, with "quotes"', 'Two\r\nlines', ' =1+1'];
   const a = account(seed => texts.forEach((note, i) => seed.days.push({id: seed.account_id + ':' + addDays('2026-11-01', i), date: addDays('2026-11-01', i), status: 'open', note, rev: 1, updated_at: '2026-11-10T20:00:00-08:00'})));
-  const r = a.call(T('reports.export'), {kind: 'nutrients', from: '2026-11-01', to: '2026-11-10', nutrients: ['energy']}), notes = parse(r.text).slice(1).map(x => x[x.length - 1]);
+  const r = a.call(T('reports.export'), {kind: 'nutrients', from: '2026-11-01', to: '2026-11-10', nutrients: ['energy']}), notes = parse(r.text).slice(1).map(x => x[x.length - 2]);
   assert.deepEqual(notes, texts.map((t, i) => (i < 6 ? "'" + t : t)), 'the first six would run as formulas; a plain number and other text are unchanged');
   a.call(T('foods.create_custom'), {name: '=1+1', category: 'snacks', serving: {label: '@bar', grams: 40}, nutrients: {energy: 100, protein: 1, carbs: 10, fat: 2}});
   const food = a.data.custom_foods[0].id;

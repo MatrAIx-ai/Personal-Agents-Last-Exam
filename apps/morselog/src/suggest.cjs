@@ -32,7 +32,7 @@ function rank(ctx, state, args) {
   found.sort((a, b) => sign * (a.amount - b.amount) || a.name.length - b.name.length || (a.id < b.id ? -1 : 1));
   const starred = foods.starredIds(state);
   return {nutrient: args.nutrient, unit: nutrients.info(args.nutrient).unit, per, order,
-    foods: found.slice(0, args.limit || 25).map(c => ({...foods.itemView(r, c, starred), amount: round(c.amount)})), total: found.length, not_reported: notReported};
+    foods: found.slice(0, args.limit || 25).map(c => ({...foods.itemView(r, c, starred), amount: round(c.amount), partial: foods.isPartial(r, c, args.nutrient)})), total: found.length, not_reported: notReported};
 }
 
 // ---- suggestions ----
@@ -66,7 +66,7 @@ function suggest(ctx, state, args) {
     const grams = foods.servingGrams(r, c), each = id => foods.servingOf(value(c, id), grams);
     if ((grams !== null && (!(grams > 0) || grams > MOST_GRAMS)) || each('energy') > energyRoom) continue;
     // Once a maximum is reached, only a trace (1% of it) of that nutrient is still acceptable, and the food has to report it.
-    if (limits.some(x => { const v = each(x.nutrient); return x.left > 0 ? v > x.left : v === undefined || v > x.maximum / 100; })) continue;
+    if (limits.some(x => { const v = each(x.nutrient); return x.left > 0 ? v > x.left : v === undefined || foods.isPartial(r, c, x.nutrient) || v > x.maximum / 100; })) continue;
     // Each gap counts by the part of the minimum a serving adds, so a nearly met minimum weighs little.
     let score = 0;
     for (const g of gaps) { const v = each(g.nutrient); if (v) score += Math.min(v, g.needed) / g.minimum; }
@@ -91,6 +91,7 @@ function suggest(ctx, state, args) {
       .filter(x => x.share >= 0.05).sort((a, b) => b.share - a.share);
     const said = closes.slice(0, 3).map(x => Math.round(x.share * 100) + '% of the ' + name(x.nutrient));
     return {...item, closes, unknown: limits.filter(x => food.nutrients[x.nutrient] === undefined).map(x => x.nutrient),
+      partial: limits.filter(x => food.gaps && food.gaps[x.nutrient]).map(x => x.nutrient),
       reason: said.length ? 'One serving gives ' + said.join(said.length > 2 ? ', ' : ' and ').replace(/, ([^,]*)$/, ' and $1') + ' still missing.'
         : 'One serving adds a little of what is still missing.'};
   })};

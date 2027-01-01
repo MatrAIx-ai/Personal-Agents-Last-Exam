@@ -1958,7 +1958,7 @@
             },
             "missing": {
               "type": "object",
-              "description": "Every nutrient id -> number of foods/entries that do not report it.",
+              "description": "Every nutrient id -> number of foods (for a recipe: ingredients) that do not report it, or report it only in part. Above 0 the amount is a lower bound.",
               "additionalProperties": {
                 "type": "integer",
                 "minimum": 0
@@ -4178,7 +4178,27 @@
                   "zinc"
                 ]
               },
-              "maxItems": 94
+              "maxItems": 94,
+              "description": "Nutrients it does not report; of a recipe, those no ingredient reports."
+            },
+            "partial": {
+              "type": "object",
+              "description": "Of a recipe: nutrient id -> number of ingredients that do not report it, or only in part. The amount is the sum of the others, a lower bound.",
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "ingredient_count": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "portions": {
               "type": "array",
@@ -4503,6 +4523,8 @@
             "per",
             "nutrients",
             "missing",
+            "partial",
+            "ingredient_count",
             "portions",
             "serving",
             "units",
@@ -5009,7 +5031,7 @@
             },
             "missing": {
               "type": "object",
-              "description": "Every nutrient id -> number of foods/entries that do not report it.",
+              "description": "Every nutrient id -> number of foods (for a recipe: ingredients) that do not report it, or report it only in part. Above 0 the amount is a lower bound.",
               "additionalProperties": {
                 "type": "integer",
                 "minimum": 0
@@ -8914,7 +8936,27 @@
                   "zinc"
                 ]
               },
-              "maxItems": 94
+              "maxItems": 94,
+              "description": "Nutrients it does not report; of a recipe, those no ingredient reports."
+            },
+            "partial": {
+              "type": "object",
+              "description": "Of a recipe: nutrient id -> number of ingredients that do not report it, or only in part. The amount is the sum of the others, a lower bound.",
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "ingredient_count": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "portions": {
               "type": "array",
@@ -9239,6 +9281,8 @@
             "per",
             "nutrients",
             "missing",
+            "partial",
+            "ingredient_count",
             "portions",
             "serving",
             "units",
@@ -9935,7 +9979,27 @@
                   "zinc"
                 ]
               },
-              "maxItems": 94
+              "maxItems": 94,
+              "description": "Nutrients it does not report; of a recipe, those no ingredient reports."
+            },
+            "partial": {
+              "type": "object",
+              "description": "Of a recipe: nutrient id -> number of ingredients that do not report it, or only in part. The amount is the sum of the others, a lower bound.",
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "ingredient_count": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "portions": {
               "type": "array",
@@ -10260,6 +10324,8 @@
             "per",
             "nutrients",
             "missing",
+            "partial",
+            "ingredient_count",
             "portions",
             "serving",
             "units",
@@ -10531,7 +10597,27 @@
                   "zinc"
                 ]
               },
-              "maxItems": 94
+              "maxItems": 94,
+              "description": "Nutrients it does not report; of a recipe, those no ingredient reports."
+            },
+            "partial": {
+              "type": "object",
+              "description": "Of a recipe: nutrient id -> number of ingredients that do not report it, or only in part. The amount is the sum of the others, a lower bound.",
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "ingredient_count": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "portions": {
               "type": "array",
@@ -10856,6 +10942,8 @@
             "per",
             "nutrients",
             "missing",
+            "partial",
+            "ingredient_count",
             "portions",
             "serving",
             "units",
@@ -23182,7 +23270,7 @@
         },
         "missing": {
           "type": "object",
-          "description": "Every nutrient id -> number of foods/entries that do not report it.",
+          "description": "Every nutrient id -> number of foods (for a recipe: ingredients) that do not report it, or report it only in part. Above 0 the amount is a lower bound.",
           "additionalProperties": {
             "type": "integer",
             "minimum": 0
@@ -23632,7 +23720,7 @@
             },
             "missing": {
               "type": "object",
-              "description": "Every nutrient id -> number of foods/entries that do not report it.",
+              "description": "Every nutrient id -> number of foods (for a recipe: ingredients) that do not report it, or report it only in part. Above 0 the amount is a lower bound.",
               "additionalProperties": {
                 "type": "integer",
                 "minimum": 0
@@ -24140,7 +24228,7 @@
             },
             "missing": {
               "type": "object",
-              "description": "Every nutrient id -> number of foods/entries that do not report it.",
+              "description": "Every nutrient id -> number of foods (for a recipe: ingredients) that do not report it, or report it only in part. Above 0 the amount is a lower bound.",
               "additionalProperties": {
                 "type": "integer",
                 "minimum": 0
@@ -24556,7 +24644,7 @@
             },
             "missing": {
               "type": "object",
-              "description": "Every nutrient id -> number of foods/entries that do not report it.",
+              "description": "Every nutrient id -> number of foods (for a recipe: ingredients) that do not report it, or report it only in part. Above 0 the amount is a lower bound.",
               "additionalProperties": {
                 "type": "integer",
                 "minimum": 0
@@ -25535,7 +25623,7 @@
             },
             "missing": {
               "type": "object",
-              "description": "Every nutrient id -> number of foods/entries that do not report it.",
+              "description": "Every nutrient id -> number of foods (for a recipe: ingredients) that do not report it, or report it only in part. Above 0 the amount is a lower bound.",
               "additionalProperties": {
                 "type": "integer",
                 "minimum": 0
@@ -25928,7 +26016,7 @@
             },
             "missing": {
               "type": "object",
-              "description": "Every nutrient id -> number of foods/entries that do not report it.",
+              "description": "Every nutrient id -> number of foods (for a recipe: ingredients) that do not report it, or report it only in part. Above 0 the amount is a lower bound.",
               "additionalProperties": {
                 "type": "integer",
                 "minimum": 0
@@ -26315,7 +26403,7 @@
             },
             "missing": {
               "type": "object",
-              "description": "Every nutrient id -> number of foods/entries that do not report it.",
+              "description": "Every nutrient id -> number of foods (for a recipe: ingredients) that do not report it, or report it only in part. Above 0 the amount is a lower bound.",
               "additionalProperties": {
                 "type": "integer",
                 "minimum": 0
@@ -26665,7 +26753,7 @@
             },
             "missing": {
               "type": "object",
-              "description": "Every nutrient id -> number of foods/entries that do not report it.",
+              "description": "Every nutrient id -> number of foods (for a recipe: ingredients) that do not report it, or report it only in part. Above 0 the amount is a lower bound.",
               "additionalProperties": {
                 "type": "integer",
                 "minimum": 0
@@ -28340,7 +28428,7 @@
   },
   {
     "name": "morselog.foods.suggest",
-    "description": "Suggest foods that help a diary day (default: today) reach the nutrient minimums it has not met. One serving (at most 400 g and 500 kcal) of a suggested food takes no nutrient above its maximum and fits the energy left that day; when less than 100 kcal is left, foods of up to 100 kcal are still suggested. Foods that add the largest parts of the unmet minimums come first, with some preference for foods people commonly report eating, at most two of a kind. Raw meat, dry pasta, flour, powders and the like are left out. `gaps` lists the unmet minimums with what is missing, `limits` the maximums with the room left, and each food says which gaps it closes (share 1 = all of what is missing). A maximum the food does not report is listed in `unknown`; once a maximum is reached, foods that do not report that nutrient are left out. source: common (USDA Foundation, SR Legacy and Survey foods), branded (packaged products by label), restaurant (restaurant and fast-food items), survey (the USDA Survey set, foods as eaten), beverages (every drink), supplements (protein powders and shakes, nutrition drinks, meal replacements and electrolyte mixes; USDA lists no vitamin pills), custom, recipes or favorites (default common). nutrients limits the gaps to some nutrients.",
+    "description": "Suggest foods that help a diary day (default: today) reach the nutrient minimums it has not met. One serving (at most 400 g and 500 kcal) of a suggested food takes no nutrient above its maximum and fits the energy left that day; when less than 100 kcal is left, foods of up to 100 kcal are still suggested. Foods that add the largest parts of the unmet minimums come first, with some preference for foods people commonly report eating, at most two of a kind. Raw meat, dry pasta, flour, powders and the like are left out. `gaps` lists the unmet minimums with what is missing, `limits` the maximums with the room left, and each food says which gaps it closes (share 1 = all of what is missing). A maximum the food does not report is listed in `unknown`, one that part of a recipe does not report in `partial`; once a maximum is reached, foods that do not report that nutrient are left out. source: common (USDA Foundation, SR Legacy and Survey foods), branded (packaged products by label), restaurant (restaurant and fast-food items), survey (the USDA Survey set, foods as eaten), beverages (every drink), supplements (protein powders and shakes, nutrition drinks, meal replacements and electrolyte mixes; USDA lists no vitamin pills), custom, recipes or favorites (default common). nutrients limits the gaps to some nutrients.",
     "read_only": true,
     "scope": "morselog.foods.suggest",
     "resource_target": "current account",
@@ -29170,6 +29258,108 @@
                 },
                 "maxItems": 94
               },
+              "partial": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "energy",
+                    "alcohol",
+                    "ash",
+                    "beta_hydroxybutyrate",
+                    "caffeine",
+                    "oxalate",
+                    "phytate",
+                    "water",
+                    "carbs",
+                    "fiber",
+                    "insoluble_fiber",
+                    "soluble_fiber",
+                    "starch",
+                    "sugars",
+                    "allulose",
+                    "fructose",
+                    "galactose",
+                    "glucose",
+                    "lactose",
+                    "maltose",
+                    "sucrose",
+                    "added_sugars",
+                    "sugar_alcohol",
+                    "fat",
+                    "monounsaturated",
+                    "polyunsaturated",
+                    "omega_3",
+                    "ala",
+                    "dha",
+                    "epa",
+                    "omega_6",
+                    "aa",
+                    "la",
+                    "saturated",
+                    "trans",
+                    "cholesterol",
+                    "phytosterol",
+                    "protein",
+                    "alanine",
+                    "arginine",
+                    "aspartic_acid",
+                    "cystine",
+                    "glutamic_acid",
+                    "glycine",
+                    "histidine",
+                    "hydroxyproline",
+                    "isoleucine",
+                    "leucine",
+                    "lysine",
+                    "methionine",
+                    "phenylalanine",
+                    "proline",
+                    "serine",
+                    "threonine",
+                    "tryptophan",
+                    "tyrosine",
+                    "valine",
+                    "thiamin",
+                    "riboflavin",
+                    "niacin",
+                    "pantothenic_acid",
+                    "vitamin_b6",
+                    "vitamin_b12",
+                    "biotin",
+                    "choline",
+                    "folate",
+                    "vitamin_a",
+                    "alpha_carotene",
+                    "beta_carotene",
+                    "beta_cryptoxanthin",
+                    "lutein_zeaxanthin",
+                    "lycopene",
+                    "retinol",
+                    "vitamin_c",
+                    "vitamin_d",
+                    "vitamin_e",
+                    "beta_tocopherol",
+                    "delta_tocopherol",
+                    "gamma_tocopherol",
+                    "vitamin_k",
+                    "calcium",
+                    "chromium",
+                    "copper",
+                    "fluoride",
+                    "iodine",
+                    "iron",
+                    "magnesium",
+                    "manganese",
+                    "molybdenum",
+                    "phosphorus",
+                    "potassium",
+                    "selenium",
+                    "sodium",
+                    "zinc"
+                  ]
+                },
+                "maxItems": 94
+              },
               "reason": {
                 "type": "string",
                 "minLength": 1,
@@ -29194,6 +29384,7 @@
               "source",
               "closes",
               "unknown",
+              "partial",
               "reason"
             ],
             "additionalProperties": false
@@ -29820,6 +30011,9 @@
               },
               "amount": {
                 "type": "number"
+              },
+              "partial": {
+                "type": "boolean"
               }
             },
             "required": [
@@ -29838,7 +30032,8 @@
               "created_at",
               "updated_at",
               "source",
-              "amount"
+              "amount",
+              "partial"
             ],
             "additionalProperties": false
           },
@@ -30766,7 +30961,7 @@
   },
   {
     "name": "morselog.reports.summary",
-    "description": "Summarize a date range (inclusive, at most 366 days): `from` to `to`, or the `last_days` days up to `to` (default: the last 28 days up to today). For each chosen nutrient: the average, lowest and highest day, and how many days were under, within or over the target in effect on that day (`minimum` and `maximum` are the averages of those limits, `targets` lists them by period). Energy counts as within when it is no more than 10% from its target. Averages use the counted days: days with food (`days`: \"logged\", the default) or only completed days (\"completed\"), and skip a day on which no food reports the nutrient; `days_low_coverage` counts days on which more than half of the foods do not report it, so the true amount may be higher. `nutrients` defaults to energy, protein, carbs, fat and the highlighted nutrients of the settings. Also returned: average target scores, nutrient balances over all counted foods (PRAL per day), exercise, water, each body measure with readings up to `to` (`latest` may be older than the range), and one row per day (`daily`: false leaves out the daily rows and measure points). `foods`: true adds each day's foods and note, for at most 31 days.",
+    "description": "Summarize a date range (inclusive, at most 366 days): `from` to `to`, or the `last_days` days up to `to` (default: the last 28 days up to today). For each chosen nutrient: the average, lowest and highest day, and how many days were under, within or over the target in effect on that day (`minimum` and `maximum` are the averages of those limits, `targets` lists them by period). Energy counts as within when it is no more than 10% from its target. Averages use the counted days: days with food (`days`: \"logged\", the default) or only completed days (\"completed\"), and skip a day on which no food reports the nutrient; `days_partial` counts days on which some food, or part of a recipe, does not report it, so the amount is a lower bound (`partial` names them in each daily row), and `days_low_coverage` the days on which more than half do not. `nutrients` defaults to energy, protein, carbs, fat and the highlighted nutrients of the settings. Also returned: average target scores, nutrient balances over all counted foods (PRAL per day), exercise, water, each body measure with readings up to `to` (`latest` may be older than the range), and one row per day (`daily`: false leaves out the daily rows and measure points). `foods`: true adds each day's foods and note, for at most 31 days.",
     "read_only": true,
     "scope": "morselog.reports.summary",
     "resource_target": "current account",
@@ -31198,6 +31393,10 @@
                 "type": "integer",
                 "minimum": 0
               },
+              "days_partial": {
+                "type": "integer",
+                "minimum": 0
+              },
               "days_low_coverage": {
                 "type": "integer",
                 "minimum": 0
@@ -31293,6 +31492,7 @@
               "minimum",
               "maximum",
               "days_averaged",
+              "days_partial",
               "days_low_coverage",
               "days_under",
               "days_within",
@@ -31827,6 +32027,109 @@
                   ]
                 }
               },
+              "partial": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "energy",
+                    "alcohol",
+                    "ash",
+                    "beta_hydroxybutyrate",
+                    "caffeine",
+                    "oxalate",
+                    "phytate",
+                    "water",
+                    "carbs",
+                    "fiber",
+                    "insoluble_fiber",
+                    "soluble_fiber",
+                    "starch",
+                    "sugars",
+                    "allulose",
+                    "fructose",
+                    "galactose",
+                    "glucose",
+                    "lactose",
+                    "maltose",
+                    "sucrose",
+                    "added_sugars",
+                    "sugar_alcohol",
+                    "fat",
+                    "monounsaturated",
+                    "polyunsaturated",
+                    "omega_3",
+                    "ala",
+                    "dha",
+                    "epa",
+                    "omega_6",
+                    "aa",
+                    "la",
+                    "saturated",
+                    "trans",
+                    "cholesterol",
+                    "phytosterol",
+                    "protein",
+                    "alanine",
+                    "arginine",
+                    "aspartic_acid",
+                    "cystine",
+                    "glutamic_acid",
+                    "glycine",
+                    "histidine",
+                    "hydroxyproline",
+                    "isoleucine",
+                    "leucine",
+                    "lysine",
+                    "methionine",
+                    "phenylalanine",
+                    "proline",
+                    "serine",
+                    "threonine",
+                    "tryptophan",
+                    "tyrosine",
+                    "valine",
+                    "thiamin",
+                    "riboflavin",
+                    "niacin",
+                    "pantothenic_acid",
+                    "vitamin_b6",
+                    "vitamin_b12",
+                    "biotin",
+                    "choline",
+                    "folate",
+                    "vitamin_a",
+                    "alpha_carotene",
+                    "beta_carotene",
+                    "beta_cryptoxanthin",
+                    "lutein_zeaxanthin",
+                    "lycopene",
+                    "retinol",
+                    "vitamin_c",
+                    "vitamin_d",
+                    "vitamin_e",
+                    "beta_tocopherol",
+                    "delta_tocopherol",
+                    "gamma_tocopherol",
+                    "vitamin_k",
+                    "calcium",
+                    "chromium",
+                    "copper",
+                    "fluoride",
+                    "iodine",
+                    "iron",
+                    "magnesium",
+                    "manganese",
+                    "molybdenum",
+                    "phosphorus",
+                    "potassium",
+                    "selenium",
+                    "sodium",
+                    "zinc"
+                  ]
+                },
+                "maxItems": 94,
+                "description": "Nutrients whose amount is a lower bound that day."
+              },
               "under": {
                 "type": "array",
                 "items": {
@@ -32104,6 +32407,7 @@
               "counted",
               "entries",
               "values",
+              "partial",
               "under",
               "over",
               "exercise_minutes",
@@ -32622,7 +32926,7 @@
   },
   {
     "name": "morselog.reports.export",
-    "description": "Export a date range (inclusive, at most 366 days) as CSV text (UTF-8, comma separated, first row = column names). `kind`: \"diary\" has one row per logged food, \"nutrients\" one row per day with totals, day status and note, \"biometrics\" one row per reading value, \"exercise\" one row per exercise. `nutrients` chooses the nutrient columns of the first two (default: the main label nutrients for diary, every nutrient for nutrients). An empty cell means not reported. Text that a spreadsheet would run as a formula starts with an apostrophe. An export above 1.5 MB is refused with range_too_large.",
+    "description": "Export a date range (inclusive, at most 366 days) as CSV text (UTF-8, comma separated, first row = column names). `kind`: \"diary\" has one row per logged food, \"nutrients\" one row per day with totals, day status and note, \"biometrics\" one row per reading value, \"exercise\" one row per exercise. `nutrients` chooses the nutrient columns of the first two (default: the main label nutrients for diary, every nutrient for nutrients). An empty cell means not reported, and the last column, Partly reported, names the nutrients whose amount in that row is a lower bound. Text that a spreadsheet would run as a formula starts with an apostrophe. An export above 1.5 MB is refused with range_too_large.",
     "read_only": true,
     "scope": "morselog.reports.export",
     "resource_target": "current account",
@@ -33907,7 +34211,7 @@
                     },
                     "missing": {
                       "type": "object",
-                      "description": "Every nutrient id -> number of foods/entries that do not report it.",
+                      "description": "Every nutrient id -> number of foods (for a recipe: ingredients) that do not report it, or report it only in part. Above 0 the amount is a lower bound.",
                       "additionalProperties": {
                         "type": "integer",
                         "minimum": 0

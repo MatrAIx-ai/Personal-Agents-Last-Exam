@@ -58,18 +58,17 @@ function touchDay(ctx, state, date, change) {
 }
 
 // ---- reads ----
-function dayTotals(r, entries) {
-  const measured = entries.map(e => measure(r, e));
-  return nutrients.totals(measured.map(m => ({factor: m.factor, per100: m.food.nutrients})));
-}
+// {nutrients, missing, gaps} of entries, see nutrients.totals.
+const dayTotals = (r, entries) => nutrients.totals(entries.map(e => measure(r, e)));
 // Only reported values count toward a target; the row's `missing` says how many entries could not be counted. The sum
 // of the reported values can only be too low, so `over` always holds, but `under` (or staying below a maximum) says
-// nothing when no entry, or fewer than half of them, reports the nutrient: that is `not_reported`.
-function judge(row, value, missing, entries) {
+// nothing when no entry, or fewer than half of them, reports the nutrient: that is `not_reported`. `gap` is how many
+// entries' worth is missing, the same for a food without the value and for the ingredients of a recipe.
+function judge(row, value, gap, entries) {
   if (row.minimum === null && row.maximum === null) return 'unset';
   if (row.maximum !== null && value !== null && value > row.maximum) return 'over';
   if (row.minimum !== null && value !== null && value >= row.minimum) return 'within';
-  if (value === null || missing * 2 > entries) return 'not_reported';
+  if (value === null || nutrients.mostlyMissing(gap, entries)) return 'not_reported';
   return row.minimum !== null ? 'under' : 'within';
 }
 
@@ -81,10 +80,10 @@ function diaryGet(ctx, state, args) {
   const meals = Object.fromEntries(MEALS.map(m => [m, []]));
   for (const e of live) meals[e.meal].push(entryView(r, e));
   const activity = require('./activity.cjs').onDate(ctx, state, date);
-  const totals = dayTotals(r, live), t = targets.forDate(state, date);
+  const {gaps, ...totals} = dayTotals(r, live), t = targets.forDate(state, date);
   addWater(totals, activity.water.ml, settings);
   const rows = t.rows.map(row => ({...row, value: totals.nutrients[row.nutrient], missing: totals.missing[row.nutrient],
-    status: judge(row, totals.nutrients[row.nutrient], totals.missing[row.nutrient], live.length)}));
+    status: judge(row, totals.nutrients[row.nutrient], gaps[row.nutrient], live.length)}));
   const consumed = totals.nutrients.energy ?? 0;
   const expenditure = require('./body.cjs').expenditure(state, date, activity.exercise_kcal, consumed);
   // With "add exercise", what was burned above the baseline can be eaten back.
@@ -137,7 +136,7 @@ function diaryRange(ctx, state, args) {
     const entries = byDate.get(date) || [], totals = dayTotals(r, entries), over = [], under = [];
     if (entries.length) {
       for (const row of plan(date).rows) {
-        const status = judge(row, totals.nutrients[row.nutrient], totals.missing[row.nutrient], entries.length);
+        const status = judge(row, totals.nutrients[row.nutrient], totals.gaps[row.nutrient], entries.length);
         if (status === 'over') over.push(row.nutrient);
         if (status === 'under') under.push(row.nutrient);
       }

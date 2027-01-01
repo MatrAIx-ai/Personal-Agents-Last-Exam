@@ -77,18 +77,18 @@ module.exports = ({P, area, views, tool}) => {
     'Mark a food, custom food or recipe as a favourite, or remove the mark. Setting what is already set changes nothing. List favourites with foods.search, source favorites.',
     {food_id: id, favorite: bool}, {food_id: id, favorite: bool, favorites: int(0)}, ['food_id', 'favorite']);
   tool('foods.suggest', true,
-    'Suggest foods that help a diary day (default: today) reach the nutrient minimums it has not met. One serving (at most 400 g and 500 kcal) of a suggested food takes no nutrient above its maximum and fits the energy left that day; when less than 100 kcal is left, foods of up to 100 kcal are still suggested. Foods that add the largest parts of the unmet minimums come first, with some preference for foods people commonly report eating, at most two of a kind. Raw meat, dry pasta, flour, powders and the like are left out. `gaps` lists the unmet minimums with what is missing, `limits` the maximums with the room left, and each food says which gaps it closes (share 1 = all of what is missing). A maximum the food does not report is listed in `unknown`; once a maximum is reached, foods that do not report that nutrient are left out. source: ' + SOURCES + ' (default common). nutrients limits the gaps to some nutrients.',
+    'Suggest foods that help a diary day (default: today) reach the nutrient minimums it has not met. One serving (at most 400 g and 500 kcal) of a suggested food takes no nutrient above its maximum and fits the energy left that day; when less than 100 kcal is left, foods of up to 100 kcal are still suggested. Foods that add the largest parts of the unmet minimums come first, with some preference for foods people commonly report eating, at most two of a kind. Raw meat, dry pasta, flour, powders and the like are left out. `gaps` lists the unmet minimums with what is missing, `limits` the maximums with the room left, and each food says which gaps it closes (share 1 = all of what is missing). A maximum the food does not report is listed in `unknown`, one that part of a recipe does not report in `partial`; once a maximum is reached, foods that do not report that nutrient are left out. source: ' + SOURCES + ' (default common). nutrients limits the gaps to some nutrients.',
     {date, nutrients: arr(nutrientId, 20, 1), source, category, limit: {type: 'integer', minimum: 1, maximum: 50}},
     {date, energy_left: nullable(num), gaps: arr(obj({nutrient: nutrientId, minimum: num, total: num, needed: num, missing: int(0)}), NUTRIENTS.length),
       limits: arr(obj({nutrient: nutrientId, maximum: num, total: num, left: num}), NUTRIENTS.length),
       foods: arr(obj({...searchItem.properties, closes: arr(obj({nutrient: nutrientId, amount: num, share: num}), NUTRIENTS.length),
-        unknown: arr(nutrientId, NUTRIENTS.length), reason: str(1, 400)}), 50)}, []);
+        unknown: arr(nutrientId, NUTRIENTS.length), partial: arr(nutrientId, NUTRIENTS.length), reason: str(1, 400)}), 50)}, []);
   tool('foods.rank', true,
     'Rank foods by how much of one nutrient they hold, highest or lowest first, per 100 g (default; restaurant foods without a published weight are left out), per serving or per 100 kcal. Foods that do not report the nutrient are left out and counted in not_reported; per 100 kcal, foods without energy, or whose label energy is less than half of what their protein, carbs and fat give, are left out too. source: ' + SOURCES + ' (default common). query, category and filters narrow the foods as in foods.search.',
     {nutrient: nutrientId, per: oneOfValues('100g', 'serving', '100kcal'), order: oneOfValues('highest', 'lowest'), source, category, query: str(0, 200),
       filters: arr(filter, 10), limit: {type: 'integer', minimum: 1, maximum: 100}},
     {nutrient: nutrientId, unit: str(1, 20), per: oneOfValues('100g', 'serving', '100kcal'), order: oneOfValues('highest', 'lowest'),
-      foods: arr(obj({...searchItem.properties, amount: num}), 100), total: int(0), not_reported: int(0)}, ['nutrient']);
+      foods: arr(obj({...searchItem.properties, amount: num, partial: bool}), 100), total: int(0), not_reported: int(0)}, ['nutrient']);
 
   // The repeating items of a day in diary.get (`repeats_due`): due on it and not in the diary yet.
   const repeatDueView = obj({id, food: foodSummary, amount: num, unit, meal});

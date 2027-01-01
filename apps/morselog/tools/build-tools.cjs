@@ -163,7 +163,7 @@ state.properties.policies = {type: 'object', additionalProperties: obj({
 // Output maps keyed by nutrient id are open-keyed with typed values to keep tool definitions small; the App
 // always returns registry ids (every id for totals, only reported ids for per-100 g values).
 const nutrientValues = openMap(nullable(num), 'Every nutrient id -> amount in its registry unit; null = no counted food reports it.');
-const missingCounts = openMap(int(0), 'Every nutrient id -> number of foods/entries that do not report it.');
+const missingCounts = openMap(int(0), 'Every nutrient id -> number of foods (for a recipe: ingredients) that do not report it, or report it only in part. Above 0 the amount is a lower bound.');
 const per100 = openMap(num, 'Nutrient id -> amount per 100 g, or per serving when `per` is serving. An absent id is not reported by the source (never 0).');
 const serving = obj({label: unit, grams: nullable(nonneg), amount: nonneg, unit});
 const per = oneOfValues('g', 'ml', 'serving');
@@ -203,7 +203,8 @@ const profileView = obj({display_name: str(1, 200), timezone: str(1, 64), sex: o
 const sourceName = nullable(str(1, 300));
 const foodSource = nullable(obj({dataset: str(1, 100), release: id, fdc_id: nullable(int(1))}));
 // per: what the stored values stand for, 100 g, 100 ml (1 ml counts as 1 g) or one serving (no weight is published).
-const foodView = obj({...foodSummary.properties, source_name: sourceName, tags: arr(str(1, 30), 10), per, nutrients: per100, missing: arr(nutrientId, NUTRIENTS.length),
+const foodView = obj({...foodSummary.properties, source_name: sourceName, tags: arr(str(1, 30), 10), per, nutrients: per100, missing: {...arr(nutrientId, NUTRIENTS.length), description: 'Nutrients it does not report; of a recipe, those no ingredient reports.'},
+  partial: openMap(int(1), 'Of a recipe: nutrient id -> number of ingredients that do not report it, or only in part. The amount is the sum of the others, a lower bound.'), ingredient_count: nullable(int(1)),
   portions: arr(portionView, 100), serving, units: arr(unit, 110),
   versions: arr(obj({version: int(1), name: str(1, 300), created_at: nullable(instant), note: nullable(str(0, 500))}), 200),
   source: foodSource,
@@ -220,8 +221,7 @@ const searchItem = obj({id, version: int(1), kind: oneOfValues('catalog', 'custo
 const ingredientView = obj({food: foodSummary, amount: num, unit, grams: nullable(num), energy: nullable(num)});
 const recipeRow = obj({id, version: int(1), name: str(1, 200), status: oneOfValues('active', 'archived'), servings: num,
   ingredient_count: int(1), serving, energy_per_serving: nullable(num), tags: arr(str(1, 30), 10), created_at: instant, updated_at: instant});
-// per_serving is null for a nutrient that some ingredient does not report; `reported` sums the ingredients that do, and
-// `missing` counts the others.
+// per_serving sums the ingredients that report a nutrient (null when none does); `missing` counts those that do not, or only in part.
 // total_grams is what the finished dish weighs: cooked_grams when the recipe gives it, else raw_grams, its ingredients together.
 const recipeView = obj({id, version: int(1), latest_version: int(1), status: oneOfValues('active', 'archived'),
   name: str(1, 200), servings: num, note: str(0, 2000), created_at: instant,

@@ -15,10 +15,10 @@ const input = new Map(tools.map(t => [t.name, compile(t.inputSchema, root)]));
 const output = new Map(tools.map(t => [t.name, compile(t.outputSchema, root)]));
 const clock = require('../fixtures/clock.json').initial_time;
 
-function fixture({logging = true, seed = require('../fixtures/minimal.json'), validateEachCall = true} = {}) {
+function fixture({logging = true, seed = require('../fixtures/minimal.json'), binding = require('../fixtures/binding.json'), validateEachCall = true} = {}) {
   let data = structuredClone(seed);
   const logs = [];
-  const ctx = {app_id: app, role: 'agent', virtual_now: clock, binding: structuredClone(require('../fixtures/binding.json'))};
+  const ctx = {app_id: app, role: 'agent', virtual_now: clock, binding: structuredClone(binding)};
   if (logging) ctx.log = (step, details = {}) => logs.push({step, details: structuredClone(details)});
   function validate(value) {
     assert.ok(seedValid(value), 'Seed schema');

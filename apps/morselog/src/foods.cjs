@@ -62,9 +62,10 @@ function customVersion(record, v) {
   };
 }
 
-// Recipe nutrition = the sum over its pinned ingredient versions. A nutrient is reported for the recipe only
-// when every ingredient reports it (never a partial sum presented as complete); `missing` counts the gaps. A recipe needs
-// its total weight, so a food without one cannot be in it.
+// Recipe nutrition = what its pinned ingredient versions report, added up the way a day adds up its foods: a nutrient is
+// unknown only when no ingredient reports it. `missing` counts the ingredients that lack it, wholly or in part, and `gaps`
+// holds their share, so whoever counts the recipe knows a lower bound when it sees one. A recipe needs its total weight, so a
+// food without one cannot be in it.
 const NO_RECIPE_WEIGHT = 'This food has no published weight, so a recipe cannot use it.';
 function recipeVersion(record, v, resolve) {
   const ver = record.versions.find(x => x.version === v);
@@ -75,14 +76,12 @@ function recipeVersion(record, v, resolve) {
     return {ingredient: i, food, ...units.measure(food, i.amount, i.unit)};
   });
   // The dish as eaten weighs `cooked_grams` when the recipe says so (water boiled away or taken up), else what went in.
-  const raw = parts.reduce((s, p) => s + p.grams, 0), total = ver.cooked_grams ?? raw, per100 = {}, missing = {}, perServing = {};
-  for (const n of nutrients.registry()) {
-    const lacking = parts.filter(p => p.food.nutrients[n.id] === undefined).length;
-    missing[n.id] = lacking;
-    if (lacking) { perServing[n.id] = null; continue; }
-    const sum = parts.reduce((s, p) => s + p.factor * p.food.nutrients[n.id], 0);
-    per100[n.id] = store(sum / total * 100);
-    perServing[n.id] = round(sum / ver.servings);
+  const raw = parts.reduce((s, p) => s + p.grams, 0), total = ver.cooked_grams ?? raw, sum = nutrients.sums(parts), per100 = {}, gaps = {}, perServing = {};
+  for (const [id, value] of Object.entries(sum.nutrients)) {
+    perServing[id] = value === null ? null : round(value / ver.servings);
+    if (value === null) continue;
+    per100[id] = store(value / total * 100);
+    if (sum.missing[id]) gaps[id] = sum.gaps[id] / parts.length;
   }
   const servingGrams = total / ver.servings, label = ver.serving_name || 'serving';
   return {
@@ -91,7 +90,7 @@ function recipeVersion(record, v, resolve) {
     serving: {label, grams: round(servingGrams), amount: 1, unit: label}, created_at: ver.created_at,
     note: null, source: null, corrections: [], servings: ver.servings, total_grams: total, raw_grams: raw,
     cooked_grams: ver.cooked_grams ?? null, tags: ver.tags || [], parts, per_serving: perServing,
-    missing, recipe_note: ver.note || '',
+    missing: sum.missing, gaps, recipe_note: ver.note || '',
     versions: record.versions.map(x => ({version: x.version, name: x.name, created_at: x.created_at, note: null}))
   };
 }
@@ -107,6 +106,7 @@ function foodView(food) {
     else values[n.id] = round(food.nutrients[n.id]);
   }
   return {...summary(food), source_name: food.source_name ?? null, tags: [...(food.tags || [])], per: food.per, nutrients: values, missing, portions: food.portions.map(p => ({label: p.label, grams: round(p.grams)})),
+    partial: Object.fromEntries(Object.keys(food.gaps || {}).map(id => [id, food.missing[id]])), ingredient_count: food.parts ? food.parts.length : null,
     serving: servingView(food.serving), units: units.unitsFor(food), versions: food.versions.map(v => ({...v})),
     source: food.source ? {...food.source} : null, corrections: food.corrections.map(c => ({...c}))};
 }
@@ -114,18 +114,14 @@ function foodView(food) {
 const servingOf = (value, grams) => (value === undefined || grams === null ? value : value * grams / 100);
 const perServing = (food, id) => servingOf(food.nutrients[id], food.serving.grams);
 // The nutrient in a measured amount ({grams, factor}, see units.measure) of a resolved food version, or null when that
-// version does not report it. A recipe reports a per-100 g value only when every ingredient does; otherwise this sums
-// the ingredients that do report it (scaled to the amount) and is null only when none does, the way day totals treat
-// missing values.
-function nutrientIn(food, amount, id) {
-  if (food.nutrients[id] !== undefined) return amount.factor * food.nutrients[id];
-  if (food.kind !== 'recipe' || !(food.total_grams > 0)) return null;
-  let sum = null;
-  for (const p of food.parts) {
-    const part = nutrientIn(p.food, p, id);
-    if (part !== null) sum = (sum ?? 0) + part;
-  }
-  return sum === null ? null : sum * amount.grams / food.total_grams;
+// version does not report it.
+const nutrientIn = (food, amount, id) => (food.nutrients[id] === undefined ? null : amount.factor * food.nutrients[id]);
+// The foods an amount is made of, a recipe opened down to its ingredients: [{food, factor, share}]. `share` is the part of
+// the foods of the recipe that each is, so the shares of one food add up to 1.
+function leaves({food, factor}, share = 1) {
+  if (food.kind !== 'recipe') return [{food, factor, share}];
+  const scale = factor * 100 / food.total_grams;
+  return food.parts.flatMap(p => leaves({food: p.food, factor: p.factor * scale}, share / food.parts.length));
 }
 // Protein, carbs and fat in grams for an entry or ingredient amount, rounded like the totals.
 const macrosIn = (food, amount) => Object.fromEntries(['protein', 'carbs', 'fat'].map(id => [id, round(nutrientIn(food, amount, id))]));
@@ -280,6 +276,8 @@ function valueReader(r, state) {
     return catalog.valueAt(c.i, nutrient);
   };
 }
+// Whether a candidate's value is a lower bound: a recipe with ingredients that do not report the nutrient.
+const isPartial = (r, c, nutrient) => c.kind === 'recipe' && !!r.resolve(c.id).gaps[nutrient];
 // The weight of a candidate's serving in grams, or null when none is published.
 function servingGrams(r, c) {
   if (c.i === undefined) return r.resolve(c.id).serving.grams;
@@ -289,6 +287,7 @@ function servingGrams(r, c) {
 function passes(filters, r, value) {
   return c => filters.every(f => {
     const v = value(c, f.nutrient), grams = servingGrams(r, c);
+    if (f.op.startsWith('lt') && isPartial(r, c, f.nutrient)) return false;      // a lower bound does not show that it is below
     if (v === undefined || (f.per === '100g' && grams === null)) return false;      // nothing is known per 100 g without a weight
     return compare[f.op](round(f.per === '100g' ? v : servingOf(v, grams)), f.value);
   });
@@ -415,6 +414,6 @@ function archiveCustom(ctx, state, args) {
   return {food: foodView(resolver(state).resolve(record.id))};
 }
 
-module.exports = {resolver, foodView, summary, servingView, macrosIn, nutrientIn, get, search, pool, valueReader, servingGrams, servingOf, passes, matcher, NO_RECIPE_WEIGHT,
+module.exports = {resolver, foodView, summary, servingView, macrosIn, nutrientIn, isPartial, leaves, get, search, pool, valueReader, servingGrams, servingOf, passes, matcher, NO_RECIPE_WEIGHT,
   itemView, starredIds, recency, byRecency: ORDERS.recent, latestOf, checkCategory, createCustom, updateCustom, archiveCustom, fold,
   singular, wordsOf};
