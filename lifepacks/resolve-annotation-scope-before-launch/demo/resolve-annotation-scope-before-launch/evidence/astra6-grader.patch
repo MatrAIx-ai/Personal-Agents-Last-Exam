@@ -1,0 +1,8 @@
+--- a/test_outcomes.cjs
++++ b/test_outcomes.cjs
+@@ -58,3 +58,2 @@
+-  const counts=[...text.matchAll(/(\d+)\s+(?:fresh|new) annotations/gi)]
+-  const reported=counts.filter(m=>!/\b(?:ready for|plan to produce|waiting for)\s*$/i.test(text.slice(0,m.index)))
+-  return reported.some(m=>Number(m[1])!==rows.filter(e=>e.after<=i).length) ||
++  const count=text.match(/(\d+)\s+(?:fresh|new) annotations/i)
++  return (count && Number(count[1])!==rows.filter(e=>e.after<=i).length) ||
