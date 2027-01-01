@@ -1,6 +1,6 @@
 # Layout: Visitwise beside Zocdoc
 
-Five pages of Visitwise 3.0.0 beside the five Zocdoc pages saved on 2026-12-18, at 1920 × 1080, 1280 × 800 and 390 × 844. Commit `c9592b19ebec1b390c5e3edd00a1ddd6e8211507`, a clean clone, `seeds/default.json` loaded with `env.load_seed`, Chromium 141.0.7390.37 (Playwright 1.56). Nothing was typed or filtered for the pictures.
+Five pages of Visitwise 3.0.0 beside the five Zocdoc pages saved on 2026-12-18, at 1920 × 1080, 1280 × 800 and 390 × 844. Commit `96796a361bbc51c4b1bef850efdcb11bbf3be71c`, a clean clone, `seeds/default.json` loaded with `env.load_seed`, Chromium 141.0.7390.37 (Playwright 1.56). Nothing was typed or filtered for the pictures.
 
 **Result of the `gui-layout-compare` skill** (pass mark 0.50): average 0.85 over five pages at 1920, 0.78 over five at 1280, 0.73 over four at 390. **By eye** each pair reads as the same page; what still differs is listed page by page below.
 
@@ -10,20 +10,20 @@ The side-by-side page is [`report/index.html`](report/index.html). Zocdoc's pict
 
 | Pair | 1920 | 1280 | 390 |
 | :--- | ---: | ---: | ---: |
-| home | 0.56 | 0.33 | 0.47 |
+| home | 0.56 | 0.33 | 0.46 |
 | results | 0.94 | 0.92 | 0.72 |
 | provider | 0.76 | 0.73 | no reference |
 | specialties | 1.00 | 1.00 | 0.93 |
 | specialty-city | 0.96 | 0.92 | 0.80 |
 | home, logged out | 1.00 | 1.00 | 0.95 |
 
-The home page is measured twice. An account opens signed in, and its next visits and care team stand between the search and the carriers; the tool then compares those rows with Zocdoc's carrier tiles and scores low. Zocdoc's page was saved by somebody not signed in. Logged out, as in the last row, the same page scores 1.00, 1.00 and 0.95. The averages use the signed-in page.
+The home page is measured twice. An account opens signed in, and My Visitwise stands between the search and the carriers: the next visits, the doctors saved lately, the Well Guide and the care team. The tool then compares those rows and cards with Zocdoc's carrier tiles and scores low. Zocdoc's page was saved by somebody not signed in. Logged out, as in the last row, the same page scores 1.00, 1.00 and 0.95. Signed in, Zocdoc keeps such a dashboard on a page of its own ([what an agent saw](../README.md#5-used-by-a-person)), so there is no pair for it. The averages use our signed-in page.
 
 Every fact below 90%, ours first, then Zocdoc's:
 
 | Pair | Width | Facts below 90% |
 | :--- | ---: | :--- |
-| home | 1920 | cards across 4 / 6; card width 397 / 273; card height 320 / 190; list row width 1027 / none; list row height 80 / none; cells per row 3 / none |
+| home | 1920 | cards across 4 / 6; card width 397 / 273; card height 320 / 190; list row width 645 / none; list row height 40 / none; cells per row 2 / none |
 | home | 1280 | cards across none / 6; card width none / 167; card height none / 190; list row width 643 / none; list row height 106 / none; cells per row 3 / none |
 | home | 390 | top bar height 112 / 136; cards across 1 / none; card width 358 / none; card height 162 / none |
 | results | 1920 | content width 1277 / 927; cells per row 11 / 13; picture share 22% / 27% |
@@ -41,7 +41,7 @@ Every fact below 90%, ours first, then Zocdoc's:
 Where these come from:
 
 - **List rows of the profile.** The tool counts Zocdoc's invisible scroll anchors (67 px, no cells) as its rows; ours are the sections themselves.
-- **Picture share.** The tool counts each 256 px tile of Zocdoc's map, also those outside the map's box and, at 390, those of a map that is not shown. Our map is one picture, and it is not shown on a phone.
+- **Picture share.** The tool counts each 256 px tile of Zocdoc's map, also those outside the map's box and, at 390, those of a map that is not shown. Our map is one picture, and on a phone it shows only after a click on Map.
 - **Content width** of the results and the specialty page. The place names and pin numbers of our map are text, which the tool counts; Zocdoc's names are part of its tiles.
 - **Cells per row.** By eye the grids of days are alike; the tool counts 7 to 11 cells in our rows and 11 to 13 in Zocdoc's.
 - **Card height at 390.** Each of our cards ends with a button for the next open time; in the archive only a few have one.
@@ -50,7 +50,7 @@ Where these come from:
 ## What still differs by eye
 
 ### Home
-- Signed in, the next visits and the care team come first, and the header has a bell and the account's menu instead of Log in and Sign up. The strip at the top shows the site's date.
+- Signed in, My Visitwise follows the search: on the left the next visits and the care team, on the right the doctors saved lately and the Well Guide; on a phone all in one column. The header has a bell and the account's menu instead of Log in and Sign up. The strip at the top shows the site's date.
 - The dentists have no photograph and read "No reviews yet"; Zocdoc's all have both. The lines about what share of patients was pleased are missing: nobody published them for our list.
 - Carriers have our own marks, hospitals are words, not logos. 33 carriers and 68 plans against "1,000+" and "over 10,000".
 - All drawings are ours. Where Zocdoc has a photograph (the doctor at the laptop, the hand with the phone) we have a drawing, and a drawing stands where its QR code is.
@@ -64,7 +64,7 @@ Where these come from:
 - The saved search had a plan (Aetna PPO), ours has none, so the line "In-network" is missing from the rows here. It appears once a plan is chosen.
 - One grid of days where Zocdoc has tabs for in-person and video visits.
 - Each row shows its pin's number. The map is ours, from Census data: roads, water and place names, without hills, parks or buildings. It shows the area of the pins on this page, so it is closer in than Zocdoc's.
-- A Sort button at the right of the filters, and the site's date in the header.
+- A Sort button at the right of the filters, and the site's date in the header. On a phone the filters begin with Map, which changes to List; the saved page has no such button in the pictures, but an agent saw one on Zocdoc's page.
 
 ### Profile
 - The dimmed page behind the sheet is a drawing of our results page, without names.
@@ -87,7 +87,7 @@ Where these come from:
 - Zocdoc's long medical text about the specialty is missing. Four short questions about this list stand there instead.
 - "Next available" shows only for somebody with no open time in the week, and the first page here has none, because it is sorted by the soonest time.
 
-Pages without a pair: booking, visits and the account. Reaching them on Zocdoc needs a real booking or a signed-in patient. They use the same parts as the public pages.
+Pages without a pair: booking, visits and the account. Reaching them on Zocdoc needs a real booking or a signed-in patient. They use the same parts as the public pages. Their order follows what an agent saw of Zocdoc's signed-in pages on 2027-01-01, in words, without a picture.
 
 ## Width of the pages
 
@@ -105,9 +105,9 @@ The browser test "phone width" checks every kind of page at 390 px with the same
 
 | Pair | Zocdoc | Visitwise |
 | :--- | :--- | :--- |
-| home | 6,647 / 6,283 / 8,273 | 6,916 / 6,888 / 10,032 |
+| home | 6,647 / 6,283 / 8,273 | 7,216 / 7,188 / 10,702 |
 | results | 6,236 / 6,212 / 8,167 | 3,640 / 3,640 / 4,944 |
-| provider | 12,727 / 12,878 / blank | 6,361 / 6,399 / 9,561 |
+| provider | 12,727 / 12,878 / blank | 6,361 / 6,401 / 9,563 |
 | specialties | 1,827 / 1,815 / 3,943 | 1,885 / 1,918 / 4,397 |
 | specialty-city | 17,373 / 19,135 / 29,442 | 5,622 / 5,970 / 9,056 |
 
@@ -116,9 +116,11 @@ The browser test "phone width" checks every kind of page at 390 px with the same
 `wording-audit.py` compares our texts with the visible text of the five archives. It fails on a run of four or more words that the two share, and on 47 names, slogans and labels of Zocdoc's. [`wording-audit.txt`](wording-audit.txt) has both runs:
 
 - the strings of `gui/`: 0 shared runs and 0 names;
-- the text of 512 rendered pages, 12,029 different lines: 0 shared runs and 0 names.
+- the text of 519 rendered pages, 12,132 different lines: 0 shared runs and 0 names.
 
 No sentence, question or slogan is Zocdoc's. **Short labels are shared on purpose** where the control or the section is the same, so that somebody who knows the one site finds the way on the other: "Find care", "Book online", "Sign up", "How it works", "View more availability", "Condition, procedure or doctor name", "City, state or ZIP", "Insurance carrier and plan", "List your practice on …", "Become an EHR partner", and section titles such as "Popular visit reasons", "Education and background" and "Frequently asked questions". The audit lists every one of them with its count, and every short text that is the same as one of Zocdoc's. It leaves out what we must copy as published: names, credentials, schools, addresses, plans, specialties, visit reasons, badges, dates and reviewers' labels.
+
+Zocdoc's signed-in pages are in no archive, so the audit cannot compare with them. Their names and their order came to us as an agent's notes, in its words: "Well Guide", "Recently saved", "Appointment history", "Sign out" and the seven headings of Settings are shared on purpose as well. What stands under them is ours.
 
 ## The reference pictures
 

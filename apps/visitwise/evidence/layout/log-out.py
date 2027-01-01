@@ -11,6 +11,6 @@ with sync_playwright() as p:
     page.goto(sys.argv[1])
     page.wait_for_selector('body[data-ready="true"]')
     page.locator("header .menu-btn:visible").last.click()
-    page.get_by_role("menuitem", name="Log out").click()
+    page.get_by_role("menuitem", name="Sign out").click()
     page.get_by_role("link", name="Sign up").first.wait_for(timeout=20000)
     b.close()

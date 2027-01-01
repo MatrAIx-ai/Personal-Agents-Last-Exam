@@ -99,7 +99,7 @@ async def main(access, out, paths, where_file):
         if after:
             await page.goto(base + '/account/settings')
             await page.wait_for_selector(READY, timeout=60000)
-            await page.evaluate("() => { const b = [...document.querySelectorAll('button')].find(x => x.textContent.trim() === 'Log out'); b.click(); }")
+            await page.evaluate("() => { const b = [...document.querySelectorAll('button')].find(x => x.textContent.trim() === 'Sign out'); b.click(); }")
             await page.wait_for_timeout(1500)
             for p in after:
                 try:

@@ -11,7 +11,7 @@ const fs = require('node:fs'), path = require('node:path');
 const APP = path.join(__dirname, '..', '..'), read = f => JSON.parse(fs.readFileSync(path.join(APP, f), 'utf8'));
 const seed = JSON.parse(fs.readFileSync(process.argv[2] || path.join(APP, 'seeds', 'default.json'), 'utf8')), index = read('data/catalog/index.json');
 const metros = index.metros.map(m => ({...m, doc: read('data/catalog/' + m.file)}));
-const out = ['/', '/specialties', '/doctors', '/practices', '/hospitals', '/insurance', '/locations', '/conditions', '/procedures', '/treatments', '/appointments', '/care-team', '/messages',
+const out = ['/', '/specialties', '/doctors', '/practices', '/hospitals', '/insurance', '/locations', '/conditions', '/procedures', '/treatments', '/appointments', '/well-guide', '/care-team', '/care-team?show=saved', '/messages',
   ...['insurance', 'family', 'reviews', 'fees', 'profile', 'settings'].map(x => '/account/' + x), '/password?step=new', '/how-it-works', '/privacy-choices', '/help', '/help?q=insurance', '/help?q=zzz', '/about'];
 const src = f => fs.readFileSync(path.join(APP, 'gui', 'src', f), 'utf8');
 for (const t of ['booking', 'changes', 'insurance', 'account', 'reviews', 'how-search-works']) out.push('/help/' + t);
@@ -35,5 +35,6 @@ for (const a of seed.appointments.filter(x => x.status === 'booked')) out.push('
 for (const a of seed.appointments.filter(x => x.status === 'completed').slice(-4)) out.push('/appointments/' + a.id + '/review');
 out.push('/doctor/prv-does-not-exist', '/book/hold-does-not-exist', '/appointments/appt-does-not-exist', '/specialties/no-such-specialty', '/practices/no-such-practice', '/hospitals/no-such-hospital', '/insurance/no-such-insurer', '/locations/no-such-city', '/conditions/no-such-reason', '/no-such-page',
   '/search?plan=no-such-plan', '/search?specialty=no-such-specialty', '/search?reason=no-such-reason', '/search?patient=no-such-patient', '/search?zip=99501', '/search?from=2026-12-19&to=2027-01-21', '/search?city=Glendale');
-out.push('!hold', '!out', '/', '/login', '/signup', '/password', '/appointments', '/care-team', '/account/insurance', '/doctor/prv-z12637');
-process.stdout.write([...new Set(out)].join('\n') + '\n');
+const after = ['!hold', '!out', '/', '/login', '/signup', '/password', '/appointments', '/care-team', '/account/insurance', '/doctor/prv-z12637'];
+// The pages after "!out" are read a second time, as a visitor sees them.
+process.stdout.write([...new Set(out), ...after].join('\n') + '\n');
