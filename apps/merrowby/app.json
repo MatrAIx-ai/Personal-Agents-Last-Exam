@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "app_id": "merrowby",
+  "version": "1.0.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:merrowby"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/minimal.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "merrowby.agency.status_changed",
+    "merrowby.agency.correction_requested",
+    "merrowby.agency.documents_mailed",
+    "merrowby.carrier.shipment_updated",
+    "merrowby.office.slots_released",
+    "merrowby.office.visit_recorded",
+    "merrowby.office.document_collected"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": true,
+    "ui": "web GUI through the public Web Host",
+    "real_delivery": false
+  },
+  "limitations": [
+    "The web GUI is served by the public Web Host over its Agent MCP bridge; no Infra operation is reachable from the page.",
+    "Notices are recorded with each change and read through merrowby.outbound; infra/sender.cjs is the host-side step that publishes them to Mail, and a runner must call it.",
+    "No tool returns stored file bytes, so the package needs no resource-access registration."
+  ],
+  "dataset": "contribution/dataset.json",
+  "resources": {
+    "catalog": "contribution/assets.catalog.json",
+    "directory": "assets"
+  },
+  "contribution": "contribution/contribution.json"
+}

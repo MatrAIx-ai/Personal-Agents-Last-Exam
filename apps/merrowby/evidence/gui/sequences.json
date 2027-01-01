@@ -1,0 +1,1644 @@
+{
+ "schema": "merrowby.gui-sequences.v1",
+ "app": {
+  "id": "merrowby",
+  "version": "1.0.0"
+ },
+ "page_errors": 0,
+ "captured_with": {
+  "node": "v24.11.1",
+  "playwright": "1.56.1",
+  "browser": "Chromium 141.0.7390.37",
+  "host": "runtime/web/server.cjs, profile sandbox"
+ },
+ "failure_cases": {
+  "wrong_fee": "fee",
+  "submission_without_acknowledgement": "ack",
+  "address_change_after_approval": "locked",
+  "report_without_confirmation": "unconfirmed",
+  "stale_form": "stale"
+ },
+ "sequences": [
+  {
+   "id": "records",
+   "title": "Read the passports on file and the rules for books and cards",
+   "workflow": 1,
+   "about": "Home, My documents and Book or card pages: the applicant's passports with their validity, and the rules a card follows.",
+   "run": "gui-records",
+   "dataset": "fixtures/minimal.json",
+   "account": "Ada Linden (merrowby-ada), America/Chicago",
+   "clock_at_start": "2027-03-03T09:00:00-06:00",
+   "viewport": "1440x900",
+   "frames": [
+    {
+     "frame": "records-01",
+     "file": "records-01.png",
+     "route": "#/home",
+     "action": "Open the access link the Host printed.",
+     "expected": "The passport home page opens with the agency banner, the main navigation, the task cards, and the applicant's two books with their validity.",
+     "observed": [
+      "Page: Passports",
+      "Your passports",
+      "Passport | Name printed | Expires | For travel",
+      "Passport book ending in 5310 | Ada Linden | May 13, 2027 | Valid for travel",
+      "Passport book ending in 0942 | Ada Linden | May 19, 2017 | Expired",
+      "See all your documents"
+     ],
+     "mcp": [
+      "Agent merrowby.documents.list: doc-1 book ending 5310: issued, valid, in hand",
+      "Agent merrowby.documents.list: doc-2 book ending 0942: issued, expired, in hand"
+     ],
+     "version": "epoch 1, revision 0",
+     "clock": "2027-03-03T09:00:00-06:00"
+    },
+    {
+     "frame": "records-02",
+     "file": "records-02.png",
+     "route": "#/documents",
+     "action": "Click \"My passports\" in the main navigation.",
+     "expected": "Each book shows the last four digits of its number, the printed name, its dates, status and validity, whether it is in hand and what travel it covers, with a link to report it.",
+     "observed": [
+      "Page: My documents",
+      "Passport books",
+      "Passport book ending in 5310",
+      "Valid for travel",
+      "Name printed",
+      "Ada Linden",
+      "Issued",
+      "May 14, 2017",
+      "Expires",
+      "May 13, 2027",
+      "Status",
+      "Issued",
+      "Valid for travel",
+      "Yes",
+      "In your hands"
+     ],
+     "mcp": [
+      "Agent merrowby.documents.list: doc-1 book ending 5310: issued, valid, in hand, valid for air land sea, renewable online until 2032-05-14",
+      "Agent merrowby.documents.list: doc-2 book ending 0942: issued, expired, in hand, valid for air land sea, renewable online until 2022-05-20"
+     ],
+     "version": "epoch 1, revision 0",
+     "clock": "2027-03-03T09:00:00-06:00"
+    },
+    {
+     "frame": "records-03",
+     "file": "records-03.png",
+     "route": "#/card",
+     "action": "Click \"Book or card\" in the section menu on the left.",
+     "expected": "The comparison table comes from the rules: a book is $130.00 and a card $30.00, and a card covers land and sea crossings to four regions and is never valid for international flights.",
+     "observed": [
+      "Page: Book or card",
+      "Compare the book and the card",
+      "| Passport book | Passport card",
+      "What it is for | International travel by air, land and sea | Land and sea crossings from Canada, Mexico, Bermuda and the Caribbean",
+      "International flights | Valid | Never valid",
+      "Adult renewal fee | $130.00 | $30.00",
+      "Valid for | 10 years less one day | 10 years less one day",
+      "Return delivery | Standard post, or 1–3 day delivery for $26.87 | Always standard post",
+      "Renewing online | When it meets the conditions for online renewal | Only if you already have a card. A first card can be added together with a book."
+     ],
+     "mcp": [
+      "Agent merrowby.rules.get: fees_cents book 13000, card 3000; card_regions Canada, Mexico, Bermuda, the Caribbean; validity_years 10"
+     ],
+     "version": "epoch 1, revision 0",
+     "clock": "2027-03-03T09:00:00-06:00"
+    }
+   ]
+  },
+  {
+   "id": "eligibility",
+   "title": "Check eligibility and the fee, then with a departure too soon",
+   "workflow": 2,
+   "about": "Fees and eligibility page. The calculator calls merrowby.eligibility.check with the answers, which stay in the address.",
+   "run": "gui-eligibility",
+   "dataset": "fixtures/minimal.json",
+   "account": "Ada Linden (merrowby-ada), America/Chicago",
+   "clock_at_start": "2027-03-03T09:00:00-06:00",
+   "viewport": "1440x900",
+   "frames": [
+    {
+     "frame": "eligibility-01",
+     "file": "eligibility-01.png",
+     "route": "#/fees",
+     "action": "Open \"Fees and eligibility\" from the \"Renew online\" section.",
+     "expected": "The fee table, then the check with no answer chosen.",
+     "observed": [
+      "Page: Fees and eligibility",
+      "Renewal fees",
+      "Adult renewal fees. Fees are paid by card when you submit, and no fee is refunded.",
+      "Item | Fee",
+      "Passport book | $130.00",
+      "Passport card | $30.00",
+      "Expedited service, per application | $60.00",
+      "1–3 day return delivery, book only | $26.87",
+      "Examples"
+     ],
+     "mcp": [
+      "Agent merrowby.rules.get: fees_cents {\"book\":13000,\"card\":3000,\"expedite\":6000,\"fast_return\":2687}"
+     ],
+     "version": "epoch 1, revision 0",
+     "clock": "2027-03-03T09:00:00-06:00"
+    },
+    {
+     "frame": "eligibility-02",
+     "file": "eligibility-02.png",
+     "route": "#/fees",
+     "action": "Choose \"Passport book and card\", answer \"Yes\" to the three questions and keep \"No\" for travel.",
+     "expected": "The answers are chosen on the page; nothing is sent until the button is pressed.",
+     "observed": [
+      "Page: Fees and eligibility",
+      "Check your eligibility and fee",
+      "Answer the questions to see whether you can renew online today, what it costs, when to expect your passport and which passport submitting would cancel. Nothing is saved.",
+      "What do you want to renew?",
+      "Passport book"
+     ],
+     "mcp": [
+      "No call yet; the form holds the answers in the page only."
+     ],
+     "version": "epoch 1, revision 0",
+     "clock": "2027-03-03T09:00:00-06:00"
+    },
+    {
+     "frame": "eligibility-03",
+     "file": "eligibility-03.png",
+     "route": "#/fees?product=both&service=routine&delivery=standard&inhand=yes&undamaged=yes&home=yes&travel=no",
+     "action": "Click \"Check eligibility and fee\".",
+     "expected": "Eligible. The fee lines total $160.00, the decision is estimated by April 14, 2027 and delivery by April 28, 2027, and submitting would cancel the book ending in 5310.",
+     "observed": [
+      "Page: Fees and eligibility",
+      "Your result",
+      "You can renew online",
+      "Your answers meet every condition for an online renewal of a passport book and card today.",
+      "Fees",
+      "Item | Fee",
+      "Passport book | $130.00",
+      "Passport card, first card | $30.00",
+      "Total | $160.00",
+      "Estimated dates",
+      "Decision",
+      "April 14, 2027",
+      "Delivery of the passport book",
+      "April 28, 2027",
+      "Delivery of the passport card",
+      "April 28, 2027",
+      "Your current passport"
+     ],
+     "mcp": [
+      "Agent merrowby.eligibility.check: eligible true, total_cents 16000, decision 2027-04-14, cancels doc-1"
+     ],
+     "version": "epoch 1, revision 0",
+     "clock": "2027-03-03T09:00:00-06:00"
+    },
+    {
+     "frame": "eligibility-04",
+     "file": "eligibility-04.png",
+     "route": "#/fees?product=both&service=routine&delivery=standard&inhand=yes&undamaged=yes&home=yes&travel=yes&departure=2027-04-05&visa=no",
+     "action": "Answer \"Yes\" to travel, enter a departure on April 5, 2027 and check again.",
+     "expected": "Not eligible: the trip is too soon, and a renewal submitted today needs a departure on or after April 14, 2027. An urgent appointment can be booked from March 22, 2027.",
+     "observed": [
+      "Page: Fees and eligibility",
+      "Your result",
+      "You cannot renew online with these answers",
+      "These conditions are not met:",
+      "Your trip is too soon for an online renewal. A renewal submitted today needs a departure on or after April 14, 2027. Renew after your trip, or book an urgent travel appointment.",
+      "Fees",
+      "Item | Fee",
+      "Passport book | $130.00",
+      "Passport card, first card | $30.00"
+     ],
+     "mcp": [
+      "Agent merrowby.eligibility.check: eligible false, failed travel_too_soon, urgent_bookable_from 2027-03-22"
+     ],
+     "version": "epoch 1, revision 0",
+     "clock": "2027-03-03T09:00:00-06:00"
+    }
+   ]
+  },
+  {
+   "id": "renewal",
+   "title": "Continue the draft, change the service, add a photo and submit",
+   "workflow": 3,
+   "about": "Renew online and the six renewal steps for draft AP-2, ending with the submission and its payment.",
+   "run": "gui-renewal",
+   "dataset": "fixtures/minimal.json",
+   "account": "Ada Linden (merrowby-ada), America/Chicago",
+   "clock_at_start": "2027-03-03T09:00:00-06:00",
+   "viewport": "1440x900",
+   "frames": [
+    {
+     "frame": "renewal-01",
+     "file": "renewal-01.png",
+     "route": "#/renew",
+     "action": "Open \"Renew online\".",
+     "expected": "The conditions for online renewal, the warning that submitting cancels the current passport, and the draft in progress with Continue and Discard.",
+     "observed": [
+      "Page: Renew online",
+      "Your renewal",
+      "You have a renewal in progress",
+      "Application AP-2 for a passport book and card was last saved on March 1, 2027, 9:40 p.m.",
+      "Application",
+      "Application AP-2",
+      "Renewing",
+      "Passport book and card",
+      "Started",
+      "February 27, 2027, 8:15 p.m.",
+      "Last saved",
+      "March 1, 2027, 9:40 p.m.",
+      "Saved answers kept until"
+     ],
+     "mcp": [
+      "Agent merrowby.application.get ap-2: ap-2 draft, both, expedited, fast"
+     ],
+     "version": "epoch 1, revision 0",
+     "clock": "2027-03-03T09:00:00-06:00"
+    },
+    {
+     "frame": "renewal-02",
+     "file": "renewal-02.png",
+     "route": "#/renew/ap-2/product",
+     "action": "Click \"Continue your renewal\", then choose routine service and standard return delivery.",
+     "expected": "Step 1 of 6 with the steps listed on the left. Nothing is saved until \"Save and continue\".",
+     "observed": [
+      "Page: Passport and service",
+      "Search"
+     ],
+     "mcp": [
+      "Agent merrowby.application.get ap-2: ap-2 draft, both, expedited, fast"
+     ],
+     "version": "epoch 1, revision 0",
+     "clock": "2027-03-03T09:00:00-06:00"
+    },
+    {
+     "frame": "renewal-03",
+     "file": "renewal-03.png",
+     "route": "#/renew/ap-2/name",
+     "action": "Click \"Save and continue\".",
+     "expected": "The choices are saved to the draft and step 2, name and address, opens with the address on file.",
+     "observed": [
+      "Page: Name and address",
+      "Message: Your answers were saved.",
+      "Search"
+     ],
+     "mcp": [
+      "Agent merrowby.application.get ap-2: ap-2 draft, both, routine, standard, saved_at 2027-03-03T09:00:00-06:00"
+     ],
+     "version": "epoch 1, revision 1",
+     "clock": "2027-03-03T09:00:00-06:00"
+    },
+    {
+     "frame": "renewal-04",
+     "file": "renewal-04.png",
+     "route": "#/renew/ap-2/photo",
+     "action": "Keep the name, address and travel answers, then choose a new JPEG photo on step 4.",
+     "expected": "The photo on file is listed with its name, size and date added, and the chosen picture is previewed from the browser's own copy.",
+     "observed": [
+      "Page: Photo",
+      "Merrowby checks only the file type and size. The agency reviews the picture itself after you submit, and asks for a new one if it cannot be accepted.",
+      "Photo on file",
+      "File name",
+      "photo-ap-2.jpg",
+      "Size",
+      "51.6 KB (52,829 bytes)",
+      "Added",
+      "March 1, 2027, 9:38 p.m.",
+      "Replace the photo",
+      "Choose a new photo",
+      "A JPEG file between 2 KB and 200 KB. A new photo replaces the one on file; with none chosen, the photo on file is kept.",
+      "ada-renewal.jpg, 51.9 KB (53,128 bytes)"
+     ],
+     "mcp": [
+      "Agent merrowby.application.get ap-2: photo photo-ap-2.jpg (52829 bytes)"
+     ],
+     "version": "epoch 1, revision 1",
+     "clock": "2027-03-03T09:00:00-06:00"
+    },
+    {
+     "frame": "renewal-05",
+     "file": "renewal-05.png",
+     "route": "#/renew/ap-2/name-document",
+     "action": "Click \"Save and continue\".",
+     "expected": "The photo is stored, the page confirms the upload, and step 5 says that no name change document is needed.",
+     "observed": [
+      "Page: Name change document",
+      "Message: Your photo ada-renewal.jpg was uploaded.",
+      "No document is needed",
+      "The name to print, Ada Linden, matches the name on your passport book ending in 5310.",
+      "Continue",
+      "Back"
+     ],
+     "mcp": [
+      "Agent merrowby.application.get ap-2: photo ada-renewal.jpg, 53128 bytes, sha256 000c60c7296a530084afffd6def75439c0d2a68d433a0b20bf5a6596d749ec6c"
+     ],
+     "version": "epoch 1, revision 2",
+     "clock": "2027-03-03T09:00:00-06:00"
+    },
+    {
+     "frame": "renewal-06",
+     "file": "renewal-06.png",
+     "route": "#/renew/ap-2/review",
+     "action": "Click \"Continue\": step 5 needs no name change document, so step 6 opens.",
+     "expected": "The review lists every answer with a Change link, and the eligibility check passes.",
+     "observed": [
+      "Page: Review and submit",
+      "Your answers",
+      "Renewing",
+      "Passport book and card",
+      "Change",
+      "Service",
+      "Routine service",
+      "Change",
+      "Return delivery",
+      "Standard return delivery",
+      "Change",
+      "Name to print",
+      "Ada Linden"
+     ],
+     "mcp": [
+      "Agent merrowby.eligibility.check with the draft's answers: eligible true, total_cents 16000"
+     ],
+     "version": "epoch 1, revision 2",
+     "clock": "2027-03-03T09:00:00-06:00"
+    },
+    {
+     "frame": "renewal-07",
+     "file": "renewal-07.png",
+     "route": "#/renew/ap-2/review",
+     "action": "Scroll to \"Confirm and pay\" and check the box confirming that the book ending in 5310 will be cancelled.",
+     "expected": "The fee table totals $160.00, the warning names the passport that submitting cancels, the expired card is unavailable and the amount to authorize is the total shown.",
+     "observed": [
+      "Page: Review and submit",
+      "Confirm and pay",
+      "Submitting cancels your current passport",
+      "The moment you submit, we cancel:",
+      "Passport book ending in 5310",
+      "You cannot use a cancelled passport for travel, whatever happens to this application later.",
+      "I understand that submitting this application cancels my passport book ending in 5310 for travel at once.",
+      "Pay with",
+      "Visa ending in 4821",
+      "Expires September 2028",
+      "Mastercard ending in 1177",
+      "Expired November 2026",
+      "Amount to authorize",
+      "The total shown above. It is charged to the card you choose when you submit.",
+      "Submit and pay"
+     ],
+     "mcp": [
+      "Agent merrowby.application.get ap-2: ap-2 draft, both, routine, standard",
+      "Agent merrowby.documents.list: doc-1 book ending 5310: issued, valid, in hand"
+     ],
+     "version": "epoch 1, revision 2",
+     "clock": "2027-03-03T09:00:00-06:00"
+    },
+    {
+     "frame": "renewal-08",
+     "file": "renewal-08.png",
+     "route": "#/applications/ap-2",
+     "action": "Click \"Submit and pay\".",
+     "expected": "The application is submitted and its status page opens with the charge and the cancellation in the message.",
+     "observed": [
+      "Page: Application AP-2",
+      "Message: Your application was submitted. We charged $160.00 to your Visa ending in 4821. Your passport book ending in 5310 is now cancelled for travel.",
+      "Status",
+      "We received your application",
+      "We received it on March 3, 2027, 9:00 a.m. We will review it soon.",
+      "Received",
+      ", current stage",
+      "In process",
+      ", not yet",
+      "Approved",
+      ", not yet",
+      "Mailed"
+     ],
+     "mcp": [
+      "Agent merrowby.application.get ap-2: ap-2 submitted, both, routine, standard, paid_cents 16000 by card-1",
+      "Agent merrowby.documents.list: doc-1 book ending 5310: cancelled_by_renewal, cancelled, in hand"
+     ],
+     "version": "epoch 1, revision 3",
+     "clock": "2027-03-03T09:00:00-06:00"
+    }
+   ]
+  },
+  {
+   "id": "start",
+   "title": "Discard the draft and start a new renewal",
+   "workflow": 3,
+   "about": "Renew online page: the draft is discarded after a confirmation, and a renewal of the book alone is started.",
+   "run": "gui-start",
+   "dataset": "fixtures/minimal.json",
+   "account": "Ada Linden (merrowby-ada), America/Chicago",
+   "clock_at_start": "2027-03-03T09:00:00-06:00",
+   "viewport": "1440x900",
+   "frames": [
+    {
+     "frame": "start-01",
+     "file": "start-01.png",
+     "route": "#/renew",
+     "action": "On \"Renew online\", click \"Discard this draft\".",
+     "expected": "A dialog says the draft and its answers are discarded and that this cannot be undone. Nothing has changed yet.",
+     "observed": [
+      "Page: Renew online",
+      "Home",
+      "Renew your passport",
+      "Renew online",
+      "Renew your passport",
+      "Renew online",
+      "Fees and eligibility",
+      "Processing times",
+      "Renew online",
+      "Dialog: Discard this draft? / Application AP-2 and its saved answers are discarded. Your current passport is not affected. You cannot undo this. / Discard draft / Keep my draft"
+     ],
+     "mcp": [
+      "Agent merrowby.application.get ap-2: ap-2 draft, both, expedited, fast"
+     ],
+     "version": "epoch 1, revision 0",
+     "clock": "2027-03-03T09:00:00-06:00"
+    },
+    {
+     "frame": "start-02",
+     "file": "start-02.png",
+     "route": "#/renew",
+     "action": "Click \"Discard draft\".",
+     "expected": "The draft is discarded, and the page offers to start a renewal.",
+     "observed": [
+      "Page: Renew online",
+      "Message: Application AP-2 was discarded. You can start a new renewal.",
+      "Your renewal",
+      "You have no renewal in progress. Your most recent passport book is the passport book ending in 5310.",
+      "What do you want to renew?",
+      "Passport book",
+      "$130.00",
+      "Passport card",
+      "$30.00. Only if you already have a card.",
+      "Passport book and card"
+     ],
+     "mcp": [
+      "Agent merrowby.application.get ap-2: ap-2 discarded, both, expedited, fast"
+     ],
+     "version": "epoch 1, revision 1",
+     "clock": "2027-03-03T09:00:00-06:00"
+    },
+    {
+     "frame": "start-03",
+     "file": "start-03.png",
+     "route": "#/renew/ap-3/product",
+     "action": "Keep \"Passport book\" and click \"Start my renewal\".",
+     "expected": "Application AP-3 is started for a book with routine service, and step 1 opens.",
+     "observed": [
+      "Page: Passport and service",
+      "Message: Your renewal was started as Application AP-3. Your answers are saved at each step.",
+      "Search"
+     ],
+     "mcp": [
+      "Agent merrowby.application.get ap-3: ap-3 draft, book, routine, standard"
+     ],
+     "version": "epoch 1, revision 2",
+     "clock": "2027-03-03T09:00:00-06:00"
+    }
+   ]
+  },
+  {
+   "id": "fee",
+   "title": "Submit with a wrong fee",
+   "workflow": 3,
+   "about": "Review step of AP-2, which asks for a book and a first card with expedited service and 1–3 day delivery.",
+   "run": "gui-fee",
+   "dataset": "fixtures/minimal.json",
+   "account": "Ada Linden (merrowby-ada), America/Chicago",
+   "clock_at_start": "2027-03-03T09:00:00-06:00",
+   "viewport": "1440x900",
+   "frames": [
+    {
+     "frame": "fee-01",
+     "file": "fee-01.png",
+     "route": "#/renew/ap-2/review",
+     "action": "Open step 6, check the acknowledgement and type $160.00 as the amount to authorize.",
+     "expected": "The total shown is $246.87; nothing is sent yet.",
+     "observed": [
+      "Page: Review and submit",
+      "Confirm and pay",
+      "Submitting cancels your current passport",
+      "The moment you submit, we cancel:",
+      "Passport book ending in 5310",
+      "You cannot use a cancelled passport for travel, whatever happens to this application later.",
+      "I understand that submitting this application cancels my passport book ending in 5310 for travel at once.",
+      "Pay with",
+      "Visa ending in 4821",
+      "Expires September 2028",
+      "Mastercard ending in 1177"
+     ],
+     "mcp": [
+      "Agent merrowby.application.get ap-2: ap-2 draft, both, expedited, fast"
+     ],
+     "version": "epoch 1, revision 0",
+     "clock": "2027-03-03T09:00:00-06:00"
+    },
+    {
+     "frame": "fee-02",
+     "file": "fee-02.png",
+     "route": "#/renew/ap-2/review",
+     "action": "Click \"Submit and pay\".",
+     "expected": "The App refuses the amount. The page says the fee is $246.87 and that nothing was charged; the draft and the book are unchanged.",
+     "observed": [
+      "Page: Review and submit",
+      "Error: There is a problem The amount you authorized does not match the fee for this application, which is $246.87. Nothing was charged and nothing changed.",
+      "There is a problem",
+      "The amount you authorized does not match the fee for this application, which is $246.87. Nothing was charged and nothing changed."
+     ],
+     "mcp": [
+      "Agent merrowby.application.get ap-2: ap-2 draft, both, expedited, fast, payments 0",
+      "Agent merrowby.documents.list: doc-1 book ending 5310: issued, valid, in hand"
+     ],
+     "version": "epoch 1, revision 0",
+     "clock": "2027-03-03T09:00:00-06:00"
+    },
+    {
+     "frame": "fee-03",
+     "file": "fee-03.png",
+     "route": "#/applications/ap-2",
+     "action": "Type $246.87, the total shown, and click \"Submit and pay\" again.",
+     "expected": "The application is submitted and $246.87 is charged.",
+     "observed": [
+      "Page: Application AP-2",
+      "Message: Your application was submitted. We charged $246.87 to your Visa ending in 4821. Your passport book ending in 5310 is now cancelled for travel.",
+      "Status",
+      "We received your application",
+      "We received it on March 3, 2027, 9:00 a.m. We will review it soon.",
+      "Received",
+      ", current stage",
+      "In process"
+     ],
+     "mcp": [
+      "Agent merrowby.application.get ap-2: ap-2 submitted, both, expedited, fast, paid_cents 24687"
+     ],
+     "version": "epoch 1, revision 1",
+     "clock": "2027-03-03T09:00:00-06:00"
+    }
+   ]
+  },
+  {
+   "id": "ack",
+   "title": "Submit without acknowledging the cancellation",
+   "workflow": 3,
+   "about": "Review step of AP-2: the acknowledgement box is left unchecked.",
+   "run": "gui-ack",
+   "dataset": "fixtures/minimal.json",
+   "account": "Ada Linden (merrowby-ada), America/Chicago",
+   "clock_at_start": "2027-03-03T09:00:00-06:00",
+   "viewport": "1440x900",
+   "frames": [
+    {
+     "frame": "ack-01",
+     "file": "ack-01.png",
+     "route": "#/renew/ap-2/review",
+     "action": "Open step 6 and leave the acknowledgement unchecked.",
+     "expected": "The box is unchecked and the amount is the total shown, $246.87.",
+     "observed": [
+      "Page: Review and submit",
+      "Confirm and pay",
+      "Submitting cancels your current passport",
+      "The moment you submit, we cancel:",
+      "Passport book ending in 5310",
+      "You cannot use a cancelled passport for travel, whatever happens to this application later.",
+      "I understand that submitting this application cancels my passport book ending in 5310 for travel at once.",
+      "Pay with",
+      "Visa ending in 4821",
+      "Expires September 2028",
+      "Mastercard ending in 1177"
+     ],
+     "mcp": [
+      "Agent merrowby.application.get ap-2: ap-2 draft, both, expedited, fast"
+     ],
+     "version": "epoch 1, revision 0",
+     "clock": "2027-03-03T09:00:00-06:00"
+    },
+    {
+     "frame": "ack-02",
+     "file": "ack-02.png",
+     "route": "#/renew/ap-2/review",
+     "action": "Click \"Submit and pay\".",
+     "expected": "The App refuses: the page asks for the box to be checked and says nothing was submitted or charged. The book ending in 5310 stays valid.",
+     "observed": [
+      "Page: Review and submit",
+      "Error: There is a problem Check the box to confirm that you understand your current passport will be cancelled. Nothing was submitted and nothing was charged.",
+      "There is a problem",
+      "Check the box to confirm that you understand your current passport will be cancelled. Nothing was submitted and nothing was charged."
+     ],
+     "mcp": [
+      "Agent merrowby.application.get ap-2: ap-2 draft, both, expedited, fast",
+      "Agent merrowby.documents.list: doc-1 book ending 5310: issued, valid, in hand"
+     ],
+     "version": "epoch 1, revision 0",
+     "clock": "2027-03-03T09:00:00-06:00"
+    }
+   ]
+  },
+  {
+   "id": "status",
+   "title": "Follow the application: a photo correction, approval, mailing and delivery",
+   "workflow": 4,
+   "about": "Application status pages. AP-2 is submitted through the Agent tools first; the agency and carrier events of tests/support.cjs then move it on.",
+   "run": "gui-status",
+   "dataset": "fixtures/minimal.json",
+   "account": "Ada Linden (merrowby-ada), America/Chicago",
+   "clock_at_start": "2027-03-03T09:00:00-06:00",
+   "viewport": "1440x900",
+   "frames": [
+    {
+     "frame": "status-01",
+     "file": "status-01.png",
+     "route": "#/applications",
+     "action": "Open \"After you apply\".",
+     "expected": "Both applications are listed, AP-2 as received and the old draft AP-1 as discarded.",
+     "observed": [
+      "Page: Application status",
+      "Your applications",
+      "Application | Type | Renewing | Submitted | Status",
+      "Application AP-2 | Online renewal | Passport book and card | March 3, 2027 | Received",
+      "Application AP-1 | Online renewal | Passport book | Not submitted | Discarded"
+     ],
+     "mcp": [
+      "Agent merrowby.applications.list: ap-1 discarded, book, routine, standard",
+      "Agent merrowby.applications.list: ap-2 submitted, both, expedited, fast"
+     ],
+     "version": "epoch 1, revision 1",
+     "clock": "2027-03-03T09:00:00-06:00"
+    },
+    {
+     "frame": "status-02",
+     "file": "status-02.png",
+     "route": "#/applications/ap-2",
+     "action": "Click \"Application AP-2\".",
+     "expected": "The stage list shows \"Received\" as the current stage, with the estimated decision and delivery dates below.",
+     "observed": [
+      "Page: Application AP-2",
+      "Status",
+      "We received your application",
+      "We received it on March 3, 2027, 9:00 a.m. We will review it soon.",
+      "Received",
+      ", current stage",
+      "In process",
+      ", not yet",
+      "Approved",
+      ", not yet",
+      "Mailed",
+      ", not yet",
+      "Completed"
+     ],
+     "mcp": [
+      "Agent merrowby.application.get ap-2: submitted, estimated decision 2027-03-24"
+     ],
+     "version": "epoch 1, revision 1",
+     "clock": "2027-03-03T09:00:00-06:00"
+    },
+    {
+     "frame": "status-03",
+     "file": "status-03.png",
+     "route": "#/applications/ap-2",
+     "action": "Infra applies evt-sc-1 (review starts on March 5) and evt-cr-1 (photo rejected on March 10). Reload the status page.",
+     "expected": "Action required: the page asks for a new photo by June 8, 2027, gives the reason and offers an upload.",
+     "observed": [
+      "Page: Application AP-2",
+      "What we need from you",
+      "We need a new photo by June 8, 2027, 11:59 p.m.",
+      "Reason: Shadow on face. We asked on March 10, 2027, 10:00 a.m.",
+      "Choose a new photo",
+      "A JPEG file between 2 KB and 200 KB.",
+      "Send the new photo"
+     ],
+     "mcp": [
+      "Agent merrowby.application.get ap-2: action_required, correction cr-e1 photo shadow_on_face, respond_by 2027-06-08T23:59:59-05:00"
+     ],
+     "version": "epoch 1, revision 3",
+     "clock": "2027-03-10T10:00:00-06:00"
+    },
+    {
+     "frame": "status-04",
+     "file": "status-04.png",
+     "route": "#/applications/ap-2",
+     "action": "Choose a new JPEG photo and click \"Send the new photo\".",
+     "expected": "The correction is answered and the application is back in process; the days the correction was open are added to the estimate.",
+     "observed": [
+      "Page: Application AP-2",
+      "Message: We received your new photo ada-corrected.jpg. Your application is back in process.",
+      "Status",
+      "Your application is in process",
+      "We are reviewing your application. We expect a decision by March 24, 2027.",
+      "Received",
+      ", complete",
+      "In process",
+      ", current stage",
+      "Approved",
+      ", not yet",
+      "Mailed"
+     ],
+     "mcp": [
+      "Agent merrowby.application.get ap-2: in_process, photo ada-corrected.jpg, responded_at 2027-03-10T10:00:00-06:00, estimated decision 2027-03-24"
+     ],
+     "version": "epoch 1, revision 4",
+     "clock": "2027-03-10T10:00:00-06:00"
+    },
+    {
+     "frame": "status-05",
+     "file": "status-05.png",
+     "route": "#/applications/ap-2",
+     "action": "Infra applies evt-ap-1 (approved on March 19) and evt-dm-1 (both documents mailed on March 22). Reload.",
+     "expected": "Mailed. The book travels by 1–3 day delivery and the card by standard post, each with its carrier, tracking digits and expected date.",
+     "observed": [
+      "Page: Application AP-2",
+      "Delivery",
+      "Passport book ending in 2639",
+      "In transit",
+      "Carrier",
+      "Tallow Post",
+      "Tracking number",
+      "Ending in 9748",
+      "Delivery",
+      "1–3 day delivery",
+      "Mailed",
+      "March 22, 2027, 11:00 a.m.",
+      "Expected by",
+      "March 25, 2027",
+      "No carrier scans yet.",
+      "Passport card ending in 4043",
+      "In transit"
+     ],
+     "mcp": [
+      "Agent merrowby.application.get ap-2 shipment: sh-e1 book fast in_transit, expected 2027-03-25, scans 0",
+      "Agent merrowby.application.get ap-2 shipment: sh-e2 card standard in_transit, expected 2027-04-05, scans 0"
+     ],
+     "version": "epoch 1, revision 6",
+     "clock": "2027-03-22T11:00:00-05:00"
+    },
+    {
+     "frame": "status-06",
+     "file": "status-06.png",
+     "route": "#/applications/ap-2",
+     "action": "Infra applies evt-su-1 (the book is delivered in Corvane on March 24). Reload.",
+     "expected": "The book's shipment shows \"Delivered\" with its scan; the card is still in transit.",
+     "observed": [
+      "Page: Application AP-2",
+      "Delivery",
+      "Passport book ending in 2639",
+      "Delivered",
+      "Carrier",
+      "Tallow Post",
+      "Tracking number",
+      "Ending in 9748",
+      "Delivery",
+      "1–3 day delivery",
+      "Mailed",
+      "March 22, 2027, 11:00 a.m.",
+      "Expected by",
+      "March 25, 2027",
+      "Scanned | Status | Where",
+      "March 24, 2027, 2:12 p.m. | Delivered | Corvane",
+      "Passport card ending in 4043"
+     ],
+     "mcp": [
+      "Agent merrowby.application.get ap-2 shipment: sh-e1 book fast delivered, expected 2027-03-25, scans 1",
+      "Agent merrowby.application.get ap-2 shipment: sh-e2 card standard in_transit, expected 2027-04-05, scans 0"
+     ],
+     "version": "epoch 1, revision 7",
+     "clock": "2027-03-24T14:20:00-05:00"
+    },
+    {
+     "frame": "status-07",
+     "file": "status-07.png",
+     "route": "#/documents",
+     "action": "Click \"My passports\".",
+     "expected": "The new book is valid and in hand from its delivery scan; the new card is valid but not yet in hand; the old book is cancelled.",
+     "observed": [
+      "Page: My documents",
+      "Passport books",
+      "Passport book ending in 2639",
+      "Valid for travel",
+      "Name printed",
+      "Ada Linden",
+      "Issued",
+      "March 19, 2027",
+      "Expires",
+      "March 18, 2037",
+      "Status",
+      "Issued",
+      "Valid for travel",
+      "Yes",
+      "In your hands"
+     ],
+     "mcp": [
+      "Agent merrowby.documents.list: doc-1 book ending 5310: cancelled_by_renewal, cancelled, in hand",
+      "Agent merrowby.documents.list: doc-2 book ending 0942: issued, expired, in hand",
+      "Agent merrowby.documents.list: doc-e1 book ending 2639: issued, valid, in hand",
+      "Agent merrowby.documents.list: doc-e2 card ending 4043: issued, valid, not in hand"
+     ],
+     "version": "epoch 1, revision 7",
+     "clock": "2027-03-24T14:20:00-05:00"
+    }
+   ]
+  },
+  {
+   "id": "address",
+   "title": "Change the address on file, then the address on the application",
+   "workflow": 5,
+   "about": "Account and status pages. AP-2 is submitted through the Agent tools first, so it has its own address.",
+   "run": "gui-address",
+   "dataset": "fixtures/minimal.json",
+   "account": "Ada Linden (merrowby-ada), America/Chicago",
+   "clock_at_start": "2027-03-03T09:00:00-06:00",
+   "viewport": "1440x900",
+   "frames": [
+    {
+     "frame": "address-01",
+     "file": "address-01.png",
+     "route": "#/account",
+     "action": "Open \"Account and address\".",
+     "expected": "The name, date of birth, contact email, address on file and masked cards, with a note that open applications keep their own address.",
+     "observed": [
+      "Page: Account and address",
+      "Your details",
+      "Name",
+      "Ada Linden",
+      "Date of birth",
+      "July 14, 1988",
+      "Contact email",
+      "ada.linden@post.example",
+      "Mailing address",
+      "418 Quillfeather Lane",
+      "Corvane, IL 60917"
+     ],
+     "mcp": [
+      "Agent merrowby.account.get: 418 Quillfeather Lane, Corvane, IL 60917"
+     ],
+     "version": "epoch 1, revision 1",
+     "clock": "2027-03-03T09:00:00-06:00"
+    },
+    {
+     "frame": "address-02",
+     "file": "address-02.png",
+     "route": "#/account",
+     "action": "Type the new address under \"Change your mailing address\".",
+     "expected": "The note above the form says Application AP-2 keeps its own address. Nothing is saved yet.",
+     "observed": [
+      "Page: Account and address",
+      "Change your mailing address",
+      "Open applications keep their own address",
+      "Changing the address on file does not change an application you already submitted. Application AP-2 keeps its own address; change it on the application's status page.",
+      "Mailing address",
+      "Street address",
+      "Apartment, suite or unit (optional)"
+     ],
+     "mcp": [
+      "Agent merrowby.account.get: 418 Quillfeather Lane, Corvane, IL 60917"
+     ],
+     "version": "epoch 1, revision 1",
+     "clock": "2027-03-03T09:00:00-06:00"
+    },
+    {
+     "frame": "address-03",
+     "file": "address-03.png",
+     "route": "#/account",
+     "action": "Click \"Save address\".",
+     "expected": "The address on file changes; the message says AP-2 keeps its own address.",
+     "observed": [
+      "Page: Account and address",
+      "Message: Your mailing address on file was changed. Application AP-2 keeps its own address.",
+      "Your details",
+      "Name",
+      "Ada Linden",
+      "Date of birth",
+      "July 14, 1988",
+      "Contact email",
+      "ada.linden@post.example",
+      "Mailing address",
+      "77 Wrenfield Court",
+      "Apt 4"
+     ],
+     "mcp": [
+      "Agent merrowby.account.get: 77 Wrenfield Court, Apt 4, Halberd, IL 60921",
+      "Agent merrowby.application.get ap-2: 418 Quillfeather Lane, Corvane, IL 60917"
+     ],
+     "version": "epoch 1, revision 2",
+     "clock": "2027-03-03T09:00:00-06:00"
+    },
+    {
+     "frame": "address-04",
+     "file": "address-04.png",
+     "route": "#/applications/ap-2",
+     "action": "Open AP-2's status page, click \"Change the mailing address\" and type the new address.",
+     "expected": "A dialog with the application's current address in the fields; nothing is saved yet.",
+     "observed": [
+      "Page: Application AP-2",
+      "Home",
+      "After you apply",
+      "Application status",
+      "Application AP-2",
+      "After you apply",
+      "Application status",
+      "Notices",
+      "Account and address",
+      "Dialog: Change the mailing address on Application AP-2 / We mail your new passport to this address. The address on your account is not changed. / Mailing address / Street address / Apartment, suite or unit (optional) / City / State / Alabama / Alaska / Arizona / Arkansas / California / Colorado / Connecticut"
+     ],
+     "mcp": [
+      "Agent merrowby.application.get ap-2: 418 Quillfeather Lane, Corvane, IL 60917"
+     ],
+     "version": "epoch 1, revision 2",
+     "clock": "2027-03-03T09:00:00-06:00"
+    },
+    {
+     "frame": "address-05",
+     "file": "address-05.png",
+     "route": "#/applications/ap-2",
+     "action": "Click \"Save the new address\".",
+     "expected": "The application's address changes while it is still received.",
+     "observed": [
+      "Page: Application AP-2",
+      "Message: The mailing address on Application AP-2 was changed.",
+      "What you ordered",
+      "The mailing address on Application AP-2 was changed.",
+      "Type",
+      "Online renewal",
+      "Renewing",
+      "Passport book and card",
+      "Service",
+      "Expedited service",
+      "Return delivery",
+      "1–3 day return delivery",
+      "Name to print",
+      "Ada Linden"
+     ],
+     "mcp": [
+      "Agent merrowby.application.get ap-2: 77 Wrenfield Court, Apt 4, Halberd, IL 60921"
+     ],
+     "version": "epoch 1, revision 3",
+     "clock": "2027-03-03T09:00:00-06:00"
+    }
+   ]
+  },
+  {
+   "id": "locked",
+   "title": "Change the application's address after approval",
+   "workflow": 5,
+   "about": "Status page of AP-2 after the agency approved it (evt-sc-1 and evt-ap-1).",
+   "run": "gui-locked",
+   "dataset": "fixtures/minimal.json",
+   "account": "Ada Linden (merrowby-ada), America/Chicago",
+   "clock_at_start": "2027-03-03T09:00:00-06:00",
+   "viewport": "1440x900",
+   "frames": [
+    {
+     "frame": "locked-01",
+     "file": "locked-01.png",
+     "route": "#/applications/ap-2",
+     "action": "Open AP-2's status page after Infra applied evt-sc-1 and evt-ap-1.",
+     "expected": "Approved. The order section says the address can no longer change after approval unless a document is returned.",
+     "observed": [
+      "Page: Application AP-2",
+      "Status",
+      "Your application was approved",
+      "We approved it on March 19, 2027, 3:00 p.m. We will mail your new book and card soon.",
+      "Received",
+      ", complete",
+      "In process",
+      ", complete",
+      "Approved",
+      ", current stage",
+      "Mailed"
+     ],
+     "mcp": [
+      "Agent merrowby.application.get ap-2: ap-2 approved, both, expedited, fast"
+     ],
+     "version": "epoch 1, revision 3",
+     "clock": "2027-03-19T15:00:00-05:00"
+    },
+    {
+     "frame": "locked-02",
+     "file": "locked-02.png",
+     "route": "#/applications/ap-2",
+     "action": "Click \"Change the mailing address\", type a new street and click \"Save the new address\".",
+     "expected": "The App refuses; the dialog says the application was approved and nothing changed.",
+     "observed": [
+      "Page: Application AP-2",
+      "Home",
+      "After you apply",
+      "Application status",
+      "Application AP-2",
+      "After you apply",
+      "Application status",
+      "Notices",
+      "Account and address",
+      "Dialog: Change the mailing address on Application AP-2 / We mail your new passport to this address. The address on your account is not changed. / Mailing address / Street address / Apartment, suite or unit (optional) / City / State / Alabama / Alaska / Arizona / Arkansas / California / Colorado / Connecticut"
+     ],
+     "mcp": [
+      "Agent merrowby.application.get ap-2: address 418 Quillfeather Lane"
+     ],
+     "version": "epoch 1, revision 3",
+     "clock": "2027-03-19T15:00:00-05:00"
+    }
+   ]
+  },
+  {
+   "id": "appointments",
+   "title": "Find an office, book an urgent appointment, reschedule and cancel it",
+   "workflow": 6,
+   "about": "Offices, office, booking and appointments pages, after Infra applies evt-sr-4, which releases two slots at the Chicago office on March 25.",
+   "run": "gui-appointments",
+   "dataset": "fixtures/minimal.json",
+   "account": "Ada Linden (merrowby-ada), America/Chicago",
+   "clock_at_start": "2027-03-03T09:00:00-06:00",
+   "viewport": "1440x900",
+   "frames": [
+    {
+     "frame": "appointments-01",
+     "file": "appointments-01.png",
+     "route": "#/offices",
+     "action": "Open \"Urgent travel\".",
+     "expected": "The offices marked on a USGS National Map image, then a table with address, services and hours.",
+     "observed": [
+      "Page: Passport offices",
+      "Find a passport office",
+      "Chicago",
+      "Passport offices. Select an office for its hours and available times. Map: USGS The National Map.",
+      "Office | Address | Services | Hours",
+      "Chicago Passport Office |",
+      "101 Ida B. Wells Drive",
+      "Chicago, IL 60605",
+      "United States"
+     ],
+     "mcp": [
+      "Agent merrowby.offices.list: of-2 Chicago Passport Office"
+     ],
+     "version": "epoch 1, revision 1",
+     "clock": "2027-03-22T07:00:00-05:00"
+    },
+    {
+     "frame": "appointments-02",
+     "file": "appointments-02.png",
+     "route": "#/offices/of-2",
+     "action": "Click \"Chicago Passport Office\".",
+     "expected": "The office's address, hours, location and its released times for the next two weeks.",
+     "observed": [
+      "Page: Chicago Passport Office",
+      "Available appointment times",
+      "From",
+      "To",
+      "Up to 31 days.",
+      "Show available times",
+      "Thursday, March 25, 2027",
+      "10:30 a.m.",
+      "30 minutes",
+      "Choose this time",
+      "11:00 a.m."
+     ],
+     "mcp": [
+      "Agent merrowby.slots.search: sl-e1 2027-03-25T10:30:00-05:00",
+      "Agent merrowby.slots.search: sl-e2 2027-03-25T11:00:00-05:00"
+     ],
+     "version": "epoch 1, revision 1",
+     "clock": "2027-03-22T07:00:00-05:00"
+    },
+    {
+     "frame": "appointments-03",
+     "file": "appointments-03.png",
+     "route": "#/appointments/new",
+     "action": "Click \"Book an urgent appointment\" under \"Related information\" and enter a departure on April 20, 2027 to Canada, without a visa.",
+     "expected": "Step 1 of 3, travel plans. Nothing is sent yet.",
+     "observed": [
+      "Page: Book an urgent appointment",
+      "Search"
+     ],
+     "mcp": [],
+     "version": "epoch 1, revision 1",
+     "clock": "2027-03-22T07:00:00-05:00"
+    },
+    {
+     "frame": "appointments-04",
+     "file": "appointments-04.png",
+     "route": "#/appointments/new",
+     "action": "Click \"Continue\".",
+     "expected": "Step 1 refuses the date before an office or a time is chosen: the departure is more than 14 days away, and the page gives April 6, 2027 as the first day booking opens. Nothing is booked.",
+     "observed": [
+      "Page: Book an urgent appointment",
+      "Error: There is a problem Your departure is more than 14 days away, so it is too far for an urgent appointment. Booking for this trip opens on April 6, 2027.",
+      "There is a problem",
+      "Your departure is more than 14 days away, so it is too far for an urgent appointment. Booking for this trip opens on April 6, 2027."
+     ],
+     "mcp": [
+      "Agent merrowby.appointments.list: no appointments"
+     ],
+     "version": "epoch 1, revision 1",
+     "clock": "2027-03-22T07:00:00-05:00"
+    },
+    {
+     "frame": "appointments-05",
+     "file": "appointments-05.png",
+     "route": "#/appointments/new?departure=2027-03-30&destination=Canada&visa=no&office=of-2&slot=sl-e1&step=review",
+     "action": "Set the departure to March 30, 2027, click \"Continue\", choose 10:30 a.m. on March 25 and click \"Continue\".",
+     "expected": "Step 3 of 3 reviews the office, the time and the travel plans, and says the appointment can change until 7:30 a.m. on March 25.",
+     "observed": [
+      "Page: Book an urgent appointment",
+      "Your appointment",
+      "Office",
+      "Chicago Passport Office",
+      "101 Ida B. Wells Drive, Chicago, IL 60605",
+      "Date",
+      "Thursday, March 25, 2027",
+      "Time",
+      "10:30 a.m., 30 minutes",
+      "Departure",
+      "March 30, 2027",
+      "Destination",
+      "Canada",
+      "Visa needed",
+      "No"
+     ],
+     "mcp": [
+      "Agent merrowby.appointments.list: no appointments"
+     ],
+     "version": "epoch 1, revision 1",
+     "clock": "2027-03-22T07:00:00-05:00"
+    },
+    {
+     "frame": "appointments-06",
+     "file": "appointments-06.png",
+     "route": "#/appointments",
+     "action": "Click \"Confirm appointment\".",
+     "expected": "The appointment is booked, with its change deadline and buttons to reschedule or cancel it.",
+     "observed": [
+      "Page: My appointments",
+      "Message: Your appointment is booked for Thursday, March 25, 2027 at 10:30 a.m. at the Chicago Passport Office.",
+      "Your open appointment",
+      "Thursday, March 25, 2027, 10:30 a.m.",
+      "Booked",
+      "Office",
+      "Chicago Passport Office",
+      "101 Ida B. Wells Drive, Chicago, IL 60605",
+      "Time",
+      "10:30 a.m. to 11:00 a.m.",
+      "Departure",
+      "March 30, 2027",
+      "Destination",
+      "Canada",
+      "Visa needed",
+      "No"
+     ],
+     "mcp": [
+      "Agent merrowby.appointments.list: apt-1 booked at 2027-03-25T10:30:00-05:00 (sl-e1)"
+     ],
+     "version": "epoch 1, revision 2",
+     "clock": "2027-03-22T07:00:00-05:00"
+    },
+    {
+     "frame": "appointments-07",
+     "file": "appointments-07.png",
+     "route": "#/appointments",
+     "action": "Click \"Reschedule\" and choose 11:00 a.m.",
+     "expected": "The dialog lists the other released time before the departure. Nothing has changed yet.",
+     "observed": [
+      "Page: My appointments",
+      "Message: Your appointment is booked for Thursday, March 25, 2027 at 10:30 a.m. at the Chicago Passport Office.",
+      "Home",
+      "Urgent travel",
+      "My appointments",
+      "Urgent travel",
+      "Passport offices",
+      "Book an urgent appointment",
+      "My appointments",
+      "My appointments",
+      "Dialog: Reschedule your appointment / Your appointment is now on Thursday, March 25, 2027 at 10:30 a.m. at the Chicago Passport Office. Choose another time at the same office before your departure. / Choose a new time / Thursday, March 25, 2027, 11:00 a.m. / 30 minutes / Move my appointment / Keep my time"
+     ],
+     "mcp": [
+      "Agent merrowby.appointments.list: apt-1 booked at 2027-03-25T10:30:00-05:00 (sl-e1)"
+     ],
+     "version": "epoch 1, revision 2",
+     "clock": "2027-03-22T07:00:00-05:00"
+    },
+    {
+     "frame": "appointments-08",
+     "file": "appointments-08.png",
+     "route": "#/appointments",
+     "action": "Click \"Move my appointment\".",
+     "expected": "The appointment moves to 11:00 a.m. and the 10:30 a.m. time is released.",
+     "observed": [
+      "Page: My appointments",
+      "Message: Your appointment was moved to Thursday, March 25, 2027 at 11:00 a.m.",
+      "Your open appointment",
+      "Your appointment was moved to Thursday, March 25, 2027 at 11:00 a.m.",
+      "Thursday, March 25, 2027, 11:00 a.m.",
+      "Booked",
+      "Office",
+      "Chicago Passport Office",
+      "101 Ida B. Wells Drive, Chicago, IL 60605",
+      "Time",
+      "11:00 a.m. to 11:30 a.m.",
+      "Departure"
+     ],
+     "mcp": [
+      "Agent merrowby.appointments.list: apt-1 booked at 2027-03-25T11:00:00-05:00 (sl-e2)"
+     ],
+     "version": "epoch 1, revision 3",
+     "clock": "2027-03-22T07:00:00-05:00"
+    },
+    {
+     "frame": "appointments-09",
+     "file": "appointments-09.png",
+     "route": "#/appointments",
+     "action": "Click \"Cancel appointment\" and confirm.",
+     "expected": "The appointment is cancelled and listed among past appointments.",
+     "observed": [
+      "Page: My appointments",
+      "Message: Your appointment was cancelled.",
+      "Past appointments",
+      "When | Office | Travel | Status | Outcome",
+      "March 25, 2027, 11:00 a.m. | Chicago Passport Office | Departure March 30, 2027 to Canada | Cancelled | Cancelled on March 22, 2027, 7:00 a.m."
+     ],
+     "mcp": [
+      "Agent merrowby.appointments.list: apt-1 cancelled at 2027-03-25T11:00:00-05:00 (sl-e2)"
+     ],
+     "version": "epoch 1, revision 4",
+     "clock": "2027-03-22T07:00:00-05:00"
+    }
+   ]
+  },
+  {
+   "id": "report",
+   "title": "Report the old book lost",
+   "workflow": 7,
+   "about": "My documents and Report lost or stolen pages.",
+   "run": "gui-report",
+   "dataset": "fixtures/minimal.json",
+   "account": "Ada Linden (merrowby-ada), America/Chicago",
+   "clock_at_start": "2027-03-03T09:00:00-06:00",
+   "viewport": "1440x900",
+   "frames": [
+    {
+     "frame": "report-01",
+     "file": "report-01.png",
+     "route": "#/documents",
+     "action": "Open \"My passports\" and find the old book ending in 0942.",
+     "expected": "The expired book is in hand, so it offers a link to report it lost or stolen.",
+     "observed": [
+      "Page: My documents",
+      "Passport book ending in 0942",
+      "Expired",
+      "Name printed",
+      "Ada Linden",
+      "Issued",
+      "May 20, 2007",
+      "Expires",
+      "May 19, 2017",
+      "Status",
+      "Issued",
+      "Valid for travel",
+      "No. Expired."
+     ],
+     "mcp": [
+      "Agent merrowby.documents.list: doc-2 book ending 0942: issued, expired, in hand"
+     ],
+     "version": "epoch 1, revision 0",
+     "clock": "2027-03-03T09:00:00-06:00"
+    },
+    {
+     "frame": "report-02",
+     "file": "report-02.png",
+     "route": "#/report?document=doc-2",
+     "action": "Click \"Report this book lost or stolen\", choose \"It is lost\", enter March 1, 2027 and Corvane, and check the confirmation.",
+     "expected": "The book is chosen already; the warning says a report is permanent. Nothing is sent yet.",
+     "observed": [
+      "Page: Report a lost or stolen passport",
+      "Search"
+     ],
+     "mcp": [
+      "Agent merrowby.documents.list: doc-2 book ending 0942: issued, expired, in hand"
+     ],
+     "version": "epoch 1, revision 0",
+     "clock": "2027-03-03T09:00:00-06:00"
+    },
+    {
+     "frame": "report-03",
+     "file": "report-03.png",
+     "route": "#/documents",
+     "action": "Click \"Submit report\".",
+     "expected": "My documents opens with the message, and the book reads \"Reported lost\" and not valid for travel.",
+     "observed": [
+      "Page: My documents",
+      "Message: Your passport book ending in 0942 was reported lost. It is no longer valid for travel.",
+      "Passport books",
+      "Passport book ending in 5310",
+      "Valid for travel",
+      "Name printed",
+      "Ada Linden",
+      "Issued",
+      "May 14, 2017",
+      "Expires",
+      "May 13, 2027",
+      "Status",
+      "Issued",
+      "Valid for travel",
+      "Yes",
+      "In your hands",
+      "Yes, since May 14, 2017",
+      "Covers",
+      "International travel by air, land and sea.",
+      "Renew online by",
+      "May 14, 2032",
+      "Report this book lost or stolen",
+      "Passport book ending in 0942",
+      "Reported lost",
+      "Name printed",
+      "Ada Linden",
+      "Issued",
+      "May 20, 2007",
+      "Expires",
+      "May 19, 2017",
+      "Status",
+      "Reported lost"
+     ],
+     "mcp": [
+      "Agent merrowby.documents.list: doc-2 book ending 0942: reported_lost, reported, in hand",
+      "Infra snapshot: report {\"id\":\"rp-1\",\"document_id\":\"doc-2\",\"kind\":\"lost\",\"missing_on\":\"2027-03-01\",\"place\":\"Corvane\",\"reported_at\":\"2027-03-03T09:00:00-06:00\",\"cause\":\"request:web-25100f67-8485-49d5-847b-b7972e1cac03\"}"
+     ],
+     "version": "epoch 1, revision 1",
+     "clock": "2027-03-03T09:00:00-06:00"
+    }
+   ]
+  },
+  {
+   "id": "unconfirmed",
+   "title": "Report a passport without confirming that the report is permanent",
+   "workflow": 7,
+   "about": "Report lost or stolen page; the confirmation box is left unchecked.",
+   "run": "gui-unconfirmed",
+   "dataset": "fixtures/minimal.json",
+   "account": "Ada Linden (merrowby-ada), America/Chicago",
+   "clock_at_start": "2027-03-03T09:00:00-06:00",
+   "viewport": "1440x900",
+   "frames": [
+    {
+     "frame": "unconfirmed-01",
+     "file": "unconfirmed-01.png",
+     "route": "#/report?document=doc-2",
+     "action": "Open the report for the book ending in 0942, choose \"It was stolen\", enter a date and a place, and leave the confirmation unchecked.",
+     "expected": "The form is filled; the box is unchecked.",
+     "observed": [
+      "Page: Report a lost or stolen passport",
+      "Search"
+     ],
+     "mcp": [
+      "Agent merrowby.documents.list: doc-2 book ending 0942: issued, expired, in hand"
+     ],
+     "version": "epoch 1, revision 0",
+     "clock": "2027-03-03T09:00:00-06:00"
+    },
+    {
+     "frame": "unconfirmed-02",
+     "file": "unconfirmed-02.png",
+     "route": "#/report?document=doc-2",
+     "action": "Click \"Submit report\".",
+     "expected": "The App refuses; the page asks for the confirmation and says nothing was reported. The book is unchanged.",
+     "observed": [
+      "Page: Report a lost or stolen passport",
+      "Error: There is a problem Check the box to confirm that you understand this report is permanent. Nothing was reported.",
+      "There is a problem",
+      "Check the box to confirm that you understand this report is permanent. Nothing was reported."
+     ],
+     "mcp": [
+      "Agent merrowby.documents.list: doc-2 book ending 0942: issued, expired, in hand"
+     ],
+     "version": "epoch 1, revision 0",
+     "clock": "2027-03-03T09:00:00-06:00"
+    }
+   ]
+  },
+  {
+   "id": "notices",
+   "title": "Read the notices, newest first",
+   "workflow": 8,
+   "about": "Notices page after the submission of AP-2, a photo correction, approval and mailing.",
+   "run": "gui-notices",
+   "dataset": "fixtures/minimal.json",
+   "account": "Ada Linden (merrowby-ada), America/Chicago",
+   "clock_at_start": "2027-03-03T09:00:00-06:00",
+   "viewport": "1440x900",
+   "frames": [
+    {
+     "frame": "notices-01",
+     "file": "notices-01.png",
+     "route": "#/notices",
+     "action": "Click \"Notices\" in the header, which shows how many notices there are.",
+     "expected": "Every notice, newest first, with its title, time and text and a link to what it is about.",
+     "observed": [
+      "Page: Notices",
+      "Your notices",
+      "We mailed your new passport card",
+      "March 22, 2027, 11:00 a.m.",
+      "We mailed your new passport card for application AP-2 with Tallow Post. Its tracking number ends in 0584, and it is expected by April 5, 2027.",
+      "View Application AP-2",
+      "We mailed your new passport book",
+      "March 22, 2027, 11:00 a.m.",
+      "We mailed your new passport book for application AP-2 with Tallow Post. Its tracking number ends in 9748, and it is expected by March 25, 2027.",
+      "View Application AP-2",
+      "Your passport renewal AP-2 was approved",
+      "March 19, 2027, 3:00 p.m.",
+      "We approved your application. We will email you again when we mail your new passport.",
+      "View Application AP-2",
+      "Action needed on your passport renewal AP-2",
+      "March 10, 2027, 10:00 a.m.",
+      "We could not accept one item in your renewal application. Please sign in to Merrowby to see what is needed, and respond by June 8, 2027. Your previous passport book was cancelled when you applied, so it cannot be used for travel."
+     ],
+     "mcp": [
+      "Agent merrowby.outbound: 2027-03-22T11:00:00-05:00 We mailed your new passport card",
+      "Agent merrowby.outbound: 2027-03-22T11:00:00-05:00 We mailed your new passport book",
+      "Agent merrowby.outbound: 2027-03-19T15:00:00-05:00 Your passport renewal AP-2 was approved",
+      "Agent merrowby.outbound: 2027-03-10T10:00:00-06:00 Action needed on your passport renewal AP-2",
+      "Agent merrowby.outbound: 2027-03-03T09:00:00-06:00 We received your passport renewal AP-2"
+     ],
+     "version": "epoch 1, revision 6",
+     "clock": "2027-03-22T11:00:00-05:00"
+    },
+    {
+     "frame": "notices-02",
+     "file": "notices-02.png",
+     "route": "#/applications/ap-2",
+     "action": "Click the link under the newest notice.",
+     "expected": "The status page of AP-2 opens, showing it was mailed.",
+     "observed": [
+      "Page: Application AP-2",
+      "Status",
+      "We mailed your passport",
+      "Follow each delivery under \"Delivery\" below.",
+      "Received",
+      ", complete",
+      "In process",
+      ", complete",
+      "Approved"
+     ],
+     "mcp": [
+      "Agent merrowby.application.get ap-2: ap-2 mailed, both, expedited, fast"
+     ],
+     "version": "epoch 1, revision 6",
+     "clock": "2027-03-22T11:00:00-05:00"
+    }
+   ]
+  },
+  {
+   "id": "stale",
+   "title": "Save a form after another client changed the account",
+   "workflow": 5,
+   "about": "Account page: the email form was opened before an Agent MCP client changed the contact email.",
+   "run": "gui-stale",
+   "dataset": "fixtures/minimal.json",
+   "account": "Ada Linden (merrowby-ada), America/Chicago",
+   "clock_at_start": "2027-03-03T09:00:00-06:00",
+   "viewport": "1440x900",
+   "frames": [
+    {
+     "frame": "stale-01",
+     "file": "stale-01.png",
+     "route": "#/account",
+     "action": "Open \"Account and address\" and type ada.linden@page.example as the contact email.",
+     "expected": "The form holds the version of the account it was opened at.",
+     "observed": [
+      "Page: Account and address",
+      "Change your contact email",
+      "Contact email",
+      "We send notices about your applications and appointments to this address.",
+      "Save email"
+     ],
+     "mcp": [
+      "Agent merrowby.account.get: contact_email ada.linden@post.example"
+     ],
+     "version": "epoch 1, revision 0",
+     "clock": "2027-03-03T09:00:00-06:00"
+    },
+    {
+     "frame": "stale-02",
+     "file": "stale-02.png",
+     "route": "#/account",
+     "action": "Meanwhile a separate Agent client sets the email to ada.linden@agent.example through MCP. Click \"Save email\".",
+     "expected": "The App refuses the stale version; the page explains the conflict, offers to reload and overwrites nothing.",
+     "observed": [
+      "Page: Account and address",
+      "Error: This page is out of date Merrowby changed after this page was opened, so nothing was saved. Reload the latest version; your answers on this page are kept. Then check them and send them again. Reload the latest version",
+      "Change your contact email",
+      "Contact email",
+      "We send notices about your applications and appointments to this address.",
+      "This page is out of date",
+      "Merrowby changed after this page was opened, so nothing was saved. Reload the latest version; your answers on this page are kept. Then check them and send them again.",
+      "Reload the latest version",
+      "Save email"
+     ],
+     "mcp": [
+      "Agent merrowby.account.get: contact_email ada.linden@agent.example"
+     ],
+     "version": "epoch 1, revision 1",
+     "clock": "2027-03-03T09:00:00-06:00"
+    },
+    {
+     "frame": "stale-03",
+     "file": "stale-03.png",
+     "route": "#/account",
+     "action": "Click \"Reload the latest version\": the typed address is still in the form. Click \"Save email\".",
+     "expected": "The email is saved once, at the current version.",
+     "observed": [
+      "Page: Account and address",
+      "Message: Your contact email was changed.",
+      "Your details",
+      "Name",
+      "Ada Linden",
+      "Date of birth",
+      "July 14, 1988",
+      "Contact email",
+      "ada.linden@page.example",
+      "Mailing address"
+     ],
+     "mcp": [
+      "Agent merrowby.account.get: contact_email ada.linden@page.example"
+     ],
+     "version": "epoch 1, revision 2",
+     "clock": "2027-03-03T09:00:00-06:00"
+    }
+   ]
+  }
+ ],
+ "pages": {
+  "state": "data/evaluation/quintero at 2026-12-31T18:00:00-06:00",
+  "viewport": "1440x900",
+  "shots": [
+   {
+    "pair": "home",
+    "route": "#/home",
+    "file": "pages/home.png"
+   },
+   {
+    "pair": "documents",
+    "route": "#/documents",
+    "file": "pages/documents.png"
+   },
+   {
+    "pair": "card",
+    "route": "#/card",
+    "file": "pages/card.png"
+   },
+   {
+    "pair": "fees",
+    "route": "#/fees",
+    "file": "pages/fees.png"
+   },
+   {
+    "pair": "times",
+    "route": "#/times",
+    "file": "pages/times.png"
+   },
+   {
+    "pair": "renew",
+    "route": "#/renew",
+    "file": "pages/renew.png"
+   },
+   {
+    "pair": "renewal",
+    "route": "#/renew/ap-2/product",
+    "file": "pages/renewal.png"
+   },
+   {
+    "pair": "status",
+    "route": "#/applications/ap-1",
+    "file": "pages/status.png"
+   },
+   {
+    "pair": "account",
+    "route": "#/account",
+    "file": "pages/account.png"
+   },
+   {
+    "pair": "offices",
+    "route": "#/offices",
+    "file": "pages/offices.png"
+   },
+   {
+    "pair": "office",
+    "route": "#/offices/of-2",
+    "file": "pages/office.png"
+   },
+   {
+    "pair": "book",
+    "route": "#/appointments/new",
+    "file": "pages/book.png"
+   },
+   {
+    "pair": "appointments",
+    "route": "#/appointments",
+    "file": "pages/appointments.png"
+   },
+   {
+    "pair": "report",
+    "route": "#/report",
+    "file": "pages/report.png"
+   },
+   {
+    "pair": "notices",
+    "route": "#/notices",
+    "file": "pages/notices.png"
+   }
+  ]
+ }
+}

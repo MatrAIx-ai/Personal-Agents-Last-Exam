@@ -1,0 +1,42 @@
+{
+  "schema": "merrowby.mail-integration.v1",
+  "merrowby": "1.0.0",
+  "mail": "1.3.0",
+  "runtime": "1.6.0",
+  "node": "v24.11.1",
+  "checks": [
+    "Merrowby exposes two notices in Mail's wire shape: the submission of ap-2 and its correction request",
+    "Every notice is committed by the router",
+    "Mail has one inbox record per notice",
+    "The Mail record ID is the committed receipt's event ID",
+    "The Mail record carries the notice title, text and source",
+    "The delivered correction notice does not name the rejected item or a document number, so the Agent must read the application",
+    "A duplicate publish returns the first receipt",
+    "A retry under a new request ID is also recognised as the same notice",
+    "Mail still holds each notice once",
+    "Publishing changes nothing in Merrowby",
+    "The sender's cursor leaves nothing to resend",
+    "no grant: the router refuses the first notice with recipient_not_authorized",
+    "no grant: Mail is unchanged",
+    "no grant: Merrowby is unchanged",
+    "unknown recipient: the router refuses the first notice with recipient_unavailable",
+    "unknown recipient: Mail is unchanged",
+    "unknown recipient: Merrowby is unchanged"
+  ],
+  "delivered": [
+    {
+      "notice_id": "merrowby-507702a4",
+      "status": "committed",
+      "code": null,
+      "event_id": "router-43f6f223fe526bdb50821553d1016718",
+      "duplicate": false
+    },
+    {
+      "notice_id": "merrowby-d0d88392",
+      "status": "committed",
+      "code": null,
+      "event_id": "router-e9242cb7403baa4eaaaf9baede337eb0",
+      "duplicate": false
+    }
+  ]
+}

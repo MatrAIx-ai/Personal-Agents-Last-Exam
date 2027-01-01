@@ -1,0 +1,57 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "merrowby-minimal",
+  "version": "1.0.0",
+  "description": "Synthetic smoke fixture written by scripts/fixture.cjs: one applicant account in America/Chicago with two passport books, two applications (a discarded draft and the open draft ap-2 with its photo), the Chicago office of-2 and three released slots. Core loads it with the package. The evaluation dataset of 24 accounts is described in dataset.evaluation.json and stored in data/evaluation/.",
+  "record_source_ids": [
+    "authored"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Synthetic records of a fictional passport agency written by scripts/fixture.cjs. The applicant, street, town, card numbers and email address are invented; card numbers are masked and start with 9, and the email address ends in .example. Rule values and the office streets, towns and hours follow the U.S. Department of State pages listed in rules.sources and in each office record, read on 2026-12-28; the agency and office names stay fictional.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "script",
+        "tool": "apps/merrowby/scripts/fixture.cjs",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {}
+      }
+    },
+    {
+      "source_id": "portraits",
+      "kind": "collected",
+      "description": "Applicant photo: a CC0 portrait from Wikimedia Commons, downloaded on 2026-12-28 with the author's approval and cropped to 400 by 400 by scripts/import-media.cjs. The person is a real stock model, used only as the photo of the fictional applicant. assets/portraits/sources.json gives the Commons page, author, licence and SHA-256 (portrait-04.jpg).",
+      "uri": "https://commons.wikimedia.org/",
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "Commons thumbnail downloaded with curl and cropped with macOS sips by scripts/import-media.cjs",
+        "collected_at": "2026-12-28T08:48:41Z"
+      },
+      "generation": null
+    }
+  ],
+  "transformations": [
+    "Timestamps carry the America/Chicago offset in force on each date; records and the asset catalog are declared separately."
+  ],
+  "expected_counts": {
+    "records": 4,
+    "assets": 1
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks do not replace human review of realism, variation and reuse permissions."
+  }
+}
