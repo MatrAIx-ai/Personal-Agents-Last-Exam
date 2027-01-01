@@ -179,6 +179,7 @@ const catalogProvider = obj({...provider.properties,
     'In network on a visit date d when from <= d < to; null from or to is open-ended. source: published by a plan directory or ' +
     'listing, or synthetic where none covers the clinician.'),
   review_summary: describe(nullable(reviewSummary), 'The published totals; null when no reviews are published.'),
+  sees_children: describe({enum: [true, null]}, 'true: the record itself has a pediatric specialty. null: no source says so, which is not a no.'),
   listed_since: nullable(date), bio: nullable(str(1, 3000))
 }, ['id', 'source', 'first_name', 'last_name', 'display_name', 'credential', 'gender', 'photo', 'specialty_ids', 'primary_specialty_id',
   'telehealth', 'visit_types', 'languages', 'bio', 'practice_id', 'location_ids', 'visit_reason_ids', 'accepting_new', 'accepted_plans',
