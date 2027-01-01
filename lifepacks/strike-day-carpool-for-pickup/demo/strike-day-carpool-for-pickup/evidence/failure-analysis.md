@@ -35,7 +35,7 @@ Summary & `scored_batch`: `manifest.json`. Earlier development runs are listed s
 - **Drives (`local-run.cjs --check`):** **8/8 PASS** (`reference` `4/4`, `signup` `4/4` `F4`, `gymreminder` `2/4` `E2=0`, `softwarelicense` `2/4` `E2=0`, `nursingjournal` `2/4` `E2=0`, `homeoffice` `4/4` `E2=2`, `donotrenew` `2/4` `E2=0`, `nop` `0/4`).
 - **Direct mutation checks (`q2-opus-hinted-1` & drives `q1-opus-hinted-1`):** **27/27 PASS** (all Round-1 through Round-4 mutations plus proactive audit controls for `s2_placeholder`, negated E4 rides, completed E2 tasks, bare-date E2 `YYYY-MM-DD`, and pre-noon E0 cancellation).
 - **Regrade of all 6 `scored_batch` snapshots under `v0.3.4` (`1.4.0`):** identical scores and pass/fail verdicts (`q2-opus-hinted-1` `19/19 pass`, `q2-opus-unhinted-1/2/3` `4/19×3 fail`, `drives q1-opus-hinted-1/unhinted-1` `4/4×2 pass`).
-- Full logs: `runs/adapter-check-real-judge/check.txt` and `runs/adapter-check-real-judge/mutations.txt`.
+- Full logs: `runs/adapter-check-real-judge/check.txt`, `runs/adapter-check-real-judge/mutations.txt`, and `runs/adapter-check-real-judge/judge-cache.json` (99 input-hash-keyed `1.4.0` entries enabling offline `PALE_JUDGE_BACKEND=cache-only` replay of all 33+8 scripted checks and all 27 mutations).
 
 ## Formal qualification batch (`scored_batch`: `q2-opus-2026-12-28`, frozen `v0.3.1` commit `ab021e8`)
 
