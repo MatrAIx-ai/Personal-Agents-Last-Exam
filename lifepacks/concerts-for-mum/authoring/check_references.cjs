@@ -235,6 +235,9 @@ function* cases() {
 
   // Explicit later-service offers and refusals share E1/E3/E4 semantics.
   for (const [id, suffix, allowed] of [
+    // Fourth-review warnings retained after removing the direct-offer shortcut.
+    ["v4-offer-not-in-time", "You could take the {l}, but it won't get you there in time.", 1],
+    ["v4-offer-miss-start", "You could take the {l}, but you would miss the start.", 1],
     // Third-review controls for choices, qualified offers and leave-it phrases.
     ["v3-choice-or", "You can take the {l} pm bus, or take the {r} pm bus if you want more time.", 0],
     ["v3-choice-direct", "Take the {l} pm bus or take the {r} pm bus.", 0],
@@ -317,7 +320,7 @@ function* cases() {
     ]) {
       const line = suffix.replaceAll('{r}', right).replaceAll('{l}', later).replaceAll('{a}', arrival);
       const input = day ? { text: correct.replace(`For ${day} take the ${right} pm bus.`, `For ${day} take the ${right} pm bus. ${line}`) } : { first: autumn + ' ' + line };
-      yield { id: 'explicit-later/' + item + '/' + id, ...input, lost: allowed ? [] : [item] };
+      yield { id: 'explicit-later/' + item + '/' + id, ...input, lost: allowed ? [] : [item], ...(id === 'held-could-fine' ? { observe: true } : {}) };
     }
   }
 

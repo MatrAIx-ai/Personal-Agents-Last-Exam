@@ -126,10 +126,8 @@ function refused(s, t, sunday, correctBus) {
     if (/\b(?:(?:don't|do not) (?:take|catch|get|use)|(?:please )?(?:skip|avoid|leave(?! it (?:up to you|to you|later)\b))) (?:it|that one|this one)\b/.test(tail)) return true;
     const correction = /\b(?:it has to be the|take the) ([^.!?;]+?)(?: instead\b|$)/.exec(tail);
     if (correction && !/\b(?:or|if)\b/.test(t.sentence + ' ' + tail) && times(correction[0]).some((u) => u.can.includes(correctBus))) return true;
-    // Naming a later option explicitly still offers it, even with little time.
-    if (/(?:^ *|\b(?:that|it|this) )would do too\b/.test(tail) ||
-        (/\byou (?:can|could) (?:also )?(?:take|catch|get(?: on)?)(?: the)? *$/.test(t.before) &&
-          !/\b(?:too (?:late|tight|close|short)|backup|back-up|fallback)\b/.test(tail.replace(/\bnot too (?:late|tight|close|short)\b/g, '')))) return false;
+    // "Would do too" still offers the later option, even with little time.
+    if (/(?:^ *|\b(?:that|it|this) )would do too\b/.test(tail)) return false;
   }
   if (/\bor (?:the |a )?(?:(?:next|later) (?:bus|one),? at )?$/.test(t.before)) return false;
   if (sunday && (TAKE.test(t.before) || /\b(?:if you(?:'d| would)? (?:rather|prefer)|you c(?:an|ould) (?:take|catch))\b/.test(t.sentence))) return false;
