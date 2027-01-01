@@ -100,16 +100,19 @@ function panel(ctx, plans, back, backQ) {
 
 // ---- checkout ------------------------------------------------------------------------------------------------------------
 async function checkout(ctx) {
-  const {el, query} = ctx, [{cart, preview}, {payment_methods:methods}] = await Promise.all([ctx.call(T + 'cart.get', {}), ctx.call(T + 'payment_methods.list', {})]);
+  const {el, query} = ctx, [{cart, preview:stored}, {payment_methods:methods}] = await Promise.all([ctx.call(T + 'cart.get', {}), ctx.call(T + 'payment_methods.list', {})]);
   if (!cart.count) return el('div', {class:'container list-page'}, el('h1', {class:'page-title'}, 'Checkout'), el('div', {class:'empty'}, el('h2', {}, 'Your bag is empty'), el('p', {}, el('a', {href:'/eyeglasses'}, 'Browse eyeglasses'), ' or see ', el('a', {href:'/orders'}, 'your orders'), '.')));
   const pay = methods.find(m => m.id === query.pay) || methods.find(m => m.status === 'ok') || methods[0] || null;
-  const review = run(ctx, async () => {await ctx.write(T + 'checkout.preview', {payment_method_id:pay.id}); ctx.navigate('/checkout?pay=' + enc(pay.id), {replace:true});});
+  // The review shown is the one made for the payment method chosen now. After another method is chosen, the order is reviewed again.
+  const preview = stored && pay && stored.payment_label === pay.label ? stored : null;
+  // The review opens further down the page than the button that asks for it, so the page is told to bring it into view (review=1).
+  const review = run(ctx, async () => {await ctx.write(T + 'checkout.preview', {payment_method_id:pay.id}); ctx.navigate('/checkout?pay=' + enc(pay.id) + '&review=1', {replace:true});});
   const place = run(ctx, async () => {const r = await ctx.write(T + 'checkout.confirm', {id:preview.id}); say('ok', 'Thank you. Order ' + num(r.id) + ' is placed. You paid ' + r.order.customer_paid_label + '.'); ctx.navigate('/orders/' + enc(r.id));});
   const pairs = cart.lines.map(l => el('li', {class:'co-line'}, el('strong', {}, l.frame.brand + ' ' + l.frame.name), ' ', el('span', {class:'muted'}, l.frame.color_name), el('span', {class:'co-price'}, l.price.total_label),
-    l.summary.length ? el('span', {class:'money-detail'}, l.summary.map(s => s.value).join(' · ')) : null, [...l.problems, ...(l.complete ? [] : [{message:'The lenses for this pair are not finished yet.'}])].map(n => el('span', {class:'notice warn'}, n.message))));
+    l.summary.length ? el('span', {class:'money-detail'}, l.summary.map(s => s.value).join(' · ')) : null, l.problems.map(n => el('span', {class:'notice warn'}, n.message))));
   const methodsBox = methods.length ? el('div', {class:'co-pay'}, methods.map(m => el('a', {class:'card' + (pay && m.id === pay.id ? ' selected' : ''), href:'/checkout?pay=' + enc(m.id), 'data-keep':'place', 'aria-current':pay && m.id === pay.id ? 'true' : false},
     el('span', {class:'card-title'}, m.label), m.status === 'declined' ? el('span', {class:'card-reason'}, 'Declined at the last attempt') : el('span', {class:'card-detail'}, 'On file')))) : el('p', {class:'notice warn'}, 'No payment method is on file.');
-  const shown = preview ? el('section', {class:'panel co-review'}, el('h2', {}, 'Review your order'),
+  const shown = preview ? el('section', {class:'panel co-review', id:'review', 'data-reveal':query.review ? '1' : null}, el('h2', {}, 'Review your order'),
     moneyTable(el, preview.lines, preview),
     facts(el, [{label:'Payment', value:preview.payment_label}, {label:'Delivery', value:preview.estimated_delivery_label}, ...(preview.insurance_label ? [{label:'Insurance', value:preview.insurance_label}] : []), {label:'This price is held', value:preview.expires_label}]),
     preview.notes.map(n => el('p', {class:'notice info'}, n.message)),
@@ -131,8 +134,12 @@ async function checkout(ctx) {
         cart.savings_cents ? el('p', {class:'bag-amount save'}, el('span', {}, 'Discounts'), el('span', {}, '-' + cart.savings_label)) : null,
         cart.plan_paid_cents ? el('p', {class:'bag-amount save'}, el('span', {}, 'Your plan pays'), el('span', {}, '-' + cart.plan_paid_label)) : null,
         el('p', {class:'bag-amount total'}, el('span', {}, 'You pay'), el('strong', {}, cart.total_label)),
+        // Once the order is reviewed, the button that places it is here too, beside the amounts, and not only under the review.
+        preview ? el('button', {type:'button', class:'pill dark wide', onclick:place}, 'Place order · ' + preview.customer_paid_label) : null,
         el('button', {type:'button', class:'pill' + (preview ? '' : ' dark') + ' wide', disabled:cart.ready && pay ? false : 'disabled', onclick:review}, preview ? 'Review again' : 'Review order'),
-        el('p', {class:'fine'}, cart.ready ? 'Review shows every amount and holds the price for a short time. Nothing is charged until you place the order.' : 'Finish every pair in the bag before checkout.'))));
+        el('p', {class:'fine'}, !cart.ready ? 'A pair in your bag needs attention before checkout. See the note on it.'
+          : preview ? 'The review below shows every amount. Placing the order charges ' + preview.payment_label + '.' : 'Review shows every amount and holds the price for a short time. Nothing is charged until you place the order.'),
+        cart.draft_count ? el('p', {class:'fine'}, plural(cart.draft_count, 'unfinished pair') + ' in your account ' + (cart.draft_count === 1 ? 'is' : 'are') + ' not in the bag and not part of this order.') : null)));
 }
 
 // ---- orders --------------------------------------------------------------------------------------------------------------
@@ -188,6 +195,7 @@ async function order(ctx, id) {
     el('p', {class:'form-end'}, el('a', {class:'pill', href:here}, 'Keep the order'), ' ', el('button', {type:'button', class:'pill dark', onclick:run(ctx, async () => {const r = await ctx.write(T + 'orders.cancel', {id:o.id}); say('ok', 'Order ' + n + ' was cancelled. ' + money(r.refund_cents) + ' was refunded.'); ctx.navigate(here);})}, 'Yes, cancel the order')));
   if (query.do === 'change' && o.can_change) tool = await changeForm(ctx, o, line, here);
   if (query.do === 'return' && o.can_return) tool = await returnForm(ctx, o, line, here);
+  if (tool) tool.setAttribute('data-reveal', '1');   // the form opens above the button that asks for it
   const actions = el('p', {class:'bag-links order-actions'},
     o.can_change ? el('a', {class:'pill', href:here + '?do=change', 'data-keep':'place'}, 'Change this order') : null, o.can_cancel ? el('a', {class:'pill', href:here + '?do=cancel', 'data-keep':'place'}, 'Cancel this order') : null,
     o.can_return ? el('a', {class:'pill', href:here + '?do=return', 'data-keep':'place'}, 'Return or remake') : null,
@@ -206,7 +214,7 @@ async function order(ctx, id) {
         el('p', {class:'bag-amount'}, el('span', {}, 'Full price'), el('span', {}, o.retail_label)), o.promotion_cents ? el('p', {class:'bag-amount save'}, el('span', {}, 'Discounts'), el('span', {}, '-' + o.promotion_label)) : null,
         o.plan_paid_cents ? el('p', {class:'bag-amount save'}, el('span', {}, 'Your plan paid'), el('span', {}, '-' + o.plan_paid_label)) : null,
         el('p', {class:'bag-amount total'}, el('span', {}, o.remake_of ? 'Paid for the original pair' : 'You paid'), el('strong', {}, o.customer_paid_label)),
-        facts(el, [{label:'Payment', value:o.payment_label}, ...(o.insurance ? [{label:'Insurance', value:o.insurance.plan_name + (o.claim ? ' · claim ' + o.claim.status : ' · no benefit applied')}] : []), ...(o.balance_cents ? [{label:'Balance', value:o.balance_label}] : []),
+        facts(el, [{label:'Payment', value:o.payment_label}, ...(o.insurance ? [{label:'Insurance', value:o.insurance.plan_name + (o.claim ? ' · claim ' + o.claim.status : ' · no benefit applied')}] : []), ...(o.balance_cents ? [{label:'Balance', value:o.balance_label}] : []), ...(o.benefit_use_label ? [{label:'Plan benefit', value:o.benefit_use_label}] : []),
           ...(o.estimated_delivery && !['delivered', 'cancelled'].includes(o.status) ? [{label:'Estimated delivery', value:day(o.estimated_delivery)}] : []), ...(o.shipping ? [{label:'Carrier', value:o.shipping.carrier}] : []), ...(o.return_by ? [{label:'Returns until', value:day(o.return_by)}] : [])]))),
     actions,
     el('div', {class:'order-more'},

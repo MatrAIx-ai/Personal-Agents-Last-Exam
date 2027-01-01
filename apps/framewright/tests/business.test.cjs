@@ -78,6 +78,20 @@ test('each filter narrows the list, and filters combine', () => {
   assert.deepEqual(found({query:B.brand + ' ' + B.model_code}), ids(all.filter(x => words.every(w => [x.brand, x.name, x.model_code, ...x.colors.map(c => c.gtin)].join(' ').toLowerCase().includes(w)))));
   assert.ok(found({query:B.brand + ' ' + B.model_code}).includes(B.frame_id));
   assert.deepEqual(found({query:'no such frame'}), []);
+  // Shape, material and color are searched too, and spaces, hyphens and capitals do not matter (the searches of the review).
+  const has = (q, keep) => {const got = found({query:q}); assert.ok(got.length > 0, q + ' finds frames'); for (const x of all.filter(keep)) assert.ok(got.includes(x.frame_id), q + ' finds ' + x.frame_id); return got;};
+  const fam = v => x => x.colors.some(c => c.family === v), named = (x, re) => re.test(x.brand + ' ' + x.name);
+  assert.deepEqual(has('round', x => x.shape === 'round'), ids(all.filter(x => x.shape === 'round' || named(x, /round/i))));
+  has('tortoise', fam('tortoise'));
+  assert.deepEqual(has('black square', x => x.shape === 'square' && fam('black')(x)), ids(all.filter(x => x.shape === 'square' && x.colors.some(c => c.family === 'black' || /black/i.test(c.name)))));
+  assert.deepEqual(has('Miu Miu black', x => x.brand === 'Miu Miu' && fam('black')(x)), ids(all.filter(x => x.brand === 'Miu Miu' && fam('black')(x))));
+  assert.deepEqual(has('rayban', x => x.brand === 'Ray-Ban'), ids(all.filter(x => x.brand === 'Ray-Ban')));
+  assert.deepEqual(found({query:'RAY BAN'}), found({query:'rayban'}));
+  assert.deepEqual(found({query:'VE-1287'}), ['frm-versace-ve1287']);
+  assert.deepEqual(found({query:'ve 1287'}), ['frm-versace-ve1287']);
+  has('metal', x => x.material_family === 'metal');
+  assert.deepEqual(found({query:'round', shape:'round', color:'gold'}), ids(all.filter(x => x.shape === 'round' && fam('gold')(x))));   // a search and the filters combine
+  assert.deepEqual(found({query:'- -'}), ids(all));                                                                                  // nothing to look for
   assert.equal(code(() => f.call(T + 'frames.search', {price_min_cents:20000, price_max_cents:10000})), 'invalid_arguments');
 });
 

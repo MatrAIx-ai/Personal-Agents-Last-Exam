@@ -16,7 +16,7 @@ Nothing here reaches a real shop. No payment is taken.
 
 ## The five workflows
 
-1. **Frames and favorites.** Browse and search by shape, material, color, size, brand and price. A frame page shows the material as stated, the size numbers, each color with its barcode, price and stock. Save and remove favorites.
+1. **Frames and favorites.** Browse and filter by shape, material, color, size, brand and price. The search box finds a frame by brand, model, shape, material, color or barcode, whatever the spaces, hyphens and capitals ("rayban", "VE-1287", "black square"). A frame page shows the material as stated, the size numbers, each color with its barcode, price and stock. Save and remove favorites.
 2. **Insurance.** A page lists the accepted plans in the store's three groups: online and in store, in store only, out of network. An eligibility check takes the plan, the member's first and last name, date of birth and zip code, and optionally a member ID. The result is `in_network`, `in_store_only`, `out_of_network`, `coverage_ended` or `not_found`. It is held for the session only.
 3. **Prescriptions.** Saved prescriptions per wearer, entered by hand, with an optional document (PDF, PNG or JPEG), or marked "send later". A prescription is `unverified`, then `verified` or `mismatch` through an event.
 4. **Lenses, bag and price.** The lens steps follow the reference: vision need, prescription, lens type, light treatment, thickness, coating, protection plan, review. The bag shows, per pair, the full price, any promotion, what the plan pays and what the customer pays.
@@ -36,10 +36,13 @@ Read on the reference's public pages on 2026-12-30, in the contributor's own bro
 | A promotion and insurance do not combine | `/lc-us/insurance-plans` (fine print) and `/lc-us/faq` ("Can I combine my vision benefits with your current promotion?") |
 | The shape of a benefit: a frame allowance, 20% off what the plan does not cover, 40% off a further complete pair | `/lc-us/insurance-plans` (fine print) |
 | Returns within 30 days of receipt | `/lc-us/faq` ("How do I return an online order?") |
+| An order whose prescription is not sent within 10 days is cancelled | `/lc-us/provide-your-prescription`, the prescription step after checkout, read 2027-01-01. Without an order in progress the page shows an error, but its markup carries the sentence |
+| A pair goes into the bag with "Add to bag" at the end of the lens steps, not before | The lens steps of a frame page |
 
 This store's own rules, where the reference shows none or cannot be seen without a purchase:
 
-- **The 10-day prescription limit.** The reference says only that it asks for the prescription after checkout. No public page states a number of days. The limit is the setting `prescription_limit_days` (10).
+- **The benefit of a plan year is used once.** An order that takes the frame allowance or the covered lenses uses that part for the plan year: the plan's record of the member then shows it from the first day of the next year, and a later order gets the plan's discount for items it does not cover. A cancellation or a refund gives it back. The reference shows no such rule; a real plan decides it.
+- **Drafts.** A pair is a draft until it is added to the bag (`add_to_bag` on `cart.set_lenses` or `cart.set_prescription`, the pages' "Add to bag"). A draft is not counted, does not stand in the way of checkout and takes no benefit. Closing the lens steps discards it; one left by going back is listed apart on the bag page.
 - **Changes and cancellation.** The reference takes them by phone, mostly within an hour of the order. Here the customer changes or cancels in the App until production starts, as the approved plan says.
 - **Thickness and prism.** A thickness is refused when the prescription is stronger than the range the reference states for it. A prescription with prism is `in_store_only`.
 - **The benefit belongs to the member.** A pair made to another wearer's saved prescription is a further pair, not the benefit pair.
@@ -54,7 +57,8 @@ An operation or event that sends a notice writes the notice record in the same c
 
 | Part | What it is | Real or invented |
 |---|---|---|
-| 19 frames in 47 colors | The reference's listings on 2026-12-30: brand, model, shape, material, each color's name, barcode, size numbers and two prices | Real facts. Filter values are worked out; rating, rim and stock were not taken |
+| 16 frames in 26 colors | The reference's listings on 2026-12-30 and 2027-01-01: brand, model, shape, material, each color's name, barcode, size numbers and two prices. 22 frames in 54 colors were read; a color is kept when it has an openly licensed photograph | Real facts. Filter values are worked out; rating, rim and stock were not taken |
+| 29 frame photographs | Photographs of real frames from Wikimedia Commons, each under its own open licence, cropped and scaled. One per color, a second view for three colors | Real photographs. None is stated to show the listed model |
 | 40 lens prices and the 40% offer | The reference's lens steps | Real |
 | 6 plans, 10 networks, 18 benefit schedules, member records | The store's insurance side | Invented |
 | 25 promotion periods, January 2025 to January 2027 | The store's promotion calendar | Invented, except the offer of December 2026 |
@@ -64,11 +68,17 @@ Every record has a label in `evidence/data/labels.json`. The past orders are mad
 
 ### Pictures
 
-The frame photographs shown on the pages are the reference store's own product photographs. They are GUI files under `gui/public/frames/store/`, not seed assets, and each color's `picture` field in the seed is empty. The plan review asked for licensed photographs and said not to copy the store's photos; a search of Wikimedia Commons found 48 freely licensed candidates, none of them of the listed models. **This is open for the reviewer's decision.** If the store's photographs are not acceptable, the folder is removed and the pages fall back to a drawn outline until licensed photographs are supplied; nothing else depends on them.
+Every frame photograph is an openly licensed photograph of a real frame from Wikimedia Commons: CC BY 2.0 (2), CC BY 4.0 (1), CC BY-SA 2.0 (2), CC BY-SA 3.0 (2), CC BY-SA 4.0 (18), CC0 1.0 (3), Public domain (released by the author) (1). The reference store's own photographs are not in the package, and no drawn outline stands in for a photograph.
+
+- **What a picture shows.** A frame of the listing's shape and color. It is not stated to show the listed model. Four photographs are of Ray-Ban frames, by the mark on the temple or by their author's description, and stand under Ray-Ban listings; where an author names another maker, the credit says so. The colors of one listing are photographs of different frames, except the two finishes of the pilot frame.
+- **What the pictures decided.** A color is in the catalogue only when such a photograph was found, and a frame only when one of its colors is. That is why 26 of the 54 colors read are here. Nothing of a kept listing was changed: shape, color name, sizes and prices are as the store stated them.
+- **Where the credits are.** `data/pictures.open.json` gives for each picture its title, author, licence, source page, the SHA-1 of the original, the crop and what it shows. The pages have a "Photo credits" page (`/credits`) with the same credits, and each frame page names the author and licence under its picture. A cropped picture keeps the licence of its original.
+- **How they were found.** Through the category and search listings of Wikimedia Commons (metadata only, one request every five seconds), chosen by eye from about 2,000 listed files, then one fetch of each chosen picture at 1280 pixels. Two photographs with another brand's mark in plain sight and one with a shop's price tag were left out.
+- **The evidence.** The screenshots in `evidence/screenshots/` show these photographs only. The three side-by-side examples in `evidence/data/examples/` show the reference store's page with its photographs covered.
 
 ### Collection route
 
-The frame listings were read from the reference's public pages in the contributor's own browser, one page about every five seconds, with an assistant. Facts only were taken. The reference's terms exclude data gathering tools, so the source is marked `review_required` in `contribution/dataset.json` for the reviewer's agreement.
+The frame listings were read from the reference's public pages in the contributor's own browser, one page about every five seconds, with an assistant: the frames of its first list page on 2026-12-30, and three more frames found with its search box on 2027-01-01. Facts only were taken. The reference's terms exclude data gathering tools, so the source is marked `review_required` in `contribution/dataset.json` for the reviewer's agreement. The raw reads of 2026-12-30 were removed from the contributor's machine after the first submission; their size and hash are as recorded then in `evidence/data/real-data.json`. Each color's page address is in `data/frames.store.json`.
 
 ## Run it
 
@@ -78,11 +88,11 @@ From the repository root, with Node 22 or later:
 node apps/framewright/scripts/build.cjs --check              # generated contracts match scripts/contracts.cjs
 node apps/framewright/scripts/generate-fixture.cjs --check   # the seed and the generated files match
 node apps/framewright/scripts/generate-profiles.cjs --check  # the two further fixtures match
-npm test --prefix apps/framewright                           # 54 business tests on the App-only harness
+npm test --prefix apps/framewright                           # 57 business tests on the App-only harness
 node apps/framewright/examples/run.cjs                       # one order from bag to return, one of each of the 12 events
 npm run app:verify -- --app apps/framewright --output .artifacts/framewright.json
 node apps/framewright/examples/dependencies.cjs              # Mail 1.3.0 and Files 1.0.0 over real MCP: 27 checks
-node apps/framewright/evidence/capture.cjs                   # the GUI walk in a real Chrome: 49 steps, 86 checks
+node apps/framewright/evidence/capture.cjs                   # the GUI walk in a real Chrome: 60 steps, 130 checks
 node apps/framewright/scripts/coverage-report.cjs all        # the date coverage reports
 ```
 
@@ -104,7 +114,8 @@ Open the access link it prints. `--profile scenario` withholds the four gated wr
 | `tests/` | `business.test.cjs` brings `lenses.test.cjs` and `orders.test.cjs`; `harness.cjs` checks every call against its schemas |
 | `examples/` | `run.cjs`, `scenario.json`, `schedule.json`, `dependencies.cjs`, `router.json` |
 | `fixtures/` | `minimal.json` with its binding, clock and policies; `profiles/` |
-| `data/` | The facts read from the reference: `frames.store.json`, `lenses.store.json` |
+| `data/` | The facts read from the reference: `frames.store.json`, `lenses.store.json`. The photographs' credits: `pictures.open.json` |
+| `gui/public/frames/open/` | The frame photographs, and `index.json` with their credits for the pages |
 | `evidence/` | The evidence index and what it links |
 
 ## Not implemented

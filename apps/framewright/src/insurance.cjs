@@ -6,6 +6,7 @@
 const crypto = require('node:crypto');
 const c = require('./common.cjs');
 const lenses = require('./lenses.cjs');
+const benefits = require('./benefit.cjs');
 const {fail} = c;
 
 const ACCESS_LABEL = {online:'Accepted online and in store', in_store_only:'Accepted in store only', out_of_network:'Out-of-network'};
@@ -27,21 +28,26 @@ function message(data, e, p) {
 }
 function view(ctx, data, e) {
   const p = c.plan(data, e.plan_id), n = e.network_id ? p.networks.find(x => x.network_id === e.network_id) : null, b = e.benefit, today = c.today(ctx, data);
-  const open = (on, what) => ({available:on <= today, available_on:on, label:on <= today ? what + ' benefit available now' : what + ' benefit available from ' + c.dayLabel(on)});
+  // A part an order of this store took is used for the plan year; it says which order, and when it is available again.
+  const open = (on, what, part) => {
+    const o = b && e.member_id ? benefits.usedBy(data, e.member_id, b.plan_year, part) : null, used = o && on > today;
+    return {available:on <= today, available_on:on, used_by_order:used ? o.order_id : null,
+      label:on <= today ? what + ' benefit available now' : used ? what + ' benefit of ' + b.plan_year + ' used on order ' + o.order_id.replace(/^[a-z]+-/, '') + '. Available again from ' + c.dayLabel(on) : what + ' benefit available from ' + c.dayLabel(on)};
+  };
   const summary = [{label:'Plan', value:p.name + (n ? ' (' + n.name + ')' : '')}];
   if (e.member_name) summary.push({label:'Member', value:e.member_name});
   summary.push({label:'Result', value:RESULT_LABEL[e.result]});
   if (b) {
     const copay = k => b.lens_copay_cents[k] === null ? 'not covered' : c.money(b.lens_copay_cents[k]) + ' copay';
-    summary.push({label:'Frame', value:c.money(b.frame_allowance_cents) + ' allowance, then ' + b.balance_discount_percent + '% off the balance. ' + open(b.frame_available_on, 'Frame').label + '.'});
-    summary.push({label:'Lenses', value:'Single vision: ' + copay('single_vision') + '. Progressive: ' + copay('progressive') + '. ' + open(b.lenses_available_on, 'Lens').label + '.'});
+    summary.push({label:'Frame', value:c.money(b.frame_allowance_cents) + ' allowance, then ' + b.balance_discount_percent + '% off the balance. ' + open(b.frame_available_on, 'Frame', 'frame').label + '.'});
+    summary.push({label:'Lenses', value:'Single vision: ' + copay('single_vision') + '. Progressive: ' + copay('progressive') + '. ' + open(b.lenses_available_on, 'Lens', 'lenses').label + '.'});
     summary.push({label:'Lens options', value:b.option_copays.length ? b.option_copays.map(o => OPTION_LABEL[o.option] + ' ' + c.money(o.copay_cents)).join('; ') + '.' : 'No option is covered.'});
     summary.push({label:'Items not covered', value:b.noncovered_discount_percent + '% off the full price.'});
     summary.push({label:'A further pair', value:b.additional_pair_percent + '% off a complete pair in the same order.'});
     summary.push({label:'Plan year', value:String(b.plan_year)});
   }
   return {id:e.eligibility_id, ...c.copy(e), plan_name:p.name, network_name:n ? n.name : null, result_label:RESULT_LABEL[e.result], message:message(data, e, p), applies_online:e.result === 'in_network',
-    frame:b ? open(b.frame_available_on, 'Frame') : null, lenses:b ? open(b.lenses_available_on, 'Lens') : null, summary};
+    frame:b ? open(b.frame_available_on, 'Frame', 'frame') : null, lenses:b ? open(b.lenses_available_on, 'Lens', 'lenses') : null, summary};
 }
 const get = (ctx, data) => ({insurance:data.insurance ? view(ctx, data, data.insurance) : null});
 const realDay = day => {const t = Date.parse(day + 'T00:00:00Z'); return Number.isFinite(t) && new Date(t).toISOString().slice(0, 10) === day;};

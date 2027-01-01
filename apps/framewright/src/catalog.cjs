@@ -1,6 +1,7 @@
 'use strict';
 // Workflow 1, reads: the account, the frame list with its filters, one frame, and the saved colors.
 const c = require('./common.cjs');
+const lenses = require('./lenses.cjs');
 const {WORDS} = c;
 
 const favoriteOf = (data, frameId, colorId) => data.favorites.find(v => v.frame_id === frameId && v.color_id === colorId) || null;
@@ -22,7 +23,7 @@ function favoriteView(data, v) {
   return {id:v.favorite_id, ...c.copy(v), brand:f.brand, name:f.name, color_name:x.name, color_family:x.family, price_cents:x.price_cents, list_price_cents:x.list_price_cents, ...c.priceLabels(x), stock:c.copy(x.stock), stock_label:c.stockLabel(x.stock), available:c.available(x), picture:x.picture};
 }
 
-const account = (ctx, data) => ({account:{id:data.account_id, account_id:data.account_id, customer:c.copy(data.account.customer), favorites:data.favorites.length, prescriptions:data.prescriptions.length, bag:data.cart.lines.length,
+const account = (ctx, data) => ({account:{id:data.account_id, account_id:data.account_id, customer:c.copy(data.account.customer), favorites:data.favorites.length, prescriptions:data.prescriptions.length, bag:data.cart.lines.filter(lenses.inBag).length, drafts:data.cart.lines.filter(l => !lenses.inBag(l)).length,
   orders:data.orders.length, open_orders:data.orders.filter(o => !['delivered', 'cancelled'].includes(o.status)).length, returns:data.returns.length,
   insurance:data.insurance ? c.plan(data, data.insurance.plan_id).name + ': ' + data.insurance.result.replace(/_/g, ' ') : null, wearers:c.copy(data.wearers),
   require_user_confirmation:data.settings.require_user_confirmation, timezone:data.settings.timezone, signed_out:data.account.signed_out}});
@@ -51,11 +52,17 @@ const SORTS = {
   rating:(a, b) => (b.rating ?? -1) - (a.rating ?? -1) || b.review_count - a.review_count,
   newest:(a, b) => b.listed_on.localeCompare(a.listed_on)
 };
+// What a customer may type about a frame: its brand, model, shape and material, and each colour's name, colour family and
+// barcode. Letters and digits only, so "rayban" finds Ray-Ban and "VE-1287" finds VE1287: each field is squeezed on its own, and a
+// typed word must lie inside one field.
+const squeeze = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '');
+const searchText = f => [f.brand, f.maker, f.name, f.model_code, WORDS.shape[f.shape], f.material, f.material_family === null ? null : WORDS.material[f.material_family],
+  ...f.colors.flatMap(x => [x.name, ...x.name.split(/[^A-Za-z0-9]+/), WORDS.color[x.family], x.code, x.sku, x.gtin])].filter(Boolean).map(squeeze).filter(Boolean).join(' ');
 function framesSearch(ctx, data, args) {
-  const words = (args.query || '').toLowerCase().split(/\s+/).filter(Boolean);
+  const words = (args.query || '').split(/\s+/).map(squeeze).filter(Boolean);
   if (args.price_min_cents !== undefined && args.price_max_cents !== undefined && args.price_min_cents > args.price_max_cents) c.fail('invalid_arguments', 'price_min_cents is above price_max_cents.');
   const base = f => {
-    const text = [f.brand, f.maker, f.name, f.model_code, ...f.colors.flatMap(x => [x.sku, x.gtin])].filter(Boolean).join(' ').toLowerCase();
+    const text = searchText(f);
     return words.every(w => text.includes(w)) && (args.price_min_cents === undefined || f.price_cents >= args.price_min_cents) && (args.price_max_cents === undefined || f.price_cents <= args.price_max_cents)
       && (!args.in_stock_only || f.colors.some(c.available));
   };

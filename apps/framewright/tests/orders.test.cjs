@@ -28,6 +28,7 @@ const bag = (f, {pair = FULL, lenses = SV, rx = 'rx-1'} = {}) => {
   const line = f.call(T + 'cart.set_frame', {frame_id:pair[0].frame_id, color_id:pair[1].color_id}).id;
   if (lenses) f.call(T + 'cart.set_lenses', {line_id:line, ...lenses});
   if (rx === 'later') f.call(T + 'cart.set_prescription', {line_id:line, send_later:true}); else if (rx) f.call(T + 'cart.set_prescription', {line_id:line, prescription_id:rx});
+  if (lenses && (rx || !['single_vision', 'progressive'].includes(lenses.vision_need))) f.call(T + 'cart.set_lenses', {line_id:line, add_to_bag:true});   // "Add to bag", once every step is chosen
   return line;
 };
 const buy = (f, opts = {}) => {bag(f, opts); return f.call(T + 'checkout.confirm', {id:f.call(T + 'checkout.preview', {payment_method_id:opts.pay || 'pm-visa-4417'}).id}).order;};
@@ -145,10 +146,14 @@ test('checkout: a preview with every amount, then a confirm that charges, places
   const f = fixture();
   assert.equal(code(() => f.call(T + 'checkout.preview', {payment_method_id:'pm-visa-4417'})), 'cart_empty');
   const line = bag(f, {lenses:null, rx:null});
-  assert.equal(code(() => f.call(T + 'checkout.preview', {payment_method_id:'pm-visa-4417'})), 'cart_incomplete');
+  // A pair still being built is a draft: it is not in the bag, so there is nothing to check out yet.
+  assert.equal(code(() => f.call(T + 'checkout.preview', {payment_method_id:'pm-visa-4417'})), 'cart_empty');
   f.call(T + 'cart.set_lenses', {line_id:line, ...SV});
-  assert.match(message(() => f.call(T + 'checkout.preview', {payment_method_id:'pm-visa-4417'})), /still needs the prescription/);
+  assert.match(message(() => f.call(T + 'checkout.preview', {payment_method_id:'pm-visa-4417'})), /The bag is empty\. 1 unfinished pair is not in the bag/);
+  assert.deepEqual([f.call(T + 'account.get').account.bag, f.call(T + 'account.get').account.drafts], [0, 1]);
   f.call(T + 'cart.set_prescription', {line_id:line, prescription_id:'rx-1'});
+  assert.equal(code(() => f.call(T + 'checkout.preview', {payment_method_id:'pm-visa-4417'})), 'cart_empty');   // every step chosen, but not added yet
+  f.call(T + 'cart.set_lenses', {line_id:line, add_to_bag:true});
   assert.equal(code(() => f.call(T + 'checkout.preview', {payment_method_id:'pm-nothing'})), 'not_found');
   const cart = f.call(T + 'cart.get').cart, p = f.call(T + 'checkout.preview', {payment_method_id:'pm-visa-4417'}).preview;
   assert.deepEqual([p.kind, p.retail_cents, p.promotion_cents, p.plan_paid_cents, p.customer_paid_cents, p.amount_cents], ['checkout', cart.list_total_cents, cart.savings_cents, 0, cart.total_cents, cart.total_cents]);
@@ -197,6 +202,22 @@ test('checkout.confirm: a preview goes stale by time, price, stock and benefit, 
   const q = g.call(T + 'checkout.preview', {payment_method_id:'pm-mc-0932'});
   assert.equal(code(() => g.call(T + 'checkout.confirm', {id:q.id})), 'payment_declined');
   assert.deepEqual([g.data.orders.length, g.data.cart.lines.length, g.data.previews[0].used_at], [4, 1, null]);
+});
+
+test('the bag shows a checkout review only while it can still be confirmed: a changed price takes the old review away', () => {
+  const f = fixture();
+  bag(f);
+  const p = f.call(T + 'checkout.preview', {payment_method_id:'pm-visa-4417'}).preview;
+  assert.equal(f.call(T + 'cart.get').preview.id, p.id);
+  ev(f, '2027-01-12T09:05:00-05:00', 'catalog.price_changed', {price_id:'type:single_vision:clear', price_cents:16000});
+  const now = f.call(T + 'cart.get');
+  assert.deepEqual([now.preview, now.cart.total_cents !== p.customer_paid_cents], [null, true]);                 // the old amounts are not shown as the review
+  assert.equal(code(() => f.call(T + 'checkout.confirm', {id:p.id})), 'preview_stale');
+  const again = f.call(T + 'checkout.preview', {payment_method_id:'pm-visa-4417'}).preview;
+  assert.deepEqual([f.call(T + 'cart.get').preview.id, again.customer_paid_cents], [again.id, now.cart.total_cents]);
+  // A stock change that stands in the way of the pair takes the review away too.
+  ev(f, '2027-01-12T09:06:00-05:00', 'catalog.stock_changed', {frame_id:FULL[0].frame_id, color_id:FULL[1].color_id, state:'discontinued'});
+  assert.equal(f.call(T + 'cart.get').preview, null);
 });
 
 test('with require_user_confirmation on, a gated write waits for user.confirmed, which approves the newest live preview once', () => {
@@ -257,7 +278,8 @@ test('orders.receipt: an itemized text PDF, the same bytes for the same order st
   assert.ok(bytes.toString('latin1').includes('ORDER TOTAL'), 'the text is in the PDF as text');
   ev(f, '2027-01-12T10:00:00-05:00', 'orders.advance', {order:o.id, to:'rx_verification'});
   assert.notEqual(f.call(T + 'orders.receipt', {id:o.id}).receipt.sha256, r.sha256);                    // the status is on the receipt
-  assert.match(f.call(T + 'orders.receipt', {id:'ord-88190'}).receipt.text.join('\n'), /Refund +\$292\.40/);   // a seeded order with its refund
+  const back = S.orders.find(x => x.order_id === 'ord-88190').payments.find(p => p.kind === 'refund');                      // a seeded order with its refund
+  assert.ok(back && new RegExp('Refund +\\$' + (Math.abs(back.amount_cents) / 100).toFixed(2).replace('.', '\\.')).test(f.call(T + 'orders.receipt', {id:'ord-88190'}).receipt.text.join('\n')));
   assert.equal(code(() => f.call(T + 'orders.receipt', {id:'ord-1'})), 'not_found');
 });
 
@@ -472,25 +494,82 @@ test('insurance.claim_result: paid as previewed, or adjusted with a balance due 
   ev(f, '2027-01-21T09:00:00-05:00', 'insurance.claim_result', {order:b.id, result:'paid'});
   ev(f, '2027-01-21T09:00:00-05:00', 'insurance.claim_result', {order:'ord-88131', result:'paid'});                          // the seeded claim was decided in 2026
   assert.deepEqual(skipped(f), ['no_match', 'no_claim_open', 'no_claim_open']);
-  // A claim the plan pays more on refunds the customer, and a cancelled order has no claim.
+  // The member's benefit of the year went to the first order: a later order in the same year gets nothing from the plan, so it has no claim.
   f.call(T + 'insurance.check', TAMSIN);
-  const c2 = buy(f, {pair:SALE});
-  ev(f, '2027-01-22T09:00:00-05:00', 'insurance.claim_result', {order:c2.id, result:'adjusted', plan_paid_cents:c2.plan_paid_cents + 1000});
-  assert.deepEqual(get(f, c2.id).payments.map(q => [q.kind, q.amount_cents]), [['charge', c2.customer_paid_cents], ['refund', 1000]]);
+  const again = buy(f, {pair:SALE});
+  assert.deepEqual([again.plan_paid_cents, again.claim, again.benefit_use], [0, null, null]);
+  // A claim the plan pays more on refunds the customer.
+  const g = fixture();
+  g.call(T + 'insurance.check', TAMSIN);
+  const c2 = buy(g, {pair:SALE});
+  ev(g, '2027-01-22T09:00:00-05:00', 'insurance.claim_result', {order:c2.id, result:'adjusted', plan_paid_cents:c2.plan_paid_cents + 1000});
+  assert.deepEqual(get(g, c2.id).payments.map(q => [q.kind, q.amount_cents]), [['charge', c2.customer_paid_cents], ['refund', 1000]]);
+});
+
+test('the benefit of a plan year is used once: an order takes it, a later order gets none, and a cancellation or a refund gives it back', () => {
+  const f = fixture(), member = () => f.data.members.find(m => m.member_id === 'mem-bw-204417');
+  const check = () => f.call(T + 'insurance.check', TAMSIN).insurance;
+  let e = check();
+  assert.deepEqual([e.frame.available, e.frame.label, e.lenses.available, e.frame.used_by_order], [true, 'Frame benefit available now', true, null]);
+  // Three orders, one after the other, each with the plan (the steps of the review).
+  const one = buy(f);
+  assert.ok(one.plan_paid_cents >= B27.frame_allowance_cents, 'the first order takes the frame allowance');
+  assert.deepEqual(one.benefit_use, {member_id:'mem-bw-204417', plan_year:2027, frame_restore:'2027-01-01', lenses_restore:'2027-01-01', released_at:null});
+  assert.match(one.benefit_use_label, /uses the frame and lens benefit of plan year 2027/);
+  assert.deepEqual([member().frame_available_on, member().lenses_available_on], ['2028-01-01', '2028-01-01']);
+  // The result held for the session follows, and so does a new check.
+  for (const v of [f.call(T + 'insurance.get').insurance, check()]) {
+    assert.deepEqual([v.frame.available, v.frame.available_on, v.frame.used_by_order, v.lenses.used_by_order], [false, '2028-01-01', one.id, one.id]);
+    assert.equal(v.frame.label, 'Frame benefit of 2027 used on order ' + one.id.slice(4) + '. Available again from Jan 1, 2028');
+    assert.ok(v.summary.find(x => x.label === 'Frame').value.includes('used on order ' + one.id.slice(4)));
+  }
+  at(f, '2027-01-12T09:20:00-05:00');
+  const two = buy(f), three = buy(f);
+  for (const o of [two, three]) {
+    assert.deepEqual([o.plan_paid_cents, o.claim, o.benefit_use, o.benefit_use_label], [0, null, null, null], o.id);
+    assert.equal(o.lines[0].frame.price_cents, pct(FULL[1].list_price_cents, B27.noncovered_discount_percent));   // the plan's discount on an item it does not cover
+  }
+  // Cancelling an order that took nothing changes nothing; cancelling the one that took it gives it back.
+  f.call(T + 'orders.cancel', {id:two.id});
+  assert.equal(member().frame_available_on, '2028-01-01');
+  const gone = f.call(T + 'orders.cancel', {id:one.id}).order;
+  assert.deepEqual([gone.benefit_use.frame_restore, gone.benefit_use.lenses_restore, gone.benefit_use.released_at !== null], [null, null, true]);
+  assert.match(gone.benefit_use_label, /was given back/);
+  assert.deepEqual([member().frame_available_on, member().lenses_available_on], ['2027-01-01', '2027-01-01']);
+  e = f.call(T + 'insurance.get').insurance;
+  assert.deepEqual([e.frame.available, e.frame.label, e.frame.used_by_order], [true, 'Frame benefit available now', null]);
+  const four = buy(f);
+  assert.equal(four.plan_paid_cents, one.plan_paid_cents);                                                        // the next order takes it again
+  // A refund of a delivered order gives it back too; a remake does not.
+  for (const [when, to, extra] of [['2027-01-13T09:00:00-05:00', 'rx_verification'], ['2027-01-14T09:00:00-05:00', 'in_production'], ['2027-01-18T09:00:00-05:00', 'shipped', {carrier:'Parcelway', estimated_delivery:'2027-01-21'}], ['2027-01-21T09:00:00-05:00', 'delivered']])
+    ev(f, when, 'orders.advance', {order:four.id, to, ...(extra || {})});
+  at(f, '2027-01-22T09:00:00-05:00');
+  const r = f.call(T + 'returns.create', {id:f.call(T + 'returns.preview', {order_id:four.id, kind:'refund', reason:'Too heavy.'}).id}).return;
+  assert.equal(member().frame_available_on, '2028-01-01');                                                        // not before the refund is made
+  ev(f, '2027-01-23T09:00:00-05:00', 'returns.advance', {return:r.id, to:'label_issued', carrier:'Parcelway', send_by:'2027-02-06'});
+  ev(f, '2027-01-27T09:00:00-05:00', 'returns.advance', {return:r.id, to:'received'});
+  ev(f, '2027-01-28T09:00:00-05:00', 'returns.advance', {return:r.id, to:'refunded'});
+  assert.deepEqual([member().frame_available_on, member().lenses_available_on, get(f, four.id).benefit_use.released_at !== null], ['2027-01-01', '2027-01-01', true]);
+  // The benefit is the member's: Dayo's record is untouched by all of this, and an order of 2026 keeps what it took in 2026.
+  assert.equal(f.data.members.find(m => m.member_id === 'mem-bw-204418').frame_available_on, '2027-03-01');
+  assert.deepEqual(S.orders.find(o => o.order_id === 'ord-88131').benefit_use, {member_id:'mem-bw-204417', plan_year:2026, frame_restore:'2026-01-01', lenses_restore:'2026-01-01', released_at:null});
+  // A seed in which an order holds a benefit the plan's record shows as free is refused.
+  assert.equal(code(() => fixture({patch:d => {d.members.find(m => m.member_id === 'mem-bw-204417').frame_available_on = '2026-06-01';}})), 'invalid_seed');
 });
 
 // ---- returns ----------------------------------------------------------------------------------------------------------------
 test('returns: a refund through preview, create and the store\'s three steps, inside the window only', () => {
-  const f = fixture(), paid = S.orders.find(o => o.order_id === 'ord-88204').customer_paid_cents;
+  const f = fixture(), seeded = S.orders.find(o => o.order_id === 'ord-88204'), paid = seeded.customer_paid_cents;
+  const item = (() => {const l = seeded.lines[0], fr = S.frames.find(x => x.frame_id === l.frame_id); return fr.brand + ' ' + fr.name + ', ' + fr.colors.find(x => x.color_id === l.color_id).name;})();
   assert.deepEqual([get(f, 'ord-88204').return_by, get(f, 'ord-88204').can_return], ['2027-02-03', true]);
   assert.equal(code(() => f.call(T + 'returns.preview', {order_id:'ord-88067', kind:'refund', reason:'Too late'})), 'return_window_closed');
   assert.equal(code(() => f.call(T + 'returns.preview', {order_id:'ord-88190', kind:'refund', reason:'Again'})), 'return_window_closed');
   assert.equal(code(() => f.call(T + 'returns.preview', {order_id:'ord-88204', kind:'refund', reason:'x', prescription_id:'rx-1'})), 'invalid_arguments');
   const p = f.call(T + 'returns.preview', {order_id:'ord-88204', kind:'refund', reason:'The left lens feels off.'}).preview;
-  assert.deepEqual([p.kind, p.amount_cents, p.amount_label, p.order_id], ['return', -paid, 'Refund of $351.60', 'ord-88204']);
+  assert.deepEqual([p.kind, p.amount_cents, p.amount_label, p.order_id], ['return', -paid, 'Refund of $' + (paid / 100).toFixed(2), 'ord-88204']);
   assert.equal(f.data.returns.length, 1);
   const r = f.call(T + 'returns.create', {id:p.id}).return;
-  assert.deepEqual([r.id, r.status, r.kind, r.refund_cents, r.label, r.item], ['ret-4101', 'requested', 'refund', paid, null, 'Versace VE3393D, Brown/pink']);
+  assert.deepEqual([r.id, r.status, r.kind, r.refund_cents, r.label, r.item], ['ret-4101', 'requested', 'refund', paid, null, item]);
   assert.equal(code(() => f.call(T + 'returns.create', {id:p.id})), 'preview_used');
   assert.equal(code(() => f.call(T + 'returns.preview', {order_id:'ord-88204', kind:'refund', reason:'Twice'})), 'already_returned');
   ev(f, '2027-01-13T09:00:00-05:00', 'returns.advance', {return:'newest_eligible', to:'refunded'});                          // not received yet

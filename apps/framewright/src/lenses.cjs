@@ -47,6 +47,11 @@ function stepsFor(lenses) {
   return ['vision_need', 'prescription', 'lens_type', ...light, 'thickness', 'addon', 'protection_plan'];
 }
 const chosen = (line, step) => step === 'prescription' ? line.prescription !== null : !!line.lenses && line.lenses[step] !== null;
+// A pair is complete once every step its vision need asks for is chosen. A pair is in the bag once it is complete and was
+// added ("Add to bag", add_to_bag). Until then it is a draft, which the bag's count, its total, checkout and the insurance
+// benefit all leave out.
+const complete = line => line.lenses !== null && stepsFor(line.lenses).every(s => chosen(line, s));
+const inBag = line => line.in_bag === true && complete(line);
 
 // ---- prescriptions against a pair -----------------------------------------------
 // The strongest power in any direction of either eye: the sphere, or the sphere with the cylinder added.
@@ -105,13 +110,17 @@ function forMember(data, line) {
   const r = data.prescriptions.find(x => x.prescription_id === line.prescription.prescription_id), w = r && data.wearers.find(x => x.wearer_id === r.wearer_id);
   return !w || sameName(w.name, data.insurance.member_name);
 }
-// One pair is the benefit pair: the first pair in the bag that takes a prescription (or has not chosen its lenses yet)
-// and is not for another wearer. Every other pair is an additional pair. An order line carries the role it was priced with.
+// One pair is the benefit pair: the first pair in the bag that takes a prescription and is not for another wearer. Every
+// other pair in the bag is an additional pair. A draft is not in the bag and never takes the benefit from a pair that is:
+// it is priced as it would be once added, the benefit pair if the bag has none yet. An order line carries the role it
+// was priced with.
+const eligible = (data, l) => (l.lenses === null || RX_NEEDS.includes(l.lenses.vision_need)) && forMember(data, l);
 function role(data, line) {
   if (line.coverage) return line.coverage;
   if (!benefitOf(data)) return 'none';
-  const first = data.cart.lines.find(l => (l.lenses === null || RX_NEEDS.includes(l.lenses.vision_need)) && forMember(data, l));
-  return first && first.line_id === line.line_id ? 'benefit' : 'additional';
+  const first = data.cart.lines.find(l => inBag(l) && eligible(data, l));
+  if (first) return first.line_id === line.line_id ? 'benefit' : 'additional';
+  return !inBag(line) && eligible(data, line) ? 'benefit' : 'additional';
 }
 // What pricing a pair depends on besides the catalogue: its role, and the day (a benefit can start on a later day).
 const env = (ctx, data, line) => ({role:role(data, line), today:data.priced_on || c.today(ctx, data)});
@@ -219,5 +228,5 @@ const eyeText = e => c.power(e.sphere) + (e.cylinder !== null ? ' ' + c.power(e.
 const pdText = p => p.single !== null ? String(p.single) : p.right !== null ? p.right + ' / ' + p.left : 'not given';
 const rxSummary = r => 'Right ' + eyeText(r.right) + ' · Left ' + eyeText(r.left) + ' · PD ' + pdText(r.pd) + (r.prism ? ' · prism' : '');
 
-module.exports = {NEED, TYPE, LIGHT, THICKNESS, ADDON, PLAN, RX_NEEDS, EMPTY, stepsFor, chosen, strongest, hasAdd, expired, thicknessFits, rxProblem, listPrice, promotion, price, steps, withLenses, rxSummary, eyeText, pdText,
+module.exports = {NEED, TYPE, LIGHT, THICKNESS, ADDON, PLAN, RX_NEEDS, EMPTY, stepsFor, chosen, complete, inBag, strongest, hasAdd, expired, thicknessFits, rxProblem, listPrice, promotion, price, steps, withLenses, rxSummary, eyeText, pdText,
   benefitOf, role, env, pct, forMember};

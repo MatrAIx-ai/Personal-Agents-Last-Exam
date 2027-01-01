@@ -1,5 +1,5 @@
 import {el} from '/shared/client.js';
-import {PAGES as STORE_PAGES, shell, preview} from '/src/pages.js';
+import {PAGES as STORE_PAGES, shell, photos} from '/src/pages.js';
 import {PAGES as LENS_PAGES, BARE} from '/src/lenses.js';
 import {PAGES as ORDER_PAGES} from '/src/orders.js';
 const PAGES = {...STORE_PAGES, ...LENS_PAGES, ...ORDER_PAGES};
@@ -10,9 +10,8 @@ const PAGES = {...STORE_PAGES, ...LENS_PAGES, ...ORDER_PAGES};
 // same page and state. The browser keeps no business state of its own.
 export const T = 'framewright.';
 let csrf = '', tools = [];
-// The frame photographs (see pages.js): asks once for the list of pictures among the GUI files. A package without
-// that folder answers with nothing usable, and the pages then show the stand-in outlines.
-const previewReady = fetch('/frames/store/index.json').then(r => r.ok ? r.json() : {}).then(m => {if (m && typeof m === 'object') preview.pictures = m;}).catch(() => {});
+// The frame photographs (see pages.js): asks once for the second views and the credits kept beside the pictures.
+const previewReady = fetch('/frames/open/index.json').then(r => r.ok ? r.json() : {}).then(m => {if (m && typeof m === 'object') {photos.views = m.views || {}; photos.credits = m.credits || [];}}).catch(() => {});
 const pendingWrites = new Map();
 
 async function request(url, method = 'GET', value) {
@@ -41,7 +40,7 @@ export async function write(name, args) {
 // ---- routing ----
 const ROUTES = [[/^\/$/, 'home'], [/^\/eyeglasses$/, 'eyeglasses'], [/^\/frame\/([^/]+)$/, 'frame'], [/^\/favorites$/, 'favorites'], [/^\/account$/, 'account'],
   [/^\/lenses\/([^/]+)$/, 'lenses'], [/^\/bag$/, 'bag'], [/^\/prescriptions$/, 'prescriptions'],
-  [/^\/insurance$/, 'insurance'], [/^\/checkout$/, 'checkout'], [/^\/orders$/, 'orders'], [/^\/orders\/([^/]+)$/, 'order'], [/^\/returns\/([^/]+)$/, 'returned']];
+  [/^\/insurance$/, 'insurance'], [/^\/checkout$/, 'checkout'], [/^\/orders$/, 'orders'], [/^\/orders\/([^/]+)$/, 'order'], [/^\/returns\/([^/]+)$/, 'returned'], [/^\/credits$/, 'credits']];
 let renderNumber = 0;
 export function navigate(href, {replace = false} = {}) {
   // A new page starts at the top; a refresh in place (a filter, a saved color) keeps its position.
@@ -63,6 +62,14 @@ export async function render() {
   document.body.dataset.page = page || 'not-found';
   app.replaceChildren(BARE.has(page) && ctx.account ? body : shell(ctx, body));
   app.setAttribute('aria-busy', 'false');
+  // What a press just produced is brought into view: the message about it (data-flash), or the part of the page it
+  // opened (data-reveal). Without this a refusal shown at the top of a long page would be above the window.
+  const shown = app.querySelector('[data-flash]') || app.querySelector('[data-reveal]');
+  if (shown) {
+    const box = shown.getBoundingClientRect();
+    if (box.top < 90 || box.bottom > window.innerHeight) shown.scrollIntoView({block:'center', behavior:'instant'});
+    if (shown.hasAttribute('data-flash')) shown.focus({preventScroll:true});
+  }
 }
 document.addEventListener('click', e => {
   const a = e.target.closest('a[href]'); if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;

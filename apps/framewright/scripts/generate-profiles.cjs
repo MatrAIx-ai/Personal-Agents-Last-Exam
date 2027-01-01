@@ -79,6 +79,7 @@ function build(name) {
       const line = r.call('cart.set_frame', {frame_id:frame.frame_id, color_id:color.color_id}).id;
       r.call('cart.set_lenses', {line_id:line, ...lenses});
       if (rx) r.call('cart.set_prescription', {line_id:line, prescription_id:rx});
+      r.call('cart.set_lenses', {line_id:line, add_to_bag:true});
       return r.call('checkout.confirm', {id:r.call('checkout.preview', {payment_method_id:pay}).id}).id;
     },
     steps:(order, list) => {for (const [t, to, extra] of list) r.event(t, 'orders.advance', {order, to, ...(extra || {})});}

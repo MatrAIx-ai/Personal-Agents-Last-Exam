@@ -27,7 +27,7 @@ const say = (kind, text) => {flash = {kind, text};};
 function takeFlash(el) {
   if (!flash) return null;
   const f = flash; flash = null;
-  return el('div', {class:'notice ' + f.kind, role:'status'}, f.text);
+  return el('div', {class:'notice ' + f.kind, role:f.kind === 'warn' ? 'alert' : 'status', 'data-flash':'1', tabindex:'-1'}, f.text);
 }
 // The address of the frame list with some filters changed. Changing a filter returns to the first page.
 function listHref(query, changes = {}) {
@@ -37,34 +37,35 @@ function listHref(query, changes = {}) {
   for (const [k, v] of Object.entries(q)) if (v !== undefined && v !== null && v !== '') p.set(k, v);
   return '/eyeglasses' + (p.toString() ? '?' + p : '');
 }
-// The frame photographs are GUI files under gui/public/frames/store, listed in its index.json by frame and color. They
-// are the reference store's own product photographs and are open for the reviewer's decision (README, "Pictures").
-// A package without that folder shows the outline further down instead. Each color's `picture` field in the seed is for
-// licensed photographs, when there are some: it wins over the folder.
-export const preview = {pictures:{}};
-// The views on file for a colour: the angled one, which a tile shows first, and the front one, which it shows under
-// the pointer. A photograph named in the seed comes first.
-const shots = (frame, color) => color.picture ? {angle:color.picture} : preview.pictures[(frame.frame_id || frame.id) + '/' + color.color_id] || null;
-// A colour's photograph. While none is on file, a plain outline in the frame's shape and the colour's family stands
-// in for it, and says so. A swatch dot and the outline take their colour from a style class per colour family
-// (sw-black, ln-black, ...), because the Web Host's content policy allows no inline styles.
+// The frame photographs are GUI files under gui/public/frames/open: openly licensed photographs of real frames, one per
+// colour, named by the colour's `picture` field. They are not the reference store's photographs and are not stated to
+// show the listed model (README, "Pictures"). index.json beside them gives the second view some colours have and the
+// credit of every picture: its title, author, licence and source page, which the "Photo credits" page lists.
+export const photos = {views:{}, credits:[]};
+// The views on file for a colour: its photograph, and a second view where there is one, which a tile shows under the pointer.
+const shots = (frame, color) => color.picture ? {main:color.picture, second:(photos.views[(frame.frame_id || frame.id) + '/' + color.color_id] || {}).second || null} : null;
+// A colour's photograph, filling its box. A seed whose colour names no photograph gets a plain box that says so; nothing
+// is drawn in its place.
 function picture(el, frame, color, cls = '') {
   const s = shots(frame, color), alt = frame.brand + ' ' + frame.name + ' in ' + color.name;
-  if (s && cls.includes('front')) return el('span', {class:'photo shots ' + cls}, el('img', {class:'shot', src:'/frames/' + (s.front || s.angle), alt}));   // one still view, the front one where it is on file
-  if (s) return el('span', {class:'photo shots ' + cls + (s.front ? ' two' : '')}, el('img', {class:'shot shot-angle', src:'/frames/' + s.angle, alt, loading:'lazy'}),
-    s.front ? el('img', {class:'shot shot-front', src:'/frames/' + s.front, alt:'', loading:'lazy'}) : null);
-  return el('div', {class:'photo photo-pending ' + cls, role:'img', 'aria-label':alt + ': photograph to come'},
-    el('span', {class:'specs shape-' + (frame.shape || 'square') + ' ln-' + color.family}, el('i', {}), el('i', {}), el('b', {})), el('span', {class:'photo-note'}, 'Photograph to come'));
+  if (s) return el('span', {class:'photo shots ' + cls + (s.second ? ' two' : '')}, el('img', {class:'shot shot-main', src:'/frames/' + s.main, alt, loading:'lazy'}),
+    s.second ? el('img', {class:'shot shot-second', src:'/frames/' + s.second, alt:'', loading:'lazy'}) : null);
+  return el('div', {class:'photo photo-none ' + cls, role:'img', 'aria-label':alt + ': no photograph'}, el('span', {class:'photo-note'}, 'No photograph'));
 }
-// The frame page shows every view on file, one under the other.
+// Who took a colour's photograph, under it: the licences ask for the author's name, and the customer should know that
+// the picture shows a frame of this shape and colour, not this exact model.
+const creditLine = (el, frame, color) => {
+  const c = photos.credits.find(x => x.frame_id === (frame.frame_id || frame.id) && x.color_id === color.color_id);
+  return c ? el('p', {class:'credit'}, 'Photograph: ' + c.author + ', ' + c.licence + '. It shows a frame of this shape and color, not this exact model. ', el('a', {href:'/credits'}, 'Photo credits')) : null;
+};
+// The frame page shows every view on file, one under the other, with the credit below.
 function gallery(el, frame, color) {
   const s = shots(frame, color), alt = frame.brand + ' ' + frame.name + ' in ' + color.name;
   if (!s) return picture(el, frame, color, 'large');
-  // The front view leads, as on the reference store's frame page; the angled view follows.
-  return el('div', {class:'gallery'}, s.front ? el('img', {class:'view', src:'/frames/' + s.front, alt:alt + ', front view'}) : null, el('img', {class:'view', src:'/frames/' + s.angle, alt}));
+  return el('div', {class:'gallery'}, el('img', {class:'view', src:'/frames/' + s.main, alt}), s.second ? el('img', {class:'view', src:'/frames/' + s.second, alt:alt + ', second view'}) : null, creditLine(el, frame, color));
 }
-// The small box of one colour under a picture: its photograph, or its colour dot while none is on file.
-const mini = (el, frame, x) => {const s = shots(frame, x); return s ? el('img', {class:'thumb-shot', src:'/frames/' + s.angle, alt:'', loading:'lazy'}) : swatch(el, x);};
+// The small box of one colour under a picture: its photograph, or its colour dot where a seed names none.
+const mini = (el, frame, x) => {const s = shots(frame, x); return s ? el('img', {class:'thumb-shot', src:'/frames/' + s.main, alt:'', loading:'lazy'}) : swatch(el, x);};
 const swatch = (el, c, attrs = {}) => el('span', {class:'swatch sw-' + c.family + (c.available === false ? ' swatch-out' : ''), title:c.name + (c.available === false ? ' (' + c.stock_label + ')' : ''), ...attrs});
 // x is a frame, a color or a saved color: "Frame $141", or the current price, the full price struck through and the cut.
 const price = (el, x, cls = '') => x.on_sale
@@ -130,7 +131,8 @@ export function shell(ctx, body) {
       el('div', {}, el('h2', {}, 'Your account'), el('a', {href:'/orders'}, 'Online order status'), el('a', {href:'/favorites'}, 'Saved items'), el('a', {href:'/prescriptions'}, 'Prescriptions'), el('a', {href:'/bag'}, 'Bag'), el('a', {href:'/account'}, 'My account')),
       el('div', {class:'foot-note'}, el('h2', {}, 'About this store'),
         el('p', {}, 'Framewright Optical is a practice store. No order placed here reaches a real shop, and no payment is taken.'),
-        el('p', {}, 'The frames, their colors, sizes and prices are those a large US eyewear store listed on December 30, 2026. Ratings and stock levels were not taken from it. The vision plans, the customer and the orders are invented.')))));
+        el('p', {}, 'The frames, their colors, sizes and prices are those a large US eyewear store listed on December 30, 2026 and January 1, 2027. Ratings and stock levels were not taken from it. The vision plans, the customer and the orders are invented.'),
+        el('p', {}, 'The photographs are openly licensed pictures of real frames of the same shape and color, not of the listed models. ', el('a', {href:'/credits'}, 'Photo credits'))))));
 }
 
 async function home(ctx) {
@@ -208,11 +210,13 @@ async function frame(ctx, id) {
         el('p', {class:'stock ' + (c.available ? 'in' : 'out')}, c.stock_label),
         el('div', {class:'buybar'},
           el('p', {class:'pdp-row buy-price'}, el('strong', {}, 'Frame:'), c.on_sale ? el('span', {}, el('span', {class:'off'}, off(c)), el('s', {class:'was'}, usd2(c.list_price_cents)), el('strong', {}, usd2(c.price_cents))) : el('strong', {}, usd2(c.price_cents))),
-          el('button', {type:'button', class:'pill dark wide', disabled:c.stock.state === 'discontinued' ? 'disabled' : false, onclick:async () => {
-            // A pair starts as a bag line with this frame and color; the lens steps then fill it in.
-            try {ctx.navigate('/lenses/' + encodeURIComponent((await ctx.write(T + 'cart.set_frame', {frame_id:f.frame_id, color_id:c.color_id})).id));} catch (e) {say('warn', e.message); ctx.render();}
+          el('button', {type:'button', class:'pill dark wide', disabled:c.stock.state === 'discontinued' ? 'disabled' : false, onclick:async e => {
+            // A pair starts as a draft with this frame and color; the lens steps fill it in, and their last button adds it
+            // to the bag. Nothing is in the bag before that. A second press finds the same draft.
+            e.currentTarget.disabled = true;
+            try {ctx.navigate('/lenses/' + encodeURIComponent((await ctx.write(T + 'cart.set_frame', {frame_id:f.frame_id, color_id:c.color_id})).id));} catch (x) {say('warn', x.message); ctx.render();}
           }}, 'Select lenses'),
-          el('p', {class:'fine'}, 'Choose your vision need, add your prescription and pick your lenses. Nothing is charged until you place the order at checkout.')))),
+          el('p', {class:'fine'}, 'Choose your vision need, add your prescription and pick your lenses. The pair goes into your bag when you add it at the end. Nothing is charged until you place the order at checkout.')))),
     el('div', {class:'container pdp-rest'},
       el('section', {class:'details', id:'details'},
         el('h2', {}, 'Product details'),
@@ -254,8 +258,23 @@ async function account(ctx) {
     el('section', {class:'panel'}, el('h2', {}, 'Orders'), el('p', {}, el('a', {href:'/orders'}, plural(a.orders, 'order')), a.open_orders ? ', ' + a.open_orders + ' on the way' : '', a.returns ? ' · ' + plural(a.returns, 'return') : '', '.')),
     el('section', {class:'panel'}, el('h2', {}, 'Vision insurance'), a.insurance ? el('p', {}, a.insurance + '. ', el('a', {href:'/insurance'}, 'See your benefits')) : el('p', {}, 'No insurance benefits are applied in this session. ', el('a', {href:'/insurance'}, 'Apply your benefits'))),
     el('section', {class:'panel'}, el('h2', {}, 'Prescriptions'), el('p', {}, el('a', {href:'/prescriptions'}, plural(a.prescriptions, 'saved prescription')), ' for ' + a.wearers.map(w => w.name).join(', ') + '.')),
-    el('section', {class:'panel'}, el('h2', {}, 'Bag'), el('p', {}, el('a', {href:'/bag'}, plural(a.bag, 'pair')))),
+    el('section', {class:'panel'}, el('h2', {}, 'Bag'), el('p', {}, el('a', {href:'/bag'}, plural(a.bag, 'pair')), a.drafts ? ' · ' + plural(a.drafts, 'unfinished pair') + ' not in the bag' : '')),
     el('section', {class:'panel'}, el('h2', {}, 'Saved items'), el('p', {}, el('a', {href:'/favorites'}, plural(a.favorites, 'saved color')))));
+}
+
+// Every photograph with its author, licence and source, as the licences ask.
+async function credits(ctx) {
+  const {el} = ctx, list = photos.credits;
+  return el('div', {class:'container narrow credits-page'},
+    el('h1', {class:'page-title'}, 'Photo credits'),
+    el('p', {}, 'Every frame photograph in this store is an openly licensed picture of a real frame, found on Wikimedia Commons. A picture shows a frame of the listing\'s shape and color. It is not stated to show the listed model, and the colors of one listing are mostly pictures of different frames.'),
+    el('p', {}, 'Each picture was cropped to the frame and scaled. A cropped picture is offered under the same licence as its original. The photographs of the store this practice store is modelled on are not used.'),
+    list.length ? el('ul', {class:'credit-list'}, list.map(c => el('li', {class:'credit-item'},
+      el('a', {class:'credit-thumb', href:'/frame/' + encodeURIComponent(c.frame_id) + '?color=' + encodeURIComponent(c.color_id), 'aria-label':c.shown_as}, el('img', {src:'/frames/' + c.file, alt:'', loading:'lazy'})),
+      el('div', {class:'credit-text'},
+        el('p', {class:'credit-shown'}, c.shown_as),
+        el('p', {}, '"' + c.title + '" by ' + c.author + '. ', c.licence_url ? el('a', {href:c.licence_url, target:'_blank', rel:'noopener'}, c.licence) : c.licence, '. ', el('a', {href:c.source_page, target:'_blank', rel:'noopener'}, 'Source on Wikimedia Commons')),
+        el('p', {class:'muted'}, c.changes + (c.note ? ' ' + c.note : '')))))) : el('p', {class:'muted'}, 'This seed names no photograph.'));
 }
 
 const notFound = ({el}) => el('div', {class:'container error-page'}, el('h1', {}, 'Sorry, the page you\'re looking for can\'t be found.'), el('p', {}, 'Please check the address. ', el('a', {href:'/'}, 'Go to the home page'), ' or ', el('a', {href:'/eyeglasses'}, 'browse eyeglasses'), '.'));
@@ -263,5 +282,5 @@ const error = ({el}, e) => e.code === 'signed_out'
   ? el('div', {class:'container error-page'}, el('h1', {}, 'You have been signed out'), el('p', {}, 'Your session has expired. Sign in again to continue.'))
   : el('div', {class:'container error-page'}, el('h1', {}, 'Something went wrong'), el('p', {}, e.message), el('p', {}, el('a', {href:'/'}, 'Go to the home page')));
 
-export const PAGES = {home, eyeglasses, frame, favorites, account, notFound, error};
+export const PAGES = {home, eyeglasses, frame, favorites, account, credits, notFound, error};
 export {say, takeFlash, picture, usd2, plural};

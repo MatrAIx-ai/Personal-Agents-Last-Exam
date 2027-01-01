@@ -4,7 +4,12 @@
 // THE CATALOGUE IS THE REFERENCE STORE'S. data/frames.store.json holds frames as the store listed them on the day of
 // collection: brand, model, shape, material, and for each colour its name, barcode, three size numbers, full price and
 // current price. scripts/data/parse-store.cjs writes that file from material kept on the collector's machine. The
-// frames come in the order of the store's own list.
+// frames come in the order of the store's own list; three frames read later, found with its search box, come last.
+//
+// THE PHOTOGRAPHS ARE NOT THE STORE'S. data/pictures.open.json lists one openly licensed photograph of a real frame
+// for each colour kept, with its author, licence and source page. A colour is in the catalogue only when such a
+// photograph of a frame of its shape and colour was found, and a frame only when one of its colours is: the store's
+// own product photographs are not in this package. No photograph is stated to show the listed model.
 //
 // What the store's pages do not state is not invented as a fact about a product:
 //   - rim, lens height, maker, rating and reviews are left empty;
@@ -19,35 +24,46 @@ const fs = require('node:fs'), path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const c = require('./contracts.cjs');
 const SRC = require('../data/frames.store.json');
+const PICS = require('../data/pictures.open.json');
 const LENS = require('../data/lenses.store.json');
 const crypto = require('node:crypto');
 const CLOCK = require('../fixtures/clock.json').initial_time;
 const render = value => JSON.stringify(value, null, 2) + '\n';
 const slug = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-const SHAPE = {Square:'square', Rectangle:'rectangle', Oval:'oval', Round:'round', Pilot:'pilot', 'Cat Eye':'cat_eye', 'Cat eye':'cat_eye', Panthos:'panthos', Pillow:'pillow', Irregular:'irregular'};
+const SHAPE = {Square:'square', Rectangle:'rectangle', Oval:'oval', Round:'round', Pilot:'pilot', Butterfly:'butterfly', 'Cat Eye':'cat_eye', 'Cat eye':'cat_eye', Panthos:'panthos', Pillow:'pillow', Irregular:'irregular'};
 const size = width => width <= 49 ? 'narrow' : width <= 53 ? 'medium' : 'wide';
 // The powers the store's own prescription form offers, read on the day of collection. The same for every frame.
 const F = LENS.prescription_form, RX_RANGE = {sphere_min:F.sphere[0], sphere_max:F.sphere[1], cylinder_max:F.cylinder[1]};
+const PICTURE_SOURCE = 'commons-pictures';
 const NOT_STATED = ['rim', 'lens_height_mm', 'maker', 'rating'], WORKED_OUT = ['material_family', 'colors.family', 'size'], STORE_STATE = ['rx_range', 'colors.stock', 'listed_on'];
 
 const labels = {};
-const frames = SRC.frames.map(s => {
+// The first view of each colour's photograph, by barcode, and the second view where there is one.
+const shot = (gtin, view) => (PICS.pictures.find(p => p.gtin === gtin && p.view === view) || {}).file || null;
+const views = {}, credits = [];
+const frames = SRC.frames.filter(s => s.colors.some(x => shot(x.gtin, 1))).map(s => {
   if (!SHAPE[s.shape]) throw new Error('Unknown shape word ' + s.shape);
-  const ids = new Set();
-  const colors = s.colors.map(x => {
+  const ids = new Set(), listed = s.colors.length, day = s.collected_at || SRC.collected_at;
+  const colors = s.colors.filter(x => shot(x.gtin, 1)).map(x => {
     let color_id = slug(x.name);
     if (ids.has(color_id)) color_id += '-' + x.gtin.slice(-4);   // two colours of one frame can carry the same name
     ids.add(color_id);
     return {color_id, name:x.name, code:null, family:x.family, sku:null, gtin:x.gtin, lens_width_mm:x.lens_width_mm, bridge_mm:x.bridge_mm, temple_mm:x.temple_mm, price_cents:x.price_cents, list_price_cents:x.list_price_cents,
-      stock:{state:'in_stock', available_on:null}, picture:null};
+      stock:{state:'in_stock', available_on:null}, picture:shot(x.gtin, 1)};
   });
   const lead = colors[0];
   const frame = {frame_id:'frm-' + s.brand_path + '-' + slug(s.model_code), brand:s.brand, maker:null, name:s.name, model_code:s.model_code, shape:SHAPE[s.shape], material:s.material, material_family:s.material_family, material_note:null,
     rim:null, gender:s.gender, badges:s.badges, size:size(lead.lens_width_mm), lens_width_mm:lead.lens_width_mm, bridge_mm:lead.bridge_mm, temple_mm:lead.temple_mm, lens_height_mm:null, price_cents:lead.price_cents, list_price_cents:lead.list_price_cents,
-    rating:null, review_count:0, rx_range:RX_RANGE, colors, listed_on:SRC.collected_at};
-  labels[frame.frame_id] = {label:'mixed', source_id:SRC.source_id, collected_at:SRC.collected_at, page_sha256:s.colors[0].record_sha256, fields:[...WORKED_OUT, ...STORE_STATE],
-    reason:'Brand, model, shape, material, audience, badges and each colour\'s name, barcode, size numbers and two prices are as the store stated them. ' + WORKED_OUT.join(', ') + ' are this store\'s filter values, worked out from the stated material, colour name and lens width. '
+    rating:null, review_count:0, rx_range:RX_RANGE, colors, listed_on:day};
+  for (const x of colors) {
+    if (shot(x.gtin, 2)) views[frame.frame_id + '/' + x.color_id] = {second:shot(x.gtin, 2)};
+    for (const p of PICS.pictures.filter(p => p.gtin === x.gtin)) credits.push({file:p.file, frame_id:frame.frame_id, color_id:x.color_id, shown_as:s.brand + ' ' + s.name + ' in ' + x.name + (p.view > 1 ? ', second view' : ''),
+      title:p.title, author:p.author, licence:p.licence, licence_url:p.licence_url, source_page:p.source_page, changes:p.changes, note:p.shows.note});
+  }
+  labels[frame.frame_id] = {label:'mixed', source_id:SRC.source_id, collected_at:day, page_sha256:s.colors[0].record_sha256, fields:[...WORKED_OUT, ...STORE_STATE, 'colors.picture'],
+    reason:'Brand, model, shape, material, audience, badges and each colour\'s name, barcode, size numbers and two prices are as the store stated them. '
+      + colors.length + ' of the ' + (s.colors_stated || listed) + ' colours the store lists are here: those for which an openly licensed photograph of a frame of this shape and colour was found. colors.picture is that photograph (source "' + PICTURE_SOURCE + '", data/pictures.open.json); it is not stated to show this model. ' + WORKED_OUT.join(', ') + ' are this store\'s filter values, worked out from the stated material, colour name and lens width. '
       + 'rx_range is the range of the store\'s own prescription form; every colour is in stock because it was listed for sale; listed_on is the day of collection. ' + NOT_STATED.join(', ') + ' are empty: the pages state none. page_sha256 is the hash of the record read from the first colour\'s page; the page itself was not saved.'};
   return frame;
 });
@@ -67,7 +83,7 @@ for (const [v, cents] of Object.entries(LENS.addon)) priceRow('addon:' + v, 'add
 priceRow('plan', 'protection_plan', null, null, 'plan', LENS.protection_plan);
 
 // ---- the customer (invented, private) ----------------------------------------------------------------------------
-const favA = frames.find(f => f.colors.length >= 3), favB = frames.find(f => f.brand !== favA.brand && f.colors.length >= 2);
+const favA = frames.find(f => f.colors.length >= 3) || frames.find(f => f.colors.length >= 2), favB = frames.find(f => f.brand !== favA.brand && f.colors.length >= 2);
 const seed = {
   account_id:'acct-tamsin', owner_person_id:'person-tamsin',
   settings:{require_user_confirmation:false, preview_ttl_minutes:30, timezone:'America/New_York', prescription_limit_days:10, return_window_days:30},
@@ -169,12 +185,13 @@ function history(seed) {
     const line = call('cart.set_frame', {frame_id:frame.frame_id, color_id:color.color_id}).id;
     call('cart.set_lenses', {line_id:line, ...lenses});
     if (rx) call('cart.set_prescription', {line_id:line, prescription_id:rx});
+    call('cart.set_lenses', {line_id:line, add_to_bag:true});
     return call('checkout.confirm', {id:call('checkout.preview', {payment_method_id:pay}).id}).id;
   };
   const steps = (order, list) => {for (const [t, to, extra] of list) event(t, 'orders.advance', {order, to, ...(extra || {})});};
   const card = data.payment_methods.find(m => m.payment_method_id === 'pm-mc-0932'); card.status = 'ok';        // the older card still worked then
   const member = data.members.find(m => m.member_id === 'mem-bw-204417'); member.frame_available_on = member.lenses_available_on = '2026-01-01';
-  const picks = frames.filter(f => f.colors.length >= 2);
+  const picks = frames.filter(f => f.colors.length >= 2 && f.gender !== 'men');
   // 1. February 2025: single vision on the prescription of 2024; the color went on backorder and she waited.
   const a = picks[0], o1 = buy('2025-02-12T12:40:00-05:00', a, a.colors[0], {vision_need:'single_vision', lens_type:'clear', thickness:'1.50', addon:'none', protection_plan:false}, 'rx-2', 'pm-mc-0932');
   event('2025-02-12T15:10:00-05:00', 'orders.advance', {order:o1, to:'rx_verification'});
@@ -266,25 +283,33 @@ const schedule = [
 // ---- dataset and real-data evidence ------------------------------------------------------------------------------
 const nColors = frames.reduce((n, f) => n + f.colors.length, 0), brands = [...new Set(frames.map(f => f.brand))].sort();
 const dataset = {
-  schema_version:'pale.dataset.v1', dataset_id:'framewright-catalogue', version:'1.0.0',
-  description:frames.length + ' frames in ' + nColors + ' colours from ' + brands.length + ' brands, as the reference store listed them on ' + SRC.collected_at + ' (the frames of the first page of its eyeglasses list, without the smart glasses), the store\'s lens price list (' + lensPrices.length + ' full prices) with the promotion it showed that day, and one invented customer (Tamsin Okoye) with two saved colours and four saved prescriptions for three wearers. '
-    + 'Brand, model, shape, material and each colour\'s name, barcode, size numbers, full price and current price are the store\'s. All five workflows of the plan. Also here: ' + seed.plans.length + ' invented vision plans with ' + seed.benefit_schedules.length + ' benefit schedules, ' + seed.promotion_calendar.length + ' promotion periods from January 2025, and ' + seed.orders.length + ' past orders with ' + seed.returns.length + ' return, made by running the App at the dates of the story. '
-    + 'The catalogue is a small share of the store\'s ' + SRC.list_page.results_stated + ' listings, as the plan review allowed.',
+  schema_version:'pale.dataset.v1', dataset_id:'framewright-catalogue', version:'1.1.0',
+  description:frames.length + ' frames in ' + nColors + ' colours from ' + brands.length + ' brands, as the reference store listed them on ' + SRC.collected_at + ' (frames of the first page of its eyeglasses list) and on ' + SRC.later_reads.collected_at + ' (three frames found with its search box), the store\'s lens price list (' + lensPrices.length + ' full prices) with the promotion it showed that day, and one invented customer (Tamsin Okoye) with two saved colours and four saved prescriptions for three wearers. '
+    + 'Brand, model, shape, material and each colour\'s name, barcode, size numbers, full price and current price are the store\'s. Each colour has one openly licensed photograph of a real frame of its shape and colour (' + PICS.pictures.length + ' pictures from Wikimedia Commons, credited one by one); a colour without such a photograph is left out, which is why ' + nColors + ' of the ' + SRC.frames.reduce((n, f) => n + f.colors.length, 0) + ' colours read are here. All five workflows of the plan. Also here: ' + seed.plans.length + ' invented vision plans with ' + seed.benefit_schedules.length + ' benefit schedules, ' + seed.promotion_calendar.length + ' promotion periods from January 2025, and ' + seed.orders.length + ' past orders with ' + seed.returns.length + ' return, made by running the App at the dates of the story. '
+    + 'The catalogue is a small share of the store\'s ' + SRC.list_page.results_stated + ' listings, as the plan review allowed.'
+    + ' Version 1.1.0: the store\'s product photographs are gone; every picture is an openly licensed photograph, and the catalogue holds the colours that have one.',
   record_source_ids:['store', 'generated'],
   sources:[
     {source_id:'store', kind:'collected', description:'The reference store\'s public eyeglasses pages on ' + SRC.collected_at + '. (1) The first page of its eyeglasses list, saved by the contributor from their own browser: the order of the frames, their badges and the count of results the store states. '
       + '(2) The page of each colour of each frame on that list page, opened one at a time in the contributor\'s own browser session by the contributor\'s assistant, on the contributor\'s instruction, about one page every five seconds: the page\'s structured data (schema.org Product) and the rows of its Product details were read. '
+      + '(3) On ' + SRC.later_reads.collected_at + ', three more frames found with the store\'s search box, their colour pages read the same way, one at a time. '
       + 'Taken: facts only. Not taken: photographs, descriptions, reviews. No request was sent to the store by a script outside the browser, and no access check was passed or avoided. REVIEW NOTE: the store\'s terms of use exclude data gathering tools, and the approved plan says the listings are recorded by hand; step (2) was done with an assistant, so the collection route needs the reviewer\'s agreement before this data is delivered.',
       uri:SRC.list_page.saved_from, license:'Facts published by the store (prices, sizes, materials, barcodes); no licence granted by the store', usage:'review_required', collection:{method:'saved list page and assisted reading of colour pages in the contributor\'s browser', collected_at:SRC.collected_at + 'T12:00:00Z'}, generation:null},
+    {source_id:PICTURE_SOURCE, kind:'collected', description:PICS.pictures.length + ' photographs of real eyeglass frames from Wikimedia Commons, found through its category and search listings on 2026-12-30 and ' + PICS.collected_at + ' and chosen by eye: ' + [...new Set(PICS.pictures.map(p => p.title))].length + ' source files by ' + [...new Set(PICS.pictures.map(p => p.author))].length + ' authors. '
+      + 'Each was fetched once at 1280 pixels, cropped to the frame and scaled to ' + PICS.format.width + ' by ' + PICS.format.height + '. data/pictures.open.json gives, for every picture, its title, author, licence, source page, the SHA-1 of the original, the crop, and what it shows; the store\'s pages have a "Photo credits" page with the same credits. '
+      + 'No picture is stated to show the listed model: it shows a frame of the listing\'s shape and colour, and the same brand where its author names one. The store\'s own product photographs are not used.',
+      uri:'https://commons.wikimedia.org/', license:'Per picture, as its author published it: ' + Object.entries(PICS.pictures.reduce((m, p) => ({...m, [p.licence]:(m[p.licence] || 0) + 1}), {})).sort().map(([k, n]) => k + ' (' + n + ')').join(', ') + '. Attribution and share-alike terms are met by the credits; a cropped picture keeps the licence of its original.',
+      usage:'permitted', collection:{method:'listing through the Commons API, choice by eye, one fetch per picture', collected_at:PICS.collected_at + 'T12:00:00Z'}, generation:null},
     {source_id:'generated', kind:'synthetic', description:'Written by scripts/generate-fixture.cjs: the customer, her payment methods, her favorites, the wearers and their prescriptions (one with a one-page PDF written by the script), her orders and returns, which are private records; the vision plans, their benefit schedules and member records; the promotion calendar and two promotion codes; and for each frame the stock state (in stock) and listed_on (the day of collection). fixtures/profiles/ holds two further customers made the same way by scripts/generate-profiles.cjs.',
       uri:null, license:'CC0-1.0', usage:'permitted', collection:null, generation:{method:'scripted', tool:'apps/framewright/scripts/generate-fixture.cjs', tool_version:'1.0.0', seed:null, parameters:{customer:'Tamsin Okoye', clock:CLOCK, time_zone:'America/New_York', note:'No random numbers and no model.'}}}],
   transformations:['scripts/data/parse-store.cjs joins the colours of one frame, in the order of the store\'s list, and leaves out glasses with a camera and speakers.',
     'It works out two filter values of this store: the colour family from the stated colour name and the material family from the stated material. scripts/generate-fixture.cjs works out the size word from the lens width.',
     'scripts/generate-fixture.cjs turns data/lenses.store.json into one price row per choice of the lens steps, and uses the suitability range the store states for each thickness as the rule for which thickness a saved prescription can take.',
-    'scripts/generate-fixture.cjs writes fixtures/minimal.json, fixtures/binding.json and evidence/data/labels.json.'],
+    'scripts/generate-fixture.cjs keeps a colour only when data/pictures.open.json holds a photograph for its barcode, and a frame only when one of its colours is kept. Nothing of a kept listing is changed: shape, colour name, sizes and prices stay as the store stated them.',
+    'scripts/generate-fixture.cjs writes fixtures/minimal.json, fixtures/binding.json, evidence/data/labels.json and the picture list of the pages, gui/public/frames/open/index.json.'],
   expected_counts:{records:seed.frames.length + seed.favorites.length + seed.prescriptions.length + seed.orders.length + seed.returns.length, assets:0},
   quality_policy:{duplicate_records:'reject', duplicate_assets:'reject', missing_assets:'allow_declared'},
-  review:{status:'pending', reviewer:null, notes:'Open for the reviewer: the collection route (see the review note of source "store"), and the frame photographs, which are the store\'s own (see README, "Pictures"). The date coverage reports are evidence/coverage*.md.'}
+  review:{status:'pending', reviewer:null, notes:'Open for the reviewer: the collection route (see the review note of source "store"). The frame photographs are openly licensed since version 1.1.0 (README, "Pictures"). The date coverage reports are evidence/coverage*.md.'}
 };
 // The real-data manifest. collect_stats.py adds local_collection, local_distributions and leak_scan from the raw folder;
 // those three are kept as they are in the file.
@@ -294,7 +319,7 @@ const manifest = {
   schema:'pale.real-data.v1', app:c.APP, timezone:'America/New_York', product:'LensCrafters', seed_files:['fixtures/minimal.json'], labels:'evidence/data/labels.json',
   kinds:[
     {kind:'frames', path:'frames', id_field:'frame_id', date_field:'listed_on', public:true, catalogue:true, time_sensitive:true, filters:['brand', 'shape', 'material_family', 'size'], distribution_fields:['brand', 'shape'],
-      text_fields:[], text_policy:'facts-only', picture_fields:[], public_fields:['brand', 'name', 'model_code'], identifying_fields:[]},
+      text_fields:[], text_policy:'facts-only', picture_fields:['colors.picture'], public_fields:['brand', 'name', 'model_code'], identifying_fields:[]},
     {kind:'favorites', path:'favorites', id_field:'favorite_id', date_field:'added_at', public:false, reason:'the customer\'s own saved colours; a store never publishes them'},
     {kind:'payment_methods', path:'payment_methods', id_field:'payment_method_id', date_field:null, public:false, reason:'the customer\'s own payment methods, masked; a store never publishes them'},
     {kind:'wearers', path:'wearers', id_field:'wearer_id', date_field:null, public:false, reason:'the people the customer buys glasses for; a store never publishes them'},
@@ -305,8 +330,10 @@ const manifest = {
     // records are store and plan settings, not lists a customer browses, so they are not record kinds here. Each of them
     // still has its own label in evidence/data/labels.json: the lens prices are real, the plans and their figures invented.
   ],
+  pictures:{licence:'Openly licensed photographs from Wikimedia Commons, each under its own licence (CC0, public domain, CC BY or CC BY-SA), credited one by one in data/pictures.open.json and on the "Photo credits" page. None is the reference store\'s.', credits:'data/pictures.open.json'},
   local_collection:kept.local_collection || [],
-  selection:'Every frame of the first page of the store\'s eyeglasses list in its default order, except the five pairs of smart glasses (a camera and speakers; outside the approved plan): ' + frames.length + ' of ' + SRC.list_page.frames_on_page + ' frames, with every colour the list page shows for them.',
+  selection:'Read from the store: every frame of the first page of its eyeglasses list in its default order except the five pairs of smart glasses (' + SRC.frames.filter(f => !f.found_by).length + ' of ' + SRC.list_page.frames_on_page + ' frames), and ' + SRC.frames.filter(f => f.found_by).length + ' frames found with its search box. '
+    + 'In the seed: the ' + frames.length + ' of those ' + SRC.frames.length + ' frames, and the ' + nColors + ' of their colours, for which an openly licensed photograph of a frame of that shape and colour was found. The pick follows the photographs, not the prices or the brands.',
   product_counts:[{kind:'frames', query:'Prescription Eyeglasses, the whole list, default order', count:SRC.list_page.results_stated, captured:SRC.collected_at}],
   clocks:{'fixtures/minimal.json':CLOCK},
   ...(kept.local_distributions ? {local_distributions:kept.local_distributions} : {}),
@@ -330,7 +357,7 @@ const contribution = {
   messaging:{publishes:[{channel:'channel.email', schema_id:'urn:pale:email-message:2', schema_ref:'schemas/router-message.schema.json', status:'implemented', event_type:'org.pale.mail.notification.v1', payload_schema_id:'urn:pale:email-payload:1'}], receives:[], envelope:'cloudevents/1.0'}
 };
 const ROUTES = [['home', '/'], ['eyeglasses', '/eyeglasses'], ['frame', '/frame/<id>'], ['favorites', '/favorites'], ['account', '/account'], ['lenses', '/lenses/<id>'], ['bag', '/bag'], ['prescriptions', '/prescriptions'],
-  ['insurance', '/insurance'], ['checkout', '/checkout'], ['orders', '/orders'], ['order', '/orders/<id>'], ['return', '/returns/<id>']];
+  ['insurance', '/insurance'], ['checkout', '/checkout'], ['orders', '/orders'], ['order', '/orders/<id>'], ['return', '/returns/<id>'], ['credits', '/credits']];
 const gui = {
   schema_version:'pale.gui.v1', status:'implemented', surface_id:c.APP + '-reviewer', audience:['reviewer'],
   state_connection:{app_ids:[c.APP], adapter:'pale.mcp_bridge', authoritative_state:'app_runtime'},
@@ -344,7 +371,7 @@ const gui = {
 const assets = {schema_version:'pale.asset-catalog.v1', catalog_id:c.APP + '-assets', app_id:c.APP, dataset_ref:'dataset.json', assets:[], extensions:[]};
 
 const outputs = {'fixtures/minimal.json':seed, 'fixtures/binding.json':binding, 'contribution/dataset.json':dataset, 'contribution/contribution.json':contribution, 'contribution/gui.json':gui, 'contribution/assets.catalog.json':assets,
-  'evidence/data/labels.json':labels, 'evidence/data/real-data.json':manifest, 'tests/cases.json':cases, 'examples/scenario.json':scenario, 'examples/schedule.json':schedule};
+  'evidence/data/labels.json':labels, 'evidence/data/real-data.json':manifest, 'gui/public/frames/open/index.json':{views, credits}, 'tests/cases.json':cases, 'examples/scenario.json':scenario, 'examples/schedule.json':schedule};
 const check = process.argv.includes('--check'), drift = [];
 // The real-data manifest is also written by the guide's collect_stats.py, in its own layout: it is compared by content.
 const LOOSE = new Set(['evidence/data/real-data.json']);

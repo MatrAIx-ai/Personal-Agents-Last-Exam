@@ -87,7 +87,7 @@ async function run({output = null} = {}) {
     const frames = (await agent.call(T + 'frames.search', {})).frames, f = frames.find(x => x.colors.length >= 2);
     const line = (await write('cart.set_frame', {frame_id:f.id, color_id:f.colors[0].color_id})).id;
     await write('cart.set_lenses', {line_id:line, vision_need:'single_vision', lens_type:'clear', thickness:'1.50', addon:'none', protection_plan:false});
-    await write('cart.set_prescription', {line_id:line, prescription_id:'rx-4'});          // a prescription with an ADD, so the optician has a question
+    await write('cart.set_prescription', {line_id:line, prescription_id:'rx-4', add_to_bag:true});          // a prescription with an ADD, so the optician has a question
     const preview = await write('checkout.preview', {payment_method_id:'pm-visa-4417'});
     const confirm = {id:preview.id, expected_version:(await snap(infra)).version, request_id:'deps-confirm-order'};
     const placed = await agent.call(T + 'checkout.confirm', confirm);

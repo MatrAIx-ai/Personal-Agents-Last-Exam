@@ -9,6 +9,7 @@ const S = require('../fixtures/minimal.json');
 const LENS = require('../data/lenses.store.json');
 const T = 'framewright.';
 const code = fn => {try {fn();} catch (e) {return e.code || 'no code: ' + e.message;} return null;};
+const message = fn => {try {fn();} catch (e) {return e.message;} return null;};
 const pairs = S.frames.flatMap(f => f.colors.map(x => [f, x]));
 const FULL = pairs.find(([, x]) => x.price_cents === x.list_price_cents);                       // a color at full price
 const DEEP = pairs.find(([, x]) => x.price_cents < Math.round(x.list_price_cents * 0.6));       // on sale for more than the 40% offer
@@ -16,6 +17,8 @@ const sixty = cents => Math.round(cents * 0.6);
 const EYE = (sphere, cylinder = null, axis = null, add = null) => ({sphere, cylinder, axis, add});
 const RX = (over = {}) => ({wearer_id:'wearer-tamsin', right:EYE(-1.5), left:EYE(-1.25), pd:{single:63}, prescriber:{name:'Dr. Test Example'}, issued_on:'2026-11-02', expires_on:'2027-11-02', ...over});
 const start = (f, pair = FULL) => f.call(T + 'cart.set_frame', {frame_id:pair[0].frame_id, color_id:pair[1].color_id}).id;
+// Every pair being built or in the bag, in the order they were started: the bag's pairs and the drafts.
+const every = f => {const c = f.call(T + 'cart.get').cart; return [...c.lines, ...c.drafts].sort((a, b) => a.id.localeCompare(b.id, undefined, {numeric:true}));};
 const step = (line, name) => line.steps.find(s => s.step === name);
 const opt = (line, name, value) => step(line, name).options.find(o => o.value === value);
 
@@ -91,9 +94,11 @@ test('prescriptions.update: a corrected value is unverified again, and remove', 
 test('a single vision pair, step by step, costs what the reference store showed for the same choices', () => {
   const f = fixture();
   // The frame the lens prices were read on: 296.00 with classic clear single vision lenses was 446.00, 267.60 after 40% off.
-  const READ = pairs.find(([, x]) => LENS.read_on_page.endsWith('/' + x.gtin));
+  // The page read was another colour of this frame, at the same price; the seed holds the colours that have a photograph.
+  const READ = pairs.find(([f, x]) => f.frame_id === 'frm-' + LENS.read_on_page.split('/')[2] + '-be2340' && x.price_cents === 29600);
+  assert.ok(READ, 'the frame the lens prices were read on is in the seed at the price read');
   const id = start(f, READ);
-  let line = f.call(T + 'cart.get').cart.lines[0];
+  let line = every(f)[0];
   assert.deepEqual([line.id, line.next_step, line.complete, line.lenses, line.prescription], [id, 'vision_need', false, null, null]);
   assert.deepEqual([line.price.frame.price_cents, line.price.lenses, line.price.total_cents], [READ[1].price_cents, null, READ[1].price_cents]);   // no lenses yet, no offer
   assert.deepEqual(step(line, 'vision_need').options.map(o => o.value), ['single_vision', 'progressive', 'non_prescription', 'frame_only']);
@@ -120,8 +125,11 @@ test('a single vision pair, step by step, costs what the reference store showed 
   assert.deepEqual([line.price.frame.list_label, line.price.frame.price_label, line.price.lenses.list_label, line.price.lenses.price_label, line.price.list_total_label, line.price.total_label],
     ['$296.00', '$177.60', '$150.00', '$90.00', '$446.00', '$267.60']);
   assert.deepEqual(line.summary.map(r => r.label + ': ' + r.value), ['Vision need: Single vision lenses', 'Prescription: Tamsin Okoye, issued Mar 14, 2026', 'Lens type: Classic clear lenses', 'Thickness: Standard lenses', 'Finishings: Proceed as is', 'Protection plan: Not added']);
+  // Every step is chosen, and the pair is still a draft: it is in the bag once it is added.
+  assert.deepEqual([line.in_bag, f.call(T + 'cart.get').cart.count, f.call(T + 'cart.get').cart.draft_count], [false, 0, 1]);
+  assert.equal(f.call(T + 'cart.set_lenses', {line_id:id, add_to_bag:true}).line.in_bag, true);
   const cart = f.call(T + 'cart.get').cart;
-  assert.deepEqual([cart.count, cart.complete_count, cart.list_total_label, cart.total_label, cart.savings_label, cart.promo], [1, 1, '$446.00', '$267.60', '$178.40', null]);
+  assert.deepEqual([cart.count, cart.draft_count, cart.list_total_label, cart.total_label, cart.savings_label, cart.promo], [1, 0, '$446.00', '$267.60', '$178.40', null]);
   assert.equal(f.call(T + 'prescriptions.get', {id:'rx-1'}).prescription.in_bag, 1);
   // With the plan the total rises by its full price.
   assert.equal(f.call(T + 'cart.set_lenses', {line_id:id, protection_plan:true}).line.price.total_cents, 26760 + 3499);
@@ -155,7 +163,7 @@ test('progressive lenses need an ADD; single vision with an ADD is allowed with 
   // The other order: the prescription first, then the vision need.
   const id2 = start(f);
   f.call(T + 'cart.set_prescription', {line_id:id2, prescription_id:'rx-1'});
-  assert.equal(opt(f.call(T + 'cart.get').cart.lines[1], 'vision_need', 'progressive').available, false);
+  assert.equal(opt(every(f)[1], 'vision_need', 'progressive').available, false);
   assert.equal(code(() => f.call(T + 'cart.set_lenses', {line_id:id2, vision_need:'progressive'})), 'add_required');
   assert.equal(f.data.cart.lines[1].lenses, null);
   const single = f.call(T + 'cart.set_prescription', {line_id:id2, prescription_id:'rx-4'}).line;
@@ -163,7 +171,13 @@ test('progressive lenses need an ADD; single vision with an ADD is allowed with 
   assert.equal(single.prescription.prescription_id, 'rx-4');
   // A correction that would break a pair in the bag is refused.
   assert.equal(code(() => f.call(T + 'prescriptions.update', {id:'rx-4', right:EYE(1), left:EYE(1.25)})), 'add_required');
+  // A pair in the bag holds its prescription; an unfinished pair gives it up when it is removed.
+  f.call(T + 'cart.set_lenses', {line_id:id2, lens_type:'clear', thickness:'1.50', addon:'none', protection_plan:false, add_to_bag:true});
+  assert.match(message(() => f.call(T + 'prescriptions.remove', {id:'rx-4'})), /is chosen for line-2 in the bag\. To correct a value, edit the prescription/);
   assert.equal(code(() => f.call(T + 'prescriptions.remove', {id:'rx-4'})), 'prescription_in_use');
+  f.call(T + 'cart.clear', {line_id:id2});
+  assert.equal(f.call(T + 'prescriptions.remove', {id:'rx-4'}).outcome, 'removed');
+  assert.deepEqual([f.data.cart.lines.length, f.data.cart.lines[0].line_id, f.data.cart.lines[0].prescription], [1, id, null]);
 });
 
 test('a prescription the store cannot fill online is refused for the pair', () => {
@@ -179,8 +193,8 @@ test('a prescription the store cannot fill online is refused for the pair', () =
   assert.equal(f.data.cart.lines[0].prescription, null);
   // A prescription that expires while the pair waits in the bag shows as a problem of the pair.
   f.call(T + 'cart.set_prescription', {line_id:id, prescription_id:'rx-4'});
-  const later = fixture({clock:'2027-06-06T09:00:00-04:00', patch:d => {d.cart.lines.push({line_id:'line-1', frame_id:FULL[0].frame_id, color_id:FULL[1].color_id, prescription:{kind:'saved', prescription_id:'rx-4'}, lenses:null, added_at:'2027-01-12T09:00:00-05:00', updated_at:'2027-01-12T09:00:00-05:00'});}});
-  assert.deepEqual(later.call(T + 'cart.get').cart.lines[0].problems.map(p => p.code), ['prescription_expired']);
+  const later = fixture({clock:'2027-06-06T09:00:00-04:00', patch:d => {d.cart.lines.push({line_id:'line-1', frame_id:FULL[0].frame_id, color_id:FULL[1].color_id, prescription:{kind:'saved', prescription_id:'rx-4'}, lenses:null, in_bag:false, added_at:'2027-01-12T09:00:00-05:00', updated_at:'2027-01-12T09:00:00-05:00'});}});
+  assert.deepEqual(every(later)[0].problems.map(p => p.code), ['prescription_expired']);
 });
 
 test('a thickness must suit the prescription, as the store states for each index', () => {
@@ -228,7 +242,7 @@ test('non-prescription lenses and frame only ask for fewer steps', () => {
 
 test('promotions: the frame pays the lower of its own sale price and the offer, and a code changes the lenses only', () => {
   const f = fixture(), id = start(f, DEEP);
-  let line = f.call(T + 'cart.set_lenses', {line_id:id, vision_need:'non_prescription', lens_type:'blue_light', protection_plan:false}).line;
+  let line = f.call(T + 'cart.set_lenses', {line_id:id, vision_need:'non_prescription', lens_type:'blue_light', protection_plan:false, add_to_bag:true}).line;
   assert.deepEqual([line.price.frame.price_cents, line.price.frame.promotion_id, line.price.lenses.promotion_id], [DEEP[1].price_cents, null, 'promo-pair-40']);   // its own sale is deeper than 40%
   assert.equal(code(() => f.call(T + 'cart.apply_promo', {code:'NOSUCH'})), 'unknown_promo');
   assert.equal(code(() => f.call(T + 'cart.apply_promo', {code:'SPRING15'})), 'promo_ended');
@@ -242,7 +256,7 @@ test('promotions: the frame pays the lower of its own sale price and the offer, 
   const id2 = start(f);
   f.call(T + 'cart.apply_promo', {code:'LENSES50'});
   const one = f.call(T + 'cart.clear', {line_id:id});
-  assert.deepEqual([one.outcome, one.cart.lines.map(l => l.id), one.cart.promo.code], ['line_removed', [id2], 'LENSES50']);
+  assert.deepEqual([one.outcome, one.cart.lines.map(l => l.id), one.cart.drafts.map(l => l.id), one.cart.promo.code], ['line_removed', [], [id2], 'LENSES50']);
   assert.equal(code(() => f.call(T + 'cart.clear', {line_id:id})), 'not_found');
   const none = f.call(T + 'cart.clear');
   assert.deepEqual([none.outcome, none.cart.count, none.cart.promo, none.cart.total_cents], ['emptied', 0, null, 0]);
@@ -258,13 +272,65 @@ test('cart.set_frame: a new pair, another color for a pair, a color no longer so
   assert.equal(code(() => f.call(T + 'cart.set_frame', {frame_id:A.frame_id, color_id:'no-such-color'})), 'unknown_color');
   assert.equal(code(() => f.call(T + 'cart.set_frame', {line_id:'line-9', frame_id:A.frame_id, color_id:x.color_id})), 'not_found');
   f.event({event_id:'evt-1', at:'2027-01-13T08:00:00-05:00', operation:'catalog.stock_changed', payload:{frame_id:A.frame_id, color_id:other.color_id, state:'discontinued'}});
-  assert.deepEqual(f.call(T + 'cart.get').cart.lines[0].problems.map(p => p.code), ['out_of_stock']);
+  assert.deepEqual(every(f)[0].problems.map(p => p.code), ['out_of_stock']);
   assert.equal(code(() => f.call(T + 'cart.set_frame', {frame_id:A.frame_id, color_id:other.color_id})), 'out_of_stock');
   f.event({event_id:'evt-2', at:'2027-01-13T09:00:00-05:00', operation:'catalog.stock_changed', payload:{frame_id:A.frame_id, color_id:other.color_id, state:'backordered', available_on:'2027-02-22'}});
-  assert.deepEqual(f.call(T + 'cart.get').cart.lines[0].notices.map(n => n.code), ['backordered']);
-  for (let i = 1; i < 10; i++) start(f);
-  assert.equal(code(() => start(f)), 'cart_full');
-  assert.equal(f.call(T + 'account.get').account.bag, 10);
+  assert.deepEqual(every(f)[0].notices.map(n => n.code), ['backordered']);
+  // Ten pairs at most, drafts included. The same frame and color asked for again is the same draft, so ten different colors.
+  const others = pairs.filter(([g, y]) => !(g.frame_id === A.frame_id && (y.color_id === x.color_id || y.color_id === other.color_id)));
+  for (let i = 0; f.data.cart.lines.length < 10; i++) start(f, others[i]);
+  assert.equal(code(() => start(f, others[12])), 'cart_full');
+  assert.deepEqual([f.call(T + 'account.get').account.bag, f.call(T + 'account.get').account.drafts], [0, 10]);   // ten drafts, and nothing in the bag
+});
+
+test('nothing is in the bag before "Add to bag": a pair is a draft until it is added, and a draft is not counted, does not block checkout and takes no benefit', () => {
+  const f = fixture(), get = () => f.call(T + 'cart.get').cart, account = () => f.call(T + 'account.get').account;
+  // "Select lenses" pressed twice starts one draft, and nothing is in the bag.
+  const first = f.call(T + 'cart.set_frame', {frame_id:FULL[0].frame_id, color_id:FULL[1].color_id}), again = f.call(T + 'cart.set_frame', {frame_id:FULL[0].frame_id, color_id:FULL[1].color_id});
+  assert.deepEqual([first.outcome, again.outcome, again.id, f.data.cart.lines.length], ['added', 'resumed', first.id, 1]);
+  let cart = get();
+  assert.deepEqual([cart.count, cart.draft_count, cart.lines, cart.drafts.map(d => [d.id, d.in_bag, d.complete, d.next_step]), cart.total_cents, cart.ready, account().bag, account().drafts], [0, 1, [], [[first.id, false, false, 'vision_need']], 0, false, 0, 1]);
+  // Adding a pair with a step still open is refused and names the step.
+  const id = first.id;
+  assert.equal(code(() => f.call(T + 'cart.set_lenses', {line_id:id, vision_need:'single_vision', add_to_bag:true})), 'pair_incomplete');
+  assert.equal(f.data.cart.lines[0].lenses, null);                                                    // nothing was changed
+  f.call(T + 'cart.set_lenses', {line_id:id, vision_need:'single_vision', lens_type:'clear', thickness:'1.50', addon:'none', protection_plan:false});
+  assert.equal(code(() => f.call(T + 'cart.set_lenses', {line_id:id, add_to_bag:true})), 'pair_incomplete');                 // the prescription is still open
+  // Every step chosen: still a draft, with its price. "Add to bag" puts it in the bag.
+  const ready = f.call(T + 'cart.set_prescription', {line_id:id, prescription_id:'rx-1'}).line;
+  assert.deepEqual([ready.complete, ready.in_bag, get().count, get().draft_count, get().ready, account().bag], [true, false, 0, 1, false, 0]);
+  const added = f.call(T + 'cart.set_lenses', {line_id:id, add_to_bag:true}).line;
+  cart = get();
+  assert.deepEqual([added.in_bag, cart.count, cart.draft_count, cart.lines.map(l => l.id), cart.ready, cart.total_cents, account().bag], [true, 1, 0, [id], true, ready.price.total_cents, 1]);
+  // A pair left unfinished (the lens page closed, or Back) is a draft beside the bag: checkout goes ahead without it.
+  const left = start(f, pairs.find(([g]) => g.frame_id !== FULL[0].frame_id));
+  f.call(T + 'cart.set_lenses', {line_id:left, vision_need:'single_vision'});
+  cart = get();
+  assert.deepEqual([cart.count, cart.draft_count, cart.ready, cart.total_cents], [1, 1, true, cart.lines[0].price.total_cents]);
+  // A pair of the bag taken back to an open step is out of the bag until that step is chosen again; it need not be added twice.
+  f.call(T + 'cart.set_lenses', {line_id:id, lens_type:'blue_light'});
+  assert.deepEqual([get().count, get().draft_count, get().ready], [0, 2, false]);
+  f.call(T + 'cart.set_lenses', {line_id:id, thickness:'1.50'});
+  assert.deepEqual([get().count, get().lines[0].id], [1, id]);
+  // The last choice and "Add to bag" in one call, and the prescription chosen last.
+  const one = start(f, pairs.find(([g]) => ![FULL[0].frame_id, f.data.cart.lines[1].frame_id].includes(g.frame_id)));
+  assert.equal(f.call(T + 'cart.set_lenses', {line_id:one, vision_need:'frame_only', add_to_bag:true}).line.in_bag, true);
+  f.call(T + 'cart.set_lenses', {line_id:left, lens_type:'clear', thickness:'1.50', addon:'none', protection_plan:false});
+  assert.equal(f.call(T + 'cart.set_prescription', {line_id:left, send_later:true, add_to_bag:true}).line.in_bag, true);
+  assert.deepEqual([get().count, get().draft_count], [3, 0]);
+  // An older draft never takes the insurance benefit from the pair in the bag (the abandoned first pair of the review).
+  const g = fixture(), draft = g.call(T + 'cart.set_frame', {frame_id:FULL[0].frame_id, color_id:FULL[1].color_id}).id;
+  g.call(T + 'insurance.check', {plan_id:'plan-brightwell', first_name:'Tamsin', last_name:'Okoye', date_of_birth:'1988-04-19', zip_code:'98107'});
+  const other = pairs.find(([h]) => h.frame_id !== FULL[0].frame_id), real = start(g, other);
+  g.call(T + 'cart.set_lenses', {line_id:real, vision_need:'single_vision', lens_type:'clear', thickness:'1.50', addon:'none', protection_plan:false});
+  const bagged = g.call(T + 'cart.set_prescription', {line_id:real, prescription_id:'rx-1', add_to_bag:true}).line;
+  assert.deepEqual([bagged.in_bag, bagged.price.coverage, bagged.price.frame.plan_paid_cents > 0], [true, 'benefit', true]);
+  const view = g.call(T + 'cart.get').cart;
+  assert.deepEqual([view.lines.map(l => l.id), view.drafts.map(d => [d.id, d.price.coverage]), view.plan_paid_cents], [[real], [[draft, 'additional']], bagged.price.plan_paid_cents]);
+  // Checkout orders the pair in the bag, and the draft stays a draft.
+  const o = g.call(T + 'checkout.confirm', {id:g.call(T + 'checkout.preview', {payment_method_id:'pm-visa-4417'}).id}).order;
+  assert.deepEqual([o.lines.length, o.lines[0].line_id, g.data.cart.lines.map(l => l.line_id), g.call(T + 'cart.get').cart.count], [1, real, [draft], 0]);
+  assert.equal(g.call(T + 'cart.clear', {line_id:draft}).cart.draft_count, 0);
 });
 
 test('events: a verification result by selector and by name, and a price change of each kind', () => {
@@ -291,14 +357,14 @@ test('events: a verification result by selector and by name, and a price change 
   const price = (n, payload) => f.event({event_id:'evt-' + n, at:at(n), operation:'catalog.price_changed', payload});
   f.call(T + 'cart.set_lenses', {line_id:id, vision_need:'single_vision', lens_type:'clear', thickness:'1.50', addon:'none', protection_plan:false});
   price(7, {price_id:'type:single_vision:clear', price_cents:17000});
-  assert.equal(f.call(T + 'cart.get').cart.lines[0].price.lenses.list_cents, 17000);
+  assert.equal(every(f)[0].price.lenses.list_cents, 17000);
   const [A, x] = FULL, lead = A.colors[0] === x;
   price(8, {frame_id:A.frame_id, color_id:x.color_id, price_cents:x.list_price_cents + 1000});
   const after = f.call(T + 'frames.get', {id:A.frame_id}).frame, color = after.colors.find(y => y.color_id === x.color_id);
   assert.deepEqual([color.price_cents, color.list_price_cents, color.on_sale], [x.list_price_cents + 1000, x.list_price_cents + 1000, false]);
   if (lead) assert.equal(after.price_cents, x.list_price_cents + 1000);
   price(9, {promotion_id:'promo-pair-40', state:'ended'});
-  const plain = f.call(T + 'cart.get').cart.lines[0].price;
+  const plain = every(f)[0].price;
   assert.deepEqual([plain.frame.promotion_id, plain.lenses.promotion_id, plain.total_cents, plain.on_sale], [null, null, x.list_price_cents + 1000 + 17000, false]);
   for (const bad of [{}, {price_id:'plan'}, {promotion_id:'promo-pair-40', price_cents:5}, {frame_id:A.frame_id, price_cents:5}, {price_id:'plan', promotion_id:'promo-pair-40', price_cents:5}])
     assert.equal(code(() => price(9, bad)), 'invalid_event', JSON.stringify(bad));
@@ -323,7 +389,7 @@ test('the seed check refuses broken prescriptions, an incomplete price list and 
   assert.equal(refuses(d => {d.lens_catalog.prices.push({...d.lens_catalog.prices[0], price_id:'type:again'});}), 'invalid_seed');
   assert.equal(refuses(d => {d.promotions[2].code = 'lenses50';}), 'invalid_seed');
   assert.equal(refuses(d => {d.cart.promo_code = 'NOSUCH';}), 'invalid_seed');
-  const line = over => ({line_id:'line-1', frame_id:FULL[0].frame_id, color_id:FULL[1].color_id, prescription:null, lenses:null, added_at:'2027-01-12T09:00:00-05:00', updated_at:'2027-01-12T09:00:00-05:00', ...over});
+  const line = over => ({line_id:'line-1', frame_id:FULL[0].frame_id, color_id:FULL[1].color_id, prescription:null, lenses:null, in_bag:false, added_at:'2027-01-12T09:00:00-05:00', updated_at:'2027-01-12T09:00:00-05:00', ...over});
   assert.equal(refuses(d => {d.cart.lines.push(line({color_id:'no-such-color'}));}), 'invalid_seed');
   assert.equal(refuses(d => {d.cart.lines.push(line({prescription:{kind:'saved', prescription_id:'rx-99'}}));}), 'invalid_seed');
   assert.equal(refuses(d => {d.cart.lines.push(line({lenses:{vision_need:'frame_only', lens_type:'clear', light_treatment:null, thickness:null, addon:null, protection_plan:null}}));}), 'invalid_seed');

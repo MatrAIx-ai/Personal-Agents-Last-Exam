@@ -1,15 +1,27 @@
 'use strict';
 // Workflow 4, operations: the bag. A pair is built in three writes that can come in any sensible order: the frame
 // (cart.set_frame), the prescription (cart.set_prescription) and the lenses (cart.set_lenses, in one call or step by
-// step). The bag is state of the run: a reset empties it.
+// step). A pair starts as a draft: it is kept, shown apart and priced, but it is not in the bag, so it is not counted, does
+// not stand in the way of checkout and takes no insurance benefit. It enters the bag when it is added (add_to_bag on
+// cart.set_lenses or cart.set_prescription), which needs every lens step chosen: the "Add to bag" at the end of the
+// reference store's lens steps. The bag is state of the run: a reset empties it.
 const c = require('./common.cjs');
 const lenses = require('./lenses.cjs');
 const {fail} = c;
 const MAX_LINES = 10;
 
-const line = (data, id) => data.cart.lines.find(l => l.line_id === id) || fail('not_found', 'Bag line ' + id + ' does not exist.');
+const line = (data, id) => data.cart.lines.find(l => l.line_id === id) || fail('not_found', 'Pair ' + id + ' does not exist.');
 const savedRx = (data, l) => l.prescription && l.prescription.kind === 'saved' ? c.prescription(data, l.prescription.prescription_id) : null;
 function touch(ctx, l) {l.updated_at = ctx.virtual_now;}
+const STEP_WORD = {vision_need:'the vision need', prescription:'the prescription', lens_type:'the lens type', light_treatment:'the light treatment', thickness:'the lens thickness', addon:'the coating', protection_plan:'the protection plan'};
+// "Add to bag": a pair with every lens step chosen enters the bag; one with a step still open is refused.
+function addToBag(data, l) {
+  if (!lenses.complete(l)) {
+    const f = c.frame(data, l.frame_id), open = lenses.stepsFor(l.lenses).find(s => !lenses.chosen(l, s));
+    fail('pair_incomplete', f.brand + ' ' + f.name + ' (' + l.line_id + ') still needs ' + (l.lenses ? STEP_WORD[open] : 'its lenses') + ' before it can be added to the bag. Nothing was changed.');
+  }
+  l.in_bag = true;
+}
 
 function lineView(ctx, data, l) {
   const f = c.frame(data, l.frame_id), x = c.color(f, l.color_id), L = l.lenses, r = savedRx(data, l);
@@ -43,15 +55,15 @@ function lineView(ctx, data, l) {
     prescription_label:r ? lenses.rxSummary(r) : null, steps:lenses.steps(ctx, data, l), next_step:next, complete:L !== null && next === null, notices, problems, summary, price:lenses.price(data, l, lenses.env(ctx, data, l))};
 }
 function cartView(ctx, data) {
-  const lines = data.cart.lines.map(l => lineView(ctx, data, l));
+  const all = data.cart.lines.map(l => lineView(ctx, data, l)), lines = all.filter(v => v.in_bag && v.complete), drafts = all.filter(v => !(v.in_bag && v.complete));
   const list = lines.reduce((n, v) => n + v.price.list_total_cents, 0), total = lines.reduce((n, v) => n + v.price.total_cents, 0);
   const promo = data.cart.promo_code === null ? null : data.promotions.find(p => p.code === data.cart.promo_code);
   const planPaid = lines.reduce((n, v) => n + v.price.plan_paid_cents, 0), held = data.insurance;
-  return {lines, count:lines.length, complete_count:lines.filter(v => v.complete).length, promo:promo ? {code:promo.code, promotion_id:promo.promotion_id, name:promo.name} : null,
+  return {lines, count:lines.length, drafts, draft_count:drafts.length, promo:promo ? {code:promo.code, promotion_id:promo.promotion_id, name:promo.name} : null,
     list_total_cents:list, total_cents:total, savings_cents:list - total - planPaid, list_total_label:c.money(list), total_label:c.money(total), savings_label:c.money(list - total - planPaid),
     plan_paid_cents:planPaid, plan_paid_label:planPaid ? c.money(planPaid) : null,
     insurance:held ? {eligibility_id:held.eligibility_id, plan_name:c.plan(data, held.plan_id).name, result:held.result, applied:!!lenses.benefitOf(data)} : null,
-    ready:lines.length > 0 && lines.every(v => v.complete && v.problems.length === 0)};
+    ready:lines.length > 0 && lines.every(v => v.problems.length === 0)};
 }
 const alternatives = f => {const open = f.colors.filter(c.available); return open.length ? ' In stock: ' + open.map(y => y.name + ' (' + y.color_id + ')').join(', ') + '.' : ' No other color is in stock.';};
 
@@ -66,9 +78,14 @@ function setFrame(ctx, data, args) {
     if (p) fail(p.code, p.message + ' Nothing was changed.');
     l.frame_id = f.frame_id; l.color_id = x.color_id; touch(ctx, l); outcome = 'changed';
   } else {
-    if (data.cart.lines.length >= MAX_LINES) fail('cart_full', 'The bag holds ' + MAX_LINES + ' pairs at most. Remove one first. Nothing was added.');
-    l = {line_id:c.nextId(data, 'line', data.cart.lines, 'line_id'), frame_id:f.frame_id, color_id:x.color_id, prescription:null, lenses:null, added_at:ctx.virtual_now, updated_at:ctx.virtual_now};
-    data.cart.lines.push(l); outcome = 'added';
+    // Asking twice for the same frame and color starts one draft, not two: a draft nothing was chosen for yet is taken up again.
+    l = data.cart.lines.find(d => d.frame_id === f.frame_id && d.color_id === x.color_id && d.lenses === null && d.prescription === null);
+    if (l) outcome = 'resumed';
+    else {
+      if (data.cart.lines.length >= MAX_LINES) fail('cart_full', 'The bag and its unfinished pairs hold ' + MAX_LINES + ' pairs at most. Remove one first. Nothing was added.');
+      l = {line_id:c.nextId(data, 'line', data.cart.lines, 'line_id'), frame_id:f.frame_id, color_id:x.color_id, prescription:null, lenses:null, in_bag:false, added_at:ctx.virtual_now, updated_at:ctx.virtual_now};
+      data.cart.lines.push(l); outcome = 'added';
+    }
   }
   c.log(ctx, c.PREFIX + 'cart_frame_set', {record_id:l.line_id, outcome});
   return {id:l.line_id, outcome, line:lineView(ctx, data, l)};
@@ -85,8 +102,9 @@ function setPrescription(ctx, data, args) {
     l.prescription = {kind:'saved', prescription_id:r.prescription_id};
     if (l.lenses && l.lenses.thickness !== null && !lenses.thicknessFits(data, r, l.lenses.thickness)) {l.lenses.thickness = null; cleared.push('thickness');}
   }
+  if (args.add_to_bag === true) addToBag(data, l);
   touch(ctx, l);
-  c.log(ctx, c.PREFIX + 'cart_prescription_set', {record_id:l.line_id, kind:l.prescription.kind});
+  c.log(ctx, c.PREFIX + 'cart_prescription_set', {record_id:l.line_id, kind:l.prescription.kind, in_bag:lenses.inBag(l)});
   return {id:l.line_id, outcome:'set', cleared, line:lineView(ctx, data, l)};
 }
 function setLenses(ctx, data, args) {
@@ -110,8 +128,10 @@ function setLenses(ctx, data, args) {
       fail('lens_not_suitable', lenses.THICKNESS[L.thickness][0] + ' do not suit prescription ' + r.prescription_id + ': its strongest power is ' + lenses.strongest(r).toFixed(2) + '. Choose a thinner lens. Nothing was changed.');
   }
   if (!rx) l.prescription = null;
-  l.lenses = L; touch(ctx, l);
-  c.log(ctx, c.PREFIX + 'cart_lenses_set', {record_id:l.line_id, vision_need:need});
+  l.lenses = L;
+  if (args.add_to_bag === true) addToBag(data, l);
+  touch(ctx, l);
+  c.log(ctx, c.PREFIX + 'cart_lenses_set', {record_id:l.line_id, vision_need:need, in_bag:lenses.inBag(l)});
   return {id:l.line_id, outcome:'set', line:lineView(ctx, data, l)};
 }
 function applyPromo(ctx, data, args) {

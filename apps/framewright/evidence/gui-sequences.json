@@ -1,6 +1,6 @@
 {
   "schema": "pale.framewright.gui-sequences.v1",
-  "captured_at": "2026-12-31T18:07:18.720Z",
+  "captured_at": "2027-01-01T08:09:41.537Z",
   "passed": true,
   "versions": {
     "app": "0.1.0",
@@ -44,16 +44,24 @@
         {
           "label": "Every frame of the seed is listed",
           "passed": true
+        },
+        {
+          "label": "Every tile shows a photograph, none a drawn outline",
+          "passed": true
+        },
+        {
+          "label": "The first photograph has loaded",
+          "passed": true
         }
       ]
     },
     {
       "id": "103-filter",
       "file": "screenshots/103-filter.jpg",
-      "url": "/eyeglasses?shape=square",
+      "url": "/eyeglasses?shape=rectangle",
       "workflow": "1 frames and favorites",
       "state": "action",
-      "description": "The list filtered by shape (square)",
+      "description": "The list filtered by shape (rectangle)",
       "control": "filter Frame shape",
       "checks": [
         {
@@ -65,7 +73,7 @@
     {
       "id": "104-frame",
       "file": "screenshots/104-frame.jpg",
-      "url": "/frame/frm-ralph-ra7158u?color=shiny-dark-havana",
+      "url": "/frame/frm-prada-pr-b03v?color=havana-caramel",
       "workflow": "1 frames and favorites",
       "state": "action",
       "description": "The frame page: the colors with their photographs, the size, the stock and the price",
@@ -80,7 +88,7 @@
     {
       "id": "105-saved",
       "file": "screenshots/105-saved.jpg",
-      "url": "/frame/frm-miu-miu-mu-04uv?color=black",
+      "url": "/frame/frm-ralph-ra7158u?color=shiny-transparent-violet",
       "workflow": "1 frames and favorites",
       "state": "confirmation",
       "description": "A color saved to favorites from the frame page",
@@ -126,6 +134,75 @@
         },
         {
           "label": "The App is back to its favorites of the seed",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "108-search-words",
+      "file": "screenshots/108-search-words.jpg",
+      "url": "/eyeglasses?query=black%20square",
+      "workflow": "1 frames and favorites",
+      "state": "action",
+      "description": "Search \"black square\": the square frames that come in black",
+      "control": "search black square",
+      "checks": [
+        {
+          "label": "The square frames with a black color are listed: 3",
+          "passed": true
+        },
+        {
+          "label": "The page does not say that no frame matches",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "109-search-brand",
+      "file": "screenshots/109-search-brand.jpg",
+      "url": "/eyeglasses?query=Miu%20Miu%20black",
+      "workflow": "1 frames and favorites",
+      "state": "action",
+      "description": "Search \"Miu Miu black\"; \"rayban\", \"VE-1287\" and \"tortoise\" were searched before it",
+      "control": "search rayban, VE-1287, tortoise, Miu Miu black",
+      "checks": [
+        {
+          "label": "\"rayban\" finds every Ray-Ban frame: 4",
+          "passed": true
+        },
+        {
+          "label": "\"VE-1287\" finds the one frame VE1287",
+          "passed": true
+        },
+        {
+          "label": "\"tortoise\" finds the frames with a tortoise color",
+          "passed": true
+        },
+        {
+          "label": "\"Miu Miu black\" finds the Miu Miu frame in black",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "110-credits",
+      "file": "screenshots/110-credits.jpg",
+      "url": "/credits",
+      "workflow": "1 frames and favorites",
+      "state": "result",
+      "description": "Photo credits: every photograph with its author, licence and source",
+      "control": "click Photo credits in the footer",
+      "checks": [
+        {
+          "label": "One credit for each of the 29 pictures",
+          "passed": true
+        },
+        {
+          "label": "Each credit links to its source page and names its licence",
+          "passed": true
+        },
+        {
+          "label": "The package holds no photograph of the reference store",
           "passed": true
         }
       ]
@@ -332,16 +409,74 @@
       ]
     },
     {
+      "id": "305-edit-form",
+      "file": "screenshots/305-edit-form.jpg",
+      "url": "/prescriptions?edit=rx-1",
+      "workflow": "3 prescriptions",
+      "state": "action",
+      "description": "Edit opens the form with the saved values and the document on file",
+      "control": "click Edit on a saved prescription",
+      "checks": [
+        {
+          "label": "The form holds the saved right eye",
+          "passed": true
+        },
+        {
+          "label": "The saved values are in the markup, not only typed in",
+          "passed": true
+        },
+        {
+          "label": "The document on file is listed with a way to remove it",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "306-edited",
+      "file": "screenshots/306-edited.jpg",
+      "url": "/prescriptions",
+      "workflow": "3 prescriptions",
+      "state": "result",
+      "description": "The corrected value is saved; the prescription is checked with the prescriber again",
+      "control": "change the axis, tick the confirmation, click Save changes",
+      "checks": [
+        {
+          "label": "The App holds the corrected axis",
+          "passed": true
+        },
+        {
+          "label": "The prescription is unverified again",
+          "passed": true
+        },
+        {
+          "label": "The document is still on file",
+          "passed": true
+        },
+        {
+          "label": "The message is in view",
+          "passed": true
+        }
+      ]
+    },
+    {
       "id": "401-vision-need",
       "file": "screenshots/401-vision-need.jpg",
       "url": "/lenses/line-1",
       "workflow": "4 lenses, bag and price",
       "state": "start",
-      "description": "The lens steps open on the vision need, the frame beside them",
-      "control": "click Select lenses",
+      "description": "The lens steps open on the vision need, the frame beside them. The pair is a draft: nothing is in the bag",
+      "control": "press Select lenses twice",
       "checks": [
         {
-          "label": "A pair is in the bag without lenses yet",
+          "label": "Two presses started one draft, with no lenses yet",
+          "passed": true
+        },
+        {
+          "label": "Asking again over MCP returns the same draft",
+          "passed": true
+        },
+        {
+          "label": "The draft is not in the bag",
           "passed": true
         }
       ]
@@ -386,9 +521,13 @@
       "url": "/lenses/line-1?step=review",
       "workflow": "4 lenses, bag and price",
       "state": "confirmation",
-      "description": "The review of the pair before it goes to the bag",
+      "description": "The review of the pair before it goes to the bag: every step is chosen and the bag is still empty",
       "control": "choose clear lenses, standard thickness, no coating, no protection plan",
       "checks": [
+        {
+          "label": "Nothing is in the bag before \"Add to bag\"",
+          "passed": true
+        },
         {
           "label": "The App holds every lens choice",
           "passed": true
@@ -405,7 +544,11 @@
       "control": "click Add to bag",
       "checks": [
         {
-          "label": "The total is the balance after the allowance plus the lens copay: $25.00",
+          "label": "The pair is in the bag now",
+          "passed": true
+        },
+        {
+          "label": "The total is the balance after the allowance plus the lens copay: $181.00",
           "passed": true
         },
         {
@@ -468,6 +611,75 @@
       ]
     },
     {
+      "id": "408a-unfinished-pair",
+      "file": "screenshots/408a-unfinished-pair.jpg",
+      "url": "/bag",
+      "workflow": "4 lenses, bag and price",
+      "state": "action",
+      "description": "A pair left in the lens steps is shown apart as unfinished: it is not in the bag and checkout stays open",
+      "control": "Select lenses on another frame, choose a vision need, then open the bag",
+      "checks": [
+        {
+          "label": "The bag still holds one pair",
+          "passed": true
+        },
+        {
+          "label": "The unfinished pair is listed apart",
+          "passed": true
+        },
+        {
+          "label": "Checkout is offered",
+          "passed": true
+        },
+        {
+          "label": "The pair in the bag keeps the plan benefit",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "408b-closed",
+      "file": "screenshots/408b-closed.jpg",
+      "url": "/frame/frm-ralph-ra7158u?color=shiny-transparent-burgundy",
+      "workflow": "4 lenses, bag and price",
+      "state": "result",
+      "description": "Closing the lens steps discards the unfinished pair",
+      "control": "click the close button of the lens steps",
+      "checks": [
+        {
+          "label": "The draft is gone",
+          "passed": true
+        },
+        {
+          "label": "The bag is unchanged",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "408c-remove-refused",
+      "file": "screenshots/408c-remove-refused.jpg",
+      "url": "/prescriptions",
+      "workflow": "4 lenses, bag and price",
+      "state": "error",
+      "description": "Removing a prescription that a pair in the bag uses is refused, and the reason is brought into view",
+      "control": "scroll down, click Remove on the prescription in use",
+      "checks": [
+        {
+          "label": "The reason is shown and says how to correct a value",
+          "passed": true
+        },
+        {
+          "label": "The message is in view",
+          "passed": true
+        },
+        {
+          "label": "Nothing was removed",
+          "passed": true
+        }
+      ]
+    },
+    {
       "id": "409-edited",
       "file": "screenshots/409-edited.jpg",
       "url": "/bag",
@@ -481,7 +693,7 @@
           "passed": true
         },
         {
-          "label": "The total rose by the coating's copay: $70.00",
+          "label": "The total rose by the coating's copay: $226.00",
           "passed": true
         }
       ]
@@ -531,18 +743,26 @@
     {
       "id": "502-preview",
       "file": "screenshots/502-preview.jpg",
-      "url": "/checkout?pay=pm-visa-4417",
+      "url": "/checkout?pay=pm-visa-4417&review=1",
       "workflow": "5 checkout, orders and returns",
       "state": "confirmation",
       "description": "The preview: retail, discounts, what the plan pays and what the customer pays, the masked payment method, the delivery estimate and when the price runs out",
       "control": "click Review order",
       "checks": [
         {
-          "label": "The App stored a checkout preview for $70.00",
+          "label": "The App stored a checkout preview for $226.00",
           "passed": true
         },
         {
           "label": "Nothing was charged",
+          "passed": true
+        },
+        {
+          "label": "The review was brought into view",
+          "passed": true
+        },
+        {
+          "label": "A Place order button is in view",
           "passed": true
         }
       ]
@@ -550,7 +770,7 @@
     {
       "id": "503-preview-stale",
       "file": "screenshots/503-preview-stale.jpg",
-      "url": "/checkout?pay=pm-visa-4417",
+      "url": "/checkout?pay=pm-visa-4417&review=1",
       "workflow": "5 checkout, orders and returns",
       "state": "error",
       "description": "The frame color went on backorder after the preview: the confirm is refused (preview_stale) with the current total, and nothing is charged",
@@ -566,6 +786,37 @@
         },
         {
           "label": "The bag is untouched",
+          "passed": true
+        },
+        {
+          "label": "The message is in view",
+          "passed": true
+        },
+        {
+          "label": "The review with the old amount is gone, and so is its button",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "503a-declined",
+      "file": "screenshots/503a-declined.jpg",
+      "url": "/checkout?pay=pm-mc-0932&review=1",
+      "workflow": "5 checkout, orders and returns",
+      "state": "error",
+      "description": "A declined card: the order is not placed and the reason is in view",
+      "control": "choose the second card, click Review order, then Place order",
+      "checks": [
+        {
+          "label": "The page says the card was declined",
+          "passed": true
+        },
+        {
+          "label": "The message is in view",
+          "passed": true
+        },
+        {
+          "label": "No order was placed and nothing was charged",
           "passed": true
         }
       ]
@@ -609,6 +860,33 @@
         {
           "label": "The same order is shown",
           "passed": true
+        },
+        {
+          "label": "The order says which benefit it uses",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "505a-benefit-used",
+      "file": "screenshots/505a-benefit-used.jpg",
+      "url": "/insurance",
+      "workflow": "5 checkout, orders and returns",
+      "state": "result",
+      "description": "The order used the frame and lens benefit of the plan year: the insurance page names the order and the day the benefit is available again",
+      "control": "open Insurance after the order",
+      "checks": [
+        {
+          "label": "The page says the frame benefit was used on this order",
+          "passed": true
+        },
+        {
+          "label": "The plan's record has the benefit from the next plan year",
+          "passed": true
+        },
+        {
+          "label": "A further order would get no allowance: the benefit held says so",
+          "passed": true
         }
       ]
     },
@@ -642,7 +920,7 @@
       "workflow": "5 checkout, orders and returns",
       "state": "result",
       "description": "The answer is sent once: the pair is now the other color and the order is back at its step",
-      "control": "click Switch to Pink Havana",
+      "control": "click Switch to Black",
       "checks": [
         {
           "label": "The App changed the color and returned the order to placed",
@@ -836,6 +1114,25 @@
       ]
     },
     {
+      "id": "517a-benefit-back",
+      "file": "screenshots/517a-benefit-back.jpg",
+      "url": "/insurance",
+      "workflow": "5 checkout, orders and returns",
+      "state": "result",
+      "description": "The refund gave the benefit of the plan year back",
+      "control": "open Insurance after the refund",
+      "checks": [
+        {
+          "label": "The plan's record has the benefit again",
+          "passed": true
+        },
+        {
+          "label": "The order no longer holds it",
+          "passed": true
+        }
+      ]
+    },
+    {
       "id": "518-orders",
       "file": "screenshots/518-orders.jpg",
       "url": "/orders",
@@ -914,7 +1211,7 @@
       "fits_390_px": true
     },
     {
-      "route": "/frame/frm-ralph-ra7158u",
+      "route": "/frame/frm-prada-pr-b03v",
       "direct_visit": true,
       "same_after_reload": true,
       "fits_390_px": true
@@ -945,6 +1242,18 @@
     },
     {
       "route": "/prescriptions?add=1",
+      "direct_visit": true,
+      "same_after_reload": true,
+      "fits_390_px": true
+    },
+    {
+      "route": "/prescriptions?edit=rx-1",
+      "direct_visit": true,
+      "same_after_reload": true,
+      "fits_390_px": true
+    },
+    {
+      "route": "/credits",
       "direct_visit": true,
       "same_after_reload": true,
       "fits_390_px": true
@@ -1001,9 +1310,9 @@
   "console_errors": [],
   "failed_requests": [],
   "totals": {
-    "steps": 49,
-    "checks": 86,
+    "steps": 60,
+    "checks": 130,
     "failed_checks": 0,
-    "routes": 16
+    "routes": 18
   }
 }

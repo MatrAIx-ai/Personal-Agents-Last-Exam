@@ -171,6 +171,15 @@ function validateSeed(ctx, data) {
     if ((o.status === 'cancelled') !== (o.cancelled !== null)) fail('invalid_seed', what + ': a cancelled order carries its cancellation, and only a cancelled order does.');
     if (['shipped', 'delivered'].includes(o.status) !== (o.shipping !== null) || (o.status === 'delivered') !== (!!o.shipping && o.shipping.delivered_at !== null)) fail('invalid_seed', what + ': shipping details do not fit the status.');
     if (o.claim && !o.insurance) fail('invalid_seed', what + ' has a claim but no plan.');
+    // An order that holds a part of a member's benefit: the member's record must show that part as used for that plan year.
+    if (o.benefit_use) {
+      const u = o.benefit_use, m = data.members.find(x => x.member_id === u.member_id), next = (u.plan_year + 1) + '-01-01';
+      if (!o.insurance) fail('invalid_seed', what + ' uses a benefit but names no plan.');
+      if (!m) fail('invalid_seed', what + ' uses the benefit of member ' + u.member_id + ', who is in no plan\'s records.');
+      if ((u.frame_restore === null && u.lenses_restore === null) !== (u.released_at !== null)) fail('invalid_seed', what + ': released_at is set exactly when the order holds no part of the benefit.');
+      for (const [part, field] of [['frame', 'frame_available_on'], ['lenses', 'lenses_available_on']])
+        if (u[part + '_restore'] !== null && m[field] < next) fail('invalid_seed', what + ' holds the ' + part + ' benefit of ' + u.plan_year + ' for ' + u.member_id + ', but the plan\'s record says it is available on ' + m[field] + '.');
+    }
     if (o.remake_of !== null && !orderIds.has(o.remake_of)) fail('invalid_seed', what + ' is a remake of an unknown order.');
     if (o.pricing && o.lines.some(l => !o.pricing.frames.some(f => f.frame_id === l.frame_id))) fail('invalid_seed', what + ': its prices do not cover its frames.');
     let last = -Infinity;

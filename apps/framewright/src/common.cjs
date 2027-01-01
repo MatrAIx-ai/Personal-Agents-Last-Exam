@@ -81,7 +81,7 @@ function stampAccount(ctx, data, action, detail = null) {
 
 // ---- labels (one wording for the tools and the pages) -------------------------
 const WORDS = {
-  shape:{rectangle:'Rectangle', square:'Square', round:'Round', oval:'Oval', cat_eye:'Cat eye', pilot:'Pilot', panthos:'Panthos', pillow:'Pillow', irregular:'Irregular'},
+  shape:{rectangle:'Rectangle', square:'Square', round:'Round', oval:'Oval', cat_eye:'Cat eye', butterfly:'Butterfly', pilot:'Pilot', panthos:'Panthos', pillow:'Pillow', irregular:'Irregular'},
   gender:{women:'Women', men:'Men', unisex:'Unisex'},
   material:{acetate:'Acetate', metal:'Metal', titanium:'Titanium', plastic:'Plastic', mixed:'Mixed materials'},
   color:{black:'Black', tortoise:'Tortoise', brown:'Brown', blue:'Blue', green:'Green', red:'Red', pink:'Pink', purple:'Purple', gold:'Gold', silver:'Silver', gunmetal:'Gunmetal', clear:'Clear', multicolor:'Multicolor'},

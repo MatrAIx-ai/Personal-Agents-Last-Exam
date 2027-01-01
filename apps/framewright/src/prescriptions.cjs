@@ -108,12 +108,13 @@ function update(ctx, data, args) {
   return {id:r.prescription_id, outcome:'updated', prescription:view(ctx, data, r)};
 }
 function remove(ctx, data, args) {
-  const r = c.prescription(data, args.id), used = data.cart.lines.filter(l => l.prescription && l.prescription.prescription_id === r.prescription_id);
-  if (used.length) fail('prescription_in_use', 'Prescription ' + r.prescription_id + ' is chosen for bag line ' + used.map(l => l.line_id).join(', ') + '. Choose another prescription for that pair, or remove the pair, first. Nothing was removed.');
+  const r = c.prescription(data, args.id), uses = l => l.prescription && l.prescription.prescription_id === r.prescription_id, used = data.cart.lines.filter(l => uses(l) && lenses.inBag(l));
+  if (used.length) fail('prescription_in_use', 'Prescription ' + r.prescription_id + ' is chosen for ' + used.map(l => l.line_id).join(', ') + ' in the bag. To correct a value, edit the prescription (prescriptions.update). To remove it, choose another prescription for that pair, or remove the pair, first. Nothing was removed.');
   // A remake that is under way is made to this prescription when the glasses arrive, so it has to stay until then.
   const remake = data.returns.find(x => x.kind === 'remake' && x.prescription_id === r.prescription_id && x.status !== 'remade');
   if (remake) fail('prescription_in_use', 'Prescription ' + r.prescription_id + ' is the corrected prescription of return ' + remake.return_id + ', which is still under way. Nothing was removed.');
   data.prescriptions = data.prescriptions.filter(x => x.prescription_id !== r.prescription_id);
+  for (const l of data.cart.lines) if (uses(l)) l.prescription = null;   // an unfinished pair that had chosen it asks for a prescription again
   // Orders keep their own copy of the values. The account's history remembers the ID, so that an event that names it
   // later is told the record was removed, not that it never existed.
   c.stampAccount(ctx, data, 'prescription_removed', r.prescription_id);

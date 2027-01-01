@@ -63,7 +63,7 @@ function remake(ctx, data, r) {
   const o = c.order(data, r.order_id), l = o.lines.find(x => x.line_id === r.line_id), rx = c.prescription(data, r.prescription_id);
   const line = {...copy(l), prescription:{kind:'saved', prescription_id:rx.prescription_id, wearer_name:c.wearer(data, rx.wearer_id).name, values:{right:copy(rx.right), left:copy(rx.left), pd:copy(rx.pd)}}};
   const n = {order_id:c.nextNumber(data.orders, 'order_id', 'ord', 88213), placed_at:ctx.virtual_now, status:'placed', held_at:null, lines:[line], retail_cents:line.retail_cents, promotion_cents:line.promotion_cents, plan_paid_cents:line.plan_paid_cents,
-    customer_paid_cents:line.customer_paid_cents, payment_method_id:o.payment_method_id, payments:[], insurance:null, claim:null, holds:[], rx_due_by:null, estimated_delivery:c.addDays(c.today(ctx, data), orders.DELIVERY_DAYS), shipping:null, cancelled:null,
+    customer_paid_cents:line.customer_paid_cents, payment_method_id:o.payment_method_id, payments:[], insurance:null, benefit_use:null, claim:null, holds:[], rx_due_by:null, estimated_delivery:c.addDays(c.today(ctx, data), orders.DELIVERY_DAYS), shipping:null, cancelled:null,
     remake_of:o.order_id, status_history:[{at:ctx.virtual_now, status:'placed', detail:'Remake of order ' + orders.number(o.order_id) + ' for return ' + r.return_id}], notices:[], pricing:null, updated_at:ctx.virtual_now};
   data.orders.push(n);
   return n;

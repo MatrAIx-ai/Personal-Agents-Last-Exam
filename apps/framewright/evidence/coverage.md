@@ -1,16 +1,16 @@
 # Data coverage: Framewright fixture `fixtures/minimal.json` (Tamsin Okoye)
 
-Window **2025-01-01 to 2026-12-31**, dates in `America/New_York` (the store's time zone), clock `2027-01-12T09:00:00-05:00`. Fixture SHA-256 `b68082763040a57dd69e01d1f1233ede3d21c2b303410f2b29e1c7ee7e49e45b`.
+Window **2025-01-01 to 2026-12-31**, dates in `America/New_York` (the store's time zone), clock `2027-01-12T09:00:00-05:00`. Fixture SHA-256 `ba4d65537fded43063af736cc419bab6e101a5e0645199553a7d51cbfb6b5c71`.
 
 Reproduce: `node apps/framewright/scripts/coverage-report.cjs tamsin` (rewrites this file and `coverage.json`).
 
-**What is real and what is not.** The 19 frames are the reference store's listings as read on 2026-12-30. A store's page shows today's catalogue and no history, so every real record carries that one date. Everything dated earlier is invented and labelled so in `evidence/data/labels.json`: the customer, the prescriptions, the orders and returns, the promotion periods and the plans' benefit schedules. No invented record is presented as an observed fact.
+**What is real and what is not.** The 16 frames are the reference store's listings as read on 2026-12-30. A store's page shows today's catalogue and no history, so every real record carries that one date. Everything dated earlier is invented and labelled so in `evidence/data/labels.json`: the customer, the prescriptions, the orders and returns, the promotion periods and the plans' benefit schedules. No invented record is presented as an observed fact.
 
-**Records the App counts: 30** (frames, favorites, prescriptions, orders, returns), matching `expected_counts.records`. Distinct dates with a record in the window: **35**; with events as well: **74**.
+**Records the App counts: 27** (frames, favorites, prescriptions, orders, returns), matching `expected_counts.records`. Distinct dates with a record in the window: **35**; with events as well: **74**.
 
 | Source | Provenance | Records | In window | Distinct dates in window | Earliest | Latest | After window |
 | --- | --- | ---: | ---: | ---: | --- | --- | ---: |
-| frames | real | 19 | 19 | 1 | 2026-12-30 | 2026-12-30 | 0 |
+| frames | real | 16 | 13 | 1 | 2026-12-30 | 2027-01-01 | 3 |
 | promotion periods | synthetic | 25 | 25 | 25 | 2025-01-01 | 2026-12-15 | 0 |
 | benefit schedules | synthetic | 18 | 12 | 2 | 2025-01-01 | 2027-01-01 | 6 |
 | prescriptions | synthetic | 4 | 3 | 3 | 2024-01-22 | 2026-09-20 | 0 |
@@ -65,7 +65,7 @@ Events are dated changes on those records and are not counted as records:
 | 2026-09 | 2 | 0 | 2 | 1 |
 | 2026-10 | 1 | 0 | 1 | 1 |
 | 2026-11 | 3 | 0 | 3 | 16 |
-| 2026-12 | 23 | 19 | 4 | 6 |
+| 2026-12 | 17 | 13 | 4 | 6 |
 
 **Gaps.** Months without a record: none. Months with neither a record nor an event: none.
-The real data sits on one day (2026-12-30); earlier months hold invented records only. The catalogue is 19 frames, smaller than the plan's target, as the plan review allowed.
+The real data sits on one day (2026-12-30); earlier months hold invented records only. The catalogue is 16 frames, smaller than the plan's target, as the plan review allowed.

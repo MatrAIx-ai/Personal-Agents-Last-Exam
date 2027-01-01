@@ -173,7 +173,7 @@ const HANDLERS = {
     r.status = p.to; r.updated_at = ctx.virtual_now;
     r.history.push({at:ctx.virtual_now, action:p.to, detail:p.to === 'label_issued' ? p.carrier + ', send by ' + p.send_by : null});
     if (p.to === 'label_issued') {r.label = {carrier:p.carrier, send_by:p.send_by, number:'RL-' + r.return_id.replace(/\D/g, '') + '-' + o.order_id.replace(/\D/g, '')}; notices.send(ctx, data, 'return_label', r);}
-    if (p.to === 'refunded') {orders.refund(ctx, o, r.refund_cents, 'Return ' + r.return_id); o.updated_at = ctx.virtual_now; notices.send(ctx, data, 'refund', r);}
+    if (p.to === 'refunded') {orders.refund(ctx, o, r.refund_cents, 'Return ' + r.return_id); require('./benefit.cjs').sync(ctx, data, o, false); o.updated_at = ctx.virtual_now; notices.send(ctx, data, 'refund', r);}   // a refunded order gives the benefit back
     if (p.to === 'remade') {const n = returns.remake(ctx, data, r); r.remake_order_id = n.order_id; notices.send(ctx, data, 'order_confirmation', n);}
     c.log(ctx, c.PREFIX + 'return_advanced', {record_id:r.return_id, selector:p.return, fitted:found.fitted, to:p.to});
   },

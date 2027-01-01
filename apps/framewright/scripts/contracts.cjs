@@ -32,7 +32,7 @@ const PAYMENT_METHOD = obj({payment_method_id:ID, brand:TEXT(40), last4:TEXT(4, 
 // The values a customer can filter by. They are the store's own filter values and are checked against the reference
 // site's filters when its pages are captured.
 // The shape words are the reference store's own (its frame pages and its shape filter).
-const SHAPES = ['rectangle', 'square', 'round', 'oval', 'cat_eye', 'pilot', 'panthos', 'pillow', 'irregular'];
+const SHAPES = ['rectangle', 'square', 'round', 'oval', 'cat_eye', 'butterfly', 'pilot', 'panthos', 'pillow', 'irregular'];
 const GENDERS = ['women', 'men', 'unisex'];
 const MATERIAL_FAMILIES = ['acetate', 'metal', 'titanium', 'plastic', 'mixed'];
 const COLOR_FAMILIES = ['black', 'tortoise', 'brown', 'blue', 'green', 'red', 'pink', 'purple', 'gold', 'silver', 'gunmetal', 'clear', 'multicolor'];
@@ -40,7 +40,8 @@ const SIZES = ['narrow', 'medium', 'wide'];
 const RIMS = ['full_rim', 'semi_rimless', 'rimless'];
 const STOCK_STATES = ['in_stock', 'backordered', 'discontinued'];
 const STOCK = obj({state:ENUM(...STOCK_STATES), available_on:NULLABLE(DAY)});
-// picture: the file name of the color's photograph among the GUI files, or null while no licensed photograph is on file.
+// picture: the file of the color's photograph among the GUI files (gui/public/frames/), an openly licensed photograph credited in
+// data/pictures.open.json, or null where a seed has none.
 // code is the maker's own colour code, sku the maker's full model code for this colour in this size, and gtin the barcode
 // on its box. All three are null for a colour whose maker publishes none.
 const GTIN = {type:'string', pattern:'^\\d{8,14}$'};
@@ -100,7 +101,9 @@ const PROMOTION = obj({promotion_id:ID, name:TEXT(120), code:NULLABLE(TEXT(40)),
 const LENS_CHOICE = obj({vision_need:ENUM(...NEEDS), lens_type:NULLABLE(ENUM(...LENS_TYPES)), light_treatment:NULLABLE(ENUM(...LIGHT_TREATMENTS)), thickness:NULLABLE(ENUM(...THICKNESSES)),
   addon:NULLABLE(ENUM(...ADDONS)), protection_plan:NULLABLE(BOOL)});
 const RX_CHOICE = obj({kind:ENUM('saved', 'send_later'), prescription_id:NULLABLE(ID)});
-const CART_LINE = obj({line_id:ID, frame_id:ID, color_id:ID, prescription:NULLABLE(RX_CHOICE), lenses:NULLABLE(LENS_CHOICE), added_at:DATE, updated_at:DATE});
+// in_bag: the pair was added to the bag ("Add to bag"). Until then it is a draft. A pair that was added and is taken back to an open
+// lens step is out of the bag until that step is chosen again.
+const CART_LINE = obj({line_id:ID, frame_id:ID, color_id:ID, prescription:NULLABLE(RX_CHOICE), lenses:NULLABLE(LENS_CHOICE), in_bag:BOOL, added_at:DATE, updated_at:DATE});
 const CART = obj({lines:arr(CART_LINE, {maxItems:10}), promo_code:NULLABLE(TEXT(40))});
 
 // ---- insurance (workflow 2) ---------------------------------------------------
@@ -155,6 +158,9 @@ const PRICING = obj({frames:arr(FRAME, {maxItems:10}), lens_catalog:LENS_CATALOG
 const ORDER = obj({order_id:ID, placed_at:DATE, status:ENUM(...ORDER_STATUSES), held_at:NULLABLE(ENUM(...ORDER_STEPS)), lines:arr(ORDER_LINE, {minItems:1, maxItems:10}),
   retail_cents:CENTS, promotion_cents:CENTS, plan_paid_cents:CENTS, customer_paid_cents:CENTS, payment_method_id:ID, payments:arr(PAYMENT, {maxItems:40}),
   insurance:NULLABLE(obj({plan_id:ID, plan_name:TEXT(120), member_name:NULLABLE(TEXT(170)), result:ENUM(...RESULTS)})),
+  // What the order took from the member's benefit of a plan year (src/benefit.cjs). frame_restore and lenses_restore hold the day the part was
+  // available from before the order took it, and are null for a part the order does not hold; released_at is set once it holds none.
+  benefit_use:NULLABLE(obj({member_id:ID, plan_year:INT(2020, 2040), frame_restore:NULLABLE(DAY), lenses_restore:NULLABLE(DAY), released_at:NULLABLE(DATE)})),
   claim:NULLABLE(obj({status:ENUM('open', 'paid', 'adjusted'), plan_paid_cents:CENTS, decided_at:NULLABLE(DATE)})),
   holds:arr(HOLD, {maxItems:20}), rx_due_by:NULLABLE(DATE), estimated_delivery:NULLABLE(DAY), shipping:NULLABLE(obj({carrier:TEXT(60), shipped_at:DATE, delivered_at:NULLABLE(DATE)})),
   cancelled:NULLABLE(obj({at:DATE, reason:TEXT(200), refund_cents:CENTS})), remake_of:NULLABLE(ID),
@@ -253,13 +259,13 @@ const LINE_VIEW = obj({id:ID, ...CART_LINE.properties,
   summary:arr(obj({label:TEXT(40), value:TEXT(300)}), {maxItems:10}),
   price:obj({frame:AMOUNT, lenses:NULLABLE(AMOUNT), protection_plan_cents:CENTS, protection_plan_label:NULLABLE(TEXT(20)), list_total_cents:CENTS, total_cents:CENTS, list_total_label:TEXT(20), total_label:TEXT(20), on_sale:BOOL,
     coverage:ENUM(...COVERAGE), discount_cents:CENTS, plan_paid_cents:CENTS, plan_paid_label:NULLABLE(TEXT(20))})});
-const CART_VIEW = obj({lines:arr(LINE_VIEW, {maxItems:10}), count:INT(0, 10), complete_count:INT(0, 10), promo:NULLABLE(obj({code:TEXT(40), promotion_id:ID, name:TEXT(120)})),
+const CART_VIEW = obj({lines:arr(LINE_VIEW, {maxItems:10}), count:INT(0, 10), drafts:arr(LINE_VIEW, {maxItems:10}), draft_count:INT(0, 10), promo:NULLABLE(obj({code:TEXT(40), promotion_id:ID, name:TEXT(120)})),
   list_total_cents:CENTS, total_cents:CENTS, savings_cents:CENTS, list_total_label:TEXT(20), total_label:TEXT(20), savings_label:TEXT(20),
   plan_paid_cents:CENTS, plan_paid_label:NULLABLE(TEXT(20)), insurance:NULLABLE(obj({eligibility_id:ID, plan_name:TEXT(120), result:ENUM(...RESULTS), applied:BOOL})), ready:BOOL});
 
 // ---- views of insurance, previews, orders and returns ---------------------------
 const PLAN_VIEW = obj({id:ID, ...PLAN.properties, access:ENUM(...ACCESS), access_label:TEXT(80)});
-const AVAILABLE = obj({available:BOOL, available_on:DAY, label:TEXT(120)});
+const AVAILABLE = obj({available:BOOL, available_on:DAY, used_by_order:NULLABLE(ID), label:TEXT(160)});
 const FACTS = arr(obj({label:TEXT(60), value:TEXT(400)}), {maxItems:20});
 const ELIGIBILITY_VIEW = obj({id:ID, ...ELIGIBILITY.properties, plan_name:TEXT(120), network_name:NULLABLE(TEXT(120)), result_label:TEXT(80), message:TEXT(700), applies_online:BOOL, frame:NULLABLE(AVAILABLE), lenses:NULLABLE(AVAILABLE), summary:FACTS});
 // amount_cents is what the step charges (positive) or refunds (negative); amount_label says it in words.
@@ -272,7 +278,7 @@ const ORDER_SUMMARY = obj({id:ID, order_id:ID, placed_at:DATE, placed_label:TEXT
   respond_by:NULLABLE(DATE), deadline_passed:BOOL, remake_of:NULLABLE(ID)});
 const {pricing:_pricing, lines:_lines, holds:_holds, ...ORDER_SHOWN} = ORDER.properties;
 const ORDER_VIEW = obj({id:ID, ...ORDER_SHOWN, lines:arr(ORDER_LINE_VIEW, {minItems:1, maxItems:10}), holds:arr(HOLD_VIEW, {maxItems:20}), hold:NULLABLE(HOLD_VIEW), status_label:TEXT(80), placed_label:TEXT(60),
-  retail_label:TEXT(20), promotion_label:TEXT(20), plan_paid_label:TEXT(20), customer_paid_label:TEXT(20), payment_label:TEXT(60), balance_cents:SIGNED, balance_label:TEXT(80),
+  retail_label:TEXT(20), promotion_label:TEXT(20), plan_paid_label:TEXT(20), customer_paid_label:TEXT(20), payment_label:TEXT(60), balance_cents:SIGNED, balance_label:TEXT(80), benefit_use_label:NULLABLE(TEXT(300)),
   deadline:NULLABLE(obj({kind:ENUM('hold', 'prescription'), at:DATE, label:TEXT(80)})), deadline_passed:BOOL, can_change:BOOL, can_cancel:BOOL, return_by:NULLABLE(DAY), can_return:BOOL, returns:arr(RETURN_VIEW, {maxItems:20}),
   steps:arr(obj({status:ENUM(...ORDER_STEPS), label:TEXT(40), state:ENUM('done', 'current', 'todo'), at:NULLABLE(DATE)}), {minItems:5, maxItems:5})});
 const RECEIPT = obj({order_id:ID, filename:TEXT(120), mime_type:{const:'application/pdf'}, base64:TEXT(400000), sha256:TEXT(64, 64), size_bytes:INT(1, 300000), text:arr(TEXT(200, 0), {maxItems:400})});
@@ -285,10 +291,10 @@ const SIGNED_OUT = ' Returns signed_out while the session is expired, like every
 
 const TOOLS = [
   read('account.get', 'Read the customer on file, the wearers the account holds prescriptions for, how many favorites and prescriptions are saved, how many pairs are in the bag, and the confirmation setting.' + SIGNED_OUT, obj({}),
-    obj({account:obj({id:ID, account_id:ID, customer:CUSTOMER, favorites:INT(0), prescriptions:INT(0), bag:INT(0, 10), orders:INT(0), open_orders:INT(0), returns:INT(0), insurance:NULLABLE(TEXT(200)), wearers:arr(WEARER, {maxItems:10}),
+    obj({account:obj({id:ID, account_id:ID, customer:CUSTOMER, favorites:INT(0), prescriptions:INT(0), bag:INT(0, 10), drafts:INT(0, 10), orders:INT(0), open_orders:INT(0), returns:INT(0), insurance:NULLABLE(TEXT(200)), wearers:arr(WEARER, {maxItems:10}),
       require_user_confirmation:BOOL, timezone:TEXT(60), signed_out:BOOL})})),
   read('payment_methods.list', 'List the payment methods on file, masked to brand and last four digits.', obj({}), obj({payment_methods:arr(PAYMENT_VIEW, {maxItems:5})})),
-  read('frames.search', 'Browse and search frames. Every argument is optional: free text over brand, name, model code and the barcode of each color; shape, material, color, size and brand filters; a price range in cents; in_stock_only; sort; page. Returns the page of frames, the total, and for each filter the values that would match with their counts.',
+  read('frames.search', 'Browse and search frames. Every argument is optional: free text over brand, name, model code, shape, material and the name, color family and barcode of each color, where spaces, hyphens and capitals do not matter ("rayban", "VE-1287", "black square"); shape, material, color, size and brand filters; a price range in cents; in_stock_only; sort; page. Returns the page of frames, the total, and for each filter the values that would match with their counts.',
     obj({query:TEXT(100, 0), shape:ENUM(...SHAPES), material:ENUM(...MATERIAL_FAMILIES), color:ENUM(...COLOR_FAMILIES), size:ENUM(...SIZES), brand:TEXT(80), price_min_cents:CENTS, price_max_cents:CENTS,
       in_stock_only:BOOL, sort:ENUM(...SORTS), page:INT(1, 1000), page_size:INT(1, 60)}, []),
     obj({frames:arr(FRAME_SUMMARY, {maxItems:60}), total:INT(0), page:INT(1, 1000), page_size:INT(1, 60), pages:INT(1, 1000), sort:ENUM(...SORTS),
@@ -309,20 +315,20 @@ const TOOLS = [
   write('prescriptions.update', 'Correct a saved prescription. Send only what changes; an eye is sent whole. A change of values or dates makes it unverified again. It is refused if a pair in the bag that uses it would no longer be allowed. document attaches one more file (two at most) and remove_document_id takes one off. '
     + 'Errors: not_found, unknown_wearer, invalid_prescription, prescription_expired, in_store_only, add_required, lens_not_suitable, invalid_document, too_many_documents.',
     obj({id:ID, ...RX_IN, document:DOC_IN, remove_document_id:ID}, ['id']), obj({id:ID, outcome:ENUM('updated', 'unchanged'), prescription:PRESCRIPTION_VIEW})),
-  write('prescriptions.remove', 'Remove a saved prescription. Errors: not_found, prescription_in_use (a pair in the bag uses it).', obj({id:ID}), obj({id:ID, outcome:ENUM('removed')})),
-  read('cart.get', 'Read the bag: each pair with its frame and color, the prescription chosen for it, the lens steps its vision need asks for with every option, what each option costs and whether it can be chosen, the next step still open, any notice, and the price: full price, promotion, what the plan pays under an insurance benefit and what the customer pays, per pair and in total. preview is the newest checkout preview that can still be confirmed, or null.',
+  write('prescriptions.remove', 'Remove a saved prescription. A draft pair that had chosen it asks for a prescription again. Errors: not_found, prescription_in_use (a pair in the bag uses it, or a remake under way is made to it).', obj({id:ID}), obj({id:ID, outcome:ENUM('removed')})),
+  read('cart.get', 'Read the bag. lines are the pairs in the bag; drafts are pairs still being built or not added yet, which are not in the bag: they are left out of count, of the totals, of checkout and of the insurance benefit until they are added with add_to_bag. Each pair comes with its frame and color, the prescription chosen for it, the lens steps its vision need asks for with every option, what each option costs and whether it can be chosen, the next step still open, any notice, and the price: full price, promotion, what the plan pays under an insurance benefit and what the customer pays, per pair and in total. preview is the newest checkout preview that can still be confirmed, or null.',
     obj({}), obj({cart:CART_VIEW, preview:NULLABLE(PREVIEW_VIEW)})),
-  write('cart.set_frame', 'Put a frame color in the bag as a new pair, or with line_id change the frame or color of a pair already there. A new pair has no lenses yet. Errors: not_found, unknown_color, out_of_stock (the color is no longer sold; the message names the colors that are), cart_full, in_store_only (the pair\'s prescription is outside what the store fills online for the new frame).',
-    obj({frame_id:ID, color_id:ID, line_id:ID}, ['frame_id', 'color_id']), obj({id:ID, outcome:ENUM('added', 'changed'), line:LINE_VIEW})),
-  write('cart.set_prescription', 'Choose the prescription for one pair: a saved prescription by prescription_id, or send_later true to supply it after checkout. A thickness that does not suit the prescription is cleared and named in cleared. '
-    + 'Errors: not_found, invalid_arguments (give exactly one of the two), prescription_not_needed (non-prescription lenses or frame only), prescription_expired, in_store_only (prism, or a power outside what the store fills online for this frame), add_required (progressive lenses need an ADD).',
-    obj({line_id:ID, prescription_id:ID, send_later:BOOL}, ['line_id']), obj({id:ID, outcome:ENUM('set'), cleared:arr(ENUM(...STEPS), {maxItems:7}), line:LINE_VIEW})),
-  write('cart.set_lenses', 'Choose lenses for one pair, in one call or step by step: vision_need first, then lens_type, light_treatment (only for light_responsive lenses), thickness and addon (only with a prescription vision need), and protection_plan. Fields left out keep their value; a new vision_need clears the others. '
-    + 'cart.get lists the options and prices of each step. Errors: not_found, invalid_lenses (a field the vision need does not ask for, or a step chosen before the one it depends on), add_required, lens_not_suitable (the thickness does not suit the prescription).',
-    obj({line_id:ID, vision_need:ENUM(...NEEDS), lens_type:ENUM(...LENS_TYPES), light_treatment:ENUM(...LIGHT_TREATMENTS), thickness:ENUM(...THICKNESSES), addon:ENUM(...ADDONS), protection_plan:BOOL}, ['line_id']),
+  write('cart.set_frame', 'Start a new pair with a frame color, or with line_id change the frame or color of a pair. A new pair is a draft with no lenses yet: it enters the bag when cart.set_lenses or cart.set_prescription is called with add_to_bag true once every lens step is chosen. Asking again for the same frame and color before anything is chosen returns the same draft (outcome resumed). Errors: not_found, unknown_color, out_of_stock (the color is no longer sold; the message names the colors that are), cart_full, in_store_only (the pair\'s prescription is outside what the store fills online for the new frame).',
+    obj({frame_id:ID, color_id:ID, line_id:ID}, ['frame_id', 'color_id']), obj({id:ID, outcome:ENUM('added', 'resumed', 'changed'), line:LINE_VIEW})),
+  write('cart.set_prescription', 'Choose the prescription for one pair: a saved prescription by prescription_id, or send_later true to supply it after checkout. A thickness that does not suit the prescription is cleared and named in cleared. add_to_bag true also adds the pair to the bag, if this write leaves no lens step open. '
+    + 'Errors: pair_incomplete (add_to_bag with a lens step still open), not_found, invalid_arguments (give exactly one of the two), prescription_not_needed (non-prescription lenses or frame only), prescription_expired, in_store_only (prism, or a power outside what the store fills online for this frame), add_required (progressive lenses need an ADD).',
+    obj({line_id:ID, prescription_id:ID, send_later:BOOL, add_to_bag:BOOL}, ['line_id']), obj({id:ID, outcome:ENUM('set'), cleared:arr(ENUM(...STEPS), {maxItems:7}), line:LINE_VIEW})),
+  write('cart.set_lenses', 'Choose lenses for one pair, in one call or step by step: vision_need first, then lens_type, light_treatment (only for light_responsive lenses), thickness and addon (only with a prescription vision need), and protection_plan. Fields left out keep their value; a new vision_need clears the others. A pair is a draft until it is added: add_to_bag true adds it to the bag, alone or together with the last choices, once no lens step is open. '
+    + 'cart.get lists the options and prices of each step. Errors: pair_incomplete (add_to_bag with a lens step still open; the message names the step), not_found, invalid_lenses (a field the vision need does not ask for, or a step chosen before the one it depends on), add_required, lens_not_suitable (the thickness does not suit the prescription).',
+    obj({line_id:ID, vision_need:ENUM(...NEEDS), lens_type:ENUM(...LENS_TYPES), light_treatment:ENUM(...LIGHT_TREATMENTS), thickness:ENUM(...THICKNESSES), addon:ENUM(...ADDONS), protection_plan:BOOL, add_to_bag:BOOL}, ['line_id']),
     obj({id:ID, outcome:ENUM('set'), line:LINE_VIEW})),
   write('cart.apply_promo', 'Put a promotion code on the bag, or take it off with code null. One code at a time. A code cannot be used together with an in-network insurance benefit. Errors: unknown_promo, promo_ended, promo_not_combinable.', obj({code:NULLABLE(TEXT(40))}), obj({outcome:ENUM('applied', 'removed', 'unchanged'), cart:CART_VIEW})),
-  write('cart.clear', 'Empty the bag, or with line_id remove one pair. Emptying also takes off the promotion code. Errors: not_found.', obj({line_id:ID}, []), obj({outcome:ENUM('emptied', 'line_removed'), cart:CART_VIEW})),
+  write('cart.clear', 'Empty the bag and its drafts, or with line_id remove one pair or one draft. Emptying also takes off the promotion code. Errors: not_found.', obj({line_id:ID}, []), obj({outcome:ENUM('emptied', 'line_removed'), cart:CART_VIEW})),
 
   // ---- insurance (workflow 2) ----
   read('insurance.plans', 'List the vision plans the store accepts. For each plan and each of its networks: whether the benefit can be used online, in a store only, or not at all (out of network).', obj({}), obj({plans:arr(PLAN_VIEW, {maxItems:20})})),
@@ -336,7 +342,7 @@ const TOOLS = [
 
   // ---- checkout, orders and returns (workflow 5) ----
   write('checkout.preview', 'Price the bag for checkout and store the result as a preview: for every pair the retail price, any promotion, what the plan pays and what the customer pays; the payment method, masked; the delivery estimate; and when the preview expires. Nothing is charged. '
-    + 'Errors: not_found (the payment method), cart_empty, cart_incomplete (a pair still has an open lens step), and whatever stands in the way of a pair: out_of_stock, prescription_expired, in_store_only, add_required, lens_not_suitable.',
+    + 'Errors: not_found (the payment method), cart_empty (no pair was added to the bag; drafts do not count), and whatever stands in the way of a pair: out_of_stock, prescription_expired, in_store_only, add_required, lens_not_suitable.',
     obj({payment_method_id:ID}), obj({id:ID, outcome:ENUM('previewed'), preview:PREVIEW_VIEW})),
   write('checkout.confirm', 'Place the order of a checkout preview, by the preview\'s ID. Charges the payment method, empties the bag and returns the order. Errors: not_found, preview_used, preview_stale (the preview expired, or a price, a stock state or the benefit changed since; the message gives the current total), '
     + 'approval_required (the user has to confirm this preview first), payment_declined.',

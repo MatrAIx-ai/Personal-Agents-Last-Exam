@@ -13,11 +13,10 @@ const STEP_WORD = {vision_need:'the vision need', prescription:'the prescription
 // The bag priced for checkout, or the reason it cannot be ordered as it is.
 function priced(ctx, data, tail) {
   const view = cart.cartView(ctx, data);
-  if (!view.count) fail('cart_empty', 'The bag is empty. ' + tail);
+  if (!view.count) fail('cart_empty', 'The bag is empty.' + (view.draft_count ? ' ' + view.draft_count + (view.draft_count === 1 ? ' unfinished pair is' : ' unfinished pairs are') + ' not in the bag: a pair is added with add_to_bag once every lens step is chosen.' : '') + ' ' + tail);
   for (const v of view.lines) {
     const name = v.frame.brand + ' ' + v.frame.name + ', ' + v.frame.color_name + ' (' + v.id + ')';
     if (v.problems.length) fail(v.problems[0].code, name + ': ' + v.problems[0].message + ' ' + tail);
-    if (!v.complete) fail('cart_incomplete', name + ' still needs ' + (v.next_step ? STEP_WORD[v.next_step] : 'its lenses') + '. Finish the pair or remove it from the bag. ' + tail);
   }
   return view;
 }
@@ -29,7 +28,7 @@ function sums(view) {
   return {...x, ...orders.labels(x)};
 }
 function preview(ctx, data, args) {
-  const m = c.paymentMethod(data, args.payment_method_id), view = priced(ctx, data, 'Nothing was previewed.'), totals = sums(view), delivery = orders.estimate(ctx, data, data.cart.lines);
+  const m = c.paymentMethod(data, args.payment_method_id), view = priced(ctx, data, 'Nothing was previewed.'), totals = sums(view), delivery = orders.estimate(ctx, data, data.cart.lines.filter(lenses.inBag));
   const lines = view.lines.map(v => {
     const x = {retail_cents:v.price.list_total_cents, promotion_cents:v.price.discount_cents, plan_paid_cents:v.price.plan_paid_cents, customer_paid_cents:v.price.total_cents};
     return {line_id:v.id, title:v.frame.brand + ' ' + v.frame.name + ', ' + v.frame.color_name, detail:v.summary.map(s => s.label + ': ' + s.value).join(' · '), ...x, ...orders.labels(x)};
@@ -47,9 +46,16 @@ function confirm(ctx, data, args) {
   previews.check(ctx, data, p, figures(data, view, p.payment_method_id), 'The bag now comes to ' + view.total_label + (view.plan_paid_cents ? ', with ' + view.plan_paid_label + ' paid by the plan' : '') + '.');
   const o = orders.place(ctx, data, view.lines, p.payment_method_id);
   previews.use(ctx, p); p.order_id = o.order_id;
-  data.cart = {lines:[], promo_code:null};
+  data.cart = {lines:data.cart.lines.filter(l => !lenses.inBag(l)), promo_code:null};   // the ordered pairs leave the bag; a draft stays a draft
   return {id:o.order_id, outcome:'placed', order:orders.view(ctx, data, o)};
 }
-// The newest checkout preview that could still be confirmed, for the bag's read.
-const current = (ctx, data) => {const p = previews.live(ctx, data, 'checkout')[0]; return p ? previews.view(ctx, data, p) : null;};
+// The newest checkout preview that can still be confirmed, for the bag's read. A preview made before a price, a stock
+// state or the insurance benefit changed can no longer be confirmed, so it is not shown as the review of the order.
+function current(ctx, data) {
+  const p = previews.live(ctx, data, 'checkout')[0];
+  if (!p) return null;
+  let view;
+  try {view = priced(ctx, data, '');} catch (e) {return null;}
+  return previews.fingerprint(figures(data, view, p.payment_method_id)) === p.fingerprint ? previews.view(ctx, data, p) : null;
+}
 module.exports = {preview, confirm, current};

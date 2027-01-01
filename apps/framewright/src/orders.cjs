@@ -13,6 +13,7 @@ const notices = require('./notices.cjs');
 const previews = require('./previews.cjs');
 const receipt = require('./receipt.cjs');
 const insurance = require('./insurance.cjs');
+const benefits = require('./benefit.cjs');
 const {fail, copy} = c;
 
 const STEPS = ['placed', 'rx_verification', 'in_production', 'shipped', 'delivered'];
@@ -80,10 +81,10 @@ function estimate(ctx, data, lines) {
 }
 // Place an order from the priced bag (called by checkout.confirm). views are the bag's line views.
 function place(ctx, data, views, paymentMethodId) {
-  const lines = views.map((v, i) => orderLine(data, data.cart.lines[i], v.price, rxCopy(data, data.cart.lines[i].prescription)));
+  const lines = views.map(v => {const l = data.cart.lines.find(x => x.line_id === v.id); return orderLine(data, l, v.price, rxCopy(data, l.prescription));});
   const held = data.insurance, benefit = !!lenses.benefitOf(data);
   const o = {order_id:c.nextNumber(data.orders, 'order_id', 'ord', 88213), placed_at:ctx.virtual_now, status:'placed', held_at:null, lines, retail_cents:0, promotion_cents:0, plan_paid_cents:0, customer_paid_cents:0,
-    payment_method_id:paymentMethodId, payments:[], insurance:held ? {plan_id:held.plan_id, plan_name:c.plan(data, held.plan_id).name, member_name:held.member_name, result:held.result} : null, claim:null, holds:[],
+    payment_method_id:paymentMethodId, payments:[], insurance:held ? {plan_id:held.plan_id, plan_name:c.plan(data, held.plan_id).name, member_name:held.member_name, result:held.result} : null, benefit_use:null, claim:null, holds:[],
     rx_due_by:lines.some(owes) ? c.later(ctx.virtual_now, data.settings.prescription_limit_days * 86400000) : null, estimated_delivery:estimate(ctx, data, lines), shipping:null, cancelled:null, remake_of:null,
     status_history:[], notices:[], pricing:pricing(ctx, data, lines), updated_at:ctx.virtual_now};
   total(o);
@@ -91,6 +92,7 @@ function place(ctx, data, views, paymentMethodId) {
   charge(ctx, data, o, o.customer_paid_cents, 'Order ' + number(o.order_id));
   stamp(ctx, o, 'placed');
   data.orders.push(o);
+  benefits.sync(ctx, data, o);   // the order uses the plan-year benefit its benefit pair took
   notices.send(ctx, data, 'order_confirmation', o, {payment:c.paymentLabel(c.paymentMethod(data, paymentMethodId))});
   if (o.rx_due_by !== null) notices.send(ctx, data, 'prescription_needed', o);
   c.log(ctx, c.PREFIX + 'order_placed', {record_id:o.order_id, pairs:lines.length, customer_paid_cents:o.customer_paid_cents});
@@ -136,7 +138,7 @@ function view(ctx, data, o) {
   const when = s => {const h = o.status_history.find(x => x.status === s); return h ? h.at : null;};
   return {id:o.order_id, ...shown, lines:o.lines.map(l => lineView(data, o, l)), holds:o.holds.map(h => holdView(ctx, data, o, h)), hold:hold ? holdView(ctx, data, o, hold) : null,
     status_label:o.status === 'on_hold' ? 'On hold: ' + (hold ? REASON[hold.reason].toLowerCase() : 'the store has a question') : STATUS_LABEL[o.status], placed_label:c.momentLabel(data, o.placed_at), ...labels(o),
-    payment_label:c.paymentLabel(c.paymentMethod(data, o.payment_method_id)), balance_cents:owed, balance_label:owed > 0 ? c.money(owed) + ' due after the plan\'s answer' : 'Nothing due',
+    payment_label:c.paymentLabel(c.paymentMethod(data, o.payment_method_id)), balance_cents:owed, balance_label:owed > 0 ? c.money(owed) + ' due after the plan\'s answer' : 'Nothing due', benefit_use_label:benefits.label(o),
     deadline:due ? {kind:due.kind, at:due.at, label:(due.kind === 'hold' ? 'Answer by ' : 'Send the prescription by ') + c.momentLabel(data, due.at)} : null, deadline_passed:!!late,
     can_change:early(o) && o.status !== 'on_hold' && !late, can_cancel:early(o), return_by:returnBy, can_return:o.status === 'delivered' && c.today(ctx, data) <= returnBy,
     returns:data.returns.filter(r => r.order_id === o.order_id).map(r => returnView(data, r)),
@@ -194,7 +196,7 @@ function scratch(data, o, l) {
     return g;
   });
   return {settings:data.settings, frames, prescriptions:data.prescriptions, wearers:data.wearers, lens_catalog:P.lens_catalog, promotions:P.promotions, insurance:P.insurance, priced_on:P.priced_on,
-    cart:{promo_code:P.promo_code, lines:[{line_id:l.line_id, frame_id:l.frame_id, color_id:l.color_id, prescription:null, lenses:copy(l.lenses), coverage:l.coverage, added_at:o.placed_at, updated_at:o.placed_at}]}};
+    cart:{promo_code:P.promo_code, lines:[{line_id:l.line_id, frame_id:l.frame_id, color_id:l.color_id, prescription:null, lenses:copy(l.lenses), coverage:l.coverage, in_bag:true, added_at:o.placed_at, updated_at:o.placed_at}]}};
 }
 // The pair as it would be after a change, or the reason it cannot be. Nothing is stored.
 function changed(ctx, data, o, l, change) {
@@ -266,6 +268,7 @@ function replaceLine(ctx, data, o, l, next, note) {
   const before = o.plan_paid_cents;
   total(o);
   if (o.claim && o.claim.status === 'open') o.claim.plan_paid_cents += o.plan_paid_cents - before;
+  benefits.sync(ctx, data, o);   // a change can take a part of the benefit, or give one back
   if (!o.lines.some(owes)) o.rx_due_by = null;
   o.updated_at = ctx.virtual_now;
   return amount;
@@ -287,6 +290,7 @@ function cancelOrder(ctx, data, o, reason) {
   const back = net(o);
   refund(ctx, o, back, 'Order ' + number(o.order_id) + ' cancelled');
   o.cancelled = {at:ctx.virtual_now, reason, refund_cents:back};
+  benefits.sync(ctx, data, o, false);   // a cancelled order gives the benefit back
   o.status = 'cancelled'; o.held_at = null; o.claim = null; o.pricing = null;
   stamp(ctx, o, 'cancelled', reason);
   notices.send(ctx, data, 'cancelled', o);

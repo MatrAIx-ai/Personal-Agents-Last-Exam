@@ -16,7 +16,7 @@ f.call(T + 'insurance.check', {plan_id:'plan-brightwell', first_name:'Tamsin', l
 for (const [fr, col, rx] of [[frame_id, color_id, 'rx-1'], [other.frame_id, other.colors[0].color_id, 'rx-4']]) {
   const line = f.call(T + 'cart.set_frame', {frame_id:fr, color_id:col}).id;
   f.call(T + 'cart.set_lenses', {line_id:line, ...SV});
-  f.call(T + 'cart.set_prescription', {line_id:line, prescription_id:rx});
+  f.call(T + 'cart.set_prescription', {line_id:line, prescription_id:rx, add_to_bag:true});
 }
 const preview = f.call(T + 'checkout.preview', {payment_method_id:'pm-visa-4417'}).preview, id = f.call(T + 'checkout.confirm', {id:preview.id}).id;
 const order = () => f.call(T + 'orders.get', {id}).order;
