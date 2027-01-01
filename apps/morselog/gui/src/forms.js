@@ -4,6 +4,7 @@ import {h, icon} from './dom.js';
 import {TransportError} from './bridge.js';
 import {errorText, ERRORS} from './meta.js';
 import {writer, field} from './dialog.js';
+import {settleForms} from './typed.js';
 
 // These codes have a general text in meta.js; for the forms of the body pages the App's own message says more.
 const SPECIFIC = new Set(['invalid_range', 'invalid_date_range', 'duplicate_name', 'invalid_state', 'implausible_value']);
@@ -54,7 +55,7 @@ export function pageForms(refresh) {
     writers.push(w);
     return {
       el: box.el, code: () => box.el.dataset.code || null, error: e => box.error(e),
-      submit: (name, args, done) => w.submit(name, args, async r => { for (const x of writers) x.form.rebase(); await done(r); })
+      submit: (name, args, done) => w.submit(name, args, async r => { for (const x of writers) x.form.rebase(); settleForms(root()); await done(r); })
     };
   };
 }

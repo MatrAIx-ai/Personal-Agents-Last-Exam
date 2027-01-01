@@ -20,7 +20,7 @@ export function openDayTarget({view, refresh}) {
   const option = (value, title, text, chosen) => h('label', {class: 'option'}, h('input', {type: 'radio', name: 'day', value, checked: value === chosen}), h('span', {class: 'option-text'}, h('strong', {}, title), h('span', {}, text)));
   let list = null;
   m.body.append(h('p', {class: 'form-note'}, 'Now: ' + (now || 'no targets') + (plan && plan.template_id ? ', from the template “' + plan.name + '”' : '') + '.'), options);
-  m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.close()}, 'CANCEL'), saveBtn);
+  m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.leave()}, 'CANCEL'), saveBtn);
 
   const scheduled = () => list.templates.find(t => t.id === (list.schedule && list.schedule.days[list.days[0].weekday]));
   function draw(chosen) {

@@ -44,7 +44,7 @@ export function openFast({fast = null, preset, refresh}) {
   if (document.querySelector('dialog.modal-fast')) return null;
   const m = modal({title: fast ? 'Edit fast' : 'Start a fast', cls: 'modal-fast'});
   const body = h('div', {class: 'fast-form'}, h('p', {class: 'detail-empty'}, 'Loading…'));
-  const foot = h('div', {class: 'fast-foot'}, h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.close()}, 'CANCEL'));
+  const foot = h('div', {class: 'fast-foot'}, h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.leave()}, 'CANCEL'));
   m.body.append(body);
   m.foot.append(foot);
 
@@ -108,8 +108,8 @@ export function openFast({fast = null, preset, refresh}) {
     if (end) end.listen(preview);
     clear(body, h('fieldset', {class: 'plans'}, h('legend', {class: 'field-label'}, 'How long'), plans), customRow, start.node, end ? end.node : null, summary, field('Note (optional)', note));
     clear(foot, fast ? h('button', {type: 'button', class: 'btn btn-danger-ghost', onclick: () => removeFast(w, fast, async () => { m.close(); await refresh(); })}, icon('trash', 'icon inline-icon'), 'DELETE') : null,
-      h('span', {class: 'spacer'}), h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.close()}, 'CANCEL'),
-      running && !waiting ? h('button', {type: 'button', class: 'btn', onclick: () => { m.close(); openEndFast({fast, now, refresh}); }}, 'END FAST') : null, save);
+      h('span', {class: 'spacer'}), h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.leave()}, 'CANCEL'),
+      running && !waiting ? h('button', {type: 'button', class: 'btn', onclick: async () => { if (await m.leave()) openEndFast({fast, now, refresh}); }}, 'END FAST') : null, save);
     customRow.hidden = chosen.preset !== 'custom';
     preview();
     body.querySelector('input:checked').focus();
@@ -131,7 +131,7 @@ export function openEndFast({fast, now, refresh}) {
   end.listen(preview);
   preview();
   m.body.append(h('div', {class: 'fast-form'}, end.node, summary, field('Note (optional)', note)));
-  m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.close()}, 'CANCEL'),
+  m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.leave()}, 'CANCEL'),
     h('button', {type: 'button', class: 'btn btn-primary', onclick: async () => {
       if (!end.filled) { m.error({message: 'Enter both a date and a time.'}); return; }
       await w.submit('fasting.end', {...(end.changed ? {end_at: end.iso} : {}), ...(note.value !== fast.note ? {note: note.value.trim()} : {})}, async r => {

@@ -9,6 +9,7 @@ import {MACROS, WEEKDAYS, KCAL} from '../body-format.js';
 import {openMacroTemplate} from '../dialogs/macro-template.js';
 import {openDayTarget, templateText} from '../dialogs/day-target.js';
 import {helpMark} from '../dialogs/answer.js';
+import {pageForm} from '../typed.js';
 
 const SOURCE = {day: 'chosen for this day', schedule: 'weekly schedule'};
 const HELD = {energy: 'the energy target', macros: 'the macros', protein: 'protein', carbs: 'carbs', fat: 'fat'};
@@ -73,6 +74,8 @@ export async function macrosPage(ctx) {
     later.map(s => h('p', {class: 'banner banner-info'}, h('span', {}, h('strong', {}, 'From ' + dateMedium(s.effective_from) + ' '), 'the schedule changes: ' + daysText(s) + '.'))),
     o.schedules.length ? h('details', {class: 'advanced'}, h('summary', {}, 'Schedule history (' + o.schedules.length + ')'), h('ul', {class: 'plain-list'}, o.schedules.map(s =>
       h('li', {}, h('strong', {}, 'From ' + dateDay(s.effective_from)), ': ' + daysText(s))))) : null);
+
+  pageForm('week', week);
 
   // ---- the next days ----
   const change = d => openDayTarget({refresh, view: {date: d.date, targets: {plan: d.plan}, energy: {target: d.energy.kcal}, macros: Object.fromEntries(MACROS.map(([id]) => [id, {target: d.macros ? d.macros.grams[id] : null}]))}});

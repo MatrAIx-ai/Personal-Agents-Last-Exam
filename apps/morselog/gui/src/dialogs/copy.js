@@ -14,7 +14,7 @@ export function openCopy({view, meal, refresh}) {
   const w = writer(m, {reload: () => refresh()});
   m.body.append(h('div', {class: 'fd-form'}, field('Copy to date', to), toMeal ? field('Into meal', toMeal) : null),
     h('p', {class: 'form-note'}, 'Copies are new entries with the same foods, amounts and units. The original day is not changed.'));
-  m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.close()}, 'CANCEL'),
+  m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.leave()}, 'CANCEL'),
     h('button', {type: 'button', class: 'btn btn-primary', onclick: () => {
       const args = {from_date: date, to_date: to.value};
       if (meal) { args.meal = meal; args.to_meal = toMeal.value; }

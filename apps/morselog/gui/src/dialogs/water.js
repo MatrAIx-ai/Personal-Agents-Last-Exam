@@ -92,7 +92,7 @@ export function waterCard({water, date, refresh, locked = false, total = null}) 
 // Any amount, and the day's entries with a delete button each.
 export function openWater({water, date, refresh}) {
   if (document.querySelector('dialog.modal-water')) return null;
-  const m = modal({title: 'Add water', cls: 'modal-small modal-water', light: true, subtitle: dateMedium(date)});
+  const m = modal({title: 'Add water', cls: 'modal-small modal-water', subtitle: dateMedium(date)});
   let view = water;
   const amount = h('input', {type: 'number', class: 'num-input', min: '0', step: 'any', 'aria-label': 'Amount'});
   const unit = h('select', {'aria-label': 'Unit', class: 'water-unit'}, ['fl oz', 'ml'].map(u => h('option', {value: u}, u)));
@@ -116,7 +116,7 @@ export function openWater({water, date, refresh}) {
   }
   amount.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); save(); } });
   m.body.append(h('div', {class: 'fd-form'}, field('Amount', amount), field('Unit', unit)), list);
-  m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.close()}, 'CANCEL'),
+  m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.leave()}, 'CANCEL'),
     h('button', {type: 'button', class: 'btn btn-primary', onclick: save}, 'ADD'));
   drawList();
   amount.focus();
@@ -129,7 +129,7 @@ export function openWaterSettings({refresh}) {
   const form = h('div', {class: 'water-form'}, h('p', {class: 'detail-empty'}, 'Loading…'));
   const save = h('button', {type: 'button', class: 'btn btn-primary', disabled: true}, 'SAVE');
   m.body.append(form);
-  m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.close()}, 'CANCEL'), save);
+  m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.leave()}, 'CANCEL'), save);
   let saved, next, w;
 
   function draw() {

@@ -249,7 +249,7 @@ export function openBiometric({date, reading, refresh, kind, tab, query = '', sy
     if (!await confirm({title: 'Delete this reading?', text: readingText(reading) + ' on ' + instant(reading.taken_at) + ' will be removed.', yes: 'Delete', danger: true})) return;
     await w.submit('biometrics.delete', {reading_id: reading.id}, async () => { m.close(); toast('Reading deleted'); await refresh(); });
   }}, icon('trash', 'icon inline-icon'), 'DELETE') : null, h('span', {class: 'spacer'}),
-  h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.close()}, 'CANCEL'), addBtn);
+  h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.leave()}, 'CANCEL'), addBtn);
   if (!editing && syncUrl) m.onclose = () => setQuery({});
 
   show(state.kind ? 'form' : 'picker');

@@ -12,6 +12,7 @@ import {isDate} from './format.js';
 import {loggedOut, loginHref, onSession} from './session.js';
 import {confirm, dialogSteps, topDialog} from './dialog.js';
 import {showEditor, unsavedHere} from './drafts.js';
+import {takeWork, unsavedForms} from './typed.js';
 import {loginPage, signupPage, passwordPage} from './pages/auth.js';
 import {diaryPage} from './pages/diary.js';
 import {targetsPage} from './pages/targets.js';
@@ -53,9 +54,9 @@ function failed(e, retry) {
 // A choice made on a page (a period, a tab, a filter) changes its address but not the place the person is looking at.
 const placeOf = url => url.pathname + ['meal', 'new', 'edit'].map(k => url.searchParams.get(k) || '').join('|');
 const samePlace = (a, b) => placeOf(new URL(a, location.href)) === placeOf(new URL(b, location.href));
-export async function navigate(href, {replace = false} = {}) {
+export async function navigate(href, {replace = false, asked = false} = {}) {
   const same = samePlace(href, location.href);
-  if (!same && unsavedHere() && !await mayLeave()) return null;
+  if (!same && !asked && !await mayLeave()) return null;
   if (!replace) keepPlace();
   put(replace || step() ? 'replaceState' : 'pushState', null, href);
   return render({keepScroll: same});
@@ -80,7 +81,9 @@ function put(how, state, href) { history[how](state, '', href); onStep = step();
 let drawn = '';
 const asksDialog = () => location.search === drawn && /[?&](add|open|export)=/.test(location.search);
 dialogSteps.opened = () => { if (step() || asksDialog()) return; keepPlace(); put('pushState', {dialog: true}, location.href); };
-const mayLeave = () => confirm({title: 'Leave without saving?', text: 'What you wrote is not saved. It waits here until you close this tab.', yes: 'Leave', no: 'Stay'});
+const unsaved = () => unsavedHere() || unsavedForms();
+// Asks when the page holds unsaved work. The draft of a recipe or a meal waits at its address, see drafts.js.
+export const mayLeave = async () => !unsaved() || confirm({title: 'Leave without saving?', text: unsavedHere() ? 'What you wrote is not saved. It waits here until you close this tab.' : 'What you changed here has not been saved.', yes: 'Leave', no: 'Stay'});
 // One more step back, for a step that has nothing of its own. Where there is none before it, the page simply stays.
 function passOver() {
   document.body.dataset.ready = 'false';
@@ -106,7 +109,7 @@ function onPop() {
     dialog.leave().then(yes => { if (yes) { leaving = true; passOver(); } });
     return;
   }
-  if (!leaving && unsavedHere() && !samePlace(left, here)) {
+  if (!leaving && unsaved() && !samePlace(left, here)) {
     stay(null);
     document.body.dataset.ready = 'true';
     mayLeave().then(yes => { if (yes) { leaving = true; passOver(); } });
@@ -191,11 +194,12 @@ export async function render({keepScroll = false, top = 0} = {}) {
   }
   if (my !== seq) return null;      // a newer navigation replaced this one
   setActive(result.nav === undefined ? route.nav : result.nav);
-  const y = keepScroll ? scrollY : top, refocus = keepScroll ? focused(page, since) : null;
+  const y = keepScroll ? scrollY : top, refocus = keepScroll ? focused(page, since) : null, giveBack = takeWork(keepScroll);
   document.documentElement.classList.toggle('is-bare', !!result.bare || loggedOut());      // no menu and no top strip
   page.replaceChildren(result.node);
   document.title = result.title + ' · Morselog';
   window.scrollTo(0, y);
+  giveBack();
   if (refocus) refocus();
   page.setAttribute('aria-busy', 'false');
   document.body.dataset.ready = 'true';

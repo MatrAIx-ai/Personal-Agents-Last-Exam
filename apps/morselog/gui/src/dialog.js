@@ -4,6 +4,7 @@
 import {h, icon} from './dom.js';
 import {writeForm, TransportError} from './bridge.js';
 import {errorText, ERRORS} from './meta.js';
+import {track} from './typed.js';
 
 // While a modal is open the whole page is dimmed, not only the window: the dialog's own ::backdrop is fixed to the
 // window, so the shell carries the shade (html.has-modal .shell::after) down the full length of the page.
@@ -18,8 +19,8 @@ export const topDialog = () => stack[stack.length - 1] || null;
 export const dialogSteps = {opened() {}, closed() {}};
 window.addEventListener('beforeunload', ev => { if (stack.some(m => m.unsaved())) ev.preventDefault(); });
 
-// `light` is for a dialog whose fields are only a search or a quick choice: it closes without a question.
-export function modal({title, cls = '', subtitle, light = false}) {
+// `light` is for a dialog that saves nothing: it closes without a question. With `choices` its menus and boxes count as work too.
+export function modal({title, cls = '', subtitle, light = false, choices = false}) {
   const errorBox = h('div', {class: 'form-error', role: 'alert', hidden: true});
   const conflictBox = h('div', {class: 'conflict', role: 'alert', hidden: true});
   const body = h('div', {class: 'modal-body'});
@@ -47,16 +48,12 @@ export function modal({title, cls = '', subtitle, light = false}) {
       if (api.onclose) api.onclose();
       if (!stack.length) dialogSteps.closed();
     },
-    // Whether closing would lose work: a text that was typed, or more than one field.
-    unsaved() {
-      if (light) return false;
-      const typed = [...first].filter(([el, was]) => el.isConnected && el.value !== was && el.value.trim() !== '').map(([el]) => el);
-      return typed.length > 1 || typed.some(el => el.tagName === 'TEXTAREA' || el.type === 'text');
-    },
+    // Whether closing would lose a text or a number that was typed.
+    unsaved: () => !light && work.changed().length > 0,
     // Closes, after a question when that would lose work. Resolves to whether it closed.
     async leave() {
       if (dlg.hasAttribute('data-busy')) return false;
-      if (api.unsaved() && !await confirm({title: 'Discard what you typed?', text: 'It has not been saved.', yes: 'Discard', no: 'Keep writing', danger: true})) return false;
+      if (api.unsaved() && !await askDiscard()) return false;
       api.close();
       return true;
     },
@@ -88,9 +85,7 @@ export function modal({title, cls = '', subtitle, light = false}) {
   };
   // Correcting a field answers the message about it (a lost reply keeps its Retry).
   body.addEventListener('input', () => { if (!errorBox.hidden && errorBox.dataset.code !== 'transport') api.clearError(); });
-  // What each field held before it was touched; a search box and a password hold no work.
-  const first = new Map();
-  body.addEventListener('focusin', ({target: el}) => { if (el.matches('textarea, input:not([type="search"], [type="password"], [type="radio"], [type="checkbox"])') && !first.has(el)) first.set(el, el.value); });
+  const work = track(body, {choices});
   closeBtn.addEventListener('click', () => api.leave());
   dlg.addEventListener('cancel', ev => { ev.preventDefault(); api.leave(); });
   // A browser may close a dialog on a second Escape without asking the page; then it is shown again, and the page asks.
@@ -124,6 +119,9 @@ export function writer(m, {reload, explain}) {
           catch (err) { m.error(err); }
           finally { m.busy(false); }
         });
+      } else if (e.code === 'confirm_needed') {
+        // The App doubts the number and says why; saved only after a yes.
+        if (await confirm({title: 'Is this right?', text: e.message, yes: 'Save it', no: 'Change it'})) return submit(name, {...args, confirmed: true}, done);
       } else if (e instanceof TransportError) {
         m.error(e, () => submit(name, args, done));
       } else {
@@ -137,6 +135,8 @@ export function writer(m, {reload, explain}) {
   }
   return {submit, form};
 }
+
+export const askDiscard = () => confirm({title: 'Discard what you typed?', text: 'It has not been saved.', yes: 'Discard', no: 'Keep writing', danger: true});
 
 // A yes/no confirmation in its own small modal.
 export function confirm({title, text, yes = 'Confirm', no = 'Cancel', danger = false}) {

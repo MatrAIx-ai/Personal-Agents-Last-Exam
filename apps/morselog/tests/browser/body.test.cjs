@@ -102,6 +102,7 @@ test('macros: ratios from a common split, a sum off 100, fixed grams and the ket
   await act(btn(box, 'SAVE RATIOS'));
   assert.equal(await code(box), 'invalid_range');
   await act(box.getByRole('tab', {name: 'Fixed Targets'}));
+  await act(btn(dlg('Discard what you typed?'), 'Discard'));
   assert.equal(await box.locator('.page-notices:visible').count(), 0, 'the message about the ratios stays with them');
   assert.equal(new URL(page.url()).searchParams.get('macro'), 'grams');
   for (const [label, grams] of [['Protein', '120'], ['Carbs', '190'], ['Fat', '65']]) await box.getByLabel(label + ', grams').fill(grams);

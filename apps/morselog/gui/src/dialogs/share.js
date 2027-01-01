@@ -37,13 +37,13 @@ const ownWords = e => (['grant_exists', 'invalid_date_range', 'invalid_arguments
 // ---- invite or change ----
 // list: morselog.shares.list. share: the share to change, or null for a new invitation.
 export function openShare({list, share = null, refresh}) {
-  const m = modal({title: share ? 'Change What You Share' : 'Invite a Professional', cls: 'modal-share', subtitle: share ? share.person.name + ', ' + roleName(share.role).toLowerCase() : undefined});
+  const m = modal({title: share ? 'Change What You Share' : 'Invite a Professional', cls: 'modal-share', subtitle: share ? share.person.name + ', ' + roleName(share.role).toLowerCase() : undefined, choices: true});
   let data = list;
   const conflictNote = h('p', {class: 'form-note', hidden: true});
 
   // Who: everyone in the directory without an open share.
   const role = select(ROLES, share ? share.role : 'dietitian', {'aria-label': 'Role'});
-  const find = h('input', {type: 'text', class: 'text-input', placeholder: 'Search by name', 'aria-label': 'Search people'});
+  const find = h('input', {type: 'search', class: 'text-input', placeholder: 'Search by name', 'aria-label': 'Search people'});
   const people = h('div', {class: 'share-people', role: 'radiogroup', 'aria-label': 'Person'}), taken = h('p', {class: 'form-note'});
   let person = null;
   function drawPeople() {
@@ -61,7 +61,7 @@ export function openShare({list, share = null, refresh}) {
   // What: the five parts, and which biometrics.
   const chosen = new Set(share ? share.scopes : ['diary']), kinds = new Set((share && share.biometric_kinds) || []);
   let every = !!share && share.scopes.includes('biometrics') && share.biometric_kinds === null;
-  const kindFind = h('input', {type: 'text', class: 'text-input', placeholder: 'Search measurements', 'aria-label': 'Search measurements'});
+  const kindFind = h('input', {type: 'search', class: 'text-input', placeholder: 'Search measurements', 'aria-label': 'Search measurements'});
   const kindList = h('div', {class: 'share-kinds', role: 'group', 'aria-label': 'Measurements to share'});
   const everyBox = h('input', {type: 'checkbox', checked: every, onchange: ev => { every = ev.target.checked; sync(); }});
   function drawKinds() {
@@ -141,7 +141,7 @@ export function openEndShare({share, refresh}) {
   m.body.append(h('p', {class: 'confirm-text'}, invited ? who + ' will not be able to accept it any more.' : who + ' will lose access at once and will not be able to open anything you shared.'),
     h('p', {class: 'confirm-text'}, 'A Mail notice tells them. To share again later, send a new invitation.'));
   const w = writer(m, {explain: ownWords, reload: refresh});
-  m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.close()}, 'CANCEL'),
+  m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.leave()}, 'CANCEL'),
     h('button', {type: 'button', class: 'btn btn-danger', onclick: () => w.submit('shares.revoke', {grant_id: share.id}, async () => {
       m.close(); toast(invited ? 'Invitation withdrawn' : 'Access ended for ' + who); await refresh();
     })}, invited ? 'WITHDRAW' : 'END ACCESS'));
@@ -158,7 +158,7 @@ export function openDecision({proposal: p, accept, refresh}) {
     h('p', {class: 'confirm-text'}, accept ? 'It becomes a limit set by a professional: loosening it later asks for a reason. Earlier days keep the targets they had.' : 'Your targets stay as they are.'),
     field('Note to keep with your decision', note));
   const w = writer(m, {explain: ownWords, reload: refresh});
-  m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.close()}, 'CANCEL'),
+  m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.leave()}, 'CANCEL'),
     h('button', {type: 'button', class: 'btn btn-primary', onclick: () => w.submit(accept ? 'proposals.accept' : 'proposals.decline', {proposal_id: p.id, ...(note.value.trim() ? {note: note.value.trim()} : {})}, async () => {
       m.close(); toast(accept ? p.nutrient_name + ' target accepted, from ' + dateDay(p.starts_on) : 'Proposal declined'); await refresh();
     })}, accept ? 'ACCEPT TARGET' : 'DECLINE'));

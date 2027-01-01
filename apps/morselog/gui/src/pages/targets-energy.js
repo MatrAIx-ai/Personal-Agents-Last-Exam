@@ -2,7 +2,8 @@
 import {h, icon, link, clear} from '../dom.js';
 import {SET_BY} from '../meta.js';
 import {num, grouped, dateMedium, dateDay, isDate} from '../format.js';
-import {field, select, toast} from '../dialog.js';
+import {field, select, toast, askDiscard} from '../dialog.js';
+import {pageForm} from '../typed.js';
 import {setRow, linkButton, toggle, choice, reasonBox} from '../forms.js';
 import {fieldProblem, changed} from '../form-problem.js';
 import {KCAL, MACROS, macroLabel, carbsName, baselineName, signed, massText, planText, devicesText} from '../body-format.js';
@@ -50,7 +51,10 @@ function macroBox({o, date, form, refresh, query, setQuery}) {
   let mode = MODES.some(x => x[0] === query.macro) ? query.macro : m ? m.mode : 'percent';
   const body = h('div', {class: 'macro-panel', role: 'tabpanel'});
   const segments = h('div', {class: 'segments', role: 'tablist', 'aria-label': 'Ways to set macros'}, MODES.map(([id, label]) =>
-    h('button', {type: 'button', role: 'tab', class: 'seg', dataset: {mode: id}, onclick: () => { mode = id; setQuery({macro: id}); draw(); changed(root); }}, label)));
+    h('button', {type: 'button', role: 'tab', class: 'seg', dataset: {mode: id}, onclick: async () => {
+      if (id !== mode && work.changed().length && !await askDiscard()) return;
+      mode = id; setQuery({macro: id}); draw(); work.settle(); changed(root);
+    }}, label)));
   const root = box(segments, body), f = form(() => root, {explain: (e, name, a) => {
     const x = a.macros, sum = x && x.mode === 'percent' ? x.protein + x.carbs + x.fat : 100;
     return e.code === 'invalid_range' && Math.abs(sum - 100) > 0.5 ? 'The shares add up to ' + num(sum, 1) + '%. Change them so that together they make 100%.' : null;
@@ -140,6 +144,7 @@ function macroBox({o, date, form, refresh, query, setQuery}) {
       heldNote(t), mode === 'keto' ? keto() : numbers(mode === 'percent')].flat(Infinity).filter(Boolean));
   }
   draw();
+  const work = pageForm('macros', root);
   return root;
 }
 
@@ -192,6 +197,7 @@ export function expenditureCard({o, date, form, refresh}) {
     if (v === 'own') { setTimeout(() => custom.focus()); return true; }
     return s.bmr_kcal === null ? true : save({bmr_kcal: null}, 'bmr-formula', 'BMR is worked out from your profile again');
   }});
+  pageForm('bmr', own);
   const part = (cls, name, text) => h('li', {class: 'use-part ' + cls}, h('strong', {}, name), h('span', {}, text));
   const kcal = v => grouped(v) + ' kcal';
   clear(card, h('h2', {class: 'card-title card-title-lg'}, 'Energy You Use'),

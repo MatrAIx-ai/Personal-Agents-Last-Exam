@@ -49,7 +49,7 @@ export async function openCycle({date, refresh}) {
       h('label', {class: 'switch-line'}, h('input', {type: 'checkbox', checked: c.tracking, onchange: ev => save('cycle.set', {tracking: ev.target.checked}, ev.target.checked ? 'The diary shows your cycle' : 'The diary no longer shows your cycle')}), 'Show the cycle in the diary and its calendar'),
       h('p', {class: 'form-note'}, 'An estimate from your own dates. It is no contraception and no medical advice, and it is never shared with anyone.'));
   }
-  m.foot.append(h('button', {type: 'button', class: 'btn btn-primary', onclick: () => m.close()}, 'DONE'));
+  m.foot.append(h('button', {type: 'button', class: 'btn btn-primary', onclick: () => m.leave()}, 'DONE'));
   try { await load(); } catch (e) { clear(m.body, h('p', {class: 'inline-error', dataset: {code: e.code || 'error'}}, errorText(e))); }
   return m;
 }

@@ -15,7 +15,7 @@ export function openLogMeal({meal, today, refresh}) {
   times.addEventListener('input', update); update();
   const w = writer(m, {reload: () => refresh()});
   m.body.append(h('div', {class: 'fd-form'}, field('Date', date), field('Meal', into), field('Times', times)), sum);
-  m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.close()}, 'CANCEL'), h('button', {type: 'button', class: 'btn btn-primary', onclick: () =>
+  m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.leave()}, 'CANCEL'), h('button', {type: 'button', class: 'btn btn-primary', onclick: () =>
     w.submit('meals.log', {meal_id: meal.id, date: date.value, meal: into.value, times: Number(times.value)}, async r => {
       m.close();
       toast('Added ' + r.entries.length + (r.entries.length === 1 ? ' food' : ' foods') + ' to ' + mealName(into.value) + ', ' + dateMedium(date.value));
@@ -31,7 +31,7 @@ export function openSaveMeal({date, meal = 'breakfast', refresh, done, groups = 
   const name = h('input', {type: 'text', class: 'text-input', maxlength: '200', 'aria-label': 'Name', placeholder: 'e.g. Weekday breakfast'});
   const w = writer(m, {reload: () => refresh(), explain: e => (e.code === 'not_found' ? 'Nothing is logged in that meal on this day.' : null)});
   m.body.append(field('Name', name), h('div', {class: 'fd-form save-from'}, field('From the diary of', day), field('Meal', from)));
-  m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.close()}, 'CANCEL'), h('button', {type: 'button', class: 'btn btn-primary', onclick: async () => {
+  m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.leave()}, 'CANCEL'), h('button', {type: 'button', class: 'btn btn-primary', onclick: async () => {
     if (!name.value.trim()) { m.error({code: 'required', message: 'Give the meal a name.'}); name.focus(); return; }
     await w.submit('meals.save', {name: name.value, from_date: day.value, from_meal: from.value}, async r => {
       m.close();

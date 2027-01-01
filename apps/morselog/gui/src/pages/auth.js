@@ -76,7 +76,7 @@ function changeDialog({title, fields, button, send, note}) {
   const m = modal({title, cls: 'modal-small'});
   const save = () => { const wrong = send(m); if (wrong) { m.error({code: 'required', message: wrong[0]}); wrong[1].focus(); } };
   m.body.append(h('form', {novalidate: true, onsubmit: ev => { ev.preventDefault(); save(); }}, fields, h('p', {class: 'form-note'}, note), h('button', {type: 'submit', hidden: true})));
-  m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.close()}, 'CANCEL'), h('button', {type: 'button', class: 'btn btn-primary', onclick: save}, button));
+  m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.leave()}, 'CANCEL'), h('button', {type: 'button', class: 'btn btn-primary', onclick: save}, button));
   m.body.querySelector('input').focus();
   return m;
 }

@@ -101,6 +101,6 @@ export async function openEntry({view, entry, refresh, reopen = null}) {
     openRepeat({food, amount: current.amount, unit: current.unit, meal: current.meal, today: view.today, refresh});
   }}, icon('repeat', 'icon inline-icon'), 'REPEAT…');
   if (reopen) for (const el of [amount, unit, meal, date, at, save, del]) el.disabled = true;
-  m.foot.append(del, ...(food.status === 'archived' ? [] : [again]), h('span', {class: 'spacer'}), h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.close()}, 'CANCEL'), save);
+  m.foot.append(del, ...(food.status === 'archived' ? [] : [again]), h('span', {class: 'spacer'}), h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.leave()}, 'CANCEL'), save);
   return m;
 }

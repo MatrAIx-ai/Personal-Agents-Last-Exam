@@ -786,6 +786,7 @@ test('biometrics: the measure picker (search, tabs, choose, back), add three kin
     assert.equal(await d.locator('.form-error').isVisible(), false, 'the message goes away with the correction');
   }
   await act(page, btn(d, 'CANCEL'));
+  await act(page, btn(dlg(page, 'Discard what you typed?'), 'Discard'));
 
   m = mark(page);
   await act(page, page.locator('.entry-bio[data-reading-id="' + weightId + '"]'));
@@ -1008,6 +1009,7 @@ test('custom foods: list, sort, search, create, duplicate name, new version, arc
   assert.equal(await d.locator('.form-error').getAttribute('data-code'), 'duplicate_name');
   await seq.step(page, 'duplicate-name', 'Create another food with the same name: duplicate_name', {since: m});
   await act(page, btn(d, 'CANCEL'));
+  await act(page, btn(dlg(page, 'Discard what you typed?'), 'Discard'));
 
   m = mark(page);
   await visit(page, host.url, '/foods/custom/' + created.id);
@@ -1174,6 +1176,7 @@ test('targets: macro view, professional limit override, nutrient and energy targ
   assert.equal(await d.locator('.form-error').getAttribute('data-code'), 'invalid_range');
   await seq.step(page, 'invalid-range', 'Fiber minimum 50 g above a maximum of 20 g: invalid_range', {since: m});
   await act(page, btn(d, 'CANCEL'));
+  await act(page, btn(dlg(page, 'Discard what you typed?'), 'Discard'));
 
   // A percent split that does not add up to 100: the App's invalid_range, under a headline for that case.
   m = mark(page);
@@ -1543,7 +1546,7 @@ test('narrow windows: every page fits at 1920, 1600, 1280, 1000 and 390 px, name
       await idle(p);
       const m = await p.evaluate(() => {
         const box = e => e.getBoundingClientRect(), shown = e => e.getClientRects().length > 0;
-        const cut = [...document.querySelectorAll('.n-name, .na, .n-amount, .n-pct, .e-amount, .e-energy, .c-desc, .c-amount, .tool')].filter(e => shown(e) && e.scrollWidth > e.clientWidth + 1);
+        const cut = [...document.querySelectorAll('.n-name, .n-amount, .n-pct, .e-amount, .e-energy, .c-desc, .c-amount, .tool')].filter(e => shown(e) && e.scrollWidth > e.clientWidth + 1);
         const wraps = [...document.querySelectorAll('.n-amount, .n-pct')].filter(e => { const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map(x => Math.round(x.top))).size > 1; });
         return {page: document.documentElement.scrollWidth, window: innerWidth, cut: cut.map(e => e.className + ' ' + e.textContent), wraps: wraps.map(e => e.textContent),
           names: [...document.querySelectorAll('.entry .e-name')].filter(e => box(e).width < 100).map(e => e.textContent),

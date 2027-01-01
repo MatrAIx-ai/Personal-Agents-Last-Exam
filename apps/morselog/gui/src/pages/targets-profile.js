@@ -3,6 +3,7 @@ import {h, icon, clear} from '../dom.js';
 import {num, dateMedium, monthYear} from '../format.js';
 import {select, toast, field} from '../dialog.js';
 import {setRow, linkButton, choice} from '../forms.js';
+import {pageForm} from '../typed.js';
 import {fieldProblem, changed} from '../form-problem.js';
 import {massText, MASS_CHOICES, feetInches, fromFeet, BASELINES} from '../body-format.js';
 import {openBiometric} from '../dialogs/biometric.js';
@@ -83,5 +84,6 @@ export function profileCard({o, date, form, refresh}) {
       setRow('units', 'Units', 'Used everywhere in Morselog.', h('div', {class: 'units-pair'}, [['Weight, length and temperature', mass], ['Lab results', lab]].map(([text, x]) => h('div', {class: 'labelled'}, h('span', {class: 'field-label'}, text), x)))),
       setRow('timezone', 'Time Zone', 'Decides when a day starts and ends.', zone),
       f.el, h('div', {class: 'form-actions'}, h('button', {type: 'submit', class: 'btn btn-primary', dataset: {focus: 'save-profile'}}, 'SAVE PROFILE'))));
+  pageForm('profile', card);
   return card;
 }

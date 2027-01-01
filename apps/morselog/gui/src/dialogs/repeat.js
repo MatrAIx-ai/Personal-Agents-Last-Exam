@@ -13,7 +13,7 @@ const WORK = ['mon', 'tue', 'wed', 'thu', 'fri'], EVERY = WEEKDAYS.map(([id]) =>
 export const daysText = days => (days.length === 7 ? 'Every day' : days.join() === WORK.join() ? 'Weekdays' : days.join() === 'sat,sun' ? 'Weekends' : WEEKDAYS.filter(([id]) => days.includes(id)).map(([, t]) => t).join(', '));
 
 export async function openRepeat({food, repeat, amount, unit, meal = 'breakfast', today, refresh}) {
-  const m = modal({title: repeat ? 'Change a repeating item' : 'Repeat a food', cls: 'modal-entry', subtitle: 'Offered on the days you choose, until you stop it.'});
+  const m = modal({title: repeat ? 'Change a repeating item' : 'Repeat a food', cls: 'modal-entry', subtitle: 'Offered on the days you choose, until you stop it.', choices: true});
   const old = repeat ? {version: repeat.food.version, latest: repeat.food.latest_version} : null;
   if (repeat) {
     try { food = (await read('foods.get', {food_id: repeat.food.id, version: repeat.food.version})).food; } catch (e) { m.error(e); return m; }
@@ -40,7 +40,7 @@ export async function openRepeat({food, repeat, amount, unit, meal = 'breakfast'
     h('div', {class: 'day-quick'}, quick.map(([b]) => b)),
     h('div', {class: 'fd-form day-range'}, field('First day', from), field('Last day', to, {hint: 'Leave empty for no end'})),
     newer ? h('label', {class: 'choice'}, newer, 'Use the newer version ' + old.latest + ' of this food from now on') : null);
-  m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.close()}, 'CANCEL'), h('button', {type: 'button', class: 'btn btn-primary', onclick: async () => {
+  m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.leave()}, 'CANCEL'), h('button', {type: 'button', class: 'btn btn-primary', onclick: async () => {
     if (!form.ok(m)) return;
     if (!chosen.size) { m.error({code: 'required', message: 'Choose at least one day of the week.'}); return; }
     if (!from.value) { m.error({code: 'required', message: 'Enter the first day.'}); from.focus(); return; }

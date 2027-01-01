@@ -6,7 +6,7 @@ import {appWords} from '../forms.js';
 import {BASELINES} from '../body-format.js';
 
 function buttons(m, label, save) {
-  m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.close()}, 'CANCEL'), h('button', {type: 'button', class: 'btn btn-primary', onclick: save}, label));
+  m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.leave()}, 'CANCEL'), h('button', {type: 'button', class: 'btn btn-primary', onclick: save}, label));
 }
 const option = (name, value, checked, title, text) => h('label', {class: 'option'}, h('input', {type: 'radio', name, value, checked}), h('span', {class: 'option-text'}, h('strong', {}, title), h('span', {}, text)));
 const picked = m => m.el.querySelector('input[type="radio"]:checked').value;

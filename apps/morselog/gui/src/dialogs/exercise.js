@@ -210,7 +210,7 @@ export function openExercise({date, entry = null, refresh, tab, query = '', head
   m.foot.append(editing ? h('button', {type: 'button', class: 'btn btn-danger-ghost', onclick: async () => {
     if (!await confirm({title: 'Delete this exercise?', text: entry.name + ', ' + num(entry.minutes) + ' min on ' + dateMedium(entry.date) + ', will be removed.', yes: 'Delete', danger: true})) return;
     await w.submit('exercise.delete', {exercise_id: entry.id}, async () => { m.close(); toast('Exercise deleted'); await refresh(); });
-  }}, icon('trash', 'icon inline-icon'), 'DELETE') : null, h('span', {class: 'spacer'}), h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.close()}, 'CANCEL'), save);
+  }}, icon('trash', 'icon inline-icon'), 'DELETE') : null, h('span', {class: 'spacer'}), h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.leave()}, 'CANCEL'), save);
   if (!editing && syncUrl) m.onclose = () => setQuery({});
 
   if (editing) {

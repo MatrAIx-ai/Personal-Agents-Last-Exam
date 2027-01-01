@@ -47,7 +47,7 @@ export function openNutrientTarget({row, date, refresh}) {
     });
     reason.ask(m.el.querySelector('.form-error')?.dataset.code);
   }
-  m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.close()}, 'CANCEL'),
+  m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.leave()}, 'CANCEL'),
     h('button', {type: 'button', class: 'btn btn-primary', onclick: save}, 'SAVE TARGET'));
   return m;
 }
@@ -97,7 +97,7 @@ export function openEnergyTarget({t, date, refresh}) {
     });
     reason.ask(m.el.querySelector('.form-error')?.dataset.code);
   }
-  m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.close()}, 'CANCEL'),
+  m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.leave()}, 'CANCEL'),
     h('button', {type: 'button', class: 'btn btn-primary', onclick: save}, 'SAVE TARGETS'));
   return m;
 }

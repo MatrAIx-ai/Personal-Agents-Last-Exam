@@ -4,7 +4,7 @@ import {h, icon, link} from './dom.js';
 import {dateMedium, setZone} from './format.js';
 import {openAnswer} from './dialogs/answer.js';
 import {toast} from './dialog.js';
-import {navigate} from './router.js';
+import {navigate, mayLeave} from './router.js';
 import {setLoggedOut} from './session.js';
 import {view, keepView} from './view-state.js';
 
@@ -93,7 +93,7 @@ export function buildShell() {
   const accountMenu = h('div', {class: 'account-menu', hidden: true}, h('p', {}, 'Current account'), now, h('p', {}, planMark('basic', 'Basic')), h('hr', {}),
     plan('gold', 'Gold', 'Every extra, and no adverts.'), plan('pro', 'Pro', 'For coaches and trainers with clients.'), h('hr', {}),
     h('div', {class: 'account-links'}, link('/more/account', {}, 'YOUR ACCOUNT'), link('/more/display', {}, 'DISPLAY SETTINGS')),
-    h('div', {}, h('button', {type: 'button', class: 'btn menu-closes', onclick: () => { setLoggedOut(true); toast('You are logged out'); navigate('/login'); }}, 'LOG OUT')));
+    h('div', {}, h('button', {type: 'button', class: 'btn menu-closes', onclick: async () => { if (!await mayLeave()) return; setLoggedOut(true); toast('You are logged out'); navigate('/login', {asked: true}); }}, 'LOG OUT')));
   dropdown(news, newsPanel);
   dropdown(accountChip, accountMenu);
   // Below 900 px the rail is a menu: this button opens it; the shade, Escape and going to a page close it.

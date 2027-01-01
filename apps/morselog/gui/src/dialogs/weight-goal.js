@@ -48,7 +48,7 @@ export function openWeightGoal({o, date, refresh}) {
     await w.submit('goals.set', args, async r => { m.close(); toast('Weight goal saved: ' + grouped(r.goal.energy_kcal) + ' kcal a day from ' + dateMedium(r.goal.effective_from)); await refresh(); });
     reason.ask(m.el.querySelector('.form-error')?.dataset.code);
   }
-  m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.close()}, 'CANCEL'), h('button', {type: 'button', class: 'btn btn-primary', onclick: save}, 'SAVE GOAL'));
+  m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.leave()}, 'CANCEL'), h('button', {type: 'button', class: 'btn btn-primary', onclick: save}, 'SAVE GOAL'));
   goal.focus();
   return m;
 }
@@ -60,7 +60,7 @@ export function openEndGoal({o, refresh}) {
     h('div', {class: 'options', role: 'radiogroup', 'aria-label': 'Energy target after the goal'},
       goals.maintenance_kcal === null ? null : option('maintenance', true, grouped(goals.maintenance_kcal) + ' kcal', 'The energy that keeps your present weight'),
       option('keep', goals.maintenance_kcal === null, t.energy.kcal === null ? 'As it is' : grouped(t.energy.kcal) + ' kcal', 'Leave the target as it is')), reason.el);
-  m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.close()}, 'CANCEL'), h('button', {type: 'button', class: 'btn btn-primary', onclick: async () => {
+  m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.leave()}, 'CANCEL'), h('button', {type: 'button', class: 'btn btn-primary', onclick: async () => {
     await w.submit('goals.end', {energy: m.el.querySelector('input[type="radio"]:checked').value, ...reason.args()}, async () => { m.close(); toast('Weight goal ended'); await refresh(); });
     reason.ask(m.el.querySelector('.form-error')?.dataset.code);
   }}, 'END GOAL'));
@@ -97,7 +97,7 @@ export async function openCheckIn({refresh}) {
     await w.submit('goals.check_in', {energy, ...reason.args()}, async r => { m.close(); toast(r.target_version ? 'Checked in: ' + grouped(r.goal.energy_kcal) + ' kcal a day from today' : 'Checked in. The target stays'); await refresh(); });
     reason.ask(m.el.querySelector('.form-error')?.dataset.code);
   });
-  m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.close()}, 'CANCEL'), save);
+  m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.leave()}, 'CANCEL'), save);
   try { await load(); } catch (e) { m.error(e); }
   return m;
 }

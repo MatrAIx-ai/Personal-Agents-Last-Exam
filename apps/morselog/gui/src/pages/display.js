@@ -9,6 +9,7 @@ import {pageForms, setRow, toggle, choice} from '../forms.js';
 import {isShown} from './targets-nutrients.js';
 import {openCycle} from '../dialogs/cycle.js';
 import {helpMark} from '../dialogs/answer.js';
+import {pageForm} from '../typed.js';
 
 const MAX_KEY = 8;
 
@@ -67,6 +68,7 @@ export async function displayPage(ctx) {
     }
     add.addEventListener('change', () => { if (add.value) { list.push(add.value); add.value = ''; draw(); add.focus(); } });
     draw();
+    pageForm('keys', chips, {dirty: () => JSON.stringify(list) !== JSON.stringify(s.highlighted), take: () => list, give: kept => { list = kept; draw(); }});
     return [chips, h('div', {class: 'key-foot'}, add, h('button', {type: 'button', class: 'btn', onclick: () => (JSON.stringify(list) === JSON.stringify(s.highlighted)
       ? f.error({code: 'no_change', message: 'Nothing changed, so there is nothing to save.'}) : put(f, {highlighted: list}, 'Highlighted nutrients saved'))}, 'SAVE HIGHLIGHTED NUTRIENTS'))];
   });
@@ -89,6 +91,7 @@ export async function displayPage(ctx) {
     return [...NUTRIENT_GROUPS.map(group), h('div', {class: 'key-foot'}, h('button', {type: 'button', class: 'btn', onclick: save}, 'SAVE NUTRIENTS'), link('/targets', {class: 'link-btn'}, 'EDIT THEIR TARGETS'))];
   });
 
+  pageForm('groups', groups); pageForm('shown', shown);
   return {title: 'Display Settings', node: h('div', {class: 'display-page'}, h('div', {class: 'page-head'}, h('div', {}, h('h1', {class: 'page-title'}, 'Display Settings', helpMark('display', 'Display Settings')),
     h('p', {class: 'page-desc'}, 'What the diary shows, in which order and in which units.'))), h('div', {class: 'display-grid'}, h('div', {class: 'display-col'}, units, diary), h('div', {class: 'display-col'}, groups, keys, shown)))};
 }
