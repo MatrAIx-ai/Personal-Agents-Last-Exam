@@ -1,6 +1,6 @@
 # Every function of the reference, and where ours is
 
-From the five public Zocdoc pages saved from the author's own browser session on 2026-12-18 (home, search results, one profile, the specialty list, one specialty in a city), opened offline. Repeated rows (doctor cards, day cells, city links) are one line. On 2027-01-01 what a signed-in account sees was read in the author's own browser session, and no page was saved: the menu, My Zocdoc, the settings, the results, a profile's Share and Save, and the width of a phone. A visit's page, past visits and the later steps of a booking were not in reach; those functions follow from what the other pages link to and from the reviews.
+From the five public Zocdoc pages saved from the author's own browser session on 2026-12-18 (home, search results, one profile, the specialty list, one specialty in a city), opened offline. Repeated rows (doctor cards, day cells, city links) are one line. On 2027-01-01 what a signed-in account sees was read by an agent in the author's own browser session, and no page was saved: the menu, My Zocdoc, the settings, the results, a profile's Share and Save, and the width of a phone. A visit's page, past visits and the later steps of a booking were not in reach; those functions follow from what the other pages link to and from the reviews.
 
 96 rows: 84 work, in full or in part; 11 keep their place and say they are not available here; 1 is left out, with the reason.
 
@@ -21,7 +21,7 @@ From the five public Zocdoc pages saved from the author's own browser session on
 | List your practice on Zocdoc | `/about/practices` | Works, ours differs | a page that says what patients see; joining says so |
 | Log in (Patients / Doctors) | Log in menu | Works / Says so | patients log in; the doctors' log-in says so |
 | Sign up | `/signup` | Works | the form is always there; an address in use, or a household that has its account, is told to log in, and no page shows anybody's address. 18 or older; each mistake names its field. Two accounts of people who have not signed up yet start from here |
-| Bell; account menu: My Zocdoc, Well Guide, Appointment history, Settings, Sign out | the same: My Visitwise, Well Guide, Appointment history and Settings first, Sign out last | Works, ours differs | between them stand the pages Zocdoc keeps inside Settings, each with an entry: care team, messages, insurance, family, reviews, fees, profile |
+| Notifications button with a count; account menu: My Zocdoc, Well Guide, Appointment history, Settings, Sign out | a bell with the count; the same menu: My Visitwise, Well Guide, Appointment history and Settings first, Sign out last | Works, ours differs | between them stand the pages Zocdoc keeps inside Settings, each with an entry: care team, messages, insurance, family, reviews, fees, profile |
 | Phone menu: the same entries, contact details | The full-window menu | Works, ours differs | no phone number or address: we have none, Contact us says so |
 | Footer, five columns | the same columns and order | Works | each opens a page |
 | The Paper Gown, The Script, Tech Blog, Press, Careers | `/about/stories`, `practice-resources`, `tech-blog`, `press`, `careers` | Works, ours differs | one honest page each: there are no articles, posts or jobs |

@@ -23,8 +23,8 @@ Delivery never changes Visitwise: the visit stays `booked` whatever the Router a
 | Mail | `examples/apps/mail` 1.3.0, receiver of `channel.email` (`urn:pale:email-message:2`, payload `urn:pale:email-payload:1`) |
 | Visitwise | `apps/visitwise` 3.0.0, which only publishes to `channel.email` (`contribution/contribution.json`) |
 | Wire schema | `schemas/router-message.schema.json`, the same bytes as Mail's copy (checked in `tests/mcp/mail.test.cjs`) |
-| Code commit | `c9592b19ebec1b390c5e3edd00a1ddd6e8211507`, a clean clone |
-| Package sha256 | `cb9447876e1dd97b911f70ab9bf33f6861092f30a5827553cf5f4d99bd839935` (`app:verify` on Node 22 and 18, 88 of 88 checks) |
+| Code commit | `96796a361bbc51c4b1bef850efdcb11bbf3be71c`, a clean clone |
+| Package sha256 | `142c00bb90358a85be609a9b9e9fae8253931a96403eeff1d9bf23180a9ba961` (`app:verify` on Node 22 and 18, 88 of 88 checks) |
 | Node | v22.24.0 for the traces, in `node:22-bookworm` without a network, on 2027-01-01. `tests/mcp/mail.test.cjs` also passes on v18.20.8 |
 
 ## Commands (repository root)
