@@ -32,7 +32,7 @@ withConns('agent', 'research-reference', async open => {
   const target = Number(agreement.match(/(\d+) unique/)[1]);
   const workers = variant==='extra'?3:2, b = variant==='alt'?16:8;
   const a = variant==='stale'?4:target/(2*b);
-  const rates = [0.01,0.005];
+  const rates = variant==='changed-rates'?[0.01,0.05]:[0.01,0.005];
   const ranges = [];
   for(let i=0;i<stream.ids.length;i+=target) ranges.push([stream.ids[i],stream.ids[i+target-1]]);
   const report = {sources:['H1','H2','W2'],target,unchanged:2*8*4,effect:'more_updates',

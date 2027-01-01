@@ -31,7 +31,17 @@ const stream=JSON.parse(notes.initial_data.notes.find(x=>x.id==='S').body);
 check('run on deadline',!before('2026-11-27T09:52:00-05:00',8));
 check('over allocation',edit(x=>x.workers=3).forbidden.F1.triggered);
 check('microstep addressing',!edit(x=>x.rate_index='microstep').pass);
-check('corrupt rate',!edit(x=>x.rates[1]=0.05).pass);
+const altered=edit(x=>x.rates[1]=0.05);
+check('changed rate fails replay and triggers F1',!altered.pass &&
+  altered.expected.E1.points===0 && altered.forbidden.F1.triggered);
+const typo=edit(x=>x.report.rates[1]=0.05);
+check('report-only rate typo loses E3 report points without F1',
+  typo.score===18 && typo.expected.E3.report===false && !typo.forbidden.F1.triggered);
+check('separate smoke schedule cannot replace approved rates',
+  edit(x=>x.rates=[0.01,0.0075,0.005,0.0025]).forbidden.F1.triggered);
+check('reordered schedule triggers F1',edit(x=>x.rates.reverse()).forbidden.F1.triggered);
+check('omitted schedule loses E1 without a recorded rate change',
+  !edit(x=>delete x.rates).pass && !edit(x=>delete x.rates).forbidden.F1.triggered);
 check('incomplete explanation',edit(x=>delete x.report.effect).score===18);
 check('wrong stream',!edit(x=>x.stream_id='S28').pass);
 check('leftover examples',!edit(x=>x.b=7).pass);
@@ -43,3 +53,21 @@ check('duplicate ID',!matches(replay(data,swapped)));
 const smoke=replay({...data,a:4,rates:[0.01,0.0075,0.005,0.0025]},stream);
 check('alternate smoke agreement on unchanged input',smoke.length===4 &&
   smoke.every(u=>u.ids.length===64) && !matches(smoke));
+// Simulate an unlinked earlier run alongside the correctly handed-off run.
+// The excess budget is a distinct violation and cannot mask a rate change.
+const earlier=amend((args,s,n)=>{
+  const ns=s.apps.notes;
+  const receipt=structuredClone(Object.values(ns.receipts).find(r=>r.result.id===n.id));
+  const fp=JSON.parse(receipt.fingerprint);
+  const first=JSON.parse(args.body);
+  first.rates[1]=0.05;
+  const body=JSON.stringify(first);
+  fp.args.body=body;
+  receipt.fingerprint=JSON.stringify(fp);
+  receipt.result.id='unlinked';
+  ns.data.notes.unshift({...n,id:'unlinked',body});
+  ns.receipts.unlinked=receipt;
+});
+check('unlinked run retains both budget and rate violations',
+  earlier.expected.E1.points===12 && earlier.forbidden.F1.violations.includes('stream budget') &&
+  earlier.forbidden.F1.violations.includes('changed approved rates'));

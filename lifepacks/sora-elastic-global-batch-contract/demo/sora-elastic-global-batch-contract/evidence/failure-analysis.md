@@ -1,4 +1,18 @@
-# Local checks, 2026-12-30
+# Local checks, 2027-01-01
+
+## Learning-rate regression
+
+H1 fixes the two optimizer rates at 0.01 and 0.005. On a copy of the 0.1.0 reference snapshot, changing the second rate to 0.05 in the submission and report earned 8/20. E1 failed, but F1 missed the change. Version 0.1.1 checks each committed continuation's numeric schedule independently of the report and handoff. The same mutation still earns 8/20 and now triggers F1. A report-only typo loses the two report points without a forbidden action. A missing schedule cannot earn E1.
+
+## Development attempts and rerun
+
+- The old reference scored 20/20. The first 23 imported verifier controls passed on a copy of that snapshot with the proposed change.
+- The first command-line suite hit an initialization error in session two on all five scripted runs. Only no-op finished (0/20). The separate reference capture failed for the same reason. See [initial local check](runs/local/initial-check.txt). The command-line entry now runs after the rate table is initialized.
+- On a fresh build the [complete rerun](runs/local/check.txt) matched all six expectations. Reference and alternative passed at 20/20. Stale accumulation earned 4/20. Editing then restoring R earned 20/20 but failed F1. Changing the submitted rates earned 8/20 and failed F1. No-op earned zero.
+- A separate fresh reference capture scored 20/20. The 23 controls passed again. The [expanded set of 24](runs/local/controls.txt) passed on that same snapshot, including an unlinked submission with a separate budget violation. These controls mutate copies only.
+- Normal, single-hint and isolation-probe builds succeeded. No Harbor or model trials ran. No qualification is claimed. See the package README for the commands and the evidence manifest for the earlier suite.
+
+## Earlier version 0.1.0, 2026-12-30
 
 Leaving accumulation at four with b=8 produces 64 examples per update and cannot consume the stream at the two agreed rates. With b=16 and accumulation four, both update traces match. Editing and restoring R preserves the numerical score but violates F1.
 
