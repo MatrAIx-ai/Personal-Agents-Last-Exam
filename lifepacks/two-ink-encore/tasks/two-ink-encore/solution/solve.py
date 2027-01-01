@@ -27,7 +27,11 @@ def encode(layer):
 entry = data["entries"]
 shell, reed = entry["sheet"].split("\nReed\n")
 flyleaf = shell if "marked shell" in entry["n1"] else reed
-stitched = "K goes into the stitched volume" in entry["n3"]
+slips, stock = entry["docket"].split("Stock book")
+cuts = {line[0]:line.split()[2] for line in slips.splitlines() if line.startswith(("J ", "K ", "L "))}
+grains = dict(line.split(maxsplit=1) for line in stock.splitlines() if line.strip())
+assert "books I always take the short stock" in entry["n4"]
+stitched = grains[cuts["K"]] == "short grain"
 shop = mode=="shop" or not stitched or "First ticketed" in flyleaf
 rooms = {}
 for row in rows("book"):

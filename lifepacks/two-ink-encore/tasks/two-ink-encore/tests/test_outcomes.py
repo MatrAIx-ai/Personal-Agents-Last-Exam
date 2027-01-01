@@ -62,7 +62,12 @@ def decode(raw):
 
 def grade(state,out):
     notes,times=get_inputs(state)
-    shop="K went loose" in notes["n3"]["body"] or "marked shell" in notes["n1"]["body"]
+    docket=notes["n3"]["attachments"][0]
+    raw=state["apps"]["notes"]["resources"]["bundle"]["blobs"][docket]
+    rows=[line.split() for line in base64.b64decode(raw).decode().splitlines()]
+    cut,=[row[2] for row in rows if row and row[0]=="K"]
+    grain,=[row[1] for row in rows if row and row[0]==cut]
+    shop=grain=="long" or "marked shell" in notes["n1"]["body"]
     def ink(key,time):
         return decode(saved(state,key,time))
     building,title=(ink(k,times[0]) for k in ("building","title"))

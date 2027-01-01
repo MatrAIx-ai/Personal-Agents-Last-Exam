@@ -12,15 +12,15 @@ withConns('agent','reference',async open => {
   const files = await open('files')
   const history = await notes.call('notes.list',{include_inactive:true})
   const entries = {}
-  for (const id of ['n1','n2','n3']) {
+  for (const id of ['n1','n2','n3','n4']) {
     assert(history.items.some(item => item.id===id))
     const info = await notes.call('notes.get',{id})
     assert.equal(info.status,'ok')
     entries[id] = info.item.body
-    if (id === 'n1') {
+    if (id === 'n1' || id === 'n3') {
       const sheet = await notes.call('notes.attachment.read',{id, asset_id:info.item.attachments[0]})
       assert.equal(sheet.status, 'ok', JSON.stringify(sheet))
-      entries.sheet = Buffer.from(sheet.file.base64, 'base64').toString('utf8')
+      entries[id === 'n1' ? 'sheet' : 'docket'] = Buffer.from(sheet.file.base64, 'base64').toString('utf8')
     }
   }
   const listing = await files.call('files.list')
