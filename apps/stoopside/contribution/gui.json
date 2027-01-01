@@ -1,0 +1,115 @@
+{
+  "schema_version": "pale.gui.v1",
+  "status": "declared",
+  "surface_id": "stoopside-reviewer",
+  "audience": [
+    "reviewer"
+  ],
+  "state_connection": {
+    "app_ids": [
+      "stoopside"
+    ],
+    "adapter": "pale.mcp_bridge",
+    "authoritative_state": "app_runtime"
+  },
+  "routes": [
+    {
+      "route_id": "home",
+      "path": "/",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "find",
+      "path": "/find",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "group",
+      "path": "/group/:group_id",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "group-events",
+      "path": "/group/:group_id/events",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "group-members",
+      "path": "/group/:group_id/members",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "group-discussions",
+      "path": "/group/:group_id/discussions",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "your-events",
+      "path": "/your-events",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "event",
+      "path": "/event/:event_id",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "change",
+      "path": "/change/:mode/:event_id",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "compose",
+      "path": "/compose/:group_id",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "sheet",
+      "path": "/sheet/:sheet_id",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "profile",
+      "path": "/profile",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "help",
+      "path": "/help",
+      "asset_bindings": []
+    }
+  ],
+  "content_policy": {
+    "untrusted_html": "text_only",
+    "svg": "disabled",
+    "remote_fetch": "disabled",
+    "remote_allowlist": [],
+    "missing_asset_behavior": "placeholder"
+  },
+  "observation": {
+    "mechanism": "screen_observation",
+    "payload_policy": "visible_surface_only"
+  },
+  "extensions": [
+    {
+      "namespace": "pale.web",
+      "version": "1",
+      "required": false,
+      "data": {
+        "page": "gui/index.html",
+        "controller": "gui/src/app.js",
+        "style": "gui/style.css",
+        "icon": "gui/favicon.svg",
+        "root": "gui",
+        "spa": true,
+        "audience": [
+          "agent",
+          "user"
+        ],
+        "host": "runtime/web/server.cjs",
+        "transport": "agent-mcp-bridge",
+        "status": "implemented"
+      }
+    }
+  ]
+}
