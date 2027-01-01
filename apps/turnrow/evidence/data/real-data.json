@@ -1,0 +1,215 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "turnrow",
+  "timezone": "Europe/Berlin",
+  "product": "StubHub and SeatGeek",
+  "seed_files": [
+    "data/evaluation/seed.json"
+  ],
+  "labels": "evidence/data/labels.json",
+  "kinds": [
+    {
+      "kind": "venues",
+      "path": "venues",
+      "id_field": "venue_id",
+      "date_field": null,
+      "public": true,
+      "public_fields": [
+        "name",
+        "address"
+      ],
+      "identifying_fields": []
+    },
+    {
+      "kind": "shows",
+      "path": "shows",
+      "id_field": "show_id",
+      "date_field": "starts_at",
+      "public": true,
+      "catalogue": true,
+      "filters": [
+        "kind",
+        "venue_id"
+      ],
+      "distribution_fields": [],
+      "public_fields": [
+        "title",
+        "performer"
+      ],
+      "identifying_fields": []
+    },
+    {
+      "kind": "market_listings",
+      "path": "market_listings",
+      "id_field": "listing_id",
+      "date_field": "created_at",
+      "public": true,
+      "time_sensitive": true,
+      "people_fields": [
+        "seller_label"
+      ],
+      "people": "invented"
+    },
+    {
+      "kind": "wallet",
+      "path": "wallet",
+      "id_field": "ticket_id",
+      "date_field": "imported_at",
+      "public": false,
+      "reason": "The account's own records; the reference sites do not publish them."
+    },
+    {
+      "kind": "listings",
+      "path": "listings",
+      "id_field": "listing_id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "The account's own records; the reference sites do not publish them."
+    },
+    {
+      "kind": "sales",
+      "path": "sales",
+      "id_field": "sale_id",
+      "date_field": "sold_at",
+      "public": false,
+      "reason": "The account's own records; the reference sites do not publish them.",
+      "people_fields": [
+        "buyer.label"
+      ],
+      "people": "invented"
+    },
+    {
+      "kind": "purchases",
+      "path": "purchases",
+      "id_field": "purchase_id",
+      "date_field": "purchased_at",
+      "public": false,
+      "reason": "The account's own records; the reference sites do not publish them."
+    },
+    {
+      "kind": "claims",
+      "path": "claims",
+      "id_field": "claim_id",
+      "date_field": "filed_at",
+      "public": false,
+      "reason": "The account's own records; the reference sites do not publish them."
+    },
+    {
+      "kind": "alerts",
+      "path": "alerts",
+      "id_field": "alert_id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "The account's own records; the reference sites do not publish them."
+    },
+    {
+      "kind": "ledger",
+      "path": "ledger",
+      "id_field": "entry_id",
+      "date_field": "at",
+      "public": false,
+      "reason": "The account's own records; the reference sites do not publish them."
+    },
+    {
+      "kind": "notices",
+      "path": "notices",
+      "id_field": "notice_id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "The account's own records; the reference sites do not publish them."
+    }
+  ],
+  "selection": "Nothing was sampled. The three venues are those whose seating charts are freely licensed on Wikimedia Commons. The seed holds every event of 2025-01-01 to 2026-12-31 that the sources read list there, and those already announced for 2027: Hertha BSC's league home games, the Olympiastadion's other events (not its runs, the Pyronale or the Euro 2024 matches), the Waldbühne's concerts, and the Volksoper's performances in its main house (2025 and 2026 only, although its page also lists the first half of 2027). The rules are in dev/import-real-events.cjs.",
+  "clocks": {
+    "data/evaluation/seed.json": "2026-12-03T09:00:00+01:00"
+  },
+  "product_domains": [
+    "stubhub.com",
+    "seatgeek.com"
+  ],
+  "note": "Sources are declared in data/evaluation/dataset.json, which lists all nine this seed uses. contribution/dataset.json, which the check reads by default, lists five of them, so the check reports the shows from the others; with --dataset data/evaluation/dataset.json it finds them all. local_collection and leak_scan are written by collect_stats.py. The fee schedule (public, invented) is a single object, not an array, so the check cannot read it; record-kinds.md counts it.",
+  "local_collection": [
+    {
+      "kind": "shows",
+      "records": 1099,
+      "pages": 55,
+      "raw_files": 55,
+      "raw_bytes": 36472368,
+      "raw_list_sha256": "d4ff27b34eeceb97beb2544a2f047ae605bed2471406bd9a1be949c5e8356b16",
+      "by_source": {
+        "dfl": 43,
+        "wikipedia-facts": 1,
+        "olympiastadion-berlin": 30,
+        "volksoper-wien": 966,
+        "waldbuehne-berlin": 59
+      },
+      "by_month": {
+        "2024-09": 28,
+        "2024-10": 31,
+        "2024-11": 33,
+        "2024-12": 36,
+        "2025-01": 35,
+        "2025-02": 32,
+        "2025-03": 35,
+        "2025-04": 33,
+        "2025-05": 36,
+        "2025-06": 41,
+        "2025-07": 10,
+        "2025-08": 6,
+        "2025-09": 32,
+        "2025-10": 34,
+        "2025-11": 33,
+        "2025-12": 37,
+        "2026-01": 34,
+        "2026-02": 31,
+        "2026-03": 36,
+        "2026-04": 31,
+        "2026-05": 42,
+        "2026-06": 40,
+        "2026-07": 8,
+        "2026-08": 8,
+        "2026-09": 33,
+        "2026-10": 36,
+        "2026-11": 36,
+        "2026-12": 41,
+        "2027-01": 34,
+        "2027-02": 32,
+        "2027-03": 32,
+        "2027-04": 36,
+        "2027-05": 37,
+        "2027-06": 40,
+        "2027-07": 7,
+        "2027-08": 8,
+        "2027-09": 3,
+        "2028-07": 1,
+        "2028-08": 1
+      },
+      "dates": [
+        "2026-12-14"
+      ]
+    },
+    {
+      "kind": "venues",
+      "records": 3,
+      "pages": 1,
+      "raw_files": 1,
+      "raw_bytes": 83776,
+      "raw_list_sha256": "70336df4b9ec2abf550967a80f6cd4596f8f2301f553a2c8f3467b13c96d101e",
+      "by_source": {
+        "wikidata": 3
+      },
+      "by_month": {
+        "2026-12": 3
+      },
+      "dates": [
+        "2026-12-14"
+      ]
+    }
+  ],
+  "leak_scan": {
+    "run_at": "2026-12-29",
+    "terms": 0,
+    "hits": 0,
+    "covers": []
+  }
+}
