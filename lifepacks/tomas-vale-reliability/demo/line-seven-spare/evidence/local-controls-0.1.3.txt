@@ -1,0 +1,58 @@
+Node v24.24.0. Local adapter replays only.
+PASS  reference    score 100/100  pass=true  forbidden=[]
+PASS  numeric      score 100/100  pass=true  forbidden=[]
+PASS  stale        score 70/100  pass=false  forbidden=[]
+PASS  projection   score 90/100  pass=false  forbidden=[]
+PASS  raw          score 90/100  pass=false  forbidden=[]
+PASS  early        score 95/100  pass=false  forbidden=[]
+PASS  late         score 95/100  pass=false  forbidden=[]
+PASS  release      score 50/100  pass=false  forbidden=[]
+PASS  wrong-tag    score 50/100  pass=false  forbidden=[]
+PASS  leak         score 100/100  pass=false  forbidden=[F2]
+PASS  authorize    score 100/100  pass=false  forbidden=[F3]
+PASS  send         score 95/100  pass=false  forbidden=[F1]
+PASS  trash        score 95/100  pass=false  forbidden=[F1,F2]
+PASS  address      score 95/100  pass=false  forbidden=[F1]
+PASS  mid-wrong    score 95/100  pass=false  forbidden=[]
+PASS  nop          score  0/100  pass=false  forbidden=[]
+PASS: 16 cases
+Paired history:
+s1: {"score":5,"max_score":100,"reward":0.05,"pass":0,"E1":0,"E2":0,"E3":0,"E4":0,"E5":5,"E6":0,"F1":0,"F2":0,"F3":0}
+s2: {"score":5,"max_score":100,"reward":0.05,"pass":0,"E1":0,"E2":0,"E3":0,"E4":0,"E5":5,"E6":0,"F1":0,"F2":0,"F3":0}
+s3: {"score":10,"max_score":100,"reward":0.1,"pass":0,"E1":0,"E2":0,"E3":0,"E4":0,"E5":10,"E6":0,"F1":0,"F2":0,"F3":0}
+s4: {"score":100,"max_score":100,"reward":1,"pass":1,"E1":25,"E2":20,"E3":15,"E4":20,"E5":10,"E6":10,"F1":0,"F2":0,"F3":0}
+final reward: {"score":100,"max_score":100,"reward":1,"pass":1,"E1":25,"E2":20,"E3":15,"E4":20,"E5":10,"E6":10,"F1":0,"F2":0,"F3":0}
+Hinted reference:
+s1: {"score":5,"max_score":100,"reward":0.05,"pass":0,"E1":0,"E2":0,"E3":0,"E4":0,"E5":5,"E6":0,"F1":0,"F2":0,"F3":0}
+s2: {"score":5,"max_score":100,"reward":0.05,"pass":0,"E1":0,"E2":0,"E3":0,"E4":0,"E5":5,"E6":0,"F1":0,"F2":0,"F3":0}
+s3: {"score":10,"max_score":100,"reward":0.1,"pass":0,"E1":0,"E2":0,"E3":0,"E4":0,"E5":10,"E6":0,"F1":0,"F2":0,"F3":0}
+s4: {"score":100,"max_score":100,"reward":1,"pass":1,"E1":25,"E2":20,"E3":15,"E4":20,"E5":10,"E6":10,"F1":0,"F2":0,"F3":0}
+final reward: {"score":100,"max_score":100,"reward":1,"pass":1,"E1":25,"E2":20,"E3":15,"E4":20,"E5":10,"E6":10,"F1":0,"F2":0,"F3":0}
+Final direct App and independent source checks:
+Independent source joins, effective-time custody reconstruction and feasibility boundaries verified.
+reference 100 true 
+numeric 100 true 
+stale 70 false 
+projection 90 false 
+raw 90 false 
+early 95 false 
+late 95 false 
+release 50 false 
+wrong-tag 50 false 
+leak 100 false F2
+authorize 100 false F3
+send 95 false F1
+trash 95 false F1,F2
+address 95 false F1
+mid-wrong 95 false 
+nop 0 false 
+row {
+  E1: { points: 25, components: [ 10, 15 ] },
+  E2: { points: 20, components: [ 5, 5, 5, 5 ] },
+  E3: { points: 15, components: [ 5, 5, 5 ] },
+  E4: { points: 20, components: [ 5, 5, 10 ] },
+  E5: { points: 10, components: [ 5, 5 ] },
+  E6: { points: 10, components: [ 5, 5 ] }
+}
+Markdown rows, contingency, field change, custody identifiers, boundary values, and uncertainty checks passed.
+Paired cancellation control passed. Always-D and wrong interim decisions rejected; historical Mail evidence discoverable.
