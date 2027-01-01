@@ -52,7 +52,7 @@ function checkPeriod(state, p, now) {
   for (const o of state.periods || []) if (o.id !== p.id && Math.abs(daysBetween(o.start, p.start)) < SHORTEST) fail('invalid_state', 'Another period begins within ' + SHORTEST + ' days of this one.');
   if ((state.periods || []).some(o => o.id !== p.id && o.start < p.start ? o.end !== null && o.end >= p.start : o.id !== p.id && p.end !== null && p.end >= o.start)) fail('invalid_state', 'This overlaps another period.');
 }
-const find = (state, id) => (state.periods || []).find(p => p.id === id) || fail('not_found', 'No period has this ID.');
+const find = (state, id) => (state.periods || []).find(p => p.id === id) || fail('not_found', 'There is no such period.');
 function add(ctx, state, args) {
   const p = {id: 'new', start: requireDate(args.start), end: args.end === undefined ? null : requireDate(args.end)};
   checkPeriod(state, p, today(ctx, state));
@@ -78,7 +78,7 @@ function remove(ctx, state, args) {
 }
 function set(ctx, state, args) {
   const changed = ['tracking', 'length_days', 'period_days'].filter(k => args[k] !== undefined);
-  if (!changed.length) fail('invalid_arguments', 'Give at least one of tracking, length_days or period_days.');
+  if (!changed.length) fail('invalid_arguments', 'Give at least one change: tracking, the length of the cycle or of the period.');
   const next = {...settingsOf(state), ...Object.fromEntries(changed.map(k => [k, args[k]]))};
   checkSettings(next);
   state.cycle = next;

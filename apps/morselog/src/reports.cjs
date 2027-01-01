@@ -213,7 +213,7 @@ function measureSummary({list, ...series}, from, daily) {
 // ---- summary ----
 const MAIN = ['energy', 'protein', 'carbs', 'fat'];
 function rangeOf(ctx, state, args) {
-  if (args.from !== undefined && args.last_days !== undefined) fail('invalid_arguments', 'Give from or last_days, not both.');
+  if (args.from !== undefined && args.last_days !== undefined) fail('invalid_arguments', 'Give a first day or a number of days, not both.');
   const to = args.to ?? today(ctx, state);
   return {from: args.from ?? addDays(requireDate(to, 'end date'), 1 - (args.last_days ?? 28)), to};
 }

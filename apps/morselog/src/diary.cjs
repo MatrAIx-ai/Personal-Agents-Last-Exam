@@ -33,7 +33,7 @@ function entryView(r, e) {
 const previousOf = e => ({date: e.date, meal: e.meal, amount: e.amount, unit: e.unit, ...(e.time ? {time: e.time} : {})});
 function findEntry(state, id) {
   const e = state.entries.find(x => x.id === id);
-  if (!e) fail('not_found', 'No entry has this ID.');
+  if (!e) fail('not_found', 'There is no such entry.');
   return e;
 }
 
@@ -171,7 +171,7 @@ function update(ctx, state, args) {
   const e = findEntry(state, args.entry_id);
   if (!isLive(e)) fail('invalid_state', 'A deleted entry cannot be changed.');
   const changed = ['amount', 'unit', 'meal', 'date', 'time'].filter(k => args[k] !== undefined);
-  if (!changed.length) fail('invalid_arguments', 'Give at least one of amount, unit, meal, date or time.');
+  if (!changed.length) fail('invalid_arguments', 'Give at least one change: the amount, unit, meal, date or time.');
   if (args.date !== undefined) requireDate(args.date);
   assertWritable(state, e.date);
   if (args.date !== undefined && args.date !== e.date) assertWritable(state, args.date);
@@ -195,7 +195,7 @@ function remove(ctx, state, args) {
 
 function copyEntries(ctx, state, args) {
   requireDate(args.from_date, 'source date'); requireDate(args.to_date, 'target date');
-  if (args.to_meal !== undefined && args.meal === undefined) fail('invalid_arguments', 'to_meal needs a source meal.');
+  if (args.to_meal !== undefined && args.meal === undefined) fail('invalid_arguments', 'Choose the meal to copy from as well.');
   // A day copied onto itself would only double it; a meal can still be copied to another meal of its day.
   if (args.to_date === args.from_date && (args.meal === undefined || (args.to_meal ?? args.meal) === args.meal)) {
     fail('invalid_arguments', args.meal === undefined ? 'Choose another day to copy to.' : 'Choose another day or another meal to copy to.');

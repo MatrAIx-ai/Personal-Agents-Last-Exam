@@ -56,10 +56,10 @@ function catalogVersion(index, id, v) {
 // morselog.catalog.corrected: append the next version of a catalog food with one corrected nutrient.
 function applyCorrection(ctx, state, event) {
   const {food_id, nutrient, corrected, note} = event.payload;
-  if (!base(food_id)) fail('not_found', 'No catalog food has this ID.');
+  if (!base(food_id)) fail('not_found', 'There is no such catalog food.');
   if (base(food_id).per === 'serving') fail('invalid_event', 'A correction is per 100 g, and this food has no published weight.');
   const info = nutrients.info(nutrient);
-  if (!info) fail('invalid_nutrient', 'Unknown nutrient.');
+  if (!info) fail('invalid_nutrient', 'There is no such nutrient.');
   if (corrected.unit !== info.unit) fail('invalid_event', 'The corrected value must use the nutrient unit (' + info.unit + ').');
   const from = 1 + (correctionIndex(state).get(food_id) || []).length;
   const record = {id: nextId(state, 'catalog_correction'), food_id, from_version: from, to_version: from + 1, nutrient,

@@ -77,7 +77,7 @@ function list(ctx, state, args) {
 }
 function find(state, id) {
   const b = state.biometrics.find(x => x.id === id);
-  if (!b) fail('not_found', 'No reading has this ID.');
+  if (!b) fail('not_found', 'There is no such reading.');
   return b;
 }
 // A reading is a measurement already taken: one dated after the current (virtual) time is refused.
@@ -102,7 +102,7 @@ function add(ctx, state, args) {
 function update(ctx, state, args) {
   const b = find(state, args.reading_id);
   const changed = ['taken_at', 'unit', 'context', 'group', ...ALL_FIELDS].filter(k => args[k] !== undefined);
-  if (!changed.length) fail('invalid_arguments', 'Give at least one field to change.');
+  if (!changed.length) fail('invalid_arguments', 'Give at least one change.');
   const main = measures.find(state, b.kind).required[0];
   if (args.unit !== undefined && args.unit !== b.unit && args[main] === undefined && b.kind !== 'blood_pressure') {
     fail('invalid_arguments', 'A new unit needs the value in that unit too.');

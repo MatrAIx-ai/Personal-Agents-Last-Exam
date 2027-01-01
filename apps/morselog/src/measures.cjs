@@ -22,7 +22,7 @@ const isCustom = kind => CUSTOM_ID.test(kind);
 function find(state, kind) {
   const custom = isCustom(kind) && state ? state.custom_measures.find(m => m.id === kind) : null;
   const m = custom ? defineCustom(custom) : BUILT_IN.get(kind);
-  if (!m) fail('invalid_arguments', 'There is no such measure; measures.list names every one.');
+  if (!m) fail('invalid_arguments', 'There is no such measure.');
   return m;
 }
 const all = state => [...BUILT_IN.values(), ...state.custom_measures.map(defineCustom)];

@@ -14,7 +14,7 @@ const MIN_SERVINGS = 0.1, MAX_SERVINGS = 1000;      // a serving is at most ten 
 function storeItems(r, items, held = new Set()) {
   return items.map(i => {
     const food = r.resolve(i.food_id, i.food_version);
-    if (food.status === 'archived' && !held.has(food.id)) fail('archived_food', 'This food is archived and cannot be added: ' + food.id + '.');
+    if (food.status === 'archived' && !held.has(food.id)) fail('archived_food', food.name + ' is archived and cannot be added.');
     units.toGrams(food, i.amount, i.unit);
     return {food: {id: food.id, version: food.version}, amount: i.amount, unit: i.unit};
   });
@@ -45,7 +45,7 @@ function list(ctx, state, args) {
 }
 function view(state, id, version) {
   const r = resolver(state), record = r.recipe(id);
-  if (!record) fail('not_found', 'No recipe has this ID.');
+  if (!record) fail('not_found', 'There is no such recipe.');
   const food = r.resolve(id, version);
   return {id: food.id, version: food.version, latest_version: food.latest_version, status: food.status, name: food.name, servings: food.servings,
     note: food.recipe_note, created_at: food.created_at, ingredients: food.parts.map(p => itemView(r, p.ingredient)), total_grams: round(food.total_grams), raw_grams: round(food.raw_grams), cooked_grams: food.cooked_grams === null ? null : round(food.cooked_grams), tags: [...food.tags],
@@ -58,7 +58,7 @@ const get = (ctx, state, args) => ({recipe: view(state, args.recipe_id, args.ver
 function checkName(state, name, exceptId) {
   if (!fold(name)) fail('invalid_arguments', 'The name cannot be blank.');
   if (state.recipes.some(x => x.id !== exceptId && x.status === 'active' && fold(latestOf(x).name) === fold(name))) {
-    fail('duplicate_name', 'An active recipe already has this name.');
+    fail('duplicate_name', 'You already have a recipe with this name.');
   }
 }
 function checkServings(n) {
@@ -117,14 +117,14 @@ function create(ctx, state, args) {
 }
 function find(state, id) {
   const record = state.recipes.find(x => x.id === id);
-  if (!record) fail('not_found', 'No recipe has this ID.');
+  if (!record) fail('not_found', 'There is no such recipe.');
   return record;
 }
 function update(ctx, state, args) {
   const record = find(state, args.recipe_id), prev = latestOf(record);
   if (record.status === 'archived') fail('archived_food', 'An archived recipe cannot be changed.');
   const changes = ['name', 'servings', 'serving_name', 'sizes', 'note', 'cooked_grams', 'tags', 'ingredients'].filter(k => args[k] !== undefined);
-  if (!changes.length) fail('invalid_arguments', 'Give at least one of name, servings, serving_name, sizes, note, cooked_grams, tags or ingredients.');
+  if (!changes.length) fail('invalid_arguments', 'Give at least one change: the name, servings, serving name, sizes, note, cooked weight, tags or ingredients.');
   if (args.name !== undefined) checkName(state, args.name, record.id);
   if (args.servings !== undefined) checkServings(args.servings);
   const ingredients = args.ingredients ? storeIngredients(resolver(state), args.ingredients, new Set(prev.ingredients.map(i => i.food.id))) : prev.ingredients;

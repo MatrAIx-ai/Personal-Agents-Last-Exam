@@ -30,7 +30,7 @@ function logItems(ctx, state, date, items) {
   if (state.days.find(d => d.date === date)?.status === 'completed') fail('day_completed', 'This day is completed; reopen it before changing it.');
   const r = resolver(state);
   for (const i of items) {
-    if (r.resolve(i.food.id, i.food.version).status === 'archived') fail('archived_food', 'A food in this list is archived and cannot be logged: ' + i.food.id + '.');
+    if (r.resolve(i.food.id, i.food.version).status === 'archived') fail('archived_food', 'A food in this list is archived and cannot be logged: ' + r.resolve(i.food.id, i.food.version).name + '.');
     units.toGrams(r.resolve(i.food.id, i.food.version), i.amount, i.unit);
   }
   return {entries: items.map(i => diary.add(ctx, state, {date, meal: i.meal, food_id: i.food.id, food_version: i.food.version, amount: i.amount, unit: i.unit}).entry)};
@@ -39,7 +39,7 @@ function logItems(ctx, state, date, items) {
 // ---- saved meals ----
 function findMeal(state, id) {
   const m = state.saved_meals.find(x => x.id === id);
-  if (!m) fail('not_found', 'No saved meal has this ID.');
+  if (!m) fail('not_found', 'There is no such saved meal.');
   return m;
 }
 function mealRow(r, m) {
@@ -59,12 +59,12 @@ function mealsList(ctx, state, args) {
 }
 function checkMealName(state, name, exceptId) {
   if (!fold(name)) fail('invalid_arguments', 'The name cannot be blank.');
-  if (state.saved_meals.some(m => m.id !== exceptId && m.status === 'active' && fold(m.name) === fold(name))) fail('duplicate_name', 'An active saved meal already has this name.');
+  if (state.saved_meals.some(m => m.id !== exceptId && m.status === 'active' && fold(m.name) === fold(name))) fail('duplicate_name', 'You already have a saved meal with this name.');
 }
 function mealsSave(ctx, state, args) {
   const fromDiary = args.from_date !== undefined || args.from_meal !== undefined;
-  if (fromDiary === (args.items !== undefined)) fail('invalid_arguments', 'Give either items, or from_date with from_meal.');
-  if (fromDiary && (args.from_date === undefined || args.from_meal === undefined)) fail('invalid_arguments', 'from_date and from_meal go together.');
+  if (fromDiary === (args.items !== undefined)) fail('invalid_arguments', 'Give either a list of foods, or a day and a meal of the diary.');
+  if (fromDiary && (args.from_date === undefined || args.from_meal === undefined)) fail('invalid_arguments', 'Give both the day and the meal to take the foods from.');
   checkMealName(state, args.name);
   let items;
   if (fromDiary) {
@@ -87,7 +87,7 @@ function writableMeal(state, id) {
 function touch(ctx, record) { record.rev += 1; if (record.updated_at) record.updated_at = ctx.virtual_now; }
 function mealsUpdate(ctx, state, args) {
   const m = writableMeal(state, args.meal_id);
-  if (args.name === undefined && args.items === undefined) fail('invalid_arguments', 'Give a name or items to change.');
+  if (args.name === undefined && args.items === undefined) fail('invalid_arguments', 'Give at least one change: the name or the foods.');
   if (args.name !== undefined) checkMealName(state, args.name, m.id);
   if (args.items) m.items = storeItems(resolver(state), args.items, new Set(m.items.map(i => i.food.id)));
   if (args.name !== undefined) m.name = args.name.trim();
@@ -105,7 +105,7 @@ function mealsArchive(ctx, state, args) {
 function mealsLog(ctx, state, args) {
   requireDate(args.date);
   const m = writableMeal(state, args.meal_id), times = args.times ?? 1;
-  if (!(times > 0) || times > 100) fail('invalid_amount', 'times must be more than 0 and at most 100.');
+  if (!(times > 0) || times > 100) fail('invalid_amount', 'A meal can be logged more than 0 and at most 100 times over.');
   const out = logItems(ctx, state, args.date, m.items.map(i => ({...i, amount: round(i.amount * times), meal: args.meal})));
   log(ctx, 'morselog.meal_logged', {record_id: m.id, count: out.entries.length});
   return out;
@@ -144,15 +144,15 @@ function repeatsDue(state, date, r = resolver(state)) {
 }
 function findRepeat(state, id) {
   const x = state.repeat_items.find(i => i.id === id);
-  if (!x) fail('not_found', 'No repeating item has this ID.');
+  if (!x) fail('not_found', 'There is no such repeating item.');
   if (x.status === 'stopped') fail('invalid_state', 'This repeating item is stopped.');
   return x;
 }
 function repeatsSave(ctx, state, args) {
   const {repeat_id, ...given} = args, old = repeat_id === undefined ? null : findRepeat(state, repeat_id), now = today(ctx, state);
-  if (!old) for (const k of ['food_id', 'amount', 'unit', 'meal']) if (given[k] === undefined) fail('invalid_arguments', 'A new repeating item needs food_id, amount, unit and meal.');
-  if (old && !Object.keys(given).length) fail('invalid_arguments', 'Give at least one field to change.');
-  if (given.food_version !== undefined && given.food_id === undefined && !old) fail('invalid_arguments', 'food_version needs food_id.');
+  if (!old) for (const k of ['food_id', 'amount', 'unit', 'meal']) if (given[k] === undefined) fail('invalid_arguments', 'Choose a food, an amount, a unit and a meal for the new repeating item.');
+  if (old && !Object.keys(given).length) fail('invalid_arguments', 'Give at least one change.');
+  if (given.food_version !== undefined && given.food_id === undefined && !old) fail('invalid_arguments', 'Choose the food as well as its version.');
   const foodId = given.food_id ?? old.food.id, version = given.food_version ?? (given.food_id === undefined ? old.food.version : undefined);
   const next = {amount: given.amount ?? old?.amount, unit: given.unit ?? old?.unit, meal: given.meal ?? old?.meal, from: given.from ?? old?.from ?? now,
     to: given.to === undefined ? old?.to ?? null : given.to, weekdays: WEEKDAYS.filter(d => (given.weekdays ?? old?.weekdays ?? WEEKDAYS).includes(d))};
@@ -175,7 +175,7 @@ function repeatsStop(ctx, state, args) {
 function repeatsLog(ctx, state, args) {
   requireDate(args.date);
   const due = repeatsDue(state, args.date), chosen = args.repeat_ids ? due.filter(x => args.repeat_ids.includes(x.id)) : due;
-  for (const id of args.repeat_ids || []) if (!state.repeat_items.some(x => x.id === id)) fail('not_found', 'No repeating item has this ID.');
+  for (const id of args.repeat_ids || []) if (!state.repeat_items.some(x => x.id === id)) fail('not_found', 'There is no such repeating item.');
   if (!chosen.length || (args.repeat_ids && chosen.length < new Set(args.repeat_ids).size)) fail('invalid_state', 'These items are not due on this date, or they are in the diary already.');
   const out = logItems(ctx, state, args.date, chosen.map(x => ({food: {id: x.food.id, version: x.food.version}, amount: x.amount, unit: x.unit, meal: x.meal})));
   log(ctx, 'morselog.repeats_logged', {date: args.date, count: out.entries.length});

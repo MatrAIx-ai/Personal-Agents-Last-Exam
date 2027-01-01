@@ -26,7 +26,7 @@ function list(ctx, state, args) {
 
 function find(state, id) {
   const t = state.macro_templates.find(x => x.id === id);
-  if (!t) fail('not_found', 'No macro template has this ID.');
+  if (!t) fail('not_found', 'There is no such macro template.');
   if (t.status === 'archived') fail('invalid_state', 'This macro template is archived.');
   return t;
 }
@@ -51,7 +51,7 @@ function saveTemplate(ctx, state, args) {
   if (next.kcal === null && next.macros === null) fail('invalid_arguments', 'A macro template sets energy, macros or both.');
   if (next.kcal !== null) { targets.checkEnergy(next.kcal); if (next.kcal > MAX_KCAL) fail('invalid_range', 'The energy target is at most 20,000 kcal.'); }
   if (next.macros) targets.checkMacros(next.macros);
-  if (state.macro_templates.some(t => t !== old && t.status === 'active' && fold(t.name) === fold(next.name))) fail('duplicate_name', 'An active macro template already has this name.');
+  if (state.macro_templates.some(t => t !== old && t.status === 'active' && fold(t.name) === fold(next.name))) fail('duplicate_name', 'You already have a macro template with this name.');
   let t = old;
   if (old && JSON.stringify([old.kcal, old.macros]) === JSON.stringify([next.kcal, next.macros])) old.name = next.name;
   else {

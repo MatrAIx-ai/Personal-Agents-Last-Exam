@@ -28,7 +28,7 @@ function resolver(state) {
     if (k === 'catalog') return 1 + (correctionIndex().get(id) || []).length;
     if (k === 'custom') return custom(id).versions.length;
     if (k === 'recipe') return recipe(id).versions.length;
-    fail('not_found', 'No food, custom food or recipe has this ID.');
+    fail('not_found', 'There is no such food, custom food or recipe.');
   }
   // resolve(id, version?) -> {id, version, latest_version, kind, name, category, status, nutrients (per 100 g),
   //   portions, serving, created_at, note, ...}
@@ -43,7 +43,7 @@ function resolver(state) {
       if (busy.has(key)) fail('recipe_cycle', 'A recipe cannot contain itself.');
       busy.add(key);
       try { food = recipeVersion(recipe(id), v, resolve); } finally { busy.delete(key); }
-    } else fail('not_found', 'No food, custom food or recipe has this ID.');
+    } else fail('not_found', 'There is no such food, custom food or recipe.');
     memo.set(key, food);
     return food;
   }
@@ -304,7 +304,7 @@ function itemView(r, c, starred) {
 const starredIds = state => new Set(state.favorites.map(f => f.food_id));
 
 function search(state, args) {
-  if (args.source && args.scope && args.scope !== 'all') fail('invalid_arguments', 'Give scope or source, not both.');
+  if (args.source && args.scope && args.scope !== 'all') fail('invalid_arguments', 'Choose one place to search in, not two.');
   if (args.category) checkCategory(args.category);
   const r = resolver(state), query = args.query || '', rank = matcher(query), empty = !wordsOf(searchText(query)).length;
   const own = ['custom', 'recipes'].includes(args.source || args.scope), ix = catalog.index();
@@ -340,17 +340,17 @@ function first(list, count, order) {
 const latestOf = record => record.versions[record.versions.length - 1];
 function findCustom(state, id) {
   const record = state.custom_foods.find(f => f.id === id);
-  if (!record) fail('not_found', 'No custom food has this ID.');
+  if (!record) fail('not_found', 'There is no such custom food.');
   return record;
 }
 function checkCategory(category) {
-  if (!data.get().categories.has(category)) fail('invalid_arguments', 'Unknown food category.');
+  if (!data.get().categories.has(category)) fail('invalid_arguments', 'There is no such food category.');
 }
 function checkName(state, name, exceptId) {
   const key = fold(name);
   if (!key) fail('invalid_arguments', 'The name cannot be blank.');
   if (state.custom_foods.some(f => f.id !== exceptId && f.status === 'active' && fold(latestOf(f).name) === key)) {
-    fail('duplicate_name', 'An active custom food already has this name.');
+    fail('duplicate_name', 'You already have a custom food with this name.');
   }
 }
 function checkServing(serving) {
@@ -402,7 +402,7 @@ function updateCustom(ctx, state, args) {
   const record = findCustom(state, args.food_id);
   if (record.status === 'archived') fail('archived_food', 'An archived custom food cannot be changed.');
   const changes = ['name', 'category', 'serving', 'nutrients', 'tags'].filter(k => args[k] !== undefined);
-  if (!changes.length) fail('invalid_arguments', 'Give at least one of name, category, serving, nutrients or tags.');
+  if (!changes.length) fail('invalid_arguments', 'Give at least one change: the name, category, serving, nutrients or tags.');
   const prev = latestOf(record), name = args.name === undefined ? prev.name : args.name.trim();
   if (args.name !== undefined) checkName(state, name, record.id);
   if (args.category !== undefined) checkCategory(args.category);

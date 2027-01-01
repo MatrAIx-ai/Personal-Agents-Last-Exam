@@ -47,7 +47,7 @@ function measuresCreate(ctx, state, args) {
 }
 function measuresArchive(ctx, state, args) {
   const m = state.custom_measures.find(x => x.id === args.measure_id);
-  if (!m) fail('not_found', 'No custom measure has this ID.');
+  if (!m) fail('not_found', 'There is no such custom measure.');
   if (m.status === 'archived') fail('invalid_state', 'This custom measure is already archived.');
   m.status = 'archived';
   log(ctx, 'morselog.custom_measure_archived', {record_id: m.id});

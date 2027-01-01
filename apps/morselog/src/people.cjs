@@ -11,8 +11,8 @@ const person = (ctx, personId) => ({person_id: personId, name: nameOf(ctx, perso
 const others = (ctx, state) => ctx.binding.people.filter(p => p.person_id !== state.owner_person_id)
   .map(p => person(ctx, p.person_id)).sort((a, b) => a.name.localeCompare(b.name, 'en-US') || (a.person_id < b.person_id ? -1 : 1));
 function requireOther(ctx, state, personId) {
-  if (personId === state.owner_person_id) fail('invalid_arguments', 'A share is with another person, not the account owner.');
-  if (!ctx.binding.people.some(p => p.person_id === personId)) fail('not_found', 'No person in the directory has this ID.');
+  if (personId === state.owner_person_id) fail('invalid_arguments', 'You cannot share your diary with yourself.');
+  if (!ctx.binding.people.some(p => p.person_id === personId)) fail('not_found', 'There is no such person in the directory.');
 }
 
 // The devices that have sent readings (morselog.biometrics.imported), the most recent first.

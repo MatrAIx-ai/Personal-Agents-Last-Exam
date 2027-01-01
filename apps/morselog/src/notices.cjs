@@ -76,7 +76,7 @@ function message(state, n) {
 }
 function outbound(ctx, state, args) {
   const notices = args.notice_id === undefined ? state.notices : state.notices.filter(n => n.id === args.notice_id);
-  if (args.notice_id !== undefined && !notices.length) fail('not_found', 'No notice has this ID.');
+  if (args.notice_id !== undefined && !notices.length) fail('not_found', 'There is no such notice.');
   return {messages: notices.map(n => ({notice_id: n.id, kind: n.kind, message: message(state, n)}))};
 }
 

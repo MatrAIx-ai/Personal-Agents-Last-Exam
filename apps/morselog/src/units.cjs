@@ -20,7 +20,7 @@ function toGrams(version, amount, unit) {
   if (Object.hasOwn(MASS, unit)) return amount * MASS[unit];
   const portion = version.portions.find(p => p.label === unit);
   if (!portion && !weighed) fail('no_conversion', 'This food can only be logged in servings, because the restaurant publishes no weight for it.');
-  if (!portion) fail('no_conversion', 'This food version has no such unit; use g, kg, oz, lb or one of its portions.');
+  if (!portion) fail('no_conversion', 'This food cannot be measured in that unit. Use g, kg, oz, lb or one of its servings.');
   return weighed ? amount * portion.grams : null;
 }
 const hasWeight = version => version.per !== 'serving';

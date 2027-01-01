@@ -17,7 +17,7 @@ const HOUR = 3600000;
 const activities = new Map(met.activities.map(a => [a.code, a]));
 const presets = new Map(fasting.presets.map(p => [p.id, p]));
 const byTime = key => (a, b) => Date.parse(a[key]) - Date.parse(b[key]) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
-const find = (list, id, what) => list.find(x => x.id === id) || fail('not_found', 'No ' + what + ' has this ID.');
+const find = (list, id, what) => list.find(x => x.id === id) || fail('not_found', 'There is no such ' + what + '.');
 function assertOpenDay(state, date) {
   if (state.days.some(d => d.date === date && d.status === 'completed')) fail('day_completed', 'This day is completed; reopen it before changing it.');
 }
@@ -85,9 +85,9 @@ function exerciseList(ctx, state, args) {
 function exerciseAdd(ctx, state, args) {
   requireDate(args.date);
   assertOpenDay(state, args.date);
-  if ((args.code === undefined) === (args.name === undefined)) fail('invalid_arguments', 'Give the code of an activity or the name of a custom exercise, not both.');
+  if ((args.code === undefined) === (args.name === undefined)) fail('invalid_arguments', 'Choose an activity from the list or name an exercise of your own, not both.');
   const kcal = args.kcal ?? null, name = args.name === undefined ? null : args.name.trim();
-  if (args.code !== undefined && !activities.has(args.code)) fail('not_found', 'No activity has this code.');
+  if (args.code !== undefined && !activities.has(args.code)) fail('not_found', 'There is no such activity.');
   if (name === '') fail('invalid_arguments', 'A custom exercise needs a name.');
   if (name !== null && kcal === null) fail('invalid_arguments', 'A custom exercise needs the energy burned (kcal).');
   checkMinutes(args.minutes);
@@ -101,7 +101,7 @@ function exerciseAdd(ctx, state, args) {
 function exerciseUpdate(ctx, state, args) {
   const e = find(state.exercise, args.exercise_id, 'exercise');
   const changed = ['date', 'name', 'minutes', 'kcal'].filter(k => args[k] !== undefined);
-  if (!changed.length) fail('invalid_arguments', 'Give at least one of date, minutes, kcal or name.');
+  if (!changed.length) fail('invalid_arguments', 'Give at least one change: the date, minutes, energy or name.');
   const next = {date: args.date === undefined ? e.date : requireDate(args.date), name: args.name === undefined ? e.name : args.name.trim(),
     minutes: args.minutes ?? e.minutes, kcal: args.kcal === undefined ? e.kcal : args.kcal};
   assertOpenDay(state, e.date);
@@ -149,7 +149,7 @@ function waterAdd(ctx, state, args) {
 }
 function waterRemove(ctx, state, args) {
   requireDate(args.date);
-  if ((args.water_id === undefined) === (args.ml === undefined)) fail('invalid_arguments', 'Give either the water_id of an entry or an amount in ml.');
+  if ((args.water_id === undefined) === (args.ml === undefined)) fail('invalid_arguments', 'Choose a drink to take away, or an amount in ml.');
   assertOpenDay(state, args.date);
   const day = state.water.filter(w => w.date === args.date).sort(byTime('at')).reverse(), drop = w => state.water.splice(state.water.indexOf(w), 1);
   let removed = args.ml;
@@ -202,10 +202,10 @@ function checkTimes(ctx, f) {
   if (Date.parse(f.start_at) > Date.parse(ctx.virtual_now) + FAST.ahead_days * 24 * HOUR) fail('invalid_range', 'A fast can be scheduled at most 30 days ahead.');
 }
 function goalOf(args, required) {
-  if (args.preset !== undefined && args.goal_hours !== undefined) fail('invalid_arguments', 'Give a preset or goal_hours, not both.');
+  if (args.preset !== undefined && args.goal_hours !== undefined) fail('invalid_arguments', 'Choose a fasting plan or a number of hours, not both.');
   if (args.preset !== undefined) return {preset: args.preset, goal_hours: presets.get(args.preset).goal_hours};
   if (args.goal_hours !== undefined) return {preset: 'custom', goal_hours: args.goal_hours};
-  return required ? fail('invalid_arguments', 'Give a preset or goal_hours.') : {};
+  return required ? fail('invalid_arguments', 'Choose a fasting plan or a number of hours.') : {};
 }
 function fastingGet(ctx, state) {
   const f = openFast(state);
@@ -238,8 +238,8 @@ function fastingEnd(ctx, state, args) {
 }
 function fastingUpdate(ctx, state, args) {
   const f = find(state.fasts, args.fast_id, 'fast'), {fast_id: _id, ...given} = args;
-  if (!Object.keys(given).length) fail('invalid_arguments', 'Give at least one of preset, goal_hours, start_at, end_at or note.');
-  if (args.end_at !== undefined && f.end_at === null) fail('invalid_state', 'This fast has not ended. End it with fasting.end.');
+  if (!Object.keys(given).length) fail('invalid_arguments', 'Give at least one change: the plan, hours, start, end or note.');
+  if (args.end_at !== undefined && f.end_at === null) fail('invalid_state', 'This fast has not ended. End it first.');
   const next = {...f, ...goalOf(args, false), start_at: args.start_at ?? f.start_at, end_at: args.end_at ?? f.end_at, note: args.note ?? f.note, rev: f.rev + 1};
   checkFast(state, next, ctx.virtual_now);
   checkTimes(ctx, next);
