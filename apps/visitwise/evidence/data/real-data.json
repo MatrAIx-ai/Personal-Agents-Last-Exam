@@ -1,0 +1,868 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "visitwise",
+  "timezone": "America/Los_Angeles",
+  "product": "Zocdoc",
+  "seed_files": [
+    "evidence/data/dataset-export.json"
+  ],
+  "labels": "evidence/data/labels.json",
+  "kinds": [
+    {
+      "kind": "providers",
+      "title": "clinicians and care sites",
+      "id_field": "id",
+      "date_field": null,
+      "public": true,
+      "identifying_fields": [],
+      "catalogue": true,
+      "time_sensitive": true,
+      "filters": [
+        "metro_id",
+        "source",
+        "primary_specialty_id",
+        "telehealth"
+      ],
+      "distribution_fields": [
+        "metro_id",
+        "source",
+        "primary_specialty_id",
+        "gender",
+        "telehealth"
+      ],
+      "text_fields": [
+        "bio"
+      ],
+      "text_policy": "rewritten",
+      "picture_fields": [
+        "photo"
+      ],
+      "public_fields": [
+        "id",
+        "npi",
+        "first_name",
+        "middle_name",
+        "last_name",
+        "suffix",
+        "display_name",
+        "credential",
+        "specialty_label",
+        "medical_school",
+        "practice_id",
+        "zocdoc_slug",
+        "photo.src",
+        "photo.sha256"
+      ],
+      "path": "providers"
+    },
+    {
+      "kind": "practices",
+      "title": "practices",
+      "id_field": "id",
+      "date_field": null,
+      "public": true,
+      "identifying_fields": [],
+      "time_sensitive": false,
+      "public_fields": [
+        "id",
+        "name",
+        "phone",
+        "cms_group_name",
+        "org_pac_id"
+      ],
+      "path": "practices"
+    },
+    {
+      "kind": "locations",
+      "title": "offices",
+      "id_field": "id",
+      "date_field": null,
+      "public": true,
+      "identifying_fields": [],
+      "time_sensitive": false,
+      "public_fields": [
+        "id",
+        "practice_id",
+        "street",
+        "suite",
+        "city",
+        "state",
+        "zip",
+        "phone"
+      ],
+      "path": "locations"
+    },
+    {
+      "kind": "carriers",
+      "title": "insurers",
+      "id_field": "id",
+      "date_field": null,
+      "public": true,
+      "identifying_fields": [],
+      "time_sensitive": false,
+      "public_fields": [
+        "name"
+      ],
+      "path": "carriers"
+    },
+    {
+      "kind": "plans",
+      "title": "plans and networks",
+      "id_field": "id",
+      "date_field": null,
+      "public": true,
+      "identifying_fields": [],
+      "time_sensitive": true,
+      "public_fields": [
+        "name"
+      ],
+      "path": "plans"
+    },
+    {
+      "kind": "reviews",
+      "title": "published reviews",
+      "id_field": "id",
+      "date_field": null,
+      "public": true,
+      "identifying_fields": [],
+      "time_sensitive": false,
+      "text_fields": [
+        "text"
+      ],
+      "text_policy": "rewritten",
+      "people_fields": [
+        "author_label"
+      ],
+      "people": "as published",
+      "public_fields": [
+        "author_label",
+        "date_label"
+      ],
+      "path": "reviews"
+    },
+    {
+      "kind": "templates",
+      "title": "weekly hours",
+      "id_field": "id",
+      "date_field": null,
+      "public": true,
+      "identifying_fields": [],
+      "time_sensitive": true,
+      "public_fields": [],
+      "public_references": {
+        "provider_id": "providers.id"
+      },
+      "reason": "No source we may use publishes office hours, so the open times come from hours we made for each kind of specialty. Collected locally: the open-slot counts per day on the saved Zocdoc pages",
+      "path": "templates"
+    },
+    {
+      "kind": "exceptions",
+      "title": "closures, time off and extra sessions",
+      "what": "all: an office's calendar. The 17 public holidays per city are the real ones; that every office closes on them is our assumption",
+      "id_field": "id",
+      "date_field": "date",
+      "public": false,
+      "reason": "No source we may use publishes when an office closes, so all are ours: 17 real U.S. public holidays per city, on which we assume every office closes, and invented time off, half days and evening sessions",
+      "public_fields": [],
+      "identifying_fields": [],
+      "public_references": {
+        "provider_id": "providers.id"
+      },
+      "path": "exceptions"
+    },
+    {
+      "kind": "accounts",
+      "title": "accounts",
+      "what": "all: contact details and home",
+      "id_field": "id",
+      "date_field": null,
+      "public": false,
+      "reason": "an invented household's own records (tools/users/)",
+      "public_fields": [],
+      "identifying_fields": [],
+      "path": "accounts"
+    },
+    {
+      "kind": "patients",
+      "title": "household people",
+      "what": "all: the households and their insurance plans",
+      "id_field": "id",
+      "date_field": null,
+      "public": false,
+      "reason": "an invented household's own records (tools/users/)",
+      "public_fields": [],
+      "identifying_fields": [],
+      "people_fields": [
+        "first_name",
+        "last_name"
+      ],
+      "people": "invented",
+      "path": "patients"
+    },
+    {
+      "kind": "appointments",
+      "title": "visits",
+      "what": "all: visits with clinicians of the catalog",
+      "id_field": "id",
+      "date_field": "start",
+      "public": false,
+      "reason": "an invented household's own records (tools/users/)",
+      "public_fields": [],
+      "identifying_fields": [],
+      "public_references": {
+        "provider_id": "providers.id"
+      },
+      "path": "appointments"
+    },
+    {
+      "kind": "fees",
+      "title": "fees",
+      "what": "all: late-cancellation and missed-visit fees",
+      "id_field": "id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "an invented household's own records (tools/users/)",
+      "public_fields": [],
+      "identifying_fields": [],
+      "path": "fees"
+    },
+    {
+      "kind": "saved",
+      "title": "saved clinicians",
+      "what": "all",
+      "id_field": "id",
+      "date_field": "saved_at",
+      "public": false,
+      "reason": "an invented household's own records (tools/users/)",
+      "public_fields": [],
+      "identifying_fields": [],
+      "public_references": {
+        "provider_id": "providers.id"
+      },
+      "path": "saved"
+    },
+    {
+      "kind": "own_reviews",
+      "title": "the accounts' own reviews",
+      "what": "all: reviews of completed visits. The pages show them as \"Your review\" and never count them",
+      "id_field": "id",
+      "date_field": "submitted_at",
+      "public": false,
+      "reason": "an invented household's own records (tools/users/)",
+      "public_fields": [],
+      "identifying_fields": [],
+      "public_references": {
+        "provider_id": "providers.id"
+      },
+      "path": "own_reviews"
+    },
+    {
+      "kind": "notices",
+      "title": "notices",
+      "what": "all: confirmations, reminders and other notices the App wrote",
+      "id_field": "id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "an invented household's own records (tools/users/)",
+      "public_fields": [],
+      "identifying_fields": [],
+      "path": "notices"
+    },
+    {
+      "kind": "password_resets",
+      "title": "password resets",
+      "what": "all",
+      "id_field": "id",
+      "date_field": "requested_at",
+      "public": false,
+      "reason": "an invented household's own records (tools/users/)",
+      "public_fields": [],
+      "identifying_fields": [],
+      "path": "password_resets"
+    },
+    {
+      "kind": "provider_changes",
+      "title": "changes to a clinician",
+      "what": "all: simulated, seen by one account only",
+      "id_field": "id",
+      "date_field": null,
+      "public": false,
+      "reason": "an invented household's own records (tools/users/)",
+      "public_fields": [],
+      "identifying_fields": [],
+      "public_references": {
+        "provider_id": "providers.id"
+      },
+      "path": "provider_changes"
+    },
+    {
+      "kind": "slot_overrides",
+      "title": "times opened or closed",
+      "what": "all: simulated, seen by one account only",
+      "id_field": "id",
+      "date_field": null,
+      "public": false,
+      "reason": "an invented household's own records (tools/users/)",
+      "public_fields": [],
+      "identifying_fields": [],
+      "public_references": {
+        "provider_id": "providers.id"
+      },
+      "path": "slot_overrides"
+    }
+  ],
+  "local_collection": [
+    {
+      "kind": "providers",
+      "records": 483042,
+      "pages": 5,
+      "raw_files": 5,
+      "raw_bytes": 2053817820,
+      "raw_list_sha256": "9079f8fd06044603db1ca9b483a799edcf0c5d6b95ae800dfda8daf5f4724405",
+      "by_source": {
+        "cms-ndf-2026-12-04": 173614,
+        "nppes-2026-12-14": 309388,
+        "zocdoc-pages": 40
+      },
+      "by_month": {
+        "2026-12": 483042
+      },
+      "dates": [
+        "2026-12-18",
+        "2026-12-31"
+      ]
+    },
+    {
+      "kind": "practices",
+      "records": 340087,
+      "pages": 4,
+      "raw_files": 4,
+      "raw_bytes": 2051063906,
+      "raw_list_sha256": "89d03b147094c4c5d29eae4737670ee82889ab58b9e8b04a2acc5fdbf095e5b2",
+      "by_source": {
+        "cms-ndf-2026-12-04": 30687,
+        "nppes-2026-12-14": 309388,
+        "zocdoc-pages": 12
+      },
+      "by_month": {
+        "2026-12": 340087
+      },
+      "dates": [
+        "2026-12-18",
+        "2026-12-31"
+      ]
+    },
+    {
+      "kind": "locations",
+      "records": 93980,
+      "pages": 4,
+      "raw_files": 4,
+      "raw_bytes": 2051063906,
+      "raw_list_sha256": "89d03b147094c4c5d29eae4737670ee82889ab58b9e8b04a2acc5fdbf095e5b2",
+      "by_source": {
+        "cms-ndf-2026-12-04": 20594,
+        "nppes-2026-12-14": 73368,
+        "zocdoc-pages": 18
+      },
+      "by_month": {
+        "2026-12": 93980
+      },
+      "dates": [
+        "2026-12-18",
+        "2026-12-31"
+      ]
+    },
+    {
+      "kind": "plans",
+      "records": 1187,
+      "pages": 13,
+      "raw_files": 13,
+      "raw_bytes": 1119443720,
+      "raw_list_sha256": "5e9df5d32ae098d0d94c722b442fd56fd0656b9ad8ed58f60fbe9a88803587d2",
+      "by_source": {
+        "cms-npd-2026-12-10": 863,
+        "cms-exchange-puf": 192,
+        "cms-ndf-2026-12-04": 1,
+        "ca-medi-cal-ffs-2026-12-28": 1,
+        "ny-medicaid-2026-12-28": 1,
+        "insurer-community-first": 9,
+        "insurer-christus": 33,
+        "insurer-emi-health": 86,
+        "zocdoc-pages": 1
+      },
+      "by_month": {
+        "2026-12": 1187
+      },
+      "dates": [
+        "2026-12-18",
+        "2026-12-31"
+      ]
+    },
+    {
+      "kind": "carriers",
+      "records": 286,
+      "pages": 10,
+      "raw_files": 10,
+      "raw_bytes": 6578349,
+      "raw_list_sha256": "f9da57dbcb768b0ebfe4d28f5f3db97e6ee927549731ed2d2157602c9ffbfa0d",
+      "by_source": {
+        "cms-npd-2026-12-10": 161,
+        "cms-exchange-puf": 117,
+        "insurer-community-first": 1,
+        "insurer-christus": 1,
+        "insurer-emi-health": 1,
+        "zocdoc-pages": 5
+      },
+      "by_month": {
+        "2026-12": 286
+      },
+      "dates": [
+        "2026-12-18",
+        "2026-12-31"
+      ]
+    },
+    {
+      "kind": "reviews",
+      "records": 50,
+      "pages": 1,
+      "raw_files": 1,
+      "raw_bytes": 1279578,
+      "raw_list_sha256": "5a7bb5d5fd72f31fc367b37449923f0eefec22ddbae390d818e2530ce154c6db",
+      "by_source": {
+        "zocdoc-pages": 50
+      },
+      "by_month": {
+        "2011-05": 1,
+        "2011-08": 1,
+        "2012-07": 1,
+        "2012-08": 1,
+        "2014-10": 1,
+        "2016-01": 1,
+        "2016-03": 2,
+        "2016-04": 1,
+        "2016-08": 1,
+        "2016-09": 1,
+        "2016-12": 1,
+        "2017-04": 1,
+        "2017-09": 1,
+        "2017-10": 1,
+        "2018-03": 1,
+        "2019-02": 1,
+        "2019-08": 1,
+        "2021-07": 1,
+        "2021-12": 3,
+        "2022-01": 1,
+        "2022-09": 2,
+        "2022-10": 1,
+        "2023-03": 1,
+        "2023-07": 1,
+        "2023-08": 1,
+        "2024-04": 1,
+        "2024-06": 1,
+        "2025-04": 1,
+        "2026-04": 1,
+        "2026-09": 1,
+        "2026-12": 16
+      },
+      "dates": [
+        "2026-12-18"
+      ]
+    },
+    {
+      "kind": "templates",
+      "records": 213,
+      "pages": 3,
+      "raw_files": 3,
+      "raw_bytes": 7292408,
+      "raw_list_sha256": "fafe8e5e8072bbab95b04b47960fe2fa61567b237ab39da9dfd3845100be8246",
+      "by_source": {
+        "zocdoc-pages": 213
+      },
+      "by_month": {
+        "2026-12": 213
+      },
+      "dates": [
+        "2026-12-18"
+      ]
+    }
+  ],
+  "selection": "Clinicians: Per city and specialty: eligible clinicians in the order of the city's ZIP codes in turn, one per ZIP and round, women and men alternating, within a ZIP by a hash of the NPI; the first ones whose office has a map point inside the city, up to the specialty's limit. Nothing about quality enters. Eligible: A full name, gender, a professional credential, a phone and a street address; NPPES records updated since 2020 with a licence of the city's state. Clinicians on the HHS exclusion list or inactive in the National Provider Directory are left out. Workplaces only: An office is shown only when CMS's National Provider Directory publishes the address for that clinician (it withholds addresses marked as residential) and it has a suite, floor or room, or another person or organisation, not named after the clinician, is at the same street address. Map points: An office is kept only with an exact match of the Census geocoder, the same ZIP code, and a point inside the city's boundary. No nearest-street or ZIP-center points are used. Limits: 22 clinicians per specialty and city for the 15 most common specialties, 13 for the next 13, 7 for the others, 6 care sites. The 25 Zocdoc-sourced providers are every provider of the saved pages with an office in Los Angeles County and one of the 72 specialties. Accounts: invented, one seed each (seeds/index.json); they use clinicians of the catalog.",
+  "by_city": [
+    {
+      "id": "nyc",
+      "name": "New York City",
+      "state": "NY",
+      "collected": {
+        "cms": 53431,
+        "nppes": 106883,
+        "zocdoc_listings": 0
+      },
+      "eligible": 46098,
+      "shipped": {
+        "cms": 434,
+        "nppes": 302,
+        "zocdoc": 0
+      },
+      "practices": 556,
+      "offices": 705,
+      "different_map_points": 606,
+      "synthetic_map_points": 0,
+      "accounts": 10,
+      "visits": 314
+    },
+    {
+      "id": "la",
+      "name": "Los Angeles",
+      "state": "CA",
+      "collected": {
+        "cms": 20095,
+        "nppes": 48466,
+        "zocdoc_listings": 40
+      },
+      "eligible": 23421,
+      "shipped": {
+        "cms": 408,
+        "nppes": 324,
+        "zocdoc": 25
+      },
+      "practices": 616,
+      "offices": 684,
+      "different_map_points": 489,
+      "synthetic_map_points": 0,
+      "accounts": 11,
+      "visits": 358
+    },
+    {
+      "id": "chicago",
+      "name": "Chicago",
+      "state": "IL",
+      "collected": {
+        "cms": 18608,
+        "nppes": 33897,
+        "zocdoc_listings": 0
+      },
+      "eligible": 18063,
+      "shipped": {
+        "cms": 395,
+        "nppes": 305,
+        "zocdoc": 0
+      },
+      "practices": 520,
+      "offices": 622,
+      "different_map_points": 433,
+      "synthetic_map_points": 0,
+      "accounts": 11,
+      "visits": 267
+    },
+    {
+      "id": "houston",
+      "name": "Houston",
+      "state": "TX",
+      "collected": {
+        "cms": 19374,
+        "nppes": 22401,
+        "zocdoc_listings": 0
+      },
+      "eligible": 18260,
+      "shipped": {
+        "cms": 414,
+        "nppes": 321,
+        "zocdoc": 0
+      },
+      "practices": 563,
+      "offices": 640,
+      "different_map_points": 435,
+      "synthetic_map_points": 0,
+      "accounts": 10,
+      "visits": 285
+    },
+    {
+      "id": "phoenix",
+      "name": "Phoenix",
+      "state": "AZ",
+      "collected": {
+        "cms": 11251,
+        "nppes": 14323,
+        "zocdoc_listings": 0
+      },
+      "eligible": 11821,
+      "shipped": {
+        "cms": 393,
+        "nppes": 336,
+        "zocdoc": 0
+      },
+      "practices": 553,
+      "offices": 663,
+      "different_map_points": 411,
+      "synthetic_map_points": 0,
+      "accounts": 11,
+      "visits": 295
+    },
+    {
+      "id": "philadelphia",
+      "name": "Philadelphia",
+      "state": "PA",
+      "collected": {
+        "cms": 13375,
+        "nppes": 20721,
+        "zocdoc_listings": 0
+      },
+      "eligible": 13623,
+      "shipped": {
+        "cms": 415,
+        "nppes": 295,
+        "zocdoc": 0
+      },
+      "practices": 463,
+      "offices": 580,
+      "different_map_points": 352,
+      "synthetic_map_points": 0,
+      "accounts": 10,
+      "visits": 285
+    },
+    {
+      "id": "san-antonio",
+      "name": "San Antonio",
+      "state": "TX",
+      "collected": {
+        "cms": 9783,
+        "nppes": 15519,
+        "zocdoc_listings": 0
+      },
+      "eligible": 10765,
+      "shipped": {
+        "cms": 417,
+        "nppes": 304,
+        "zocdoc": 0
+      },
+      "practices": 510,
+      "offices": 632,
+      "different_map_points": 392,
+      "synthetic_map_points": 0,
+      "accounts": 10,
+      "visits": 272
+    },
+    {
+      "id": "san-diego",
+      "name": "San Diego",
+      "state": "CA",
+      "collected": {
+        "cms": 11274,
+        "nppes": 23795,
+        "zocdoc_listings": 0
+      },
+      "eligible": 13465,
+      "shipped": {
+        "cms": 382,
+        "nppes": 341,
+        "zocdoc": 0
+      },
+      "practices": 496,
+      "offices": 573,
+      "different_map_points": 350,
+      "synthetic_map_points": 0,
+      "accounts": 10,
+      "visits": 265
+    },
+    {
+      "id": "dallas",
+      "name": "Dallas",
+      "state": "TX",
+      "collected": {
+        "cms": 12724,
+        "nppes": 14616,
+        "zocdoc_listings": 0
+      },
+      "eligible": 10361,
+      "shipped": {
+        "cms": 390,
+        "nppes": 339,
+        "zocdoc": 0
+      },
+      "practices": 543,
+      "offices": 634,
+      "different_map_points": 355,
+      "synthetic_map_points": 0,
+      "accounts": 10,
+      "visits": 256
+    },
+    {
+      "id": "san-jose",
+      "name": "San Jose",
+      "state": "CA",
+      "collected": {
+        "cms": 3699,
+        "nppes": 8767,
+        "zocdoc_listings": 0
+      },
+      "eligible": 4176,
+      "shipped": {
+        "cms": 372,
+        "nppes": 288,
+        "zocdoc": 0
+      },
+      "practices": 450,
+      "offices": 492,
+      "different_map_points": 263,
+      "synthetic_map_points": 0,
+      "accounts": 10,
+      "visits": 278
+    }
+  ],
+  "plan_links": {
+    "medicare": 3787,
+    "medicaid": 1851,
+    "insurer": 531,
+    "practice": 6898,
+    "zocdoc": 10,
+    "synthetic": 20011,
+    "published": 13077
+  },
+  "product_counts": [
+    {
+      "kind": "providers",
+      "query": "Zocdoc's search page saved on 2026-12-18: pediatricians near Los Angeles, CA 90034 for a pediatric consultation with Aetna PPO, \"44 In-network providers\". The number of the App on the left is its whole catalog, ten cities",
+      "count": 44,
+      "captured": "2026-12-18"
+    }
+  ],
+  "leak_scan": {
+    "run_at": "2027-01-01",
+    "terms": 0,
+    "hits": 0,
+    "covers": []
+  },
+  "note": "The one file the check reads is an export made from data/catalog/ and the accounts of seeds/index.json (tools/real-data.cjs, \"Why an export\"). identifying_fields is empty for every kind: the files are public, and addresses CMS withholds as residential never enter the catalog. Private people are invented.",
+  "clocks": {
+    "evidence/data/dataset-export.json": "2026-12-19T09:00:00-08:00"
+  },
+  "product_domains": [
+    "zocdoc.com"
+  ],
+  "pictures": {
+    "policy": "25 provider portraits as published on Zocdoc, cropped and resized to 140 px (gui/public/photos/NOTICE.md). No other clinician has a picture; the pages show an outline. No portrait is generated.",
+    "licence": "Not openly licensed: the portraits remain their owners'. Whether they may ship is part of the open question on https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/470"
+  },
+  "local_distributions": {
+    "providers": {
+      "metro_id": {
+        "nyc": 160314,
+        "la": 68601,
+        "chicago": 52505,
+        "houston": 41775,
+        "phoenix": 25574,
+        "philadelphia": 34096,
+        "san-antonio": 25302,
+        "san-diego": 35069,
+        "dallas": 27340,
+        "san-jose": 12466
+      },
+      "source": {
+        "cms": 173614,
+        "nppes": 309388,
+        "zocdoc": 40
+      },
+      "primary_specialty_id": {
+        "therapist-counselors": 81752,
+        "physiatrists": 2525,
+        "nephrologists": 2334,
+        "internists": 24775,
+        "gastroenterologists": 3718,
+        "nurse-practitioners": 50066,
+        "ophthalmologists": 3923,
+        "urologists": 2201,
+        "audiologists": 2168,
+        "physician-assistants": 28348,
+        "physical-therapists": 27151,
+        "allergists": 891,
+        "emergency-medicine-physicians": 11022,
+        "pain-management-specialists": 934,
+        "radiologists": 10658,
+        "endocrinologists": 1964,
+        "family-physicians": 15395,
+        "obgyns": 7704,
+        "psychologists": 19325,
+        "podiatrists": 3242,
+        "not offered: OCCUPATIONAL THERAPIST IN PRIVATE PRACTICE": 1693,
+        "surgeons": 6955,
+        "not offered: ANESTHESIOLOGY": 7373,
+        "neurologists": 4765,
+        "not offered: PATHOLOGY": 2309,
+        "cardiologists": 6447,
+        "dermatologists": 2828,
+        "psychiatrists": 12199,
+        "ear-nose-throat-doctors": 2089,
+        "pediatricians": 10588,
+        "hematologists": 3263,
+        "not offered: UNDEFINED PHYSICIAN TYPE (SPECIFY)": 41,
+        "plastic-surgeons": 1259,
+        "infectious-disease-specialists": 2072,
+        "not offered: HOSPITALIST": 3248,
+        "neurosurgeons": 1323,
+        "orthopedic-surgeons": 4069,
+        "optometrists": 6294,
+        "oncologists": 2810,
+        "midwives": 1753,
+        "pulmonologists": 3619,
+        "not offered: CERTIFIED REGISTERED NURSE ANESTHETIST (CRNA)": 5208,
+        "not offered: HOSPICE/PALLIATIVE CARE": 352,
+        "dietitians": 7154,
+        "rheumatologists": 1251,
+        "oral-surgeons": 1061,
+        "chiropractors": 6745,
+        "not offered: OSTEOPATHIC MANIPULATIVE MEDICINE": 72,
+        "sports-medicine-specialists": 379,
+        "marriage-and-family-therapists": 14718,
+        "sleep-medicine-specialists": 206,
+        "speech-language-pathologists": 20600,
+        "not offered: PREVENTIVE MEDICINE": 74,
+        "dentists": 20237,
+        "not offered: MEDICAL GENETICS AND GENOMICS": 55,
+        "not offered: HEMATOPOIETIC CELL TRANSPLANTATION AND CELLULAR THERAPY": 73,
+        "not offered: MEDICAL TOXICOLOGY": 8,
+        "hand-surgeons": 352,
+        "not offered: UNDEFINED NON-PHYSICIAN TYPE (SPECIFY)": 45,
+        "not offered: ORAL AND MAXILLOFACIAL PATHOLOGY": 11,
+        "not offered: ": 2,
+        "not offered: PEDIATRIC DENTISTRY": 2,
+        "not offered: ORAL MEDICINE": 2,
+        "nutritionists": 635,
+        "acupuncturists": 5871,
+        "prosthodontists": 568,
+        "orthodontists": 1165,
+        "psychotherapists": 671,
+        "pediatric-dentists": 1198,
+        "massage-therapists": 3313,
+        "infertility-specialists": 323,
+        "naturopathic-doctors": 497,
+        "periodontists": 765,
+        "endodontists": 667,
+        "hearing-specialist": 329,
+        "urgent-care": 582,
+        "x-ray-facilities": 223,
+        "mri-facilities": 177,
+        "retail-clinics": 33,
+        "mammography-facilities": 28,
+        "not offered: PERIPHERAL VASCULAR DISEASE": 4,
+        "ultrasound-facilities": 9,
+        "pediatric-immediate-care-clinics": 15,
+        "orthopedic-immediate-care-clinics": 1,
+        "ct-scan-facilities": 2,
+        "not offered: ORTHODONTICS AND DENTOFACIAL ORTHOPEDICS": 2,
+        "not offered: PROSTHODONTICS": 1,
+        "not offered: ANESTHESIOLOGY ASSISTANT": 252,
+        "not offered: UNDERSEA AND HYPERBARIC MEDICINE": 10,
+        "not offered: OROFACIAL PAIN": 1
+      },
+      "gender": {
+        "male": 176326,
+        "female": 304191,
+        "None": 2525
+      },
+      "telehealth": {
+        "True": 46254,
+        "False": 436788
+      }
+    }
+  }
+}

@@ -1,0 +1,1267 @@
+{
+ "schema": "visitwise.v1-package-data",
+ "note": "The v1 package vocabulary (data/specialties.json and data/visit-reasons.json at commit 3f11069a, Visitwise v1), kept for the v2 builder: v1 aliases join the matching Zocdoc specialties, and the v1 visit reasons (our own wording) stay offered for specialties whose saved Zocdoc profiles list none. tools/seed-catalog.cjs maps the v1 specialty ids to the Zocdoc ids.",
+ "specialties": [
+  {
+   "id": "family-medicine",
+   "label": "Family doctor",
+   "aliases": [
+    "primary care",
+    "primary care doctor",
+    "family medicine",
+    "family physician",
+    "general practitioner",
+    "GP"
+   ]
+  },
+  {
+   "id": "internal-medicine",
+   "label": "Internist",
+   "aliases": [
+    "internal medicine",
+    "primary care",
+    "adult medicine"
+   ]
+  },
+  {
+   "id": "pediatrics",
+   "label": "Pediatrician",
+   "aliases": [
+    "children's doctor",
+    "kids doctor",
+    "pediatrics"
+   ]
+  },
+  {
+   "id": "obgyn",
+   "label": "OB-GYN",
+   "aliases": [
+    "gynecologist",
+    "obstetrician",
+    "women's health",
+    "obstetrics and gynecology"
+   ]
+  },
+  {
+   "id": "dermatology",
+   "label": "Dermatologist",
+   "aliases": [
+    "skin doctor",
+    "dermatology"
+   ]
+  },
+  {
+   "id": "dentistry",
+   "label": "Dentist",
+   "aliases": [
+    "dental",
+    "teeth cleaning",
+    "general dentist"
+   ]
+  },
+  {
+   "id": "psychiatry",
+   "label": "Psychiatrist",
+   "aliases": [
+    "psychiatry",
+    "mental health doctor",
+    "medication management"
+   ]
+  },
+  {
+   "id": "psychology",
+   "label": "Psychologist",
+   "aliases": [
+    "psychology",
+    "psychotherapy",
+    "clinical psychologist"
+   ]
+  },
+  {
+   "id": "therapy-counseling",
+   "label": "Therapist or counselor",
+   "aliases": [
+    "therapist",
+    "counselor",
+    "talk therapy",
+    "social worker",
+    "marriage and family therapist",
+    "LCSW",
+    "LMFT"
+   ]
+  },
+  {
+   "id": "ophthalmology",
+   "label": "Ophthalmologist",
+   "aliases": [
+    "eye doctor",
+    "eye surgeon",
+    "ophthalmology"
+   ]
+  },
+  {
+   "id": "optometry",
+   "label": "Optometrist",
+   "aliases": [
+    "eye doctor",
+    "eye exam",
+    "glasses",
+    "contact lenses",
+    "optometry"
+   ]
+  },
+  {
+   "id": "cardiology",
+   "label": "Cardiologist",
+   "aliases": [
+    "heart doctor",
+    "cardiology"
+   ]
+  },
+  {
+   "id": "orthopedics",
+   "label": "Orthopedic surgeon",
+   "aliases": [
+    "orthopedist",
+    "bone doctor",
+    "joint doctor",
+    "orthopedics"
+   ]
+  },
+  {
+   "id": "ent",
+   "label": "ENT specialist",
+   "aliases": [
+    "ear, nose and throat",
+    "otolaryngologist",
+    "sinus doctor"
+   ]
+  },
+  {
+   "id": "gastroenterology",
+   "label": "Gastroenterologist",
+   "aliases": [
+    "GI doctor",
+    "stomach doctor",
+    "digestive health",
+    "gastroenterology"
+   ]
+  },
+  {
+   "id": "podiatry",
+   "label": "Podiatrist",
+   "aliases": [
+    "foot doctor",
+    "foot and ankle",
+    "podiatry"
+   ]
+  },
+  {
+   "id": "urology",
+   "label": "Urologist",
+   "aliases": [
+    "urology",
+    "bladder doctor",
+    "kidney stones"
+   ]
+  },
+  {
+   "id": "neurology",
+   "label": "Neurologist",
+   "aliases": [
+    "neurology",
+    "headache doctor",
+    "nerve doctor"
+   ]
+  },
+  {
+   "id": "allergy-immunology",
+   "label": "Allergist",
+   "aliases": [
+    "allergy doctor",
+    "immunologist",
+    "allergy and immunology"
+   ]
+  },
+  {
+   "id": "endocrinology",
+   "label": "Endocrinologist",
+   "aliases": [
+    "diabetes doctor",
+    "thyroid doctor",
+    "hormone doctor",
+    "endocrinology"
+   ]
+  },
+  {
+   "id": "rheumatology",
+   "label": "Rheumatologist",
+   "aliases": [
+    "arthritis doctor",
+    "rheumatology",
+    "autoimmune"
+   ]
+  },
+  {
+   "id": "pulmonology",
+   "label": "Pulmonologist",
+   "aliases": [
+    "lung doctor",
+    "pulmonary",
+    "asthma doctor",
+    "pulmonology"
+   ]
+  },
+  {
+   "id": "physical-therapy",
+   "label": "Physical therapist",
+   "aliases": [
+    "physical therapy",
+    "PT",
+    "physiotherapist",
+    "rehab"
+   ]
+  },
+  {
+   "id": "chiropractic",
+   "label": "Chiropractor",
+   "aliases": [
+    "chiropractic",
+    "spine adjustment",
+    "back pain"
+   ]
+  },
+  {
+   "id": "nurse-practitioner",
+   "label": "Nurse practitioner",
+   "aliases": [
+    "NP",
+    "primary care",
+    "nurse practitioner"
+   ]
+  }
+ ],
+ "reasons": [
+  {
+   "id": "annual-physical",
+   "label": "Annual physical",
+   "specialty_ids": [
+    "family-medicine",
+    "internal-medicine",
+    "nurse-practitioner"
+   ],
+   "new_patient_ok": true,
+   "video_ok": false
+  },
+  {
+   "id": "new-patient-visit",
+   "label": "Get to know a new doctor",
+   "specialty_ids": [
+    "family-medicine",
+    "internal-medicine",
+    "nurse-practitioner",
+    "pediatrics"
+   ],
+   "new_patient_ok": true,
+   "video_ok": false
+  },
+  {
+   "id": "sick-visit",
+   "label": "Feeling sick (cold, flu or fever)",
+   "specialty_ids": [
+    "family-medicine",
+    "internal-medicine",
+    "nurse-practitioner",
+    "pediatrics"
+   ],
+   "new_patient_ok": true,
+   "video_ok": true
+  },
+  {
+   "id": "follow-up-visit",
+   "label": "Follow-up visit",
+   "specialty_ids": [
+    "family-medicine",
+    "internal-medicine",
+    "pediatrics",
+    "obgyn",
+    "dermatology",
+    "dentistry",
+    "psychiatry",
+    "psychology",
+    "therapy-counseling",
+    "ophthalmology",
+    "optometry",
+    "cardiology",
+    "orthopedics",
+    "ent",
+    "gastroenterology",
+    "podiatry",
+    "urology",
+    "neurology",
+    "allergy-immunology",
+    "endocrinology",
+    "rheumatology",
+    "pulmonology",
+    "physical-therapy",
+    "chiropractic",
+    "nurse-practitioner"
+   ],
+   "new_patient_ok": false,
+   "video_ok": true
+  },
+  {
+   "id": "flu-shot",
+   "label": "Flu shot",
+   "specialty_ids": [
+    "family-medicine",
+    "internal-medicine",
+    "nurse-practitioner",
+    "pediatrics"
+   ],
+   "new_patient_ok": true,
+   "video_ok": false
+  },
+  {
+   "id": "blood-pressure",
+   "label": "High blood pressure",
+   "specialty_ids": [
+    "family-medicine",
+    "internal-medicine",
+    "nurse-practitioner",
+    "cardiology"
+   ],
+   "new_patient_ok": true,
+   "video_ok": true
+  },
+  {
+   "id": "diabetes-care",
+   "label": "Diabetes care",
+   "specialty_ids": [
+    "family-medicine",
+    "internal-medicine",
+    "nurse-practitioner",
+    "endocrinology"
+   ],
+   "new_patient_ok": true,
+   "video_ok": true
+  },
+  {
+   "id": "prescription-refill",
+   "label": "Prescription refill",
+   "specialty_ids": [
+    "family-medicine",
+    "internal-medicine",
+    "nurse-practitioner",
+    "psychiatry"
+   ],
+   "new_patient_ok": false,
+   "video_ok": true
+  },
+  {
+   "id": "lab-results",
+   "label": "Go over test results",
+   "specialty_ids": [
+    "family-medicine",
+    "internal-medicine",
+    "nurse-practitioner",
+    "endocrinology",
+    "cardiology"
+   ],
+   "new_patient_ok": false,
+   "video_ok": true
+  },
+  {
+   "id": "urinary-symptoms",
+   "label": "Painful or frequent urination",
+   "specialty_ids": [
+    "family-medicine",
+    "internal-medicine",
+    "nurse-practitioner",
+    "urology"
+   ],
+   "new_patient_ok": true,
+   "video_ok": true
+  },
+  {
+   "id": "sti-testing",
+   "label": "STI testing",
+   "specialty_ids": [
+    "family-medicine",
+    "internal-medicine",
+    "nurse-practitioner",
+    "obgyn"
+   ],
+   "new_patient_ok": true,
+   "video_ok": false
+  },
+  {
+   "id": "pre-surgery-checkup",
+   "label": "Checkup before surgery",
+   "specialty_ids": [
+    "family-medicine",
+    "internal-medicine",
+    "nurse-practitioner",
+    "cardiology"
+   ],
+   "new_patient_ok": true,
+   "video_ok": false
+  },
+  {
+   "id": "work-physical",
+   "label": "Physical for work or a license",
+   "specialty_ids": [
+    "family-medicine",
+    "internal-medicine",
+    "nurse-practitioner"
+   ],
+   "new_patient_ok": true,
+   "video_ok": false
+  },
+  {
+   "id": "weight-management",
+   "label": "Weight management",
+   "specialty_ids": [
+    "family-medicine",
+    "internal-medicine",
+    "nurse-practitioner",
+    "endocrinology"
+   ],
+   "new_patient_ok": true,
+   "video_ok": true
+  },
+  {
+   "id": "trouble-sleeping",
+   "label": "Trouble sleeping",
+   "specialty_ids": [
+    "family-medicine",
+    "internal-medicine",
+    "nurse-practitioner",
+    "psychiatry",
+    "pulmonology",
+    "neurology"
+   ],
+   "new_patient_ok": true,
+   "video_ok": true
+  },
+  {
+   "id": "stomach-pain",
+   "label": "Stomach pain",
+   "specialty_ids": [
+    "family-medicine",
+    "internal-medicine",
+    "nurse-practitioner",
+    "gastroenterology"
+   ],
+   "new_patient_ok": true,
+   "video_ok": true
+  },
+  {
+   "id": "lingering-cough",
+   "label": "Cough that won't go away",
+   "specialty_ids": [
+    "family-medicine",
+    "internal-medicine",
+    "nurse-practitioner",
+    "pulmonology"
+   ],
+   "new_patient_ok": true,
+   "video_ok": true
+  },
+  {
+   "id": "sore-throat",
+   "label": "Sore throat",
+   "specialty_ids": [
+    "family-medicine",
+    "internal-medicine",
+    "nurse-practitioner",
+    "pediatrics",
+    "ent"
+   ],
+   "new_patient_ok": true,
+   "video_ok": true
+  },
+  {
+   "id": "well-child-checkup",
+   "label": "Well-child checkup",
+   "specialty_ids": [
+    "pediatrics",
+    "family-medicine"
+   ],
+   "new_patient_ok": true,
+   "video_ok": false
+  },
+  {
+   "id": "newborn-visit",
+   "label": "First visit for a newborn",
+   "specialty_ids": [
+    "pediatrics",
+    "family-medicine"
+   ],
+   "new_patient_ok": true,
+   "video_ok": false
+  },
+  {
+   "id": "school-sports-physical",
+   "label": "School or sports physical",
+   "specialty_ids": [
+    "pediatrics",
+    "family-medicine",
+    "nurse-practitioner"
+   ],
+   "new_patient_ok": true,
+   "video_ok": false
+  },
+  {
+   "id": "childhood-vaccines",
+   "label": "Childhood vaccines",
+   "specialty_ids": [
+    "pediatrics",
+    "family-medicine"
+   ],
+   "new_patient_ok": true,
+   "video_ok": false
+  },
+  {
+   "id": "ear-infection",
+   "label": "Earache or ear infection",
+   "specialty_ids": [
+    "pediatrics",
+    "family-medicine",
+    "ent"
+   ],
+   "new_patient_ok": true,
+   "video_ok": false
+  },
+  {
+   "id": "child-rash",
+   "label": "Rash on a child's skin",
+   "specialty_ids": [
+    "pediatrics",
+    "dermatology"
+   ],
+   "new_patient_ok": true,
+   "video_ok": true
+  },
+  {
+   "id": "adhd-evaluation",
+   "label": "ADHD evaluation",
+   "specialty_ids": [
+    "pediatrics",
+    "psychiatry",
+    "psychology"
+   ],
+   "new_patient_ok": true,
+   "video_ok": true
+  },
+  {
+   "id": "growth-development",
+   "label": "Questions about growth or development",
+   "specialty_ids": [
+    "pediatrics"
+   ],
+   "new_patient_ok": true,
+   "video_ok": true
+  },
+  {
+   "id": "well-woman-exam",
+   "label": "Yearly well-woman exam",
+   "specialty_ids": [
+    "obgyn",
+    "family-medicine",
+    "nurse-practitioner"
+   ],
+   "new_patient_ok": true,
+   "video_ok": false
+  },
+  {
+   "id": "pap-smear",
+   "label": "Pap smear",
+   "specialty_ids": [
+    "obgyn",
+    "family-medicine",
+    "nurse-practitioner"
+   ],
+   "new_patient_ok": true,
+   "video_ok": false
+  },
+  {
+   "id": "prenatal-care",
+   "label": "Prenatal care",
+   "specialty_ids": [
+    "obgyn"
+   ],
+   "new_patient_ok": true,
+   "video_ok": false
+  },
+  {
+   "id": "first-pregnancy-visit",
+   "label": "First pregnancy visit",
+   "specialty_ids": [
+    "obgyn"
+   ],
+   "new_patient_ok": true,
+   "video_ok": false
+  },
+  {
+   "id": "birth-control",
+   "label": "Birth control",
+   "specialty_ids": [
+    "obgyn",
+    "family-medicine",
+    "nurse-practitioner"
+   ],
+   "new_patient_ok": true,
+   "video_ok": true
+  },
+  {
+   "id": "menopause",
+   "label": "Menopause symptoms",
+   "specialty_ids": [
+    "obgyn",
+    "endocrinology"
+   ],
+   "new_patient_ok": true,
+   "video_ok": true
+  },
+  {
+   "id": "fertility-consultation",
+   "label": "Fertility consultation",
+   "specialty_ids": [
+    "obgyn"
+   ],
+   "new_patient_ok": true,
+   "video_ok": true
+  },
+  {
+   "id": "period-problems",
+   "label": "Irregular or painful periods",
+   "specialty_ids": [
+    "obgyn"
+   ],
+   "new_patient_ok": true,
+   "video_ok": true
+  },
+  {
+   "id": "skin-check",
+   "label": "Full-body skin check",
+   "specialty_ids": [
+    "dermatology"
+   ],
+   "new_patient_ok": true,
+   "video_ok": false
+  },
+  {
+   "id": "acne",
+   "label": "Acne",
+   "specialty_ids": [
+    "dermatology"
+   ],
+   "new_patient_ok": true,
+   "video_ok": true
+  },
+  {
+   "id": "rash",
+   "label": "Rash or itchy skin",
+   "specialty_ids": [
+    "dermatology",
+    "family-medicine",
+    "allergy-immunology"
+   ],
+   "new_patient_ok": true,
+   "video_ok": true
+  },
+  {
+   "id": "changing-mole",
+   "label": "Mole or spot that has changed",
+   "specialty_ids": [
+    "dermatology"
+   ],
+   "new_patient_ok": true,
+   "video_ok": false
+  },
+  {
+   "id": "eczema",
+   "label": "Eczema",
+   "specialty_ids": [
+    "dermatology",
+    "allergy-immunology"
+   ],
+   "new_patient_ok": true,
+   "video_ok": true
+  },
+  {
+   "id": "hair-loss",
+   "label": "Hair loss",
+   "specialty_ids": [
+    "dermatology"
+   ],
+   "new_patient_ok": true,
+   "video_ok": true
+  },
+  {
+   "id": "psoriasis",
+   "label": "Psoriasis",
+   "specialty_ids": [
+    "dermatology",
+    "rheumatology"
+   ],
+   "new_patient_ok": true,
+   "video_ok": true
+  },
+  {
+   "id": "dental-cleaning",
+   "label": "Teeth cleaning and checkup",
+   "specialty_ids": [
+    "dentistry"
+   ],
+   "new_patient_ok": true,
+   "video_ok": false
+  },
+  {
+   "id": "toothache",
+   "label": "Toothache",
+   "specialty_ids": [
+    "dentistry"
+   ],
+   "new_patient_ok": true,
+   "video_ok": false
+  },
+  {
+   "id": "cavity-filling",
+   "label": "Cavity filling",
+   "specialty_ids": [
+    "dentistry"
+   ],
+   "new_patient_ok": true,
+   "video_ok": false
+  },
+  {
+   "id": "broken-tooth",
+   "label": "Chipped or broken tooth",
+   "specialty_ids": [
+    "dentistry"
+   ],
+   "new_patient_ok": true,
+   "video_ok": false
+  },
+  {
+   "id": "gum-problems",
+   "label": "Bleeding or sore gums",
+   "specialty_ids": [
+    "dentistry"
+   ],
+   "new_patient_ok": true,
+   "video_ok": false
+  },
+  {
+   "id": "depression",
+   "label": "Depression",
+   "specialty_ids": [
+    "psychiatry",
+    "psychology",
+    "therapy-counseling",
+    "family-medicine"
+   ],
+   "new_patient_ok": true,
+   "video_ok": true
+  },
+  {
+   "id": "anxiety",
+   "label": "Anxiety",
+   "specialty_ids": [
+    "psychiatry",
+    "psychology",
+    "therapy-counseling",
+    "family-medicine"
+   ],
+   "new_patient_ok": true,
+   "video_ok": true
+  },
+  {
+   "id": "psychiatric-evaluation",
+   "label": "Psychiatric evaluation",
+   "specialty_ids": [
+    "psychiatry"
+   ],
+   "new_patient_ok": true,
+   "video_ok": true
+  },
+  {
+   "id": "medication-check",
+   "label": "Mental health medication check",
+   "specialty_ids": [
+    "psychiatry",
+    "nurse-practitioner"
+   ],
+   "new_patient_ok": false,
+   "video_ok": true
+  },
+  {
+   "id": "individual-therapy",
+   "label": "One-on-one therapy",
+   "specialty_ids": [
+    "psychology",
+    "therapy-counseling"
+   ],
+   "new_patient_ok": true,
+   "video_ok": true
+  },
+  {
+   "id": "couples-therapy",
+   "label": "Couples therapy",
+   "specialty_ids": [
+    "therapy-counseling",
+    "psychology"
+   ],
+   "new_patient_ok": true,
+   "video_ok": true
+  },
+  {
+   "id": "family-therapy",
+   "label": "Family therapy",
+   "specialty_ids": [
+    "therapy-counseling"
+   ],
+   "new_patient_ok": true,
+   "video_ok": true
+  },
+  {
+   "id": "grief",
+   "label": "Grief and loss",
+   "specialty_ids": [
+    "therapy-counseling",
+    "psychology"
+   ],
+   "new_patient_ok": true,
+   "video_ok": true
+  },
+  {
+   "id": "stress",
+   "label": "Stress and burnout",
+   "specialty_ids": [
+    "therapy-counseling",
+    "psychology"
+   ],
+   "new_patient_ok": true,
+   "video_ok": true
+  },
+  {
+   "id": "trauma",
+   "label": "Trauma and PTSD",
+   "specialty_ids": [
+    "psychology",
+    "therapy-counseling",
+    "psychiatry"
+   ],
+   "new_patient_ok": true,
+   "video_ok": true
+  },
+  {
+   "id": "psychological-testing",
+   "label": "Psychological testing",
+   "specialty_ids": [
+    "psychology"
+   ],
+   "new_patient_ok": true,
+   "video_ok": false
+  },
+  {
+   "id": "eye-exam",
+   "label": "Routine eye exam",
+   "specialty_ids": [
+    "optometry",
+    "ophthalmology"
+   ],
+   "new_patient_ok": true,
+   "video_ok": false
+  },
+  {
+   "id": "contact-lens-fitting",
+   "label": "Contact lens fitting",
+   "specialty_ids": [
+    "optometry"
+   ],
+   "new_patient_ok": true,
+   "video_ok": false
+  },
+  {
+   "id": "glasses-prescription",
+   "label": "New glasses prescription",
+   "specialty_ids": [
+    "optometry"
+   ],
+   "new_patient_ok": true,
+   "video_ok": false
+  },
+  {
+   "id": "red-eye",
+   "label": "Red or irritated eye",
+   "specialty_ids": [
+    "optometry",
+    "ophthalmology"
+   ],
+   "new_patient_ok": true,
+   "video_ok": true
+  },
+  {
+   "id": "cataract-consultation",
+   "label": "Cataract consultation",
+   "specialty_ids": [
+    "ophthalmology"
+   ],
+   "new_patient_ok": true,
+   "video_ok": false
+  },
+  {
+   "id": "glaucoma-check",
+   "label": "Glaucoma check",
+   "specialty_ids": [
+    "ophthalmology",
+    "optometry"
+   ],
+   "new_patient_ok": true,
+   "video_ok": false
+  },
+  {
+   "id": "diabetic-eye-exam",
+   "label": "Eye exam for diabetes",
+   "specialty_ids": [
+    "ophthalmology",
+    "optometry"
+   ],
+   "new_patient_ok": true,
+   "video_ok": false
+  },
+  {
+   "id": "heart-checkup",
+   "label": "Heart checkup",
+   "specialty_ids": [
+    "cardiology"
+   ],
+   "new_patient_ok": true,
+   "video_ok": false
+  },
+  {
+   "id": "palpitations",
+   "label": "Racing or skipped heartbeat",
+   "specialty_ids": [
+    "cardiology"
+   ],
+   "new_patient_ok": true,
+   "video_ok": true
+  },
+  {
+   "id": "knee-pain",
+   "label": "Knee pain",
+   "specialty_ids": [
+    "orthopedics",
+    "physical-therapy"
+   ],
+   "new_patient_ok": true,
+   "video_ok": false
+  },
+  {
+   "id": "back-pain",
+   "label": "Back pain",
+   "specialty_ids": [
+    "orthopedics",
+    "chiropractic",
+    "physical-therapy",
+    "family-medicine"
+   ],
+   "new_patient_ok": true,
+   "video_ok": true
+  },
+  {
+   "id": "shoulder-pain",
+   "label": "Shoulder pain",
+   "specialty_ids": [
+    "orthopedics",
+    "physical-therapy"
+   ],
+   "new_patient_ok": true,
+   "video_ok": false
+  },
+  {
+   "id": "sports-injury",
+   "label": "Sports injury",
+   "specialty_ids": [
+    "orthopedics",
+    "physical-therapy"
+   ],
+   "new_patient_ok": true,
+   "video_ok": false
+  },
+  {
+   "id": "neck-pain",
+   "label": "Neck pain",
+   "specialty_ids": [
+    "chiropractic",
+    "physical-therapy",
+    "orthopedics"
+   ],
+   "new_patient_ok": true,
+   "video_ok": true
+  },
+  {
+   "id": "pt-evaluation",
+   "label": "Physical therapy evaluation",
+   "specialty_ids": [
+    "physical-therapy"
+   ],
+   "new_patient_ok": true,
+   "video_ok": false
+  },
+  {
+   "id": "rehab-after-surgery",
+   "label": "Rehab after surgery",
+   "specialty_ids": [
+    "physical-therapy"
+   ],
+   "new_patient_ok": true,
+   "video_ok": false
+  },
+  {
+   "id": "spinal-adjustment",
+   "label": "Spinal adjustment",
+   "specialty_ids": [
+    "chiropractic"
+   ],
+   "new_patient_ok": true,
+   "video_ok": false
+  },
+  {
+   "id": "joint-swelling",
+   "label": "Joint pain and swelling",
+   "specialty_ids": [
+    "rheumatology",
+    "orthopedics"
+   ],
+   "new_patient_ok": true,
+   "video_ok": false
+  },
+  {
+   "id": "arthritis",
+   "label": "Arthritis",
+   "specialty_ids": [
+    "rheumatology",
+    "orthopedics"
+   ],
+   "new_patient_ok": true,
+   "video_ok": true
+  },
+  {
+   "id": "osteoporosis",
+   "label": "Bone density and osteoporosis",
+   "specialty_ids": [
+    "endocrinology",
+    "rheumatology"
+   ],
+   "new_patient_ok": true,
+   "video_ok": true
+  },
+  {
+   "id": "foot-pain",
+   "label": "Foot or heel pain",
+   "specialty_ids": [
+    "podiatry",
+    "orthopedics"
+   ],
+   "new_patient_ok": true,
+   "video_ok": false
+  },
+  {
+   "id": "ingrown-toenail",
+   "label": "Ingrown toenail",
+   "specialty_ids": [
+    "podiatry"
+   ],
+   "new_patient_ok": true,
+   "video_ok": false
+  },
+  {
+   "id": "diabetic-foot-care",
+   "label": "Foot care for diabetes",
+   "specialty_ids": [
+    "podiatry"
+   ],
+   "new_patient_ok": true,
+   "video_ok": false
+  },
+  {
+   "id": "sinus-problems",
+   "label": "Sinus infection or congestion",
+   "specialty_ids": [
+    "ent",
+    "family-medicine",
+    "allergy-immunology"
+   ],
+   "new_patient_ok": true,
+   "video_ok": true
+  },
+  {
+   "id": "hearing-loss",
+   "label": "Hearing loss",
+   "specialty_ids": [
+    "ent"
+   ],
+   "new_patient_ok": true,
+   "video_ok": false
+  },
+  {
+   "id": "snoring",
+   "label": "Snoring or sleep apnea",
+   "specialty_ids": [
+    "ent",
+    "pulmonology"
+   ],
+   "new_patient_ok": true,
+   "video_ok": true
+  },
+  {
+   "id": "colonoscopy-consultation",
+   "label": "Colonoscopy consultation",
+   "specialty_ids": [
+    "gastroenterology"
+   ],
+   "new_patient_ok": true,
+   "video_ok": true
+  },
+  {
+   "id": "acid-reflux",
+   "label": "Heartburn or acid reflux",
+   "specialty_ids": [
+    "gastroenterology",
+    "family-medicine",
+    "internal-medicine"
+   ],
+   "new_patient_ok": true,
+   "video_ok": true
+  },
+  {
+   "id": "bowel-changes",
+   "label": "Changes in bowel habits",
+   "specialty_ids": [
+    "gastroenterology"
+   ],
+   "new_patient_ok": true,
+   "video_ok": true
+  },
+  {
+   "id": "prostate-check",
+   "label": "Prostate check",
+   "specialty_ids": [
+    "urology"
+   ],
+   "new_patient_ok": true,
+   "video_ok": false
+  },
+  {
+   "id": "kidney-stones",
+   "label": "Kidney stones",
+   "specialty_ids": [
+    "urology"
+   ],
+   "new_patient_ok": true,
+   "video_ok": false
+  },
+  {
+   "id": "vasectomy-consultation",
+   "label": "Vasectomy consultation",
+   "specialty_ids": [
+    "urology"
+   ],
+   "new_patient_ok": true,
+   "video_ok": true
+  },
+  {
+   "id": "bladder-control",
+   "label": "Bladder control problems",
+   "specialty_ids": [
+    "urology",
+    "obgyn"
+   ],
+   "new_patient_ok": true,
+   "video_ok": true
+  },
+  {
+   "id": "migraines",
+   "label": "Migraines and headaches",
+   "specialty_ids": [
+    "neurology",
+    "family-medicine"
+   ],
+   "new_patient_ok": true,
+   "video_ok": true
+  },
+  {
+   "id": "numbness",
+   "label": "Numbness or tingling",
+   "specialty_ids": [
+    "neurology"
+   ],
+   "new_patient_ok": true,
+   "video_ok": false
+  },
+  {
+   "id": "memory-concerns",
+   "label": "Memory concerns",
+   "specialty_ids": [
+    "neurology"
+   ],
+   "new_patient_ok": true,
+   "video_ok": true
+  },
+  {
+   "id": "seasonal-allergies",
+   "label": "Seasonal allergies",
+   "specialty_ids": [
+    "allergy-immunology",
+    "family-medicine",
+    "ent"
+   ],
+   "new_patient_ok": true,
+   "video_ok": true
+  },
+  {
+   "id": "food-allergy",
+   "label": "Food allergy testing",
+   "specialty_ids": [
+    "allergy-immunology"
+   ],
+   "new_patient_ok": true,
+   "video_ok": false
+  },
+  {
+   "id": "asthma",
+   "label": "Asthma",
+   "specialty_ids": [
+    "allergy-immunology",
+    "pulmonology",
+    "pediatrics"
+   ],
+   "new_patient_ok": true,
+   "video_ok": true
+  },
+  {
+   "id": "thyroid",
+   "label": "Thyroid problems",
+   "specialty_ids": [
+    "endocrinology"
+   ],
+   "new_patient_ok": true,
+   "video_ok": true
+  },
+  {
+   "id": "shortness-of-breath",
+   "label": "Shortness of breath",
+   "specialty_ids": [
+    "pulmonology",
+    "cardiology"
+   ],
+   "new_patient_ok": true,
+   "video_ok": false
+  }
+ ]
+}

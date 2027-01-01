@@ -1,0 +1,28 @@
+# The 10-minute hold runs out: the page says so and offers to hold the time again, then it is booked
+
+Workflow `hold-expired`, written by `apps/visitwise/tests/browser/gui.test.cjs` against the PALE Web Host. The run was loaded from `apps/visitwise/seeds/default.json` through Infra `env.load_seed`; the virtual clock starts at 2026-12-19T09:00:00-08:00 (America/Los_Angeles); the viewport is 1600×1000.
+
+- **Action**: unless it says otherwise, a real click, keystroke or page load in Chromium. A numbered row without a screenshot is an Infra or MCP step taken by the test, or a check that the row describes; the unnumbered rows under a step are more calls of that step.
+- **MCP call** and **Arguments**: the Agent tool the GUI called through `/api/call`, and its arguments without request_id and expected_version. A step lists every write it sent; its reads are listed in full when the step says so, otherwise as the last two with a count of the rest. “No App call” means the page sent none.
+- **Record**: the record the call names or returned. **Receipt**: the reply the page got, with the request_id of a write; a refused write also shows the expected_version it sent, and “nothing applied” means the App changed nothing.
+- **Readback**: what a separate Agent MCP connection (or an Infra snapshot) returned afterwards.
+- “Sent by the test through the page’s bridge”: no control can send that request, so the test sent it with `page.evaluate` through the GUI’s own `gui/src/bridge.js`; the reply is the App’s.
+
+| # | Screenshot | Action | MCP call | Arguments | Record | Receipt | Readback |
+|---|---|---|---|---|---|---|---|
+| 1 | [01-held.webp](01-held.webp) | Hold 9:40 AM on 2026-12-21: held until 9:10 AM; fill the booking page | `visitwise.slots.hold` | `{"slot_id":"slot:prv-1043446982:loc-la-0d082f5f5b:in_person:20261221T0940","patient_id":"pat-001","visit_reason_id":"back-pain"}` | hold hold-0001 on slot:prv-1043446982:loc-la-0d082f5f5b:in_person:20261221T0940 until 2026-12-19T09:10:00-08:00 | committed, version 15.1, request_id vw-web-a7e0757e-c41a-4e0c-adb4-7f8f027e390f | hold hold-0001 expires_at 2026-12-19T09:10:00-08:00 |
+|  |  |  | 15 more reads, not listed |  |  |  |  |
+| 2 |  | Infra advances the virtual clock 11 minutes | `env.advance_time` | `{"virtual_now":"2026-12-19T09:11:00-08:00"}` |  | committed | holds.get hold-0001: expired |
+| 3 | [02-book-stale.webp](02-book-stale.webp) | Book this visit: refused with stale_version (“Changed elsewhere”), because Infra moved the clock after the page opened | `visitwise.appointments.book` | `{"hold_id":"hold-0001","patient_id":"pat-001","visit_reason_id":"back-pain","intake_answers":{"q-reason-detail":"None","q-medications":"None"},"coverage_id":"cov-001"}` | hold hold-0001 | stale_version: “The observed version is stale; read the current state before retrying.”, request_id vw-web-29ed3f81-75ce-4d9f-a8d1-cab9a467bb18, expected 15.1, nothing applied |  |
+| 4 | [03-expired.webp](03-expired.webp) | Reload and review: the page says the hold ended, disables Book and offers Hold it again or Pick another time | `visitwise.household.get` | `{}` |  | ok (read), version 15.2 |  |
+|  |  |  | `visitwise.holds.get` | `{"hold_id":"hold-0001"}` | hold hold-0001 on slot:prv-1043446982:loc-la-0d082f5f5b:in_person:20261221T0940 (expired) | ok (read), version 15.2 |  |
+|  |  |  | `visitwise.providers.get` | `{"provider_id":"prv-1043446982"}` | provider prv-1043446982, saved false | ok (read), version 15.2 |  |
+|  |  |  | `visitwise.providers.get` | `{"provider_id":"prv-1043446982","patient_id":"pat-001"}` | provider prv-1043446982, saved false | ok (read), version 15.2 |  |
+|  |  |  | `visitwise.practices.get` | `{"practice_id":"prac-la-7416255039"}` | practice prac-la-7416255039 | ok (read), version 15.2 |  |
+|  |  |  | `visitwise.appointments.book` | `{"hold_id":"hold-0001","patient_id":"pat-001","visit_reason_id":"back-pain","intake_answers":{"q-reason-detail":"None","q-medications":"None"},"coverage_id":"cov-001"}` | hold hold-0001 | the App’s reply: hold_expired: “The hold expired at Sat, Dec 19, 2026 at 9:10 AM PT; hold the slot again.”, request_id vw-web-15194e03-db36-42d1-92cd-913a56261b63, expected 15.2, nothing applied (sent by the test through the page’s bridge) |  |
+| 5 | [04-held-again.webp](04-held-again.webp) | Hold it again: a new hold until 9:21 AM | `visitwise.slots.hold` | `{"slot_id":"slot:prv-1043446982:loc-la-0d082f5f5b:in_person:20261221T0940","patient_id":"pat-001"}` | hold hold-0002 on slot:prv-1043446982:loc-la-0d082f5f5b:in_person:20261221T0940 until 2026-12-19T09:21:00-08:00 | committed, version 15.3, request_id vw-web-121c3b15-0374-4229-8f04-0d3a46026bf5 |  |
+|  |  |  | 4 more reads, not listed |  |  |  |  |
+| 6 | [05-booked.webp](05-booked.webp) | Book this visit: booked | `visitwise.appointments.book` | `{"hold_id":"hold-0002","patient_id":"pat-001","visit_reason_id":"back-pain","intake_answers":{"q-reason-detail":"None","q-medications":"None"},"coverage_id":"cov-001"}` | appointment appt-0078 (booked), notice ntc-0215 | committed, version 15.4, request_id vw-web-9b6b51f3-c176-412f-9830-fcd01e2e5336 | holds.get hold-0002: booked (appt-0078), slot_unavailable_reason booked_by_household; holds.get hold-0001: expired, slot_unavailable_reason booked_by_household |
+|  |  |  | 4 more reads, not listed |  |  |  |  |
+
+Why Book first answers stale_version here: Core’s expected_version is the run’s version, and every Infra event (a slot.closed event, a clock move) raises it, so a booking page opened before the event is stale by design; Reload and review re-reads the App and shows what changed.

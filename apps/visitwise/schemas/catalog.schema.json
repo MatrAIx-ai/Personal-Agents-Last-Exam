@@ -1,0 +1,1565 @@
+{
+  "type": "object",
+  "properties": {
+    "metro_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{1,30}$"
+    },
+    "practices": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "mark": {
+            "type": "object",
+            "properties": {
+              "initials": {
+                "type": "string",
+                "pattern": "^[A-Z]{1,3}$"
+              },
+              "shape": {
+                "enum": [
+                  "circle",
+                  "square",
+                  "rounded",
+                  "hexagon",
+                  "shield",
+                  "diamond"
+                ]
+              },
+              "hue": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 359
+              }
+            },
+            "required": [
+              "initials",
+              "shape",
+              "hue"
+            ],
+            "additionalProperties": false,
+            "description": "An App-drawn monogram: letters, a shape and a hue (no image)."
+          },
+          "location_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "minItems": 1,
+            "maxItems": 200,
+            "uniqueItems": true
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\(\\d{3}\\) \\d{3}-\\d{4}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A published business phone, e.g. (310) 828-4200; null when none is published."
+          },
+          "cms_group_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The CMS group the practice's clinicians bill under, as published (v2)."
+          },
+          "org_pac_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9]{10}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The CMS group's PAC id (v2)."
+          },
+          "policy_versions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "version": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "from": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "cancel_window_hours": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 168
+                },
+                "late_cancel_fee_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "no_show_fee_cents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "intake_cutoff_hours": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 168
+                }
+              },
+              "required": [
+                "version",
+                "from",
+                "cancel_window_hours",
+                "late_cancel_fee_cents",
+                "no_show_fee_cents",
+                "intake_cutoff_hours"
+              ],
+              "additionalProperties": false,
+              "description": "A cancellation-policy version. The version in effect at a moment is the latest whose `from` is at or before it."
+            },
+            "minItems": 1,
+            "maxItems": 50
+          },
+          "intake_questions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300
+                },
+                "kind": {
+                  "enum": [
+                    "text",
+                    "yes_no",
+                    "choice"
+                  ]
+                },
+                "required": {
+                  "type": "boolean"
+                },
+                "options": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "minItems": 1,
+                  "maxItems": 20,
+                  "uniqueItems": true
+                },
+                "specialty_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "minItems": 1,
+                  "maxItems": 30,
+                  "uniqueItems": true,
+                  "description": "Asked only for visits with a provider in one of these specialties; absent = every visit."
+                }
+              },
+              "required": [
+                "id",
+                "label",
+                "kind",
+                "required"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 40
+          },
+          "provenance": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "enum": [
+                  "real",
+                  "mixed",
+                  "filled",
+                  "synthetic"
+                ]
+              },
+              "source_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "fields_real": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
+                "maxItems": 40,
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "label",
+              "source_id"
+            ],
+            "additionalProperties": false,
+            "description": "Where a real-derived record came from (optional; seeds validate without it)."
+          },
+          "size_band": {
+            "enum": [
+              "1",
+              "2-5",
+              "6-20",
+              "21-100",
+              "100+"
+            ],
+            "description": "How many clinicians the practice has, as a band only (never an exact count). Optional; reads return null without it."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "mark",
+          "location_ids",
+          "phone",
+          "policy_versions",
+          "intake_questions"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 10000
+    },
+    "locations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "practice_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "The office's title as published (v2)."
+          },
+          "street": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "suite": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "city": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "state": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          },
+          "zip": {
+            "type": "string",
+            "pattern": "^\\d{5}$"
+          },
+          "lat": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90
+          },
+          "lng": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\(\\d{3}\\) \\d{3}-\\d{4}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A published business phone, e.g. (310) 828-4200; null when none is published."
+          },
+          "coord_source": {
+            "enum": [
+              "zocdoc",
+              "census-geocoder",
+              "census-tiger"
+            ],
+            "description": "Where lat/lng come from."
+          },
+          "provenance": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "enum": [
+                  "real",
+                  "mixed",
+                  "filled",
+                  "synthetic"
+                ]
+              },
+              "source_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "fields_real": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
+                "maxItems": 40,
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "label",
+              "source_id"
+            ],
+            "additionalProperties": false,
+            "description": "Where a real-derived record came from (optional; seeds validate without it)."
+          },
+          "tz": {
+            "enum": [
+              "America/New_York",
+              "America/Chicago",
+              "America/Denver",
+              "America/Phoenix",
+              "America/Los_Angeles"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "practice_id",
+          "street",
+          "city",
+          "state",
+          "zip",
+          "lat",
+          "lng",
+          "phone",
+          "tz",
+          "coord_source"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 20000
+    },
+    "providers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "zocdoc_slug": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "The profile's URL slug (v2)."
+          },
+          "npi": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9]{10}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "v2"
+          },
+          "first_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "middle_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "last_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "suffix": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "display_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "credential": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "credentials": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "maxItems": 20,
+            "uniqueItems": true,
+            "description": "Every credential as shown (v2)."
+          },
+          "gender": {
+            "anyOf": [
+              {
+                "enum": [
+                  "female",
+                  "male",
+                  "unspecified"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "specialty_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "minItems": 1,
+            "maxItems": 12,
+            "uniqueItems": true
+          },
+          "primary_specialty_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "specialty_label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "The label shown under the name, which can be finer than the specialty (v2)."
+          },
+          "telehealth": {
+            "type": "boolean"
+          },
+          "visit_types": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "in_person",
+                "video"
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 2,
+            "uniqueItems": true
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            "maxItems": 30,
+            "uniqueItems": true
+          },
+          "bio": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 3000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "photo": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "src": {
+                    "type": "string",
+                    "pattern": "^/photos/[a-z0-9-]{1,40}\\.webp$"
+                  },
+                  "width": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 4000
+                  },
+                  "height": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 4000
+                  },
+                  "bytes": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  }
+                },
+                "required": [
+                  "src",
+                  "width",
+                  "height",
+                  "bytes",
+                  "sha256"
+                ],
+                "additionalProperties": false,
+                "description": "The provider's published portrait: a static GUI file the Web Host serves at src."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "practice_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "location_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "minItems": 1,
+            "maxItems": 20,
+            "uniqueItems": true
+          },
+          "visit_reason_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "maxItems": 400,
+            "uniqueItems": true
+          },
+          "popular_visit_reason_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "maxItems": 50,
+            "uniqueItems": true,
+            "description": "The profile's \"Popular visit reasons\" (v2)."
+          },
+          "accepting_new": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "from": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "accepting": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "from",
+                "accepting"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 50,
+            "description": "Dated changes in ascending `from` order; the latest at or before a date applies. from null: as of collection, before every dated entry."
+          },
+          "accepted_plans": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "plan_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "from": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "to": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "source": {
+                  "enum": [
+                    "published",
+                    "synthetic"
+                  ]
+                }
+              },
+              "required": [
+                "plan_id",
+                "from",
+                "to",
+                "source"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 3000,
+            "description": "In network on a visit date d when from <= d < to; null from or to is open-ended. source: published by a plan directory or listing, or synthetic where none covers the clinician."
+          },
+          "accepted_carriers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "carrier_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "from": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "to": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "carrier_id",
+                "from",
+                "to"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 200,
+            "description": "The listing's \"Accepts A, B, C\" carriers in their listed order, set only where the plan list is partial (a provider seen on a results page); the \"Accepts\" line then comes from here instead of the plans. Network checks stay plan-level."
+          },
+          "insurance_more_count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The listing's \"+ N more\" (carriers), with accepted_carriers."
+          },
+          "fill_rate": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "listed_since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "review_summary": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "count": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "overall": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 1,
+                        "maximum": 5
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "bedside": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 1,
+                        "maximum": 5
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "wait": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 1,
+                        "maximum": 5
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "count",
+                  "overall",
+                  "bedside",
+                  "wait"
+                ],
+                "additionalProperties": false,
+                "description": "v2: the published totals (all reviews, of which seeds store some in detail); bedside and wait are null where none is published. v1: reviews not stored in detail, which reads combine with the detailed ones."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The published totals; null when no reviews are published."
+          },
+          "highlights": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "maxItems": 20,
+            "uniqueItems": true,
+            "description": "Badge labels as shown (v2)."
+          },
+          "board_certifications": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            },
+            "maxItems": 30,
+            "uniqueItems": true
+          },
+          "hospital_affiliations": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            },
+            "maxItems": 30,
+            "uniqueItems": true
+          },
+          "education": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            },
+            "maxItems": 30,
+            "uniqueItems": true
+          },
+          "awards": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            },
+            "maxItems": 30,
+            "uniqueItems": true
+          },
+          "discovery_only": {
+            "type": "boolean",
+            "description": "Seen only on a results page: no reasons, reviews or full plan list (v2)."
+          },
+          "provenance": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "enum": [
+                  "real",
+                  "mixed",
+                  "filled",
+                  "synthetic"
+                ]
+              },
+              "source_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "fields_real": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
+                "maxItems": 40,
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "label",
+              "source_id"
+            ],
+            "additionalProperties": false,
+            "description": "Where a real-derived record came from (optional; seeds validate without it)."
+          },
+          "source": {
+            "enum": [
+              "cms",
+              "nppes",
+              "zocdoc"
+            ],
+            "description": "The register or listing the clinician comes from."
+          },
+          "medical_school": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "As CMS publishes it."
+          },
+          "grad_year": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1930,
+                "maximum": 2030
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "medicare_assignment": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "CMS: true, accepts Medicare assignment; false, may accept it; null when not published."
+          },
+          "enrolled_since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}(-\\d{2}-\\d{2})?$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Year or date, when known."
+          },
+          "sees_children": {
+            "enum": [
+              true,
+              null
+            ],
+            "description": "true: the record itself has a pediatric specialty. null: no source says so, which is not a no."
+          }
+        },
+        "required": [
+          "id",
+          "source",
+          "first_name",
+          "last_name",
+          "display_name",
+          "credential",
+          "gender",
+          "photo",
+          "specialty_ids",
+          "primary_specialty_id",
+          "telehealth",
+          "visit_types",
+          "languages",
+          "bio",
+          "practice_id",
+          "location_ids",
+          "visit_reason_ids",
+          "accepting_new",
+          "accepted_plans",
+          "fill_rate",
+          "review_summary",
+          "sees_children"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 10000
+    },
+    "templates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "provider_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "location_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "visit_type": {
+            "enum": [
+              "in_person",
+              "video"
+            ]
+          },
+          "weekdays": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 7
+            },
+            "minItems": 1,
+            "maxItems": 7,
+            "uniqueItems": true,
+            "description": "ISO weekdays: 1 = Monday ... 7 = Sunday."
+          },
+          "blocks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "start": {
+                  "type": "string",
+                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                },
+                "end": {
+                  "type": "string",
+                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                }
+              },
+              "required": [
+                "start",
+                "end"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 12
+          },
+          "slot_minutes": {
+            "enum": [
+              10,
+              15,
+              20,
+              30,
+              40,
+              45,
+              60
+            ]
+          },
+          "from": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "to": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "provenance": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "enum": [
+                  "real",
+                  "mixed",
+                  "filled",
+                  "synthetic"
+                ]
+              },
+              "source_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "fields_real": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
+                "maxItems": 40,
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "label",
+              "source_id"
+            ],
+            "additionalProperties": false,
+            "description": "Where a real-derived record came from (optional; seeds validate without it)."
+          }
+        },
+        "required": [
+          "id",
+          "provider_id",
+          "location_id",
+          "visit_type",
+          "weekdays",
+          "blocks",
+          "slot_minutes",
+          "from",
+          "to"
+        ],
+        "additionalProperties": false,
+        "description": "Weekly hours. A template applies on local dates d with from <= d < to; each block yields slots of slot_minutes that fit in it."
+      },
+      "maxItems": 50000
+    },
+    "exceptions": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "provider_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "null = every clinician of the metro (a public holiday)."
+              },
+              "location_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "date": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "kind": {
+                "const": "closed"
+              },
+              "blocks": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "start": {
+                      "type": "string",
+                      "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                    },
+                    "end": {
+                      "type": "string",
+                      "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                    }
+                  },
+                  "required": [
+                    "start",
+                    "end"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1,
+                "maxItems": 12,
+                "description": "Absent = the whole day (at that location, or every location when location_id is null)."
+              },
+              "reason": {
+                "type": "string",
+                "pattern": "^[a-z][a-z_]{0,39}$"
+              },
+              "provenance": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "enum": [
+                      "real",
+                      "mixed",
+                      "filled",
+                      "synthetic"
+                    ]
+                  },
+                  "source_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "fields_real": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60
+                    },
+                    "maxItems": 40,
+                    "uniqueItems": true
+                  }
+                },
+                "required": [
+                  "label",
+                  "source_id"
+                ],
+                "additionalProperties": false,
+                "description": "Where a real-derived record came from (optional; seeds validate without it)."
+              }
+            },
+            "required": [
+              "id",
+              "provider_id",
+              "location_id",
+              "date",
+              "kind",
+              "reason"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "provider_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "location_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "date": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              "kind": {
+                "const": "extra"
+              },
+              "visit_type": {
+                "enum": [
+                  "in_person",
+                  "video"
+                ]
+              },
+              "slot_minutes": {
+                "enum": [
+                  10,
+                  15,
+                  20,
+                  30,
+                  40,
+                  45,
+                  60
+                ]
+              },
+              "blocks": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "start": {
+                      "type": "string",
+                      "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                    },
+                    "end": {
+                      "type": "string",
+                      "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                    }
+                  },
+                  "required": [
+                    "start",
+                    "end"
+                  ],
+                  "additionalProperties": false
+                },
+                "minItems": 1,
+                "maxItems": 12
+              },
+              "reason": {
+                "type": "string",
+                "pattern": "^[a-z][a-z_]{0,39}$"
+              },
+              "provenance": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "enum": [
+                      "real",
+                      "mixed",
+                      "filled",
+                      "synthetic"
+                    ]
+                  },
+                  "source_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "fields_real": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60
+                    },
+                    "maxItems": 40,
+                    "uniqueItems": true
+                  }
+                },
+                "required": [
+                  "label",
+                  "source_id"
+                ],
+                "additionalProperties": false,
+                "description": "Where a real-derived record came from (optional; seeds validate without it)."
+              }
+            },
+            "required": [
+              "id",
+              "provider_id",
+              "location_id",
+              "date",
+              "kind",
+              "visit_type",
+              "slot_minutes",
+              "blocks",
+              "reason"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "maxItems": 100000
+    },
+    "reviews": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "provider_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "author_label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "The reviewer exactly as shown (\"Verified patient\", \"Maya S.\")."
+          },
+          "verified": {
+            "type": "boolean",
+            "description": "\"Verified patient\" is shown."
+          },
+          "submitted_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The published date; null where the page shows only a range (\"More than 1 year ago\")."
+          },
+          "date_label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "description": "The date as shown (\"September 29, 2026\", \"More than 1 year ago\")."
+          },
+          "ratings": {
+            "type": "object",
+            "properties": {
+              "overall": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 5
+              },
+              "bedside": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 5
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "wait": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 5
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "overall",
+              "bedside",
+              "wait"
+            ],
+            "additionalProperties": false
+          },
+          "text": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 3000
+          },
+          "visit_type": {
+            "anyOf": [
+              {
+                "enum": [
+                  "in_person",
+                  "video"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "provenance": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "enum": [
+                  "real",
+                  "mixed",
+                  "filled",
+                  "synthetic"
+                ]
+              },
+              "source_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "fields_real": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
+                "maxItems": 40,
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "label",
+              "source_id"
+            ],
+            "additionalProperties": false,
+            "description": "Where a real-derived record came from (optional; seeds validate without it)."
+          }
+        },
+        "required": [
+          "id",
+          "provider_id",
+          "author_label",
+          "verified",
+          "submitted_at",
+          "date_label",
+          "ratings",
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 50000
+    }
+  },
+  "required": [
+    "metro_id",
+    "practices",
+    "locations",
+    "providers",
+    "templates",
+    "exceptions",
+    "reviews"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:pale:visitwise:catalog:3",
+  "title": "Visitwise package catalog: one metro (data/catalog/<metro>.json)",
+  "description": "Practices, offices and clinicians as published; weekly hours, closures, cancellation policies and intake questions are synthetic. Every reference stays inside the file; plan and carrier ids are those of index.json."
+}
