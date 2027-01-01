@@ -31,7 +31,20 @@
 ## 2. Verification Summary
 
 - `npm run app:verify -- --app apps/questshelf`: **42/42 checks passed** (`36` real JPEG covers / `753.5 KiB < 1 MiB`)
-- `node --test apps/questshelf/tests/business.test.cjs`: **28/28 passed**
+- `node --test apps/questshelf/tests/business.test.cjs`: **30/30 passed**
 - `node --test apps/questshelf/tests/mcp.test.cjs`: **3/3 passed** (36 real cover JPEGs listed via `resources/list` and byte-for-byte SHA-256 verified via `resources/read`, full 2025–2026 `env.load_seed`, 2025-06-15 & 2026-11-20 clock slices)
 - `node --test apps/questshelf/tests/gui.test.cjs`: **3/3 passed** (CSRF, `403` admin denial, idempotency, `stale_version`, restart persistence, `scenario` read-only)
 - `node apps/questshelf/scripts/gui-clickthrough.cjs` (headless Chrome, default and evaluation seeds, `1280×900` and `390×844`): writes and reads, double clicks, blank text, out-of-date pages, a drop taken back and made again, a friend event, the voting deadline, covers and filters, compared with what the Agent tools return. Result of the last run: [gui-clickthrough.json](gui-clickthrough.json).
+
+## Console platform verification
+
+On 2027-01-01, the full evaluation seed returned all 11 added game and console combinations through MCP catalog search. The [source list](../datasets/eval-2025-2026/console-sources.json) maps Steam IDs to official listings. The estimate label applies to the completeness of each list, including games with individual console confirmations.
+
+In Chrome, search for Abiotic Factor in Games and select the platform. Open the game, choose **Log hours / update shelf**, select just that platform, save, and reload. The owned copy persists while the supported platforms still include both PS5 and Xbox.
+
+| Viewport | Search | After saving and reloading |
+| --- | --- | --- |
+| 1280 × 900 | [PS5 filter](gui/platforms/filter1280.png) | [PS5 copy](gui/platforms/saved1280.png) |
+| 390 × 844 | [Xbox filter](gui/platforms/filter390.png) | [Xbox copy](gui/platforms/saved390.png) |
+
+The full-seed layout check averaged 0.82 at 1280 × 900 against the recorded desktop Backloggd reference and 0.74 at 390 × 844 against a fresh mobile capture of the same three reference URLs. The mobile game page scored 0.79. The [original layout report](layout/README.md) documents the earlier baseline.
