@@ -1,5 +1,5 @@
 'use strict';
-// What a first-time visitor ran into (an outside tester's walk of 2027-01-01), one test per finding, so that none of it comes
+// What a first-time visitor ran into (an agent that had not built the App, 2027-01-01), one test per finding, so that none of it comes
 // back: towns without an office, everyday words, empty lists without a reason, visits in two places at once, and so on.
 const test = require('node:test');
 const assert = require('node:assert/strict');

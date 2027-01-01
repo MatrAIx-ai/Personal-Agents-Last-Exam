@@ -95,6 +95,7 @@ From `apps/visitwise`:
 | Command | Checks |
 | :--- | :--- |
 | `npm test` | every workflow and refusal, without the runtime |
+| `npm run test:long` | the checks that `npm test` runs on a sample, over all ten cities and every shared place name |
 | `npm run test:mcp` | the same App through the real Core, and delivery to the real Mail |
 | `npm run check:tools`, `check:catalog`, `check:seeds` | generated files are current; the catalog and every account are valid |
 | `npm run check:accounts`, `check:coverage` | the accounts rebuild to the same bytes; what loads is what the files hold, month by month |

@@ -1,5 +1,5 @@
 'use strict';
-// What a first-time visitor ran into on the pages (an outside tester's walk of 2027-01-01), in the order of a visit: looking
+// What a first-time visitor ran into on the pages (an agent that had not built the App, 2027-01-01), in the order of a visit: looking
 // for someone, the profile, booking, one's visits, the account. tests/workflows/walk.cjs has the same findings in the App.
 const test = require('node:test');
 const assert = require('node:assert/strict');

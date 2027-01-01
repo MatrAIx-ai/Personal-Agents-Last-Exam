@@ -1,5 +1,5 @@
 'use strict';
-// The same outside tester's third look (2027-01-01): a refused form on a phone, which of several places is meant, the count beside
+// Third look by an agent that had not built the App (2027-01-01): a refused form on a phone, which of several places is meant, the count beside
 // every filter option, the way back from the family page to a held time, and a map with nobody on it. tests/workflows/third-look.cjs
 // has the App's side.
 const test = require('node:test');

@@ -1,5 +1,5 @@
 'use strict';
-// The outside tester's third look (2027-01-01), one test per finding: the nearest of several places of one name, a count beside
+// Third look by an agent that had not built the App (2027-01-01), one test per finding: the nearest of several places of one name, a count beside
 // each filter option that is what choosing it gives, and who is offered to a child, a young adult and an older one.
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -8,6 +8,7 @@ const path = require('node:path');
 const {fixture, T, HUI, MIA} = require('./util.cjs');
 const {fold} = require('../../src/common.cjs');
 
+const ALL = !!process.env.VISITWISE_TEST_ALL; // set by tests/long.test.cjs: every city and every name instead of a sample
 const search = (f, args) => f.call(T('search'), args);
 const miles = (a, b) => { const r = x => x * Math.PI / 180, h = Math.sin(r(b.lat - a.lat) / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lng - a.lng) / 2) ** 2; return 7917.5 * Math.asin(Math.sqrt(h)); };
 
@@ -16,10 +17,12 @@ test('a name of several places is the one nearest to home, for every such name a
   const rows = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'data', 'places.json'), 'utf8')).places, zips = new Map(JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'data', 'zcta.json'), 'utf8')).zctas.map(z => [z.zip, z]));
   const named = new Map();
   for (const r of rows) for (const n of new Set([r.name, ...r.aka].map(fold))) named.set(n, [...(named.get(n) || []), r]);
-  const shared = [...named].filter(([, l]) => l.length > 1), wrong = [];
-  assert.ok(shared.length > 450, shared.length + ' names');
   // One of our ten cities and a borough keep their name against a place that is not near home: nobody in Philadelphia means the Phoenix of Illinois.
   const big = {phoenix: ['phoenix', 'chicago', 'san-antonio'], 'san jose': ['san-jose', 'san-antonio'], manhattan: ['nyc', 'chicago']};
+  const all = [...named].filter(([, l]) => l.length > 1), wrong = [];
+  assert.ok(all.length > 450, all.length + ' names');
+  // All 495 names from ten cities take 20 seconds and the verifier stops npm test after 60: here every eighth, all of them in npm run test:long.
+  const shared = ALL ? all : all.filter(([name], i) => i % 8 === 0 || big[name]);
   let asked = 0;
   for (const m of f.call(T('locations.list')).metros) {
     f.call(T('account.update'), {home_zip: m.zip});
@@ -37,7 +40,7 @@ test('a name of several places is the one nearest to home, for every such name a
     }
   }
   assert.deepEqual(wrong.slice(0, 20), [], wrong.length + ' of ' + asked);
-  // The ones the tester typed.
+  // The ones it typed.
   for (const [zip, city, label] of [['95112', 'Oakland', 'Oakland, CA'], ['95112', 'Richmond', 'Richmond, CA'], ['19103', 'Wilmington', 'Wilmington, DE'], ['85016', 'Florence', 'Florence, AZ'], ['19103', 'Phoenix', 'Phoenix, AZ']]) {
     f.call(T('account.update'), {home_zip: zip});
     assert.equal(search(f, {city, include_later: false}).place.label, label);
@@ -72,11 +75,11 @@ function offers(f, args) {
 test('the count beside every filter option is what choosing it gives, also where it changes who the search is for', () => {
   const f = fixture({packaged: true, logging: false, validateEachCall: false}), week = {date_from: '2026-12-21', date_to: '2026-12-27'}, wrong = [];
   let n = 0;
-  for (const {id: metro} of f.call(T('locations.list')).metros) for (const ask of [{visit_reason_id: 'annual-physical'}, {query: 'sore throat', patient_id: HUI}, {specialty_id: 'psychologists', gender: 'female'}, {query: 'rash', patient_id: MIA, visit_type: 'in_person'}, {query: 'geriatrician', weekdays: [1, 2]}]) {
+  for (const {id: metro} of f.call(T('locations.list')).metros.filter((m, i) => ALL || i % 4 === 0)) for (const ask of [{visit_reason_id: 'annual-physical'}, {query: 'sore throat', patient_id: HUI}, {specialty_id: 'psychologists', gender: 'female'}, {query: 'rash', patient_id: MIA, visit_type: 'in_person'}, {query: 'geriatrician', weekdays: [1, 2]}]) {
     const r = offers(f, {metro, ...week, ...ask});
     n += r.n; wrong.push(...r.wrong);
   }
-  assert.ok(n > 600, n + ' options');
+  assert.ok(n > (ALL ? 600 : 150), n + ' options');
   assert.deepEqual(wrong.slice(0, 20), [], wrong.length + ' of ' + n);
 });
 

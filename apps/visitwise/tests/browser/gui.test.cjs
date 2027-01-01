@@ -14,7 +14,7 @@
 //
 // The cases are in cases/: site (header, footer, directories, addresses, phone width), search (search, filters, places,
 // profiles, other cities), booking, visits (reschedule, cancel, review, changes by the office), account (log in, insurance,
-// family, settings, messages), walk, walk2 and walk3 (what an outside tester ran into) and whole (every control, accessibility, access, every seed). VISITWISE_CASES=site,search runs
+// family, settings, messages), walk, walk2 and walk3 (what an agent that had not built the App ran into) and whole (every control, accessibility, access, every seed). VISITWISE_CASES=site,search runs
 // some of them. The tests write ordered screenshot sequences to apps/visitwise/evidence/sequences/<workflow>/ (NN-<step>.png
 // and steps.md), or under VISITWISE_SEQUENCES_DIR.
 const test = require('node:test');

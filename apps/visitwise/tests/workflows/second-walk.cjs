@@ -1,5 +1,5 @@
 'use strict';
-// The same outside tester's second walk (2027-01-01), one test per finding: adults sent to pediatricians, a child who opens an
+// Second walk by an agent that had not built the App (2027-01-01), one test per finding: adults sent to pediatricians, a child who opens an
 // account, phrases of which one word is known, towns outside our area, and one insurance card for several people.
 const test = require('node:test');
 const assert = require('node:assert/strict');

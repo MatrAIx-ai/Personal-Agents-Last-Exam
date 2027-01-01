@@ -1,5 +1,5 @@
 'use strict';
-// The same outside tester's second walk (2027-01-01): who a search is for, a password asked for while logged out, the sign-up
+// Second walk by an agent that had not built the App (2027-01-01): who a search is for, a password asked for while logged out, the sign-up
 // form, towns outside our area, and what was left of the first walk. tests/workflows/second-walk.cjs has the App's side.
 const test = require('node:test');
 const assert = require('node:assert/strict');
