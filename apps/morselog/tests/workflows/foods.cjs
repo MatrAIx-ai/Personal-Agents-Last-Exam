@@ -227,8 +227,9 @@ test('foods: foods.get shows per-100 g values, the missing list, units, versions
   assert.equal(view.source_name, 'Bananas, raw', 'the source\'s own description, unchanged');
   assert.deepEqual([GRANOLA, OATS].map(id => f.call(T('foods.get'), {food_id: id}).food.source_name), [null, null]);
   assert.deepEqual(view.missing, catalog().registry.map(n => n.id).filter(n => banana.nutrients[n] === undefined));
-  assert.deepEqual(view.serving, {label: banana.portions[0].label, grams: banana.portions[0].grams, amount: 1, unit: banana.portions[0].label});
-  const plain = food(x => x.portions.length === 0, 'a food without portions');
+  const medium = banana.portions.find(p => p.label.startsWith('medium'));
+  assert.deepEqual(view.serving, {label: medium.label, grams: medium.grams, amount: 1, unit: medium.label}, 'a medium banana, though the source lists a mashed cup first');
+  const plain = food(x => x.portions.length === 0 && x.category === 'vegetables', 'a vegetable without portions');
   assert.deepEqual(f.call(T('foods.get'), {food_id: plain.id}).food.serving, {label: '100 g', grams: 100, amount: 100, unit: 'g'});
   refuses(f, () => f.call(T('foods.get'), {food_id: 'fdc-0'}), 'not_found');
   refuses(f, () => f.call(T('foods.get'), {food_id: banana.id, version: 2}), 'not_found');

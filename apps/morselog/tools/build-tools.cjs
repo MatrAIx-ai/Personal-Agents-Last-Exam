@@ -167,7 +167,7 @@ state.properties.policies = {type: 'object', additionalProperties: obj({
 const nutrientValues = openMap(nullable(num), 'Every nutrient id -> amount in its registry unit; null = no counted food reports it.');
 const missingCounts = openMap(int(0), 'Every nutrient id -> number of foods (for a recipe: ingredients) that do not report it, or report it only in part. Above 0 the amount is a lower bound.');
 const per100 = openMap(num, 'Nutrient id -> amount per 100 g, or per serving when `per` is serving. An absent id is not reported by the source (never 0).');
-const serving = obj({label: unit, grams: nullable(nonneg), amount: nonneg, unit});
+const serving = {...obj({label: unit, grams: nullable(nonneg), amount: nonneg, unit}), description: 'A usual amount to start from: `amount` of `unit`, as in {amount: 1, unit: "tablespoon"} for oil or {amount: 3, unit: "oz"} for shrimp.'};
 const per = oneOfValues('g', 'ml', 'serving');
 const foodSummary = obj({id, version: int(1), latest_version: int(1), kind: oneOfValues('catalog', 'custom', 'recipe'),
   name: str(1, 300), category: nullable(category), status: oneOfValues('active', 'archived')});

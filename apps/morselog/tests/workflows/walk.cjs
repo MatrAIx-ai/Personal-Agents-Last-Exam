@@ -232,3 +232,31 @@ test('walk 9: the parts of a day\'s energy add up to its total, and the rest has
   assert.ok(total.fiber > 0, JSON.stringify(total));
   assert.deepEqual(f.call(T('diary.get'), {date: '2027-01-01'}).energy.parts.map(p => p.kcal), [0, 0, 0], 'a day without food');
 });
+
+// ---- 7. a usual serving first ----
+test('walk 7: the serving offered first is a usual one, and what is in the diary does not change with it', () => {
+  const f = account(MAYA), serving = id => f.call(T('foods.get'), {food_id: id}).food.serving, first = query => f.call(T('foods.search'), {query, limit: 1}).items[0];
+  const is = (s, unit, amount, low, high, what) => assert.ok(s.amount === amount && unit.test(s.unit) && s.grams >= low && s.grams <= high, what + ': ' + JSON.stringify(s));
+  // As the tester met them: the first result of the search, with the amount left as it is.
+  for (const [query, unit, amount, low, high] of [['olive oil', /^tablespoon|^tbsp/, 1, 12, 15], ['butter', /^tablespoon|^tbsp/, 1, 12, 15], ['honey', /^tbsp|^tablespoon/, 1, 20, 22], ['almonds', /oz/, 1, 28, 29], ['banana', /banana|medium/, 1, 100, 130],
+    ['coffee', /^cup/, 1, 230, 250], ['tea', /^cup/, 1, 230, 250], ['milk', /^cup/, 1, 240, 250], ['beer', /12 fl oz/, 1, 350, 365], ['shrimp', /^(oz|3 oz.*)$/, null, 84, 86]]) {
+    const {name, serving: s} = first(query);
+    is(s, unit, amount ?? s.amount, low, high, query + ' (' + name + ')');
+  }
+  const named = name => catalog().foodList.find(x => x.source_name === name).id;
+  is(serving(named('Big Mac (McDonalds)')), /Big Mac$/, 1, 205, 205, 'Big Mac');
+  is(serving(named('Soft drink, cola')), /12 fl oz/, 1, 360, 375, 'cola');
+  is(serving(named('Coffee, Iced Latte')), /cup/, 1, 230, 250, 'latte');
+  is(serving(named('Shrimp, steamed or boiled')), /^oz$/, 3, 85, 85.1, 'shrimp');
+  // The 200 foods logged most, over all hundred people.
+  const count = new Map();
+  for (const u of users) for (const e of JSON.parse(fs.readFileSync(path.join(SEEDS, u.file))).entries) count.set(e.food.id, (count.get(e.food.id) || 0) + 1);
+  const top = [...count].filter(([id]) => catalog().foods.has(id)).sort((a, b) => b[1] - a[1]).slice(0, 200).map(([id]) => id), odd = [];
+  const most = {'fats-oils': 20, 'spices-herbs': 10, 'nuts-seeds': 35, snacks: 70, fruits: 250, vegetables: 300, 'fish-seafood': 210, poultry: 140, beef: 170, pork: 140, 'sausages-deli': 80, beverages: 375};
+  for (const id of top) {
+    const s = serving(id), food = catalog().foods.get(id), kcal = food.nutrients.energy * s.grams / 100;
+    if (s.grams > (most[food.category] || 260) || s.grams < 4 || kcal > 470 || (food.portions.length && /inch|yields|refuse|tiny|miniature|^cup, (mashed|diced|melted)/.test(s.unit))) odd.push(food.name + ': ' + s.label + ', ' + s.grams + ' g, ' + Math.round(kcal) + ' kcal');
+    close(units.toGrams(f.call(T('foods.get'), {food_id: id}).food, s.amount, s.unit), s.grams, 1e-4);      // the amount and unit are ones the food takes
+  }
+  assert.deepEqual(odd, []);
+});

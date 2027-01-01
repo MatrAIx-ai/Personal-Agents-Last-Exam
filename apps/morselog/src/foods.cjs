@@ -281,8 +281,8 @@ const isPartial = (r, c, nutrient) => c.kind === 'recipe' && !!r.resolve(c.id).g
 // The weight of a candidate's serving in grams, or null when none is published.
 function servingGrams(r, c) {
   if (c.i === undefined) return r.resolve(c.id).serving.grams;
-  const grams = catalog.index().serving[c.i];
-  return Number.isNaN(grams) ? null : grams;
+  const ix = catalog.index();
+  return catalog.catalogServing(ix.list[c.i], ix.group[c.i]).grams;
 }
 function passes(filters, r, value) {
   return c => filters.every(f => {

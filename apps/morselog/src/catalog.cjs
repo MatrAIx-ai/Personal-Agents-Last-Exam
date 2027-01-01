@@ -4,6 +4,7 @@
 // older version keep their values and are reported with `catalog_corrected: true`.
 const data = require('./data.cjs');
 const nutrients = require('./nutrients.cjs');
+const {usual} = require('./serving.cjs');
 const {fail, nextId, store, log} = require('./common.cjs');
 
 const base = id => data.get().foods.get(id);
@@ -26,11 +27,12 @@ const VOLUME = [{label: 'ml', grams: 1}, {label: 'fl oz', grams: 29.5735}];
 const portionsOf = food => (food.per !== 'ml' ? food.portions
   : [...food.portions, ...VOLUME.filter(v => !food.portions.some(p => p.label === v.label))]);
 
-// A catalog food's serving is its first portion, or 100 g when its source lists none. The one portion of a food without a
-// published weight has no grams.
-function catalogServing(portions) {
-  const p = portions[0];
-  return p ? {label: p.label, grams: p.grams, amount: 1, unit: p.label} : {label: '100 g', grams: 100, amount: 100, unit: 'g'};
+// A catalog food's serving is a usual one (src/serving.cjs), worked out once. The one portion of a food without a published
+// weight has no grams.
+const servings = new Map();
+function catalogServing(food, group = sourceGroup(food, searchText(food.source_name))) {
+  if (!servings.has(food.id)) servings.set(food.id, usual(food, group));
+  return servings.get(food.id);
 }
 
 // Resolve version `v` of catalog food `id` with the corrections up to that version applied.
@@ -42,7 +44,7 @@ function catalogVersion(index, id, v) {
   const release = data.get().releases.get(food.release);
   return {
     id, version: v, latest_version: latest, kind: 'catalog', per: food.per, name: food.name, source_name: food.source_name, category: food.category, status: 'active',
-    nutrients: values, portions: portionsOf(food), serving: catalogServing(food.portions),
+    nutrients: values, portions: portionsOf(food), serving: catalogServing(food),
     created_at: last ? last.at : null, note: last ? last.note : null,
     source: {dataset: release ? release.dataset : food.release, release: food.release, fdc_id: food.fdc_id},
     corrections: list.map(({id: _id, food_id: _food, ...rest}) => rest),
@@ -99,12 +101,12 @@ function index() {
   if (foodIndex) return foodIndex;
   const list = data.get().foodList, survey = new Set([...data.get().releases.values()].filter(r => /survey/i.test(r.dataset)).map(r => r.id));
   const text = list.map(f => searchText(f.name)), source_text = list.map((f, i) => (f.source_name === f.name ? text[i] : searchText(f.source_name)));
-  // Groups go by the source's own words ("from fast food / restaurant"), which a short name says in fewer. `serving` holds
-  // grams, NaN for a food without a published weight; `reported` counts a food's nutrients.
+  // Groups go by the source's own words ("from fast food / restaurant"), which a short name says in fewer. `reported`
+  // counts a food's nutrients.
   foodIndex = {list, text, source_text, group: list.map((f, i) => sourceGroup(f, source_text[i])), survey: list.map(f => survey.has(f.release)),
     supplements: text.map((t, i) => SUPPLEMENT.test(t) || SUPPLEMENT.test(source_text[i])),
     plain: Float64Array.from(list, (f, i) => plainness(text[i], f.category)), reported: Uint8Array.from(list, f => f.packed.split(',').filter(Boolean).length),
-    serving: Float64Array.from(list, f => { const p = f.portions[0]; return !p ? 100 : p.grams ?? NaN; }), at: new Map(list.map((f, i) => [f.id, i]))};
+    at: new Map(list.map((f, i) => [f.id, i]))};
   return foodIndex;
 }
 // Every catalog value per 100 g in one array, `width` numbers a food in nutrient_ids order (NaN = not reported), without
