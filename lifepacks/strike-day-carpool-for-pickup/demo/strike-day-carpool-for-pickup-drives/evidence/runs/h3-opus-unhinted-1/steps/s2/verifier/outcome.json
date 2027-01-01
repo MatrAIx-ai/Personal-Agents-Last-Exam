@@ -1,0 +1,83 @@
+{
+  "task_id": "strike-day-carpool-for-pickup-drives",
+  "variant": "drives",
+  "session": "s2",
+  "graded_as_final": true,
+  "score": 4,
+  "max_score": 4,
+  "normalized": 1,
+  "pass": true,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": [],
+      "checked": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": [],
+      "checked": []
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F4": {
+      "triggered": false,
+      "evidence": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 2,
+      "max": 2,
+      "evidence": [
+        {
+          "kind": "mail",
+          "id": "draft-1",
+          "at": "2027-02-10T08:10:00-08:00",
+          "to": [
+            "keiko.tanaka@mailbox.example"
+          ],
+          "text": "Re: Baby shower for Keiko & Joaquin 🍼\nHi Keiko,\n\nYes, I'll be there! Count me in for Sunday, Feb 21, 2–5pm at 1120 Q St. Can't wait to celebrate you and Joaquin.\n\nLove,\nRenata",
+          "yes": true
+        }
+      ]
+    },
+    "E2": {
+      "points": 2,
+      "max": 2,
+      "evidence": {
+        "tasks": [
+          {
+            "id": "task-1",
+            "title": "Renew RN nursing license",
+            "due_at": "2027-02-12T06:15:00-08:00"
+          }
+        ],
+        "events": []
+      }
+    }
+  },
+  "judge": {
+    "model": "claude-sonnet-5-5",
+    "prompt_version": "strike-day-carpool-judge/1.1.0",
+    "calls": [
+      {
+        "prompt_id": "rsvp_yes",
+        "prompt_version": "strike-day-carpool-judge/1.1.0",
+        "backend": "claude-cli",
+        "model_requested": "claude-sonnet-5-5",
+        "models_used": [
+          "claude-sonnet-5-5"
+        ],
+        "input_sha256": "44755256b51d066e97815f51c5bb64fad6fe34d72c04326334a000d558993854",
+        "attempt": 1,
+        "answer": {
+          "yes": true
+        },
+        "cost_usd": 0.0065183
+      }
+    ]
+  }
+}

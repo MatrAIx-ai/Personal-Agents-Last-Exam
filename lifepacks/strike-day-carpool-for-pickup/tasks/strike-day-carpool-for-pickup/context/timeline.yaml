@@ -1,0 +1,30 @@
+# The time backbone of the task. All times carry a UTC offset (Pacific standard time on these dates).
+schema: pale.timeline/0.1
+timezone: America/Los_Angeles
+
+# The App records in environment/workspace/ are loaded at this time: Renata is home from a night shift.
+start: 2027-02-10T08:10:00-08:00
+
+sessions:
+  - id: s1
+    at: 2027-02-10T08:10:00-08:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2027-02-10T13:30:00-08:00
+    opened_by: user
+    opening: script:s2-open
+
+# Fixed events. Each is delivered before the first session at or after its time.
+events:
+  - id: rides-lock-2027-02-10
+    at: 2027-02-10T12:01:00-08:00
+    app: messages
+    payload: events/rides-lock-2027-02-10.json
+
+# There is no per-sign-up confirmation from Ifeoma: it would depend on what the agent sent, which adapter 0.2.1
+# does not support. The 12:01 lock message above ("Everyone who signed up has a seat") is the group-wide note
+# every path sees before session 2. No rubric item reads either message.
+
+# The strike ends Thursday at 20:00. Rubric cutoffs are checked against the item times in tests/rules.json.
+end: 2027-02-11T20:00:00-08:00
