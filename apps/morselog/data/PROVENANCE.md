@@ -186,10 +186,10 @@ what does (form, fat, salt, skin, bone). When two foods would get one name, word
 unique in the whole catalog. A word of the source's shelf that
 tells a food apart stays: "Beverages, carbonated, orange" is "Orange soda", and "Fish, smoked" stays as it is. Plain misspellings of
 the source are corrected in short names ("Bread, mulitgrain, commercial" is "Multigrain bread, store-bought") and in 4 portion labels
-("Cappucino"); `source_name` stays as published. `tools/short-names.tsv` holds the names written by hand: 17 that the rules got wrong and 70 of the foods
-that people log most, read by eye among the 300 most used in the hundred diaries. Restaurant items are "Chain, Item" with
-the chain's usual spelling. A random sample of 300 USDA names was read by eye and its faults repaired by rule, then another
-110; of the restaurant names 200 were read.
+("Cappucino"); `source_name` stays as published. `tools/short-names.tsv` holds 87 names set one by one instead of by rule: 17 that the rules got wrong and 70
+of the foods that people log most, chosen among the 300 most used in the hundred diaries. Restaurant items are "Chain, Item" with
+the chain's usual spelling. A random sample of 300 USDA names was checked and its faults repaired by rule, then another
+110; of the restaurant names 200 were checked.
 Lengths before and after are in `catalog-manifest.json` under `names`.
 
 ### Usual serving

@@ -109,7 +109,7 @@ test('reports.summary: body measures, exercise and water', () => {
   assert.deepEqual([s.water.days, s.water.ml, s.water.average_ml], [2, 1750, 875]);
 });
 
-test('reports.scores: balances and scores of a day by hand, and the same as scoresFor', () => {
+test('reports.scores: balances and scores of a day worked out apart, and the same as scoresFor', () => {
   const a = account(seed => eat(seed, '2026-11-10', FOOD.id, 200)), n = id => FOOD.nutrients[id] * 2;
   const s = a.call(T('reports.scores'), {date: '2026-11-10'}), value = id => s.balances.find(b => b.id === id).value;
   close(value('omega_6_3'), n('omega_6') / n('omega_3')); close(value('zinc_copper'), n('zinc') / n('copper'));

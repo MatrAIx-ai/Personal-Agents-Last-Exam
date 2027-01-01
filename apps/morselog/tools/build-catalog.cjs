@@ -789,7 +789,7 @@ async function build(raw, log) {
   const shortOf = new Map(named.map(x => [x.food.id, x.name]));
   for (const f of selected) f.name = shortOf.get(f.id) || f.name;      // a record taken by id has its name in the list
   const lengths = list => { const l = list.map(s => s.length).sort((a, b) => a - b), n = l.length; return {mean: Math.round(l.reduce((a, b) => a + b, 0) / n * 10) / 10, median: l[n >> 1], p90: l[Math.floor(n * 0.9)], longest: l[n - 1], over_60: l.filter(x => x > 60).length}; };
-  stats.names = {by_hand: named.filter(x => x.fixed).length, kept_source_words: named.filter(x => x.last).length, length: Object.fromEntries([...FDC.map(r => r.id), 'all'].map(id => {
+  stats.names = {set_one_by_one: named.filter(x => x.fixed).length, kept_source_words: named.filter(x => x.last).length, length: Object.fromEntries([...FDC.map(r => r.id), 'all'].map(id => {
     const list = selected.filter(f => id === 'all' || f.release === id);
     return [id, {before: lengths(list.map(f => before.get(f.id))), after: lengths(list.map(f => f.name))}];
   }))};

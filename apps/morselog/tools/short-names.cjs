@@ -7,7 +7,7 @@
 //
 // How: a name is cut into parts. Each part is said in plain words and gets a rank: 0 = always kept (what the food is, its
 // form, fat level, salt, skin), 1 to 3 = left out, and put back only where two foods would otherwise share a name, the most
-// telling rank (1) first and only the parts that differ. tools/short-names.tsv holds names written by hand (id, name), which
+// telling rank (1) first and only the parts that differ. tools/short-names.tsv holds names set one by one (id, name), which
 // win over the rules.
 //
 // tools/build-catalog.cjs calls names() and writes the lengths before and after to data/catalog-manifest.json (`names`).
@@ -331,7 +331,7 @@ function names(foods) {
       x.last = round + 1;
     }
   }
-  return rows;      // each with `name`, `fixed` (by hand) and `last` (kept the source's words to stay apart)
+  return rows;      // each with `name`, `fixed` (set one by one) and `last` (kept the source's words to stay apart)
 }
 
 module.exports = {names, spelled, lowerCaps, split, key, capital, small};

@@ -17,7 +17,7 @@ function leaves(r, food, factor, share = 1) {
   const scale = factor * 100 / food.total_grams;
   return food.parts.flatMap(p => leaves(r, p.food, p.factor * scale, share / food.parts.length));
 }
-function byHand(list, id) {
+function addUp(list, id) {
   const known = list.filter(x => x.values[id] !== undefined);
   return known.length ? known.reduce((a, x) => a + x.factor * x.values[id], 0) : null;
 }
@@ -42,7 +42,7 @@ test('walk 1: recipes, entries and days are the sum of every food in them, for e
     const page = f.call(T('recipes.get'), {recipe_id: id}).recipe, food = r.resolve(id), list = leaves(r, food, food.total_grams / 100);
     const shown = f.call(T('foods.get'), {food_id: id}).food;
     for (const n of registry) {
-      const sum = byHand(list, n.id), lacks = food.parts.filter(p => leaves(r, p.food, p.factor).some(x => x.values[n.id] === undefined)).length;
+      const sum = addUp(list, n.id), lacks = food.parts.filter(p => leaves(r, p.food, p.factor).some(x => x.values[n.id] === undefined)).length;
       assert.equal(page.missing[n.id], lacks, page.name + ', ingredients without ' + n.id);
       if (['omega_3', 'omega_6'].includes(n.id) && lacks) continue;      // at least the sum of its parts, see nutrients.cjs
       near(page.per_serving[n.id], sum === null ? null : sum / page.servings, page.name + ' ' + n.id);
@@ -54,7 +54,7 @@ test('walk 1: recipes, entries and days are the sum of every food in them, for e
     const day = f.call(T('diary.get'), {date}), entries = entriesOf(day).map(e => { const food = r.resolve(e.food.id, e.food.version); return {e, list: leaves(r, food, units.measure(food, e.amount, e.unit).factor)}; });
     for (const n of registry) {
       if (n.id === 'water' || ['omega_3', 'omega_6'].includes(n.id)) continue;
-      near(day.totals.nutrients[n.id], byHand(entries.flatMap(x => x.list), n.id), date + ' ' + n.id);
+      near(day.totals.nutrients[n.id], addUp(entries.flatMap(x => x.list), n.id), date + ' ' + n.id);
       assert.equal(day.totals.missing[n.id], entries.filter(x => x.list.some(l => l.values[n.id] === undefined)).length, date + ', foods without ' + n.id);
     }
   }
@@ -88,7 +88,7 @@ test('walk 2: a keto split is the target in the report, the charts and Suggest F
   assert.deepEqual(s.nutrients.map(n => n.nutrient), ['energy', 'protein', 'carbs', 'net_carbs', 'fat'], 'net carbs come with carbs for a person who counts them');
   const carbs = one(s.nutrients, 'carbs'), net = one(s.nutrients, 'net_carbs'), fat = one(s.nutrients, 'fat'), days = s.days.filter(d => d.counted);
   assert.deepEqual([carbs.minimum, carbs.maximum, carbs.days_under], [null, null, 0], 'the general range for carbs does not apply to this split');
-  // Each day against its own target, by hand from the diary.
+  // Each day against its own target, worked out from the diary.
   for (const [n, key] of [[net, 'carbs'], [fat, 'fat'], [one(s.nutrients, 'protein'), 'protein']]) {
     const own = days.map(d => f.call(T('diary.get'), {date: d.date}).macros[key]), total = k => own.reduce((a, m) => a + m[k], 0);
     near(n.average, total('consumed') / own.length, n.name + ' average');
