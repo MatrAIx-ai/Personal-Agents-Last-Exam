@@ -15,8 +15,8 @@ repository (see evidence/layout/README.md). The second argument is the GUI folde
 3. Rule 1, shared phrases: a GUI string fails when it shares a run of 4 or more consecutive words with the
    reference text. Words are compared in lower case, apostrophes dropped and "&" read as "and".
 4. Rule 2, distinctive names: a GUI string fails when it contains one of the Cronometer product names in NAMES,
-   however short: as a phrase, in any case, with its punctuation, singular or plural. The menu
-   names the review of 2026-12-31 asked for are left out of the list. Generic one- or two-word
+   however short: as a phrase, in any case, with its punctuation, singular or plural. The names
+   the review of 2026-12-31 asked for are left out of the list. Generic one- or two-word
    labels (Diary, Foods, Energy, Protein, Ratios, Fixed Targets) are not names. The report says how many of the
    names it finds in the archives, so a name that is not Cronometer's shows up.
 
@@ -36,23 +36,24 @@ RUN = 4
 # Distinctive Cronometer product names and labels (rule 2). Each is matched as a phrase, case-insensitively, with
 # its punctuation; they come from the reference archives and from the delivery review of Morselog.
 NAMES = [
-    "Sorted by Most Recent", "Add Food to Diary",
-    "Quick Add to Diary", "Highlighted Nutrients", "Energy Summary", "Daily Target Editor", "Nutrition Score",
+    "Sorted by Most Recent", "Quick Add to Diary", "Daily Target Editor",
     "Search your foods", "Search your recipes", "Search all foods", "Macro & Energy Targets", "Set Macro Targets",
     "Ratios Total", "Weight Goal Overview", "Weight Goal Settings", "Energy Expenditure",
     "Custom Energy Target", "Log A Food",
 ]
-# Names of the menu that Morselog uses on purpose: the review of 2026-12-31 asked for the reference's own menu names,
-# so these are not checked: "Targets + Profile", "Macro Scheduler", "Repeat Items" and "Ask the Oracle". The third tab of
+# Names that Morselog uses on purpose: the review of 2026-12-31 asked for the reference's own names of pages and cards,
+# so these are not checked: "Energy Summary", "Nutrition Scores", "Highlighted Nutrients", "Add Food to Diary", "Targets + Profile", "Macro Scheduler", "Repeat Items" and "Ask the Oracle". The third tab of
 # the macro targets follows them as "Keto Calculator". Rule 1 still checks every sentence around them.
 
 # Allowed although they share a run with the reference text: USDA FoodData Central food category names, which
 # Morselog's catalog files its foods under (gui/src/meta.js CATEGORIES, data/PROVENANCE.md "Catalog by category").
 # They are USDA public data (CC0, see data/NOTICE-fdc.md), not Cronometer wording; the archives show the same group
 # because Cronometer files foods under it too. "Lamb, Veal and Game" is the FDC food group "Lamb, Veal, and Game
-# Products". Only the exact, whole string is allowed, so a sentence that contains it is still checked.
+# Products". "Add Food to Diary" is the title the review asked for (see NAMES). Only the exact, whole string is allowed, so
+# a sentence that contains it is still checked.
 ALLOWED = {
     "Lamb, Veal and Game",
+    "Add Food to Diary",
 }
 
 BREAK_TAGS = {
@@ -345,7 +346,7 @@ def main(argv):
     for rel, ln, text, run, arcs in shared:
         print("  " + where(rel, ln) + '  "' + clip(text) + '"')
         print('      shares "' + " ".join(run) + '" (' + ", ".join(arcs) + ")")
-    print("  allowed (USDA FoodData Central category names): " + str(len(allowed)))
+    print("  allowed (named in ALLOWED): " + str(len(allowed)))
     for rel, ln, text, run, arcs in allowed:
         print("  " + where(rel, ln) + '  "' + clip(text) + '"  (' + ", ".join(arcs) + ")")
     print()

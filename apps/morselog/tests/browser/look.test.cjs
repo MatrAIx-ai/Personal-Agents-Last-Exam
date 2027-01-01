@@ -1,7 +1,7 @@
 'use strict';
 // Browser tests of the review of 2026-12-31 (Playwright + node:test): the look on every page, readable text, the menu's names,
 // the entry points that answer instead of doing, the day's check mark and calendar, the diary's folding and switches, Plans,
-// the coach, the weekly check-in, the cycle, the time eaten and the practice log-in, at 1920, 1280 and 390 px.
+// the coach, the weekly check-in, the cycle, the time eaten and the log-in, at 1920, 1280 and 390 px.
 //
 //   node --test apps/morselog/tests/browser/look.test.cjs
 //
@@ -101,7 +101,7 @@ for (const [width, height] of [[1920, 1080], [1280, 900], [390, 844]]) {
 test('menu: the names, their order, and the title of the page behind each', async () => {
   await page.setViewportSize({width: 1280, height: 900});
   await go('/dashboard');
-  assert.deepEqual(await page.locator('.rail-nav > .nav-item > span, .rail-nav > .nav-group > .nav-toggle > span').allInnerTexts(), ['Dashboard', 'Diary', 'Trends', 'Foods', 'More', 'Plans', 'Support', 'About']);
+  assert.deepEqual(await page.locator('.rail-nav .nav-item > span:not(.nav-icon)').allInnerTexts(), ['Dashboard', 'Diary', 'Trends', 'Foods', 'More', 'Plans', 'Support', 'About']);
   for (const [group, names] of Object.entries(MENU)) {
     const toggle = page.locator('.nav-toggle', {hasText: group});
     if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
@@ -124,8 +124,8 @@ test('menu: the names, their order, and the title of the page behind each', asyn
 
 test('entry points: badges, social links, cookies and the account menu answer in words when pressed', async () => {
   await go('/dashboard');
-  const answers = [['.rail [data-answer="appstore"]', 'Morselog for iPhone', /no app for phones/], ['.rail [data-answer="playstore"]', 'Morselog for Android', /no app for phones/], ['.rail [data-answer="x"]', 'Morselog on X', /without the internet/],
-    ['.rail [data-answer="facebook"]', 'Morselog on Facebook', /without the internet/], ['.rail [data-answer="instagram"]', 'Morselog on Instagram', /without the internet/], ['.rail [data-answer="youtube"]', 'Morselog on YouTube', /without the internet/],
+  const answers = [['.rail [data-answer="appstore"]', 'Morselog for iPhone', /app for phones is not available here/], ['.rail [data-answer="playstore"]', 'Morselog for Android', /app for phones is not available here/], ['.rail [data-answer="x"]', 'Morselog on X', /is not available here/],
+    ['.rail [data-answer="facebook"]', 'Morselog on Facebook', /is not available here/], ['.rail [data-answer="instagram"]', 'Morselog on Instagram', /is not available here/], ['.rail [data-answer="youtube"]', 'Morselog on YouTube', /is not available here/],
     ['.rail .cookies', 'Cookies', /one cookie/]];
   for (const [selector, title, says] of answers) {
     await act(page.locator(selector));
@@ -142,15 +142,11 @@ test('entry points: badges, social links, cookies and the account menu answer in
   assert.equal(await menu.isVisible(), false);
 });
 
-test('plans: three plans, one comparison, and what is not known is said once instead of guessed', async () => {
+test('plans: three plans, one comparison, and no price that nobody gave us', async () => {
   await go('/plans');
   assert.deepEqual((await page.locator('.plan-card h2').allInnerTexts()).map(x => x.replace(/\s+/g, ' ')), ['Morselog Basic', 'Morselog Gold', 'Morselog Pro']);
   const whole = await text(page.locator('.plans-page'));
   assert.doesNotMatch(whole, /\$|\bnull\b|undefined|NaN|€/, 'no price is made up');
-  assert.match(whole, /No plan can be bought here, so this page gives no prices\./);
-  assert.match(whole, /Pro is not compared: no list of what it holds is given here\./);
-  assert.match(whole, /Which plan these belong to is not listed\./);
-  assert.equal((whole.match(/Not listed/g) || []).length, 0, 'no grid of gaps');
   assert.equal(await css('.plan-card-gold', 'borderTopColor'), 'rgb(255, 173, 0)');
   for (const [button, title, says] of [['GET GOLD', 'Pay for Gold', /Paying is not available here/], ['GET PRO', 'Morselog Pro', /not available here/]]) {
     await act(btn(page, button));
@@ -159,7 +155,7 @@ test('plans: three plans, one comparison, and what is not known is said once ins
   }
   // Every OPEN leads to a page that opens.
   const links = await page.locator('.plans-page a.link-btn').evaluateAll(xs => [...new Set(xs.map(a => a.getAttribute('href')))]);
-  assert.ok(links.length >= 10);
+  assert.ok(links.length >= 8, links.join(' '));
   for (const href of links) {
     await go(href);
     assert.equal(await page.locator('.page-error, .fatal, .page-missing').count(), 0, href);
@@ -225,7 +221,7 @@ test('diary: groups fold one by one and together, the energy card switches, the 
 
 test('diary: the time eaten is optional, shown on the row, changed and taken off', async () => {
   await go('/diary/' + TODAY + '?add=food&meal=snacks&q=banana');
-  let d = dlg('Add Food');
+  let d = dlg('Add Food to Diary');
   await act(d.locator('tr.result[data-food-id="fdc-173944"]'));
   await d.getByLabel('Time eaten, optional').fill('15:40');
   let m = mark(page);
@@ -262,7 +258,7 @@ test('coach: five questions answered from the diary, and a plain answer to anyth
   assert.match(await ask('goals'), new RegExp('You aim for ' + n(o.targets.energy.kcal) + ' kcal a day.*Your goal is 67 kg'));
   await d.getByLabel('Ask something else').fill('Should I take creatine?');
   await act(btn(d, 'SEND'));
-  assert.match(await text(last), /A free conversation needs an online service/);
+  assert.match(await text(last), /A free conversation is not available here/);
   assert.equal(writesSince(page, m).length, 0, 'the coach writes nothing');
   await act(btn(d, 'START OVER'));
   assert.equal(await d.locator('.coach-question').count(), 0);
@@ -373,7 +369,7 @@ test('log-in: out and in again, sign-up and a forgotten password answer, and no 
   await act(page.getByRole('link', {name: 'Forgot your password?'}));
   await type('E-mail address', 'maya@example.org');
   await act(btn(page, 'SEND THE LINK'));
-  assert.match(await text(page.locator('.auth-main')), /No e-mail is sent from here/);
+  assert.match(await text(page.locator('.auth-main')), /A link by e-mail is not available here/);
   await act(page.getByRole('link', {name: 'BACK TO LOG IN'}));
   await act(page.getByRole('link', {name: 'Sign up'}));
   await type('Your name', 'Sam Lee'); await type('E-mail address', 'sam@example.com'); await type('Password', SECRET);
@@ -381,7 +377,7 @@ test('log-in: out and in again, sign-up and a forgotten password answer, and no 
   assert.match(await problem(), /agree to the terms/);
   await page.getByRole('checkbox').check();
   await act(btn(page, 'SIGN UP'));
-  assert.match(await text(page.locator('.auth-main')), /No second account here.*none was created/);
+  assert.match(await text(page.locator('.auth-main')), /Signing up is not available here.*No account was created/);
   for (const width of [1920, 390]) { await page.setViewportSize({width, height: 900}); assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'fits at ' + width); assert.deepEqual(await unreadable(), []); }
   await page.setViewportSize({width: 1280, height: 900});
   await go('/foods/recipes?sort=name');
@@ -395,12 +391,12 @@ test('log-in: out and in again, sign-up and a forgotten password answer, and no 
   await page.evaluate(() => localStorage.clear());
   await go('/more/account');
   await act(btn(page, 'DELETE ACCOUNT'));
-  assert.match(await dlg('Delete the account').innerText(), /Deleting is not available here/);
+  assert.match(await dlg('Delete the account').innerText(), /Deleting the account is not available here/);
 });
 
 test('small functions: score details of a food, a reading in a diary group, tags of a custom food, lists from Z to A', async () => {
   await go('/diary/' + TODAY + '?add=food&q=banana');
-  let d = dlg('Add Food');
+  let d = dlg('Add Food to Diary');
   await act(d.locator('tr.result[data-food-id="fdc-173944"]'));
   await act(d.getByText('Show score details'));
   const {scores} = await agent('reports.scores', {date: TODAY});

@@ -57,7 +57,7 @@ test.after(async () => {
 
 test('layout: the three pages and the dialogs fit at 1920, 1280 and 390 px, with no disabled control left', async () => {
   for (const [path, title, cards] of [['/targets', 'Targets + Profile', ['Energy and Macros', 'Your Weight Goal', 'Energy You Use', 'Nutrient Targets', 'Profile', 'Target History']],
-    ['/more/macros', 'Macro Scheduler', ['Weekly Schedule', 'Templates', 'The Next Two Weeks']], ['/more/display', 'Display Settings', ['Units', 'Diary', 'Diary Groups', 'Key Nutrients', 'Nutrients in the Diary']]]) {
+    ['/more/macros', 'Macro Scheduler', ['Weekly Schedule', 'Templates', 'The Next Two Weeks']], ['/more/display', 'Display Settings', ['Units', 'Diary', 'Diary Groups', 'Highlighted Nutrients', 'Nutrients in the Diary']]]) {
     await go(path);
     assert.equal(await page.locator('h1.page-title').innerText(), title);
     assert.deepEqual(await page.locator('#page h2').allInnerTexts(), cards);
@@ -346,7 +346,7 @@ test('macro schedule: create, schedule, change one day, edit and archive a templ
   assert.equal(await page.locator('.template', {hasText: 'Long Run Day'}).count(), 0);
 });
 
-test('display settings: units, layout, group names, key nutrients and the nutrient list are saved', async () => {
+test('display settings: units, layout, group names, highlighted nutrients and the nutrient list are saved', async () => {
   await go('/more/display');
   // Stone is for the body weight alone, with two decimals.
   await committed('profile.update', () => page.getByLabel('stone, cm, °C').check());
@@ -365,9 +365,9 @@ test('display settings: units, layout, group names, key nutrients and the nutrie
   const keys = page.locator('.keys-card');
   const first = await keys.locator('li').first().getAttribute('data-nutrient');
   await keys.locator('li').first().getByRole('button', {name: /^Remove/}).click();
-  await keys.getByLabel('Add a key nutrient').selectOption('zinc');
+  await keys.getByLabel('Add a highlighted nutrient').selectOption('zinc');
   await btn(keys, 'Move Zinc up').click();
-  w = await committed('settings.update', () => btn(keys, 'SAVE KEY NUTRIENTS').click());
+  w = await committed('settings.update', () => btn(keys, 'SAVE HIGHLIGHTED NUTRIENTS').click());
   assert.ok(!w.args.highlighted.includes(first) && w.args.highlighted.indexOf('zinc') === w.args.highlighted.length - 2);
   const shown = page.locator('.shown-card');
   await shown.locator('details[data-group="protein"] summary').click();

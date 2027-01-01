@@ -213,7 +213,7 @@ test('charts: add, remove, period, link and reload', async () => {
   await page.getByLabel('Add a chart').selectOption('vitamin_c'); await idle(page);
   assert.deepEqual(await ids(), ['vitamin_c', ...before]);
   const s = await ask('reports.summary', {last_days: 28, nutrients: ['vitamin_c']}), average = s.nutrients[0].average;
-  assert.match(await page.locator('[data-chart="vitamin_c"] .chart-detail').innerText(), new RegExp('^Average ' + wide(average, average >= 100 ? 0 : 1) + ' mg a day'));
+  assert.match(await page.locator('[data-chart="vitamin_c"] .chart-detail').innerText(), new RegExp('^Average ' + (s.nutrients[0].days_partial ? '≥ ' : '') + wide(average, average >= 100 ? 0 : 1) + ' mg a day'));
   await act(button(page, 'Remove the Energy chart'));
   assert.equal((await ids()).includes('energy'), false);
   let m = mark(page);
@@ -265,7 +265,7 @@ test('nutrition report: averages, custom dates, completed days, all nutrients, e
   await visit(page, host.url, '/trends/report');
   const s = await ask('reports.summary', {last_days: 28, nutrients: ['sodium', 'energy']}), row = id => page.locator('[data-nutrient="' + id + '"] td').allInnerTexts();
   const sodium = await row('sodium');
-  assert.deepEqual([sodium[1], sodium[2], sodium[6]], [wide(s.nutrients[0].average) + ' mg', 'at most 1,500 mg', String(s.nutrients[0].days_over)]);
+  assert.deepEqual([sodium[1], sodium[2], sodium[6]], [(s.nutrients[0].days_partial ? '≥ ' : '') + wide(s.nutrients[0].average) + ' mg', 'at most 1,500 mg', String(s.nutrients[0].days_over)]);
   assert.equal(await page.locator('[data-tile="energy"] .tile-value').innerText(), wide(s.nutrients[1].average) + ' kcal');
   assert.equal(await page.locator('.group-scores .ring').count(), 7);
   assert.equal(await page.locator('[data-balance]').count(), 7);
@@ -274,7 +274,7 @@ test('nutrition report: averages, custom dates, completed days, all nutrients, e
   const place = await page.evaluate(() => scrollY);
   await page.getByLabel('Show all 94 nutrients').check(); await idle(page);
   assert.ok(place > 100 && await page.evaluate(() => scrollY) === place, 'the page stays where it was');
-  assert.equal(await page.locator('.report-table [data-nutrient]').count(), 94);
+  assert.equal(await page.locator('.report-table [data-nutrient]').count(), 95, 'all 94, and the net carbs this account counts');
   let m = mark(page);
   await page.getByLabel('Days counted').selectOption('completed'); await idle(page);
   assert.equal(lastRead(m).args.days, 'completed');
@@ -396,7 +396,7 @@ test('snapshots: periods and days side by side, and why there are no photos', as
   const day = await ask('diary.get', {date: '2026-06-10'});
   assert.equal((await cells('Energy'))[0], wide(day.energy.consumed));
   assert.match((await cells('Weight'))[0], /^\d+(\.\d)?(\s*from \w+ \d+(, \d{4})?)?$/, 'the latest weight before the day says from when');
-  assert.match(await page.locator('.photo-card').innerText(), /Photos can’t be added[\s\S]*text and numbers only/);
+  assert.match(await page.locator('.photo-card').innerText(), /Adding photos is not available here/);
   await act(page.locator('.photo-card .btn'));
   assert.equal(await dlg('Add Biometric').count(), 1, 'a body measure can be added instead');
   await page.keyboard.press('Escape');

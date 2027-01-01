@@ -105,9 +105,9 @@ test('recipes: the list shows names without a repeated picture; create one with 
   await page.getByLabel('Notes').fill('Stir twice.');
   await page.waitForTimeout(400); await idle(page);
   const total = await agent('foods.totals', {items: [{food_id: first[1], amount: 300, unit: 'g'}, {food_id: first[0], amount: 100, unit: 'g'}]});
-  assert.equal(await page.locator('.facts-energy strong').innerText(), Math.round(total.nutrients.energy / 4) + ' kcal', 'one serving, live');
+  assert.equal(await page.locator('.facts-energy strong').innerText(), Math.round(total.nutrients.energy / 4).toLocaleString('en-US'), 'one serving, live');
   await act(btn(page, 'Whole recipe'));
-  assert.equal(await page.locator('.facts-energy strong').innerText(), Math.round(total.nutrients.energy) + ' kcal', 'the whole recipe');
+  assert.equal(await page.locator('.facts-energy strong').innerText(), Math.round(total.nutrients.energy).toLocaleString('en-US'), 'the whole recipe');
   // By weight: 100 g a serving makes 4 servings of this 400 g recipe.
   await page.getByLabel('By weight').check();
   await page.getByLabel('Weight of one serving in grams').fill('100');
@@ -117,7 +117,7 @@ test('recipes: the list shows names without a repeated picture; create one with 
   await page.getByLabel('Name of serving size 1').fill('small bowl');
   await page.getByLabel('Weight of serving size 1 in grams').fill('250');
   await page.getByLabel('Label style').selectOption('older');
-  assert.match(await page.locator('.facts-card').innerText(), /Energy from fat[\s\S]*Vitamin A/);
+  assert.match(await page.locator('.facts-card').innerText(), /Calories from fat[\s\S]*Vitamin A/);
   await page.getByLabel('Label style').selectOption('current');
   m = mark(page);
   await act(btn(page, 'SAVE RECIPE').first());
@@ -186,6 +186,7 @@ test('recipes: editing saves a new version, survives a change made elsewhere, an
   await page.getByLabel('Servings in the recipe').fill('7');
   // Opening another page and coming back keeps the edit, and says so.
   await act(page.locator('.rail a[data-nav="recipes"]'));
+  await act(btn(dlg('Leave without saving?'), 'Leave'));
   await page.goBack(); await idle(page);
   assert.equal(await page.getByLabel('Servings in the recipe').inputValue(), '7');
   assert.match(await page.locator('.editor-state').innerText(), /unsaved edits are still here/);
@@ -391,9 +392,9 @@ test('custom foods: a value that cannot be is named and marked, and a food canno
 // ---- Add Food ----
 test('add food: every tab asks for its own source, a star makes a favorite, and a saved meal is logged in one step', async () => {
   await go('/diary/' + TODAY + '?add=food&q=chicken');
-  const d = dlg('Add Food'), tab = name => d.getByRole('tab', {name, exact: true});
-  assert.deepEqual(await d.getByRole('tab').allInnerTexts(), ['All', 'Favorites', 'Common Foods', 'Beverages', 'Supplements', 'Branded', 'Restaurants', 'Custom', 'Meals', 'Recipes']);
-  for (const [name, args] of [['Common Foods', {source: 'common'}], ['Beverages', {source: 'beverages'}], ['Supplements', {source: 'supplements'}], ['Branded', {source: 'branded'}], ['Restaurants', {source: 'restaurant'}], ['Custom', {scope: 'custom'}], ['Recipes', {scope: 'recipes'}]]) {
+  const d = dlg('Add Food to Diary'), tab = name => d.getByRole('tab', {name, exact: true});
+  assert.deepEqual(await d.getByRole('tab').allInnerTexts(), ['All', 'Favorites', 'Common Foods', 'Beverages', 'Supplements', 'Brands', 'Restaurants', 'Custom', 'Meals', 'Recipes']);
+  for (const [name, args] of [['Common Foods', {source: 'common'}], ['Beverages', {source: 'beverages'}], ['Supplements', {source: 'supplements'}], ['Brands', {source: 'branded'}], ['Restaurants', {source: 'restaurant'}], ['Custom', {scope: 'custom'}], ['Recipes', {scope: 'recipes'}]]) {
     const m = mark(page);
     await act(tab(name));
     const call = callsSince(page, m).pop(), read = await agent('foods.search', {query: 'chicken', limit: 20, ...args});
@@ -455,13 +456,13 @@ test('suggest food: shows the day in the address, focuses on one gap, and adds a
   // Today is open (Nov 17 is marked complete), so a suggestion can be added to it. Nov 17 answers with the reason instead.
   await page.getByLabel('Look in').selectOption('common'); await idle(page);
   await act(page.locator('.suggestion').first().getByRole('button', {name: /^Add /}));
-  await act(btn(dlg('Add Food'), 'ADD TO DIARY'));
-  assert.equal(await dlg('Add Food').locator('.form-error').getAttribute('data-code'), 'day_completed');
+  await act(btn(dlg('Add Food to Diary'), 'ADD TO DIARY'));
+  assert.equal(await dlg('Add Food to Diary').locator('.form-error').getAttribute('data-code'), 'day_completed');
   await page.keyboard.press('Escape');
   await page.getByLabel('Day', {exact: true}).fill(TODAY); await idle(page);
   const food = await page.locator('.suggestion').first().getAttribute('data-food-id');
   await act(page.locator('.suggestion').first().getByRole('button', {name: /^Add /}));
-  const d = dlg('Add Food');
+  const d = dlg('Add Food to Diary');
   assert.match(await d.locator('.modal-subtitle').innerText(), /Nov 18, 2026/);
   const m = mark(page);
   await act(btn(d, 'ADD TO DIARY'));
@@ -487,7 +488,7 @@ test('nutrient finder: nutrient, basis, order, source, category and name are all
   assert.deepEqual([query().get('order'), query().get('q')], ['lowest', 'juice']);
   const id = (await shown())[0];
   await act(page.locator('.finder-table tbody tr').first().getByRole('button', {name: /^Add /}));
-  const d = dlg('Add Food');
+  const d = dlg('Add Food to Diary');
   await d.getByLabel('Date').fill(DAY);
   const m = mark(page);
   await act(btn(d, 'ADD TO DIARY'));
@@ -517,12 +518,12 @@ test('search foods: results, full details for any amount, and a direct link to a
   const id = query().get('food'), {food} = await agent('foods.get', {food_id: id}), detail = page.locator('.fs-detail');
   await detail.locator('.amount-input').fill('50');
   await detail.locator('.unit-select').selectOption('g');
-  assert.equal(await detail.locator('.facts-energy strong').innerText(), Math.round(food.nutrients.energy / 2) + ' kcal');
+  assert.equal(await detail.locator('.facts-energy strong').innerText(), String(Math.round(food.nutrients.energy / 2)));
   const magnesium = food.nutrients.magnesium / 2;
   assert.equal(await detail.locator('.nt-table tr[data-nutrient="magnesium"] td').nth(1).innerText(), Number(magnesium.toFixed(magnesium >= 100 ? 1 : 2)) + ' mg');
   assert.equal(await detail.locator('.nt-table').count(), 6, 'the six nutrient tables');
   await act(btn(detail, 'ADD TO DIARY'));
-  const d = dlg('Add Food');
+  const d = dlg('Add Food to Diary');
   assert.deepEqual([await d.locator('.food-detail .amount-input').inputValue(), await d.locator('.food-detail .unit-select').inputValue(), await d.getByLabel('Date').inputValue()], ['50', 'g', TODAY], 'the amount goes along');
   await page.keyboard.press('Escape');
   assert.equal(await d.count(), 0, 'Escape closes the dialog');
@@ -575,9 +576,9 @@ for (const width of [1920, 1280, 390]) {
         assert.deepEqual(await spills(), [], p);
       }
       await go('/diary/' + TODAY + '?add=food&q=soup');
-      await act(dlg('Add Food').locator('tr.result').first());
-      await dlg('Add Food').locator('.fd-all summary').click();
-      await dlg('Add Food').locator('.fd-all .nt-table').first().waitFor({state: 'visible', timeout: 5000});
+      await act(dlg('Add Food to Diary').locator('tr.result').first());
+      await dlg('Add Food to Diary').locator('.fd-all summary').click();
+      await dlg('Add Food to Diary').locator('.fd-all .nt-table').first().waitFor({state: 'visible', timeout: 5000});
       assert.deepEqual(await spills(), [], 'Add Food');
       await go('/foods/custom');
       await act(btn(page, 'CREATE FOOD'));

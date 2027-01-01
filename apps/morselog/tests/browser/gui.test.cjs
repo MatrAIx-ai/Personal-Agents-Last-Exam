@@ -155,7 +155,7 @@ test('diary: today, day navigation, calendar, toolbar, energy card and the whole
   await seq.step(page, 'back-to-today', 'Next-day arrow, then “Go to today” under the calendar', {since: m});
 
   // Toolbar: every control opens its dialog, and Escape closes it; the ⋯ menu lists the day actions.
-  for (const [name, title] of [['FOOD', 'Add Food'], ['EXERCISE', 'Exercise'], ['BIOMETRIC', 'Biometric'], ['NOTE', 'Note'], ['FAST', 'Fast']]) {
+  for (const [name, title] of [['FOOD', 'Add Food to Diary'], ['EXERCISE', 'Exercise'], ['BIOMETRIC', 'Biometric'], ['NOTE', 'Note'], ['FAST', 'Fast']]) {
     assert.equal(await btn(page, name).isEnabled(), true, name + ' works');
     await act(page, btn(page, name));
     assert.ok(await dlg(page, title).isVisible(), name + ' opens its dialog');
@@ -180,7 +180,7 @@ test('diary: today, day navigation, calendar, toolbar, energy card and the whole
   await act(page, btn(card, 'RINGS, show the numbers'));
   assert.ok(await card.locator('.energy-list').isVisible());
   assert.match(await card.locator('.energy-list').innerText(), new RegExp(burn.total.toLocaleString('en-US', {maximumFractionDigits: 0}) + ' kcal'));
-  await seq.step(page, 'energy-numbers', 'The switch on Day’s Energy shows consumed, expenditure and target as numbers',
+  await seq.step(page, 'energy-numbers', 'The switch on Energy Summary shows consumed, expenditure and target as numbers',
     {readback: 'diary.get: consumed ' + Math.round(energy.consumed) + ', expenditure ' + Math.round(burn.total) + ' (BMR ' + Math.round(burn.bmr) + ') kcal'});
   await act(page, btn(card, 'NUMBERS, show the rings'));
 
@@ -232,7 +232,7 @@ test('add food: search, scope tabs, nutrient filter, units of the food, live pre
   await visit(page, host.url, '/diary/' + COMPARISON);
   let m = mark(page);
   await act(page, btn(page, 'FOOD'));
-  const d = dlg(page, 'Add Food');
+  const d = dlg(page, 'Add Food to Diary');
   assert.ok(await d.isVisible());
   assert.equal(new URL(page.url()).searchParams.get('add'), 'food');
   await d.getByLabel('Search foods').fill('avocado');
@@ -274,7 +274,7 @@ test('add food: search, scope tabs, nutrient filter, units of the food, live pre
     readback: 'foods.search avocado limit 50: ' + searched50.items.length + ' of ' + searched50.total});
   const beforeReload = mark(page);
   await page.reload(); await idle(page);
-  assert.equal(await dlg(page, 'Add Food').locator('tr.result').count(), top, 'a reload shows the same ' + top + ' rows');
+  assert.equal(await dlg(page, 'Add Food to Diary').locator('tr.result').count(), top, 'a reload shows the same ' + top + ' rows');
   const again = page.morselog.calls.slice(beforeReload).filter(c => c.name === 'morselog.foods.search').pop();
   assert.equal(again && again.args.limit, 50, 'and asks for them again with limit 50');
 
@@ -291,13 +291,13 @@ test('add food: search, scope tabs, nutrient filter, units of the food, live pre
   await act(page, d.getByRole('tab', {name: 'Recipes'}));
   assert.equal(lastCall(page, m).args.scope, 'recipes');
   assert.ok(await d.locator('tr.result', {hasText: 'Lentil Soup'}).count() >= 1);
-  for (const [name, source] of [['Common Foods', 'common'], ['Beverages', 'beverages'], ['Supplements', 'supplements'], ['Branded', 'branded'], ['Restaurants', 'restaurant']]) {
+  for (const [name, source] of [['Common Foods', 'common'], ['Beverages', 'beverages'], ['Supplements', 'supplements'], ['Brands', 'branded'], ['Restaurants', 'restaurant']]) {
     await act(page, d.getByRole('tab', {name}));
     assert.equal(lastCall(page, m).args.source, source, name + ' asks for its own source');
     if (!['beverages', 'supplements'].includes(source)) assert.ok(await d.locator('tr.result').count() >= 1, name + ' has soups');
     if (source === 'supplements') assert.match(await d.innerText(), /no vitamin or mineral pills/);
   }
-  await seq.step(page, 'recipes-and-sources', 'Recipes tab with “soup”, then Common Foods, Branded and Restaurants', {since: m});
+  await seq.step(page, 'recipes-and-sources', 'Recipes tab with “soup”, then Common Foods, Brands and Restaurants', {since: m});
 
   // More than 50 matches: Show more lists the first 50 and says so.
   m = mark(page);
@@ -622,7 +622,7 @@ test('complete and reopen a day; a completed day refuses changes', async () => {
   await act(page, btn(page, 'Add food to Lunch'));
   await act(page, btn(ask, 'Reopen day'));
   committed(page, m, 'days.reopen');
-  assert.equal(await dlg(page, 'Add Food').count(), 1, 'the Add Food dialog opens after the day is reopened');
+  assert.equal(await dlg(page, 'Add Food to Diary').count(), 1, 'the Add Food dialog opens after the day is reopened');
   assert.equal(new URL(page.url()).searchParams.get('meal'), 'lunch');
   await page.keyboard.press('Escape'); await idle(page);
   seq.write();
@@ -1032,7 +1032,7 @@ test('custom foods: list, sort, search, create, duplicate name, new version, arc
   assert.equal(await page.locator('.list-row', {hasText: 'GUI test'}).count(), 0, 'archived foods are not listed');
   await act(page, page.locator('.list-row', {hasText: 'Homemade Granola'}));
   await act(page, page.getByRole('link', {name: 'Log this food'}));
-  d = dlg(page, 'Add Food');
+  d = dlg(page, 'Add Food to Diary');
   assert.equal(await d.getByRole('tab', {name: 'Custom'}).getAttribute('aria-selected'), 'true');
   assert.ok(await d.locator('tr.result', {hasText: 'Homemade Granola'}).count() >= 1);
   await seq.step(page, 'log-from-detail', 'Open Homemade Granola, Log this food: the Add Food dialog opens on Custom with it found', {since: m});
@@ -1082,7 +1082,7 @@ test('recipes: list, sort, search, detail, log a recipe', async () => {
 
   m = mark(page);
   await act(page, page.getByRole('link', {name: 'Log this recipe'}));
-  const d = dlg(page, 'Add Food');
+  const d = dlg(page, 'Add Food to Diary');
   assert.equal(await d.getByRole('tab', {name: 'Recipes'}).getAttribute('aria-selected'), 'true');
   await act(page, d.locator('tr.result', {hasText: 'Lentil Soup'}).first());
   await d.locator('.meal-select').selectOption('dinner');
@@ -1294,14 +1294,14 @@ test('reload, back/forward and direct visits restore the same state', async () =
   const seq = new Sequence('navigation', 'Reload, back/forward and direct visits');
   const p = await newPage();
   await visit(p, host.url, '/diary/' + COMPARISON + '?add=food&q=apple');
-  let d = dlg(p, 'Add Food');
+  let d = dlg(p, 'Add Food to Diary');
   assert.ok(await d.isVisible(), 'a direct visit opens the dialog from the URL');
   assert.equal(await d.getByLabel('Search foods').inputValue(), 'apple');
   const rows = await d.locator('tr.result').count();
   assert.ok(rows > 0);
   await seq.step(p, 'direct-dialog', 'Direct visit /diary/2026-11-16?add=food&q=apple');
   await p.reload(); await idle(p);
-  d = dlg(p, 'Add Food');
+  d = dlg(p, 'Add Food to Diary');
   assert.equal(await d.locator('tr.result').count(), rows);
   await seq.step(p, 'reloaded-dialog', 'Reload: the same dialog and results');
   await act(p, btn(d, 'CANCEL'));
@@ -1385,7 +1385,7 @@ test('error codes: each code’s message (replies injected by the test), the App
   const salmon = (await host.agent.call('morselog.foods.get', {food_id: salmonEntry.food.id})).food;
   assert.ok(!salmon.units.includes('cup'), 'the salmon has no cup portion: ' + salmon.units.join(', '));
   await act(page, btn(page, 'FOOD'));
-  const fd = dlg(page, 'Add Food');
+  const fd = dlg(page, 'Add Food to Diary');
   await fd.getByLabel('Search foods').fill('salmon atlantic wild cooked');
   await act(page, btn(fd, 'SEARCH'));
   await act(page, fd.locator('tr.result[data-food-id="' + salmon.id + '"]'));

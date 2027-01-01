@@ -67,7 +67,7 @@ Every rail item opens a page, and every control works or says plainly why it can
 | Path | Page |
 |---|---|
 | `/dashboard[?open=coach, ?open=checkin]` | Quick add, energy today and over time, the coach, streaks and counts, weight with its goal, check-in and trend, fasting, last week's nutrients, sleep |
-| `/diary/YYYY-MM-DD` (`/`, `/diary` open today) | Toolbar (food, exercise, biometric, note, fast, day actions), meals whose headers sum their entries, exercise, biometrics, fasts and note rows; Day's Energy as rings or numbers (eaten, burned, left); nutrient targets with target scores, key nutrients, the nutrient tables and nutrient balances; date card with the check mark that completes the day and the calendar, targets for the day, the cycle (when tracked), water |
+| `/diary/YYYY-MM-DD` (`/`, `/diary` open today) | Toolbar (food, exercise, biometric, note, fast, day actions), meals whose headers sum their entries, exercise, biometrics, fasts and note rows; Energy Summary as rings or numbers (eaten, burned, left) beside the targets; Nutrition Scores, Highlighted Nutrients, the nutrient tables and Nutrient Balances; date card with the check mark that completes the day and the calendar, targets for the day, the cycle (when tracked), water |
 | `/trends/charts`, `/trends/report`, `/trends/print`, `/trends/snapshots` | Charts of any nutrient or measure; averages against targets with CSV export; the print view; two periods or days side by side |
 | `/foods/custom[/<id>]` | Custom foods: list, detail with nutrition facts and versions, create, edit, archive, log |
 | `/foods/recipes[/new, /<id>, /<id>/edit]` | Recipes: list, detail, the editor with live nutrition, import from pasted text |
@@ -76,25 +76,34 @@ Every rail item opens a page, and every control works or says plainly why it can
 | `/targets[?date=…&tab=…&macro=…]` | Targets + Profile: energy and macros (Ratios, Fixed Targets, Keto Calculator), weight goal and weekly check-in, energy you use, nutrient targets with what the diary shows, profile, target history |
 | `/more/macros`, `/more/fasting`, `/more/display` | Macro Scheduler: templates by weekday; the fasting timer, history and statistics; display settings and the menstrual cycle |
 | `/more/devices`, `/more/sharing[/preview/<id>]`, `/more/referrals`, `/more/account` | Device readings; shares, their preview and proposals; an invitation to copy; the account and its data |
-| `/login[?next=…]`, `/signup`, `/password` | The practice log-in, see below |
+| `/login[?next=…]`, `/signup`, `/password` | Log-in, sign-up and a forgotten password, see below |
 | `/plans`, `/support` | Basic, Gold and Pro side by side; help topics with a search |
 | `/about/privacy`, `/terms`, `/blog`, `/forums`, `/support`, `/morselog`, `/sources` | The pages under About; blog, forums and help site are entry points |
 
 An unknown food or recipe shows a not-found page with the way back to its list; an unknown address shows "Page not found".
 
-**Entry points.** What an offline App cannot do keeps its place and answers when it is pressed (`src/dialogs/answer.js`): the store
-badges, the social links and the cookie button under the menu, a second account, a forgotten password, deleting the account, buying
-Gold or Pro, a recipe's web address, a barcode, a translation, another language, a free conversation with the coach, a live device, a
-referral reward. No control leads out of the App.
+**Entry points.** What Morselog cannot do keeps its place, and answers when it is pressed: that it is not available here, and what works
+instead (`src/dialogs/answer.js`). These are the store badges, the social links and the cookie button under the menu, a second
+account, a forgotten password, deleting the account, buying Gold or Pro, adding a friend, a recipe's web address, a barcode, a
+translation, another language, a free conversation with the coach, a live device and a referral reward. No control leads out of the
+App. A Gold card stands only beside something the account cannot do. That Morselog is a demonstration is said once on About Us and once on
+Terms; no other page speaks of a copy, a test, a session or tools (`tests/browser/walk.test.cjs` reads every page for such words).
 
-**Logging out and in** (`src/session.js`, `src/pages/auth.js`) is a practice of the steps, not a protection. LOG OUT shows the log-in page
-and every address leads there until one logs in with the account's address, which the page names, and any eight characters. The browser keeps whether the account
-is logged out and a changed address; a password never leaves its field. Who may read and write stays with the access link and Core, and
-the tools work the same while the page is logged out.
+**Logging out and in** (`src/session.js`, `src/pages/auth.js`) is page state, not a protection. LOG OUT shows the log-in page and every
+address leads there until one logs in with the account's address, which the page names, and any eight characters. The browser keeps whether the
+account is logged out and a changed address; a password never leaves its field. Who may read and write stays with the access link and
+Core, and the tools work the same while the page is logged out.
 
-**Plans.** Names, prices and features are in `src/plans-data.js` alone. A value that is not known is `null` there: the page then says
-once that it gives no prices, leaves a plan without any known feature out of the comparison, and lists a feature without a known
-plan apart. Filling a value in makes its note go away. No price is ever guessed.
+**Back, Escape and unsaved work** (`src/router.js`, `src/dialog.js`, `src/drafts.js`). An open dialog and a food chosen on Search Foods are
+one step of the history each: Back closes the dialog, or returns to the results, and leaves the page on the next press. Typed text, or more than one changed
+field, is never dropped without a question, whether by Escape, the cross, CANCEL, Back or a click in the menu. Choices on a page (period,
+filter, order) go into its address, and a new choice starts from the address, so two quick choices both count.
+
+**What this browser remembers** (`src/view-state.js`, local storage): the folded groups of the diary and of the menu, the folded menu, notes that
+were put away, the switches of the energy card and the chart choices of the Dashboard. None of it is part of the diary.
+
+**Plans.** Names, prices and features are in `src/plans-data.js` alone. A value that is not known is `null` there, and the page leaves
+it out: a plan without prices shows none, and a feature without a known plan is not in the comparison. No price is ever guessed.
 
 **The coach** answers five questions from the diary itself (dashboard, report, suggestions, targets) and writes nothing. **The weekly
 check-in** (`morselog.goals.check_in`) compares the weight trend of four weeks with the plan and offers the energy that follows from
@@ -111,7 +120,7 @@ The top strip shows the page, today and the account's name. The name and the tim
 (`account` in `morselog.diary.get`, `profile` in `morselog.targets.overview`); every time is shown in that zone, never
 the browser's. A first visit to a page that reads neither reads today's diary once for them.
 
-**Dialogs.** Add Food has the tabs All, Favorites, Common Foods, Beverages, Supplements, Branded, Restaurants, Custom, Meals and Recipes, a nutrient
+**Dialogs.** Add Food to Diary has the tabs All, Favorites, Common Foods, Beverages, Supplements, Brands, Restaurants, Custom, Meals and Recipes, a nutrient
 filter, a unit list limited to the food's own units and a live preview. It lists the first 20 matches, and Show more lists up
 to 50, the most `morselog.foods.search` returns. `Time eaten` is optional. `Show score details` gives each nutrient score of the day now and with the amount added. Add Biometric and Add Exercise open on a picker (search, tabs, groups) and
 then a form, each with a way to add one of your own. Their state is in the address (`?add=food&q=…`,
@@ -122,8 +131,9 @@ How some values read. A food has a short name; its details add its dataset and, 
 Legacy", when `morselog.foods.search` reports it for an item (field `source.dataset`), so near-identical names from
 the two datasets can be told apart; an item without it reads "USDA FDC". A portion whose label starts with a number
 reads "2 × 0.5 cup, chopped — 78 g" in the diary and in recipe ingredients. In the nutrient tables, protein, carbs
-and fat are measured against the macro split, as in the energy card, so both show one percent; every other row
-against its minimum, or its maximum when only a maximum is set. Each percent's `title` names its basis.
+and fat are measured against the grams of the macro split (`target` of a row), as in the energy card, the report and the charts; every
+other row against its minimum, or its maximum when only a maximum is set. Each percent's `title` names its basis. "≥" stands before a sum that some
+foods, or some ingredients of a recipe, do not report; "≤" before net carbs when some fiber is not reported.
 
 How writes behave: each form keeps the Core version it was opened with and sends it as `expected_version`. A
 form sent again unchanged reuses its `request_id`, so after a lost reply a retry gets Core's stored receipt and
@@ -139,6 +149,7 @@ false children, so an optional part that is left out never shows as the text "nu
 - `index.html`, `app.js`: the document and the controller entry.
 - `src/router.js`: path routes; reload, back/forward and direct visits rebuild the same page from the URL, and Back, Forward and a reload return to the same place on it.
 - `src/bridge.js`: `/session` and `/api/call`, the call queue and versioned write forms.
+- `src/view-state.js`, `src/session.js`, `src/drafts.js`: what this browser remembers, the log-in, and the unsaved work of the editors.
 - `src/plans-data.js`: the plans, the only place where their names, prices and features are written.
 - `src/shell.js`, `src/pages/*.js`, `src/dialogs/*.js`, `src/dialog.js`: the navigation rail, the pages and the dialogs.
   `src/areas/*.js` lists each area's routes, and `styles/*.css` holds its styles beside the shared `style.css`.
@@ -146,7 +157,8 @@ false children, so an optional part that is left out never shows as the text "nu
 - `src/format.js`, `src/meta.js`: dates, times in the account's zone and numbers, plus display names for categories,
   meals, nutrients and error codes.
 - `public/icons/*.svg`, `public/favicon.svg`: original icons (22 food categories, meals, navigation, toolbar, actions).
-- `public/fonts/`: Manrope and Work Sans with their license texts.
+- `public/fonts/`: Manrope and Work Sans with their license texts. They hold Latin and Cyrillic letters; a name in Korean, Chinese or another
+  script uses a font of the system, and shows as empty boxes on a machine that has none, such as a bare container.
 - Browser tests: `apps/morselog/tests/browser/` (`support/host.cjs` starts the Host, `support/browser.cjs` drives
   Chromium and writes the sequences, `support/png.cjs` re-encodes their screenshots losslessly,
   `support/wording-audit.py` checks the wording). Evidence: `apps/morselog/evidence/sequences/` and
@@ -154,8 +166,8 @@ false children, so an optional part that is left out never shows as the text "nu
 
 ## Wording
 
-The labels and sentences are Morselog's own; the colors, the layout and, as the review of 2026-12-31 asked, the menu's names
-follow Cronometer.
+The labels and sentences are Morselog's own; the colors, the layout and, as the review of 2026-12-31 asked, the menu's names and icons
+and the titles of the diary's cards follow Cronometer.
 `tests/browser/support/wording-audit.py` (Python standard library, run with `python3 -I`) checks this against the
 visible text of the Cronometer reference archives, which stay outside the repository:
 
@@ -164,9 +176,9 @@ python3 -I apps/morselog/tests/browser/support/wording-audit.py <captures> apps/
 ```
 
 A GUI string fails when it shares a run of 4 or more words with a reference page, or when it contains one of the
-distinctive Cronometer names the script lists ("Energy Summary", "Highlighted Nutrients" and others). The menu's names
-("Targets + Profile", "Macro Scheduler", "Repeat Items", "Ask the Oracle") are used on purpose and left out of that list. Generic one- or two-word labels such as Diary, Foods, Energy, Protein, Ratios and Fixed Targets are not
-names. The only allowed shared run is the USDA food category "Lamb, Veal and Game", which is FDC public data. The
+distinctive Cronometer names the script lists ("Daily Target Editor", "Quick Add to Diary" and others). The names the review asked for
+("Targets + Profile", "Macro Scheduler", "Repeat Items", "Ask the Oracle", "Energy Summary", "Nutrition Scores", "Highlighted Nutrients", "Add Food to Diary") are used on purpose and left out of that list. Generic one- or two-word labels such as Diary, Foods, Energy, Protein, Ratios and Fixed Targets are not
+names. The only allowed shared runs are the title "Add Food to Diary" and the USDA food category "Lamb, Veal and Game", which is FDC public data. The
 output of the last run is `evidence/layout/wording-audit.txt`.
 
 ## Browser tests
@@ -174,7 +186,8 @@ output of the last run is `evidence/layout/wording-audit.txt`.
 | File | What it covers |
 |---|---|
 | `tests/browser/gui.test.cjs` | The diary, Add Food, biometrics, custom foods, recipes and targets; every rail item; every page at 1920, 1600, 1280, 1000 and 390 px; conflicts, outside changes, addresses, error codes and forbidden requests. It writes the evidence sequences |
-| `tests/browser/look.test.cjs` | The colors, the contrast and the width of every page at 1920, 1280 and 390 px; the menu's names; every entry point's answer; the check mark, calendar, folding and switches of the diary; Plans; the coach, the check-in, the cycle, the time eaten, the practice log-in, score details, tags |
+| `tests/browser/look.test.cjs` | The colors, the contrast and the width of every page at 1920, 1280 and 390 px; the menu's names; every entry point's answer; the check mark, calendar, folding and switches of the diary; Plans; the coach, the check-in, the cycle, the time eaten, the log-in, score details, tags |
+| `tests/browser/walk.test.cjs` | What an outside tester stumbled over: choices made while a page loads, Back and Escape, unsaved work, what a reload keeps, the menu's icons, labels, help marks, empty lists, Plans and Gold cards, one value for a recipe and one target for a macro everywhere, and no insider's word on any page |
 | `tests/browser/people.test.cjs` | Six of the hundred people on nine pages at 1280 and 390 px: names in other alphabets, diaries that stopped, targets without a split; a Host that changes person |
 | `tests/browser/no-weight.test.cjs` | A restaurant food without a weight, from logging it to the printed report, and a real one found by the name of its chain |
 | `tests/browser/activity.test.cjs` | Exercise, water and fasting |

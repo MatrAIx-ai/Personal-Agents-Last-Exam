@@ -68,13 +68,13 @@ test('sharing layout: every page fits 1920, 1280 and 390 px, with its title and 
 
 test('sharing: invite with chosen measurements, then change and end the share', async () => {
   await visit(page, host.url, '/more/sharing');
-  await act(page, btn(page, '+ INVITE A PROFESSIONAL'));
+  await act(page, btn(page, '+ FIND A PROFESSIONAL'));
   const d = dialog(page);
   assert.match(await d.locator('.share-people').innerText(), /Alex Rivera/);
   assert.doesNotMatch(await d.locator('.share-people').innerText(), /Ana Rivera|Maya Chen/, 'nobody with an open share, and not the owner');
   await page.keyboard.press('Escape');
   assert.equal(await d.count(), 0, 'Escape closes the dialog');
-  await act(page, btn(page, '+ INVITE A PROFESSIONAL'));
+  await act(page, btn(page, '+ FIND A PROFESSIONAL'));
   let m = mark(page);
   await btn(d, 'SEND INVITATION').click();
   assert.match(await d.locator('.form-error').innerText(), /Choose who to invite/);
@@ -219,7 +219,7 @@ test('sharing: the research answer is saved, and a recipe is copied as text that
   assert.equal(await answer.isChecked(), !was);
   await act(page, answer);
 
-  await act(page, btn(page, '+ SHARE A RECIPE'));
+  await act(page, btn(page, 'SHARE A RECIPE'));
   const d = dialog(page), {recipes} = await app('recipes.list'), chosen = recipes[2];
   await d.locator('select').selectOption(chosen.id);
   await idle(page);

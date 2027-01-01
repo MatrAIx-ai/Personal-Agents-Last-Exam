@@ -58,7 +58,7 @@ test.after(async () => {
 test('log it: servings are the only unit, and no weight is shown or made up', async () => {
   await go('/diary/' + TODAY);
   await act(btn(page, 'Add food to Lunch'));
-  const d = dlg('Add Food');
+  const d = dlg('Add Food to Diary');
   await d.getByLabel('Search foods').fill(WORDS);
   await act(btn(d, 'SEARCH'));
   await act(d.locator('tr.result[data-food-id="' + ID + '"]'));
@@ -155,7 +155,7 @@ test('a saved meal that holds it has no total weight, on its page, in its editor
   assert.equal(mine(await agent('diary.get', {date: NEXT})).length, had + 1);
   // The same meal from Add Food's Meals tab.
   await go('/diary/' + TODAY + '?add=food&scope=meals&q=Taco');
-  d = dlg('Add Food');
+  d = dlg('Add Food to Diary');
   await act(d.locator('tr.result').first());
   assert.match(await d.locator('.fd-form .grams').innerText(), /^[\d,]+ kcal, total weight not available$/);
   // It can be edited again: the energy of each row is worked out without a weight.
@@ -179,10 +179,10 @@ test('a repeating item counts it in servings', async () => {
   await go('/foods/search?food=' + ID);
   const label = page.locator('.facts-card');
   assert.match((await label.locator('.facts-serving').innerText()).replace(/\s+/g, ' '), /^Per serving Weight not listed$/i);
-  assert.equal(await label.locator('.facts-energy strong').innerText(), '430 kcal');
+  assert.equal(await label.locator('.facts-energy strong').innerText(), '430');
   await page.locator('.fs-detail .amount-input').fill('2');
   assert.match((await label.locator('.facts-serving').innerText()).replace(/\s+/g, ' '), /^Per 2 servings/i);
-  assert.equal(await label.locator('.facts-energy strong').innerText(), '860 kcal');
+  assert.equal(await label.locator('.facts-energy strong').innerText(), '860');
   await look('food-details');
   await act(btn(page, 'Repeat…'));
   const m = mark(page);
@@ -227,7 +227,7 @@ test('every page with it holds at 1920 and 390 px', async () => {
     await page.setViewportSize({width, height: 1000});
     for (const p of ['/diary/' + TODAY, '/foods/meals?meal=' + meal.id, '/foods/meals?meal=' + meal.id + '&edit=1', '/foods/search?food=' + ID, '/foods/repeat', '/trends/print?from=' + TODAY + '&to=' + TODAY + '&parts=foods', '/diary/' + TODAY + '?add=food&q=' + encodeURIComponent(WORDS)]) {
       await go(p);
-      if (p.includes('add=food')) await act(dlg('Add Food').locator('tr.result').first());
+      if (p.includes('add=food')) await act(dlg('Add Food to Diary').locator('tr.result').first());
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), p + ' at ' + width);
       await look(width + p.replace(/[^a-z]+/gi, '-').slice(0, 40));
     }
@@ -242,7 +242,7 @@ test('a real one: found by the name of its chain at 390 px, logged, summed, save
   try {
     await go('/diary/' + TODAY);
     await act(btn(page, 'Add food to Dinner'));
-    const d = dlg('Add Food');
+    const d = dlg('Add Food to Diary');
     await d.getByLabel('Search foods').fill('chick-fil-a');
     await act(btn(d, 'SEARCH'));
     const names = await d.locator('tr.result .r-name').allInnerTexts();
