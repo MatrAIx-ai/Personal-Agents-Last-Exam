@@ -1,3 +1,4 @@
+== tests/browser/support/wording-audit.py
 Morselog wording audit: GUI strings against the visible text of the Cronometer reference archives
 
 archives (8): add-food.mhtml 3,054 words, biometrics.mhtml 2,717 words, custom-foods.mhtml 1,987 words, diary.mhtml 2,540 words, recipe-editor.mhtml 2,660 words, recipes.mhtml 2,047 words, sharing.mhtml 1,822 words, targets.mhtml 4,352 words
@@ -10,5 +11,58 @@ rule 1, a shared run of 4 or more words: 0 failing
 
 rule 2, a distinctive Cronometer name (14 names): 0 failing
   names found in the archives: 14 of 14
+
+result: clean
+
+== evidence/layout/rendered-wording.py
+Morselog wording audit of rendered text: 22 people, 33,172 different lines
+
+runs of 4 words that the archives have too: 95
+  a food category of the USDA: 1
+    "lamb veal and game"  in "Lamb, Veal and Game"  (/foods/suggest; add-food.mhtml)
+  a list of months, periods, meals or label styles: 35
+    "last 7 days last"  in "Days shown: *Last 7 days | Last 2 weeks | Last 4 weeks | Last 8 weeks"  (/dashboard; add-food.mhtml)
+    "7 days last 2"  in "Days shown: *Last 7 days | Last 2 weeks | Last 4 weeks | Last 8 weeks"  (/dashboard; add-food.mhtml)
+    "days last 2 weeks"  in "Days shown: *Last 7 days | Last 2 weeks | Last 4 weeks | Last 8 weeks"  (/dashboard; add-food.mhtml)
+    "last 2 weeks last"  in "Days shown: *Last 7 days | Last 2 weeks | Last 4 weeks | Last 8 weeks"  (/dashboard; add-food.mhtml)
+  numbers and units: 56
+    "omega 6 omega 3"  in "Omega-6 : Omega-3"  (/diary/2026-11-18; add-food.mhtml)
+    "g protein 54 g"  in "744 kcal • 37 g protein • 54 g carbs • 41 g fat"  (/diary/2026-06-14; add-food.mhtml)
+    "protein 54 g carbs"  in "744 kcal • 37 g protein • 54 g carbs • 41 g fat"  (/diary/2026-06-14; add-food.mhtml)
+    "g carbs 5 g"  in "376 kcal • 13 g protein • 70 g carbs • 5 g fat"  (/diary/2026-05-28; add-food.mhtml)
+  the name of a food: 2
+    "salmon atlantic wild cooked"  in "Edit Salmon, Atlantic, wild, cooked"  (/diary/2026-11-16; add-food.mhtml)
+    "apple fresh with skin"  in "Edit Apple, fresh, with skin"  (/diary/2026-11-16; add-food.mhtml)
+  the title the review asked for: 1
+    "add food to diary"  in "Add Food to Diary"  (/dashboard > FOOD; add-food.mhtml)
+
+lines at least half alike, in the same order: 194
+  add, edit, change, stop or remove + a food or meal: 161
+    1.00  "Add Food to Diary"  (/dashboard > FOOD; add-food.mhtml)
+    0.89  "Edit Salmon, Atlantic, wild, cooked"  (/diary/2026-11-16; add-food.mhtml)
+    0.89  "Edit Apple, fresh, with skin"  (/diary/2026-11-16; add-food.mhtml)
+  numbers, units and lists: 15
+    0.80  "Weight period: Last 7 days | Last 2 weeks | Last 3 weeks | Last 4 weeks | Last 8 weeks | *Last 3 months | Last 6 months "  (/dashboard; add-food.mhtml)
+    0.78  "395 kcal • 15 g protein • 72 g carbs • 6 g fat"  (/diary/2026-06-14; add-food.mhtml)
+    0.74  "Now: 1,850 kcal, 116 g protein, 208 g carbs, 62 g fat."  (/diary/2026-11-18 > TARGETS FOR THIS DAY Wed – your targets ; add-food.mhtml)
+  other: 18
+    0.75  "BMR (Basal Metabolic Rate)"  (/targets; add-food.mhtml)
+    0.75  "Back to Custom Foods"  (/foods/custom/cf-9999; custom-foods.mhtml)
+    0.67  "More scores with Gold"  (/diary/2026-06-14; add-food.mhtml)
+    0.67  "Energy, macro and nutrient targets"  (/plans; targets.mhtml)
+    0.67  "Milk, 2% reduced fat USDA"  (/foods/recipes/rcp-0002/edit; add-food.mhtml)
+    0.62  "You have no repeating items yet."  (/foods/repeat; add-food.mhtml)
+    0.62  "Day Targets Energy Protein Carbs Fat"  (/more/macros; targets.mhtml)
+    0.62  "For coaches and trainers who look after clients."  (/plans; add-food.mhtml)
+    0.60  "Your own foods and recipes"  (/plans; add-food.mhtml)
+    0.60  "Energy, macro and nutrient targets OPEN"  (/plans; targets.mhtml)
+    0.60  "Open: Energy, macro and nutrient targets"  (/plans; targets.mhtml)
+    0.55  "Your own foods and recipes OPEN"  (/plans; add-food.mhtml)
+    0.55  "Open: Your own foods and recipes"  (/plans; add-food.mhtml)
+    0.55  "Macros 17% protein, 57% carbs, 26% fat"  (/targets; targets.mhtml)
+    0.50  "Energy shown: *Consumed | Burned | Net | Consumed and burned"  (/dashboard; add-food.mhtml)
+    0.50  "medium (7" to 7-7/8" long) — 118 g"  (/diary/2026-11-16; add-food.mhtml)
+    0.50  "Macro split: 25% protein, 45% carbs, 30% fat."  (/more/sharing/preview/share-0003; targets.mhtml)
+    0.50  "Broccoli, fresh, cooked USDA"  (/foods/recipes/rcp-0002/edit; add-food.mhtml)
 
 result: clean

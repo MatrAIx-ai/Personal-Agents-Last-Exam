@@ -1,13 +1,13 @@
 # Mail 1.3.0: delivered notices, real Apps
 
-Morselog declares one dependency, Mail 1.3.0 (`examples/apps/mail`). These traces were written by `examples/deliver-to-mail.cjs` at the App commit named in [`../README.md`](../README.md), with both Apps running through the real Core and the real Messaging Router over MCP. Nothing is simulated except the fault each failure case needs.
+Morselog declares one dependency, Mail 1.3.0 (`examples/apps/mail`). These traces were written by `examples/deliver-to-mail.cjs` at App commit `e903948570ef0b743031ee4aa800a9379201ca31` on Node v22.24.0, with both Apps running through the real Core and the real Messaging Router over MCP. Nothing is simulated except the fault each failure case needs.
 
 ```sh
 # From the repository root
 node apps/morselog/examples/deliver-to-mail.cjs share trace.json
 ```
 
-Source: Morselog 2.0.0, account `acct-maya`. Destination: Mail 1.3.0, a mailbox that starts empty. Contract: `org.pale.mail.notification.v1`. The host reads the message with `morselog.notices.outbound` and publishes it with `router.publish`.
+Source: Morselog 3.0.0, account `acct-maya`. Destination: Mail 1.3.0, a mailbox that starts empty. Contract: `org.pale.mail.notification.v1`. The host reads the message with `morselog.notices.outbound` and publishes it with `router.publish`.
 
 | Case | What happens in Morselog (local commit) | Router's receipt | Mailbox afterwards | Trace |
 | :--- | :--- | :--- | :--- | :--- |
