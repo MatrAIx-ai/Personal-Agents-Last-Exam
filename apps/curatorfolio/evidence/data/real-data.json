@@ -1,0 +1,252 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "curatorfolio",
+  "timezone": "America/New_York",
+  "product": "The Metropolitan Museum of Art Open Access Collection API",
+  "seed_files": [
+    "fixtures/full-window.json"
+  ],
+  "labels": "evidence/data/labels.json",
+  "kinds": [
+    {
+      "kind": "artworks",
+      "path": "artworks",
+      "id_field": "id",
+      "date_field": null,
+      "public": true,
+      "catalogue": true,
+      "filters": [
+        "department"
+      ],
+      "distribution_fields": [
+        "department"
+      ],
+      "text_fields": [
+        "title",
+        "artist"
+      ],
+      "text_policy": "licensed",
+      "public_fields": [
+        "id",
+        "object_id",
+        "title",
+        "artist",
+        "department",
+        "gallery_number"
+      ],
+      "identifying_fields": []
+    },
+    {
+      "kind": "galleries",
+      "path": "galleries",
+      "id_field": "id",
+      "date_field": null,
+      "public": true,
+      "catalogue": true,
+      "filters": [
+        "venue"
+      ],
+      "distribution_fields": [],
+      "text_fields": [
+        "department"
+      ],
+      "text_policy": "licensed",
+      "public_fields": [
+        "id",
+        "gallery_number",
+        "venue",
+        "department"
+      ],
+      "identifying_fields": []
+    },
+    {
+      "kind": "exhibitions",
+      "path": "exhibitions",
+      "id_field": "exhibition_id",
+      "date_field": "start_date",
+      "public": true,
+      "catalogue": true,
+      "filters": [
+        "venue"
+      ],
+      "distribution_fields": [
+        "venue"
+      ],
+      "text_fields": [
+        "title",
+        "description"
+      ],
+      "text_policy": "licensed",
+      "public_fields": [
+        "exhibition_id",
+        "title",
+        "venue",
+        "start_date",
+        "end_date",
+        "source_url",
+        "image_credit"
+      ],
+      "identifying_fields": []
+    },
+    {
+      "kind": "memberships",
+      "path": "memberships",
+      "id_field": "membership_id",
+      "date_field": "started_on",
+      "public": false,
+      "reason": "Private synthetic visitor membership records with zero personal data."
+    },
+    {
+      "kind": "tickets",
+      "path": "tickets",
+      "id_field": "ticket_id",
+      "date_field": "visit_date",
+      "public": false,
+      "reason": "Private synthetic visitor timed admission orders."
+    },
+    {
+      "kind": "preview_reservations",
+      "path": "preview_reservations",
+      "id_field": "reservation_id",
+      "date_field": "date",
+      "public": false,
+      "reason": "Private synthetic Member Preview reservations."
+    },
+    {
+      "kind": "itineraries",
+      "path": "itineraries",
+      "id_field": "itinerary_id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "Private synthetic personal gallery itineraries."
+    },
+    {
+      "kind": "study_appointments",
+      "path": "study_appointments",
+      "id_field": "appointment_id",
+      "date_field": "visit_date",
+      "public": false,
+      "reason": "Private synthetic Drawings and Prints Study Room appointments."
+    }
+  ],
+  "local_collection": [
+    {
+      "kind": "artworks",
+      "records": 60,
+      "pages": 60,
+      "raw_files": 1,
+      "raw_bytes": 160659,
+      "raw_list_sha256": "549b6a335fc4554b4eec44bd91ed09a69974066b89e4292b35c4ce9d33b31b61",
+      "by_source": {
+        "met-open-access-api": 60
+      },
+      "by_month": {},
+      "dates": [
+        "2026-12-30"
+      ]
+    },
+    {
+      "kind": "galleries",
+      "records": 16,
+      "pages": 1,
+      "raw_files": 1,
+      "raw_bytes": 160659,
+      "raw_list_sha256": "549b6a335fc4554b4eec44bd91ed09a69974066b89e4292b35c4ce9d33b31b61",
+      "by_source": {
+        "met-open-access-api": 16
+      },
+      "by_month": {},
+      "dates": [
+        "2026-12-30"
+      ]
+    },
+    {
+      "kind": "exhibitions",
+      "records": 19,
+      "pages": 1,
+      "raw_files": 1,
+      "raw_bytes": 9343,
+      "raw_list_sha256": "76b8d6053de5d8b5b62b6f40ad3c03b7cc7c10cc794cd581a5cf00ef43f12cb0",
+      "by_source": {
+        "met-exhibitions-2025-2026": 19
+      },
+      "by_month": {
+        "2024-08": 1,
+        "2024-09": 1,
+        "2024-11": 1,
+        "2025-02": 2,
+        "2025-03": 1,
+        "2025-04": 1,
+        "2025-05": 3,
+        "2025-09": 2,
+        "2025-10": 1,
+        "2025-12": 1,
+        "2026-03": 1,
+        "2026-05": 2,
+        "2026-10": 2
+      },
+      "dates": [
+        "2027-01-01"
+      ]
+    }
+  ],
+  "selection": "60 real CC0 public-domain artworks across 8 Met departments including anchor works 436535, 436121, 459080, 11417, 437879, 435809 and off-view Drawings and Prints specimens 335537 and 336228, paired with 1-to-1 detail-size CC0 photographs and 19 real 2025 to 2026 exhibitions across Fifth Avenue and The Cloisters.",
+  "product_counts": [
+    {
+      "kind": "artworks",
+      "query": "Met Open Access API isPublicDomain=true objects across 8 departments",
+      "count": 200000,
+      "captured": "2026-12-30"
+    },
+    {
+      "kind": "galleries",
+      "query": "Met Fifth Avenue and Cloisters numbered public galleries",
+      "count": 250,
+      "captured": "2026-12-30"
+    },
+    {
+      "kind": "exhibitions",
+      "query": "Published 2025 to 2026 Fifth Avenue and Cloisters exhibition schedules",
+      "count": 45,
+      "captured": "2026-12-30"
+    }
+  ],
+  "leak_scan": {
+    "run_at": "2026-12-30",
+    "terms": 0,
+    "hits": 0,
+    "covers": []
+  },
+  "note": "All 60 artwork metadata records and photographs are CC0 1.0 Universal public-domain works from the Met Open Access API. Private visitor records and preview slot counts are synthetic. The 2026-01-01 membership rate boundary is an explicit CuratorFolio App rule.",
+  "clocks": {
+    "fixtures/full-window.json": "2026-11-08T10:00:00-05:00"
+  },
+  "product_domains": [
+    "metmuseum.org"
+  ],
+  "local_distributions": {
+    "artworks": {
+      "department": {
+        "The American Wing": 7,
+        "Arms and Armor": 5,
+        "Asian Art": 7,
+        "Greek and Roman Art": 6,
+        "Drawings and Prints": 10,
+        "European Paintings": 10,
+        "Robert Lehman Collection": 1,
+        "Medieval Art": 7,
+        "Egyptian Art": 7
+      }
+    },
+    "exhibitions": {
+      "venue": {
+        "fifth_avenue": 17,
+        "cloisters": 2
+      }
+    }
+  },
+  "pictures": {
+    "policy": "60 local CC0 1.0 Universal artwork photographs stored in gui/assets/artworks/<object_id>.jpg, 19 subject-matched licensed exhibition photographs stored in gui/assets/exhibitions/<exhibition_id>.jpg (Wikimedia Commons CC0 / Public domain / CC BY / CC BY-SA, attributed in NOTICE), plus Hugo Schneider CC BY-SA 2.0 exterior venue photo and original MIT icon attributed in NOTICE.",
+    "licence": "CC0 1.0 / CC BY-SA 2.0 / MIT"
+  }
+}

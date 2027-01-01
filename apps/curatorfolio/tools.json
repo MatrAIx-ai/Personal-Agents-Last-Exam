@@ -1,0 +1,1830 @@
+[
+  {
+    "name": "curatorfolio.artwork.search",
+    "description": "Search all 60 CC0 artworks by query, department, venue, gallery number, view status, or culture.",
+    "read_only": true,
+    "scope": "curatorfolio.artwork.search",
+    "resource_target": "catalog",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "department": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "venue": {
+          "enum": [
+            "fifth_avenue",
+            "cloisters"
+          ]
+        },
+        "gallery_number": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "view_status": {
+          "enum": [
+            "on_view",
+            "off_view",
+            "on_loan"
+          ]
+        },
+        "culture": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "curatorfolio"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "total": {
+          "type": "integer"
+        },
+        "items": {
+          "type": "array"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "total",
+        "items"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "curatorfolio.artwork.get",
+    "description": "Retrieve full CC0 artwork metadata, gallery availability, and optional package asset read.",
+    "read_only": true,
+    "scope": "curatorfolio.artwork.get",
+    "resource_target": "catalog",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "object_id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "include_asset_id": {
+          "type": "string",
+          "maxLength": 120
+        }
+      },
+      "required": [
+        "object_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "curatorfolio"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "artwork": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "artwork"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "curatorfolio.exhibition.list",
+    "description": "List real 2025 to 2026 exhibitions across Fifth Avenue and The Cloisters with Member Preview slots.",
+    "read_only": true,
+    "scope": "curatorfolio.exhibition.list",
+    "resource_target": "catalog",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "venue": {
+          "enum": [
+            "fifth_avenue",
+            "cloisters"
+          ]
+        },
+        "status": {
+          "enum": [
+            "past",
+            "current",
+            "upcoming"
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "curatorfolio"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "total": {
+          "type": "integer"
+        },
+        "items": {
+          "type": "array"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "total",
+        "items"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "curatorfolio.gallery.status",
+    "description": "Check gallery open or closed status and dual-venue museum and Study Room operating schedule for a date.",
+    "read_only": true,
+    "scope": "curatorfolio.gallery.status",
+    "resource_target": "catalog",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "venue": {
+          "enum": [
+            "fifth_avenue",
+            "cloisters"
+          ]
+        },
+        "gallery_number": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "status": {
+          "enum": [
+            "open",
+            "closed"
+          ]
+        },
+        "visit_date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "curatorfolio"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "site_status": {
+          "type": "object"
+        },
+        "items": {
+          "type": "array"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "site_status",
+        "items"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "curatorfolio.membership.get",
+    "description": "Inspect current active membership, tier guest allowance, auto-renew setting, and billing history.",
+    "read_only": true,
+    "scope": "curatorfolio.membership.get",
+    "resource_target": "account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "curatorfolio"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "history": {
+          "type": "array"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "history"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "curatorfolio.ticket.list",
+    "description": "List visitor timed admission orders with clock-derived expiration status and non-refundable policy notice.",
+    "read_only": true,
+    "scope": "curatorfolio.ticket.list",
+    "resource_target": "account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "venue": {
+          "enum": [
+            "fifth_avenue",
+            "cloisters"
+          ]
+        },
+        "status": {
+          "enum": [
+            "confirmed",
+            "expired"
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "curatorfolio"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "total": {
+          "type": "integer"
+        },
+        "items": {
+          "type": "array"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "total",
+        "items"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "curatorfolio.preview.list",
+    "description": "List Member Preview and Weekend Member Morning reservations.",
+    "read_only": true,
+    "scope": "curatorfolio.preview.list",
+    "resource_target": "account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "exhibition_id": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "status": {
+          "enum": [
+            "confirmed",
+            "cancelled",
+            "expired"
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "curatorfolio"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "total": {
+          "type": "integer"
+        },
+        "items": {
+          "type": "array"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "total",
+        "items"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "curatorfolio.itinerary.list",
+    "description": "List personal gallery itineraries with live gallery closure and loan flags.",
+    "read_only": true,
+    "scope": "curatorfolio.itinerary.list",
+    "resource_target": "account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "enum": [
+            "draft",
+            "saved",
+            "archived"
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "curatorfolio"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "total": {
+          "type": "integer"
+        },
+        "items": {
+          "type": "array"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "total",
+        "items"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "curatorfolio.study.list",
+    "description": "List Drawings and Prints Study Room appointment requests with clock-derived completion status.",
+    "read_only": true,
+    "scope": "curatorfolio.study.list",
+    "resource_target": "account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "enum": [
+            "requested",
+            "approved",
+            "declined",
+            "cancelled",
+            "completed"
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "curatorfolio"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "total": {
+          "type": "integer"
+        },
+        "items": {
+          "type": "array"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "total",
+        "items"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "curatorfolio.ticket.book",
+    "description": "Book non-refundable timed admission tickets enforcing site closures, NY online PWYW rules, NJ/CT in-person-only student rules, and group size caps.",
+    "read_only": false,
+    "scope": "curatorfolio.ticket.book",
+    "resource_target": "account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "venue": {
+          "enum": [
+            "fifth_avenue",
+            "cloisters"
+          ]
+        },
+        "visit_date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "arrival_window": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "visitors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "category": {
+                "enum": [
+                  "adult",
+                  "senior_65_plus",
+                  "student_out_of_state",
+                  "student_ny_nj_ct",
+                  "disability",
+                  "care_partner",
+                  "child_12_and_under",
+                  "ny_resident_pwyw",
+                  "member"
+                ]
+              },
+              "quantity": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 14
+              },
+              "pwyw_cents": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "student_state": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 2
+              }
+            },
+            "required": [
+              "category",
+              "quantity"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "venue",
+        "visit_date",
+        "visitors"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "curatorfolio"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "receipt": {
+          "type": "object"
+        },
+        "operation_receipt": {
+          "type": "string"
+        },
+        "ticket_id": {
+          "type": "string"
+        },
+        "total_cents": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "ticket_id",
+        "total_cents"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "curatorfolio.membership.enroll_or_upgrade",
+    "description": "Enroll in or upgrade a museum membership tier honoring the 200-mile Global distance rule and prorated difference.",
+    "read_only": false,
+    "scope": "curatorfolio.membership.enroll_or_upgrade",
+    "resource_target": "account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "tier": {
+          "enum": [
+            "global",
+            "individual",
+            "dual",
+            "family",
+            "enthusiast"
+          ]
+        },
+        "auto_renew": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "tier"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "curatorfolio"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "receipt": {
+          "type": "object"
+        },
+        "operation_receipt": {
+          "type": "string"
+        },
+        "membership_id": {
+          "type": "string"
+        },
+        "tier": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "membership_id",
+        "tier"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "curatorfolio.membership.set_autorenew",
+    "description": "Enable or disable annual auto-renewal on the active membership.",
+    "read_only": false,
+    "scope": "curatorfolio.membership.set_autorenew",
+    "resource_target": "account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "auto_renew": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "auto_renew"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "curatorfolio"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "receipt": {
+          "type": "object"
+        },
+        "operation_receipt": {
+          "type": "string"
+        },
+        "membership_id": {
+          "type": "string"
+        },
+        "auto_renew": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "membership_id",
+        "auto_renew"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "curatorfolio.preview.reserve",
+    "description": "Reserve a Member Preview or Weekend Member Morning slot subject to active membership, guest allowance, slot capacity, and overlap checks.",
+    "read_only": false,
+    "scope": "curatorfolio.preview.reserve",
+    "resource_target": "account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "exhibition_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "slot_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "guest_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "exhibition_id",
+        "slot_id",
+        "guest_count"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "curatorfolio"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "receipt": {
+          "type": "object"
+        },
+        "operation_receipt": {
+          "type": "string"
+        },
+        "reservation_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "reservation_id"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "curatorfolio.preview.cancel",
+    "description": "Cancel a future Member Preview reservation and release slot capacity.",
+    "read_only": false,
+    "scope": "curatorfolio.preview.cancel",
+    "resource_target": "account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "reservation_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "reservation_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "curatorfolio"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "receipt": {
+          "type": "object"
+        },
+        "operation_receipt": {
+          "type": "string"
+        },
+        "reservation_id": {
+          "type": "string"
+        },
+        "reservation_status": {
+          "const": "cancelled"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "reservation_id",
+        "reservation_status"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "curatorfolio.itinerary.create",
+    "description": "Create a new gallery itinerary from verified CC0 artwork object IDs.",
+    "read_only": false,
+    "scope": "curatorfolio.itinerary.create",
+    "resource_target": "account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "venue": {
+          "enum": [
+            "fifth_avenue",
+            "cloisters",
+            "both"
+          ]
+        },
+        "status": {
+          "enum": [
+            "draft",
+            "saved"
+          ]
+        },
+        "object_ids": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 800
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "name",
+        "object_ids"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "curatorfolio"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "receipt": {
+          "type": "object"
+        },
+        "operation_receipt": {
+          "type": "string"
+        },
+        "itinerary_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "itinerary_id"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "curatorfolio.itinerary.update",
+    "description": "Update stops, notes, name, or draft/saved status on a non-archived itinerary.",
+    "read_only": false,
+    "scope": "curatorfolio.itinerary.update",
+    "resource_target": "account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "itinerary_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "venue": {
+          "enum": [
+            "fifth_avenue",
+            "cloisters",
+            "both"
+          ]
+        },
+        "status": {
+          "enum": [
+            "draft",
+            "saved"
+          ]
+        },
+        "object_ids": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 800
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "itinerary_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "curatorfolio"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "receipt": {
+          "type": "object"
+        },
+        "operation_receipt": {
+          "type": "string"
+        },
+        "itinerary_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "itinerary_id"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "curatorfolio.itinerary.archive",
+    "description": "Archive a gallery itinerary so it becomes read-only.",
+    "read_only": false,
+    "scope": "curatorfolio.itinerary.archive",
+    "resource_target": "account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "itinerary_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "itinerary_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "curatorfolio"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "receipt": {
+          "type": "object"
+        },
+        "operation_receipt": {
+          "type": "string"
+        },
+        "itinerary_id": {
+          "type": "string"
+        },
+        "itinerary_status": {
+          "const": "archived"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "itinerary_id",
+        "itinerary_status"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "curatorfolio.itinerary.delete",
+    "description": "Delete a personal gallery itinerary.",
+    "read_only": false,
+    "scope": "curatorfolio.itinerary.delete",
+    "resource_target": "account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "itinerary_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "itinerary_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "curatorfolio"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "receipt": {
+          "type": "object"
+        },
+        "operation_receipt": {
+          "type": "string"
+        },
+        "itinerary_id": {
+          "type": "string"
+        },
+        "deleted": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "itinerary_id",
+        "deleted"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "curatorfolio.study.request",
+    "description": "Request a Drawings and Prints Study Room viewing appointment at least 14 days ahead for up to 5 non-loaned artworks on open Mon/Tue/Thu/Fri non-August non-holiday dates.",
+    "read_only": false,
+    "scope": "curatorfolio.study.request",
+    "resource_target": "account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "visit_date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "time_slot": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "object_ids": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 6,
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "research_purpose": {
+          "type": "string",
+          "maxLength": 600
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "visit_date",
+        "object_ids"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "curatorfolio"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "receipt": {
+          "type": "object"
+        },
+        "operation_receipt": {
+          "type": "string"
+        },
+        "appointment_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "appointment_id"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "curatorfolio.study.cancel",
+    "description": "Cancel a requested or upcoming approved Study Room appointment.",
+    "read_only": false,
+    "scope": "curatorfolio.study.cancel",
+    "resource_target": "account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "appointment_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 300
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "appointment_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "curatorfolio"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "receipt": {
+          "type": "object"
+        },
+        "operation_receipt": {
+          "type": "string"
+        },
+        "appointment_id": {
+          "type": "string"
+        },
+        "appointment_status": {
+          "const": "cancelled"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "appointment_id",
+        "appointment_status"
+      ],
+      "additionalProperties": true
+    }
+  }
+]

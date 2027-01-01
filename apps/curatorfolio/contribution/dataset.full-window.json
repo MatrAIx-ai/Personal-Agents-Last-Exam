@@ -1,0 +1,107 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "curatorfolio-full-window",
+  "version": "1.0.0",
+  "description": "24-month 2025 to 2026 museum dataset in fixtures/full-window.json containing 60 real CC0 public-domain artworks with 1-to-1 local detail-size photographs across 8 Met departments, 16 real galleries, and 19 real 2025 to 2026 exhibitions across Fifth Avenue and The Cloisters, plus synthetic private visitor records spanning all 24 months.",
+  "record_source_ids": [
+    "met-open-access-api",
+    "met-exhibitions-2025-2026",
+    "authored"
+  ],
+  "sources": [
+    {
+      "source_id": "met-open-access-api",
+      "kind": "collected",
+      "description": "60 real CC0 public-domain artworks (isPublicDomain=true), department/gallery assignments, and 1-to-1 detail-size local photographs collected from The Metropolitan Museum of Art Open Access Collection API.",
+      "uri": "https://collectionapi.metmuseum.org/public/collection/v1/",
+      "license": "CC0 1.0 Universal Public Domain Dedication",
+      "usage": "permitted",
+      "collection": {
+        "method": "Official Met Open Access REST API JSON and CC0 image downloads",
+        "collected_at": "2026-12-30T07:45:00+00:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "met-exhibitions-2025-2026",
+      "kind": "collected",
+      "description": "19 real 2025 to 2026 exhibitions across Fifth Avenue and The Cloisters with published titles, venues, and date ranges.",
+      "uri": "https://www.metmuseum.org/exhibitions",
+      "license": "Factual exhibition schedule metadata with CC0 artwork covers",
+      "usage": "permitted",
+      "collection": {
+        "method": "Verified official 2025 to 2026 exhibition announcements and schedule dates",
+        "collected_at": "2026-12-30T07:36:00+00:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "wikimedia-commons",
+      "kind": "collected",
+      "description": "Exterior venue photograph Metropolitan Museum of Art Central Park NYC by Hugo Schneider under CC BY-SA 2.0.",
+      "uri": "https://commons.wikimedia.org/wiki/File:Metropolitan_Museum_of_Art_(The_Met)_-_Central_Park,_NYC.jpg",
+      "license": "CC BY-SA 2.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "Wikimedia Commons MediaWiki API imageinfo download",
+        "collected_at": "2026-12-30T07:36:00+00:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "ui-generated",
+      "kind": "synthetic",
+      "description": "Original 64x64 CuratorFolio geometric companion icon PNG authored under MIT license.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted",
+        "tool": "CuratorFolio icon generator",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {
+          "width": 64,
+          "height": 64
+        }
+      }
+    },
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Synthetic private visitor records in fixtures/full-window.json including memberships, 24-month timed admission orders, Member Preview slots and reservations, gallery itineraries, and Drawings and Prints Study Room requests with zero personal data.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted",
+        "tool": "CuratorFolio fixture builder",
+        "tool_version": "1.0.0",
+        "seed": 20261108,
+        "parameters": {
+          "timezone": "America/New_York",
+          "window": "2025-01-01..2026-12-31"
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Resized all 60 CC0 artwork photographs into crisp detail-size local GUI JPEG files under gui/assets/artworks/ and separated public collection/exhibition records from synthetic private visitor records."
+  ],
+  "expected_counts": {
+    "records": 128,
+    "assets": 3
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Full-window 2025 to 2026 corpus in fixtures/full-window.json; compact smoke fixture in fixtures/minimal.json."
+  }
+}

@@ -1,0 +1,199 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:pale:curatorfolio:seed:1",
+  "type": "object",
+  "properties": {
+    "account_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$" },
+    "owner_person_id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$" },
+    "account": {
+      "type": "object",
+      "properties": {
+        "account_id": { "type": "string", "minLength": 1 },
+        "owner_person_id": { "type": "string", "minLength": 1 },
+        "display_name": { "type": "string", "minLength": 1 },
+        "email": { "type": "string", "minLength": 3 },
+        "billing_state": { "type": "string", "minLength": 2, "maxLength": 2 },
+        "billing_zip": { "type": "string", "minLength": 5, "maxLength": 10 },
+        "distance_miles": { "type": "number", "minimum": 0 },
+        "timezone": { "type": "string" }
+      },
+      "required": ["account_id", "owner_person_id", "display_name", "email", "billing_state", "billing_zip", "distance_miles"],
+      "additionalProperties": true
+    },
+    "artworks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "object_id": { "type": "integer", "minimum": 1 },
+          "title": { "type": "string", "minLength": 1 },
+          "artist": { "type": "string" },
+          "object_date": { "type": "string" },
+          "department": { "type": "string", "minLength": 1 },
+          "medium": { "type": "string" },
+          "culture": { "type": "string" },
+          "period": { "type": "string" },
+          "accession_number": { "type": "string" },
+          "gallery_number": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
+          "venue": { "enum": ["fifth_avenue", "cloisters"] },
+          "view_status": { "enum": ["on_view", "off_view", "on_loan"] },
+          "image_path": { "type": "string", "minLength": 1 },
+          "is_public_domain": { "const": true },
+          "provenance": { "enum": ["real", "mixed", "filled", "synthetic"] }
+        },
+        "required": ["id", "object_id", "title", "department", "venue", "view_status", "image_path", "is_public_domain"],
+        "additionalProperties": true
+      }
+    },
+    "galleries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "gallery_number": { "type": "string", "minLength": 1 },
+          "venue": { "enum": ["fifth_avenue", "cloisters"] },
+          "department": { "type": "string" },
+          "status": { "enum": ["open", "closed"] },
+          "reason": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
+          "reopen_date": { "anyOf": [{ "type": "string" }, { "type": "null" }] }
+        },
+        "required": ["id", "gallery_number", "venue", "status"],
+        "additionalProperties": true
+      }
+    },
+    "exhibitions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "exhibition_id": { "type": "string", "minLength": 1 },
+          "title": { "type": "string", "minLength": 1 },
+          "venue": { "enum": ["fifth_avenue", "cloisters"] },
+          "start_date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+          "end_date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+          "description": { "type": "string" },
+          "featured_object_id": { "type": "integer", "minimum": 1 },
+          "image_path": { "type": "string" },
+          "member_preview_slots": { "type": "array" },
+          "provenance": { "enum": ["real", "mixed", "filled", "synthetic"] }
+        },
+        "required": ["exhibition_id", "title", "venue", "start_date", "end_date", "featured_object_id", "member_preview_slots"],
+        "additionalProperties": true
+      }
+    },
+    "memberships": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "membership_id": { "type": "string", "minLength": 1 },
+          "tier": { "enum": ["global", "individual", "dual", "family", "enthusiast"] },
+          "status": { "enum": ["active", "upgraded", "expired"] },
+          "annual_fee_cents": { "type": "integer", "minimum": 0 },
+          "started_on": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+          "expires_on": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+          "auto_renew": { "type": "boolean" },
+          "guest_allowance": { "type": "integer", "minimum": 0 },
+          "invoices": { "type": "array" }
+        },
+        "required": ["membership_id", "tier", "status", "annual_fee_cents", "started_on", "expires_on", "auto_renew", "guest_allowance"],
+        "additionalProperties": true
+      }
+    },
+    "tickets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "ticket_id": { "type": "string", "minLength": 1 },
+          "venue": { "enum": ["fifth_avenue", "cloisters"] },
+          "visit_date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+          "arrival_window": { "type": "string" },
+          "visitors": { "type": "array" },
+          "total_cents": { "type": "integer", "minimum": 0 },
+          "non_refundable": { "const": true },
+          "status": { "enum": ["confirmed"] },
+          "booked_at": { "type": "string", "format": "date-time" }
+        },
+        "required": ["ticket_id", "venue", "visit_date", "arrival_window", "visitors", "total_cents", "non_refundable", "status", "booked_at"],
+        "additionalProperties": true
+      }
+    },
+    "preview_reservations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "reservation_id": { "type": "string", "minLength": 1 },
+          "exhibition_id": { "type": "string", "minLength": 1 },
+          "slot_id": { "type": "string", "minLength": 1 },
+          "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+          "start_time": { "type": "string" },
+          "end_time": { "type": "string" },
+          "guest_count": { "type": "integer", "minimum": 0 },
+          "status": { "enum": ["confirmed", "cancelled"] },
+          "reserved_at": { "type": "string", "format": "date-time" },
+          "updated_at": { "type": "string", "format": "date-time" }
+        },
+        "required": ["reservation_id", "exhibition_id", "slot_id", "date", "start_time", "end_time", "guest_count", "status", "reserved_at", "updated_at"],
+        "additionalProperties": true
+      }
+    },
+    "itineraries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "itinerary_id": { "type": "string", "minLength": 1 },
+          "name": { "type": "string", "minLength": 1 },
+          "venue": { "enum": ["fifth_avenue", "cloisters", "both"] },
+          "status": { "enum": ["draft", "saved", "archived"] },
+          "object_ids": { "type": "array", "items": { "type": "integer", "minimum": 1 } },
+          "notes": { "type": "string" },
+          "flagged_closures": { "type": "array" },
+          "created_at": { "type": "string", "format": "date-time" },
+          "updated_at": { "type": "string", "format": "date-time" }
+        },
+        "required": ["itinerary_id", "name", "venue", "status", "object_ids", "created_at", "updated_at"],
+        "additionalProperties": true
+      }
+    },
+    "study_appointments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "appointment_id": { "type": "string", "minLength": 1 },
+          "visit_date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+          "time_slot": { "type": "string" },
+          "object_ids": { "type": "array", "items": { "type": "integer", "minimum": 1 } },
+          "research_purpose": { "type": "string" },
+          "status": { "enum": ["requested", "approved", "declined", "cancelled"] },
+          "room_assignment": { "anyOf": [{ "type": "string" }, { "type": "null" }] },
+          "decision_note": { "type": "string" },
+          "submitted_at": { "type": "string", "format": "date-time" },
+          "updated_at": { "type": "string", "format": "date-time" }
+        },
+        "required": ["appointment_id", "visit_date", "time_slot", "object_ids", "status", "submitted_at", "updated_at"],
+        "additionalProperties": true
+      }
+    },
+    "event_outcomes": { "type": "array" }
+  },
+  "required": [
+    "account_id",
+    "owner_person_id",
+    "account",
+    "artworks",
+    "galleries",
+    "exhibitions",
+    "memberships",
+    "tickets",
+    "preview_reservations",
+    "itineraries",
+    "study_appointments"
+  ],
+  "additionalProperties": false
+}
