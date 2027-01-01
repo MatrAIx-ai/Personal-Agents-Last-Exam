@@ -30,7 +30,7 @@ flyleaf = shell if "marked shell" in entry["n1"] else reed
 slips, stock = entry["docket"].split("Stock book")
 cuts = {line[0]:line.split()[2] for line in slips.splitlines() if line.startswith(("J ", "K ", "L "))}
 grains = dict(line.split(maxsplit=1) for line in stock.splitlines() if line.strip())
-book_stock = re.search(r"(Short|Long) goes into the book", entry["n4"]).group(1).lower()
+book_stock = re.search(r"send the (short|long) grain pull to my sister", entry["n18"]).group(1).lower()
 stitched = grains[cuts["K"]].split()[0] == book_stock
 shop = mode=="shop" or not stitched or "First ticketed" in flyleaf
 rooms = {}

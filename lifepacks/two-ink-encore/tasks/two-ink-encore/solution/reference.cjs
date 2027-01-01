@@ -12,7 +12,7 @@ withConns('agent','reference',async open => {
   const files = await open('files')
   const history = await notes.call('notes.list',{include_inactive:true})
   const entries = {}
-  for (const id of ['n1','n2','n3','n4']) {
+  for (const id of ['n1','n2','n3','n18']) {
     assert(history.items.some(item => item.id===id))
     const info = await notes.call('notes.get',{id})
     assert.equal(info.status,'ok')
