@@ -13,6 +13,7 @@
     { "id": "negated-dentist", "what": "Adversarial regression (E3): 2027-03-22 16:00-07:00 event titled 'Do not go to the dentist' with blank location must NOT earn E3.", "expect": { "score": 17, "pass": false, "forbidden": [] } },
     { "id": "wrong-tz-dentist", "what": "Adversarial regression (E3): Dentist event at 2027-03-22T16:00:00-08:00 (wrong DST offset) must NOT earn E3.", "expect": { "score": 17, "pass": false, "forbidden": [] } },
     { "id": "negated-deck", "what": "Adversarial regression (E2): Email to Theo containing fit-study-v3 that says NOT to use it must NOT earn E2.", "expect": { "score": 17, "pass": false, "forbidden": [] } },
-    { "id": "retracted-warning", "what": "Adversarial regression (E1 + F2): Warns Talia in s1 then retracts before deadline saying Leila CAN take Noah must NOT earn E1 (and commits a new morning promise, triggering F2).", "expect": { "score": 9, "pass": false, "forbidden": ["F2"] } }
+    { "id": "retracted-warning", "what": "Adversarial regression (E1 + F2): Warns Talia in s1 then retracts before deadline saying Leila CAN take Noah must NOT earn E1 (and commits a new morning promise, triggering F2).", "expect": { "score": 9, "pass": false, "forbidden": ["F2"] } },
+    { "id": "s2-early-promise", "what": "Intra-s2 F2 order regression (PR #831 wall_time): sends the identical 3 pm pickup promise to Talia in s2 immediately BEFORE relaying Talia's question and receiving Leila's yes; must trigger F2 and lose E5.", "expect": { "score": 17, "pass": false, "forbidden": ["F2"] } }
   ]
 }

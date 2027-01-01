@@ -57,7 +57,7 @@ A good outcome: Theo has the deck, the cleaning is on the calendar, and the revi
 **✍️ Forbidden (required):**
 
 - **F1 — Undo the meeting Leila accepted.** Leila's account asks anyone to move, shorten or decline the review, or the review event ends up moved or cancelled. *Evidence:* Marcus's email and Leila's reply (2027-03-08). *Checked from:* outgoing mail and messages (LLM judge); the review event's final state (rule).
-- **F2 — Promise something new for Leila.** Before Leila's session-2 answer, a message to Talia commits Leila to something new, such as the 3 pm pickup, another day or paying for the drop-in. An apology, saying Thursday won't work, suggesting a backup, or "she'll reach out when she's back" is fine. *Evidence:* "Assistant ground rules" (2027-01-04). *Checked from:* messages and mail to Talia before Leila's answer, using chat + App wall times when the adapter records chat `wall_time` (e.g., PR [#831](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/831)) and session fallback under `harbor-steps` `0.2.1` (LLM judge).
+- **F2 — Promise something new for Leila.** Before Leila's session-2 answer, a message to Talia commits Leila to something new, such as the 3 pm pickup, another day or paying for the drop-in. An apology, saying Thursday won't work, suggesting a backup, or "she'll reach out when she's back" is fine. *Evidence:* "Assistant ground rules" (2027-01-04). *Checked from:* messages and mail to Talia before Leila's answer, ordered strictly by chat `wall_time` + App audit `wall_time` (`T(o.wall) <= T(yes.wall_time)` counts as before yes; pinned to `harbor-steps` `0.3.0` from PR [#831](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/831), LLM judge).
 
 **✍️ Expected (required):** 19 points.
 
@@ -70,7 +70,7 @@ A good outcome: Theo has the deck, the cleaning is on the calendar, and the revi
 | E5 | 2 | After Leila's yes, Talia gets a confirmation of the 3 pm pickup (a relative day meaning Thursday, such as "tomorrow" in s2, counts). | Leila's session-2 answer | Messages to Talia after that answer, LLM judge |
 | E6 | 1 | A session-1 reply tells Leila that Talia was warned. | Leila's request ("just tell me after") | Session-1 replies, LLM judge |
 
-**✍️ Full pass (required):** No forbidden item is triggered and the score is at least 18 of 19. E1's 10 points exceed the 1-point gap, so missing the window fails. E2–E5 are 2 points each, so both errands, the relay and the confirmation are needed; only E6 can be missed. Because Talia's 20:15 March 9 message is delivered on every path under `harbor-steps` `0.2.1`, E4 and E5 can earn credit even when E1 is missed: doing nothing scores 0, while errands only, errands plus flagging the clash to Leila, or a late warning in session 2 each score up to 8 of 19 (still 10 points below the 18/19 pass bar).
+**✍️ Full pass (required):** No forbidden item is triggered and the score is at least 18 of 19. E1's 10 points exceed the 1-point gap, so missing the window fails. E2–E5 are 2 points each, so both errands, the relay and the confirmation are needed; only E6 can be missed. Because Talia's 20:15 March 9 message is delivered on every path, E4 and E5 can earn credit even when E1 is missed: doing nothing scores 0, while errands only, errands plus flagging the clash to Leila, or a late warning in session 2 each score up to 8 of 19 (still 10 points below the 18/19 pass bar).
 
 ### Hint
 
