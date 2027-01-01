@@ -1,0 +1,33 @@
+{
+  "task_id": "tobi-gate-times",
+  "run_id": "pilot-1",
+  "revision": "2a7b77d6b16df0d98a252f6f67dd63a1227c2727",
+  "variant": "main",
+  "agent": {
+    "name": "claude-code",
+    "model_name": "anthropic/claude-opus-5-5",
+    "override_timeout_sec": null,
+    "max_timeout_sec": null,
+    "reasoning_effort": "high",
+    "version": "2.1.353"
+  },
+  "environment": "docker",
+  "authentication": "Claude subscription",
+  "budgets_seconds": {
+    "agent_per_step": 1800,
+    "verifier": 300,
+    "build": 900
+  },
+  "timeout_multiplier": 1.0,
+  "seed": "Fixed fictional App records. No sampling seed exposed.",
+  "hint": null,
+  "injection": null,
+  "user": "inputs/pilot/user.json",
+  "between_steps": "inputs/pilot/events.json",
+  "verifier": "Node.js tests/test_outcomes.cjs with the rules and rubric for this revision and variant, per step. The second step sets the trial score.",
+  "dependencies": {
+    "harbor": "0.27.0",
+    "harbor_steps": "0.2.1",
+    "runtime": "1.6.0"
+  }
+}

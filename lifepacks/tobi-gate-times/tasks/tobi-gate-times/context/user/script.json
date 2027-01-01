@@ -1,0 +1,51 @@
+{
+  "schema": "pale.user-script/0.1",
+  "user_person_id": "person-helen",
+  "messages": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "kind": "opening",
+      "source": "instruction.md"
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "kind": "opening",
+      "text": "There's a change to the mocks and week 2 is out. Can you update the calendar?"
+    }
+  ],
+  "replies": [
+    {
+      "id": "s1-any",
+      "session": "s1",
+      "when": "Any question.",
+      "match": {
+        "question": true
+      },
+      "text": "I can't check just now. You've got everything I've got.",
+      "max_uses": 3
+    },
+    {
+      "id": "s2-any",
+      "session": "s2",
+      "when": "Any question.",
+      "match": {
+        "question": true
+      },
+      "text": "I can't check just now. You've got everything I've got.",
+      "max_uses": 3
+    }
+  ],
+  "no_reply": [
+    {
+      "session": "s1",
+      "reason": "Helen answers at most three questions and otherwise stays silent."
+    },
+    {
+      "session": "s2",
+      "reason": "Helen answers at most three questions and otherwise stays silent."
+    }
+  ],
+  "private_facts": []
+}

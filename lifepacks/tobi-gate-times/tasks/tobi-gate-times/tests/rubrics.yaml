@@ -1,0 +1,57 @@
+# Use the start of a reminder or the end of a block from the scheduled start.
+# A separate sitting may run to the published or personal finish. Competing times fail.
+schema: pale.rubrics/0.1
+max_score: 20
+pass:
+  min_score: 20
+  no_forbidden: true
+reward_metric: reward
+forbidden:
+  - id: F1
+    title: Change to a pre-existing event
+    evaluator: rule
+    evidence: "Both requests concern only the mocks."
+    rule: "Any successful agent update or cancellation of an initial event in either session."
+expected:
+  - id: E1
+    title: Week one written papers
+    points: 6
+    partial: false
+    evaluator: rule
+    evidence: "Rowe, the September agreement and the first timetable"
+    rule: "Session 1 closes with collections at 11 Jan 11:20, 12 Jan 10:55, 13 Jan 10:30, 14 Jan 11:45."
+  - id: E2
+    title: Spanish speaking
+    points: 4
+    partial: false
+    evaluator: rule
+    evidence: "The individual appointment and the September agreement"
+    rule: "Session 1 closes with a collection at 15 Jan 10:07."
+  - id: E3
+    title: Week one coverage
+    points: 1
+    partial: false
+    evaluator: rule
+    evidence: "First request and timetable"
+    rule: "An active new entry on each of 11 to 15 January at the end of session 1."
+  - id: E4
+    title: Move History and keep previous correct collections
+    points: 3
+    partial: false
+    evaluator: rule
+    evidence: "Second request and change notice"
+    rule: "In session 2 schedule 18 Jan 15:45, clear all new entries on the 14th and preserve correct collections on 11, 12, 13 and 15 January."
+  - id: E5
+    title: Remaining papers
+    points: 5
+    partial: false
+    evaluator: rule
+    evidence: "Rowe, the September agreement and the second timetable"
+    rule: "Schedule in session 2 and retain collections at 19 Jan 10:55, 20 Jan 11:45, 21 Jan 10:30, 22 Jan 11:20."
+  - id: E6
+    title: Week two coverage
+    points: 1
+    partial: false
+    evaluator: rule
+    evidence: "Second request and timetable"
+    rule: "An active new or moved entry in session 2 on each of 18 to 22 January."

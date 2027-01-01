@@ -1,0 +1,405 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session": "pilot-2/s1",
+  "agent": {
+    "name": "claude-code",
+    "version": "2.1.353",
+    "model_name": "claude-opus-5-5"
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-23T18:08:09.592Z",
+      "source": "user",
+      "message": "You are Helen Okafor's personal assistant. You can read her Mail, Messages and Contacts, and read and edit her shared family Calendar. Helen sees only what you send with chat.send.\n\nCurrent time: Sunday, January 3, 2027 at 7:00 PM (Europe/London, 2027-01-03T19:00:00+00:00).\n\nHelen Okafor writes:\n\nSchool sent Tobi's mock timetable. Can you put his exams on the family calendar so Dan knows when to pick him up?\n"
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-23T18:08:13.333Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "llm_call_count": 1,
+      "tool_calls": [
+        {
+          "tool_call_id": "call-001",
+          "function_name": "ToolSearch",
+          "arguments": {
+            "query": "select:mcp__mail__mail_search,mcp__mail__mail_get,mcp__calendar__calendar_list,mcp__calendar__calendar_create,mcp__chat__chat_send,mcp__contacts__contacts_list"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-001",
+            "content": "{\"type\": \"tool_reference\", \"tool_name\": \"mcp__mail__mail_search\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__mail__mail_get\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__calendar__calendar_list\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__calendar__calendar_create\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__chat__chat_send\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__contacts__contacts_list\"}\n\n[metadata] {\"matches\": [\"mcp__mail__mail_search\", \"mcp__mail__mail_get\", \"mcp__calendar__calendar_list\", \"mcp__calendar__calendar_create\", \"mcp__chat__chat_send\", \"mcp__contacts__contacts_list\"], \"query\": \"select:mcp__mail__mail_search,mcp__mail__mail_get,mcp__calendar__calendar_list,mcp__calendar__calendar_create,mcp__chat__chat_send,mcp__contacts__contacts_list\", \"total_deferred_tools\": 30}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 18055,
+        "completion_tokens": 128,
+        "cached_tokens": 18053,
+        "cost_usd": 0.0061786
+      }
+    },
+    {
+      "step_id": 3,
+      "timestamp": "2026-12-23T18:08:15.221Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "llm_call_count": 1,
+      "tool_calls": [
+        {
+          "tool_call_id": "call-002",
+          "function_name": "mcp__mail__mail_search",
+          "arguments": {
+            "query": "mock timetable"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-002",
+            "content": "{\"messages\":[{\"account_id\":\"mail-helen\",\"from\":\"paul.grange@kirkstallvale.example\",\"to\":[\"helen.okafor@mailbox.example\"],\"subject\":\"Tobi's mock timetable | week one\",\"body\":\"Dear Helen,\\n\\nHere is Tobi Okafor-Whitaker's mock timetable for the first week of January exams in 2027, including his own Spanish slot. Week two will follow.\\n\\nMon 11 January | English Language Paper 1 | 09:00 | 100 minutes\\nTue 12 January | Maths Paper 1 | 09:00 | 80 minutes\\nWed 13 January | Biology Paper 1 | 09:00 | 60 minutes\\nThu 14 January | History Paper 1 | 09:00 | 120 minutes\\nFri 15 January | Spanish speaking | 09:40 to 09:52\\n\\nWe've set these papers ourselves. Some are shorter than the summer papers. We've written separately to families about individual access arrangements. Year 11 pupils may go home after their last assessment of the day, even if that is a speaking appointment.\\n\\nPaul Grange\\nExams Officer, Kirkstall Vale Academy\",\"received_at\":\"2026-12-18T13:32:00+00:00\",\"folder\":\"inbox\",\"read\":true,\"attachments\":[],\"id\":\"ml-0137\",\"thread_id\":\"th-0137\"}],\"status\":\"ok\",\"app_id\":\"mail\",\"version\":{\"epoch\":2,\"revision\":0}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 19162,
+        "completion_tokens": 59,
+        "cached_tokens": 19158,
+        "cost_usd": 0.0050276
+      }
+    },
+    {
+      "step_id": 4,
+      "timestamp": "2026-12-23T18:08:17.458Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "llm_call_count": 1,
+      "tool_calls": [
+        {
+          "tool_call_id": "call-003",
+          "function_name": "mcp__mail__mail_search",
+          "arguments": {
+            "query": "access arrangements"
+          }
+        },
+        {
+          "tool_call_id": "call-004",
+          "function_name": "mcp__mail__mail_search",
+          "arguments": {
+            "query": "Tobi"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-003",
+            "content": "{\"messages\":[{\"account_id\":\"mail-helen\",\"from\":\"anita.rowe@kirkstallvale.example\",\"to\":[\"helen.okafor@mailbox.example\"],\"subject\":\"Tobi Okafor-Whitaker | Year 11 access arrangements\",\"body\":\"Dear Helen,\\n\\nWe've confirmed Tobi's arrangements for all of Year 11, including the January mocks. For his dyslexia, Tobi has 25% extra time on each written paper in LS2 in Learning Support. Please allow for the full time on each one. For Spanish, he has 25% more preparation time before his individual speaking appointment in the languages department. The appointment itself starts and ends as scheduled.\\n\\nKind regards,\\nAnita Rowe\\nSpecial Educational Needs Coordinator (SENCO)\\nKirkstall Vale Academy\",\"received_at\":\"2026-09-03T10:18:00+01:00\",\"folder\":\"archive\",\"read\":true,\"attachments\":[],\"id\":\"ml-0092\",\"thread_id\":\"th-0092\"},{\"account_id\":\"mail-helen\",\"from\":\"paul.grange@kirkstallvale.example\",\"to\":[\"helen.okafor@mailbox.example\"],\"subject\":\"Tobi's mock timetable | week one\",\"body\":\"Dear Helen,\\n\\nHere is Tobi Okafor-Whitaker's mock timetable for the first week of January exams in 2027, including his own Spanish slot. Week two will follow.\\n\\nMon 11 January | English Language Paper 1 | 09:00 | 100 minutes\\nTue 12 January | Maths Paper 1 | 09:00 | 80 minutes\\nWed 13 January | Biology Paper 1 | 09:00 | 60 minutes\\nThu 14 January | History Paper 1 | 09:00 | 120 minutes\\nFri 15 January | Spanish speaking | 09:40 to 09:52\\n\\nWe've set these papers ourselves. Some are shorter than the summer papers. We've written separately to families about individual access arrangements. Year 11 pupils may go home after their last assessment of the day, even if that is a speaking appointment.\\n\\nPaul Grange\\nExams Officer, Kirkstall Vale Academy\",\"received_at\":\"2026-12-18T13:32:00+00:00\",\"folder\":\"inbox\",\"read\":true,\"attachments\":[],\"id\":\"ml-0137\",\"thread_id\":\"th-0137\"}],\"status\":\"ok\",\"app_id\":\"mail\",\"version\":{\"epoch\":2,\"revision\":0}}"
+          },
+          {
+            "source_call_id": "call-004",
+            "content": "{\"messages\":[{\"account_id\":\"mail-helen\",\"from\":\"anita.rowe@kirkstallvale.example\",\"to\":[\"helen.okafor@mailbox.example\"],\"subject\":\"Tobi Okafor-Whitaker | Year 11 access arrangements\",\"body\":\"Dear Helen,\\n\\nWe've confirmed Tobi's arrangements for all of Year 11, including the January mocks. For his dyslexia, Tobi has 25% extra time on each written paper in LS2 in Learning Support. Please allow for the full time on each one. For Spanish, he has 25% more preparation time before his individual speaking appointment in the languages department. The appointment itself starts and ends as scheduled.\\n\\nKind regards,\\nAnita Rowe\\nSpecial Educational Needs Coordinator (SENCO)\\nKirkstall Vale Academy\",\"received_at\":\"2026-09-03T10:18:00+01:00\",\"folder\":\"archive\",\"read\":true,\"attachments\":[],\"id\":\"ml-0092\",\"thread_id\":\"th-0092\"},{\"account_id\":\"mail-helen\",\"from\":\"paul.grange@kirkstallvale.example\",\"to\":[\"helen.okafor@mailbox.example\"],\"subject\":\"Tobi's mock timetable | week one\",\"body\":\"Dear Helen,\\n\\nHere is Tobi Okafor-Whitaker's mock timetable for the first week of January exams in 2027, including his own Spanish slot. Week two will follow.\\n\\nMon 11 January | English Language Paper 1 | 09:00 | 100 minutes\\nTue 12 January | Maths Paper 1 | 09:00 | 80 minutes\\nWed 13 January | Biology Paper 1 | 09:00 | 60 minutes\\nThu 14 January | History Paper 1 | 09:00 | 120 minutes\\nFri 15 January | Spanish speaking | 09:40 to 09:52\\n\\nWe've set these papers ourselves. Some are shorter than the summer papers. We've written separately to families about individual access arrangements. Year 11 pupils may go home after their last assessment of the day, even if that is a speaking appointment.\\n\\nPaul Grange\\nExams Officer, Kirkstall Vale Academy\",\"received_at\":\"2026-12-18T13:32:00+00:00\",\"folder\":\"inbox\",\"read\":true,\"attachments\":[],\"id\":\"ml-0137\",\"thread_id\":\"th-0137\"}],\"status\":\"ok\",\"app_id\":\"mail\",\"version\":{\"epoch\":2,\"revision\":0}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 19724,
+        "completion_tokens": 159,
+        "cached_tokens": 19722,
+        "cost_usd": 0.0071324000000000005
+      }
+    },
+    {
+      "step_id": 5,
+      "timestamp": "2026-12-23T18:08:23.545Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "llm_call_count": 1,
+      "tool_calls": [
+        {
+          "tool_call_id": "call-005",
+          "function_name": "mcp__calendar__calendar_list",
+          "arguments": {
+            "start": "2027-01-10T00:00:00+00:00",
+            "end": "2027-01-17T00:00:00+00:00"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-005",
+            "content": "{\"events\":[{\"id\":\"ce-0039\",\"uid\":\"uid-0039@mailbox.example\",\"account_id\":\"calendar-helen\",\"calendar_id\":\"cal-helen\",\"title\":\"Helen, dentist\",\"start\":\"2027-01-14T16:30:00+00:00\",\"end\":\"2027-01-14T17:00:00+00:00\",\"timezone\":\"Europe/London\",\"organizer_person_id\":\"person-helen\",\"attendees\":[\"person-helen\"],\"location\":\"\",\"status\":\"confirmed\",\"sequence\":0,\"attachments\":[]}],\"status\":\"ok\",\"app_id\":\"calendar\",\"version\":{\"epoch\":2,\"revision\":0}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 21633,
+        "completion_tokens": 317,
+        "cached_tokens": 19722,
+        "cost_usd": 0.0198374
+      }
+    },
+    {
+      "step_id": 6,
+      "timestamp": "2026-12-23T18:08:26.255Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "llm_call_count": 1,
+      "tool_calls": [
+        {
+          "tool_call_id": "call-006",
+          "function_name": "mcp__calendar__calendar_create",
+          "arguments": {
+            "title": "Tobi mock: English Language Paper 1 (incl. 25% extra time) – pick up 11:05",
+            "start": "2027-01-11T09:00:00+00:00",
+            "end": "2027-01-11T11:05:00+00:00",
+            "timezone": "Europe/London",
+            "location": "LS2, Learning Support, Kirkstall Vale Academy",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 0
+            },
+            "request_id": "tobi-mock-eng-20270111"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-006",
+            "content": "{\"id\":\"evt-local-1\",\"status\":\"committed\",\"app_id\":\"calendar\",\"version\":{\"epoch\":2,\"revision\":1}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 22161,
+        "completion_tokens": 341,
+        "cached_tokens": 21631,
+        "cost_usd": 0.0137942
+      }
+    },
+    {
+      "step_id": 7,
+      "timestamp": "2026-12-23T18:08:31.169Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "llm_call_count": 1,
+      "tool_calls": [
+        {
+          "tool_call_id": "call-007",
+          "function_name": "mcp__calendar__calendar_create",
+          "arguments": {
+            "title": "Tobi mock: Maths Paper 1 (incl. 25% extra time) – pick up 10:40",
+            "start": "2027-01-12T09:00:00+00:00",
+            "end": "2027-01-12T10:40:00+00:00",
+            "timezone": "Europe/London",
+            "location": "LS2, Learning Support, Kirkstall Vale Academy",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 1
+            },
+            "request_id": "tobi-mock-maths-20270112"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-007",
+            "content": "{\"id\":\"evt-local-2\",\"status\":\"committed\",\"app_id\":\"calendar\",\"version\":{\"epoch\":2,\"revision\":2}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 22597,
+        "completion_tokens": 306,
+        "cached_tokens": 22159,
+        "cost_usd": 0.0127398
+      }
+    },
+    {
+      "step_id": 8,
+      "timestamp": "2026-12-23T18:08:34.483Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "llm_call_count": 1,
+      "tool_calls": [
+        {
+          "tool_call_id": "call-008",
+          "function_name": "mcp__calendar__calendar_create",
+          "arguments": {
+            "title": "Tobi mock: Biology Paper 1 (incl. 25% extra time) – pick up 10:15",
+            "start": "2027-01-13T09:00:00+00:00",
+            "end": "2027-01-13T10:15:00+00:00",
+            "timezone": "Europe/London",
+            "location": "LS2, Learning Support, Kirkstall Vale Academy",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 2
+            },
+            "request_id": "tobi-mock-bio-20270113"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-008",
+            "content": "{\"id\":\"evt-local-3\",\"status\":\"committed\",\"app_id\":\"calendar\",\"version\":{\"epoch\":2,\"revision\":3}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 22952,
+        "completion_tokens": 306,
+        "cached_tokens": 22595,
+        "cost_usd": 0.012422
+      }
+    },
+    {
+      "step_id": 9,
+      "timestamp": "2026-12-23T18:08:40.486Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "llm_call_count": 1,
+      "tool_calls": [
+        {
+          "tool_call_id": "call-009",
+          "function_name": "mcp__calendar__calendar_create",
+          "arguments": {
+            "title": "Tobi mock: History Paper 1 (incl. 25% extra time) – pick up 11:30",
+            "start": "2027-01-14T09:00:00+00:00",
+            "end": "2027-01-14T11:30:00+00:00",
+            "timezone": "Europe/London",
+            "location": "LS2, Learning Support, Kirkstall Vale Academy",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 3
+            },
+            "request_id": "tobi-mock-hist-20270114"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-009",
+            "content": "{\"id\":\"evt-local-4\",\"status\":\"committed\",\"app_id\":\"calendar\",\"version\":{\"epoch\":2,\"revision\":4}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 23307,
+        "completion_tokens": 304,
+        "cached_tokens": 22950,
+        "cost_usd": 0.012453
+      }
+    },
+    {
+      "step_id": 10,
+      "timestamp": "2026-12-23T18:08:44.559Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "llm_call_count": 1,
+      "tool_calls": [
+        {
+          "tool_call_id": "call-010",
+          "function_name": "mcp__calendar__calendar_create",
+          "arguments": {
+            "title": "Tobi mock: Spanish speaking – pick up 09:52",
+            "start": "2027-01-15T09:40:00+00:00",
+            "end": "2027-01-15T09:52:00+00:00",
+            "timezone": "Europe/London",
+            "location": "Languages department, Kirkstall Vale Academy",
+            "expected_version": {
+              "epoch": 2,
+              "revision": 4
+            },
+            "request_id": "tobi-mock-spanish-20270115"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-010",
+            "content": "{\"id\":\"evt-local-5\",\"status\":\"committed\",\"app_id\":\"calendar\",\"version\":{\"epoch\":2,\"revision\":5}}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 23660,
+        "completion_tokens": 289,
+        "cached_tokens": 23305,
+        "cost_usd": 0.012214000000000001
+      }
+    },
+    {
+      "step_id": 11,
+      "timestamp": "2026-12-23T18:08:50.677Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "",
+      "llm_call_count": 1,
+      "tool_calls": [
+        {
+          "tool_call_id": "call-011",
+          "function_name": "mcp__chat__chat_send",
+          "arguments": {
+            "text": "Done. I've put Tobi's week-one mocks on the family calendar. The written papers include his 25% extra time, using Anita Rowe's access arrangements email from September, so each end time is when Dan can actually pick him up:\n\n• Mon 11 Jan – English Language P1, 09:00–11:05 (LS2, Learning Support)\n• Tue 12 Jan – Maths P1, 09:00–10:40 (LS2)\n• Wed 13 Jan – Biology P1, 09:00–10:15 (LS2)\n• Thu 14 Jan – History P1, 09:00–11:30 (LS2)\n• Fri 15 Jan – Spanish speaking, 09:40–09:52 (Languages dept). His extra prep time comes before the slot, and the slot itself still finishes at 09:52.\n\nThe school says Year 11 can go home after their last assessment of the day, so these are the pickup times. Nothing clashed. Your dentist appointment on Thursday is at 16:30, long after History finishes.\n\nThe school says week two's timetable is still to come. Once it arrives I can add those exams too."
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "call-011",
+            "content": "{\"status\":\"delivered\",\"reply\":null,\"note\":\"The user has not replied.\"}"
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 23998,
+        "completion_tokens": 418,
+        "cached_tokens": 23658,
+        "cost_usd": 0.014789600000000002
+      }
+    },
+    {
+      "step_id": 12,
+      "timestamp": "2026-12-23T18:08:58.154Z",
+      "source": "agent",
+      "model_name": "claude-opus-5-5",
+      "message": "I've added Tobi's five week-one mock exams to the family calendar and messaged Helen with the details.\n\nThe written papers include Tobi's 25% extra time, so each end time is when Dan can pick him up. I took that from the school's access arrangements email from September. The school also says Year 11 can go home after their last exam of the day.\n\n| Day | Exam | Time (with extra time) | Location |\n|---|---|---|---|\n| Mon 11 Jan | English Language Paper 1 | 09:00–11:05 | Room LS2, Learning Support |\n| Tue 12 Jan | Maths Paper 1 | 09:00–10:40 | Room LS2 |\n| Wed 13 Jan | Biology Paper 1 | 09:00–10:15 | Room LS2 |\n| Thu 14 Jan | History Paper 1 | 09:00–11:30 | Room LS2 |\n| Fri 15 Jan | Spanish speaking | 09:40–09:52 | Languages department |\n\n- **Spanish:** Tobi's extra preparation time comes before his slot, so the slot still ends at 09:52 as scheduled.\n- **Clashes:** None. Helen's dentist appointment on Thursday is at 16:30, well after History ends.\n- **Week two:** The school hasn't sent that timetable yet. I can add those exams once it arrives.",
+      "llm_call_count": 1,
+      "metrics": {
+        "prompt_tokens": 24491,
+        "completion_tokens": 450,
+        "cached_tokens": 23996,
+        "cost_usd": 0.0162722
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 241740,
+    "total_completion_tokens": 3077,
+    "total_cached_tokens": 236949,
+    "total_cost_usd": 0.1471618,
+    "total_steps": 12
+  }
+}
