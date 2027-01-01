@@ -121,7 +121,7 @@ Asked for by: the [review of 2026-12-21](https://github.com/MatrAIx-ai/Personal-
 | Subject | Approved | Now | Why |
 | :--- | :--- | :--- | :--- |
 | Places | Los Angeles County | New York City, Los Angeles, Chicago, Houston, Phoenix, Philadelphia, San Antonio, San Diego, Dallas, San Jose; each office on its own local time | #832 |
-| Clinicians | about 140 invented ones per seed, no real names | 6,966 real clinicians and care sites, at least 638 in each city, with names, offices and phones as CMS publishes them. A clinician from these files is shown only at an address CMS publishes for them; it withholds residential ones | 12-21 review, items 1 and 2; #14 |
+| Clinicians | about 140 invented ones per seed, no real names | 6,966 real clinicians and care sites, at least 638 in each city, with names, offices and phones as CMS publishes them, with listed corrections. A clinician from these files is shown only at an address CMS publishes for them; it withholds residential ones | 12-21 review, items 1 and 2; #14 |
 | Zocdoc's facts | none | 25 Los Angeles clinicians keep Zocdoc's photographs, ratings and reviews, from five pages saved from the author's own browser session; review and About texts are reworded. Whether this source is acceptable is open. Nothing else comes from Zocdoc, because its terms restrict scraping | 12-21 review |
 | Insurers and plans | 12 invented carriers | 33 real carriers and 68 plans. 12,491 links to clinicians are published by a government list, an insurer's file or, for 10, a saved Zocdoc page; 19,494 are synthetic and marked | 12-21 review; #64 |
 | Where the catalog lives | in each seed | in the package, the same in every run | one load is limited to 2 MiB |

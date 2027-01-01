@@ -75,6 +75,8 @@ Four things to know before relying on it:
 3. **A published plan link is not a promise.** 6,576 of the 12,491 come from the National Provider Directory, which lists the practice, not the clinician by name. Nobody confirmed any link with an office.
 4. **Some specialties are thin.** In 100 of the 720 pairs of city and specialty there are fewer than five clinicians, because the public files have no more at a confirmed workplace.
 
+Names, addresses and phones are as published, with listed corrections. The CMS and NPPES files are written in upper case, so the letter case is ours.
+
 An office is shown only when CMS publishes the address for that clinician and it looks like a workplace, to keep home addresses out. How records were chosen, how much was collected beside what is shipped, city by city, and every source left out with its reason (Cigna, UnitedHealthcare, Aetna, several Blue Cross companies and others, mostly because of their terms) are in the [data report](evidence/data/record-kinds.md). How the files are built is in [`data/PROVENANCE.md`](data/PROVENANCE.md).
 
 ## Check it

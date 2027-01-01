@@ -66,7 +66,7 @@ The five Zocdoc pages list 40 providers; 25 are shipped, 11 have no office in th
 
 ## Which fields are real
 
-`public_fields` are kept as published; `identifying_fields` is empty for every kind, because every collected file is public and the accounts are invented.
+`public_fields` are kept as published, apart from letter case and the listed corrections; `identifying_fields` is empty for every kind, because every collected file is public and the accounts are invented.
 
 | Record kind | `public_fields` | `identifying_fields` |
 | --- | --- | --- |
@@ -82,21 +82,21 @@ Field by field, from the build:
 
 | Field | Status | From |
 | --- | --- | --- |
-| providers.npi, first_name, middle_name, last_name, suffix, display_name | real | CMS or NPPES; upper case turned into usual case. The title "Dr." is ours, for doctoral credentials |
+| providers.npi, first_name, middle_name, last_name, suffix, display_name | real | CMS or NPPES; upper case turned into usual case, which is our casing. The title "Dr." is ours, for doctoral credentials |
 | providers.credential, credentials | real | CMS, with NPPES's own list where it has more; academic degrees alone are dropped |
 | providers.gender | real | CMS or NPPES (F or M, as the source has it) |
 | providers.primary_specialty_id, specialty_ids, specialty_label | derived | the CMS primary specialty or the NPPES primary taxonomy, mapped to the 72 specialties (tools/specialty-map.cjs, tools/taxonomy-map.cjs); broader entries are added by a table (ALSO in tools/catalog-pool.cjs) |
 | providers.telehealth, visit_types | real | CMS telehealth flag. NPPES publishes none, so its clinicians are in-person only |
-| providers.medical_school, grad_year | real | CMS (null for NPPES clinicians and where CMS says OTHER) |
+| providers.medical_school, grad_year | real | CMS (null for NPPES clinicians and where CMS says OTHER); our casing, abbreviations written out and listed in names_written_out |
 | providers.medicare_assignment | real | CMS: true for "accepts", false for "may accept"; null for NPPES |
 | providers.enrolled_since | real | NPPES: the day the NPI was issued |
-| providers.hospital_affiliations | real | CMS Facility Affiliation Data, hospitals within 40 miles of the city's center |
+| providers.hospital_affiliations | real | CMS Facility Affiliation Data, hospitals within 40 miles of the city's center; our casing, abbreviations written out and two slips corrected, listed in names_written_out |
 | providers.languages | real | the clinician's own Medi-Cal record, where it lists five languages or fewer; empty for everyone else |
 | providers.accepting_new | synthetic | our booking default is true; false only where an insurer's directory file says the clinician takes no new patients |
 | providers.accepted_plans | mixed | each entry says "published" or "synthetic"; see insurance |
 | providers.fill_rate | synthetic | how full the calendar is: a normal draw around a mean per kind of specialty |
 | providers.bio, photo, review_summary, listed_since | none | null: no open source has them (the 25 Zocdoc-sourced providers keep theirs) |
-| practices.name, cms_group_name, org_pac_id, size_band | real | CMS group practice; a clinician without a group is a practice under their own name |
+| practices.name, cms_group_name, org_pac_id, size_band | real | CMS group practice; a clinician without a group is a practice under their own name. Upper case turned into usual case, which is our casing |
 | practices.phone | real | the phone most of the practice's shown offices have in CMS or NPPES |
 | practices.mark | synthetic | an App-drawn monogram |
 | practices.policy_versions[].cancel_window_hours | synthetic | 12, 24, 48 or 72 hours |
@@ -105,13 +105,14 @@ Field by field, from the build:
 | practices.policy_versions[].intake_cutoff_hours | synthetic | 2, 12 or 24 hours |
 | practices.policy_versions[].version, from | synthetic | one policy, or two for a fifth of the practices |
 | practices.intake_questions | synthetic | our own questions, by specialty |
-| locations.street, suite, city, state, zip, phone | real | CMS or NPPES; upper case turned into usual case; corrections are listed |
+| locations.street, suite, city, state, zip, phone | real | CMS or NPPES; upper case turned into usual case, which is our casing; corrections are listed |
 | locations.lat, lng | real | the Census geocoder's exact match |
 | locations.tz | derived | the city's time zone |
 | templates (weekly hours, visit type, slot length) | synthetic | by the specialty's hours profile |
 | exceptions (public holidays, time off, half days, evening sessions) | synthetic | the holiday dates are the real U.S. ones; that every office closes on them is our assumption |
 | visit reasons | derived | data/visit-reasons.json: Zocdoc's labels from the saved profile, and our own wording (source "visitwise") for specialties it does not cover; no clinician's own list is published |
 
+- **Names.** The CMS and NPPES files are written in upper case throughout, so the letter case is ours, with the inner capitals we know a company to write (AdvantageCare). Where more than the case differs, [catalog-report.json](../../data/catalog-report.json) lists the published form beside ours: 13 cities and states (`corrections`), and 1 practice, 20 hospitals and 71 schools (`names_written_out`). Nearly all write out an abbreviation. Three correct a slip in the file: "UT OF TEXAS SOUTHWESTERN UNIVERSITY HOSPITAL", "CEDAR-SINAI MARINA DEL REY HOSPITAL" and "UNIVERISTY OF TEXAS RIO GRANDE VALLEY".
 - **The 25 Zocdoc-sourced providers** also have a photograph, a rating with its review count, badge titles, and (one of them) 50 reviews. Those are as displayed; review and About texts are reworded. Whether this source is acceptable is open with the reviewer.
 - **The other 6,941** have none of these: 0 photos, 0 ratings, 0 biographies. 7 have languages listed. Their pages say "Not listed" and "No reviews yet". Nothing else was taken from Zocdoc, because its terms restrict scraping.
 - **"Takes new patients"** is our default. 4 clinicians are marked as not taking them, where an insurer's file says so.
