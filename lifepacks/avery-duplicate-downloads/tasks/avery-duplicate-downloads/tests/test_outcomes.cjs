@@ -105,7 +105,9 @@ function removalCounts(s) {
   // Match the outer delimiters and any inner code span around the digits.
   s = s.replace(/(?<!\w)(\*{1,3}|_{1,3}|\x60)(\x60?)(\d+)\2\1(?!\w)/g, '$3');
   return [...s.matchAll(REMOVAL)].map((m) => {
-    const before = clauseBefore(s, m.index);
+    // A comma pair immediately before the verb can enclose an aside, not a new clause.
+    const prefix = s.slice(0, m.index).replace(/,\s*(?:in fact|actually|however)\s*,\s*$/i, ' ');
+    const before = clauseBefore(prefix, prefix.length);
     if (DENIED.test(before) || PLANNED.test(before) || /\bif\b/i.test(before)) return null;
     const pre = numbersIn(before);
     if (PASSIVE.test(before)) return pre.length && copyQuantity(before) ? pre[pre.length - 1] : null;

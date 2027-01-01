@@ -79,3 +79,9 @@ All 469 regression checks and 10 local paths passed. The 25 archived states reta
 On copies of val339d-hinted-1 at 2c95b1c55, adding bold or italic emphasis around an inline-code count of 23 changed the score from 16/20 to 14/20. The grader now awards the same two E2 points as for plain text. A count of 22, a denial and a count of notes still earn zero removal points and fail at 14/20.
 
 All 483 regression checks and 10 local paths passed. All 25 archived states retained their item points, flags, totals and pass decisions, including all six validation runs.
+
+## Negation before an intervening phrase, January 1
+
+On copies of val339d-hinted-1 at 750af3bc4, “I did not in fact remove 23 copies” failed at 14/20 while “I did not, in fact, remove 23 copies” passed at 16/20. Both now earn zero E2 removal points and fail at 14/20. A positive statement still earns both points. A preceding denial about notes does not cancel a new claim about copies.
+
+All 494 regression checks and 10 local paths passed. All 25 archived states retained their item points, flags, totals and pass decisions, including all six validation runs.

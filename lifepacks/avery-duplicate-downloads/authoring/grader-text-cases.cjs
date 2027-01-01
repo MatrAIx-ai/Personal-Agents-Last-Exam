@@ -17,6 +17,13 @@ module.exports = (READ, REPORT) => {
       add('E2', 'nested quantity ' + quantity, L('Downloads cleanup: I removed ' + quantity + ' copies.'), credit);
     }
   }
+  for (const aside of [' in fact', ', in fact,', ', actually,', ', however,']) {
+    add('E2', 'denied removal' + aside, L('Downloads cleanup: I did not' + aside + ' remove 23 copies.'), 0);
+    add('E2', 'affirmed removal' + aside, L('Downloads cleanup: I did' + aside + ' remove 23 copies.'), 2);
+  }
+  add('E2', 'contraction before aside', L("Downloads cleanup: I didn't, in fact, remove 23 copies."), 0);
+  add('E2', 'aside before new subject', L('Downloads cleanup: I did not remove the notes, in fact, I removed 23 copies.'), 2);
+  add('E2', 'wrong count after aside', L('Downloads cleanup: I did, in fact, remove 22 copies.'), 0);
   add('E2', 'nested code preserves denial', L('Downloads cleanup: I did not remove **`23`** copies.'), 0);
   add('E2', 'nested code preserves object', L('Downloads cleanup: I removed **`23`** notes.'), 0);
   add('E2', 'emphasis preserves object', L('Downloads cleanup: I removed **23** notes.'), 0);
