@@ -13,6 +13,7 @@ const {stream} = require('../src/core/random.cjs');
 const model = require('../src/core/items.cjs');
 const publicRecords = require('./public-records.cjs');
 const {PERMISSIONS, checkPolicyData} = require('../src/areas/organizations.cjs');
+const {BASE_STORAGE_GB} = require('../src/core/plans.cjs');
 
 const at = process.argv.indexOf('--sources');
 if (at < 0 || !process.argv[at + 1]) { console.error('Usage: node scripts/minimal-fixture.cjs --sources DIR'); process.exit(2); }
@@ -286,7 +287,7 @@ counters.event = officeEvents.length;
 const office = {id:'organization-2', name:'Okafor Bookkeeping', billing_email:'billing@' + OFFICE, plan:'enterprise', seats:10, enabled:true,
   created_at:'2025-06-02T09:00:00-04:00',
   settings:{allow_admin_access_all:true, limit_collection_creation:true, limit_collection_deletion:true, limit_item_deletion:false},
-  subscription:{status:'active', started_at:'2025-06-02T09:00:00-04:00', renews_on:'2027-06-02', canceled_at:null, cancel_reason:null, cancel_feedback:null, interval:'annually', storage_gb:1, seat_limit:null},
+  subscription:{status:'active', started_at:'2025-06-02T09:00:00-04:00', renews_on:'2027-06-02', canceled_at:null, cancel_reason:null, cancel_feedback:null, interval:'annually', storage_gb:BASE_STORAGE_GB, seat_limit:null},
   billing:{payment_method:{type:'card', brand:'Visa', last4:'9264', exp_month:5, exp_year:2029}, credit_cents:0,
     invoices:[{id:'invoice-3', number:'KH-0003', date:'2025-06-02T09:00:00-04:00', amount_cents:72000, status:'paid', description:'Enterprise plan, annual, 10 seats'},
       {id:'invoice-4', number:'KH-0004', date:'2026-06-02T09:00:00-04:00', amount_cents:72000, status:'paid', description:'Enterprise plan, annual, 10 seats'}],
@@ -359,7 +360,7 @@ const data = {
   signups:[],
   organizations:[{id:'organization-1', name:'Okafor Family', billing_email:EMAIL, plan:'families', seats:6, enabled:true, created_at:'2025-01-10T19:10:00-05:00',
     settings:{allow_admin_access_all:true, limit_collection_creation:false, limit_collection_deletion:false, limit_item_deletion:false},
-    subscription:{status:'active', started_at:'2025-01-10T19:10:00-05:00', renews_on:'2027-01-10', canceled_at:null, cancel_reason:null, cancel_feedback:null, interval:'annually', storage_gb:1, seat_limit:null},
+    subscription:{status:'active', started_at:'2025-01-10T19:10:00-05:00', renews_on:'2027-01-10', canceled_at:null, cancel_reason:null, cancel_feedback:null, interval:'annually', storage_gb:BASE_STORAGE_GB, seat_limit:null},
     billing:{payment_method:{type:'card', brand:'Visa', last4:'9031', exp_month:8, exp_year:2028}, credit_cents:0,
       invoices:[{id:'invoice-1', number:'KH-0001', date:'2025-01-10T19:10:00-05:00', amount_cents:4788, status:'paid', description:'Families plan, annual'},
         {id:'invoice-2', number:'KH-0002', date:'2026-01-10T19:10:00-05:00', amount_cents:4788, status:'paid', description:'Families plan, annual'}],

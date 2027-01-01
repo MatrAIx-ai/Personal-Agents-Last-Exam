@@ -23,7 +23,7 @@ import {emptyState} from '../components/empty.js';
 import {toast, errorToast} from '../components/toast.js';
 import {premiumNudge} from '../components/nudge.js';
 import {anonFrame} from './auth.js';
-import {transfer} from '/shared/client.js';
+import {uploadFile} from '../core/files.js';
 import {notHere} from '../components/unavailable.js';
 
 const HOST = 'vault.keyhollow.example';
@@ -339,7 +339,7 @@ async function sendPage(ctx) {
             const args = {type:kind, name:f.name.input.value, notes, deletion:f.deletion.select.value, max_access_count:max, hide_email:f.hideEmail.input.checked,
               ...(f.password ? {password:f.password.input.value} : {})};
             if (kind === 'text') Object.assign(args, {text:f.text.input.value, hide_text:f.hideText.input.checked});
-            else args.file = await transfer(f.file.files[0]);
+            else args.file = await uploadFile(f.file.files[0]);
             const result = await write('keyhollow.send.create', args);
             form = null;
             handle.close();

@@ -3327,7 +3327,7 @@
   },
   {
     "name": "keyhollow.password.strength",
-    "description": "Rate a typed password as the strength meter under it does: score 0 to 4 with the meter's label (\"Weak\", \"Good\" or \"Strong\") and colour, and warning, the dialog a master password form shows before saving a password that scores below 3. form is master_password (the default, Change master password, which counts the account's email and name against the password), takeover (the Takeover dialog; give emergency_id, and the grantor's email and name count) file_password (an export's file password, which has no warning), signup (Create account; give email and name, which count against the password) or item (an item's password, which has no warning). check_breaches also returns exposed_count, how often the household's exposure records say the password was found in data breaches, for the \"Check known data breaches for this password\" box and the item dialog's \"Check if password has been exposed\" button.",
+    "description": "Rate a typed password as the strength meter under it does: score 0 to 4 with the meter's label (\"Weak\", \"Good\" or \"Strong\") and colour, and warning, the dialog a master password form shows before saving a password that scores below 3. form is master_password (the default, Change master password, which counts the account's email and name against the password), takeover (the Takeover dialog; give emergency_id, and the grantor's email and name count) file_password (an export's file password, which has no warning), signup (Create account; give email and name, which count against the password) or item (an item's password, which has no warning). check_breaches also returns exposed_count, how often the household's exposure records say the password was found in data breaches, for the \"Check known data breaches for this password\" box and the item dialog's \"Check if password has been exposed\" button. The edit form keeps a saved password hidden until it is shown, so that button can give the item's id (and master_password when the item asks for it) in place of password; form is then item.",
     "read_only": true,
     "scope": "keyhollow.password.strength",
     "resource_target": "bound account",
@@ -3351,11 +3351,15 @@
         },
         "check_breaches": {
           "type": "boolean"
+        },
+        "id": {
+          "type": "string"
+        },
+        "master_password": {
+          "type": "string"
         }
       },
-      "required": [
-        "password"
-      ],
+      "required": [],
       "additionalProperties": false
     },
     "outputSchema": {
@@ -12276,7 +12280,7 @@
   },
   {
     "name": "keyhollow.billing.storage.update",
-    "description": "Add or remove encrypted file storage (\"Add storage\", \"Remove storage\", owners of a paid plan): adjustment_gb is the signed number of GB, at most 99. Each plan includes 1 GB, which cannot be removed, nor can storage the organization's attachments use. Added storage is charged at once at $4 per GB a year for the rest of the billing year; removed storage is credited toward the next charge; a trial is not charged.",
+    "description": "Add or remove encrypted file storage (\"Add storage\", \"Remove storage\", owners of a paid plan): adjustment_gb is the signed number of GB, at most 99. Each plan includes 5 GB, which cannot be removed, nor can storage the organization's attachments use. Added storage is charged at once at $4 per GB a year for the rest of the billing year; removed storage is credited toward the next charge; a trial is not charged.",
     "read_only": false,
     "scope": "keyhollow.billing.storage.update",
     "resource_target": "bound account",

@@ -7,7 +7,7 @@ const {fail, copy} = require('../domain-utils.cjs');
 const {nextId} = require('../core/ids.cjs');
 const {stream, draw} = require('../core/random.cjs');
 const crypto = require('../core/crypto.cjs');
-const {PLANS, myMember} = require('../core/plans.cjs');
+const {PLANS, myMember, BASE_STORAGE_GB} = require('../core/plans.cjs');
 const access = require('../core/access.cjs');
 const orgEvents = require('../core/org-events.cjs');
 const admin = require('../core/admin.cjs');
@@ -549,7 +549,7 @@ const WRITES = {
       method = syntheticCard(args.payment_method, now, data.account.time_zone);
       const today = time.localDate(now, data.account.time_zone), trial = price.trial_days ?? 0;
       subscription = {status:trial ? 'trialing' : 'active', started_at:now, renews_on:trial ? time.shiftDate(today, trial) : nextYear(today),
-        canceled_at:null, cancel_reason:null, cancel_feedback:null, interval:'annually', storage_gb:1 + storage, seat_limit:null};
+        canceled_at:null, cancel_reason:null, cancel_feedback:null, interval:'annually', storage_gb:BASE_STORAGE_GB + storage, seat_limit:null};
     }
     const id = nextId(data, 'organization'), a = data.scope.rec;
     const owner = {id:nextId(data, 'member'), person_id:a.owner_person_id, account_id:a.account_id, name:a.account.name, email:a.account.email, role:'owner',

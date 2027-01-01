@@ -143,9 +143,9 @@ async function domainRulesPage(ctx) {
 const PLAN_CHOICES = [
   {id:'free', name:'Free', description:'For testing or personal users to share with 1 other user.', bullets:['Limited to 2 users (including you)', 'Limited to 2 shared folders']},
   {id:'families', name:'Families', description:'For personal use, to share with family & friends.', bullets:['Add and share with up to 6 users', 'Create unlimited shared folders',
-    '1 GB encrypted file storage', 'On-premises hosting (optional)', 'Users get access to Premium features', 'Priority customer support', '7 day free trial, cancel anytime']},
+    '5 GB encrypted file storage', 'On-premises hosting (optional)', 'Users get access to Premium features', 'Priority customer support', '7 day free trial, cancel anytime']},
   {id:'teams', name:'Teams', description:'For businesses and other team organizations.', bullets:['Add and share with unlimited users', 'Create unlimited shared folders',
-    '1 GB encrypted file storage', 'Control user access with groups', 'Track user actions with audit logs', 'Sync your users and groups from a directory',
+    '5 GB encrypted file storage', 'Control user access with groups', 'Sync your users and groups from a directory',
     'Users get access to Premium features', 'Priority customer support', '7 day free trial, cancel anytime']},
   {id:'enterprise', name:'Enterprise', description:'For businesses and other large organizations.', bullets:['All Teams features, plus:', 'On-premises hosting (optional)',
     'SSO Authentication via SAML2.0 and OpenID Connect', 'Enterprise policies', '7 day free trial, cancel anytime']}];

@@ -51,6 +51,12 @@ const EMAIL = 'rina.okafor@mail.example';
     page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
     const settled = async () => { await page.waitForTimeout(150); await page.locator('#app[aria-busy=false]').waitFor(); };
     const go = async hash => { await page.evaluate(h => { location.hash = h; }, hash); await settled(); };
+    // A picture drawn in the page, so the upload checks need no file of their own.
+    const picture = async (type, width, height) => Buffer.from(await page.evaluate(async ([type, width, height]) => {
+      const canvas = Object.assign(document.createElement('canvas'), {width, height});
+      const blob = await new Promise(done => canvas.toBlob(done, type));
+      return [...new Uint8Array(await blob.arrayBuffer())];
+    }, [type, width, height]));
     const button = (name, scope = page) => scope.getByRole('button', {name, exact:true}).first();
     const dialog = name => page.getByRole('dialog', {name});
     // Waits for a toast the last action showed; toasts already checked are marked, so an older one with the same words does not count.
@@ -224,6 +230,16 @@ const EMAIL = 'rina.okafor@mail.example';
     await button('Close', dialog('View login')).click();
     await settled();
 
+    // The edit form shows a saved password as dots until it is shown; the breach check still checks the saved one.
+    await go('#/vault?itemId=item-2&action=edit');
+    const peco = dialog('Edit login');
+    await peco.getByRole('button', {name:'Check if password has been exposed.'}).click();
+    record('The edit form checks the saved password without showing it',
+      await toast('This password has been exposed 3 time(s) in data breaches. You should change it.'));
+    await button('Cancel', peco).click();
+    await button('Close', dialog('View login')).click();
+    await settled();
+
     // Customize your view hides and restores a column.
     await button('Customize').click();
     await dialog('Customize your view').getByRole('switch', {name:'Vault'}).click();
@@ -334,6 +350,12 @@ const EMAIL = 'rina.okafor@mail.example';
     await button('Upload', files).click();
     await toast('Attachment saved');
     record('An attachment uploads to an organization item', (await item('item-15')).attachments.some(a => a.file_name === 'router-label.txt'));
+    // The Host keeps a picture's width and height, and refuses a PNG or JPEG without them.
+    await dialog('Edit note').getByRole('button', {name:/^Attachments/}).click();
+    await files.getByLabel('Add attachment').setInputFiles({name:'router-label.png', mimeType:'image/png', buffer:await picture('image/png', 40, 27)});
+    await button('Upload', files).click();
+    await toast('Attachment saved');
+    record('A PNG picture uploads as an attachment', (await item('item-15')).attachments.some(a => a.file_name === 'router-label.png'));
     await button('Cancel', dialog('Edit note')).click();
     const downloadButton = dialog('View note').getByRole('button', {name:'Download router-label.txt'});
     // The public host serves an item's files only under Keyhollow's resource registration, which
@@ -501,12 +523,12 @@ const EMAIL = 'rina.okafor@mail.example';
     await page.getByRole('menuitem', {name:'File'}).click();
     const newFile = dialog('New file');
     await newFile.getByLabel('Send name').fill('Insurance card for the sitter');
-    await newFile.getByLabel('File to share').setInputFiles({name:'insurance-card.txt', mimeType:'text/plain', buffer:Buffer.from('Member 9000-0000, synthetic test card.\n')});
+    await newFile.getByLabel('File to share').setInputFiles({name:'insurance-card.jpg', mimeType:'image/jpeg', buffer:await picture('image/jpeg', 64, 40)});
     await button('Save', newFile).click();
     await dialog('Send created').waitFor();
     await button('Close', dialog('Send created')).click();
     await settled();
-    record('A file Send is created from the picked file', (await sends({type:'file'})).some(s => s.name === 'Insurance card for the sitter'));
+    record('A file Send is created from a picked JPEG picture', (await sends({type:'file'})).some(s => s.name === 'Insurance card for the sitter'));
     await sendRow('Wi-Fi for the sitter').getByRole('button', {name:'Options'}).click();
     await page.getByRole('menuitem', {name:'Delete'}).click();
     await page.getByRole('alertdialog', {name:'Delete Send'}).waitFor();

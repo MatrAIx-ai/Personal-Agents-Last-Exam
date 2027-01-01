@@ -38,7 +38,7 @@ import {toast, errorToast} from '../components/toast.js';
 import {askMasterPassword} from '../components/reprompt.js';
 import {premiumRequired, upgradeOrganization, needsUpgrade} from '../components/upgrade.js';
 import {loadCardBrands, cardBrandLogo} from '../components/card-brand.js';
-import {transfer} from '/shared/client.js';
+import {uploadFile} from '../core/files.js';
 
 export const TYPE = {
   login:{label:'Login', title:'login', icon:'globe'},
@@ -373,10 +373,12 @@ function formMode(state, ui) {
     }});
     // The household's exposure records stand for Have I Been Pwned's list, as in the Exposed passwords report.
     const exposed = iconButton('check-circle', 'Check if password has been exposed.', {disabled:lockContent, onClick:async () => {
-      const password = secrets.password.input.value;
-      if (!password) return;
+      // Until the saved password is shown or retyped the field holds only dots, so the check names the item.
+      const typed = secrets.password.known(), password = secrets.password.input.value;
+      if (typed && !password) return;
       try {
-        const {exposed_count:times} = await read('keyhollow.password.strength', {password, form:'item', check_breaches:true});
+        const {exposed_count:times} = await read('keyhollow.password.strength', typed ? {password, form:'item', check_breaches:true}
+          : withPassword({id:item.id, check_breaches:true}, state.password));
         if (times > 0) toast(`This password has been exposed ${times} time(s) in data breaches. You should change it.`, {variant:'warning'});
         else toast('This password was not found in any known data breaches. It should be safe to use.');
       } catch (error) { errorToast(error); }
@@ -867,7 +869,7 @@ export function openAttachments({item, password, context, onChanged}) {
     if (!input.files[0]) return toast('Select a file.', {variant:'error', title:'An error has occurred.'});
     await busy(event.currentTarget, async () => {
       try {
-        const file = await transfer(input.files[0]);
+        const file = await uploadFile(input.files[0]);
         const result = await write('keyhollow.item.attachment.add', withPassword({id:item.id, file}, password));
         toast(result.message);
         await refreshList();

@@ -34,7 +34,7 @@ test('organization.create: Add plan creates a free or paid organization with its
   const teams = create({name:'Okafor Clinic', plan:'teams', seats:3, additional_storage_gb:2, payment_method:CARD}).organization;
   const bill = billing(f, teams.id);
   assert.deepEqual([bill.subscription.status, bill.subscription.renews_on, bill.subscription.storage_gb, bill.invoices, bill.payment_method.last4],
-    ['trialing', '2027-01-04', 3, [], '0001']);
+    ['trialing', '2027-01-04', 7, [], '0001']);
   // Its first charge at the end of the trial: three seats at the reference price and two more GB.
   assert.equal(bill.subscription.next_charge.amount_cents, 3 * 4800 + 2 * 400);
   // The new organization is in the account's vault at once.
@@ -97,11 +97,11 @@ test('billing.cancel and billing.reinstate: the survey, "Pending cancellation" u
 
 test('billing.storage.update charges added storage and credits removed storage for the rest of the billing year', () => {
   const f = fixture(), today = '2026-12-28', added = Math.round(2 * 400 * share('2027-06-02', today));
-  rejects(f, () => f.call('keyhollow.billing.storage.update', {organization_id:OFFICE, adjustment_gb:-1}), 'invalid_value', /includes 1 GB/);
+  rejects(f, () => f.call('keyhollow.billing.storage.update', {organization_id:OFFICE, adjustment_gb:-1}), 'invalid_value', /includes 5 GB/);
   rejects(f, () => f.call('keyhollow.billing.storage.update', {organization_id:OFFICE, adjustment_gb:100}), 'invalid_value', /must not exceed 99/);
   const before = billing(f, OFFICE);
   const result = f.call('keyhollow.billing.storage.update', {organization_id:OFFICE, adjustment_gb:2});
-  assert.deepEqual([result.message, result.billing.subscription.storage_gb, result.billing.subscription.storage.additional_gb], ['Adjusted 2 GB of storage.', 3, 2]);
+  assert.deepEqual([result.message, result.billing.subscription.storage_gb, result.billing.subscription.storage.additional_gb], ['Adjusted 2 GB of storage.', 7, 2]);
   const invoice = result.billing.invoices[0], charge = result.billing.transactions[0];
   assert.deepEqual([invoice.amount_cents, invoice.description, invoice.status, charge.type, charge.amount_cents, charge.method],
     [added, 'Additional storage, prorated charge', 'paid', 'charge', added, 'Visa, *9264']);
@@ -172,6 +172,16 @@ test('password.strength checks an item\'s password against the exposure records,
   assert.deepEqual([check('Quiet-Lantern-Harbor-73').exposed_count, check('abc').warning], [0, null]);
   // Change master password reads the same records when its breach check is on.
   assert.equal(f.call('keyhollow.password.strength', {password:'kh-meadow-ZR6JT3WK8B-glow', check_breaches:true}).exposed_count, 3);
+});
+
+test('password.strength checks an item\'s saved password by id, which the edit form shows as dots', () => {
+  const f = fixture(), check = args => f.call('keyhollow.password.strength', {check_breaches:true, ...args});
+  // PECO's saved password is in the exposure records; the check changes nothing and records no event.
+  assert.deepEqual([check({id:'item-2'}).exposed_count, check({id:'item-2'}).warning], [3, null]);
+  rejects(f, () => check({id:'item-6'}), 'invalid_master_password');
+  assert.equal(check({id:'item-6', master_password:MASTER}).exposed_count, 0);
+  rejects(f, () => check({id:'item-14'}), 'invalid_value', /Input is required/);
+  rejects(f, () => check({id:'item-404'}), 'not_found');
 });
 
 test('billing.address.update adds and changes an organization\'s billing address, for owners only', () => {

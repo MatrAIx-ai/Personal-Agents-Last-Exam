@@ -248,7 +248,7 @@ function accountMenu(data) {
     {divider:true},
     {label:'Account settings', icon:'user', onSelect:() => go('/settings/account')},
     {label:'Get help', icon:'question-circle', reason:HELP_REASON, onSelect:() => explainNotHere({feature:'Bitwarden\'s help centre', reason:HELP_REASON})},
-    {label:'Get the apps', icon:'download', reason:APPS_REASON, onSelect:() => explainNotHere({feature:'The Bitwarden apps', reason:APPS_REASON})},
+    {label:'Get the apps', icon:'download', reason:APPS_REASON, onSelect:() => explainNotHere({feature:'The download page for the Bitwarden apps', reason:APPS_REASON})},
     {divider:true},
     {label:'Lock now', icon:'lock', onSelect:() => sessionAction('keyhollow.session.lock', '/lock')},
     {label:'Log out', icon:'sign-out', onSelect:() => sessionAction('keyhollow.session.logout', '/login')}

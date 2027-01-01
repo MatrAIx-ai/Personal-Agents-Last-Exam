@@ -205,7 +205,7 @@ const WRITES = {
       // A free organization starts the new plan's trial; the first charge comes when it ends.
       const trial = planPrice(data, args.plan).trial_days ?? 0, today = time.localDate(now, data.account.time_zone);
       org.subscription = {status:trial ? 'trialing' : 'active', started_at:now, renews_on:trial ? time.shiftDate(today, trial) : nextYear(today),
-        canceled_at:null, cancel_reason:null, cancel_feedback:null, interval:'annually', storage_gb:1, seat_limit:null};
+        canceled_at:null, cancel_reason:null, cancel_feedback:null, interval:'annually', storage_gb:BASE_STORAGE_GB, seat_limit:null};
       if (!trial) invoice(data, org.billing, now, annualCost(data, org), PLANS[args.plan].name + ' plan, annual');
     } else {
       prorate(data, org, now, annualCost(data, org) - before, 'Password Manager prorated charge');

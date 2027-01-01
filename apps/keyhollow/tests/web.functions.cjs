@@ -237,7 +237,7 @@ module.exports = async function functionChecks({browser, record, errors, out, st
     data = await state();
     const clinic = data.organizations.find(o => o.name === 'Okafor Clinic');
     record('Add plan creates the organization with its owner, seats, storage and trial', clinic.plan === 'teams' && clinic.seats === 2 &&
-      clinic.subscription.storage_gb === 2 && clinic.subscription.status === 'trialing' && clinic.collections[0].name === 'Default collection');
+      clinic.subscription.storage_gb === 6 && clinic.subscription.status === 'trialing' && clinic.collections[0].name === 'Default collection');
 
     // Invite a new address to Okafor Family; the email's Join organization page creates the account.
     await go('#/organizations/organization-1/members');
@@ -293,7 +293,7 @@ module.exports = async function functionChecks({browser, record, errors, out, st
     await settled();
     data = await state();
     const office = () => data.organizations.find(o => o.id === 'organization-2');
-    record('Added storage is charged for the rest of the billing year', office().subscription.storage_gb === 3 &&
+    record('Added storage is charged for the rest of the billing year', office().subscription.storage_gb === 7 &&
       office().billing.invoices.at(-1).description === 'Additional storage, prorated charge' && office().billing.transactions.at(-1).method === 'Visa, *9264');
     await button('Remove storage').click();
     const remove = dialog('Remove storage');
@@ -303,7 +303,7 @@ module.exports = async function functionChecks({browser, record, errors, out, st
     await toast('Adjusted -1 GB of storage.');
     await settled();
     data = await state();
-    record('Removed storage is credited', office().subscription.storage_gb === 2 && office().billing.credit_cents > 0);
+    record('Removed storage is credited', office().subscription.storage_gb === 6 && office().billing.credit_cents > 0);
     await button('Cancel subscription').click();
     const survey = dialog('Help us improve. Why are you canceling?');
     await survey.waitFor();
@@ -377,6 +377,9 @@ module.exports = async function functionChecks({browser, record, errors, out, st
     await help.waitFor();
     await button('OK', help).click();
     record('Get help in the account menu says the help centre is not available here', await help.count() === 0);
+    await page.getByRole('button', {name:/^Account menu/}).click();
+    record('Get the apps in the account menu says the download page is not available here',
+      await saysNotHere(page.getByRole('menuitem', {name:'Get the apps'}), 'The download page for the Bitwarden apps'));
 
     // Functions that need nothing outside the App: the organization's API key and its billing address.
     const apiKey = async action => {

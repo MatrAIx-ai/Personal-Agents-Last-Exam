@@ -8,7 +8,8 @@ const crypto = require('../core/crypto.cjs');
 const orgEvents = require('../core/org-events.cjs');
 const notices = require('../core/notices.cjs');
 const {myMember, premiumSource, personalPremiumStatus, needPremium} = require('../core/plans.cjs');
-const {needMasterPassword, validEmail} = require('../core/user.cjs');
+const {needMasterPassword, needReprompt, validEmail} = require('../core/user.cjs');
+const access = require('../core/access.cjs');
 const strength = require('../strength.cjs');
 const time = require('../time.cjs');
 const {sessionView} = require('./session.cjs');
@@ -17,6 +18,7 @@ const {revokeForPolicy} = require('../core/admin.cjs');
 const {accountByEmail, sameEmail} = require('../accounts.cjs');
 const {dropMember} = require('../core/members.cjs');
 const {personOf} = require('./emergency.cjs');
+const {findVisible} = require('./items.cjs');
 
 const ALPHANUMERIC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
 const RECOVERY = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
@@ -99,6 +101,15 @@ const grantsToMe = data => data.emergency.granted.filter(e => e.grantee?.account
 const ensureRecoveryCode = data => {
   data.account.two_step.recovery_code ??= crypto.randomText(draw(data, 'recovery-code'), 32, RECOVERY);
 };
+// The item editor keeps a saved password hidden until it is shown, so its breach check names
+// the item; Bitwarden's form holds the decrypted password and checks it without recording a view.
+function storedPassword(data, args) {
+  const item = findVisible(data, args.id);
+  needReprompt(data, [item], args.master_password);
+  access.needItemAccess(data, item, 'view_password', 'Your access to this item hides its passwords.');
+  if (!item.login?.password) fail('invalid_value', 'Input is required.');
+  return item.login.password;
+}
 function apiKeyView(data) {
   return {client_id:'user.' + data.account.id, client_secret:data.account.api_key.client_secret, scope:'api', grant_type:'client_credentials',
     rotated_at:data.account.api_key.rotated_at};
@@ -123,7 +134,8 @@ const READS = {
   // The strength meter under a typed password. Each form counts the words the web vault
   // gives it, so the meter agrees with what the save itself scores.
   'keyhollow.password.strength'(ctx, data, args) {
-    const password = args.password ?? '', form = args.form ?? 'master_password';
+    const password = args.id === undefined ? args.password ?? '' : storedPassword(data, args);
+    const form = args.id === undefined ? args.form ?? 'master_password' : 'item';
     if (!password) fail('invalid_value', 'Input is required.');
     if (!STRENGTH_FORMS.includes(form)) fail('invalid_value', 'The form is ' + STRENGTH_FORMS.join(', ') + '.');
     let inputs = strength.formInputs();

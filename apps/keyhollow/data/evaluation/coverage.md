@@ -235,7 +235,7 @@ Before the window: 10 breach report. These are the breach reports Have I Been Pw
 
 ## charlotte: A software startup of ten in Charlotte, with remote staff in Baltimore, Washington and Oakland, on a Teams organization that grows from four seats, with a contractor and a summer intern who leave
 
-11 accounts with 186 items (167 login, 3 card, 5 identity, 7 note, 4 ssh key) with 608 revisions, 12 folders, 4 shared folders, 2 Sends, 11 members, 1039 event log rows and 23 notices. Real records: 138 sites, 20 breaches, 22 equivalent domain groups, 48 two-step directory entries and 5 plans. 638 distinct dates from 2025-01-02 to 2026-12-31, in all 24 months. Seed size 876118 bytes.
+11 accounts with 186 items (167 login, 3 card, 5 identity, 7 note, 4 ssh key) with 608 revisions, 12 folders, 4 shared folders, 2 Sends, 11 members, 1039 event log rows and 23 notices. Real records: 138 sites, 20 breaches, 22 equivalent domain groups, 48 two-step directory entries and 5 plans. 638 distinct dates from 2025-01-02 to 2026-12-31, in all 24 months. Seed size 876119 bytes.
 
 | Month | Sources | Real | Synthetic | Real share | Breach reports | item created | item revised | membership | emergency | emergency request | send | event log | generated | notice |
 | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |

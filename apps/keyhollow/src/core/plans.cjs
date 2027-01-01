@@ -18,11 +18,11 @@ const PLANS = {
     custom_roles:true, reports:true, member_access_report:true, max_collections:null, max_seats:null}
 };
 const PREMIUM_REQUIRED = 'A Premium membership is required to use this feature.';
-// Every paid organization plan includes 1 GB of file storage, and more is sold in 1 GB
-// steps at $4 per GB a year. Bitwarden's public pricing pages do not give the storage price,
-// so it comes from bitwarden/server's plan fixtures (Admin Console inventory, section 7.5)
-// and is not part of the dataset's plan records.
-const BASE_STORAGE_GB = 1, STORAGE_GB_ANNUAL_CENTS = 400, MAX_STORAGE_ADJUSTMENT = 99;
+// Every paid organization plan includes 5 GB of file storage, and more is sold in 1 GB
+// steps at $4 per GB a year. Both figures are those of Bitwarden's plan list, which its web
+// vault reads from https://api.bitwarden.com/plans (read on 1 January 2027); its public pricing
+// pages do not give the storage price, so it is not part of the dataset's plan records.
+const BASE_STORAGE_GB = 5, STORAGE_GB_ANNUAL_CENTS = 400, MAX_STORAGE_ADJUSTMENT = 99;
 const FREE_ORGANIZATION = 'This feature is not available for free organizations. Switch to a paid plan to unlock more features.';
 
 // A cancellation takes effect at the start of the renewal date, in the account's zone.

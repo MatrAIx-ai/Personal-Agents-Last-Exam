@@ -544,4 +544,4 @@ function validateShared(data, bad, {checked}) {
     checkItem(item, org, bad, checked);
   }
 }
-module.exports = {READS, WRITES, EVENTS, itemRow, itemView, createItem, SCOPES, validate, validateShared};
+module.exports = {READS, WRITES, EVENTS, itemRow, itemView, createItem, findVisible, SCOPES, validate, validateShared};
