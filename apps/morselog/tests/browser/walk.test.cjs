@@ -161,6 +161,23 @@ test('Back after a dialog that saved, that led on, or that stood in the address'
   assert.equal(at(), '/diary/' + TODAY);
   await page.reload(); await idle(page);
   assert.equal(await dialogs(), 0);
+  // One press returns from a dialog that a link of another page opened, and asks first when something was typed.
+  for (const typed of [false, true]) {
+    await go('/more/devices');
+    await act(page.getByRole('link', {name: 'Enter a reading from a blood pressure cuff'}));
+    d = dlg('Add Biometric');
+    if (typed) { await d.getByLabel('Systolic').fill('121'); await d.getByLabel('Diastolic').fill('79'); }
+    await back();
+    if (typed) {
+      await act(btn(dlg('Discard what you typed?'), 'Keep writing'));
+      assert.equal(await d.getByLabel('Systolic').inputValue(), '121');
+      await back();
+      await act(btn(dlg('Discard what you typed?'), 'Discard'));
+    }
+    assert.equal(at(), '/more/devices');
+    assert.equal(await dialogs(), 0);
+  }
+  await go('/diary/' + TODAY);
   // A question on top of a dialog: Back answers the question with no, and the dialog stays.
   await act(page.locator('.entry[data-entry-id]').first());
   d = dlg('Edit Diary Entry');
@@ -402,7 +419,7 @@ test('the diary, the report and the targets page measure the macros against the 
     assert.ok(Math.abs(Number(cells[4].replace('%', '')) - percent) <= 1, id + ': ' + cells[4] + ' and ' + percent + '%');
   }
   await go('/targets?date=' + DAY + '&tab=carbohydrates');
-  assert.match(await text(page.locator('.targets-table tr[data-nutrient="net_carbs"]')), new RegExp(String(diary.net_carbs.grams).replace('.', '\\.') + ' g from the macro targets'));
+  assert.match(await text(page.locator('.targets-table tr[data-nutrient="net_carbs"]')), new RegExp(String(diary.net_carbs.grams).replace('.', '\\.') + ' g, macro targets'));
 });
 
 test('the parts of the day’s energy add up to its total, and a balance that leaves foods out says so', async () => {
@@ -440,6 +457,120 @@ test('the days of a repeating item keep their capital letters in the message', a
   await act(btn(d, 'REPEAT THIS FOOD'));
   committed(since, 'repeats.save');
   assert.match(await text(page.locator('.toast')), /repeats in Dinner: Wed$/);
+  await reset();
+});
+
+// ---- readings, days, recipes, devices (18, 19, 20, 22) ----
+test('a new reading starts at the present time, and a day can go without the template of its weekday', async () => {
+  await reset();
+  await go('/diary/' + TODAY + '?add=biometric&kind=weight');
+  let d = dlg('Add Biometric'), since = mark(page);
+  assert.equal(await d.getByLabel('Time').inputValue(), '09:00', 'the clock of the top strip');
+  await d.getByLabel('Weight').fill('67.3');
+  await act(btn(d, 'ADD TO DIARY'));
+  assert.equal(Date.parse(committed(since, 'biometrics.add').result.reading.taken_at), Date.parse('2026-11-18T09:00:00-08:00'));
+  // A time of one's own is kept.
+  await go('/diary/' + TODAY + '?add=biometric&kind=weight');
+  d = dlg('Add Biometric'); since = mark(page);
+  await d.getByLabel('Time').fill('06:15');
+  await d.getByLabel('Weight').fill('67.1');
+  await act(btn(d, 'ADD TO DIARY'));
+  assert.equal(Date.parse(committed(since, 'biometrics.add').result.reading.taken_at), Date.parse('2026-11-18T06:15:00-08:00'));
+
+  // Thursdays use the template "Strength day".
+  await go('/diary/2026-11-19');
+  assert.match(await text(page.locator('.target-card')), /Strength day, from your schedule/);
+  await act(page.locator('.target-card'));
+  d = dlg('Targets for This Day'); since = mark(page);
+  await d.getByText('Your usual targets', {exact: true}).click();
+  await act(btn(d, 'SAVE'));
+  committed(since, 'macros.set_day');
+  assert.match(await text(page.locator('.target-card')), /Usual targets, this day only/);
+  const {plan, energy} = (await agent('diary.get', {date: '2026-11-19'})).targets;
+  assert.deepEqual([plan.source, plan.template_id, energy.kcal], ['day', null, 1850]);
+  await act(page.locator('.target-card'));
+  await d.getByText('The weekly schedule', {exact: true}).click();
+  await act(btn(d, 'SAVE'));
+  assert.match(await text(page.locator('.target-card')), /Strength day, from your schedule/);
+  await reset();
+});
+
+test('an archived recipe is listed apart and can be brought back', async () => {
+  await reset();
+  await go('/foods/recipes');
+  const open = page.getByRole('link', {name: /^Show the (archived one|\d+ archived ones)$/}), had = (await agent('recipes.list', {include_archived: true})).recipes.filter(r => r.status === 'archived').length;
+  assert.equal(await open.count(), had ? 1 : 0);
+  await go('/foods/recipes/rcp-0015');
+  const name = await text(page.locator('h1'));
+  await act(btn(page, 'Archive'));
+  assert.match(await text(dlg('Archive ' + name + '?')), /bring it back/);
+  await act(btn(dlg('Archive ' + name + '?'), 'Archive'));
+  await go('/foods/recipes');
+  assert.equal(await page.locator('.list-row[data-recipe-id="rcp-0015"]').count(), 0);
+  await act(open);
+  assert.equal(await page.locator('.list-row').count(), had + 1);
+  await act(page.locator('.list-row[data-recipe-id="rcp-0015"]'));
+  const since = mark(page);
+  await act(btn(page, 'Restore'));
+  committed(since, 'recipes.restore');
+  assert.ok(await page.getByRole('link', {name: 'Edit recipe'}).isVisible());
+  await go('/foods/recipes');
+  assert.equal(await page.locator('.list-row[data-recipe-id="rcp-0015"]').count(), 1);
+  await reset();
+});
+
+test('every page says the same about the devices of the account', async () => {
+  await go('/more/devices');
+  const names = await page.locator('[data-device]').evaluateAll(all => all.map(x => x.dataset.device));
+  assert.ok(names.length > 1);
+  for (const p of ['/dashboard', '/targets']) {
+    await go(p);
+    const all = await text(page.locator('main'));
+    assert.match(all, new RegExp(names.length + ' devices have sent readings to this diary'), p);
+    for (const n of names) assert.ok(all.includes(n), p + ' names ' + n);
+    assert.doesNotMatch(all, /None connected|none can be connected/i, p);
+  }
+});
+
+// ---- one reason, one activity (16, 17) ----
+test('a change that loosens a professional’s limit asks for one reason, in one field', async () => {
+  await reset();
+  await go('/targets?tab=minerals');
+  await act(btn(page, 'Edit Sodium target'));
+  const d = dlg('Edit Target: Sodium'), since = mark(page);
+  assert.equal(await d.getByLabel(/reason/i).count(), 1);
+  await d.getByLabel('Maximum', {exact: true}).fill('2300');
+  await act(btn(d, 'SAVE TARGET'));
+  assert.equal(await d.locator('.form-error').getAttribute('data-code'), 'override_reason_required');
+  assert.equal(await d.getByLabel(/reason/i).count(), 1, 'still one field');
+  await d.getByLabel('Reason').fill('Training in the heat');
+  await act(btn(d, 'SAVE TARGET'));
+  const {target_version: v} = committed(since, 'targets.set').result;
+  assert.deepEqual([v.reason, v.override], ['Training in the heat', true]);
+  const item = await text(page.locator('.history-item').first());
+  assert.equal(item.match(/Training in the heat/g).length, 1); assert.match(item, /override/i);
+  await reset();
+});
+
+test('the profile and Energy You Use show and change one activity level', async () => {
+  await reset();
+  const LEVELS = ['None', 'Sedentary', 'Lightly active', 'Moderately active', 'Very active'];
+  await go('/targets');
+  const level = page.getByLabel('Activity level'), shown = () => text(page.locator('[data-field="baseline"] .set-value strong'));
+  assert.deepEqual(await level.locator('option').allInnerTexts(), LEVELS);
+  assert.equal(await level.evaluate(e => e.selectedOptions[0].text), await shown());
+  await level.selectOption({label: 'Very active'});
+  let since = mark(page);
+  await act(btn(page, 'SAVE PROFILE'));
+  committed(since, 'profile.update');
+  assert.equal(await shown(), 'Very active');
+  await act(btn(page, 'Update baseline activity'));
+  const d = page.locator('dialog.modal[open]');
+  await d.getByText('Sedentary', {exact: false}).first().click();
+  since = mark(page);
+  await act(btn(d, 'SAVE'));
+  committed(since, 'profile.update');
+  assert.equal(await level.evaluate(e => e.selectedOptions[0].text), 'Sedentary');
   await reset();
 });
 

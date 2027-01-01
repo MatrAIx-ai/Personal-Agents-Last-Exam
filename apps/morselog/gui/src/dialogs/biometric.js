@@ -109,7 +109,8 @@ export function openBiometric({date, reading, refresh, kind, tab, query = '', sy
 
   // ---- step 2: the form ----
   const inputs = {};
-  const at = editing ? localParts(reading.taken_at) : {date, time: '08:00'};
+  // A new reading starts at the present time; `now` comes with the measures.
+  const at = editing ? localParts(reading.taken_at) : {date, time: ''};
   const dateIn = h('input', {type: 'date', class: 'date-input', 'aria-label': 'Date', value: at.date, required: true});
   const timeIn = h('input', {type: 'time', class: 'time-input', 'aria-label': 'Time', value: at.time, required: true});
   const groupSel = select([['', 'Biometrics'], ...MEALS.map(x => [x.id, x.name])], (editing && reading.group) || '', {'aria-label': 'Diary group', class: 'meal-select'});
@@ -219,7 +220,9 @@ export function openBiometric({date, reading, refresh, kind, tab, query = '', sy
     const taken = dateIn.value && timeIn.value ? localInstant(dateIn.value, timeIn.value) : null, first = Object.keys(inputs)[0];
     if (v[first] === undefined) { m.error({code: 'required', message: 'Enter a value first.'}); inputs[first].focus(); return null; }
     if (!editing) {
-      const args = {kind: state.kind, taken_at: taken, unit: unitSel.value, ...v};
+      // Left as it stood, the time is the App's own: the moment it saves the reading.
+      const now = state.now && dateIn.value === state.now.date && timeIn.value === state.now.time;
+      const args = {kind: state.kind, ...(now ? {} : {taken_at: taken}), unit: unitSel.value, ...v};
       if (state.kind === 'glucose') args.context = ctxSel.value;
       if (groupSel.value) args.group = groupSel.value;
       return w.submit('biometrics.add', args, async r => {
@@ -252,7 +255,7 @@ export function openBiometric({date, reading, refresh, kind, tab, query = '', sy
   show(state.kind ? 'form' : 'picker');
   if (state.kind) clear(form, h('p', {class: 'detail-empty'}, 'Loading…')); else { drawList(); search.focus(); }
   m.el.setAttribute('aria-busy', 'true');
-  read('measures.list', editing ? {include_archived: true} : {date}).then(r => { state.measures = r.measures; }, e => { state.failed = e; }).then(() => {
+  read('measures.list', editing ? {include_archived: true} : {date}).then(r => { state.measures = r.measures; if (!editing && !timeIn.value) { state.now = localParts(r.now); at.time = state.now.time; timeIn.value = at.time; } }, e => { state.failed = e; }).then(() => {
     m.el.removeAttribute('aria-busy');
     if (!m.open) return;
     if (state.failed && state.kind) { clear(form); addBtn.disabled = true; m.error(state.failed); return; }

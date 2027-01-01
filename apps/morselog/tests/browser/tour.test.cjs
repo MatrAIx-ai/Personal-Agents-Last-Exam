@@ -235,7 +235,7 @@ test('tour: save a diary meal, log it, and log what repeats', async () => {
   await openRail('Foods', 'Repeat Items');
   await s.step(page, 'repeat-page', 'Rail: Foods, Repeating Items: what is due on a day, and every item with its weekdays');
   await go('/diary/' + TODAY);
-  await act(page.getByRole('link', {name: 'SUGGEST FOOD'}));
+  await act(page.locator('main').getByRole('link', {name: 'SUGGEST FOOD'}));
   await s.step(page, 'suggest', 'SUGGEST FOOD on the diary: foods that fill the day’s gaps without passing a maximum');
   await openRail('Foods', 'Ask the Oracle');
   await s.step(page, 'finder', 'Rail: Foods, Ask the Oracle: foods ranked by one nutrient');

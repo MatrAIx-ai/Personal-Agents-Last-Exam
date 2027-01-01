@@ -213,7 +213,7 @@ test('the printed report, the CSV file and the shared view', async () => {
   await look('print');
   await page.emulateMedia({media: 'screen'});
   const {text} = await agent('reports.export', {kind: 'diary', from: TODAY, to: TODAY, nutrients: ['energy']});
-  assert.match(text.split(/\r?\n/).find(l => l.includes('Harbor fish taco')), /,2,serving,,860$/);
+  assert.match(text.split(/\r?\n/).find(l => l.includes('Harbor fish taco')), /,2,serving,,860,$/);
   const share = (await agent('shares.list')).shares.find(s => s.status === 'active' && s.scopes.includes('diary'));
   await go('/more/sharing/preview/' + share.id + '?date=' + TODAY);
   const row = page.locator('.preview-foods tr').filter({hasText: NAME});

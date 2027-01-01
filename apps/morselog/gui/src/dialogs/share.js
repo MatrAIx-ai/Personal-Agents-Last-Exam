@@ -3,7 +3,7 @@
 import {h, icon} from '../dom.js';
 import {read} from '../bridge.js';
 import {modal, writer, toast, field, select} from '../dialog.js';
-import {addDays, dateDay, grouped, isDate} from '../format.js';
+import {addDays, dateDay, grouped, isDate, listed} from '../format.js';
 
 export const SCOPES = [
   ['diary', 'Food diary', 'Each food with its amount, and the nutrient totals of the day.'],
@@ -16,7 +16,7 @@ export const ROLES = [['dietitian', 'Dietitian'], ['clinician', 'Clinician'], ['
 export const roleName = id => ROLES.find(r => r[0] === id)?.[1] || id;
 export const STATUS = {invited: ['Invited', 'badge-info'], active: ['Active', 'badge-ok'], declined: ['Declined', 'badge-muted'], revoked: ['Ended', 'badge-muted'], expired: ['Expired', 'badge-muted']};
 export const isOpen = share => share.status === 'invited' || share.status === 'active';
-export const listed = words => words.length < 2 ? words.join('') : words.slice(0, -1).join(', ') + ' and ' + words[words.length - 1];
+export {listed};
 
 // "Food diary", "Biometrics: Blood Pressure" ... one label for each part of a share.
 export function scopeLabels(terms, kinds) {

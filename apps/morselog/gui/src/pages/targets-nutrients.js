@@ -38,7 +38,7 @@ export function nutrientsCard({o, date, form, refresh, query, setQuery}) {
     }
     const row = rows.get(spec.id), net = row.nutrient === 'net_carbs';
     // A macro of the split is held to one amount. Limits that somebody set besides it stay in their columns.
-    const split = row.target === null ? null : h('span', {class: 'from-split'}, grouped(row.target, 1) + ' ' + row.unit + ' from the macro targets');
+    const split = row.target === null ? null : h('span', {class: 'from-split'}, grouped(row.target, 1) + ' ' + row.unit, h('span', {class: 'muted'}, ', macro targets'));
     return h('tr', {dataset: {nutrient: row.nutrient}}, h('td', {class: spec.indent ? 'indent-' + spec.indent : ''}, row.name,
       row.set_by === 'self' || row.set_by === 'professional' ? h('span', {class: 'name-by'}, setByBadge(row.set_by, row.override)) : null, split && (row.minimum !== null || row.maximum !== null) ? split : null),
     split && row.minimum === null && row.maximum === null ? h('td', {class: 'num', colspan: '2'}, split) : [amount(row.minimum, row.unit), amount(row.maximum, row.unit)],

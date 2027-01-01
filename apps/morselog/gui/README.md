@@ -70,7 +70,7 @@ Every rail item opens a page, and every control works or says plainly why it can
 | `/diary/YYYY-MM-DD` (`/`, `/diary` open today) | Toolbar (food, exercise, biometric, note, fast, day actions), meals whose headers sum their entries, exercise, biometrics, fasts and note rows; Energy Summary as rings or numbers (eaten, burned, left) beside the targets; Nutrition Scores, Highlighted Nutrients, the nutrient tables and Nutrient Balances; date card with the check mark that completes the day and the calendar, targets for the day, the cycle (when tracked), water |
 | `/trends/charts`, `/trends/report`, `/trends/print`, `/trends/snapshots` | Charts of any nutrient or measure; averages against targets with CSV export; the print view; two periods or days side by side |
 | `/foods/custom[/<id>]` | Custom foods: list, detail with nutrition facts and versions, create, edit, archive, log |
-| `/foods/recipes[/new, /<id>, /<id>/edit]` | Recipes: list, detail, the editor with live nutrition, import from pasted text |
+| `/foods/recipes[/new, /<id>, /<id>/edit]` | Recipes: list (`?archived=1`: the archived ones, which can be restored), detail, the editor with live nutrition, import from pasted text |
 | `/foods/meals`, `/foods/repeat` | Custom Meals; Repeat Items, foods eaten on chosen weekdays |
 | `/foods/suggest`, `/foods/finder`, `/foods/search` | Suggest Food fills a day's unmet targets; Ask the Oracle ranks foods by a nutrient; Search Foods shows every detail of a food |
 | `/targets[?date=…&tab=…&macro=…]` | Targets + Profile: energy and macros (Ratios, Fixed Targets, Keto Calculator), weight goal and weekly check-in, energy you use, nutrient targets with what the diary shows, profile, target history |

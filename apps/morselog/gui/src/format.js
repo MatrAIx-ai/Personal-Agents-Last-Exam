@@ -111,3 +111,5 @@ export function unitText(unit, grams, amount) {
 export const portionText = p => sized(p.label) + (p.grams === null ? ' (weight not listed)' : ' (' + num(p.grams, 1) + ' g)');
 // What a saved meal weighs. One food without a weight leaves the whole without one.
 export const mealWeight = (grams, times = 1) => (grams === null ? 'total weight not available' : grouped(grams * times, 1) + ' g');
+// "salt, oil and pepper"
+export const listed = words => words.length < 2 ? words.join('') : words.slice(0, -1).join(', ') + ' and ' + words[words.length - 1];

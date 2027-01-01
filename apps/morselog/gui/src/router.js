@@ -76,7 +76,10 @@ export const query = path => new URLSearchParams(location.pathname === path ? lo
 const step = () => !!(history.state && history.state.dialog);
 let onStep = false, shownAt = '', leaving = false;
 function put(how, state, href) { history[how](state, '', href); onStep = step(); shownAt = location.href; }
-dialogSteps.opened = () => { if (step()) return; keepPlace(); put('pushState', {dialog: true}, location.href); };
+// A dialog that the address of a link asked for needs no step of its own: Back returns to where the link was.
+let drawn = '';
+const asksDialog = () => location.search === drawn && /[?&](add|open|export)=/.test(location.search);
+dialogSteps.opened = () => { if (step() || asksDialog()) return; keepPlace(); put('pushState', {dialog: true}, location.href); };
 const mayLeave = () => confirm({title: 'Leave without saving?', text: 'What you wrote here is not saved. It waits on this page until you close this tab.', yes: 'Leave', no: 'Stay'});
 // One more step back, for a step that has nothing of its own. Where there is none before it, the page simply stays.
 function passOver() {
@@ -96,6 +99,11 @@ function onPop() {
     put('replaceState', history.state, left);      // the dialog takes its own choices out of this address, if it has any
     dialog.close();
     if (topDialog()) stay({dialog: true});      // the one under it is still open
+    return;
+  }
+  if (!leaving && dialog && !samePlace(left, here) && (dialog.el.hasAttribute('data-busy') || dialog.unsaved())) {
+    stay(null);
+    dialog.leave().then(yes => { if (yes) { leaving = true; passOver(); } });
     return;
   }
   if (!leaving && unsavedHere() && !samePlace(left, here)) {
@@ -141,6 +149,7 @@ export function setQuery(params, {push = false} = {}) {
 
 export async function render({keepScroll = false, top = 0} = {}) {
   const my = ++seq, since = performance.now();
+  drawn = location.search;
   const url = new URL(location.href);
   const path = url.pathname.length > 1 ? url.pathname.replace(/\/+$/, '') : url.pathname;
   const route = ROUTES.find(r => r.re.test(path));

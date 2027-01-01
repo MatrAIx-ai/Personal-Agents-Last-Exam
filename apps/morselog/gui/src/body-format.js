@@ -1,5 +1,5 @@
 // How the body pages write weights, lengths, macros and the choices of the profile.
-import {num, grouped} from './format.js';
+import {num, grouped, listed} from './format.js';
 
 const KG_PER = {kg: 1, lb: 0.45359237, st: 6.35029318}, CM_PER_IN = 2.54;
 export const MASS_CHOICES = [['g', 'kg, cm, °C'], ['oz', 'lb, in, °F'], ['st', 'stone, cm, °C']];
@@ -55,3 +55,6 @@ export const baselineName = id => BASELINES.find(b => b[0] === id)[1];
 export const WEEKDAYS = [['mon', 'Monday'], ['tue', 'Tuesday'], ['wed', 'Wednesday'], ['thu', 'Thursday'], ['fri', 'Friday'], ['sat', 'Saturday'], ['sun', 'Sunday']];
 export const weekdayName = id => WEEKDAYS.find(d => d[0] === id)[1];
 export const planText = plan => (plan.source === 'day' ? 'the template “' + plan.name + '”, chosen for this day' : 'the template “' + plan.name + '” in your weekly schedule');
+// The devices whose readings are in the diary (`devices` of dashboard.get, targets.overview and account.get), in one sentence.
+export const devicesText = devices => (!devices.length ? 'No device has sent a reading to this diary yet.'
+  : (devices.length === 1 ? 'One device has' : devices.length + ' devices have') + ' sent readings to this diary: ' + listed(devices.map(d => d.label)) + '.');

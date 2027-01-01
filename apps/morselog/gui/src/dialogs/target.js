@@ -79,7 +79,7 @@ export function openEnergyTarget({t, date, refresh}) {
   const w = writer(m, {reload: () => refresh(), explain: (e, name, a) => e.code === 'invalid_range' && splitOff(a) ?
     'The macro shares add up to ' + num(a.macros.protein + a.macros.carbs + a.macros.fat, 1) + '%. Change them so that the three shares make 100%.' : null});
   const over = overrideBox();
-  m.body.append(t.plan ? h('p', {class: 'banner banner-info'}, 'This day follows ' + planText(t.plan) + ', which goes before the targets here. What you save applies to days without a template.') : null,
+  m.body.append(t.plan?.template_id ? h('p', {class: 'banner banner-info'}, 'This day follows ' + planText(t.plan) + ', which goes before the targets here. What you save applies to days without a template.') : null,
     h('div', {class: 'fd-form'}, field('Energy target (kcal)', kcal), field('Effective from', from)),
     h('h4', {class: 'mini-title'}, 'MACRO TARGETS'),
     h('div', {class: 'fd-form'}, field('Mode', mode), field('Protein', p), field('Carbs', c), field('Fat', f)), unit, total,

@@ -5,7 +5,7 @@ import {num, grouped, dateMedium, dateDay, isDate} from '../format.js';
 import {field, select, toast} from '../dialog.js';
 import {setRow, linkButton, toggle, choice, overrideBox} from '../forms.js';
 import {fieldProblem, changed} from '../form-problem.js';
-import {KCAL, MACROS, macroLabel, carbsName, baselineName, signed, massText, planText} from '../body-format.js';
+import {KCAL, MACROS, macroLabel, carbsName, baselineName, signed, massText, planText, devicesText} from '../body-format.js';
 import {openEnergyTarget} from '../dialogs/target.js';
 import {openBaseline} from '../dialogs/energy-use.js';
 import {groupText} from './targets-nutrients.js';
@@ -17,7 +17,7 @@ const plain = (x, digits = 1) => (x === null || x === undefined ? '' : String(Nu
 // Where the day's energy target comes from, in words.
 function energySource({targets: t, goals}) {
   const e = t.energy;
-  if (t.plan && e.version_id === t.plan.template_id) return 'From ' + planText(t.plan);
+  if (t.plan?.template_id && e.version_id === t.plan.template_id) return 'From ' + planText(t.plan);
   if (goals.goal && e.version_id === goals.goal.target_version_id) return 'Set by your weight goal';
   if (e.set_by === 'default') return 'Default for ' + groupText(t.defaults_source.group) + ', from the Dietary Guidelines';
   return e.set_by ? 'Set by ' + SET_BY[e.set_by].toLowerCase() : 'Nothing sets it yet';
@@ -45,7 +45,7 @@ const heldNote = t => (t.held.length ? h('p', {class: 'banner banner-info'}, ico
 // ---- macro targets ----
 function macroBox({o, date, form, refresh, query, setQuery}) {
   const {targets: t, settings, profile: p, goals} = o, m = t.macros, kcal = t.energy.kcal;
-  const fromPlan = !!(m && t.plan && m.version_id === t.plan.template_id);
+  const fromPlan = !!(m && t.plan?.template_id && m.version_id === t.plan.template_id);
   const shares = m && (m.mode === 'percent' ? m : kcal ? Object.fromEntries(MACROS.map(([id]) => [id, m.grams[id] * KCAL[id] / kcal * 100])) : null);
   let mode = MODES.some(x => x[0] === query.macro) ? query.macro : m ? m.mode : 'percent';
   const body = h('div', {class: 'macro-panel', role: 'tabpanel'});
@@ -207,7 +207,7 @@ export function expenditureCard({o, date, form, refresh}) {
     x.bmr === null ? box(h('p', {class: 'box-text'}, 'Log a weight in the card above to see the energy you use.'))
       : h('div', {class: 'use-box'}, h('div', {class: 'use-total'}, h('span', {}, 'Energy used'), h('strong', {}, kcal(x.total))),
         h('ul', {class: 'use-parts'}, part('use-bmr', 'BMR (Basal Metabolic Rate)', kcal(x.bmr)), part('use-baseline', 'Baseline Activity', kcal(x.baseline)),
-          part('use-tracker', 'Activity Tracker', h('span', {}, 'None connected. ', link('/more/devices', {}, 'See devices'))),
+          part('use-tracker', 'Activity Tracker', h('span', {}, 'None of its own. ' + devicesText(o.devices) + ' ', link('/more/devices', {}, 'See devices'))),
           part('use-exercise', 'Exercise', x.exercise ? kcal(x.exercise) : 'None logged'), s.tef ? part('use-tef', 'Digesting Food', kcal(x.tef)) : null)),
     p.weight ? h('p', {class: 'form-note'}, 'Uses your weight of ' + massText(p.weight.kg, p.units) + ' from ' + dateMedium(p.weight.date) + '.') : null);
   return card;
