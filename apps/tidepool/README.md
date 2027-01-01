@@ -286,17 +286,17 @@ The music catalogue and four of the eight shows are real; the family's records, 
 
 ### Real share
 
-Real: every stored fact from a public source; fields Tidepool derives by its own rule (a track's file size, an episode's played marker) do not make a record synthetic. Mixed: a real record with an unsourced part that describes the work, named per kind. Synthetic: written for this package, with the reason per kind. `node dev/coverage-report.cjs` recomputes every figure; `evidence/data/record-kinds.md` is the same table in the env-real-data skill's form.
+A record is **wholly real** when every fact it stores comes from a public source, and **mixed** when it is a real record in which Tidepool computed or set at least one field, such as a file size or the point where an episode counts as played. Synthetic records are written for this package, with the reason per kind. `node dev/coverage-report.cjs` recomputes every figure here from `evidence/data/labels.json`, the labels of the real-data check; `evidence/data/record-kinds.md` is the same table in the env-real-data skill's form, and `docs/validation/tidepool/coverage.json` is the script's JSON output. All of them count the same way. Earlier revisions counted some records as real although Tidepool had computed a field in them: that gave 30.4% wholly real, and wholly real dated records ahead of synthetic ones in 8 of 24 months. By this rule it is 13.8%, and 0 of 24 months. Real and mixed together stay at 61.2%, and ahead in 10 of 24 months.
 
-**All records, by kind** (4,383 records: 1,331 real, 1,350 mixed, 1,702 synthetic; 61.2% real or mixed, 30.4% real only). This count takes each record of every kind once, every track included; the 3,541 records in `dataset.json` are counted the way the fixture counts them (the plugin's `records()`), so the two totals differ by design:
+**All records, by kind** (4,383 records: 604 wholly real, 2,077 mixed, 1,702 synthetic; 61.2% real or mixed, 13.8% wholly real). This count takes each record of every kind once, every track included; the 3,541 records in `dataset.json` are counted the way the fixture counts them (the plugin's `records()`), so the two totals differ by design:
 
 | Kind | Records | Real | Mixed | Synthetic | Source (real) | Why synthetic |
 | --- | ---: | ---: | ---: | ---: | --- | --- |
 | artists | 267 | 267 | 0 | 0 | MusicBrainz artist; the bio is Wikidata's English description where the English Wikipedia lead checks it (its origin kept only where the lead agrees), otherwise a plain line of what MusicBrainz states |  |
 | albums (albums, EPs, singles) | 333 | 333 | 0 | 0 | MusicBrainz release group and its standard release (title, first release date, track list) with the group's artist credit; the artist is the first credited |  |
-| tracks | 1425 | 219 | 1206 | 0 | MusicBrainz recordings (title, length); explicit flag real where MusicBrainz marks the recording or pairs it with a clean twin, otherwise unsourced (mixed) |  |
+| tracks | 1425 | 0 | 1425 | 0 | MusicBrainz recordings (title, length); explicit flag as MusicBrainz marks the recording or pairs it with a clean twin, otherwise set by Tidepool (1,206 tracks, field `explicit`); Tidepool computes every file size (field `bytes`), so all are mixed |  |
 | shows | 8 | 4 | 0 | 4 | Public podcast feeds: NASA x3 (public domain) and Hacker Public Radio (CC BY-SA 4.0) | No Tier A feed plays this part. Tier A means public domain or CC BY / CC BY-SA: the approved scope uses NASA's three podcasts and Hacker Public Radio, and on 2026-12-14 the feeds read from NOAA, NASA, CDC, NIH, NPS and USGS were too sparse, had stopped in 2025 or are for personal use only. So the show and its episodes stay synthetic. |
-| episodes | 786 | 508 | 144 | 134 | Feed items as published: episode number, title, publication time, duration, explicit flag (the channel's itunes:explicit where an item has none, as the podcast feed rules apply it, so still the feed's), file size (Hacker Public Radio's; NASA's three feeds give a length of 0, so Tidepool computes it at 16,000 bytes a second of the duration and those episodes are mixed, field `size`) and Hacker Public Radio's host; the season where the feed numbers episodes within more than one season; notes: the item's own text (see text_policy); no chapters. An item with no episode number has none in Tidepool either | Episodes of the four shows that stay synthetic (see shows). |
+| episodes | 786 | 0 | 652 | 134 | Feed items as published: episode number, title, publication time, duration, explicit flag (the channel's itunes:explicit where an item has none, as the podcast feed rules apply it, so still the feed's), file size (Hacker Public Radio's; NASA's three feeds give a length of 0, so Tidepool computes it at 16,000 bytes a second of the duration, field `bytes`) and Hacker Public Radio's host; the season where the feed numbers episodes within more than one season; notes: the item's own text (see text_policy); no chapters. An item with no episode number has none in Tidepool either. Tidepool computes the point where each episode counts as played (field `end_of_content_s`), so all are mixed | Episodes of the four shows that stay synthetic (see shows). |
 | plans | 3 | 0 | 0 | 3 |  | Tidepool's own plans and prices (the reviewer allowed either on 2026-12-12); no source gives the 2025-26 price history behind the invoices. |
 | members | 4 | 0 | 0 | 4 |  | The family's own records: the family stays private (reviewer, 2026-12-12). |
 | invitations | 1 | 0 | 0 | 1 |  | The family's own records: the family stays private. |
@@ -312,7 +312,7 @@ Real: every stored fact from a public source; fields Tidepool derives by its own
 | playlists | 6 | 0 | 0 | 6 |  | The members' own playlists. |
 | notifications | 239 | 0 | 0 | 239 |  | Notices written by the App's rules (new episodes of followed shows, playlist edits, a declined charge). |
 | billing (plan changes and payments) | 26 | 0 | 0 | 26 |  | The account's own invoices and plan changes. |
-| **All records** | 4383 | 1331 | 1350 | 1702 |  |  |
+| **All records** | 4383 | 604 | 2077 | 1702 |  |  |
 
 Parts counted with their record, not again: album track lists (part of albums) 1336 (real; MusicBrainz standard release); playlist entries (part of playlists) 35 (synthetic; The members' own playlists.); episode chapters 461 (synthetic; Chapters exist only on the synthetic shows' episodes; real episodes carry none (the approved proposal's "chapters and short notes" are kept synthetic, as the reviewer asked).).
 
@@ -320,65 +320,65 @@ Parts counted with their record, not again: album track lists (part of albums) 1
 
 | Month | Releases real | Releases synthetic | Releases real or mixed | Episodes real | Episodes mixed | Episodes synthetic | Episodes real or mixed |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 2025-01 | 4 | 0 | 100.0% | 22 | 6 | 5 | 84.8% |
-| 2025-02 | 3 | 0 | 100.0% | 20 | 4 | 5 | 82.8% |
-| 2025-03 | 3 | 0 | 100.0% | 22 | 5 | 6 | 81.8% |
-| 2025-04 | 7 | 0 | 100.0% | 22 | 9 | 5 | 86.1% |
-| 2025-05 | 13 | 0 | 100.0% | 21 | 7 | 7 | 80.0% |
-| 2025-06 | 10 | 0 | 100.0% | 22 | 5 | 4 | 87.1% |
-| 2025-07 | 7 | 0 | 100.0% | 23 | 3 | 2 | 92.9% |
-| 2025-08 | 7 | 0 | 100.0% | 21 | 6 | 6 | 81.8% |
-| 2025-09 | 5 | 0 | 100.0% | 22 | 6 | 5 | 84.8% |
-| 2025-10 | 2 | 0 | 100.0% | 22 | 0 | 6 | 78.6% |
-| 2025-11 | 3 | 0 | 100.0% | 21 | 1 | 2 | 91.7% |
-| 2025-12 | 1 | 0 | 100.0% | 23 | 5 | 3 | 90.3% |
-| 2026-01 | 15 | 0 | 100.0% | 21 | 8 | 5 | 85.3% |
-| 2026-02 | 20 | 0 | 100.0% | 20 | 7 | 5 | 84.4% |
-| 2026-03 | 24 | 0 | 100.0% | 23 | 7 | 8 | 78.9% |
-| 2026-04 | 32 | 0 | 100.0% | 22 | 7 | 8 | 78.4% |
-| 2026-05 | 18 | 0 | 100.0% | 21 | 8 | 7 | 80.6% |
-| 2026-06 | 28 | 0 | 100.0% | 22 | 7 | 7 | 80.6% |
-| 2026-07 | 21 | 0 | 100.0% | 22 | 7 | 6 | 82.9% |
-| 2026-08 | 25 | 0 | 100.0% | 22 | 11 | 8 | 80.5% |
-| 2026-09 | 30 | 0 | 100.0% | 22 | 8 | 7 | 81.1% |
-| 2026-10 | 24 | 0 | 100.0% | 21 | 8 | 8 | 78.4% |
-| 2026-11 | 14 | 0 | 100.0% | 22 | 6 | 4 | 87.5% |
-| 2026-12 | 0 | 0 |  | 9 | 3 | 5 | 70.6% |
+| 2025-01 | 4 | 0 | 100.0% | 0 | 28 | 5 | 84.8% |
+| 2025-02 | 3 | 0 | 100.0% | 0 | 24 | 5 | 82.8% |
+| 2025-03 | 3 | 0 | 100.0% | 0 | 27 | 6 | 81.8% |
+| 2025-04 | 7 | 0 | 100.0% | 0 | 31 | 5 | 86.1% |
+| 2025-05 | 13 | 0 | 100.0% | 0 | 28 | 7 | 80.0% |
+| 2025-06 | 10 | 0 | 100.0% | 0 | 27 | 4 | 87.1% |
+| 2025-07 | 7 | 0 | 100.0% | 0 | 26 | 2 | 92.9% |
+| 2025-08 | 7 | 0 | 100.0% | 0 | 27 | 6 | 81.8% |
+| 2025-09 | 5 | 0 | 100.0% | 0 | 28 | 5 | 84.8% |
+| 2025-10 | 2 | 0 | 100.0% | 0 | 22 | 6 | 78.6% |
+| 2025-11 | 3 | 0 | 100.0% | 0 | 22 | 2 | 91.7% |
+| 2025-12 | 1 | 0 | 100.0% | 0 | 28 | 3 | 90.3% |
+| 2026-01 | 15 | 0 | 100.0% | 0 | 29 | 5 | 85.3% |
+| 2026-02 | 20 | 0 | 100.0% | 0 | 27 | 5 | 84.4% |
+| 2026-03 | 24 | 0 | 100.0% | 0 | 30 | 8 | 78.9% |
+| 2026-04 | 32 | 0 | 100.0% | 0 | 29 | 8 | 78.4% |
+| 2026-05 | 18 | 0 | 100.0% | 0 | 29 | 7 | 80.6% |
+| 2026-06 | 28 | 0 | 100.0% | 0 | 29 | 7 | 80.6% |
+| 2026-07 | 21 | 0 | 100.0% | 0 | 29 | 6 | 82.9% |
+| 2026-08 | 25 | 0 | 100.0% | 0 | 33 | 8 | 80.5% |
+| 2026-09 | 30 | 0 | 100.0% | 0 | 30 | 7 | 81.1% |
+| 2026-10 | 24 | 0 | 100.0% | 0 | 29 | 8 | 78.4% |
+| 2026-11 | 14 | 0 | 100.0% | 0 | 28 | 4 | 87.5% |
+| 2026-12 | 0 | 0 |  | 0 | 12 | 5 | 70.6% |
 | Undated | artists 267 real of 267 |  | 100.0% | tracks 1425 of 1425 | shows 4 of 8 |  | tracks 100.0%, shows 50.0% |
 
-**Dated records, by kind and month** (2,319 counted: 824 real, 144 mixed, 1,351 synthetic; 35.5% real, 41.7% real or mixed). The mixed ones are NASA's episodes, field `size`. Real records alone outnumber synthetic ones in 8 of 24 months (10 counting the mixed ones), and no longer in the other 16: 2025-01, 2025-04, 2025-05, 2025-08, 2025-09, 2026-01, 2026-02, 2026-03, 2026-04, 2026-05, 2026-06, 2026-07, 2026-08, 2026-09, 2026-10, 2026-11. Until the review of Dec. 17, 2026 real records alone led every month by at least 1.10 times; that no longer holds, because only artists with a licensed Commons photograph are kept, so that every artist and album shows a picture, which leaves fewer releases in each month, and the family's own history, which is private and synthetic by design, is unchanged. Each public kind's own share is in the table above.
+**Dated records, by kind and month** (2,319 counted: 316 wholly real, 652 mixed, 1,351 synthetic; 13.6% wholly real, 41.7% real or mixed). The wholly real ones are the releases, and the mixed ones the real shows' episodes. Real and mixed records together outnumber synthetic ones in 10 of 24 months, and wholly real ones alone in none, because only artists with a licensed Commons photograph are kept, so that every artist and album shows a picture, which leaves fewer releases in each month, and the family's own history is private and synthetic by design. Each public kind's own share is in the table above.
 
-Every dated record kind on its own date field, month by month. Episodes are real or synthetic by show, and mixed where the feed gives no file size (NASA's three feeds, field size); every release is real (MusicBrainz); every family record is synthetic (the family stays private), so the family columns give synthetic counts. Tracks are not dated (an album's release counts once, not once per track). The JSON output (`--json`, `real_share.by_kind_and_month`) lists each of the 17 dated kinds separately.
+Every dated record kind on its own date field, month by month. Episodes are mixed or synthetic by show; every release is real (MusicBrainz); every family record is synthetic (the family stays private), so the family columns give synthetic counts. Tracks are not dated (an album's release counts once, not once per track). The JSON output (`--json`, `real_share.by_kind_and_month`) lists each of the 17 dated kinds separately.
 
 | Month | Episodes real | Episodes mixed | Episodes synthetic | Episodes real or mixed | Releases real | Sessions (synthetic) | Downloads (synthetic) | Notifications (synthetic) | Saves and playlists (synthetic) | Follows (synthetic) | Billing (synthetic) | Devices, members, Up Next (synthetic) | All dated: real share |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 2025-01 | 22 | 6 | 5 | 84.8% | 4 | 12 | 0 | 4 | 3 | 2 | 2 | 2 | 41.9% |
-| 2025-02 | 20 | 4 | 5 | 82.8% | 3 | 8 | 0 | 2 | 0 | 0 | 1 | 0 | 53.5% |
-| 2025-03 | 22 | 5 | 6 | 81.8% | 3 | 9 | 0 | 3 | 0 | 0 | 1 | 0 | 51.0% |
-| 2025-04 | 22 | 9 | 5 | 86.1% | 7 | 17 | 1 | 9 | 4 | 1 | 1 | 0 | 38.2% |
-| 2025-05 | 21 | 7 | 7 | 80.0% | 13 | 20 | 5 | 10 | 2 | 0 | 1 | 0 | 39.5% |
-| 2025-06 | 22 | 5 | 4 | 87.1% | 10 | 14 | 3 | 7 | 2 | 0 | 1 | 0 | 47.1% |
-| 2025-07 | 23 | 3 | 2 | 92.9% | 7 | 7 | 2 | 5 | 0 | 0 | 2 | 0 | 58.8% |
-| 2025-08 | 21 | 6 | 6 | 81.8% | 7 | 14 | 2 | 8 | 6 | 0 | 1 | 0 | 39.4% |
-| 2025-09 | 22 | 6 | 5 | 84.8% | 5 | 12 | 1 | 8 | 2 | 0 | 1 | 0 | 43.5% |
-| 2025-10 | 22 | 0 | 6 | 78.6% | 2 | 9 | 0 | 3 | 0 | 1 | 1 | 0 | 54.5% |
-| 2025-11 | 21 | 1 | 2 | 91.7% | 3 | 11 | 0 | 1 | 0 | 0 | 1 | 0 | 60.0% |
-| 2025-12 | 23 | 5 | 3 | 90.3% | 1 | 13 | 0 | 4 | 0 | 0 | 1 | 0 | 48.0% |
-| 2026-01 | 21 | 8 | 5 | 85.3% | 15 | 38 | 3 | 10 | 2 | 3 | 2 | 8 | 31.3% |
-| 2026-02 | 20 | 7 | 5 | 84.4% | 20 | 29 | 5 | 8 | 14 | 0 | 1 | 1 | 36.4% |
-| 2026-03 | 23 | 7 | 8 | 78.9% | 24 | 67 | 15 | 17 | 12 | 4 | 1 | 1 | 26.3% |
-| 2026-04 | 22 | 7 | 8 | 78.4% | 32 | 27 | 8 | 18 | 11 | 0 | 1 | 0 | 40.3% |
-| 2026-05 | 21 | 8 | 7 | 80.6% | 18 | 38 | 5 | 10 | 1 | 0 | 1 | 0 | 35.8% |
-| 2026-06 | 22 | 7 | 7 | 80.6% | 28 | 57 | 7 | 15 | 9 | 1 | 1 | 1 | 32.3% |
-| 2026-07 | 22 | 7 | 6 | 82.9% | 21 | 66 | 5 | 14 | 2 | 2 | 1 | 0 | 29.5% |
-| 2026-08 | 22 | 11 | 8 | 80.5% | 25 | 77 | 13 | 28 | 0 | 1 | 1 | 0 | 25.3% |
-| 2026-09 | 22 | 8 | 7 | 81.1% | 30 | 79 | 12 | 20 | 5 | 0 | 1 | 0 | 28.3% |
-| 2026-10 | 21 | 8 | 8 | 78.4% | 24 | 60 | 23 | 22 | 2 | 0 | 1 | 1 | 26.5% |
-| 2026-11 | 22 | 6 | 4 | 87.5% | 14 | 32 | 5 | 13 | 7 | 0 | 1 | 8 | 32.1% |
-| 2026-12 | 9 | 3 | 5 | 70.6% | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 52.9% |
-| **Window** | 508 | 144 | 134 | 83.0% | 316 | 716 | 115 | 239 | 84 | 15 | 26 | 22 | 35.5% |
+| 2025-01 | 0 | 28 | 5 | 84.8% | 4 | 12 | 0 | 4 | 3 | 2 | 2 | 2 | 6.5% |
+| 2025-02 | 0 | 24 | 5 | 82.8% | 3 | 8 | 0 | 2 | 0 | 0 | 1 | 0 | 7.0% |
+| 2025-03 | 0 | 27 | 6 | 81.8% | 3 | 9 | 0 | 3 | 0 | 0 | 1 | 0 | 6.1% |
+| 2025-04 | 0 | 31 | 5 | 86.1% | 7 | 17 | 1 | 9 | 4 | 1 | 1 | 0 | 9.2% |
+| 2025-05 | 0 | 28 | 7 | 80.0% | 13 | 20 | 5 | 10 | 2 | 0 | 1 | 0 | 15.1% |
+| 2025-06 | 0 | 27 | 4 | 87.1% | 10 | 14 | 3 | 7 | 2 | 0 | 1 | 0 | 14.7% |
+| 2025-07 | 0 | 26 | 2 | 92.9% | 7 | 7 | 2 | 5 | 0 | 0 | 2 | 0 | 13.7% |
+| 2025-08 | 0 | 27 | 6 | 81.8% | 7 | 14 | 2 | 8 | 6 | 0 | 1 | 0 | 9.9% |
+| 2025-09 | 0 | 28 | 5 | 84.8% | 5 | 12 | 1 | 8 | 2 | 0 | 1 | 0 | 8.1% |
+| 2025-10 | 0 | 22 | 6 | 78.6% | 2 | 9 | 0 | 3 | 0 | 1 | 1 | 0 | 4.5% |
+| 2025-11 | 0 | 22 | 2 | 91.7% | 3 | 11 | 0 | 1 | 0 | 0 | 1 | 0 | 7.5% |
+| 2025-12 | 0 | 28 | 3 | 90.3% | 1 | 13 | 0 | 4 | 0 | 0 | 1 | 0 | 2.0% |
+| 2026-01 | 0 | 29 | 5 | 85.3% | 15 | 38 | 3 | 10 | 2 | 3 | 2 | 8 | 13.0% |
+| 2026-02 | 0 | 27 | 5 | 84.4% | 20 | 29 | 5 | 8 | 14 | 0 | 1 | 1 | 18.2% |
+| 2026-03 | 0 | 30 | 8 | 78.9% | 24 | 67 | 15 | 17 | 12 | 4 | 1 | 1 | 13.4% |
+| 2026-04 | 0 | 29 | 8 | 78.4% | 32 | 27 | 8 | 18 | 11 | 0 | 1 | 0 | 23.9% |
+| 2026-05 | 0 | 29 | 7 | 80.6% | 18 | 38 | 5 | 10 | 1 | 0 | 1 | 0 | 16.5% |
+| 2026-06 | 0 | 29 | 7 | 80.6% | 28 | 57 | 7 | 15 | 9 | 1 | 1 | 1 | 18.1% |
+| 2026-07 | 0 | 29 | 6 | 82.9% | 21 | 66 | 5 | 14 | 2 | 2 | 1 | 0 | 14.4% |
+| 2026-08 | 0 | 33 | 8 | 80.5% | 25 | 77 | 13 | 28 | 0 | 1 | 1 | 0 | 13.4% |
+| 2026-09 | 0 | 30 | 7 | 81.1% | 30 | 79 | 12 | 20 | 5 | 0 | 1 | 0 | 16.3% |
+| 2026-10 | 0 | 29 | 8 | 78.4% | 24 | 60 | 23 | 22 | 2 | 0 | 1 | 1 | 14.1% |
+| 2026-11 | 0 | 28 | 4 | 87.5% | 14 | 32 | 5 | 13 | 7 | 0 | 1 | 8 | 12.5% |
+| 2026-12 | 0 | 12 | 5 | 70.6% | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0.0% |
+| **Window** | 0 | 652 | 134 | 83.0% | 316 | 716 | 115 | 239 | 84 | 15 | 26 | 22 | 13.6% |
 
-Kinds without a date field, counted once (all records): artists 267 real, 0 mixed, 0 synthetic; tracks 219 real, 1206 mixed, 0 synthetic; shows 4 real, 0 mixed, 4 synthetic; plans 0 real, 0 mixed, 3 synthetic; invitations 0 real, 0 mixed, 1 synthetic; progress 0 real, 0 mixed, 243 synthetic; plays 0 real, 0 mixed, 146 synthetic.
+Kinds without a date field, counted once (all records): artists 267 real, 0 mixed, 0 synthetic; tracks 0 real, 1425 mixed, 0 synthetic; shows 4 real, 0 mixed, 4 synthetic; plans 0 real, 0 mixed, 3 synthetic; invitations 0 real, 0 mixed, 1 synthetic; progress 0 real, 0 mixed, 243 synthetic; plays 0 real, 0 mixed, 146 synthetic.
 
 ### Parts played by real records
 
@@ -420,7 +420,7 @@ Nine NASA feed items give no episode number, and those episodes have none in Tid
 The skill on `main` (`skills/env/skills/env-real-data/`) is an optional check. This package produces:
 - `evidence/data/record-kinds.md`, its record-kind table;
 - `evidence/data/labels.json`, `real-data.json` and `real-data-report.md` (also `.html`), a label for each record, the manifest and the check's full output;
-- the real share by record kind and month, all records and dated, with the reason on each synthetic kind and the named field on each mixed kind (the coverage report, above);
+- the real share by record kind and month, all records and dated, with the reason on each synthetic kind and the named fields on each mixed kind (the tables above);
 - every source in `contribution/dataset.json` with its URI, licence and collection time.
 
 **`scripts/check_real_data.py` fails on this package, with 8 lines**, by default and with `--dataset data/evaluation/dataset.json`. Its advisory notes: shows and plans below 80% real, and five months where under 80% of episodes are real. The 8 lines are three kinds of evidence this package does not have in full:
@@ -428,7 +428,7 @@ The skill on `main` (`skills/env/skills/env-real-data/`) is an optional check. T
 - **side-by-side example pictures** for two albums and one track: they would show publishers' pages and cover art next to the records, and the reviewer did not ask for them;
 - **a collection for the plans:** they are Tidepool's own.
 
-Nothing was relabelled to pass. The labels are stricter than the coverage report: any field Tidepool computes makes a record mixed. `record-kinds.md` gives both counts side by side.
+Nothing was relabelled to pass. The tables under [Real share](#real-share) use the same labels.
 
 ## Web page
 
@@ -685,7 +685,7 @@ These are implementation choices the proposal leaves open. They are listed so th
 | `data/evaluation/` | The 2025-2026 evaluation dataset: seed, binding, policies, clock and its own `dataset.json` |
 | `data/real/` | The parsed snapshot of the real catalogue (`music.json`, `podcasts.json`), every record with its source and licence; the monthly top-up's need and picks (`topup-need.json`, `top-up.json`) |
 | `evidence/data/record-kinds.md` | The env-real-data skill's record-kind table (written by `dev/coverage-report.cjs --record-kinds`) |
-| `evidence/data/labels.json`, `real-data.json`, `real-data-report.md` and `.html` | The files of the env-real-data skill's check: a label for each record, the manifest and the full report. **The check fails**, with 8 lines; `record-kinds.md` explains them, and why its labels count fewer records as wholly real |
+| `evidence/data/labels.json`, `real-data.json`, `real-data-report.md` and `.html` | The files of the env-real-data skill's check: a label for each record, the manifest and the full report. **The check fails**, with 8 lines; `record-kinds.md` explains them |
 | `evidence/layout/` | The layout comparison with the original platforms (`README.md` there) |
 | `examples/` | App-only example, the approved event, event examples, a narrowing policy, task data for Leila, real-MCP walkthrough, real-MCP dataset demo, the web page launcher (`web.cjs`) |
 | `tests/` | Business tests, App-only harness, history consistency checks (`history-checks.cjs`), realism checks (`realism.cjs`, also a command: `node tests/realism.cjs [seed.json]`), verifier cases, schema validator, the browser acceptance test (`browser.cjs`) |

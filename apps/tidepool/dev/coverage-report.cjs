@@ -4,7 +4,7 @@
 // Counts the records in data/evaluation/seed.json, as delivered, by date in one IANA time zone.
 // Usage, from the package directory:
 //   node dev/coverage-report.cjs            Markdown report
-//   node dev/coverage-report.cjs --json     the same numbers as JSON
+//   node dev/coverage-report.cjs --json     the same report as JSON (docs/validation/tidepool/coverage.json)
 //   node dev/coverage-report.cjs --record-kinds   evidence/data/record-kinds.md (the env-real-data skill's record-kind table)
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const pkg = path.resolve(__dirname, '..');
@@ -56,13 +56,17 @@ const FIXTURE_LISTS = {episodes: fixture.episodes, albums: fixture.albums, sessi
 
 const {datedRecords} = require('./dated-records.cjs');
 const real = require('./real-catalog.cjs');
+// What counts as wholly real: each public record takes its label from evidence/data/labels.json, as in the env-real-data check.
+// A record is mixed as soon as Tidepool computed or set any field in it.
+const LABELS = JSON.parse(fs.readFileSync(path.join(pkg, 'evidence/data/labels.json'), 'utf8'));
 const records = [];
 const authoredBy = Object.fromEntries(Object.entries(FIXTURE_LISTS).map(([kind, list]) => [kind, new Map()]));
 for (const [kind, list, field, key] of SOURCES) for (const x of FIXTURE_LISTS[kind]) authoredBy[kind].set(key(x), JSON.stringify(x));
 for (const r of datedRecords(seed)) {
+  if (r.kind === 'episodes') r.origin = LABELS[r.id].label;
   const authored = authoredBy[r.kind];
   const provenance = r.origin === 'real' ? (r.kind === 'albums' ? 'real (MusicBrainz release group)' : 'real (public podcast feed)')
-    : r.origin === 'mixed' ? 'mixed (public podcast feed; the feed gives no file size, so Tidepool computes it from the duration)'
+    : r.origin === 'mixed' ? 'mixed (public podcast feed; Tidepool computes the point where an episode counts as played, and a file size that the feed does not give)'
     : r.kind === 'episodes' ? 'synthetic (show that no Tier A feed plays)'
     : authored.get(r.id) === JSON.stringify(r.record) ? 'synthetic (fixture)' : authored.has(r.id) ? 'synthetic (fixture record changed for the 2025 story)' : 'synthetic (generated)';
   records.push({kind: r.kind, source: r.source, id: r.id, field: r.field, value: r.value, provenance, origin: r.origin});
@@ -128,9 +132,9 @@ for (let i = 0; i < texts.length; i++) for (let j = i + 1; j < texts.length; j++
 }
 
 // ---------- real share ----------
-// Labels: real (every stored fact from a public source; derived fields such as a track's bytes or an episode's played
-// marker are Tidepool's own rule, not claims about the work), mixed (a real record with an unsourced part that describes
-// the work), synthetic (written for this package, for the reason given). See dev/real-catalog.cjs.
+// real: every stored fact from a public source; mixed: a real record in which Tidepool computed or set at least one field;
+// synthetic: written for this package, for the reason given. trackLabel (dev/real-catalog.cjs) says which tracks had their
+// explicit flag set by Tidepool.
 const SRC = real.load();
 const trackLabel = real.music(SRC).provenance;
 const REASONS = {
@@ -153,10 +157,9 @@ const REASONS = {
   billing: 'The account\'s own invoices and plan changes.',
 };
 const count = (list, f) => list.reduce((acc, x) => { const k = f(x); acc[k] = (acc[k] || 0) + 1; return acc; }, {});
-const tracksBy = count(seed.tracks, t => (trackLabel[t.track_id] || {label: 'synthetic'}).label);
-const episodeLabels = real.episodeLabels(SRC);
+const tracksBy = count(seed.tracks, t => LABELS[t.track_id].label);
 const showsReal = seed.shows.filter(s => realShows.has(s.show_id)).length;
-const episodesMixed = seed.episodes.filter(e => realShows.has(e.show_id) && episodeLabels.has(e.episode_id)).length;
+const episodesMixed = seed.episodes.filter(e => LABELS[e.episode_id].label === 'mixed').length;
 const episodesReal = seed.episodes.filter(e => realShows.has(e.show_id)).length - episodesMixed;
 // What text each kind carries and under what terms. licensed: a source's own words, used under its licence and credited;
 // facts: names and titles as the source gives them; own: Tidepool's own words.
@@ -169,12 +172,13 @@ const TEXT_POLICY = {
   episodes: {policy: 'licensed', note: 'A real episode\'s notes are its feed item\'s own description, under the feed\'s statement as for shows, ' + FEED_TEXT + '; an item with no text left has no notes (13 of Hacker Public Radio\'s items, whose text is only links); Hacker Public Radio\'s notes are credited to the episode\'s host. A synthetic episode\'s notes are Tidepool\'s own.'},
   plans: {policy: 'own', note: 'Plan names and prices written for Tidepool.'},
 };
+const flagsSet = seed.tracks.filter(x => trackLabel[x.track_id]?.label === 'mixed').length.toLocaleString('en-US');
 const KINDS = [
   ['artists', seed.artists.length, 0, 0, 'MusicBrainz artist; the bio is Wikidata\'s English description where the English Wikipedia lead checks it (its origin kept only where the lead agrees), otherwise a plain line of what MusicBrainz states'],
   ['albums (albums, EPs, singles)', seed.albums.length, 0, 0, 'MusicBrainz release group and its standard release (title, first release date, track list) with the group\'s artist credit; the artist is the first credited'],
-  ['tracks', tracksBy.real || 0, tracksBy.mixed || 0, tracksBy.synthetic || 0, 'MusicBrainz recordings (title, length); explicit flag real where MusicBrainz marks the recording or pairs it with a clean twin, otherwise unsourced (mixed)'],
+  ['tracks', tracksBy.real || 0, tracksBy.mixed || 0, tracksBy.synthetic || 0, 'MusicBrainz recordings (title, length); explicit flag as MusicBrainz marks the recording or pairs it with a clean twin, otherwise set by Tidepool (' + flagsSet + ' tracks, field `explicit`); Tidepool computes every file size (field `bytes`), so all are mixed'],
   ['shows', showsReal, 0, seed.shows.length - showsReal, 'Public podcast feeds: NASA x3 (public domain) and Hacker Public Radio (CC BY-SA 4.0)', REASONS.shows],
-  ['episodes', episodesReal, episodesMixed, seed.episodes.length - episodesReal - episodesMixed, 'Feed items as published: episode number, title, publication time, duration, explicit flag (the channel\'s itunes:explicit where an item has none, as the podcast feed rules apply it, so still the feed\'s), file size (Hacker Public Radio\'s; NASA\'s three feeds give a length of 0, so Tidepool computes it at 16,000 bytes a second of the duration and those episodes are mixed, field `size`) and Hacker Public Radio\'s host; the season where the feed numbers episodes within more than one season; notes: the item\'s own text (see text_policy); no chapters. An item with no episode number has none in Tidepool either', REASONS.episodes],
+  ['episodes', episodesReal, episodesMixed, seed.episodes.length - episodesReal - episodesMixed, 'Feed items as published: episode number, title, publication time, duration, explicit flag (the channel\'s itunes:explicit where an item has none, as the podcast feed rules apply it, so still the feed\'s), file size (Hacker Public Radio\'s; NASA\'s three feeds give a length of 0, so Tidepool computes it at 16,000 bytes a second of the duration, field `bytes`) and Hacker Public Radio\'s host; the season where the feed numbers episodes within more than one season; notes: the item\'s own text (see text_policy); no chapters. An item with no episode number has none in Tidepool either. Tidepool computes the point where each episode counts as played (field `end_of_content_s`), so all are mixed', REASONS.episodes],
   ['plans', 0, 0, seed.plans.length, '', REASONS.plans],
   ...['members', 'invitations', 'devices', 'sessions', 'progress', 'plays', 'follows', 'past_follows', 'upnext', 'downloads', 'library', 'playlists', 'notifications']
     .map(k => [k, 0, 0, (seed[k] || []).length, '', REASONS[k]]),
@@ -194,8 +198,7 @@ const datedRows = months.map(month => {
     family: list.filter(r => !catalogue.has(r.kind)).length, real_share: list.length ? Math.round(real_ / list.length * 1000) / 1000 : null,
     ratio: syn ? Math.round(real_ / syn * 100) / 100 : null};
 });
-// Real share by record kind and month: every dated kind, each month of the window, real / mixed / synthetic (NASA's
-// episodes are mixed, field size); kinds without a date field are counted once, under 'all'. The Markdown groups the family's kinds.
+// Real share by record kind and month: every dated kind, each month of the window, real / mixed / synthetic; kinds without a date field are counted once, under 'all'. The Markdown groups the family's kinds.
 const DATED_KINDS = SOURCES.map(([kind]) => kind);
 const byKindMonth = [
   ...DATED_KINDS.flatMap(kind => months.map(month => {
@@ -235,20 +238,20 @@ publicKinds.months_at_or_above_expectation = Object.fromEntries(['albums', 'epis
 // the family's own history in most months, and the family's history is private and synthetic by design.
 const notAhead = datedRows.filter(m => m.real <= m.synthetic).map(m => m.month), notAheadWithMixed = datedRows.filter(m => m.real + m.mixed <= m.synthetic).map(m => m.month);
 const realShare = {
-  labels: 'real: every stored fact from a public source (derived fields are Tidepool\'s own rule); mixed: a real record with an unsourced part that describes the work; synthetic: written for this package, for the reason given',
+  labels: 'real (wholly real): every stored fact from a public source; mixed: a real record in which Tidepool computed or set at least one field (evidence/data/labels.json names the fields); synthetic: written for this package, for the reason given',
   all_records: {records: allTotal, real: allReal, mixed: allMixed, synthetic: allTotal - allReal - allMixed,
     real_share: Math.round(allReal / allTotal * 1000) / 1000, real_or_mixed_share: Math.round((allReal + allMixed) / allTotal * 1000) / 1000},
   by_kind: KINDS, parts: PARTS,
   dated: {counted: counted.length, real: datedReal, mixed: datedMixed, synthetic: counted.length - datedReal - datedMixed, real_share: Math.round(datedReal / counted.length * 1000) / 1000,
     real_or_mixed_share: Math.round((datedReal + datedMixed) / counted.length * 1000) / 1000,
-    note: 'Dated real records are episodes of real shows and release groups. Mixed: real episodes whose feed gives no file size (NASA\'s three feeds), field size. The monthly ratio counts real records only.',
+    note: 'The wholly real dated records are the releases; the mixed ones are the real shows\' episodes, because Tidepool computes the point where each counts as played (field end_of_content_s) and, for NASA\'s three feeds, the file size (field bytes). The monthly ratio counts wholly real records only.',
     months_real_leads: datedRows.filter(m => m.real > m.synthetic).length, months_real_not_ahead: notAhead,
     months_real_or_mixed_leads: datedRows.filter(m => m.real + m.mixed > m.synthetic).length, months_real_or_mixed_not_ahead: notAheadWithMixed,
     lowest_ratio: datedRows.filter(m => m.synthetic).reduce((lo, m) => m.ratio < lo.ratio ? m : lo, {ratio: Infinity}),
-    why_not_ahead: 'Real records no longer outnumber synthetic ones in every month (they did by 1.10 times or more until the review of 2026-12-17): only artists with a licensed Commons photograph are in the catalogue, so every artist and album shows a picture and fewer releases are dated in each month, and the family\'s own history is private and synthetic by design and was not thinned. Each public kind\'s own share is in public_kinds.',
+    why_not_ahead: 'Wholly real dated records are the releases alone, and they outnumber synthetic ones in no month; together with the mixed ones they do in some (months_real_or_mixed_leads). Only artists with a licensed Commons photograph are in the catalogue, so every artist and album shows a picture and fewer releases are dated in each month, and the family\'s own history is private and synthetic by design and was not thinned. Each public kind\'s own share is in public_kinds.',
     by_month: datedRows},
   public_kinds: publicKinds,
-  by_kind_and_month: {note: 'Each dated kind on its own date field in America/Los_Angeles, each month of the window (episodes from NASA\'s three feeds are mixed, field size); kinds without a date field once, under month "all". Tracks are not dated: an album\'s release counts once, not once per track.',
+  by_kind_and_month: {note: 'Each dated kind on its own date field in America/Los_Angeles, each month of the window (the real shows\' episodes are mixed); kinds without a date field once, under month "all". Tracks are not dated: an album\'s release counts once, not once per track.',
     rows: byKindMonth},
   top_up: fs.existsSync(path.join(pkg, 'data/real/top-up.json')) ? (({rule, months}) => ({rule, months}))(JSON.parse(fs.readFileSync(path.join(pkg, 'data/real/top-up.json'), 'utf8'))) : null,
 };
@@ -296,14 +299,14 @@ function recordKinds() {
     episodes: '`nasa-podcasts`, `hacker-public-radio`; synthetic: `authored`, `generated`', plans: '`authored`'};
   const PUBLIC = {artists: 'yes', albums: 'yes', tracks: 'yes', shows: 'yes', episodes: 'yes', plans: 'yes (Spotify publishes its plans and prices)'};
   const storyFlags = real.EXPLICIT_NO_CLEAN.filter(k => (trackLabel['tr-' + k] || {}).label === 'mixed').map(k => 'tr-' + k);
-  const MIXED = {tracks: 'mixed: MusicBrainz has no explicit flag for these recordings and their release has no clean twin, so the flag is unsourced' +
+  const MIXED = {tracks: 'mixed: Tidepool computes every file size (field `bytes`); for ' + flagsSet + ' tracks MusicBrainz has no explicit flag and their release has no clean twin, so Tidepool sets the flag (field `explicit`)' +
     (storyFlags.length ? ' (' + storyFlags.join(', ') + ', which the story needs explicit with no clean version, carries a flag set by Tidepool)' : ''),
-    episodes: 'mixed: NASA\'s three feeds give each enclosure a length of 0, so the file size is Tidepool\'s, computed at 16,000 bytes a second of the duration (field `size`); every other field is the feed\'s'};
+    episodes: 'mixed: Tidepool computes the point where an episode counts as played (field `end_of_content_s`); NASA\'s three feeds give each enclosure a length of 0, so there the file size is Tidepool\'s too, at 16,000 bytes a second of the duration (field `bytes`); one episode is set to removed for the story (field `availability`); every other field is the feed\'s'};
   const r = cells => '| ' + cells.join(' | ') + ' |', rs = realShare;
   const lines = ['# Record kinds: Tidepool Audio, mirroring Spotify, Apple Podcasts and Pocket Casts', '',
     'Collected: 2026-12-14 (MusicBrainz, Wikidata, and the public feeds of NASA\'s three podcasts and Hacker Public Radio), by `dev/import-real-catalog.cjs`; the parsed snapshot is `data/real/`, and the raw answers stay on the contributor\'s machine. Seed: `data/evaluation/seed.json` (the fixture `fixtures/minimal.json` and `examples/task-data/seed.json` hold the parts\' subset).',
     'Window: 2025-01-01 to 2026-12-31. Counting time zone: America/Los_Angeles. `node dev/coverage-report.cjs --record-kinds` writes this file; `node dev/coverage-report.cjs` gives the same figures month by month.', '',
-    'Labels: **real**, every stored fact from a public source (derived fields, such as a track\'s file size or an episode\'s played marker, follow Tidepool\'s own rules); **mixed**, a real record with an unsourced part that describes the work, its field named; **synthetic**, written for this package. No record is `filled`. An episode item with no explicit flag takes its channel\'s `itunes:explicit`, as the podcast feed rules apply it, so that flag is the feed\'s statement and the episode stays real.', '',
+    'A record is **wholly real** when every fact it stores comes from a public source, and **mixed** when it is a real record in which Tidepool computed or set at least one field, such as a file size or the point where an episode counts as played. **Synthetic** records are written for this package. No record is `filled`. `labels.json` names the fields of each mixed record. An episode item with no explicit flag takes its channel\'s `itunes:explicit`, as the podcast feed rules apply it, so that flag is the feed\'s statement.', '',
     r(['Record kind', 'Public?', 'Time-sensitive?', 'Source IDs', 'Collected (snapshot)', 'In the seed', 'Real / mixed / filled / synthetic', 'Reason if synthetic or mixed']),
     r(['---', '---', '---', '---', '---:', '---:', '---', '---'])];
   for (const k of KINDS) {
@@ -312,14 +315,14 @@ function recordKinds() {
       `${k.real} / ${k.mixed} / 0 / ${k.synthetic}`, [k.mixed ? MIXED[k.kind] || 'mixed' : '', k.reason_if_synthetic || ''].filter(Boolean).join('; ')]));
   }
   lines.push(r(['**All records**', '', '', '', '', rs.all_records.records, `${rs.all_records.real} / ${rs.all_records.mixed} / 0 / ${rs.all_records.synthetic}`,
-    `${(rs.all_records.real_or_mixed_share * 100).toFixed(1)}% real or mixed; ${(rs.all_records.real_share * 100).toFixed(1)}% real only`]), '',
-    `Dated records (episodes, releases and the family's dated records): ${rs.dated.real} real and ${rs.dated.mixed} mixed of ${rs.dated.counted} (${(rs.dated.real_share * 100).toFixed(1)}% real, ${(rs.dated.real_or_mixed_share * 100).toFixed(1)}% real or mixed). Real records alone lead in ${rs.dated.months_real_leads} of 24 months; the lowest month is ${rs.dated.lowest_ratio.month} at ${rs.dated.lowest_ratio.ratio} times its synthetic records. \`node dev/coverage-report.cjs\` gives each record kind month by month.`, '',
+    `${(rs.all_records.real_or_mixed_share * 100).toFixed(1)}% real or mixed; ${(rs.all_records.real_share * 100).toFixed(1)}% wholly real`]), '',
+    `Dated records (episodes, releases and the family's dated records): ${rs.dated.real} real and ${rs.dated.mixed} mixed of ${rs.dated.counted} (${(rs.dated.real_share * 100).toFixed(1)}% wholly real, ${(rs.dated.real_or_mixed_share * 100).toFixed(1)}% real or mixed). Real and mixed records together lead in ${rs.dated.months_real_or_mixed_leads} of 24 months, wholly real ones alone in ${rs.dated.months_real_leads}. \`node dev/coverage-report.cjs\` gives each record kind month by month.`, '',
     'How the seed was chosen from the collection: only artists with a licensed Commons photograph, so that every artist and album shows a picture (' + rs.public_kinds.undated.artists.records + ' artists): of the 27 artists sampled on 2026-12-14, those with one (the ten that play the approved proposal\'s artist parts among them; the halcyon and kestrel parts moved from Floating Points and Turnpike Troubadours, who have no free portrait, to Bonobo and Olivia Dean), with every 2025-26 release group and each one\'s latest studio album before 2025; every group of the monthly top-up pool (a MusicBrainz search of each month, `data/real/music.json`) whose artist has one (`data/real/top-up.json`); and every episode the four feeds list in the window. No month is topped up to a share of its synthetic records any more.', '',
     'The product\'s own count for the same query: not compared, because neither Spotify nor Apple Podcasts publishes a catalogue count that a signed-out visitor can read.', '',
     'Advisory notes and exceptions:',
     '- **Plans** stay Tidepool\'s own: the reviewer allowed either on 2026-12-12, and no source gives the 2025-26 price history behind the invoices.',
     '- **Four shows** (Kettle Theory, Overtime Almanac, Bedtime Bramble, Loud Library) stay synthetic. ' + real.SYNTHETIC_SHOW_REASON,
-    '- **Months.** Real dated records alone outnumber synthetic ones in ' + rs.dated.months_real_leads + ' of 24 months (' + rs.dated.months_real_or_mixed_leads + ' with the mixed ones); not in ' + rs.dated.months_real_not_ahead.join(', ') + '. Only artists with a licensed Commons photograph are kept, so fewer releases are dated each month, and the family\'s history is private and synthetic by design. Until the review of 2026-12-17 real records alone led every month by 1.10 times or more; that no longer holds. Each public kind\'s monthly share is in `docs/validation/tidepool/coverage.json` (`real_share.public_kinds`): releases are all real, episodes reach the 80% default in ' + rs.public_kinds.months_at_or_above_expectation.episodes + ' of 24 months.',
+    '- **Months.** Real and mixed dated records together outnumber synthetic ones in ' + rs.dated.months_real_or_mixed_leads + ' of 24 months; wholly real ones alone, which are the releases, in none. Only artists with a licensed Commons photograph are kept, so fewer releases are dated each month, and the family\'s history is private and synthetic by design. Each public kind\'s monthly share is in the README: releases are all real, episodes reach the 80% default in ' + rs.public_kinds.months_at_or_above_expectation.episodes + ' of 24 months.',
     '- **Episode numbers.** Six Houston We Have a Podcast episodes take the number their own notes state, where the item\'s itunes:episode disagrees (' + real.numberFromNotes(SRC).map(x => x.episode_id + ' ' + x.itunes_episode + ' → ' + x.number).join(', ') + ').',
     '- **The family\'s records** are private by the reviewer\'s rule (2026-12-12).',
     '- **Names.** Real artist and host names are kept, as public credits (allowed on 2026-12-12); the family\'s names are written for Tidepool.',
@@ -328,20 +331,12 @@ function recordKinds() {
     ...checkLabels(), '');
   finish(lines.join('\n'));
 }
-// The env-real-data check reads one label per record from evidence/data/labels.json. Those labels follow a stricter rule than
-// the table above, so both are given side by side here. The failing lines of the check are in evidence/data/real-data-report.md.
+// What the env-real-data check finds. Its failing lines are in evidence/data/real-data-report.md.
 function checkLabels() {
-  const labels = JSON.parse(fs.readFileSync(path.join(pkg, 'evidence/data/labels.json'), 'utf8')), count = {real: 0, mixed: 0, synthetic: 0};
-  for (const k of ['tracks', 'episodes']) { count[k] = {real: 0, mixed: 0, synthetic: 0}; for (const r of seed[k]) count[k][labels[r.track_id || r.episode_id].label]++; }
-  for (const l of Object.values(labels)) count[l.label]++;
-  const all = realShare.all_records, cells = (name, a, b) => `| ${name} | ${a.real} / ${a.mixed} / ${a.synthetic} | ${b.real} / ${b.mixed} / ${b.synthetic} |`;
-  // Real and mixed records each have an ID of their own; only synthetic ones can share a label (see the last sentence).
-  const strict = {real: count.real, mixed: count.mixed, synthetic: all.records - count.real - count.mixed}, pc = n => (n / all.records * 100).toFixed(1) + '%';
-  return ['## The labels of the real-data check are stricter', '',
-    '`labels.json`, `real-data.json` and `real-data-report.md` (also `.html`) are the files of the `env-real-data` skill. Their labels count a record as mixed as soon as Tidepool computed or set any field in it, also a file size or the point where an episode counts as played. The table above and `docs/validation/tidepool/coverage.json` do not count such computed fields for tracks and for Hacker Public Radio\'s episodes. Each label in `labels.json` names its fields.', '',
-    '| Record kind | Real / mixed / synthetic, table above | Real / mixed / synthetic, `labels.json` |', '| --- | --- | --- |',
-    ...['tracks', 'episodes'].map(name => cells(name, KINDS.find(k => k.kind === name), count[name])), cells('**All records**', all, strict), '',
-    `Real or mixed together is the same, ${pc(strict.real + strict.mixed)}. Real only is ${pc(all.real)} by the table above and ${pc(strict.real)} by the stricter rule. \`labels.json\` has ${Object.keys(labels).length} labels for ${all.records} records: records without an ID are keyed by their time, and one play and one save share theirs (both synthetic).`, '',
+  const all = realShare.all_records, n = Object.keys(LABELS).length;
+  return ['## The real-data check fails', '',
+    '`labels.json`, `real-data.json` and `real-data-report.md` (also `.html`) are the files of the `env-real-data` skill. The table above takes its labels from `labels.json`, so both say the same. ' +
+    `\`labels.json\` has ${n} labels for ${all.records} records: records without an ID are keyed by their time, and one play and one save share theirs (both synthetic).`, '',
     '**The check fails**, with 8 lines, by default and with `--dataset data/evaluation/dataset.json`:', '',
     '- **Artists, albums, tracks and shows have no count from the product (4 lines).** None is published where a signed-out visitor can read it, so none is given.',
     '- **Plans have no source and no collection statistics (2 lines).** The real products publish their plans; the three here are Tidepool\'s own, for the reason above.',
@@ -359,8 +354,8 @@ out.push('# Tidepool evaluation dataset coverage', '',
   `- **${t.global_distinct_dates} distinct dates** (${t.earliest} to ${t.latest}), records in ${t.months_with_records} of 24 months; ${t.distinct_dates_on_or_before_clock} dates fall on or before the dataset clock. Longest stretch with no record: ${gap.days} days (${gap.from} to ${gap.to}).`,
   `- Family records (everything except episodes and album releases) fall on ${t.family_distinct_dates} dates in ${t.months_with_family_records} months; between the account start (2025-01-03) and the dataset clock the longest stretch without one is ${familyGap.days} days (${familyGap.from} to ${familyGap.to}).`,
   `- Provenance of the dated records: ${report.provenance.map(p => `${p.records} ${p.kind}`).join('; ')}.`,
-  `- **Real share, all records:** ${realShare.all_records.real} of ${realShare.all_records.records} records are real and ${realShare.all_records.mixed} mixed: ${(realShare.all_records.real_or_mixed_share * 100).toFixed(1)}% real or mixed, ${(realShare.all_records.real_share * 100).toFixed(1)}% real only; ${realShare.all_records.synthetic} synthetic, each kind for the reason in the table below.`,
-  `- **Real share, dated records:** ${datedReal} of ${counted.length} counted dated records are real and ${datedMixed} mixed (${(realShare.dated.real_share * 100).toFixed(1)}% real, ${(realShare.dated.real_or_mixed_share * 100).toFixed(1)}% real or mixed); real records alone outnumber synthetic ones in ${realShare.dated.months_real_leads} of 24 months, and with the mixed ones in ${realShare.dated.months_real_or_mixed_leads}. They do not in ${notAhead.length} months (${notAhead.join(', ')}): only artists with a licensed Commons photograph are in the catalogue, so every artist and album shows a picture and fewer releases are dated each month, and the family's own history is private and synthetic by design. Until the review of 2026-12-17 real records alone led every month by 1.10 times or more; that no longer holds.`,
+  `- **Real share, all records:** ${realShare.all_records.real} of ${realShare.all_records.records} records are real and ${realShare.all_records.mixed} mixed: ${(realShare.all_records.real_or_mixed_share * 100).toFixed(1)}% real or mixed, ${(realShare.all_records.real_share * 100).toFixed(1)}% wholly real; ${realShare.all_records.synthetic} synthetic, each kind for the reason in the table below.`,
+  `- **Real share, dated records:** ${datedReal} of ${counted.length} counted dated records are real and ${datedMixed} mixed (${(realShare.dated.real_share * 100).toFixed(1)}% wholly real, ${(realShare.dated.real_or_mixed_share * 100).toFixed(1)}% real or mixed); real and mixed records together outnumber synthetic ones in ${realShare.dated.months_real_or_mixed_leads} of 24 months, wholly real ones alone in ${realShare.dated.months_real_leads}: only artists with a licensed Commons photograph are in the catalogue, so every artist and album shows a picture and fewer releases are dated each month, and the family's own history is private and synthetic by design.`,
   `- **Public kinds (real or mixed):** artists ${pct(publicKinds.undated.artists.real_or_mixed_share)}, tracks ${pct(publicKinds.undated.tracks.real_or_mixed_share)}, shows ${pct(publicKinds.undated.shows.real_or_mixed_share)} (four synthetic shows, for the reason below); releases at or above the 80% default in ${publicKinds.months_at_or_above_expectation.albums} of the ${publicKinds.by_month.filter(m => m.albums.real_or_mixed_share !== null).length} months that have one (all real), episodes in ${publicKinds.months_at_or_above_expectation.episodes} of 24 (table below). The 80% figure is the env-real-data skill's advisory default per public kind from its collection month (2026-12).`,
   `- Content: ${texts.length} episodes; ${identical} identical title-and-notes texts; pairs at word 5-gram Jaccard 0.8 or more: ${nearAuthored} among authored fixture episodes, ${nearGenerated} involving generated ones (${maxPair ? `highest ${report.content.max_5gram_jaccard}, ${maxPair.join(' / ')}` : 'no two share a 5-gram'}).`, '',
   '## Real share by record kind (all records)', '', row(['Kind', 'Records', 'Real', 'Mixed', 'Synthetic', 'Source (real)', 'Why synthetic']), row(['---', '---:', '---:', '---:', '---:', '---', '---']),
@@ -379,7 +374,7 @@ out.push('# Tidepool evaluation dataset coverage', '',
   row(['---', '---:', '---:', '---:', '---:', '---:', '---:', '---:', '---:', '---:', '---:']),
   ...datedRows.map(m => row([m.month, m.real, m.mixed, m.synthetic, m.real_share === null ? '' : (m.real_share * 100).toFixed(1) + '%', m.ratio === null ? '' : m.ratio, m.real_episodes, m.mixed_episodes, m.releases, m.synthetic_episodes, m.family])), '',
   '## Real share by record kind and month (dated records)', '',
-  'Every dated record kind on its own date field, month by month. Episodes are real or synthetic by show, and mixed where the feed gives no file size (NASA\'s three feeds, field size); every release is real (MusicBrainz); every family record is synthetic (the family stays private), so the family columns give synthetic counts. Tracks are not dated (an album\'s release counts once, not once per track). The JSON output (`--json`, `real_share.by_kind_and_month`) lists each of the ' + DATED_KINDS.length + ' dated kinds separately.', '',
+  'Every dated record kind on its own date field, month by month. Episodes are mixed or synthetic by show; every release is real (MusicBrainz); every family record is synthetic (the family stays private), so the family columns give synthetic counts. Tracks are not dated (an album\'s release counts once, not once per track). The JSON output (`--json`, `real_share.by_kind_and_month`) lists each of the ' + DATED_KINDS.length + ' dated kinds separately.', '',
   row(['Month', 'Episodes real', 'Episodes mixed', 'Episodes synthetic', 'Episodes real or mixed', 'Releases real', ...GROUPS.map(([g]) => g + ' (synthetic)'), 'All dated: real share']),
   row(['---', '---:', '---:', '---:', '---:', '---:', ...GROUPS.map(() => '---:'), '---:']),
   ...kindMonthRows.map((m, i) => row([m.month, m.episodes_real, m.episodes_mixed, m.episodes_synthetic, m.episodes_real_or_mixed_share === null ? '' : (m.episodes_real_or_mixed_share * 100).toFixed(1) + '%', m.releases_real,
