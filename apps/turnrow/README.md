@@ -269,29 +269,30 @@ The reviewer's rules: real venues and events, from public sources, across 2025-0
 
 #### Real share
 
-`npm run dataset:coverage` prints these figures. It counts each record once, on its own date, in Europe/Berlin; earlier versions counted every dated field of a record as its own row. The 37 events announced for 2027, and the 4 market listings for the January 2027 games, are reported apart under "Announced, after the window" and are left out of every figure below.
+`npm run dataset:coverage` prints these figures. A record is **wholly real** when every fact it stores is from a public source, and **mixed** when it is a real record in which Turnrow computed or set at least one field. The labels are those of [`evidence/data/labels.json`](evidence/data/labels.json), the file the real-data check reads; [`evidence/data/record-kinds.md`](evidence/data/record-kinds.md) and `docs/validation/turnrow/coverage.json` give the same figures.
 
-- **All records:** 747 of 1,269 records are real or mixed (58.9%). That counts the 78 sections read off the charts; the 1,676 row ranges are reported as part of their sections.
-- **Dated records:** 666 of 1,188 (56.1%); 17 of 24 months are mostly real.
-- **Public kinds only** (venues, sections, shows, market listings): 747 of 934 (80.0%).
-- **The old top-level figure** (venues and shows against every top-level record, as `expected_counts` counts): 669 of 1,191 (56.2%).
+- **All records:** none of the 1,232 is wholly real; 706 are mixed (3 venues, 703 shows) and 526 synthetic: 57.3% real or mixed.
+- **Public kinds only** (venues, shows, market listings): 706 of 897 are mixed (78.7%), the 191 market listings synthetic.
+- **Dated records:** 666 of 1,188 are mixed (56.1%), each record counted once, on its own date, in Europe/Berlin; they outnumber the synthetic ones in 17 of 24 months. The 37 events announced for 2027, and the 4 market listings for the January 2027 games, are not in these; they are reported under "Announced, after the window".
+- **Corrected on 2027-01-01.** Until then the 3 venues and their 78 sections were counted as 81 real records, although Turnrow wrote the city names and set the rows and seats, and the totals were 747 of 1,269 records (58.9%) and 747 of 934 of the public kinds (80.0%), without the 2027 shows. A section is now part of its venue, as in `labels.json`, and the whole seed is counted. No record was changed; the dated figures are as before. The older top-level figure (669 of 1,191, 56.2%) is no longer given.
+- **The real-data check fails.** `evidence/data/` holds the files of the optional check on `main` (`skills/env/skills/env-real-data/`): the labels, the manifest, the record-kind table and the full report. `scripts/check_real_data.py` ends with 9 lines, or 5 with `--dataset data/evaluation/dataset.json`; `record-kinds.md` explains each. Nothing was relabelled to pass.
 
-The record kinds, with the reason for each kind that stays synthetic:
+The record kinds, with what Turnrow set in the mixed ones and the reason for each kind that stays synthetic:
 
-| Record kind | Public or private | Records | Provenance | Source, or why it is synthetic |
+| Record kind | Public or private | Records | Label | Source and what Turnrow set, or why it is synthetic |
 | --- | --- | ---: | --- | --- |
-| venues | public | 3 | real | Wikidata (CC0); one freely licensed Commons seating chart each |
-| sections | public | 78 | real | read off each venue's chart, label by label (`data/real/sections.json`) |
-| row ranges (part of their section) | public | 1,676 | mixed / synthetic | Volksoper: the chart's row numbers, seat ranges approximate; Berlin venues: synthetic, because their charts show blocks only |
-| shows | public | 666 (+37 announced for 2027) | mixed | title, kind, performer, venue, date and start time real, and the end time where the Volksoper's page publishes one (356); the other ends (310) and the announcement times derived by stated rules (above); face values and resale rules synthetic, because no source publishes them per event |
-| market listings | public | 187 (+4 for January 2027) | synthetic | no ticket site allows its listings, prices or sellers to be reused, and none publishes past listings; kept in proportion (a few per upcoming show) |
+| venues | public | 3 | mixed | name and address real (Wikidata, CC0, and the venues' own sites), and the sections; the city name written by hand, the row and seat ranges set by Turnrow |
+| sections (part of their venue) | public | 78 | not counted | names read off each venue's Commons chart, label by label (`data/real/sections.json`) |
+| row ranges (part of their venue) | public | 1,676 | not counted | Volksoper: the chart's row numbers, seat ranges approximate; Berlin venues: invented, because their charts show blocks only |
+| shows | public | 703 (37 of them announced for 2027) | mixed | title, kind, performer, venue and date real, the start time of 675, and the end time of the 356 for which the Volksoper's page publishes one; a typical or assumed start time for 28, the other 347 end times and every announcement time by stated rules (above); face values and resale rules synthetic, because no source publishes them per event |
+| market listings | public | 191 (4 of them for January 2027) | synthetic | no ticket site allows its listings, prices or sellers to be reused, and none publishes past listings; kept in proportion (a few per upcoming show) |
 | sellers and buyers (labels on listings and sales) | public | part of their records | synthetic | a resale site shows no seller's identity; ordinary first names and an initial ("Anna L."), never a number |
 | fee schedule (not counted) | public | 1 | synthetic | StubHub publishes no fee amounts ("Service Fees may vary"); its cancellation, postponement and guarantee rules are followed as facts (above) |
 | wallet, listings, sales, purchases, claims, alerts, ledger, notices | private | 335 | synthetic | Ines's own account: no public source holds a fan's tickets, sales, purchases or messages. Turnrow writes no postponement or cancellation for a real event that did not have one, so the dataset has none; the example events still postpone, reschedule and cancel the fixtures' shows |
 
-By month (dated records). Each kind's provenance is the same in every month: the shows are mixed (real facts), the market listings and the account's own records synthetic.
+By month (dated records). Each kind's provenance is the same in every month: the shows are mixed, the market listings and the account's own records synthetic.
 
-| Month | Real or mixed | Synthetic | Real share | Shows: Olympiastadion (Hertha) | Waldbühne | Volksoper | Market listings | Own records |
+| Month | Mixed | Synthetic | Mixed, share | Shows: Olympiastadion (Hertha) | Waldbühne | Volksoper | Market listings | Own records |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | 2025-01 | 32 | 28 | 53.3% | 1 (1) | 0 | 31 | 2 | 26 |
 | 2025-02 | 29 | 23 | 55.8% | 2 (2) | 0 | 27 | 6 | 17 |

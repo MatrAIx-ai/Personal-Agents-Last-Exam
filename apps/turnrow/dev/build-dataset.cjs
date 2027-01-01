@@ -103,7 +103,7 @@ if (require.main === module) {
     description: 'Evaluation dataset for Turnrow, 2025-01-01 through 2026-12-31 (Europe/Berlin): three real venues, the Olympiastadion Berlin, the Waldbühne and the Volksoper Wien, '
       + 'with ' + seed.venues.reduce((n, v) => n + v.sections.length, 0) + ' sections read off their freely licensed seating charts, and ' + seed.shows.length + ' real shows ('
       + byVenue('venue-olympiastadion-berlin') + ' at the Olympiastadion, ' + count(seed.shows, s => s.performer === 'Hertha BSC') + ' of them Hertha BSC home games; '
-      + byVenue('venue-waldbuehne-berlin') + ' Waldbühne concerts; ' + byVenue('venue-volksoper-wien') + ' Volksoper performances), each with its real title, date and start time, and the end time where the Volksoper\'s page publishes one. '
+      + byVenue('venue-waldbuehne-berlin') + ' Waldbühne concerts; ' + byVenue('venue-volksoper-wien') + ' Volksoper performances), each with its real title and date, its start time (a typical or assumed one where the page gives only a date), and the end time where the Volksoper\'s page publishes one. '
       + 'Synthetic, with the reason in dataset.json and the README: ' + seed.market_listings.length + ' other fans\' market listings (no ticket site allows reusing its listings), '
       + 'face values, resale rules and the Berlin venues\' row ranges (not published), end times the source does not give and announcement times (derived by stated rules, dev/dataset/times.cjs), the fee rates (not published), and the history of Ines Varela\'s account '
       + '(acct-ines; private by nature): ' + seed.wallet.length + ' wallet tickets, ' + seed.listings.length + ' listings, ' + seed.sales.length + ' sales, ' + seed.purchases.length
@@ -124,7 +124,7 @@ if (require.main === module) {
         generation: {method: 'template', tool: 'dev/build-dataset.cjs', tool_version: '2.0.0', seed: SEED, parameters: {window: ['2025-01-01', '2026-12-31'],
           time_zone: 'Europe/Berlin', clock: CLOCK, real_events: realEvents.length, outputs: {'seed.json': {bytes: Buffer.byteLength(text), sha256}}}}},
     ],
-    transformations: ['Each real event in data/real/events.json becomes one show with its real title, kind, performer, venue, date and start time, and its published end time where '
+    transformations: ['Each real event in data/real/events.json becomes one show with its real title, kind, performer, venue, date and start time (a typical or assumed one where the page gives only a date), and its published end time where '
       + 'the source gives one; any other end time and the announcement time follow the stated rules of dev/dataset/times.cjs, and the face values, resale rules and demand are '
       + 'generated (dev/dataset/catalog.cjs). The smoke fixtures\' four shows keep the face values and rules written in dev/build-fixtures.cjs; their end and announcement times '
       + 'follow the same rules.',

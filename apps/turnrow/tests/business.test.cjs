@@ -2576,13 +2576,16 @@ test('The coverage report reads the delivered seed, matches its checksum and giv
   assert.equal(run.status, 0, run.stderr);
   const report = JSON.parse(run.stdout);
   assert.equal(report.seed.matches_dataset_json, true);
-  // Real or mixed records are the main body: over all records (the charts' sections counted), and over dated records.
+  // The counts are those of evidence/data/labels.json, and real or mixed records are the main body: of all records, and of the dated ones.
+  const labels = Object.values(require('../evidence/data/labels.json')), count = label => labels.filter(x => x.label === label).length;
+  for (const label of ['real', 'mixed', 'synthetic']) assert.equal(report.all_records[label], count(label), label);
+  assert.equal(report.all_records.records, labels.length);
   assert.ok(report.all_records.share > 50, 'all records ' + report.all_records.share + '%');
   assert.ok(report.dated.share > 50, 'dated records ' + report.dated.share + '%');
   assert.equal(report.dated.by_month.length, 24);
   assert.equal(report.totals.months_with_records, 24);
   // Every synthetic kind names its reason; every month that stays mostly synthetic says why.
-  for (const k of report.all_records.kinds.filter(x => x.provenance === 'synthetic')) assert.ok(k.source.length > 20, k.kind);
+  for (const k of report.all_records.kinds.filter(x => x.synthetic)) assert.ok(k.source.length > 20, k.kind);
   for (const m of report.dated.months_with_more_synthetic) assert.ok(m.reason.length > 10, m.month);
   assert.deepEqual(report.shows_by_source.missing, undefined);
 });
