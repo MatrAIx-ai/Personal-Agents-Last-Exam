@@ -46,7 +46,7 @@ Found by ourselves, not by a review, while checking Turnrow for faults found in 
 
 **The faults are in the version under review, `d1b9a6c` (package `113b2d1`).** The first one is in `27c64b4` too, tried there: a second press after a refused **Buy** bought at the new price in all 6 cases tried. The other points were not tried on versions before `d1b9a6c`.
 
-In the table, "before" is `d1b9a6c`. Counts come from separate scripts, on the working copy of this change before it was committed, unless a browser step is named; the first figure is at 1280 px with the mouse, the second at 390 px with a finger. The steps are those of `n1` in this revision's run ([evidence README](../../apps/turnrow/evidence/README.md#revision-of-2026-12-31-what-was-run-on-5acb1391)).
+In the table, "before" is `d1b9a6c`. Counts come from separate scripts, run while the change was being written. Most were taken before its last edits, which concern lost changes, and were not repeated on `5acb139`; what was run on `5acb139` itself is the browser step named for each point, and it passed. The first figure is at 1280 px with the mouse, the second at 390 px with a finger. The steps are those of `n1` in this revision's run ([evidence README](../../apps/turnrow/evidence/README.md#revision-of-2026-12-31-what-was-run-on-5acb1391)).
 
 | Point | Before | Now | Steps |
 | --- | --- | --- | --- |
@@ -61,7 +61,7 @@ In the table, "before" is `d1b9a6c`. Counts come from separate scripts, on the w
 | 9. My tickets from 601 to 768 px | Amounts such as "€96.50" broke over two lines at 5 of 12 widths | On one line at all 12 widths from 320 to 1280 px | `n1` 57; 119 |
 | 10. A control brought to the top of a 320 px screen by a script | Could stand under a status line of more than 72 px | Stays clear of it: 0 of 40 controls covered, 0 of 64 after a reload | `n1` 55; 117 |
 
-**Ordinary presses still work.** A listing opened and **Buy** pressed 0, 100, 300 or 600 ms later, at an unchanged price, by a locator, by coordinates and after a scroll: bought once in 32 of 32 cases at each width.
+**Ordinary presses still work,** counted on the exact code of `5acb139`. A listing opened and **Buy** pressed 0, 100, 300 or 600 ms later, at an unchanged price, by a locator, by coordinates and after a scroll: bought once in 32 of 32 cases at each width.
 
 **The other buttons whose meaning depends on an amount or on terms.**
 - **Transfer tickets** (a late fee once the deadline has passed): refused, and the dialog opens again naming the fee; a second press transferred nothing, 3 of 3 and 6 of 6, before the change and after it.
@@ -86,12 +86,13 @@ In the table, "before" is `d1b9a6c`. Counts come from separate scripts, on the w
 
 ### Commits of this revision
 
-The branch is one hundred commits since `a0817c4`, all by byshail, none a merge; after the docs commit `d1b9a6c` of 2026-12-29 come:
+The branch is one hundred and one commits since `a0817c4`, all by byshail, none a merge; after the docs commit `d1b9a6c` of 2026-12-29 come:
 
 - `5acb139` (code): the points above (`gui/src/app.js`), the READMEs, and 30 steps of the browser test, 28 of them new in `n1` and two of `f3` changed. **Code hash** `3e114e29e5d77bf7bb9f5b84e156c6939a9926f982a93ed5fed6bef375f474fe`.
 - `fbc2003` (evidence): `apps/turnrow/evidence/data/` only, the real-data files.
 - `399f146` (evidence): `apps/turnrow/evidence/` only: the reports of the sequences run on `5acb139`, nine pictures of the changed page, and the README. `report.json`, `load-check.json`, `layout/` and every earlier picture are unchanged.
 - This commit (docs): `docs/validation/` only: this report, `turnrow/index.json`, and the verifier, walkthrough and dataset-demo reports on the package `399f146`.
+- A second docs commit: says which counts in the table above were taken before the last edits.
 
 ### Runs on the final package (`399f146`; code `5acb139`), Node v22.23.5, 2026-12-31 (local date)
 
