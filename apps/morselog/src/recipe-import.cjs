@@ -35,21 +35,33 @@ const PREP = new Set(('chopped diced minced sliced grated shredded crushed peele
 const OTHER = new Set(('powder dried dry juice sauce soup flour oil butter milk bread mix paste syrup chip cracker cake pie cookie salad sandwich candy baby babyfood ' +
   'infant imitation substitute replacement restaurant fast breaded fried pickled dehydrated flake condensed instant flavored flavor glazed stuffed creamed snack beverage drink ' +
   'dessert yogurt cereal leaf peel cured smoked chocolate candied casserole dressing spread dip gravy stew ice cream free native wild puffed sticky coffee bar dough ' +
-  'topping filling honey cheese turkey light glutinous vegetarian sprouted sprout duck goose quail goat yolk omelet spinach green low reduced roll ale bouillon cube cubed souffle squash meatless canadian less evaporated').split(' '));
-const PREPARED = new Set('canned frozen cooked baked boiled roasted toasted broiled grilled braised stewed scrambled sweetened unprepared overripe young skin'.split(' '));
+  'topping filling honey cheese turkey light glutinous vegetarian sprouted sprout duck goose quail goat yolk omelet spinach green low reduced roll ale bouillon cube cubed souffle squash meatless canadian less evaporated bun fry hash patty nugget deli luncheon prepackaged puree ' +
+  'liver kidney heart tongue tripe brain lung spleen thymus pancreas giblet gizzard neck feet tail ear jowl chitterling suet backfat').split(' '));
+const PREPARED = new Set('canned frozen cooked baked boiled roasted toasted broiled grilled braised stewed scrambled sweetened unprepared overripe young skin homemade'.split(' '));
+// Of an animal or a vegetable only what is cut away: no recipe means that by the food's own name.
+const TRIMMINGS = /\b(?:fat|skin) only\b|\b(?:seam|external) fat\b|, skin$/i;
+// What a food is cut to. Where no food is called so ("halibut fillet", "asparagus spear"), the food is the word before it.
+const BITS = new Set('strip chunk piece cube half ring segment wedge kernel meat'.split(' ')), CUTS = new Set([...BITS, ...'steak fillet filet cutlet medallion spear tip bulb heart'.split(' ')]);
 
 // Household names whose foods the catalog lists under other words. A single word counts only as the last word of the line's
 // food: "2 tsp cinnamon", not "cinnamon rolls". A star marks the head when it is not the last word.
-const ALIAS = {scallion: 'green onion', cilantro: 'coriander leaf', garbanzo: 'chickpea', breadcrumb: 'bread crumb', panko: 'bread crumb', 'panko breadcrumb': 'bread crumb', 'confectioner sugar': 'powdered sugar', 'icing sugar': 'powdered sugar',
+const ALIAS = {'whole chicken': 'chicken* with skin raw', 'minced beef': 'ground beef', 'beef mince': 'ground beef', 'minced pork': 'ground pork', 'pork mince': 'ground pork', 'chicken cutlet': 'chicken breast* no skin raw', 'ground pepper': 'black pepper', 'stewing beef': 'beef* chuck stew raw', 'beef patty': 'ground beef* patty', 'new potato': 'potato* with skin raw', 'baby potato': 'potato* with skin raw',
+  'cooking oil': 'vegetable oil', 'skimmed milk': 'milk* fat free skim', zest: 'peel', 'jasmine rice': 'white long grain rice', 'basmati rice': 'white long grain rice', 'arborio rice': 'white short grain rice', 'sushi rice': 'white short grain rice',
+  'lasagna noodle': 'pasta', 'lasagne noodle': 'pasta', 'angel hair': 'pasta', 'bow tie pasta': 'pasta', orzo: 'pasta', farfalle: 'pasta', fusilli: 'pasta', vermicelli: 'pasta', tagliatelle: 'pasta', cavatappi: 'pasta', rotelle: 'pasta',
+  'red pepper flake': 'cayenne red pepper', 'chili flake': 'cayenne red pepper', 'crushed red pepper': 'cayenne red pepper', 'dry mustard': 'ground mustard seed', 'ground mustard': 'ground mustard seed', 'mustard powder': 'ground mustard seed',
+  'green chile': 'green canned chili pepper', 'green chili': 'green canned chili pepper', 'green chilies': 'green canned chili pepper', 'mashed potato': 'mashed potato', 'nonfat dry milk': 'milk powder* fat free', 'dry milk': 'milk powder*', 'powdered milk': 'milk powder*', 'dried milk': 'milk powder*',
+  sourdough: 'french bread', 'sourdough bread': 'french bread', 'deli turkey': 'turkey breast* sliced prepackaged', 'deli ham': 'ham* luncheon meat', 'deli chicken': 'chicken* luncheon meat', anchovy: 'anchovy* canned oil', 'anchovy fillet': 'anchovy* canned oil', scallion: 'green onion', cilantro: 'coriander leaf', garbanzo: 'chickpea', breadcrumb: 'bread crumb', panko: 'bread crumb', 'panko breadcrumb': 'bread crumb', 'confectioner sugar': 'powdered sugar', 'icing sugar': 'powdered sugar',
   'white sugar': 'granulated sugar', 'unsalted butter': 'butter* without salt', stock: 'broth', 'broccoli floret': 'broccoli', 'cauliflower floret': 'cauliflower', 'corn kernel': 'corn', courgette: 'zucchini', aubergine: 'eggplant', 'yellow squash': 'crookneck squash',
   spaghetti: 'spaghetti pasta', penne: 'pasta', linguine: 'pasta', fettuccine: 'pasta', rigatoni: 'pasta', ziti: 'pasta', rotini: 'pasta', macaroni: 'pasta', 'elbow macaroni': 'pasta', 'rolled oat': 'oat* regular quick', 'old fashioned oat': 'oat* regular quick', 'quick oat': 'oat* regular quick',
   'fresh ginger': 'ginger root', 'ground flaxseed': 'flaxseed', prawn: 'shrimp', catsup: 'ketchup', 'heavy whipping cream': 'heavy cream', 'whipping cream': 'heavy cream', 'cayenne pepper': 'cayenne', 'white vinegar': 'distilled vinegar', 'bicarbonate of soda': 'baking soda',
   'hot sauce': 'hot sauce', 'whole wheat bread': 'whole wheat bread', 'whole milk': 'whole milk', '2% milk': 'milk* 2% reduced fat', '1% milk': 'milk* 1% low fat', 'skim milk': 'milk* fat free skim', 'nonfat milk': 'milk* fat free skim', 'frozen pea': 'green pea* frozen', pea: 'green pea', 'all purpose flour': 'wheat all purpose flour',
   'snow pea': 'pea* edible podded', 'sugar snap pea': 'pea* edible podded', 'snap pea': 'pea* edible podded', 'pumpkin puree': 'canned pumpkin', 'monterey jack': 'monterey cheese', 'monterey jack cheese': 'monterey cheese', 'shredded coconut': 'coconut* dried shredded',
   'coconut flake': 'coconut* dried flaked', 'graham cracker crumb': 'graham cracker', 'unflavored gelatin': 'gelatin* dry unsweetened', 'plain gelatin': 'gelatin* dry unsweetened'};
-// A line that says only this means the usual kind: "1 cup flour" is wheat flour, not carob flour.
-const USUAL = {flour: 'white wheat all purpose flour', bread: 'white bread', oat: 'oat* regular quick', noodle: 'egg noodle', lentil: 'raw lentil', 'dried lentil': 'raw lentil', egg: 'whole raw egg', sugar: 'granulated sugar', salt: 'table salt',
-  'bell pepper': 'green bell pepper', pepper: 'black pepper', rice: 'white long grain rice', 'baking powder': 'double acting baking powder', 'greek yogurt': 'plain greek yogurt', ginger: 'ginger root', oil: 'vegetable oil'};
+// A line that says only this, beside how it is cut or bought, means the usual kind: "1 cup flour" is wheat flour, not carob flour,
+// "2 lb beef, diced" is meat for a stew, not liver.
+const USUAL = {cheese: 'cheddar cheese', mint: 'spearmint* fresh', beef: 'beef* chuck stew raw', pork: 'pork* shoulder whole raw', lamb: 'lamb* cubed stew raw', veal: 'veal* cubed stew raw', chicken: 'chicken* no skin raw', turkey: 'turkey* with skin raw', duck: 'duck* domesticated no skin raw',
+  potato: 'potato* with skin raw', flour: 'white wheat all purpose flour', bread: 'white bread', oat: 'oat* regular quick', noodle: 'egg noodle', lentil: 'raw lentil', 'dried lentil': 'raw lentil', egg: 'whole raw egg', sugar: 'granulated sugar', salt: 'table salt',
+  'bell pepper': 'green bell pepper', pepper: 'black pepper', 'hot pepper': 'hot chili pepper* raw', rice: 'white long grain rice', 'baking powder': 'double acting baking powder', 'greek yogurt': 'plain greek yogurt', ginger: 'ginger root', oil: 'vegetable oil'};
 
 // ---- the text ----
 const TITLE = /^(?:recipe|title|name)\s*:\s*/i;
@@ -122,10 +134,13 @@ const words = s => foods.wordsOf(catalog.searchText(s)).map(singular);
 // alias says is kept as it is: "hot" in "hot sauce" is not a way to serve it.
 function foodWords(text, strict = false, cooked = false) {
   let s = ' ' + words(text).join(' ') + ' ', keep = new Set(), head = null;
+  const bare = s.trim().split(' ').filter(w => !(PREP.has(w) || BITS.has(w) || (cooked && JUST_COOKED.has(w)))).join(' ');
   const say = to => to.split(' ').map(w => { const bare = w.replace('*', ''); if (w !== bare) head = bare; keep.add(bare); return bare; }).join(' ');
   // The usual lentils are dry ones, but not in "lentils, cooked".
-  if (Object.hasOwn(USUAL, s.trim())) s = ' ' + say(cooked ? USUAL[s.trim()].replace(/^raw /, '') : USUAL[s.trim()]) + ' ';
-  else for (const [from, to] of ALIASES) if (from.includes(' ') ? s.includes(' ' + from + ' ') : s.endsWith(' ' + from + ' ')) { s = s.replace(' ' + from + ' ', ' ' + say(to) + ' '); break; }
+  const usual = key => ' ' + say(cooked ? USUAL[key].replace(/\braw\b ?/, '').trim() : USUAL[key]) + ' ', alias = Object.hasOwn(USUAL, s.trim()) ? null : ALIASES.find(([from]) => (from.includes(' ') ? s.includes(' ' + from + ' ') : s.endsWith(' ' + from + ' ')));
+  if (alias) s = s.replace(' ' + alias[0] + ' ', ' ' + say(alias[1]) + ' ');
+  else if (Object.hasOwn(USUAL, s.trim())) s = usual(s.trim());
+  else if (Object.hasOwn(USUAL, bare)) s = usual(bare);
   const all = s.trim().split(' ').filter(w => w && (keep.has(w) || !/^\d/.test(w))), kept = all.filter(w => keep.has(w) || !PREP.has(w));
   const list = kept.length || strict ? kept : all;
   return head && list.includes(head) ? [...list.filter(w => w !== head), head] : list;
@@ -133,6 +148,9 @@ function foodWords(text, strict = false, cooked = false) {
 const ALIASES = Object.entries(ALIAS).sort((a, b) => b[0].length - a[0].length);
 // Foods as they are bought, and what makes them something else: a line that asks for cooked food never gets a raw one.
 const COOKED = new Set('cooked boiled steamed roasted baked grilled fried broiled braised stewed canned sauteed microwaved poached scrambled'.split(' '));
+// Of these, the ones that do not make another dish of it: "cooked rice" is the usual rice, "fried rice" is not.
+const JUST_COOKED = new Set([...COOKED].filter(w => !['fried', 'canned', 'scrambled'].includes(w)));
+const FROM = /\bfrom (?:fresh|raw|frozen|dried|canned|dry)\b/gi;      // "Home fries, from fresh" are not fresh
 const isRaw = text => /\b(raw|uncooked|unprepared|fresh|dry(?! roasted))\b/.test(text) && !text.split(/[^a-z]+/).some(w => COOKED.has(w));
 // Every food with a weight by its whole name, short or as the source gives it. A line in grams, as Sharing writes them, or with
 // a name that says more than the food ("Lentils, boiled") means that very food. A bare name in kitchen units does not: "1 lb cod"
@@ -156,8 +174,8 @@ function nameWords() {
   const ix = catalog.index();
   return names ||= ix.list.flatMap((f, i) => {
     if (ix.group[i] !== 'common' || !units.hasWeight(f)) return [];
-    const list = [...new Set(words(f.name))];
-    return [{id: f.id, list, source: new Set(f.source_name === f.name ? [] : words(f.source_name.replace(/\(includes[^)]*\)/gi, ''))), first: words(f.name.split(',')[0]), raw: isRaw(catalog.searchText(f.source_name)), category: f.category, mixed: MIXED.test(f.name), plain: ix.plain[i], reported: ix.reported[i]}];
+    const list = [...new Set(words(f.name.replace(FROM, '')))];
+    return [{id: f.id, list, source: new Set(f.source_name === f.name ? [] : words(f.source_name.replace(/\(includes[^)]*\)/gi, ''))), first: words(f.name.split(',')[0]), raw: isRaw(catalog.searchText(f.source_name.replace(FROM, ''))), trimmings: TRIMMINGS.test(f.name), category: f.category, mixed: MIXED.test(f.name), plain: ix.plain[i], reported: ix.reported[i]}];
   });
 }
 // "Rice, white, with corn": a second food, unlike "with skin" or "with added vitamin D".
@@ -169,24 +187,29 @@ const ASKED_FORMS = ['canned', 'cooked', 'frozen', 'dried', 'dry', 'boiled', 'ro
 // description. A word both lack costs; so does another word in the name, most of all in its first segment ("Blackeyed peas"
 // for "peas") or when it names a form the line does not ask for ("powder", "canned", "pie"). Between foods that fit alike the
 // plainer name wins, then the one with more nutrients, by the same measures as in Search Foods. 0 is no match.
+const answers = (w, asked) => asked.has(w) || (JUST_COOKED.has(w) && asked.has('cooked'));      // boiled lentils are cooked ones
 function score(name, wanted, asked, head) {
   if (!name.list.includes(head) && !name.source.has(head)) return 0;
   let s = 100 * wanted.reduce((n, w) => n + (name.list.includes(w) ? 1 : name.source.has(w) ? 0.9 : 0), 0) / wanted.length;
   for (const w of name.list) {
     if (wanted.includes(w)) continue;
     if ((w === 'raw' || w === 'fresh') && RAW.has(name.category)) s += ASKED_FORMS.some(f => asked.has(f)) ? -8 : 8;
+    else if (w === 'raw' && name.category === 'legumes' && (asked.has('dry') || asked.has('dried'))) s += 8;
     else if ((w === 'raw' || w === 'dry') && DRY.has(name.category)) s += ASKED_FORMS.some(f => asked.has(f)) ? -8 : 4;      // a recipe weighs its pasta, rice and beans dry
-    else if (asked.has(w)) s += 6;
+    else if (answers(w, asked)) s += COOKED.has(w) ? 12 : 6;      // "grilled" goes before a name that does not say how it was cooked
     else s -= OTHER.has(w) ? 40 : PREPARED.has(w) ? 14 : name.first.includes(w) ? 10 : 1.5;
   }
   // "Butter, no salt" is unsalted butter; the plain food does not say "no salt" or "low".
   if (name.mixed && !asked.has('with')) s -= 14;
+  if (name.trimmings && !asked.has('fat') && !asked.has('skin')) s -= 40;
   if (name.first.every(w => wanted.includes(w))) s += 14;
   else if (!name.first.some(w => wanted.includes(w))) s -= 20;
   if (name.first.includes(head)) s += 8;
   return s - name.plain + name.reported / 50;
 }
 
+// Words on a line and what the source's portions call the same thing.
+const PORTION_NAMES = [['dog', ['frankfurter', 'frank']], ['roma', ['plum', 'italian']]];
 // The amount of `food` that the line states, as {amount, unit, grams}, or null.
 const VOLUME_PORTION = /^(?:serving\s+)?(\d+\/\d+|\d*\.?\d+)?\s*(cups?|tbsp|tablespoons?|tsp|teaspoons?|fl oz|quarts?|pints?|gallon|ml)\b/i;
 function convert(food, p, asked) {
@@ -207,11 +230,11 @@ function convert(food, p, asked) {
     return portion ? amountOf(p.quantity * ML[p.unit.volume] / portion.ml, portion.label, portion.fit) : p.each ? amountOf(p.each.quantity, p.each.mass) : null;
   }
   if (p.each) return amountOf(p.each.quantity * p.quantity, p.each.mass);
-  const want = p.unit ? p.unit.count : null, head = foodWords(p.text).pop();
+  const want = p.unit ? p.unit.count : null, head = foodWords(p.text).pop(), called = [head, ...PORTION_NAMES.filter(([w]) => asked.has(w)).flatMap(([, list]) => list)];
   const portion = best(food.portions.flatMap(x => {
     const w = words(x.label), count = /^(\d+\/\d+|\d*\.?\d+)\s/.exec(x.label);
     if (VOLUME_PORTION.test(x.label) || /yields?\b(?! after cooking)|refuse|surface|cubic|^juice of/i.test(x.label)) return [];
-    const named = want ? w.includes(want) : w.includes(head) || ['whole', 'each', 'fruit', 'item'].some(k => w.includes(k)), sized = SIZES.some(z => w.includes(z));
+    const named = want ? w.includes(want) || (CUTS.has(want) && called.some(k => w.includes(k))) : called.some(k => w.includes(k)) || ['whole', 'each', 'fruit', 'item'].some(k => w.includes(k)) || x.label === 'regular', sized = SIZES.some(z => w.includes(z));
     if (want ? !named : !named && !sized) return [];
     if (!want && /slice|piece|leaf|ring|stick|strip/i.test(x.label) && !named) return [];
     return [{label: x.label, per: count ? toNumber(count[1]) : 1, fit: (named ? 4 : 0) + (w.includes(p.size ? p.size.split(' ').pop() : 'medium') ? 3 : 0) -
@@ -220,23 +243,28 @@ function convert(food, p, asked) {
   return portion ? amountOf(p.quantity / portion.per, portion.label, portion.fit) : null;
 }
 
+// "1 tsp pepper" is the spice; "1 cup peppers, chopped" and "2 peppers" are not.
+const isVegetable = p => /^(?:\w+ )?peppers?$/i.test(p.text) && foodWords(p.text).join(' ') === 'black pepper' && p.quantity !== null && !(p.unit && (['tsp', 'tbsp'].includes(p.unit.volume) || ['pinch', 'dash'].includes(p.unit.count) || ['g', 'oz'].includes(p.unit.mass)));
+
 function match(r, state, p) {
   const asked = new Set([...words(p.text), ...words(p.rest), ...(p.unit && p.unit.count === 'can' ? ['canned'] : [])]);
-  const cooked = [...asked].some(w => COOKED.has(w)) && !asked.has('raw') && !asked.has('dry') && !asked.has('uncooked'), wanted = foodWords(p.text, false, cooked);
+  const cooked = [...asked].some(w => COOKED.has(w)) && !asked.has('raw') && !asked.has('dry') && !asked.has('uncooked'), said = foodWords(isVegetable(p) ? 'bell ' + p.text : p.text, false, cooked);
   if (LOWER.some(w => asked.has(w))) for (const w of LOWER) asked.add(w);      // "low-sodium" is "reduced sodium" on another label
-  if (!wanted.length) return [];
+  if (!said.length) return [];
+  const nameless = said.length > 1 && CUTS.has(said[said.length - 1]) && !nameWords().some(n => said.every(w => n.list.includes(w))), wanted = nameless ? foodWords(said.slice(0, -1).join(' '), false, cooked) : said;
   const head = wanted[wanted.length - 1], phrases = new Set([p.text, ...p.names].map(s => catalog.searchText(s))), found = [], same = named(p);
   let usual = 0;
   // A custom food or recipe with exactly this name comes first.
   for (const c of [...foods.pool(state, {source: 'custom'}), ...foods.pool(state, {source: 'recipes'})]) if (phrases.has(wholeName(c.name))) found.push({id: c.id, s: 500});
   if (same) found.push({id: same, s: 400});
-  for (const name of nameWords()) { const s = cooked && name.raw ? 0 : score(name, wanted, asked, head); if (name.id === same) usual = s; else if (s > 40) found.push({id: name.id, s}); }
+  for (const name of nameWords()) { const s = cooked && name.raw ? 0 : score(name, wanted, asked, head); if (name.id === same) usual = s; else if (s > 40) found.push({id: name.id, s, whole: wanted.every(w => name.list.includes(w) || name.source.has(w)) && !name.list.some(w => (OTHER.has(w) || PREPARED.has(w)) && w !== 'canned' && !wanted.includes(w) && !answers(w, asked))}); }
   found.sort((a, b) => b.s - a.s || (a.id < b.id ? -1 : 1));
   // Of names that fit nearly alike, one that the line's amount converts with comes first ("1 cup" needs a food with a cup).
-  // It never outweighs a name that says more of the line, or one that is another food.
+  // It never outweighs a name that says more of the line, or one that is another food; between two foods that are all the line
+  // says and nothing else, it does.
   return found.slice(0, 40).map(x => { const food = r.resolve(x.id), amount = convert(food, p, asked); 
     // A food that is named exactly but has no portion for the amount ("1 cup") is measured with the others.
-    return {food, amount, s: (x.id === same && !amount && p.quantity !== null ? usual : x.s) + (amount ? 14 : 0)}; })
+    return {food, amount, s: (x.id === same && !amount && p.quantity !== null ? usual : x.s) + (amount ? x.whole ? 30 : 14 : 0)}; })
     .sort((a, b) => b.s - a.s || a.food.name.length - b.food.name.length).slice(0, 6);
 }
 

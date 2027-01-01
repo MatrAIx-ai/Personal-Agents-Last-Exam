@@ -56,16 +56,17 @@ The matched foods report 36.1 of the App's 94 nutrients on average, and 12.5 of 
 
 ## Recipe lines and plain words
 
-The same question for the recipe importer and for one-word searches. The lists and what each line means are in `tests/workflows/ingredient-lines.txt`, `tests/workflows/meals.cjs` and `tests/workflows/foods.cjs`; `npm test` runs them.
+The same question for the recipe importer and for one-word searches. The lists and what each line means are in `tests/workflows/ingredient-lines.txt` and `ingredient-lines-3.txt`, `tests/workflows/meals.cjs` and `tests/workflows/foods.cjs`; `npm test` runs them.
 
 | Check | Version 2 | First look | Now |
 | :--- | ---: | ---: | ---: |
 | 50 common recipe lines, **written after the importer was finished**: the right food, with an amount | 36 of 50 | **43 of 50 (86%)** | 50 of 50 |
+| 120 more, **written before the importer was changed again**, on 2027-01-01 | - | **87 of 120 (73%)** | 112 of 120 |
 | 212 common recipe lines the importer was improved on | 173 of 212 | - | 212 of 212 |
 | 64 ingredients: the importer proposes the first plain match of the search that can be measured by the cup | 49 of 64 | - | 63 of 64 |
 | 68 plain words ("banana", "rice", "coffee", "egg"): the plain food is first | - | - | 68 of 68 |
 
-The one difference between importer and search is quinoa, on purpose: "1 cup quinoa" in a recipe is measured dry, and a person who logs quinoa has eaten it cooked. The first looks were taken once, on 2026-12-31, and cannot be repeated.
+The one difference between importer and search is quinoa, on purpose: "1 cup quinoa" in a recipe is measured dry, and a person who logs quinoa has eaten it cooked. Of the 8 of the 120 lines that are left, 7 have the right food, which no source weighs by the cup, the head or the sheet, and "sourdough bread" becomes French bread, where the USDA counts it. The first looks were taken once, on 2026-12-31 and 2027-01-01, and cannot be repeated.
 
 ## Gaps
 

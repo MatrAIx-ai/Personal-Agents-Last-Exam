@@ -158,13 +158,12 @@ test('meals: import tells cooking steps from ingredients without a heading, and 
   assert.match(plain[3], /^Greek yogurt, .*plain/);
 });
 
-// tests/workflows/ingredient-lines.txt: common recipe lines, each with the food it means.
-test('meals: import finds the food that a common ingredient line means, with an amount', t => {
-  const rows = require('node:fs').readFileSync(require('node:path').join(__dirname, 'ingredient-lines.txt'), 'utf8').split('\n').filter(l => l && !l.startsWith('#')).map(l => {
+// tests/workflows/ingredient-lines*.txt: common recipe lines, each with the food it means. Returns the lines that came out wrong.
+function wrongLines(t, file) {
+  const rows = require('node:fs').readFileSync(require('node:path').join(__dirname, file), 'utf8').split('\n').filter(l => l && !l.startsWith('#')).map(l => {
     const [line, must, not] = l.split(' | ');
     return {line: line.replace(/^~ /, ''), free: line.startsWith('~'), must: new RegExp(must.trim(), 'i'), not: not ? new RegExp(not.trim(), 'i') : null};
   });
-  assert.ok(rows.length >= 150);
   const f = fixture(), wrong = [];
   for (let i = 0; i < rows.length; i += 80) {
     const part = rows.slice(i, i + 80), {items} = f.call(T('recipes.import'), {text: ['Ingredients:', ...part.map(x => x.line)].join('\n')});
@@ -175,7 +174,13 @@ test('meals: import finds the food that a common ingredient line means, with an 
     });
   }
   t.diagnostic(rows.length - wrong.length + ' of ' + rows.length + ' lines');
-  assert.deepEqual(wrong, []);
+  assert.ok(rows.length >= 120);
+  return wrong;
+}
+test('meals: import finds the food that a common ingredient line means, with an amount', t => assert.deepEqual(wrongLines(t, 'ingredient-lines.txt'), []));
+test('meals: import on the third list: what is left has the right food and no portion for the amount, or a near one', t => {
+  assert.deepEqual(wrongLines(t, 'ingredient-lines-3.txt'), [['1/4 cup grated Romano cheese', 'Romano cheese', null], ['1 head broccoli', 'Broccoli, raw', null], ['2 parsnips, peeled and chopped', 'Parsnips, raw', null], ['4 Roma tomatoes, diced', 'Tomato, roma', null],
+    ['1 cup steel-cut oats', 'Oats, whole grain, steel cut', null], ['1 cup almond flour', 'Almond flour', null], ['1 sheet puff pastry', 'Pastry, puff', null], ['6 slices sourdough bread', 'Bread, French or Vienna', 6]]);
 });
 
 test('meals: import and Search Foods agree on the first plain match', () => {

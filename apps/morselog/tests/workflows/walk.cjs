@@ -415,3 +415,17 @@ test('walk 26: what the App says when it refuses names no field, tool or id', ()
   says('foods.get', {food_id: 'fdc-1'}, 'There is no such food, custom food or recipe.');
   says('profile.update', {timezone: 'Mars/Olympus'}, 'There is no such time zone.');
 });
+
+// ==== The second walk (2027-01-01) ====
+test('walk N1: a bare word in a recipe means the usual raw food, and a cooking word on the line is followed', () => {
+  const f = fixture(), rows = [['2 lb potatoes, peeled and diced', /^Potatoes, with skin, raw$/, 620, 760], ['4 potatoes', /^Potatoes, with skin, raw$/, 500, 750], ['500 g potatoes', /^Potatoes, with skin, raw$/, 340, 420], ['3 raw potatoes', /^Potatoes.*raw$/, 350, 560], ['2 lb russet potatoes', /russet.*raw$/, 620, 760],
+    ['1 lb beef', /^Beef, chuck.*raw$/, 500, 1100], ['1 lb beef, cut into strips', /^Beef, chuck.*raw$/, 500, 1100], ['1 lb chicken', /^Chicken, no skin, raw$/, 450, 700], ['1 whole chicken', /^Chicken, with skin, raw$/, 1500, 2500], ['1 lb pork', /^Pork, shoulder.*raw$/, 600, 1200], ['1 lb turkey', /^Turkey, with skin, raw$/, 500, 900],
+    ['2 eggs, hard-boiled', /^Egg, whole, hard-boiled$/, 140, 170], ['1 lb chicken breast, grilled', /^Chicken breast.*grilled$/, 600, 900], ['3 eggs, scrambled', /scrambled$/, 200, 400], ['2 cups chicken, cooked and shredded', /^Chicken, (baked or )?roasted|^Chicken, baked/, 350, 700], ['1 cup cooked rice', /rice.*cooked$/i, 180, 260],
+    ['1 cup artichoke hearts', /^Artichoke/, 20, 250], ['1 cup peppers, chopped', /bell pepper/i, 20, 50], ['1/2 tsp pepper', /^Black pepper/, 1, 5]];
+  const items = f.call(T('recipes.import'), {text: 'Ingredients:\n' + rows.map(r => r[0]).join('\n')}).items;
+  rows.forEach(([line, name, low, high], i) => assert.ok(name.test(items[i].food.name) && items[i].energy >= low && items[i].energy <= high, line + ' became ' + items[i].food.name + ', ' + items[i].energy + ' kcal'));
+  // No cut that a person would not mean, as the food or as a second choice, for the kinds of meat.
+  for (const meat of ['beef', 'pork', 'lamb', 'veal', 'chicken', 'turkey', 'duck']) for (const x of f.call(T('recipes.import'), {text: 'Ingredients:\n1 lb ' + meat + '\n500 g diced ' + meat}).items) {
+    for (const y of [x, ...x.alternatives]) assert.ok(y.food && !/\b(liver|heart|kidney|tongue|brain|lung|spleen|giblets|gizzard|neck|feet|suet|backfat|(fat|skin) only|seam fat)\b/i.test(y.food.name), x.line + ' offers ' + y.food.name);
+  }
+});
