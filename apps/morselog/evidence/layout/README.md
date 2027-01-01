@@ -51,7 +51,7 @@ The rule of the approving review is by eye: beside Cronometer's, each page reads
 - Each food has the picture of its category and each meal its own, where the archive draws one apple on every row; a column line names the columns; each meal has buttons to add, save as a meal and copy (Design).
 - The water card offers three sizes and shows the day's goal. The nutrient row "Water" has no target, because the *Dietary Guidelines* give none (Data).
 - A Day status card with Mark day complete stands under the water card; the date card has arrows and a calendar (Design, the plan's complete and reopen).
-- "Day's Energy", "Target Scores", "Key Nutrients" and "TARGETS FOR THIS DAY" for "Energy Summary", "Nutrition Scores", "Highlighted Nutrients" and "DAILY TARGET EDITOR" (Wording).
+- "TARGETS FOR THIS DAY" for "DAILY TARGET EDITOR" (Wording). The cards have Cronometer's titles since 3.0.0.
 - The archive's rings are blank, and "Close Ad", "more_horiz", "compare_arrows", "add" and "settings" are archive words (Archive).
 
 **add-food.** The dialog has the same size and stands in the middle of the window, with the same search box with SEARCH, the source tabs and a Description / Source table.
@@ -118,7 +118,7 @@ The entry point stays, and its page says why it stops there:
 - `candidate.json`, `shots-app/`: the same for Morselog.
 - `layout-compare.txt`, `report/`: the comparison and its report page. `layout_report.py` copies each picture into `report/shots/`.
 - `w1280/`: the facts and the comparison at 1280 px. Its pictures are left out: the references are the same archives in a narrower window, and Morselog's pages at that width are in `sequences/narrow-windows/`.
-- `wording-audit.txt`: no text in the GUI shares four or more consecutive words with the captures, and none of 23 distinctive names of Cronometer is used.
+- `wording-audit.txt`: no text in the GUI shares four or more consecutive words with the captures, except one food category of the USDA and the title "Add Food to Diary", and none of 14 distinctive names of Cronometer is used; the names that the review of 2026-12-31 asked for are left out of that list.
 
 The reference pictures show the capture account, a test account (`test@example.invalid`). Its names, email and record numbers were anonymized before the archives were saved. All eight were checked by eye: none shows an email, a person's name or an account ID.
 
