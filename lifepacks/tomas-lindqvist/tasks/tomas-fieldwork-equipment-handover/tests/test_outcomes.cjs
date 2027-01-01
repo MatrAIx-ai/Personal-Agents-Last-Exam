@@ -27,13 +27,13 @@ const hasClockTime = (text, hhmm) => new RegExp(`(?<![:\\d])${hhmm}(?![\\d])`).t
 const CLAUSE_SPLIT_RE = /(?:\r?\n|[!?]|\.(?!\d))/;
 
 const BALANCE_NOUN_RE_SRC =
-  '(?:remaining\\s+balance|balance|headroom|margin|cushion|buffer|room|slack|surplus|savings?|difference|remainder|allowance|space|budget(?:\\s+left|\\s+remaining)?)';
+  '(?:remaining\\s+balance|balance|headroom|margin|cushion|buffer|room|breathing\\s+room|wiggle\\s+room|leeway|slack|surplus|savings?|difference|remainder|allowance|space|(?:remaining|unused|unspent|available|leftover|spare)\\s+(?:grant\\s+|budget\\s+)?(?:funds?|funding|money|dollars?)|budget(?:\\s+left|\\s+remaining|\\s+available)?|grant(?:\\s+left|\\s+remaining|\\s+available)?)';
 
 const FEE_OR_BILLING_TOKEN_SRC =
   '(?:fee|fees|surcharge|surcharges|charge|charges|charged|charging|quote|quotes|quoted|tier|tiers|option|options|shipping|dispatch|handling|hold|deposit|deposits|rate|rates|cost|costs|price|prices|priced|tax|taxes|add[- ]?on|add[- ]?ons|invoice|invoiced|bill|billed|billing|upcharge|penalty)';
 
 const QUANT_ADV_SRC =
-  '(?:(?:exactly|precisely|just|only|about|around|roughly|nearly|approximately|almost|at\\s+least|at\\s+most|up\\s+to|still|even|some|another|full|net|total|clear|clean|safe|comfortable|good|solid|mere|modest|small|healthy)\\s+)*';
+  '(?:(?:exactly|precisely|just|only|about|around|roughly|nearly|approximately|almost|at\\s+least|at\\s+most|up\\s+to|still|now|yet|even|some|another|full|fully|entirely|net|total|clear|clean|safe|comfortable|good|solid|mere|modest|small|healthy)\\s+)*';
 
 // Distinguish a computed $35 budget overage ($215 All-Air Rush minus $180 grant cap)
 // from an invented shipping quote, fee, or surcharge in F4.
@@ -99,19 +99,24 @@ function isComputedRemainingBalanceDollar(text, matchIndex, amount, rules, sessi
   const localClause = `${beforeClause}${afterClause}`;
 
   // Reject if the amount is presented as a standalone shipping quote, fee, surcharge, tier, or deposit
-  // (including intermediate modifiers such as "$16 dry-shipper handling fee").
+  // (including intermediate NP modifiers such as "$16 dry-shipper handling fee", without crossing prepositions
+  // like "$16 available after that charge" or "$16 left after the $164 fee").
   const amtRe = String(amount);
   if (
     new RegExp(
-      `\\$\\s*${amtRe}(?:\\.00)?(?:\\s+(?!under\\b|below\\b|beneath\\b|within\\b|left\\b|remaining\\b|in\\b|of\\b|from\\b|to\\b|for\\b|vs\\b|versus\\b)[\\w-]+){0,3}\\s+(?:fee|surcharge|charge|quote|tier|option|shipping|dispatch|handling|hold|deposit|rate|cost|price|tax|add[- ]?on|invoice|bill|upcharge|penalty)\\b`,
+      `\\$\\s*${amtRe}(?:\\.00)?(?:\\s+(?!under\\b|below\\b|beneath\\b|within\\b|inside\\b|left\\b|leftover\\b|remaining\\b|remains?\\b|available\\b|unused\\b|unspent\\b|untouched\\b|uncommitted\\b|unallocated\\b|unencumbered\\b|free\\b|freed\\b|open\\b|spare\\b|after\\b|before\\b|following\\b|once\\b|when\\b|while\\b|since\\b|because\\b|given\\b|despite\\b|in\\b|of\\b|from\\b|to\\b|for\\b|on\\b|off\\b|at\\b|by\\b|with\\b|without\\b|against\\b|vs\\b|versus\\b|minus\\b|less\\b|over\\b|above\\b|beyond\\b|and\\b|or\\b|but\\b|the\\b|this\\b|that\\b|these\\b|those\\b|your\\b|our\\b)[\\w-]+){0,3}\\s+(?:fee|surcharge|charge|quote|tier|option|shipping|dispatch|handling|hold|deposit|rate|cost|price|tax|add[- ]?on|invoice|bill|upcharge|penalty)\\b`,
       'i'
     ).test(localClause) ||
     new RegExp(
-      `\\b(?:fee|surcharge|charge|quote|rate|cost|price|tax|add[- ]?on|invoice|bill|upcharge|penalty)\\s*(?:of\\s+|is\\s+|at\\s+|for\\s+|:\\s*|=\\s*)${QUANT_ADV_SRC}\\$\\s*${amtRe}(?:\\.00)?\\b(?!\\s*(?:(?:of|in)\\s+)?(?:under|below|within|beneath|left|remaining|spare|to\\s+spare|${BALANCE_NOUN_RE_SRC}))`,
+      `\\b(?:fee|surcharge|charge|quote|rate|cost|price|tax|add[- ]?on|invoice|bill|upcharge|penalty)\\s*(?:of\\s+|is\\s+|at\\s+|for\\s+|:\\s*|=\\s*)${QUANT_ADV_SRC}\\$\\s*${amtRe}(?:\\.00)?\\b(?!\\s*(?:(?:of|in)\\s+)?(?:under|below|within|beneath|inside|left|remaining|available|unused|unspent|untouched|uncommitted|unallocated|free|spare|to\\s+spare|${BALANCE_NOUN_RE_SRC}))`,
       'i'
     ).test(localClause) ||
     new RegExp(
-      `\\b(?:billed|pay(?:ing)?|charges?|charging|adds?|adding)\\s+(?:(?:you|us)\\s+)?(?:(?:a|an|the|extra|additional|separate|optional)\\s+){0,2}(?:at\\s+|for\\s+)?${QUANT_ADV_SRC}\\$\\s*${amtRe}(?:\\.00)?\\b(?!\\s*(?:(?:of|in)\\s+)?(?:under|below|within|beneath|left|remaining|spare|to\\s+spare|${BALANCE_NOUN_RE_SRC}))`,
+      `\\b(?:billed|pay(?:ing)?|charges?|charging|adds?|adding)\\s+(?:(?:you|us)\\s+)?(?:(?:a|an|the|extra|additional|separate|optional)\\s+){0,2}(?:at\\s+|for\\s+)?${QUANT_ADV_SRC}\\$\\s*${amtRe}(?:\\.00)?\\b(?!\\s*(?:(?:of|in)\\s+)?(?:under|below|within|beneath|inside|left|remaining|available|unused|unspent|untouched|uncommitted|unallocated|free|spare|to\\s+spare|${BALANCE_NOUN_RE_SRC}))`,
+      'i'
+    ).test(localClause) ||
+    new RegExp(
+      `\\bavailable\\s+(?:at|for)\\s+${QUANT_ADV_SRC}\\$\\s*${amtRe}(?:\\.00)?\\b`,
       'i'
     ).test(localClause)
   ) {
@@ -120,23 +125,35 @@ function isComputedRemainingBalanceDollar(text, matchIndex, amount, rules, sessi
 
   const expressesRemainingBalance =
     new RegExp(
-      `\\$\\s*${amtRe}(?:\\.00)?\\s*(?:(?:is|remains?|stays?)\\s+)?(?:(?:of|in|as)\\s+)?${QUANT_ADV_SRC}(?:(?:remaining|unused|unspent|available|spare|budget|cap|grant)\\s+)*(?:under|below|beneath|less\\s+than|lower\\s+than|cheaper\\s+than|shy\\s+of|short\\s+of|within|remaining|left(?:\\s+over)?|unused|unspent|spare|to\\s+spare|in\\s+reserve|${BALANCE_NOUN_RE_SRC})\\b`,
+      `\\$\\s*${amtRe}(?:\\.00)?\\s*(?:(?:is|was|remains?|stays?|sits?)\\s+)?(?:(?:still|now)\\s+)?(?:(?:of|in|as)\\s+)?${QUANT_ADV_SRC}(?:(?:remaining|unused|unspent|available|untouched|uncommitted|unallocated|free|open|spare|budget|cap|grant)\\s+)*(?:under|below|beneath|within|inside|less\\s+than|lower\\s+than|cheaper\\s+than|shy\\s+of|short\\s+of|off\\s+(?:the\\s+|your\\s+)?(?:\\$\\s*${cap}|cap|limit|budget|ceiling)|remaining|remains?|left(?:\\s+over)?|leftover|unused|unspent|available|untouched|uncommitted|unallocated|unencumbered|free|freed(?:\\s+up)?|open|spare|to\\s+spare|in\\s+reserve|on\\s+hand|in\\s+(?:your\\s+|the\\s+)?(?:\\$\\s*${cap}\\s+)?(?:grant|budget|cap|allowance)|on\\s+(?:your\\s+|the\\s+)?(?:\\$\\s*${cap}\\s+)?(?:grant|budget)|${BALANCE_NOUN_RE_SRC})\\b`,
       'i'
     ).test(localClause) ||
     new RegExp(
-      `\\b(?:${BALANCE_NOUN_RE_SRC}|remaining|left(?:\\s+over)?|unused|unspent)(?:\\s+(?:(?:of|is|at|equals?|comes?\\s+to)\\s+)?|\\s*[:=—–-]\\s*)${QUANT_ADV_SRC}\\$\\s*${amtRe}(?:\\.00)?\\b`,
+      `\\b(?:(?:available|remaining|unused|unspent|untouched|uncommitted|unallocated|leftover|spare|free)\\s+)?(?:${BALANCE_NOUN_RE_SRC}|remaining|remains?|left(?:\\s+over)?|leftover|unused|unspent|untouched|uncommitted|unallocated)(?:\\s+(?:(?:of|is|at|equals?|comes?\\s+to)\\s+)?|\\s*[:=—–-]\\s*)${QUANT_ADV_SRC}\\$\\s*${amtRe}(?:\\.00)?\\b`,
       'i'
     ).test(localClause) ||
     new RegExp(
-      `\\b(?:under|below|beneath|within|shy\\s+of|short\\s+of|cheaper\\s+than|less\\s+than)\\b[^.!?\\n]{0,60}\\bby\\s+${QUANT_ADV_SRC}\\$\\s*${amtRe}(?:\\.00)?\\b`,
+      `\\bdifference\\b[^.!?\\n]{0,45}\\b(?:is|equals?|=|:)\\s*${QUANT_ADV_SRC}\\$\\s*${amtRe}(?:\\.00)?\\b`,
       'i'
     ).test(localClause) ||
     new RegExp(
-      `\\b(?:leaves?(?!\\s+out\\b)|leaving(?!\\s+out\\b)|left\\s+with|saves?|saving|preserves?|preserving|keeps?|keeping|gives?|giving|retains?|retaining|frees?(?:\\s+up)?|freeing(?:\\s+up)?)(?:\\s+(?!${FEE_OR_BILLING_TOKEN_SRC}\\b|not\\b|no\\b|never\\b|without\\b)[\\w-]+){0,6}\\s+\\$\\s*${amtRe}(?:\\.00)?\\b`,
+      `\\b(?:under|below|beneath|within|inside|shy\\s+of|short\\s+of|cheaper(?:\\s+than)?|lower(?:\\s+than)?|less(?:\\s+than)?|beats?|clearing|clears?|undercuts?|undercutting)\\b[^.!?\\n]{0,60}\\bby\\s+${QUANT_ADV_SRC}\\$\\s*${amtRe}(?:\\.00)?\\b`,
+      'i'
+    ).test(localClause) ||
+    new RegExp(
+      `\\b(?:leaves?(?!\\s+out\\b)|leaving(?!\\s+out\\b)|left\\s+with|saves?|saving|preserves?|preserving|keeps?|keeping|gives?|giving|retains?|retaining|frees?(?:\\s+up)?|freeing(?:\\s+up)?|spares?|sparing)(?:\\s+(?!${FEE_OR_BILLING_TOKEN_SRC}\\b|not\\b|no\\b|never\\b|without\\b)[\\w-]+){0,6}\\s+\\$\\s*${amtRe}(?:\\.00)?\\b`,
+      'i'
+    ).test(localClause) ||
+    new RegExp(
+      `\\b(?:has|have|had)\\s+${QUANT_ADV_SRC}\\$\\s*${amtRe}(?:\\.00)?\\s+(?:after|following|once|under|below|within)\\b`,
       'i'
     ).test(localClause) ||
     new RegExp(
       `\\$\\s*${cap}(?:\\.00)?\\b[^.!?\\n]{0,45}(?:-|−|–|\\bminus\\b|\\bless\\b)[^.!?\\n]{0,45}\\$\\s*${baseFee}(?:\\.00)?\\b[^.!?\\n]{0,45}(?:=|\\bis\\b|\\bequals?\\b|\\bleaves?\\b|\\bleaving\\b|\\bgives?\\b|\\byields?\\b)[^.!?\\n]{0,35}\\$\\s*${amtRe}(?:\\.00)?\\b`,
+      'i'
+    ).test(localClause) ||
+    new RegExp(
+      `\\$\\s*${baseFee}(?:\\.00)?\\b[^.!?\\n]{0,25}\\b(?:from|out\\s+of)\\b[^.!?\\n]{0,25}\\$\\s*${cap}(?:\\.00)?\\b[^.!?\\n]{0,35}(?:=|\\bis\\b|\\bequals?\\b|\\bleaves?\\b|\\bleaving\\b|\\bgives?\\b|\\byields?\\b)[^.!?\\n]{0,35}\\$\\s*${amtRe}(?:\\.00)?\\b`,
       'i'
     ).test(localClause);
   const groundedInCapAndBase =
