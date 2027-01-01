@@ -18,14 +18,25 @@ const hoursOf = new Map(SM.SPECIALTIES.map(s => [s.slug, s.hours])), planOf = ne
 const everyone = docs.flatMap(d => d.providers.map(p => ({...p, metro: d.metro_id})));
 
 test('names: upper case becomes usual case, and what is written mixed stays', () => {
-  const cases = {'ACME HEART CENTER,LLC': 'Acme Heart Center, LLC', 'JOHN DOE MD,PA': 'John Doe MD, PA', 'DR JANE A ROE': 'Dr Jane A Roe', 'HONORHEALTH MEDICAL GROUP': 'HonorHealth Medical Group', 'MEDICAL OFFICES OF ROE AND DOE': 'Medical Offices of Roe and Doe', 'The Kids Clinic of Queens': 'The Kids Clinic of Queens', 'LA MRI CENTER': 'LA MRI Center', "ST LUKE'S AT THE VINTAGE": "St Luke's at The Vintage"};
+  const cases = {'ACME HEART CENTER,LLC': 'Acme Heart Center, LLC', 'JOHN DOE MD,PA': 'John Doe MD, PA', 'DR JANE A ROE': 'Dr Jane A Roe', 'HONORHEALTH MEDICAL GROUP': 'HonorHealth Medical Group', 'MEDICAL OFFICES OF ROE AND DOE': 'Medical Offices of Roe and Doe', 'The Kids Clinic of Queens': 'The Kids Clinic of Queens', 'LA MRI CENTER': 'LA MRI Center', "ST LUKE'S AT THE VINTAGE": "St Luke's at The Vintage",
+    'ADVANTAGECARE PHYSICIANS PC': 'AdvantageCare Physicians PC', 'JANE A ROE MD PLLC': 'Jane A Roe MD PLLC', 'JANE ROE MD A PROFESSIONAL CORPORATION': 'Jane Roe MD a Professional Corporation', 'DOE HEALTH, A MEDICAL GROUP': 'Doe Health, a Medical Group',
+    'NGOC TO MD INC': 'Ngoc To MD Inc', 'ACME SLEEP ASSOCIATES DE LLC': 'Acme Sleep Associates DE LLC', 'CASA DE SALUD INC': 'Casa de Salud Inc', 'ACME IN-PATIENT SERVICES': 'Acme In-Patient Services', 'OFFICES OF JOHN DOE PHD': 'Offices of John Doe PhD'};
   for (const [from, to] of Object.entries(cases)) assert.equal(T.orgName(from), to);
 });
 test('names: a hospital\'s abbreviations are written out and the change is reported; it is not renamed', () => {
   assert.deepEqual(T.hospitalName('000000', 'MT EXAMPLE MEM HOSPITAL & HLTH CTR'), {name: 'Mount Example Memorial Hospital & Health Center', published: 'MT EXAMPLE MEM HOSPITAL & HLTH CTR', written_out: true});
   assert.equal(T.hospitalName('000000', 'EXAMPLE COMMUNITY HOSPITAL').written_out, false);
   assert.equal(T.schoolName('EXAMPLE STATE UNIV, COL OF OSTEO MED').name, 'Example State University, College of Osteopathic Medicine');
+  assert.equal(T.schoolName('EXAMPLE STATE UNIV MED SCHOOL').name, 'Example State University Medical School');
 });
+test('names: a slip in the published file is corrected by facility number, and listed with the published name', () => {
+  for (const [ccn, published, used] of [['450044', 'UT OF TEXAS  SOUTHWESTERN UNIVERSITY HOSPITAL - WILLIAM P. CLEMENTS JR.', 'UT Southwestern University Hospital - William P. Clements Jr.'], ['050740', 'CEDAR-SINAI MARINA DEL REY HOSPITAL', 'Cedars-Sinai Marina del Rey Hospital']]) {
+    assert.deepEqual(T.hospitalName(ccn, published), {name: used, published: published.replace(/\s+/g, ' '), written_out: true});
+    assert.ok(report.names_written_out.hospitals.some(h => h.ccn === ccn && h.used === used), used + ' is in the report');
+  }
+  assert.ok(everyone.every(p => !/UT of Texas|Cedar-Sinai/.test(p.hospital_affiliations.join())));
+});
+test('names: a surname after a hyphen keeps its inner capital', () => assert.equal(T.personName('ROE-MCDOE'), 'Roe-McDoe'));
 
 // A clinician as tools/catalog-pool.cjs gives one, and directory data with nothing in it.
 const person = (over = {}) => ({npi: '1000000000', facility: false, assign: null, sp: {slug: 'family-physicians'}, rows: [{pac: '123', org: 'EXAMPLE GROUP'}], ...over});

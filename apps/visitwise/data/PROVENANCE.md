@@ -54,8 +54,10 @@ Steps 1 and 4 record the size and SHA-256 of every file they read; the report re
   city's boundary. The state must be the city's, or the build stops.
 - **Practices.** The CMS group practice, by its group number; a clinician without one is a practice of their own. Ids:
   `prv-<NPI>`, `prac-<city>-<group number or NPI>`, `loc-<city>-<hash of practice and address>`.
-- **Names.** Upper case becomes usual case. Abbreviated hospital and school names are written out from a table and never
-  changed to a current brand; two hospitals with one name get their city added.
+- **Names.** Upper case becomes usual case, with the inner capitals a company writes itself (AdvantageCare). Abbreviated
+  hospital and school names are written out from a table and never changed to a current brand; two hospitals with one name get
+  their city added. Three slips in the files are corrected ("UT OF TEXAS SOUTHWESTERN", "CEDAR-SINAI", "UNIVERISTY"). Every
+  name that differs by more than case is in the report's `names_written_out`, with the published one beside it.
 - **Hospitals.** CMS Facility Affiliation Data, within 40 miles of the city's center.
 - **Insurance.** An entry is `published` when Medicare, a Medicaid program, an insurer's file or the National Provider
   Directory names the clinician or the practice, and `synthetic` otherwise. The Directory names practices, not clinicians.
