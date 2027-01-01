@@ -5102,20 +5102,6 @@
                 ]
               }
             },
-            "reported": {
-              "type": "object",
-              "description": "Every nutrient id -> amount in its registry unit; null = no counted food reports it.",
-              "additionalProperties": {
-                "anyOf": [
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              }
-            },
             "missing": {
               "type": "object",
               "description": "Every nutrient id -> number of foods (for a recipe: ingredients) that do not report it, or report it only in part. Above 0 the amount is a lower bound.",
@@ -5174,7 +5160,6 @@
             "serving",
             "sizes",
             "per_serving",
-            "reported",
             "missing",
             "versions"
           ],
@@ -8365,7 +8350,7 @@
   },
   {
     "name": "morselog.foods.create_custom",
-    "description": "Create a custom food from a serving and its nutrients per serving (energy, protein, fat and carbs required). Active custom-food names are unique regardless of case. Fat, carbs, protein, alcohol and water that together weigh clearly more than the serving are refused (implausible_value). tags are up to 10 words to file it under; a search finds it by them.",
+    "description": "Create a custom food from a serving and its nutrients per serving (energy, protein, fat and carbs required). Active custom-food names are unique regardless of case. Values no food can have are refused (implausible_value): more than 9.5 kcal a gram, fat, carbs, protein, alcohol and water that weigh more than the serving, a part above its whole (fiber or sugars above carbs, saturated fat above fat), sodium or another mineral heavier than the food. tags are up to 10 words to file it under; a search finds it by them.",
     "read_only": false,
     "scope": "morselog.foods.create_custom",
     "resource_target": "current account",
@@ -23821,20 +23806,6 @@
                 ]
               }
             },
-            "reported": {
-              "type": "object",
-              "description": "Every nutrient id -> amount in its registry unit; null = no counted food reports it.",
-              "additionalProperties": {
-                "anyOf": [
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              }
-            },
             "missing": {
               "type": "object",
               "description": "Every nutrient id -> number of foods (for a recipe: ingredients) that do not report it, or report it only in part. Above 0 the amount is a lower bound.",
@@ -23893,7 +23864,6 @@
             "serving",
             "sizes",
             "per_serving",
-            "reported",
             "missing",
             "versions"
           ],
@@ -24330,20 +24300,6 @@
                 ]
               }
             },
-            "reported": {
-              "type": "object",
-              "description": "Every nutrient id -> amount in its registry unit; null = no counted food reports it.",
-              "additionalProperties": {
-                "anyOf": [
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              }
-            },
             "missing": {
               "type": "object",
               "description": "Every nutrient id -> number of foods (for a recipe: ingredients) that do not report it, or report it only in part. Above 0 the amount is a lower bound.",
@@ -24402,7 +24358,6 @@
             "serving",
             "sizes",
             "per_serving",
-            "reported",
             "missing",
             "versions"
           ],
@@ -24747,20 +24702,6 @@
                 ]
               }
             },
-            "reported": {
-              "type": "object",
-              "description": "Every nutrient id -> amount in its registry unit; null = no counted food reports it.",
-              "additionalProperties": {
-                "anyOf": [
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
-              }
-            },
             "missing": {
               "type": "object",
               "description": "Every nutrient id -> number of foods (for a recipe: ingredients) that do not report it, or report it only in part. Above 0 the amount is a lower bound.",
@@ -24819,7 +24760,6 @@
             "serving",
             "sizes",
             "per_serving",
-            "reported",
             "missing",
             "versions"
           ],

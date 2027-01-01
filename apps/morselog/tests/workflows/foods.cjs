@@ -277,7 +277,7 @@ test('foods: a custom food that holds more than it weighs is implausible; label 
   refuses(f, () => create(100, values(10, 10, 5, {water: 90})), 'implausible_value');
   refuses(f, () => f.call(T('foods.update_custom'), {food_id: GRANOLA, nutrients: values(30, 30, 30)}), 'implausible_value');
   refuses(f, () => f.call(T('foods.update_custom'), {food_id: GRANOLA, serving: {label: 'spoon', grams: 5}, nutrients: values(3, 3, 3)}), 'implausible_value');
-  assert.equal(create(5, values(0, 5, 0.5)).food.serving.grams, 5, 'a candy of 5 g with rounded values');
+  assert.equal(create(5, values(0, 5, 0.5, {energy: 22})).food.serving.grams, 5, 'a candy of 5 g with rounded values');
   for (const seed of [require('../../seeds/default.json'), require('../../fixtures/minimal.json')]) {
     const lists = []; (function walk(x) { if (x && typeof x === 'object') { if (Array.isArray(x.custom_foods)) lists.push(x.custom_foods); else Object.values(x).forEach(walk); } })(seed);
     assert.ok(lists.length);
@@ -335,7 +335,7 @@ test('foods: recipes sum their pinned ingredients and log by the serving', () =>
   close(entry.energy, energy / 2);
   close(entry.grams, recipe.total_grams / 2);
   // A granola edit does not change the recipe, which pins granola v2.
-  f.call(T('foods.update_custom'), {food_id: GRANOLA, nutrients: {energy: 999, protein: 1, fat: 1, carbs: 1}});
+  f.call(T('foods.update_custom'), {food_id: GRANOLA, nutrients: {energy: 222, protein: 1, fat: 1, carbs: 1}});
   close(f.call(T('recipes.get'), {recipe_id: OATS}).recipe.per_serving.energy, energy / 2);
   refuses(f, () => f.call(T('recipes.get'), {recipe_id: 'rcp-0404'}), 'not_found');
   refuses(f, () => f.call(T('recipes.get'), {recipe_id: GRANOLA}), 'not_found');

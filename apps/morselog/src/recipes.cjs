@@ -49,7 +49,7 @@ function view(state, id, version) {
   const food = r.resolve(id, version);
   return {id: food.id, version: food.version, latest_version: food.latest_version, status: food.status, name: food.name, servings: food.servings,
     note: food.recipe_note, created_at: food.created_at, ingredients: food.parts.map(p => itemView(r, p.ingredient)), total_grams: round(food.total_grams), raw_grams: round(food.raw_grams), cooked_grams: food.cooked_grams === null ? null : round(food.cooked_grams), tags: [...food.tags],
-    serving: servingView(food.serving), sizes: food.portions.slice(1).map(p => ({...p})), per_serving: food.per_serving, reported: food.per_serving, missing: food.missing,
+    serving: servingView(food.serving), sizes: food.portions.slice(1).map(p => ({...p})), per_serving: food.per_serving, missing: food.missing,
     versions: record.versions.map(v => ({version: v.version, name: v.name, servings: v.servings, created_at: v.created_at}))};
 }
 const get = (ctx, state, args) => ({recipe: view(state, args.recipe_id, args.version)});

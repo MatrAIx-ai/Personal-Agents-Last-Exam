@@ -356,13 +356,28 @@ function checkServing(serving) {
   if (!(serving.grams > 0) || serving.grams > units.MAX_AMOUNT) fail('invalid_amount', 'A serving must weigh more than 0 g and at most 10000 g.');
   if (units.isMassUnit(serving.label) || !serving.label.trim()) fail('invalid_arguments', 'The serving label cannot be blank or a mass unit.');
 }
-// What a serving holds cannot weigh more than the serving itself. A label rounds each value, so 5% and 1 g more are allowed.
-const WEIGHED = ['fat', 'carbs', 'protein', 'alcohol', 'water'];
-function checkWeights(values, grams) {
-  const given = WEIGHED.filter(id => values[id] > 0), sum = given.reduce((a, id) => a + values[id], 0), write = x => Number(x.toFixed(1)).toLocaleString('en-US');
-  if (!(sum > grams * 1.05 + 1)) return;
-  const names = given.map((id, i) => (i ? id : id[0].toUpperCase() + id.slice(1))), last = names.pop();
-  fail('implausible_value', (names.length ? names.join(', ') + ' and ' + last + ' add up to ' : last + ' is ') + write(sum) + ' g, more than the ' + write(grams) + ' g a serving weighs. Check these values and the serving weight.');
+// Values no food can have. A serving cannot hold more than it weighs, nor more energy than pure fat, nor more of a part than of
+// the whole (fiber of carbs). A label rounds each value, so 5% and 1 g more are allowed, and 5 kcal.
+const WEIGHED = ['fat', 'carbs', 'protein', 'alcohol', 'water'], MOST_KCAL = 9.5;
+const WHOLE = {carbs: ['fiber', 'sugars', 'starch', 'sugar_alcohol', 'allulose'], sugars: ['added_sugars', 'fructose', 'galactose', 'glucose', 'lactose', 'maltose', 'sucrose'], fiber: ['insoluble_fiber', 'soluble_fiber'],
+  fat: ['saturated', 'trans', 'monounsaturated', 'polyunsaturated', 'omega_3', 'omega_6']};
+const GRAMS = {g: 1, mg: 1e-3, 'µg': 1e-6};
+function checkValues(values, grams) {
+  const write = x => Number(x.toPrecision(x < 1 ? 2 : 15)).toLocaleString('en-US', {maximumFractionDigits: x < 1 ? 4 : 1}), name = id => nutrients.info(id).name;
+  const refuse = text => fail('implausible_value', text + ' Check ' + (/,.* and /.test(text) ? 'these values' : 'this value') + ' and the serving weight.');
+  if (values.energy > MOST_KCAL * grams + 5) refuse(write(values.energy) + ' kcal is more than any food of ' + write(grams) + ' g holds: pure fat has 9 kcal a gram, ' + write(9 * grams) + ' kcal.');
+  const given = WEIGHED.filter(id => values[id] > 0), sum = given.reduce((a, id) => a + values[id], 0);
+  if (sum > grams * 1.05 + 1) {
+    const names = given.map((id, i) => (i ? id : id[0].toUpperCase() + id.slice(1))), last = names.pop();
+    refuse((names.length ? names.join(', ') + ' and ' + last + ' add up to ' : last + ' is ') + write(sum) + ' g, more than the ' + write(grams) + ' g a serving weighs.');
+  }
+  for (const [whole, parts] of Object.entries(WHOLE)) for (const id of parts) {
+    if (values[whole] !== undefined && values[id] > values[whole] * 1.05 + 1) refuse(name(id) + (id.endsWith('sugars') ? ' are ' : ' is ') + write(values[id]) + ' g, more than the ' + write(values[whole]) + ' g of ' + whole + ' it is a part of.');
+  }
+  for (const [id, value] of Object.entries(values)) {
+    const weight = value * (GRAMS[nutrients.info(id)?.unit] || 0), most = id === 'sodium' ? 0.4 * grams + 0.01 : grams * 1.05 + (nutrients.info(id)?.unit === 'g' ? 1 : 0);      // pure salt is 39% sodium
+    if (weight > most) refuse(name(id) + ' is ' + write(weight) + ' g, more than a food of ' + write(grams) + ' g can hold.');
+  }
 }
 // Per-serving input -> per-100 g storage.
 function per100(values, grams) {
@@ -373,7 +388,7 @@ function per100(values, grams) {
 
 function createCustom(ctx, state, args) {
   const name = args.name.trim();
-  checkName(state, name); checkCategory(args.category); checkServing(args.serving); checkWeights(args.nutrients, args.serving.grams);
+  checkName(state, name); checkCategory(args.category); checkServing(args.serving); checkValues(args.nutrients, args.serving.grams);
   const serving = {label: args.serving.label, grams: args.serving.grams}, tags = checkTags(args.tags || []);
   const record = {id: nextId(state, 'custom_food'), status: 'active', versions: [{version: 1, name, category: args.category,
     nutrients: per100(args.nutrients, serving.grams), portions: [serving], serving, ...(tags.length ? {tags} : {}), created_at: ctx.virtual_now}]};
@@ -397,7 +412,7 @@ function updateCustom(ctx, state, args) {
     // The new serving replaces the old serving portion; other portions stay.
     portions = [...prev.portions.filter(p => p.label !== prev.serving.label && p.label !== serving.label), serving];
   }
-  if (args.nutrients) checkWeights(args.nutrients, serving.grams);
+  if (args.nutrients) checkValues(args.nutrients, serving.grams);
   const tags = args.tags === undefined ? prev.tags || [] : checkTags(args.tags);
   const values = args.nutrients ? per100(args.nutrients, serving.grams) : prev.nutrients;
   record.versions.push({version: prev.version + 1, name, category: args.category || prev.category, nutrients: values,
@@ -415,5 +430,5 @@ function archiveCustom(ctx, state, args) {
 }
 
 module.exports = {resolver, foodView, summary, servingView, macrosIn, nutrientIn, isPartial, leaves, get, search, pool, valueReader, servingGrams, servingOf, passes, matcher, NO_RECIPE_WEIGHT,
-  itemView, starredIds, recency, byRecency: ORDERS.recent, latestOf, checkCategory, createCustom, updateCustom, archiveCustom, fold,
+  checkValues, itemView, starredIds, recency, byRecency: ORDERS.recent, latestOf, checkCategory, createCustom, updateCustom, archiveCustom, fold,
   singular, wordsOf};

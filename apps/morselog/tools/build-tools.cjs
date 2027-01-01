@@ -230,7 +230,7 @@ const recipeView = obj({id, version: int(1), latest_version: int(1), status: one
   name: str(1, 200), servings: num, note: str(0, 2000), created_at: instant,
   ingredients: arr(obj({...ingredientView.properties, grams: num, portions: arr(portion, 110)}), 100), total_grams: num, raw_grams: num, cooked_grams: nullable(num),
   tags: arr(str(1, 30), 10), serving, sizes: arr(portion, 10),
-  per_serving: nutrientValues, reported: nutrientValues, missing: missingCounts,
+  per_serving: nutrientValues, missing: missingCounts,
   versions: arr(obj({version: int(1), name: str(1, 200), servings: num, created_at: instant}), 200)});
 
 // ---- tools ----------------------------------------------------------------------------------------
@@ -297,7 +297,7 @@ tool('days.set_note', false, 'Set the note of a day (an empty string clears it).
 tool('days.complete', false, 'Mark a day complete. A completed day refuses entry and note writes until it is reopened.', {date}, {day: dayView}, ['date']);
 tool('days.reopen', false, 'Reopen a completed day.', {date}, {day: dayView}, ['date']);
 tool('foods.create_custom', false,
-  'Create a custom food from a serving and its nutrients per serving (energy, protein, fat and carbs required). Active custom-food names are unique regardless of case. Fat, carbs, protein, alcohol and water that together weigh clearly more than the serving are refused (implausible_value). tags are up to 10 words to file it under; a search finds it by them.',
+  'Create a custom food from a serving and its nutrients per serving (energy, protein, fat and carbs required). Active custom-food names are unique regardless of case. Values no food can have are refused (implausible_value): more than 9.5 kcal a gram, fat, carbs, protein, alcohol and water that weigh more than the serving, a part above its whole (fiber or sugars above carbs, saturated fat above fat), sodium or another mineral heavier than the food. tags are up to 10 words to file it under; a search finds it by them.',
   {name: str(1, 200), category, serving: obj({label: unit, grams: nonneg}), nutrients: map(NUTRIENTS, nonneg, REQUIRED_NUTRIENTS), tags: arr(str(1, 30), 10)},
   {food: foodView}, ['name', 'category', 'serving', 'nutrients']);
 tool('foods.update_custom', false,

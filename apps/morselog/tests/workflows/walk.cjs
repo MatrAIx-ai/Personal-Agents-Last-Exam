@@ -300,3 +300,25 @@ test('walk 32: names are spelled right, and the source\'s own description stays 
   assert.deepEqual(list.filter(x => slips.test(x.name.replace(/^./, c => c)) || /^(MCDonald|Mulitgrain|Turrnip|Bluberries|Chesnut|Pannetone|Mulligatawany)/.test(x.name)).map(x => x.name), []);
   assert.deepEqual(list.flatMap(x => x.portions.filter(p => /MCDonald|raviloi|quesadila\b|Cappucino/.test(p.label)).map(p => p.label)), []);
 });
+
+// ---- 15. custom foods that cannot be ----
+test('walk 15: a custom food with values no food can have is refused, and a rounded label is not', () => {
+  const f = fixture(), make = (grams, nutrients, name = 'Plate') => f.call(T('foods.create_custom'), {name, category: 'meals-sides', serving: {label: 'plate', grams}, nutrients: {energy: 100, protein: 1, fat: 1, carbs: 20, ...nutrients}});
+  const says = (grams, nutrients, words) => { refuses(f, () => make(grams, nutrients), 'implausible_value'); assert.throws(() => make(grams, nutrients), {message: words}); };
+  says(250, {energy: 9999999}, /9,999,999 kcal.*250 g.*2,250 kcal/);
+  says(100, {energy: 50000}, /50,000 kcal/);
+  says(100, {sodium: 900000}, /Sodium is 900 g.*100 g/);
+  says(100, {fiber: 60}, /Fiber is 60 g, more than the 20 g of carbs/);
+  says(100, {sugars: 30}, /Sugars is|Sugars are 30 g, more than the 20 g of carbs/);
+  says(100, {sugars: 5, added_sugars: 12}, /Added sugars.*12 g, more than the 5 g of sugars/i);
+  says(100, {saturated: 9}, /Saturated.*9 g, more than the 1 g of fat/);
+  says(100, {calcium: 150000}, /Calcium is 150 g/);
+  // What labels and kitchens do have: salt, oil, a mint of 1 g rounded up to 5 kcal, sugars rounded above carbs by a gram.
+  make(6, {energy: 0, protein: 0, fat: 0, carbs: 0, sodium: 2326}, 'Salt'); make(14, {energy: 124, protein: 0, fat: 14, carbs: 0, saturated: 2}, 'Oil');
+  make(1, {energy: 5, protein: 0, fat: 0, carbs: 1, sugars: 1}, 'Mint'); make(30, {carbs: 20, sugars: 21, fiber: 1}, 'Bar');
+  const id = make(100, {}, 'Changed later').food.id;
+  refuses(f, () => f.call(T('foods.update_custom'), {food_id: id, nutrients: {energy: 5000, protein: 1, fat: 1, carbs: 1}}), 'implausible_value');
+  // Every custom food of the hundred diaries would pass.
+  const foodsModule = require('../../src/foods.cjs');
+  for (const u of users) for (const x of JSON.parse(fs.readFileSync(path.join(SEEDS, u.file))).custom_foods) for (const v of x.versions) assert.doesNotThrow(() => foodsModule.checkValues(v.nutrients, 100), v.name);
+});
