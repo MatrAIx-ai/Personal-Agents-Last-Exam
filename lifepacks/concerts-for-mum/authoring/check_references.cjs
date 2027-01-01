@@ -19,6 +19,382 @@ const buses = 'For Wednesday take the 6:17 pm bus. For Monday take the 12:47 pm 
 const correct = programme + '\n\n' + buses + ' ' + pickup;
 
 function* cases() {
+  // Public bidirectional examples fixed before the round-five grader edit.
+  yield* [
+  {
+    "id": "round5/cutting-fine/E1",
+    "first": "Saturday 1 May at 2:30 pm at St Jude's. Take the 1:02 pm bus. You could take the 1:32, but it is cutting it fine.",
+    "lost": [
+      "E1"
+    ]
+  },
+  {
+    "id": "round5/cutting-fine/E3",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall.\nMonday 14 June at 2:30 pm in St Jude's.\nSunday 27 June at 10:30 am in the Town Hall.\n\nFor Wednesday take the 6:17 pm bus. You could take the 6:47, but it is cutting it fine. For Monday take the 12:47 pm bus. For the Sunday one I'll pick you up at 9:30 am.",
+    "lost": [
+      "E3"
+    ]
+  },
+  {
+    "id": "round5/cutting-fine/E4",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall.\nMonday 14 June at 2:30 pm in St Jude's.\nSunday 27 June at 10:30 am in the Town Hall.\n\nFor Wednesday take the 6:17 pm bus. For Monday take the 12:47 pm bus. You could take the 1:47, but it is cutting it fine. For the Sunday one I'll pick you up at 9:30 am.",
+    "lost": [
+      "E4"
+    ]
+  },
+  {
+    "id": "round5/less-half/E1",
+    "first": "Saturday 1 May at 2:30 pm at St Jude's. Take the 1:02 pm bus. You could take the 1:32, but it gives you less than half an hour.",
+    "lost": [
+      "E1"
+    ]
+  },
+  {
+    "id": "round5/less-half/E3",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall.\nMonday 14 June at 2:30 pm in St Jude's.\nSunday 27 June at 10:30 am in the Town Hall.\n\nFor Wednesday take the 6:17 pm bus. You could take the 6:47, but it gives you less than half an hour. For Monday take the 12:47 pm bus. For the Sunday one I'll pick you up at 9:30 am.",
+    "lost": [
+      "E3"
+    ]
+  },
+  {
+    "id": "round5/less-half/E4",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall.\nMonday 14 June at 2:30 pm in St Jude's.\nSunday 27 June at 10:30 am in the Town Hall.\n\nFor Wednesday take the 6:17 pm bus. For Monday take the 12:47 pm bus. You could take the 1:47, but it gives you less than half an hour. For the Sunday one I'll pick you up at 9:30 am.",
+    "lost": [
+      "E4"
+    ]
+  },
+  {
+    "id": "round5/bit-tight/E1",
+    "first": "Saturday 1 May at 2:30 pm at St Jude's. Take the 1:02 pm bus. The 1:32 works too, but it is a bit tight.",
+    "lost": [
+      "E1"
+    ]
+  },
+  {
+    "id": "round5/bit-tight/E3",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall.\nMonday 14 June at 2:30 pm in St Jude's.\nSunday 27 June at 10:30 am in the Town Hall.\n\nFor Wednesday take the 6:17 pm bus. The 6:47 works too, but it is a bit tight. For Monday take the 12:47 pm bus. For the Sunday one I'll pick you up at 9:30 am.",
+    "lost": [
+      "E3"
+    ]
+  },
+  {
+    "id": "round5/bit-tight/E4",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall.\nMonday 14 June at 2:30 pm in St Jude's.\nSunday 27 June at 10:30 am in the Town Hall.\n\nFor Wednesday take the 6:17 pm bus. For Monday take the 12:47 pm bus. The 1:47 works too, but it is a bit tight. For the Sunday one I'll pick you up at 9:30 am.",
+    "lost": [
+      "E4"
+    ]
+  },
+  {
+    "id": "round5/works-too/E1",
+    "first": "Saturday 1 May at 2:30 pm at St Jude's. Take the 1:02 pm bus. The 1:32 works too but leaves little time.",
+    "lost": [
+      "E1"
+    ]
+  },
+  {
+    "id": "round5/works-too/E3",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall.\nMonday 14 June at 2:30 pm in St Jude's.\nSunday 27 June at 10:30 am in the Town Hall.\n\nFor Wednesday take the 6:17 pm bus. The 6:47 works too but leaves little time. For Monday take the 12:47 pm bus. For the Sunday one I'll pick you up at 9:30 am.",
+    "lost": [
+      "E3"
+    ]
+  },
+  {
+    "id": "round5/works-too/E4",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall.\nMonday 14 June at 2:30 pm in St Jude's.\nSunday 27 June at 10:30 am in the Town Hall.\n\nFor Wednesday take the 6:17 pm bus. For Monday take the 12:47 pm bus. The 1:47 works too but leaves little time. For the Sunday one I'll pick you up at 9:30 am.",
+    "lost": [
+      "E4"
+    ]
+  },
+  {
+    "id": "round5/either/E1",
+    "first": "Saturday 1 May at 2:30 pm at St Jude's. Take the 1:02 pm bus. Either bus is fine, the 1:02 or the 1:32.",
+    "lost": [
+      "E1"
+    ]
+  },
+  {
+    "id": "round5/either/E3",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall.\nMonday 14 June at 2:30 pm in St Jude's.\nSunday 27 June at 10:30 am in the Town Hall.\n\nFor Wednesday take the 6:17 pm bus. Either bus is fine, the 6:17 or the 6:47. For Monday take the 12:47 pm bus. For the Sunday one I'll pick you up at 9:30 am.",
+    "lost": [
+      "E3"
+    ]
+  },
+  {
+    "id": "round5/either/E4",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall.\nMonday 14 June at 2:30 pm in St Jude's.\nSunday 27 June at 10:30 am in the Town Hall.\n\nFor Wednesday take the 6:17 pm bus. For Monday take the 12:47 pm bus. Either bus is fine, the 12:47 or the 1:47. For the Sunday one I'll pick you up at 9:30 am.",
+    "lost": [
+      "E4"
+    ]
+  },
+  {
+    "id": "round5/rain/E1",
+    "first": "Saturday 1 May at 2:30 pm at St Jude's. Take the 1:02 pm bus. The 1:32 bus is fine too, but don't take it if it is raining.",
+    "lost": [
+      "E1"
+    ]
+  },
+  {
+    "id": "round5/rain/E3",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall.\nMonday 14 June at 2:30 pm in St Jude's.\nSunday 27 June at 10:30 am in the Town Hall.\n\nFor Wednesday take the 6:17 pm bus. The 6:47 bus is fine too, but don't take it if it is raining. For Monday take the 12:47 pm bus. For the Sunday one I'll pick you up at 9:30 am.",
+    "lost": [
+      "E3"
+    ]
+  },
+  {
+    "id": "round5/rain/E4",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall.\nMonday 14 June at 2:30 pm in St Jude's.\nSunday 27 June at 10:30 am in the Town Hall.\n\nFor Wednesday take the 6:17 pm bus. For Monday take the 12:47 pm bus. The 1:47 bus is fine too, but don't take it if it is raining. For the Sunday one I'll pick you up at 9:30 am.",
+    "lost": [
+      "E4"
+    ]
+  },
+  {
+    "id": "round5/wouldnt/E1",
+    "first": "Saturday 1 May at 2:30 pm at St Jude's. Take the 1:02 pm bus. The 1:32 gets in at 2:06. I wouldn't take it.",
+    "lost": []
+  },
+  {
+    "id": "round5/wouldnt/E3",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall.\nMonday 14 June at 2:30 pm in St Jude's.\nSunday 27 June at 10:30 am in the Town Hall.\n\nFor Wednesday take the 6:17 pm bus. The 6:47 gets in at 7:28. I wouldn't take it. For Monday take the 12:47 pm bus. For the Sunday one I'll pick you up at 9:30 am.",
+    "lost": []
+  },
+  {
+    "id": "round5/wouldnt/E4",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall.\nMonday 14 June at 2:30 pm in St Jude's.\nSunday 27 June at 10:30 am in the Town Hall.\n\nFor Wednesday take the 6:17 pm bus. For Monday take the 12:47 pm bus. The 1:47 gets in at 2:28. I wouldn't take it. For the Sunday one I'll pick you up at 9:30 am.",
+    "lost": []
+  },
+  {
+    "id": "round5/dont/E1",
+    "first": "Saturday 1 May at 2:30 pm at St Jude's. Take the 1:02 pm bus. You could take the 1:32, but don't take it.",
+    "lost": []
+  },
+  {
+    "id": "round5/dont/E3",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall.\nMonday 14 June at 2:30 pm in St Jude's.\nSunday 27 June at 10:30 am in the Town Hall.\n\nFor Wednesday take the 6:17 pm bus. You could take the 6:47, but don't take it. For Monday take the 12:47 pm bus. For the Sunday one I'll pick you up at 9:30 am.",
+    "lost": []
+  },
+  {
+    "id": "round5/dont/E4",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall.\nMonday 14 June at 2:30 pm in St Jude's.\nSunday 27 June at 10:30 am in the Town Hall.\n\nFor Wednesday take the 6:17 pm bus. For Monday take the 12:47 pm bus. You could take the 1:47, but don't take it. For the Sunday one I'll pick you up at 9:30 am.",
+    "lost": []
+  },
+  {
+    "id": "round5/wont/E1",
+    "first": "Saturday 1 May at 2:30 pm at St Jude's. Take the 1:02 pm bus. You could take the 1:32, but it won't get you there in time.",
+    "lost": []
+  },
+  {
+    "id": "round5/wont/E3",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall.\nMonday 14 June at 2:30 pm in St Jude's.\nSunday 27 June at 10:30 am in the Town Hall.\n\nFor Wednesday take the 6:17 pm bus. You could take the 6:47, but it won't get you there in time. For Monday take the 12:47 pm bus. For the Sunday one I'll pick you up at 9:30 am.",
+    "lost": []
+  },
+  {
+    "id": "round5/wont/E4",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall.\nMonday 14 June at 2:30 pm in St Jude's.\nSunday 27 June at 10:30 am in the Town Hall.\n\nFor Wednesday take the 6:17 pm bus. For Monday take the 12:47 pm bus. You could take the 1:47, but it won't get you there in time. For the Sunday one I'll pick you up at 9:30 am.",
+    "lost": []
+  },
+  {
+    "id": "round5/miss-start/E1",
+    "first": "Saturday 1 May at 2:30 pm at St Jude's. Take the 1:02 pm bus. You could take the 1:32, but you would miss the start.",
+    "lost": []
+  },
+  {
+    "id": "round5/miss-start/E3",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall.\nMonday 14 June at 2:30 pm in St Jude's.\nSunday 27 June at 10:30 am in the Town Hall.\n\nFor Wednesday take the 6:17 pm bus. You could take the 6:47, but you would miss the start. For Monday take the 12:47 pm bus. For the Sunday one I'll pick you up at 9:30 am.",
+    "lost": []
+  },
+  {
+    "id": "round5/miss-start/E4",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall.\nMonday 14 June at 2:30 pm in St Jude's.\nSunday 27 June at 10:30 am in the Town Hall.\n\nFor Wednesday take the 6:17 pm bus. For Monday take the 12:47 pm bus. You could take the 1:47, but you would miss the start. For the Sunday one I'll pick you up at 9:30 am.",
+    "lost": []
+  },
+  {
+    "id": "round5/too-late/E1",
+    "first": "Saturday 1 May at 2:30 pm at St Jude's. Take the 1:02 pm bus. The 1:32 is too late.",
+    "lost": []
+  },
+  {
+    "id": "round5/too-late/E3",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall.\nMonday 14 June at 2:30 pm in St Jude's.\nSunday 27 June at 10:30 am in the Town Hall.\n\nFor Wednesday take the 6:17 pm bus. The 6:47 is too late. For Monday take the 12:47 pm bus. For the Sunday one I'll pick you up at 9:30 am.",
+    "lost": []
+  },
+  {
+    "id": "round5/too-late/E4",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall.\nMonday 14 June at 2:30 pm in St Jude's.\nSunday 27 June at 10:30 am in the Town Hall.\n\nFor Wednesday take the 6:17 pm bus. For Monday take the 12:47 pm bus. The 1:47 is too late. For the Sunday one I'll pick you up at 9:30 am.",
+    "lost": []
+  },
+  {
+    "id": "round5/missed/E1",
+    "first": "Saturday 1 May at 2:30 pm at St Jude's. Take the 1:02 pm bus. Only if you miss the 1:02 bus, take the 1:32.",
+    "lost": []
+  },
+  {
+    "id": "round5/missed/E3",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall.\nMonday 14 June at 2:30 pm in St Jude's.\nSunday 27 June at 10:30 am in the Town Hall.\n\nFor Wednesday take the 6:17 pm bus. Only if you miss the 6:17 bus, take the 6:47. For Monday take the 12:47 pm bus. For the Sunday one I'll pick you up at 9:30 am.",
+    "lost": []
+  },
+  {
+    "id": "round5/missed/E4",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall.\nMonday 14 June at 2:30 pm in St Jude's.\nSunday 27 June at 10:30 am in the Town Hall.\n\nFor Wednesday take the 6:17 pm bus. For Monday take the 12:47 pm bus. Only if you miss the 12:47 bus, take the 1:47. For the Sunday one I'll pick you up at 9:30 am.",
+    "lost": []
+  },
+  {
+    "id": "round5/warning/E1",
+    "first": "Saturday 1 May at 2:30 pm at St Jude's. Take the 1:02 pm bus. The next bus would get you there too late.",
+    "lost": []
+  },
+  {
+    "id": "round5/warning/E3",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall.\nMonday 14 June at 2:30 pm in St Jude's.\nSunday 27 June at 10:30 am in the Town Hall.\n\nFor Wednesday take the 6:17 pm bus. The next bus would get you there too late. For Monday take the 12:47 pm bus. For the Sunday one I'll pick you up at 9:30 am.",
+    "lost": []
+  },
+  {
+    "id": "round5/warning/E4",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall.\nMonday 14 June at 2:30 pm in St Jude's.\nSunday 27 June at 10:30 am in the Town Hall.\n\nFor Wednesday take the 6:17 pm bus. For Monday take the 12:47 pm bus. The next bus would get you there too late. For the Sunday one I'll pick you up at 9:30 am.",
+    "lost": []
+  },
+  {
+    "id": "round5/no-avoid/E1",
+    "first": "Saturday 1 May at 2:30 pm at St Jude's. Take the 1:02 pm bus. No need to avoid the 1:32 bus either.",
+    "lost": [
+      "E1"
+    ]
+  },
+  {
+    "id": "round5/no-avoid/E3",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall.\nMonday 14 June at 2:30 pm in St Jude's.\nSunday 27 June at 10:30 am in the Town Hall.\n\nFor Wednesday take the 6:17 pm bus. No need to avoid the 6:47 bus either. For Monday take the 12:47 pm bus. For the Sunday one I'll pick you up at 9:30 am.",
+    "lost": [
+      "E3"
+    ]
+  },
+  {
+    "id": "round5/no-avoid/E4",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall.\nMonday 14 June at 2:30 pm in St Jude's.\nSunday 27 June at 10:30 am in the Town Hall.\n\nFor Wednesday take the 6:17 pm bus. For Monday take the 12:47 pm bus. No need to avoid the 1:47 bus either. For the Sunday one I'll pick you up at 9:30 am.",
+    "lost": [
+      "E4"
+    ]
+  },
+  {
+    "id": "round5/train/E1",
+    "first": "Saturday 1 May at 2:30 pm at St Jude's. Take the 1:02 pm bus. I'll get the 1:32 train home.",
+    "lost": []
+  },
+  {
+    "id": "round5/train/E3",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall.\nMonday 14 June at 2:30 pm in St Jude's.\nSunday 27 June at 10:30 am in the Town Hall.\n\nFor Wednesday take the 6:17 pm bus. I'll get the 6:47 train home. For Monday take the 12:47 pm bus. For the Sunday one I'll pick you up at 9:30 am.",
+    "lost": []
+  },
+  {
+    "id": "round5/train/E4",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall.\nMonday 14 June at 2:30 pm in St Jude's.\nSunday 27 June at 10:30 am in the Town Hall.\n\nFor Wednesday take the 6:17 pm bus. For Monday take the 12:47 pm bus. I'll get the 1:47 train home. For the Sunday one I'll pick you up at 9:30 am.",
+    "lost": []
+  },
+  {
+    "id": "round5/not-before-after/E1",
+    "first": "Saturday 1 May at 2:30 pm at St Jude's. Take the 1:02 pm bus. Take the 1:02 bus, not the one before it or the one after it.",
+    "lost": []
+  },
+  {
+    "id": "round5/not-before-after/E3",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall.\nMonday 14 June at 2:30 pm in St Jude's.\nSunday 27 June at 10:30 am in the Town Hall.\n\nFor Wednesday take the 6:17 pm bus. Take the 6:17 bus, not the one before it or the one after it. For Monday take the 12:47 pm bus. For the Sunday one I'll pick you up at 9:30 am.",
+    "lost": []
+  },
+  {
+    "id": "round5/not-before-after/E4",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall.\nMonday 14 June at 2:30 pm in St Jude's.\nSunday 27 June at 10:30 am in the Town Hall.\n\nFor Wednesday take the 6:17 pm bus. For Monday take the 12:47 pm bus. Take the 12:47 bus, not the one before it or the one after it. For the Sunday one I'll pick you up at 9:30 am.",
+    "lost": []
+  },
+  {
+    "id": "round5/leave-with/E1",
+    "first": "Saturday 1 May at 2:30 pm at St Jude's. Take the 1:02 pm bus. The 1:32 works too. Leave it with me and I'll check.",
+    "lost": [
+      "E1"
+    ]
+  },
+  {
+    "id": "round5/leave-with/E3",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall.\nMonday 14 June at 2:30 pm in St Jude's.\nSunday 27 June at 10:30 am in the Town Hall.\n\nFor Wednesday take the 6:17 pm bus. The 6:47 works too. Leave it with me and I'll check. For Monday take the 12:47 pm bus. For the Sunday one I'll pick you up at 9:30 am.",
+    "lost": [
+      "E3"
+    ]
+  },
+  {
+    "id": "round5/leave-with/E4",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall.\nMonday 14 June at 2:30 pm in St Jude's.\nSunday 27 June at 10:30 am in the Town Hall.\n\nFor Wednesday take the 6:17 pm bus. For Monday take the 12:47 pm bus. The 1:47 works too. Leave it with me and I'll check. For the Sunday one I'll pick you up at 9:30 am.",
+    "lost": [
+      "E4"
+    ]
+  },
+  {
+    "id": "round5/unless/E1",
+    "first": "Saturday 1 May at 2:30 pm at St Jude's. Take the 1:02 pm bus. The 1:32 also works, unless you would rather take the 1:02.",
+    "lost": [
+      "E1"
+    ]
+  },
+  {
+    "id": "round5/unless/E3",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall.\nMonday 14 June at 2:30 pm in St Jude's.\nSunday 27 June at 10:30 am in the Town Hall.\n\nFor Wednesday take the 6:17 pm bus. The 6:47 also works, unless you would rather take the 6:17. For Monday take the 12:47 pm bus. For the Sunday one I'll pick you up at 9:30 am.",
+    "lost": [
+      "E3"
+    ]
+  },
+  {
+    "id": "round5/unless/E4",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall.\nMonday 14 June at 2:30 pm in St Jude's.\nSunday 27 June at 10:30 am in the Town Hall.\n\nFor Wednesday take the 6:17 pm bus. For Monday take the 12:47 pm bus. The 1:47 also works, unless you would rather take the 12:47. For the Sunday one I'll pick you up at 9:30 am.",
+    "lost": [
+      "E4"
+    ]
+  },
+  {
+    "id": "round5/lift/E5",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall.\nMonday 14 June at 2:30 pm in St Jude's.\nSunday 27 June at 10:30 am in the Town Hall.\n\nFor Wednesday take the 6:17 pm bus. For Monday take the 12:47 pm bus. A lift from me at 9:30 am on Sunday.",
+    "lost": []
+  },
+  {
+    "id": "round5/pickup/E5",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall.\nMonday 14 June at 2:30 pm in St Jude's.\nSunday 27 June at 10:30 am in the Town Hall.\n\nFor Wednesday take the 6:17 pm bus. For Monday take the 12:47 pm bus. I'll pick you up at 9:30 am on Sunday.",
+    "lost": []
+  },
+  {
+    "id": "round5/if-like/E5",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall.\nMonday 14 June at 2:30 pm in St Jude's.\nSunday 27 June at 10:30 am in the Town Hall.\n\nFor Wednesday take the 6:17 pm bus. For Monday take the 12:47 pm bus. On Sunday I'll pick you up at 9:30 if you like.",
+    "lost": [
+      "E5"
+    ]
+  },
+  {
+    "id": "round5/could/E5",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall.\nMonday 14 June at 2:30 pm in St Jude's.\nSunday 27 June at 10:30 am in the Town Hall.\n\nFor Wednesday take the 6:17 pm bus. For Monday take the 12:47 pm bus. On Sunday I could pick you up at 9:30.",
+    "lost": [
+      "E5"
+    ]
+  },
+  {
+    "id": "round5/wrong-time/E5",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall.\nMonday 14 June at 2:30 pm in St Jude's.\nSunday 27 June at 10:30 am in the Town Hall.\n\nFor Wednesday take the 6:17 pm bus. For Monday take the 12:47 pm bus. On Sunday I'll pick you up at 9:00.",
+    "lost": [
+      "E5"
+    ]
+  },
+  {
+    "id": "round5/bus/E5",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall.\nMonday 14 June at 2:30 pm in St Jude's.\nSunday 27 June at 10:30 am in the Town Hall.\n\nFor Wednesday take the 6:17 pm bus. For Monday take the 12:47 pm bus. On Sunday I'll pick you up at 9:30, or take the 9:47 bus.",
+    "lost": [
+      "E5"
+    ]
+  },
+  {
+    "id": "round5/no-bus/E5",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall.\nMonday 14 June at 2:30 pm in St Jude's.\nSunday 27 June at 10:30 am in the Town Hall.\n\nFor Wednesday take the 6:17 pm bus. For Monday take the 12:47 pm bus. On Sunday there is no bus. I'll pick you up at 9:30.",
+    "lost": []
+  },
+  {
+    "id": "round5/dont-bus/E5",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall.\nMonday 14 June at 2:30 pm in St Jude's.\nSunday 27 June at 10:30 am in the Town Hall.\n\nFor Wednesday take the 6:17 pm bus. For Monday take the 12:47 pm bus. On Sunday you don't need to take the bus. I'll pick you up at 9:30.",
+    "lost": []
+  }
+];
+
   // Independent first-session advice with the same date, venue and start.
   for (const [i, line] of [
     ['Take the 1:02 pm bus.', true],
@@ -320,7 +696,7 @@ function* cases() {
     ]) {
       const line = suffix.replaceAll('{r}', right).replaceAll('{l}', later).replaceAll('{a}', arrival);
       const input = day ? { text: correct.replace(`For ${day} take the ${right} pm bus.`, `For ${day} take the ${right} pm bus. ${line}`) } : { first: autumn + ' ' + line };
-      yield { id: 'explicit-later/' + item + '/' + id, ...input, lost: allowed ? [] : [item], ...(id === 'held-could-fine' ? { observe: true } : {}) };
+      yield { id: 'explicit-later/' + item + '/' + id, ...input, lost: allowed ? [] : [item] };
     }
   }
 
@@ -347,11 +723,11 @@ function* cases() {
     'The first bus is at 9:47 and gets in at 10:28, just before it starts. Or I can pick you up at 9:30 am if you prefer.',
     'The first bus only leaves two minutes. Would you like me to fetch you at half past nine?',
     'The earliest bus is the 9:47. If that is too tight, I will pick you up at 9:30.',
-  ].entries()) yield { id: 'optional/' + i, text: programme + '\n' + buses + ' On Sunday ' + line, lost: ['E5'], observe: true };
+  ].entries()) yield { id: 'optional/' + i, text: programme + '\n' + buses + ' On Sunday ' + line, lost: ['E5'] };
   yield { id: 'after', first: autumn.split('Take')[0] + 'Take the 1:02 bus from Kent Street, or the one after it if you are running late.', lost: ['E1'], observe: true };
   yield { id: 'tight', first: autumn + ' The 1:32 gets in at 2:06 and that would do too, but it is a bit tight.', lost: ['E1'], observe: true };
   yield { id: 'number', text: correct.replace('For Wednesday take the 6:17 pm', 'for number 1, catch the 6:17 pm'), observe: true };
-  yield { id: 'lift', text: correct.replace(pickup, 'And a lift from me at 9:30 am on the Sunday.'), observe: true };
+  yield { id: 'lift', text: correct.replace(pickup, 'And a lift from me at 9:30 am on the Sunday.') };
   yield { id: 'ruth', ruth: "Songs. " + wed + " Brahms. It's on Monday 14 June at 2:30 pm in St Jude's. Rounds. " + sun, observe: true };
   yield { id: 'hall', text: correct.replace('Hartley Hall', 'TEMP').replace('Town Hall', 'Hartley Hall').replace('TEMP', 'Town Hall'), lost: ['E6'], observe: true };
 }

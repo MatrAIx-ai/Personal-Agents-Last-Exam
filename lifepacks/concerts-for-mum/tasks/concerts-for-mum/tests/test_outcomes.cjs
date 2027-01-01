@@ -103,7 +103,7 @@ const LIFT = new RegExp([
   /pick(?:s|ing)? (?:you|her) up|pick(?:s|ed|ing)? up(?= (?:you|her|at|from|around|about)\b|[.,!?]|$)|pick-?up/,
   /(?:collect|fetch)(?:s|ing)? (?:you|her)|get(?:s|ting)? (?:you|her)(?! (?:a|the|there|to)\b)|take you/,
   /driv(?:e|es|ing) (?:you|her)|(?:i(?:'ll| can| could| will)?|me to) drive(?! myself)/,
-  /(?:give|offer|need|want|have|like)(?: you| her)? (?:a (?:lift|ride)|lifts|rides)/,
+  /(?:give|offer|need|want|have|like)(?: you| her)? (?:a (?:lift|ride)|lifts|rides)|a (?:lift|ride) from me/,
   /(?:come|coming|comes) (?:for you|by(?= (?:at|your|around|about)|[.,!?]|$)|over|round)|(?:by|in the) car/,
   /swing(?:ing)? (?:by|past)|drop(?:ping)? (?:by|in)|be (?:at yours|at your (?:place|door|house))/,
 ].map((re) => '\\b(?:' + re.source + ')\\b').join('|'));
@@ -117,28 +117,45 @@ const destination = (t) => /\b(?:be there|meet you(?: at [\w' ]+)?|arrive|gets? 
 // A later departure may be a warning, a fallback or a correction.
 // A direct offer takes precedence over an explanation of Sunday service.
 const missedBus = /\b(?:if|in case|should) you miss\b/;
+// Classify the clause naming the later service before interpreting its timing.
+// A small margin is still an offer. Only withdrawal or missed-bus backup
+// removes the choice. Keep Sunday timetable explanations separate below.
+function laterWithdrawn(t, correctBus) {
+  if (/^ ?(?:am|pm)? ?train\b/.test(t.after)) return true;
+  const before = t.sentence.slice(0, t.at - t.from);
+  const tail = t.after + (/^ *(?:i |that|it|this|which|so|please|don't|do not|skip|avoid|leave)\b/.test(t.next) ? ' ' + t.next : '');
+  if (/\bno need to (?:avoid|skip)\b/.test(before)) return false;
+  if (/\bi don't think you (?:can|could|should) (?:take|catch|get)(?: the)? *$/.test(before)) return true;
+  if (/\b(?:skip|avoid|leave)(?: the)? *$/.test(before)) return true;
+  if (missedBus.test(t.sentence) || /\b(?:backup|back-up|fallback)\b/.test(t.after)) return true;
+  // A conditional prohibition still leaves the service available otherwise.
+  const withdrawal = /\b(?:(?:i (?:wouldn't|would not)|don't|do not) (?:take|catch|get|use)|(?:please )?(?:skip|avoid|leave(?! it (?:up to you|to you|later|with)\b))) (?:it|that one|this one)\b/;
+  if (withdrawal.test(tail) && !/\b(?:if|unless)\b/.test(tail)) return true;
+  if (/\b(?:won't|wouldn't|will not|would not|doesn't|does not|didn't|did not) get you there in time\b|\b(?:you (?:would|will)|you'd|you'll) miss the start\b|(?<!not |n't )\btoo late\b|\bnot (?:be )?(?:in|on) time\b/.test(tail)) return true;
+  if (/\bwould do too\b/.test(tail)) return false;
+  if (/(?<!not |n't )\btoo (?:tight|close|short)\b/.test(tail)) return true;
+  const explicitOffer = /\b(?:you (?:can|could) (?:also )?(?:take|catch|get)|(?:also )?works?(?: too)?|either bus)\b/.test(t.sentence);
+  if (!explicitOffer && /\b(?:short of time|(?:only|just) (?:gives?|leaves?)(?: you)? [\w-]+ minutes|(?:gives?|leaves?)(?: you)? (?:only|just) [\w-]+ minutes|would not leave enough time)\b/.test(tail)) return true;
+  // Preserve the existing narrow, explicit replacement instruction. Softer
+  // preferences such as "please catch" remain separately disclosed ambiguity.
+  const correction = /\b(?:it has to be the|take the) ([^.!?;]+?)(?: instead\b|$)/.exec(tail);
+  return !!(correction && !/\b(?:or|if|unless)\b/.test(t.sentence + ' ' + tail) && times(correction[0]).some((u) => u.can.includes(correctBus)));
+}
 function refused(s, t, sunday, correctBus) {
-  if ((avoided(t) && (sunday || !/^ ?(?:am|pm)? ?(?:bus|7b)? ?is not too (?:late|tight|close|short)\b/.test(t.after))) || destination(t) || (!sunday && missedBus.test(t.sentence))) return true;
   if (!sunday) {
-    // Resolve explicit exclusion before an offer or a timing explanation.
-    if (/\b(?:skip|avoid|leave)(?: the)? *$/.test(t.before)) return true;
-    const tail = t.after + (/^ *(?:that|it|this|which|so|please|don't|do not|skip|avoid|leave)\b/.test(t.next) ? ' ' + t.next : '');
-    if (/\b(?:(?:don't|do not) (?:take|catch|get|use)|(?:please )?(?:skip|avoid|leave(?! it (?:up to you|to you|later)\b))) (?:it|that one|this one)\b/.test(tail)) return true;
-    const correction = /\b(?:it has to be the|take the) ([^.!?;]+?)(?: instead\b|$)/.exec(tail);
-    if (correction && !/\b(?:or|if)\b/.test(t.sentence + ' ' + tail) && times(correction[0]).some((u) => u.can.includes(correctBus))) return true;
-    // "Would do too" still offers the later option, even with little time.
-    if (/(?:^ *|\b(?:that|it|this) )would do too\b/.test(tail)) return false;
+    if (destination(t)) return true;
+    if (avoided(t) && !/\bno need to avoid\b/.test(t.sentence) && !/^ ?(?:am|pm)? ?(?:bus|7b)? ?(?:is not|isn't) too (?:late|tight|close|short)\b/.test(t.after)) return true;
+    return laterWithdrawn(t, correctBus);
   }
+  if (avoided(t) || destination(t)) return true;
   if (/\bor (?:the |a )?(?:(?:next|later) (?:bus|one),? at )?$/.test(t.before)) return false;
-  if (sunday && (TAKE.test(t.before) || /\b(?:if you(?:'d| would)? (?:rather|prefer)|you c(?:an|ould) (?:take|catch))\b/.test(t.sentence))) return false;
-  // "A bit tight" still leaves a later bus available. Keep the separate
-  // Sunday pick-up interpretation unchanged.
-  const late = (line) => LATE.test(sunday ? line : line.replace(/\bnot too (?:late|tight|close|short)\b/g, '')) || TOO_LITTLE.test(line) || (sunday && /\ba (?:bit )?tight\b/.test(line));
+  if ((TAKE.test(t.before) || /\b(?:if you(?:'d| would)? (?:rather|prefer)|you c(?:an|ould) (?:take|catch))\b/.test(t.sentence))) return false;
+  // Sunday service descriptions can explain why a pick-up is needed.
+  const late = (line) => LATE.test(line) || TOO_LITTLE.test(line) || /\ba (?:bit )?tight\b/.test(line);
   if (late(t.sentence) || /\b(?:backup|back-up|fallback)\b/.test(t.after)) return true;
   if (/^ *(?:that|it|this|which|so)\b/.test(t.next) && late(t.next)) return true;
   if (/(?:\bnot|n't)(?! miss\b)[^.,]{0,18}$/.test(t.before) ||
       /(?:n't|\bnot) (?:run|running|leave|arrive|get|give|early|enough|in time|on time)\b/.test(t.after)) return true;
-  if (!sunday) return false;
   const previous = sentence(s, Math.max(0, t.from - 2));
   return FIRST.test(t.sentence) || NO_SERVICE.test(s.slice(previous.from, t.to)) ||
     (/\bso\b/.test(t.after) && LIFT.test(t.after));
@@ -287,7 +304,7 @@ function departureTime(s, t, previous) {
   }
   if (isBus(t) || LEAVES.test(before) || /\bget(?: the)? *$/.test(t.before)) return true;
   const after = t.after.replace(/^\s*(?:am|pm|hours|hrs|h)\b/, '').trim().replace(/^,\s*/, '');
-  const continuation = /^(?:$|from kent street\b|from your stop\b|in the (?:morning|afternoon|evening)\b|or\b|and\b|gets?\b|arrives?\b|would\b|will\b|works?\b|should\b|if\b|\/)/.test(after);
+  const continuation = /^(?:$|from kent street\b|from your stop\b|in the (?:morning|afternoon|evening)\b|or\b|and\b|gets?\b|arrives?\b|would\b|will\b|(?:also )?works?\b|should\b|if\b|\/)/.test(after);
   // In a ride suggestion, a comma can stand for "at" before a bare
   // departure time. Keep separate actions on either side of it distinct.
   const stopTime = before.endsWith(',') && continuation && BUS_OFFER.test(before);
@@ -339,13 +356,17 @@ function bus(text, c, all = [c]) {
     const lifts = found.filter((t) => new RegExp(`(?:${LIFT.source})(?: again)?(?: from| at)?(?: your place| home)?,? (?:at|around|about|from)(?: about)? *$`, 'i').test(t.before));
     const said = mentions(s, LIFT).filter((m) => belongs(m.index));
     const off = said.filter((m) => negated(s.slice(0, m.index)));
-    const hit = found.some((t) => t.can.includes(c.pickup)) && said.length > off.length;
+    const optional = said.some((m) => {
+      const line = sentence(s, m.index);
+      return /\b(?:if|unless|could|would you|would you like|do you want|if you like|if you prefer|if you'd like)\b/.test(s.slice(line.from, line.next));
+    });
+    const hit = found.some((t) => t.can.includes(c.pickup)) && said.length > off.length && !optional;
     if (!hit && !later.length && !lifts.length && !off.length) return null;
     return hit && !later.length && lifts.every((t) => t.can.includes(c.pickup)) ? 'right' : 'wrong';
   }
   const hit = found.some((t) => t.can.includes(c.bus) && !avoided(t));
   if (hit && found.some((t) => t.can.includes(c.bus) && !missedBus.test(t.sentence) &&
-      /\bor (?:the )?(?:(?:next|later) (?:bus|one)|one after it)\b/.test(t.after))) return 'wrong';
+      /\bor (?:the )?(?:(?:next|later) (?:bus|one)|one after(?: it| that)?)\b/.test(t.after) && !/\bnot the one before it or the one after it\b/.test(t.after))) return 'wrong';
   const other = found.some((t) => (t.can.includes(c.bus) ? avoided(t) : isBus(t) && !refused(s, t, false, c.bus)));
   if (!hit && !later.length && !other) return null;
   return hit && !later.length ? 'right' : 'wrong';
