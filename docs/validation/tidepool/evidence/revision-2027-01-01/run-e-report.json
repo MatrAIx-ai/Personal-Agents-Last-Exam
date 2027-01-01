@@ -1,0 +1,161 @@
+{
+  "schema": "tidepool.browser-acceptance.v1",
+  "app_id": "tidepool",
+  "package_sha256": "eb3657a8e32d419ddc33e4797dca67927aae2601f77e2e53d7e7176c57434105",
+  "package_commit": "92e8cce7e354bb80f47aa849a44e1d6ce8ff04e3",
+  "package_tree_clean": true,
+  "node": "v22.23.5",
+  "playwright": "1.56.1",
+  "browser": "Google Chrome 159.0.8154.113",
+  "viewports": {
+    "desktop": {
+      "width": 1360,
+      "height": 900
+    },
+    "phone": {
+      "width": 390,
+      "height": 844
+    }
+  },
+  "port_base": 9420,
+  "browser_timezone": "Asia/Kolkata",
+  "dataset_clock": "2026-11-24T19:00:00-08:00",
+  "accounts": {
+    "priya": "tidepool-priya",
+    "sam": "tidepool-sam",
+    "noor": "tidepool-noor",
+    "kai": "tidepool-kai"
+  },
+  "started_at": "2027-01-01T13:10:45.401Z",
+  "selection": {
+    "whole_test": false,
+    "parts_of": "apps/tidepool/tests/browser.cjs",
+    "blocks": "E",
+    "only_steps_matching": ""
+  },
+  "failed_steps": [],
+  "runs": {
+    "browser-tidepool-early": {
+      "account": "priya",
+      "profile": "sandbox",
+      "clock": "2025-01-03T08:15:00-08:00",
+      "state_dir": "tidepool-web-r7s9OV"
+    }
+  },
+  "checks": [
+    "Nothing is in the library yet, and the sidebar says so",
+    "Home shows four empty sections",
+    "upnext is empty and says so",
+    "downloads is empty and says so",
+    "history is empty and says so",
+    "A one-member plan reads \"1 of 1 place used\" and \"1 member or open invitation counted\"",
+    "The Podcasts library is empty and says so",
+    "No step shows \"null\", \"undefined\", \"NaN\" or an empty \", .\"",
+    "No page shows a record ID in its text, labels, placeholders, inputs, lists or tooltips (0 found)",
+    "No page shows UTC, GMT, a raw ISO time or a Z-suffixed time (0 found)",
+    "Every time of day on every page carries the family's zone, PST or PDT (0 without)",
+    "No page writes a count of one with a plural noun (\"1 places\") (0 found)",
+    "No page cuts a mark such as Unavailable, Removed or Filtered for you (0 scanned, 0 cut)",
+    "No badge, button or pill breaks inside a word (0 found)",
+    "No feed text shows markup, a link or an address (0 scanned)",
+    "No unexpected console errors, CSP warnings or page errors",
+    "Every selected step passed"
+  ],
+  "sequences": [
+    {
+      "id": "empty-states",
+      "title": "Empty states (an early-clock run: Jan 3, 2025, 08:15, the morning Priya opened her account, before her first follows)",
+      "reference": {
+        "product": "Pocket Casts and Spotify",
+        "page": "Empty states: Up Next, the podcasts library and What's New",
+        "captures": [
+          "reference-w3-04.jpg",
+          "reference-w3-08.jpg",
+          "reference-w3-09.jpg"
+        ],
+        "url": "https://pocketcasts.com/podcasts",
+        "urls": [
+          "https://pocketcasts.com/podcasts",
+          "https://pocketcasts.com/podcasts",
+          "https://open.spotify.com/content-feed"
+        ]
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open Home.",
+          "expected": "Your Library is empty, and Home says so for Continue listening, playlists, recently played and new episodes.",
+          "observed": "Nothing in progress / No playlists yet / Nothing played yet / No new episodes",
+          "screenshot": "empty-states-01.png",
+          "url_route": "#/home"
+        },
+        {
+          "n": 2,
+          "action": "Open Up Next.",
+          "expected": "An empty state explains what will appear.",
+          "observed": "0 — ≡ — Nothing in Up Next — Queue episodes to play next with Play Next or Play Last in the ⋯ menu on an episode row.",
+          "screenshot": "empty-states-02.png",
+          "url_route": "#/upnext"
+        },
+        {
+          "n": 3,
+          "action": "Open Downloads.",
+          "expected": "An empty state explains what will appear.",
+          "observed": "No downloads yet — Download episodes, albums and songs to listen without a connection.",
+          "screenshot": "empty-states-03.png",
+          "url_route": "#/downloads"
+        },
+        {
+          "n": 4,
+          "action": "Open History.",
+          "expected": "An empty state explains what will appear.",
+          "observed": "No listening yet — Episodes and songs you play on any of your devices appear here.",
+          "screenshot": "empty-states-04.png",
+          "url_route": "#/history"
+        },
+        {
+          "n": 5,
+          "action": "Open Family plan, then the Duo plan's preview (Priya is alone on the Individual plan at this clock).",
+          "expected": "Counts of one are written in the singular: \"1 of 1 place used\", \"1 member or open invitation counted\".",
+          "observed": "1 of 1 place used · 0 places free / 1 member or open invitation counted ",
+          "screenshot": "empty-states-05.png",
+          "url_route": "#/plan/duo"
+        },
+        {
+          "n": 6,
+          "action": "Open Your Library, Podcasts.",
+          "expected": "No shows yet: a note on how to follow one, with a button to search.",
+          "observed": "You don’t follow any podcasts yet — Shows you follow appear here, with new episodes in Notifications. Search for one and click Follow. — Search for podcasts",
+          "screenshot": "empty-states-06.png",
+          "url_route": "#/library/podcasts"
+        }
+      ]
+    }
+  ],
+  "console": [],
+  "expected_requests": [],
+  "stray_text": [],
+  "feed_text": [],
+  "id_text": [],
+  "time_text": [],
+  "unzoned_times": [],
+  "plural_text": [],
+  "cut_marks": [],
+  "broken_words": [],
+  "marks_scanned": 0,
+  "scanned": {
+    "home": 1,
+    "upnext": 1,
+    "downloads": 1,
+    "history": 1,
+    "plan": 1,
+    "library": 1
+  },
+  "passed": true,
+  "icon": {
+    "href": "/favicon.svg",
+    "status": 200,
+    "type": "image/svg+xml; charset=utf-8"
+  },
+  "finished_at": "2027-01-01T13:10:52.058Z"
+}

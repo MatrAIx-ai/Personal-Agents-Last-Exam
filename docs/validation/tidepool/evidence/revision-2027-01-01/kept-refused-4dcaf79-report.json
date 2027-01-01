@@ -1,0 +1,855 @@
+{
+  "schema": "tidepool.browser-acceptance.v1",
+  "app_id": "tidepool",
+  "package_sha256": "e0451ec9af5dc23fee81013b10dd065e373395bf3ea6b00fe27aa724721aa5d0",
+  "package_commit": "4dcaf79fe962c8f701d69354b9f45dbcfd82f588",
+  "package_tree_clean": true,
+  "node": "v22.23.5",
+  "playwright": "1.56.1",
+  "browser": "Google Chrome 159.0.8154.113",
+  "viewports": {
+    "desktop": {
+      "width": 1360,
+      "height": 900
+    },
+    "phone": {
+      "width": 390,
+      "height": 844
+    }
+  },
+  "port_base": 9220,
+  "browser_timezone": "Asia/Kolkata",
+  "dataset_clock": "2026-11-24T19:00:00-08:00",
+  "accounts": {
+    "priya": "tidepool-priya",
+    "sam": "tidepool-sam",
+    "noor": "tidepool-noor",
+    "kai": "tidepool-kai"
+  },
+  "started_at": "2027-01-01T14:39:05.435Z",
+  "selection": {
+    "whole_test": false,
+    "parts_of": "apps/tidepool/tests/browser.cjs",
+    "blocks": "kept,refused",
+    "only_steps_matching": ""
+  },
+  "failed_steps": [],
+  "runs": {
+    "browser-tidepool-kept": {
+      "account": "priya",
+      "profile": "sandbox",
+      "clock": "2026-11-24T19:00:00-08:00",
+      "state_dir": "tidepool-web-DbxhYB"
+    },
+    "browser-tidepool-marks": {
+      "account": "kai",
+      "profile": "sandbox",
+      "clock": "2026-11-24T19:00:00-08:00",
+      "state_dir": "tidepool-web-QmhqMR"
+    }
+  },
+  "checks": [
+    "A queued episode removed from Tidepool stays first in Up Next, marked Removed, in the order upnext.get returns",
+    "The removed episode's row offers no download (↓); the next row, not yet downloaded, does",
+    "With a removed episode in Up Next, another episode is removed and another moved to the top; the removed one stays, and the page shows Tidepool's queue",
+    "Episodes of a removed show keep their own availability and carry show_availability removed in upnext.get; their Up Next rows are marked Removed and offer no download",
+    "Download all sends a download for each episode it downloads and none for a removed one (4 sent)",
+    "Download all with a removed episode and two episodes of a removed show in Up Next downloads the 4 others not yet on the phone, skips the refused ones and names all three as left out",
+    "Queueing a removed episode is refused, Up Next is unchanged, and the refusal names the episode",
+    "A removed show's page marks the show and every one of its episodes removed (20 rows)",
+    "The episode page of a removed show's episode says it is no longer available (from show_availability in its own read)",
+    "A removed album's songs are marked Unavailable on its page (16) and in its artist's Popular (5)",
+    "Adding a song of a removed album to a playlist is refused, the playlist is unchanged, and the refusal names the song",
+    "Each removed download shows the reason downloads.list gives in status_reasons, in words (16 rows; the cancelled one: \"Removed Nov 25, 2026, 12:05 PM PST: cancelled before it finished downloading\")",
+    "A removed download no longer says when it \"deletes\"",
+    "All lists the newest 100 notices, none of them a billing notice",
+    "The Billing tab lists every billing notice (1, the newest at place 130 of 165) at once, with no \"Show more\"",
+    "Home's new episodes are the five newest new-episode notices notifications.list returns",
+    "Unsaved invite choices (a person and the explicit-content tick) stay when another member's filter is switched on and off",
+    "An unsaved show setting stays after Mark as Played on an episode and after Refresh; Tidepool keeps the saved setting until Save",
+    "An unsaved choice whose setting was changed elsewhere gives way to the saved value, and the status line says so",
+    "A History type chosen without Apply stays chosen after Show more, and the list is not filtered by it",
+    "Text typed and not yet searched stays when another control redraws the page: under Add songs after a move, and in the top search box after Refresh",
+    "Unsaved playlist settings (Collaborative, Sam ticked) stay after Refresh, with Sam's box open, and Save sends them",
+    "An unsaved radio choice (Collaborative) gives way to the value saved elsewhere (Shared), the status line says so, and Save changes nothing",
+    "An unsaved collaborator tick gives way to the collaborators saved elsewhere (Sam and Kai), and the status line says so",
+    "At 390 px the individual preview fits the screen",
+    "At 390 px the duo preview fits the screen",
+    "At 390 px the family preview fits the screen",
+    "At 390 px every amount on the plan previews' next bills, totals included, stays on one line (6 amounts)",
+    "At 390 px at most a quarter of the song titles in search results are cut (6 of 27), each of those after at least 180 px; no length or menu button is cut",
+    "At 390 px the shelf of other followed shows gives each name at least 120 px (150, 150, 150)",
+    "At 390 px no size on Downloads or Family plan is split across lines (68 sizes)",
+    "\"Automatic downloads\" offers every count follows.update_settings takes (Off, then 1 to 10), shows a count of 4 set elsewhere, and a save of the other setting keeps it",
+    "A show's settings refused as stale keep the count chosen, show the days set elsewhere, and say which happened",
+    "Save again sends the kept count and keeps the days set elsewhere",
+    "Create refused as stale keeps the name, the description, Collaborative and Sam (ticked and open to change), says nothing was saved, and creates nothing",
+    "Create again sends the kept values: \"Rain walk\", collaborative with Sam, with the description",
+    "Edit details refused as stale shows the name changed elsewhere, keeps the typed description and the unchanged sharing, and says which happened",
+    "Save again keeps the name changed elsewhere and saves the kept description",
+    "Edit details refused as stale where the typed field itself was changed elsewhere: the field shows the new value, and the refusal says it stands in place of what was typed",
+    "Send invitation refused as stale keeps the person and the tick, says nothing was saved, and invites no one",
+    "Send again invites the kept person with the explicit-content filter",
+    "Set position refused as stale keeps \"12:34\" typed, says nothing was saved, and leaves the saved position",
+    "Set position again saves 12:34",
+    "The song page of a song of a removed album is marked Unavailable",
+    "Saved tracks marks the removed album's three songs Unavailable and no other row, as library.list gives album_availability",
+    "\"Saturday mornings\" marks the removed album's two songs Unavailable and no other row, as playlists.get gives album_availability",
+    "Your Library says the saved album is unavailable, and no other album",
+    "The artist's Discography says the removed album is unavailable, and no other album",
+    "follows.list gives the removed show as removed and the others as available",
+    "The sidebar, the Podcasts grid and \"More shows you follow\" mark the removed show and no other",
+    "Every episode of the removed show is tagged \"Removed\", the word Up Next uses",
+    "Create refused twice in a row keeps the name, the description, Collaborative and Noor both times, and creates nothing",
+    "The third Create sends the kept values",
+    "Edit details refused twice in a row keeps the name, the description and Sam both times, and saves nothing",
+    "The third Save sends the kept values",
+    "A show's settings refused twice in a row keep both choices both times, and save nothing",
+    "The third Save settings sends the kept choices",
+    "\"Resume from\" refused twice in a row keeps \"9:41\" both times, and saves nothing",
+    "The third Set position saves 9:41",
+    "A person chosen to invite who is no longer offered is named in the refusal, with no form left to hold the choice",
+    "A ticked collaborator no longer offered is named in the refusal, and the other one ticked, the name and Collaborative stay",
+    "Create again makes the playlist with the collaborator still offered",
+    "Send invitation refused twice in a row keeps Sam and the tick both times, and invites no one",
+    "The third Send invites Sam with the explicit-content filter",
+    "Refresh names a ticked collaborator no longer offered and keeps the rest of the form",
+    "At 1360 and 390 px the refusal of Create playlist is in view beside its button, in the status line's words, with the entry kept",
+    "The refusal of Create playlist is announced once",
+    "At 1360 and 390 px the refusal of Edit details is in view beside its button, in the status line's words, with the entry kept",
+    "The refusal of Edit details is announced once",
+    "At 1360 and 390 px the refusal of a show's settings is in view beside its button, in the status line's words, with the entry kept",
+    "The refusal of a show's settings is announced once",
+    "At 1360 and 390 px the refusal of \"Resume from\" is in view beside its button, in the status line's words, with the entry kept",
+    "The refusal of \"Resume from\" is announced once",
+    "At 1360 and 390 px the refusal of Invite someone is in view beside its button, in the status line's words, with the entry kept",
+    "The refusal of Invite someone is announced once",
+    "With the form gone, the refusal on the status line is in view at 1360 and 390 px and announced once",
+    "A collaborator ticked before the playlist was made shared elsewhere stays ticked, as the message in view says",
+    "Saved as collaborative, the playlist has the collaborator kept",
+    "At 1360 px Home marks the removed episode in Continue listening and Recently played, and only what was removed",
+    "At 1360 px History marks removed episodes and songs of removed albums, in Continue listening and in the sessions, and nothing else",
+    "At 1360 px Downloads marks the songs of a removed album Unavailable, still downloaded, and nothing else",
+    "At 390 px Home marks the removed episode in Continue listening and Recently played, and only what was removed",
+    "At 390 px History marks removed episodes and songs of removed albums, in Continue listening and in the sessions, and nothing else",
+    "At 390 px Downloads marks the songs of a removed album Unavailable, still downloaded, and nothing else",
+    "A collaborator unticked stays unticked and one ticked stays ticked after a refused save, and the next save stores that and sends nothing else",
+    "The last collaborator unticked and Private chosen stay so after a refused save, and the next save stores that",
+    "Lists set back to their first option (Off, Never) stay so after a refused save, and the next save stores 0 and never",
+    "A show's settings saved with only the days changed send only the days and keep the count set elsewhere",
+    "The invitation's filter box stays ticked or unticked as left after a refused save, and the invitation holds that",
+    "Edit details sends only the name when only the name was changed, and the stored description stays to the last character",
+    "Edit details sends only the description when only that was changed, and the name set elsewhere stays",
+    "The message is in view and uncovered with the button at the top or the foot of the screen, on every form at 1360 and 390 px",
+    "With the record gone, the message on the status line is in view and uncovered at 1360 and 390 px, and announced once",
+    "A refused ordinary button shows its message on the screen, uncovered, at 1360 and 390 px, and it stays while the page is scrolled",
+    "The message does not cover the button used",
+    "After the refusal the focus is on the button used",
+    "The refusal of an ordinary button is announced once",
+    "A refusal held on the screen stays through the 3 s check's own redraw",
+    "A message of success stays in view at both widths, clear of the button used, and gives way to the next message [{\"width\":1360,\"said\":\"Following Loud Library.\",\"atOnce\":true,\"clear\":true,\"stays\":true,\"gone\":true},{\"width\":390,\"said\":\"Following Loud Library.\",\"atOnce\":true,\"clear\":true,\"stays\":true,\"gone\":true}]",
+    "After a refusal held on the screen, a newer message is the only one, in view and uncovered, at 1360 and 390 px",
+    "A message in the page stays in view, in the same words and place, through changes made elsewhere",
+    "A refused button's message stays through a redraw, typing in the search box and failed checks [{\"width\":1360,\"redraw\":true,\"sight\":true,\"typed\":true,\"failed\":true},{\"width\":390,\"redraw\":true,\"sight\":true,\"typed\":true,\"failed\":true}]",
+    "The button a refusal answers stays in sight when the list above it gets shorter",
+    "The button a refusal answers stays in sight when rows above it go [{\"width\":1360,\"before\":130,\"after\":130,\"ok\":true},{\"width\":390,\"before\":98,\"after\":98,\"ok\":true}]",
+    "Typing in the description leaves the note about the name; shortening the name takes it away",
+    "\"Add to playlist\" closes on a refusal and shows the current playlists, names and counts when opened again",
+    "The note naming a choice left out stays in view through a change elsewhere and failed checks [{\"width\":1360,\"ok\":true,\"x\":{\"text\":\"Changed elsewhere: the form below now shows the current values. Check them before you save. Ana Raman can no longer be chosen here and was left out.\",\"top\":68,\"scroll\":338,\"seen\":true},\"y\":{\"text\":\"Changed elsewhere: the form below now shows the current values. Check them before you save. Ana Raman can no longer be chosen here and was left out.\",\"top\":68,\"scroll\":338,\"seen\":true},\"z\":{\"text\":\"Changed elsewhere: the form below now shows the current values. Check them before you save. Ana Raman can no longer be chosen here and was left out.\",\"top\":68,\"scroll\":338,\"seen\":true}},{\"width\":390,\"ok\":true,\"x\":{\"text\":\"Changed elsewhere: the form below now shows the current values. Check them before you save. Ana Raman can no longer be chosen here and was left out.\",\"top\":0,\"scroll\":346,\"seen\":true},\"y\":{\"text\":\"Changed elsewhere: the form below now shows the current values. Check them before you save. Ana Raman can no longer be chosen here and was left out.\",\"top\":0,\"scroll\":346,\"seen\":true},\"z\":{\"text\":\"Changed elsewhere: the form below now shows the current values. Check them before you save. Ana Raman can no longer be chosen here and was left out.\",\"top\":0,\"scroll\":346,\"seen\":true}}]",
+    "At 390 and 1360 px both, every kind of mark was on the pages looked at",
+    "A song with a long artist name carries both of its marks at each width",
+    "Each of the 364 marks is whole, not cut or replaced by \"…\", with a contrast of 4.5:1 or more as drawn []",
+    "Every song row keeps its length and its menu on the screen, and no page scrolls sideways",
+    "The Episode and Song badges on History are as wide as their word at both widths, not as the card",
+    "No step shows \"null\", \"undefined\", \"NaN\" or an empty \", .\"",
+    "No page shows a record ID in its text, labels, placeholders, inputs, lists or tooltips (0 found)",
+    "No page shows UTC, GMT, a raw ISO time or a Z-suffixed time (0 found)",
+    "Every time of day on every page carries the family's zone, PST or PDT (0 without)",
+    "No page writes a count of one with a plural noun (\"1 places\") (0 found)",
+    "No page cuts a mark such as Unavailable, Removed or Filtered for you (325 scanned, 0 cut)",
+    "No badge, button or pill breaks inside a word (0 found)",
+    "No feed text shows markup, a link or an address (174 scanned)",
+    "No unexpected console errors, CSP warnings or page errors",
+    "Every selected step passed"
+  ],
+  "sequences": [
+    {
+      "id": "kept-choices",
+      "title": "A removed episode left in Up Next, a notice type beyond the first 100, why a download was removed, unsaved form choices kept when another control redraws the page, and amounts and titles at 390 px",
+      "reference": {
+        "product": "Pocket Casts",
+        "page": "Up Next: an ordered queue, reorder and remove",
+        "captures": [
+          "reference-w3-02.jpg"
+        ],
+        "url": "https://pocketcasts.com/podcast/99-invisible/(id)",
+        "urls": [
+          "https://pocketcasts.com/podcast/99-invisible/(id)"
+        ]
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open \"HPR4615: Clicking through an audit\" and click \"Play Next\"; Infra removes the episode from Tidepool (catalog-remove-staticsignal-071); open Up Next.",
+          "expected": "Up Next leads with the episode, marked Removed, then the rest of the queue.",
+          "observed": "8 episodes; the first is marked \"Removed\"",
+          "screenshot": "kept-choices-01.png",
+          "url_route": "#/upnext"
+        },
+        {
+          "n": 2,
+          "action": "In Up Next, remove the third episode with \"Remove from Up Next\" in its ⋯ menu; then move the last episode to the top.",
+          "expected": "Both changes are made around the removed episode, which stays in the queue; the page and Tidepool's queue agree.",
+          "observed": "\"Removed “Space Nuclear Propulsion” from Up Next.\"; \"Moved “Capturing Artemis Return” to #1.\"",
+          "screenshot": "kept-choices-02.png",
+          "url_route": "#/upnext"
+        },
+        {
+          "n": 3,
+          "action": "Infra removes the whole show Kettle Theory (two of its episodes are in Up Next); click Refresh, then \"↓ Download all…\", and choose Priya's phone.",
+          "expected": "The two episodes of the removed show are marked Removed and offer no download; Download all sends nothing for them or for the removed episode, downloads every other episode not yet on the phone, and names the three left out in queue order.",
+          "observed": "Downloading 4 episodes to Priya's phone: 139.6 MB reserved, 161.5 MB free. “HPR4615: Clicking through an audit”, “Dry brining” and “A better grilled cheese” were left out: removed from Tidepool.",
+          "screenshot": "kept-choices-03.png",
+          "url_route": "#/upnext"
+        },
+        {
+          "n": 4,
+          "action": "Open \"Designing the Roadmap to Mars\" (removed from Tidepool) and click \"Play Last\".",
+          "expected": "Tidepool refuses it, and the status line names the episode.",
+          "observed": "The episode “Designing the Roadmap to Mars” has been removed from Tidepool. It can’t be queued, saved or downloaded. Nothing was changed.",
+          "screenshot": "kept-choices-04.png",
+          "url_route": "#/episode/ep-lanternledger-003"
+        },
+        {
+          "n": 5,
+          "action": "Open Kettle Theory, the show just removed; then its episode \"Dry brining\".",
+          "expected": "The show is marked Removed, and each of its episodes is marked as a removed episode is; the episode page says it is no longer available.",
+          "observed": "20 episodes, each marked \"Removed\"; the episode page: \"No longer available on Tidepool — It stays in your history and progress, but it can’t be added to Up Next, saved or downloaded.\"",
+          "screenshot": "kept-choices-05.png",
+          "url_route": "#/episode/ep-kettletheory-052"
+        },
+        {
+          "n": 6,
+          "action": "Infra removes the album \"Women in Music, Pt. III\"; open it, then HAIM's page; open its song \"The Steps\" and add it to \"Focus\".",
+          "expected": "Every song of the album is marked Unavailable on the album page and in HAIM's Popular; Tidepool refuses the addition, and the status line names the song.",
+          "observed": "The track “The Steps” belongs to the album “Women in Music, Pt. III”, which was removed from Tidepool. It can’t be queued, saved or downloaded. Nothing was changed.",
+          "screenshot": "kept-choices-06.png",
+          "url_route": "#/track/tr-saltline-01"
+        },
+        {
+          "n": 7,
+          "action": "Open Downloads; cancel one of the downloads just started (still queued), then remove a finished one, confirming each; open \"Removed downloads\".",
+          "expected": "Every removed download says when and why: the one cancelled that it was cancelled, the one removed that it was removed by you or your assistant, the older ones that they were deleted automatically after they were played.",
+          "observed": "16 removed downloads; \"Removed Nov 25, 2026, 12:05 PM PST: cancelled before it finished downloading\"; \"Removed Nov 25, 2026, 12:05 PM PST: removed by you or your assistant\"; \"Removed Sep 7, 2025, 9:28 AM PDT: deleted automatically after it was played\"",
+          "screenshot": "kept-choices-07.png",
+          "url_route": "#/downloads"
+        },
+        {
+          "n": 8,
+          "action": "Open Notifications, then the Billing tab.",
+          "expected": "The declined payment is listed at once, although it is not among the newest 100 notices.",
+          "observed": "1 billing notice: \"Payment of $10.99 for the period starting Jul 3, 2025 was declined. Pay by Jul 10, 2025, 3:44 AM PDT to keep downloads available offline.\"",
+          "screenshot": "kept-choices-08.png",
+          "url_route": "#/notifications/billing"
+        },
+        {
+          "n": 9,
+          "action": "Open Home.",
+          "expected": "\"New episodes from your shows\" lists the five newest new-episode notices.",
+          "observed": "5 new episodes, the first \"New episode of Houston We Have a Podcast: Capturing Artemis Return.\"",
+          "screenshot": "kept-choices-09.png",
+          "url_route": "#/home"
+        },
+        {
+          "n": 10,
+          "action": "On the Family plan page, choose a person under \"Invite someone\" and tick \"Filter explicit content for them\"; without sending, switch Sam's explicit-content filter on, then off again.",
+          "expected": "Both filter changes are saved; the chosen person and the tick stay in the invite form, with no message lost.",
+          "observed": "\"Explicit content for Sam: filtered.\"; the form still shows Ana Raman and the tick",
+          "screenshot": "kept-choices-10.png",
+          "url_route": "#/family"
+        },
+        {
+          "n": 11,
+          "action": "On Houston We Have a Podcast (followed), choose \"Newest 3 episodes\" under Automatic downloads without saving; mark an unplayed episode as played from its ⋯ menu; then click Refresh.",
+          "expected": "The episode is marked as played; the unsaved choice stays in the settings form after the write and after Refresh; Tidepool keeps the saved setting.",
+          "observed": "\"“Capturing Artemis Return” marked as played.\"; the form shows 3, Tidepool holds 0",
+          "screenshot": "kept-choices-11.png",
+          "url_route": "#/show/show-fieldnotes"
+        },
+        {
+          "n": 12,
+          "action": "With that choice still unsaved, a separate Agent MCP session sets the show's automatic downloads to 2; click Refresh.",
+          "expected": "The form shows the setting saved elsewhere, 2, in place of the unsaved choice, and the status line says it changed elsewhere.",
+          "observed": "The form shows 2; \"Changed elsewhere: the form below now shows the current values. Check them before you save. “Automatic downloads” shows its new value in place of what you typed.\"",
+          "screenshot": "kept-choices-12.png",
+          "url_route": "#/show/show-fieldnotes"
+        },
+        {
+          "n": 13,
+          "action": "Open History, choose Type \"Songs\" without clicking Apply, and click \"Show more sessions\".",
+          "expected": "More sessions are listed, still of both types (the filter was not applied), and \"Songs\" stays chosen in the form.",
+          "observed": "50 then 100 sessions; the form shows \"Songs\"",
+          "screenshot": "kept-choices-13.png",
+          "url_route": "#/history"
+        },
+        {
+          "n": 14,
+          "action": "On \"Family car songs\", type \"love\" under Add songs without searching, then move the first song down from its ⋯ menu; type \"moon\" in the search box at the top without pressing Enter and click Refresh.",
+          "expected": "The song moves; \"love\" stays typed under Add songs, and \"moon\" stays in the search box after Refresh.",
+          "observed": "Add songs shows \"love\"; the search box shows \"moon\"",
+          "screenshot": "kept-choices-14.png",
+          "url_route": "#/playlist/pl-family-car"
+        },
+        {
+          "n": 15,
+          "action": "Open \"Saturday mornings\" > Edit details; without saving, choose Collaborative and tick Sam; click Refresh; then Save.",
+          "expected": "After Refresh the form still shows Collaborative with Sam ticked and open to change; Save makes the playlist collaborative with Sam.",
+          "observed": "After Refresh: {\"collab\":true,\"sam\":true,\"open\":true}; saved as collaborative with 1 collaborator",
+          "screenshot": "kept-choices-15.png",
+          "url_route": "#/playlist/pl-priya-saturdays"
+        },
+        {
+          "n": 16,
+          "action": "Open \"Saturday mornings\" > Edit details again and choose Collaborative without saving; a separate Agent MCP session makes it a shared playlist; click Refresh, then Save. Then, with the playlist collaborative with Sam, tick Noor without saving while the separate session sets its collaborators to Sam and Kai; click Refresh.",
+          "expected": "Each time the form shows what was saved elsewhere (Shared; then Sam and Kai), not the unsaved choice, and the status line says it changed elsewhere; Save then changes nothing.",
+          "observed": "Visibility shown: Shared, Tidepool holds shared; collaborators shown: sam, kai; \"Changed elsewhere: the form below now shows the current values. Check them before you save. “Collaborators” shows its new value in place of what you typed.\"",
+          "screenshot": "kept-choices-16.png",
+          "url_route": "#/playlist/pl-priya-saturdays/settings"
+        },
+        {
+          "n": 17,
+          "action": "At 390×844, open Family plan > Change plan and each plan's preview.",
+          "expected": "Every amount of the next bill, the total included, stays on one line; the page fits the screen.",
+          "observed": "$17.99, $17.99, $17.99, $17.99, $17.99, $17.99",
+          "screenshot": "kept-choices-17.png",
+          "url_route": "#/plan/family"
+        },
+        {
+          "n": 18,
+          "action": "At 390×844, search for \"moon\".",
+          "expected": "Song titles get the width of the row less the picture, the length and the menu: most are shown whole, and each length and menu button is whole too.",
+          "observed": "27 songs, 6 cut, each after 200 px or more",
+          "screenshot": "kept-choices-18.png",
+          "url_route": "#/search/moon"
+        },
+        {
+          "n": 19,
+          "action": "At 390×844, open Houston We Have a Podcast, then Downloads, then Family plan.",
+          "expected": "The other followed shows under the show are two to a row, with names that can be read; no size (MB, GB) is split across two lines.",
+          "observed": "NASA's Curious Universe, Kettle Theory, Small Steps, Giant Leaps; 68 sizes, each on one line",
+          "screenshot": "kept-choices-19.png",
+          "url_route": "#/family"
+        }
+      ]
+    },
+    {
+      "id": "refused-saves",
+      "title": "Every automatic-download count; typed values kept after a save refused as stale, field by field; songs of a removed album marked Unavailable on a playlist, in Saved tracks and on their own page",
+      "reference": {
+        "product": "Apple Podcasts, Pocket Casts and Spotify",
+        "page": "The show's auto-download settings (help page, the source of the rule), the episode page, a playlist page and Saved tracks",
+        "captures": [
+          "reference-w3-03.png",
+          "reference-w2-01.png",
+          "reference-w4-01.png"
+        ],
+        "url": "https://support.pocketcasts.com/knowledge-base/auto-downloading-episodes/",
+        "urls": [
+          "https://support.pocketcasts.com/knowledge-base/auto-downloading-episodes/",
+          "https://podcasts.apple.com/us/podcast/topic-287-safe-travels-in-disney/id1503198324?i=1000737577929",
+          "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M"
+        ]
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "A separate Agent MCP session sets NASA's Curious Universe's automatic downloads to 4; open the show, change only \"Remove played downloads\" to 7 days and click \"Save settings\".",
+          "expected": "\"Automatic downloads\" offers Off and every count from 1 to 10 and shows \"Newest 4 episodes\"; the save keeps 4 and sets 7 days.",
+          "observed": "Offered: 11 counts; shown \"Newest 4 episodes\"; \"Settings for NASA's Curious Universe saved.\"; Tidepool holds 4 and 7 days",
+          "screenshot": "refused-saves-01.png",
+          "url_route": "#/show/show-harborhours"
+        },
+        {
+          "n": 2,
+          "action": "On NASA's Curious Universe choose \"Newest 3 episodes\" under \"Automatic downloads\"; meanwhile the separate session sets \"Remove played downloads\" to 3 days. Click \"Save settings\", then click it again.",
+          "expected": "The first save is refused as stale: \"Newest 3 episodes\" stays chosen, \"Remove played downloads\" shows the 3 days set elsewhere, and the status line says so. The second save keeps both.",
+          "observed": "\"Something changed since this page was loaded (on another device, by your assistant, a family member or time passing), an…\"; the form kept {\"count\":\"3\",\"days\":\"3\"}; then Tidepool held 3 and 3 days",
+          "screenshot": "refused-saves-02.png",
+          "url_route": "#/show/show-harborhours"
+        },
+        {
+          "n": 3,
+          "action": "Open Create playlist; type \"Rain walk\" and a description, choose Collaborative and tick Sam; meanwhile a separate Agent MCP session changes an episode's progress. Click Create.",
+          "expected": "Create is refused as stale: every value stays in the form, the status line says nothing was saved and what was entered is still there, and Tidepool has no such playlist.",
+          "observed": "\"Something changed since this page was loaded (on another device, by your assistant, a family member or time passing), and nothing was saved. The page now shows the current state, and what you entered is still in the form: check it, then try again.\"; the form keeps {\"name\":\"Rain walk\",\"description\":\"Songs for a wet Sunday morning.\",\"collaborative\":true,\"sam\":true,\"open\":true}",
+          "screenshot": "refused-saves-03.png",
+          "url_route": "#/playlist-new"
+        },
+        {
+          "n": 4,
+          "action": "Click Create again.",
+          "expected": "Tidepool makes \"Rain walk\", collaborative with Sam and with the description, and the page opens it.",
+          "observed": "\"Created “Rain walk”.\"; Tidepool holds \"Rain walk\" (collaborative, 1 collaborator)",
+          "screenshot": "refused-saves-04.png",
+          "url_route": "#/playlist/pl-19"
+        },
+        {
+          "n": 5,
+          "action": "Open \"Rain walk\" > Edit details and sharing and type a new description; meanwhile the separate session renames the playlist \"Rain walk (wet)\". Click Save.",
+          "expected": "Save is refused as stale: the name shows \"Rain walk (wet)\", the typed description, Collaborative and Sam stay, and the status line says what was changed elsewhere shows its new value and the rest is still there.",
+          "observed": "\"Something changed since this page was loaded (on another device, by your assistant, a family member or time passing), and nothing was saved. The page now shows the current state: in the form, what was changed elsewhere shows its new value, and the rest of what you entered is still there. Check it, then try again.\"; the form shows {\"name\":\"Rain walk (wet)\",\"description\":\"Puddles, porches and slow songs.\",\"collaborative\":true,\"sam\":true,\"open\":true}",
+          "screenshot": "refused-saves-05.png",
+          "url_route": "#/playlist/pl-19/settings"
+        },
+        {
+          "n": 6,
+          "action": "Click Save again.",
+          "expected": "Tidepool keeps the name changed elsewhere and saves the kept description.",
+          "observed": "\"Saved “Rain walk (wet)”.\"; Tidepool holds \"Rain walk (wet)\" with \"Puddles, porches and slow songs.\"",
+          "screenshot": "refused-saves-06.png",
+          "url_route": "#/playlist/pl-19"
+        },
+        {
+          "n": 7,
+          "action": "Open \"Rain walk (wet)\" > Edit details and sharing again and type the name \"Rain walk (dry)\"; meanwhile the separate session renames the playlist \"Rain walk (damp)\". Click Save.",
+          "expected": "Save is refused as stale: the name field shows \"Rain walk (damp)\", set elsewhere, in place of the typed name, and the status line says so (not that the typed name was kept); Tidepool keeps \"Rain walk (damp)\".",
+          "observed": "\"Something changed since this page was loaded (on another device, by your assistant, a family member or time passing), and nothing was saved. The page now shows the current state: in the form, what was changed elsewhere shows its new value in place of what you entered. Check it, then try again.\"; the name field shows \"Rain walk (damp)\"",
+          "screenshot": "refused-saves-07.png",
+          "url_route": "#/playlist/pl-19/settings"
+        },
+        {
+          "n": 8,
+          "action": "On the Family plan page, choose a person under \"Invite someone\" and tick \"Filter explicit content for them\"; meanwhile the separate session changes an episode's progress. Click \"Send invitation\".",
+          "expected": "The invitation is refused as stale and nothing is sent; the person and the tick stay, and the status line says what was entered is still there.",
+          "observed": "\"Something changed since this page was loaded (on another device, by your assistant, a family member or time passing), and nothing was saved. The page now shows the current state, and what you entered is still in the form: check it, then try again.\"; the form keeps Ana Raman and the tick",
+          "screenshot": "refused-saves-08.png",
+          "url_route": "#/family"
+        },
+        {
+          "n": 9,
+          "action": "Click \"Send invitation\" again.",
+          "expected": "Tidepool invites the kept person with the explicit-content filter on.",
+          "observed": "\"Invitation sent to Ana Raman. It holds one of the 6 places until it is answered.\"",
+          "screenshot": "refused-saves-09.png",
+          "url_route": "#/family"
+        },
+        {
+          "n": 10,
+          "action": "Open \"The Gunslingers of White Sands\" and type 12:34 under \"Resume from\"; meanwhile the separate session changes another episode's progress. Click \"Set position\".",
+          "expected": "It is refused as stale: \"12:34\" stays typed, the status line says so, and Tidepool keeps the saved position.",
+          "observed": "\"Something changed since this page was loaded (on another device, by your assistant, a family member or time passing), and nothing was saved. The page now shows the current state, and what you entered is still in the form: check it, then try again.\"; the field keeps \"12:34\"",
+          "screenshot": "refused-saves-10.png",
+          "url_route": "#/episode/ep-fieldnotes-112"
+        },
+        {
+          "n": 11,
+          "action": "Click \"Set position\" again.",
+          "expected": "Tidepool sets 12:34.",
+          "observed": "\"“The Gunslingers of White Sands” set to 12:34 (30:14 left).\"",
+          "screenshot": "refused-saves-11.png",
+          "url_route": "#/episode/ep-fieldnotes-112"
+        },
+        {
+          "n": 12,
+          "action": "The separate session saves the album \"Short n’ Sweet\"; Infra removes it from Tidepool. Open its song \"Taste\", Saved tracks, Your Library's albums, Sabrina Carpenter's page and \"Saturday mornings\".",
+          "expected": "Its songs are marked Unavailable on the song page, its three songs in Saved tracks and its two on \"Saturday mornings\", and no other row; the album says Unavailable in Your Library and in Sabrina Carpenter's Discography; playlists.get and library.list name those songs' album as removed.",
+          "observed": "Song page: Unavailable; Saved tracks: 3 of 17 marked; Saturday mornings: 2 of 9; Your Library: Unavailable album · Sabrina Carpenter; Discography: Unavailable · 2024 · Album · 12 songs",
+          "screenshot": "refused-saves-12.png",
+          "url_route": "#/playlist/pl-priya-saturdays"
+        },
+        {
+          "n": 13,
+          "action": "Open Your Library's podcasts, then NASA's Curious Universe, then Kettle Theory, a followed show Infra removed from Tidepool earlier in this run.",
+          "expected": "Kettle Theory reads \"Removed\" in the sidebar, in the Podcasts grid and under \"More shows you follow\", as follows.list says, and no other show does; on its own page every episode is tagged \"Removed\".",
+          "observed": "Sidebar \"Removed podcast · 7 unplayed\"; Podcasts \"Removed · 7 unplayed\"; More shows you follow \"Removed · 7 unplayed\"; 20 of 20 episodes tagged Removed",
+          "screenshot": "refused-saves-13.png",
+          "url_route": "#/show/show-kettletheory"
+        },
+        {
+          "n": 14,
+          "action": "Open Create playlist; type \"Porch light\" and a description, choose Collaborative and tick Noor. A separate Agent MCP session changes an episode's progress before each save: click Create, then press Enter in the name; then click Create once more.",
+          "expected": "Both saves are refused as stale and every value stays each time; the third makes the playlist with them.",
+          "observed": "Refused twice, form kept: {\"name\":\"Porch light\",\"description\":\"After the rain.\",\"collaborative\":true,\"sam\":false,\"open\":true,\"noor\":true}; then \"Created “Porch light”.\"",
+          "screenshot": "refused-saves-14.png",
+          "url_route": "#/playlist/pl-21"
+        },
+        {
+          "n": 15,
+          "action": "Open \"Porch light\" > Edit details and sharing; type a new name and description and tick Sam. The separate session changes an episode's progress before each save: click Save twice; then click Save once more.",
+          "expected": "Both saves are refused as stale and every value stays each time; the third saves them.",
+          "observed": "Refused twice, form kept: {\"name\":\"Porch light, late\",\"description\":\"After the rain stops.\",\"collaborative\":true,\"sam\":true,\"open\":true}; then \"Saved “Porch light, late”.\"",
+          "screenshot": "refused-saves-15.png",
+          "url_route": "#/playlist/pl-21"
+        },
+        {
+          "n": 16,
+          "action": "On NASA's Curious Universe choose \"Newest 6 episodes\" and \"14 days after playing\". The separate session changes an episode's progress before each save: click \"Save settings\" twice; then click it once more.",
+          "expected": "Both saves are refused as stale and both choices stay each time; the third saves them.",
+          "observed": "Refused twice, form kept: {\"count\":\"6\",\"days\":\"14\"}; then Tidepool held 6 and 14 days",
+          "screenshot": "refused-saves-16.png",
+          "url_route": "#/show/show-harborhours"
+        },
+        {
+          "n": 17,
+          "action": "Open \"The Gunslingers of White Sands\" and type 9:41 under \"Resume from\". The separate session changes another episode's progress before each save: click \"Set position\", then press Enter in the field; then click \"Set position\" once more.",
+          "expected": "Both are refused as stale and \"9:41\" stays each time; the third sets it.",
+          "observed": "Refused twice, \"9:41\" kept; then \"“The Gunslingers of White Sands” set to 9:41 (33:07 left).\"",
+          "screenshot": "refused-saves-17.png",
+          "url_route": "#/episode/ep-fieldnotes-112"
+        },
+        {
+          "n": 18,
+          "action": "On the Family plan page choose Ana Raman, the only person listed, under \"Invite someone\"; meanwhile she accepts the invitation sent before. Click \"Send invitation\".",
+          "expected": "It is refused as stale; Ana is a member now and no one is left to invite, and the status line names her as no longer offered.",
+          "observed": "\"Something changed since this page was loaded (on another device, by your assistant, a family member or time passing), and nothing was saved. The page now shows the current state. Ana Raman can no longer be chosen here and was left out. Check the page, then try again.\"",
+          "screenshot": "refused-saves-18.png",
+          "url_route": "#/family"
+        },
+        {
+          "n": 19,
+          "action": "Open Create playlist; type \"Kitchen floor\", choose Collaborative and tick Sam and Noor; meanwhile the separate session removes Sam from the plan. Click Create, then click it again.",
+          "expected": "Create is refused as stale: the status line names Sam as no longer offered, and the name, Collaborative and Noor stay. The second Create makes the playlist with Noor.",
+          "observed": "\"Something changed since this page was loaded (on another device, by your assistant, a family member or time passing), and nothing was saved. The page now shows the current state. Sam can no longer be chosen here and was left out. The rest of what you entered is still in the form. Check the page, then try again.\"; the boxes then: 3, Noor ticked; \"Created “Kitchen floor”.\"",
+          "screenshot": "refused-saves-19.png",
+          "url_route": "#/playlist/pl-22"
+        },
+        {
+          "n": 20,
+          "action": "On the Family plan page choose Sam, now a former member, under \"Invite someone\" and tick \"Filter explicit content for them\". The separate session changes an episode's progress before each save: click \"Send invitation\" twice; then click it once more.",
+          "expected": "Both are refused as stale and Sam and the tick stay each time; the third sends the invitation.",
+          "observed": "Refused twice, form kept: {\"who\":\"Sam\",\"tick\":true}; then \"Invitation sent to Sam. It holds one of the 6 places until it is answered.\"",
+          "screenshot": "refused-saves-20.png",
+          "url_route": "#/family"
+        },
+        {
+          "n": 21,
+          "action": "Open Create playlist; type \"Tide table\", choose Collaborative and tick Kai and Noor; meanwhile the separate session removes Kai from the plan. Click the header Refresh, not Create.",
+          "expected": "The status line names Kai as no longer offered; the name, Collaborative and Noor stay.",
+          "observed": "\"Kai can no longer be chosen here and was left out.\"",
+          "screenshot": "refused-saves-21.png",
+          "url_route": "#/playlist-new"
+        },
+        {
+          "n": 22,
+          "action": "At 1360 and at 390 px, fill in Create playlist; a separate Agent MCP session changes an episode's progress; press the form's button, then, after another change, Enter in the name.",
+          "expected": "The refusal is on the screen beside the button, with the entry kept, and one live region announces it.",
+          "observed": "1360 px: in view beside the button, 1 announcement; 1360 px: in view beside the button, 1 announcement; 390 px: in view beside the button, 1 announcement; 390 px: in view beside the button, 1 announcement; \"Something changed since this page was loaded (on another dev…\"",
+          "screenshot": "refused-saves-22.png",
+          "url_route": "#/playlist-new"
+        },
+        {
+          "n": 23,
+          "action": "At 1360 and at 390 px, fill in Edit details; a separate Agent MCP session changes an episode's progress; press the form's button.",
+          "expected": "The refusal is on the screen beside the button, with the entry kept, and one live region announces it.",
+          "observed": "1360 px: in view beside the button, 1 announcement; 390 px: in view beside the button, 1 announcement; \"Something changed since this page was loaded (on another dev…\"",
+          "screenshot": "refused-saves-23.png",
+          "url_route": "#/playlist/pl-priya-saturdays/settings"
+        },
+        {
+          "n": 24,
+          "action": "At 1360 and at 390 px, fill in a show's settings; a separate Agent MCP session changes an episode's progress; press the form's button.",
+          "expected": "The refusal is on the screen beside the button, with the entry kept, and one live region announces it.",
+          "observed": "1360 px: in view beside the button, 1 announcement; 390 px: in view beside the button, 1 announcement; \"Something changed since this page was loaded (on another dev…\"",
+          "screenshot": "refused-saves-24.png",
+          "url_route": "#/show/show-harborhours"
+        },
+        {
+          "n": 25,
+          "action": "At 1360 and at 390 px, fill in \"Resume from\"; a separate Agent MCP session changes an episode's progress; press the form's button.",
+          "expected": "The refusal is on the screen beside the button, with the entry kept, and one live region announces it.",
+          "observed": "1360 px: in view beside the button, 1 announcement; 390 px: in view beside the button, 1 announcement; \"Something changed since this page was loaded (on another dev…\"",
+          "screenshot": "refused-saves-25.png",
+          "url_route": "#/episode/ep-fieldnotes-112"
+        },
+        {
+          "n": 26,
+          "action": "At 1360 and at 390 px, fill in Invite someone; a separate Agent MCP session changes an episode's progress; press the form's button.",
+          "expected": "The refusal is on the screen beside the button, with the entry kept, and one live region announces it.",
+          "observed": "1360 px: in view beside the button, 1 announcement; 390 px: in view beside the button, 1 announcement; \"Something changed since this page was loaded (on another dev…\"",
+          "screenshot": "refused-saves-26.png",
+          "url_route": "#/family"
+        },
+        {
+          "n": 27,
+          "action": "At 1360 and at 390 px, choose \"Newest 7 episodes\" on NASA's Curious Universe; meanwhile the separate session unfollows it; click \"Save settings\".",
+          "expected": "The settings are gone with the follow, so the status line itself is on the screen with the refusal, announced once.",
+          "observed": "1360 px: status line in view; 390 px: status line in view; \"Something changed since this page was loaded (on another device, by your assistant, a family member or time passing). The page now shows the current state: check it, then try again.\"",
+          "screenshot": "refused-saves-27.png",
+          "url_route": "#/show/show-harborhours"
+        },
+        {
+          "n": 28,
+          "action": "At 1360 and at 390 px, on \"Saturday mornings\" (private) > Edit details choose Collaborative, tick Noor and type a description; meanwhile the separate session makes the playlist shared. Click Save; then choose Collaborative again and Save.",
+          "expected": "Save is refused: Shared shows, and the description and Noor's tick stay, as the message says. Saved again as collaborative, the playlist has Noor.",
+          "observed": "\"Something changed since this page was loaded (on another device, by your assistant, a family member or time passing), and nothing was saved. The page now shows the current state: in the form, what was changed elsewhere shows its new value, and the rest of what you entered is still there. Check it, then try again.\"; Noor ticked; saved collaborative, collaborative",
+          "screenshot": "refused-saves-28.png",
+          "url_route": "#/playlist/pl-priya-saturdays"
+        },
+        {
+          "n": 29,
+          "action": "Infra removes the episode \"The Gunslingers of White Sands\" (an album and a show were removed earlier in this run). At 1360 and at 390 px, open Home, History and Downloads.",
+          "expected": "Each removed episode reads \"Removed\" and each song of a removed album \"Unavailable\", and nothing else does, as progress.get, history.list and downloads.list say; the songs stay downloaded.",
+          "observed": "1360 px: Continue 2, Recently played 2, History 14 of 100, Downloads 4 of 53; 390 px: Continue 2, Recently played 2, History 8 of 50, Downloads 4 of 53",
+          "screenshot": "refused-saves-29.png",
+          "url_route": "#/downloads"
+        },
+        {
+          "n": 30,
+          "action": "At 1360 and at 390 px, on \"Saturday mornings\" (collaborative with Noor) > Edit details untick Noor and tick Ana Raman; Save is refused once, then Save again. Then untick Ana and choose Private, refused once and saved again.",
+          "expected": "After each refusal the boxes are as ticked and unticked, and Tidepool then holds exactly that.",
+          "observed": "1360 px: saved 2 then private; 390 px: saved 2 then private",
+          "screenshot": "refused-saves-30.png",
+          "url_route": "#/playlist/pl-priya-saturdays"
+        },
+        {
+          "n": 31,
+          "action": "At 1360 and at 390 px, on NASA's Curious Universe (4 newest episodes, removed after 7 days) choose the first option of each list, Off and Never; \"Save settings\" is refused once, then again. Then only the days are changed, refused once while the count is changed elsewhere, and saved.",
+          "expected": "Off and Never stay chosen and are stored; the second save sends only the days and keeps the count set elsewhere.",
+          "observed": "1360 px: [0,null], then [9,14]; 390 px: [0,null], then [9,14]",
+          "screenshot": "refused-saves-31.png",
+          "url_route": "#/show/show-harborhours"
+        },
+        {
+          "n": 32,
+          "action": "At 1360 and at 390 px, under \"Invite someone\" choose Kai; tick \"Filter explicit content for them\" and untick it again; \"Send invitation\" is refused once, then sent. He declines; the same with the box left ticked.",
+          "expected": "The box is as left after the refusal, and the invitation holds the filter only when it was ticked.",
+          "observed": "1360 px unticked: stored false; 1360 px ticked: stored true; 390 px unticked: stored false; 390 px ticked: stored true",
+          "screenshot": "refused-saves-32.png",
+          "url_route": "#/family"
+        },
+        {
+          "n": 33,
+          "action": "A separate session gives \"Saturday mornings\" a description that ends in a space and a line break. At 1360 and at 390 px, change only its name in Edit details and Save, refused once; then only the description, refused once while the name is changed elsewhere.",
+          "expected": "Each save sends only the field changed in the form: the description keeps its space and line break, and the name set elsewhere stays.",
+          "observed": "1360 px: sent name, then description; 390 px: sent name, then description",
+          "screenshot": "refused-saves-33.png",
+          "url_route": "#/playlist/pl-priya-saturdays"
+        },
+        {
+          "n": 34,
+          "action": "At 1360 and at 390 px, scroll Create playlist, Edit details, a show's settings, \"Resume from\" and Invite someone so that the form's button is just below the header, then at the foot of the screen; each time the save is refused as stale.",
+          "expected": "The whole message is on the screen and nothing covers it, the sticky header included, wherever the page was scrolled.",
+          "observed": "20 refusals, each in view and uncovered",
+          "screenshot": "refused-saves-34.png",
+          "url_route": "#/family"
+        },
+        {
+          "n": 35,
+          "action": "At 1360 and at 390 px, open the settings address of Noor's playlist \"After school\", type a name and scroll to Save; meanwhile the separate session removes Noor from the plan, and her playlist with her. Click Save.",
+          "expected": "The playlist is Not found; the message that nothing was changed is on the screen, uncovered, and announced once.",
+          "observed": "1360 px: in view; 390 px: in view; \"Something changed elsewhere and this item is no longer in Tidepool. Nothing was changed.\"",
+          "screenshot": "refused-saves-35.png",
+          "url_route": "#/playlist/pl-noor-after-school/settings"
+        },
+        {
+          "n": 36,
+          "action": "At 1360 and at 390 px, scroll down so that a button is at the top, then at the foot of the screen, and use it while the separate session changes something: Move down and Remove from Up Next, Mark as Played (or Unplayed) and Download on a show's episode, Follow, Remove on Downloads, and Add on a playlist. Scroll on by half a screen after each.",
+          "expected": "Each refusal is on the screen, uncovered and announced once, does not cover the button used, and stays while the page is scrolled.",
+          "observed": "28 refusals, each in view, uncovered and still there after scrolling",
+          "screenshot": "refused-saves-36.png",
+          "url_route": "#/playlist/pl-priya-focus"
+        },
+        {
+          "n": 37,
+          "action": "At 1360 and at 390 px, have Move down refused with the page scrolled; then the separate session changes something else and nothing is touched until the page has read it.",
+          "expected": "The refusal stays on the screen while the page redraws itself.",
+          "observed": "1360 px: still there; 390 px: still there",
+          "screenshot": "refused-saves-37.png",
+          "url_route": "#/upnext"
+        },
+        {
+          "n": 38,
+          "action": "At 1360 and at 390 px, use Follow with nothing changed elsewhere, then scroll down.",
+          "expected": "The page says what was done on the status line, which stays in view at both widths and does not cover the button; the next page takes it away.",
+          "observed": "1360 px: \"Following Loud Library.\"; 390 px: \"Following Loud Library.\"",
+          "screenshot": "refused-saves-38.png",
+          "url_route": "#/upnext"
+        },
+        {
+          "n": 39,
+          "action": "At 1360 and at 390 px, have a button or a read refused so that its message is held on the screen, then run into each of the page's own checks (no name, a name and a search at their limit, nothing changed, a position it cannot read, 0:00, nobody chosen), cancel a confirmation, move an episode down, and have a form refused.",
+          "expected": "Each time exactly one message is on the screen, uncovered: the newest. A change refused before it stays named in the list of changes not saved.",
+          "observed": "22 cases, one message each",
+          "screenshot": "refused-saves-39.png",
+          "url_route": "#/episode/ep-fieldnotes-112"
+        },
+        {
+          "n": 40,
+          "action": "At 1360 and at 390 px, run into a form's own checks (nothing changed, nobody chosen), a form refused with nothing left to put back, a refused song search and a refused history filter; then the separate session makes two more changes and nothing is touched for two checks after each.",
+          "expected": "Each message stays where it is, word for word, and the page is not scrolled.",
+          "observed": "12 messages, each still there",
+          "screenshot": "refused-saves-40.png",
+          "url_route": "#/history"
+        },
+        {
+          "n": 41,
+          "action": "At 1360 and at 390 px, have Move down refused; the separate session then takes the first two episodes out of Up Next; next, type in the header search without sending it; then the page's checks fail three times.",
+          "expected": "The refusal stays on the screen through all of it, and the button used stays in sight.",
+          "observed": "1360 px: still there; 390 px: still there",
+          "screenshot": "refused-saves-41.png",
+          "url_route": "#/upnext"
+        },
+        {
+          "n": 42,
+          "action": "At 1360 and at 390 px, scroll down Downloads and have one Remove refused; then the separate session removes the two downloads just above it.",
+          "expected": "The page redraws itself; the refusal and the button it answers stay where they are.",
+          "observed": "1360 px: at 130 px, then 130; 390 px: at 98 px, then 98",
+          "screenshot": "refused-saves-42.png",
+          "url_route": "#/downloads"
+        },
+        {
+          "n": 43,
+          "action": "At 1360 and at 390 px, open Create playlist, type 100 characters into the name, then a word into the description.",
+          "expected": "The note about the name's limit stays until the name is changed.",
+          "observed": "1360 px: \"A playlist name can be at most 100 characters.\"; 390 px: \"A playlist name can be at most 100 characters.\"",
+          "screenshot": "refused-saves-43.png",
+          "url_route": "#/playlist-new"
+        },
+        {
+          "n": 44,
+          "action": "At 1360 and at 390 px, open \"Add to playlist\" for a song. The separate session adds or removes that song on Family car songs, renames Saturday mornings and makes a new playlist; then choose Focus. Open \"Add to playlist\" again. (Tidepool has no tool that deletes a playlist.)",
+          "expected": "The chooser closes, the refusal is on the screen and nothing is added; opened again, it shows the playlists, names and counts Tidepool has.",
+          "observed": "1360 px: 7 playlists, as in Tidepool; 390 px: 8 playlists, as in Tidepool",
+          "screenshot": "refused-saves-44.png",
+          "url_route": "#/search/HAIM"
+        },
+        {
+          "n": 45,
+          "action": "At 1360 and at 390 px, open Create playlist, choose Collaborative and tick the first person offered; the separate session removes that person from the plan. Click Refresh and scroll down; then the session changes something else, and after that the page's checks fail.",
+          "expected": "The note that the person was left out stays on the screen.",
+          "observed": "\"Changed elsewhere: the form below now shows the current values. Check them before you save. Ana Raman can no longer be chosen here and was left out.\", still there at both widths",
+          "screenshot": "refused-saves-45.png",
+          "url_route": "#/playlist-new"
+        },
+        {
+          "n": 46,
+          "action": "Signed in as Kai, whose explicit filter is on, at 390 and at 1360 px: search for \"Kendrick\" and open \"After school\"; Infra removes the albums \"GNX\" and \"Short n’ Sweet\"; open \"GNX\", Sabrina Carpenter's page, Saved tracks and \"After school\". Then, as Priya, open Home, Your Library's albums and podcasts, a show, Sabrina Carpenter's page, \"Saturday mornings\", Saved tracks, Up Next, History and Downloads.",
+          "expected": "Every \"Unavailable\", \"Removed\", \"Skipped for you\", \"Filtered for you\" and \"Clean version\" is whole and readable, also two on one row and beside a long artist name, which gives way with \"…\"; each row keeps its length and its menu, and no page scrolls sideways.",
+          "observed": "364 marks on 32 pages, none cut; lowest contrast 5.81",
+          "screenshot": "refused-saves-46.png",
+          "url_route": "#/album/alb-32cb822c"
+        }
+      ]
+    }
+  ],
+  "console": [
+    {
+      "run": "browser-tidepool-kept",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-kept",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-kept",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-kept",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-kept",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-kept",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-kept",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-kept",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-kept",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-kept",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-kept",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-kept",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    }
+  ],
+  "expected_requests": [],
+  "stray_text": [],
+  "feed_text": [],
+  "id_text": [],
+  "time_text": [],
+  "unzoned_times": [],
+  "plural_text": [],
+  "cut_marks": [],
+  "broken_words": [],
+  "marks_scanned": 325,
+  "scanned": {
+    "upnext": 6,
+    "episode": 7,
+    "track": 1,
+    "downloads": 3,
+    "notifications": 1,
+    "home": 1,
+    "family": 9,
+    "show": 9,
+    "history": 2,
+    "playlist": 17,
+    "plan": 1,
+    "search": 2,
+    "playlist-new": 5,
+    "album": 1
+  },
+  "passed": true,
+  "icon": {
+    "href": "/favicon.svg",
+    "status": 200,
+    "type": "image/svg+xml; charset=utf-8"
+  },
+  "feed_text_scanned": 174,
+  "finished_at": "2027-01-01T14:58:09.905Z"
+}

@@ -1,0 +1,129 @@
+{
+  "schema": "tidepool.browser-acceptance.v1",
+  "app_id": "tidepool",
+  "package_sha256": "e0451ec9af5dc23fee81013b10dd065e373395bf3ea6b00fe27aa724721aa5d0",
+  "package_commit": "4dcaf79fe962c8f701d69354b9f45dbcfd82f588",
+  "package_tree_clean": true,
+  "node": "v22.23.5",
+  "playwright": "1.56.1",
+  "browser": "Google Chrome 159.0.8154.113",
+  "viewports": {
+    "desktop": {
+      "width": 1360,
+      "height": 900
+    },
+    "phone": {
+      "width": 390,
+      "height": 844
+    }
+  },
+  "port_base": 9460,
+  "browser_timezone": "Asia/Kolkata",
+  "dataset_clock": "2026-11-24T19:00:00-08:00",
+  "accounts": {
+    "priya": "tidepool-priya",
+    "sam": "tidepool-sam",
+    "noor": "tidepool-noor",
+    "kai": "tidepool-kai"
+  },
+  "started_at": "2027-01-01T14:50:53.158Z",
+  "selection": {
+    "whole_test": false,
+    "parts_of": "apps/tidepool/tests/browser.cjs",
+    "blocks": "K",
+    "only_steps_matching": ""
+  },
+  "failed_steps": [],
+  "runs": {
+    "browser-tidepool-kai": {
+      "account": "kai",
+      "profile": "sandbox",
+      "clock": "2026-11-24T19:00:00-08:00",
+      "state_dir": "tidepool-web-Xpdxdl"
+    }
+  },
+  "checks": [
+    "W1 Kai's search marks the explicit tracks filtered, as catalog.search does",
+    "W1 each filtered track's clean version follows it, labelled",
+    "W4 Kai's account keeps the explicit track in the playlist and skips it",
+    "W5 a member's family page has no manager controls",
+    "No step shows \"null\", \"undefined\", \"NaN\" or an empty \", .\"",
+    "No page shows a record ID in its text, labels, placeholders, inputs, lists or tooltips (0 found)",
+    "No page shows UTC, GMT, a raw ISO time or a Z-suffixed time (0 found)",
+    "Every time of day on every page carries the family's zone, PST or PDT (0 without)",
+    "No page writes a count of one with a plural noun (\"1 places\") (0 found)",
+    "No page cuts a mark such as Unavailable, Removed or Filtered for you (7 scanned, 0 cut)",
+    "No badge, button or pill breaks inside a word (0 found)",
+    "No feed text shows markup, a link or an address (0 scanned)",
+    "No unexpected console errors, CSP warnings or page errors",
+    "Every selected step passed"
+  ],
+  "sequences": [
+    {
+      "id": "w1-filter",
+      "title": "Kai's account: filtered search and a skipped track",
+      "reference": {
+        "product": "Spotify",
+        "page": "Explicit content settings (help page, the source of the rule): E tags, and the explicit filter for a family member; the playlist page",
+        "captures": [
+          "reference-w1-01.png",
+          "reference-w4-01.png"
+        ],
+        "url": "https://support.spotify.com/us/article/explicit-content/",
+        "urls": [
+          "https://support.spotify.com/us/article/explicit-content/",
+          "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M"
+        ]
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Signed in as Kai, search for \"Take me back\".",
+          "expected": "HAIM's explicit \"Take me back\" is marked \"Filtered for you\" and its clean version follows it.",
+          "observed": "3 filtered: Take me back — EHAIM · I quit — Filtered for you — Song 3:45\t⋯ / Take me back — HAIM · I quit Clean version — Song 3:45\t⋯",
+          "screenshot": "w1-filter-01.png",
+          "url_route": "#/search/Take%20me%20back"
+        },
+        {
+          "n": 2,
+          "action": "Infra applies Noor's addition of Clipse's explicit \"Kinda Like a Big Deal\" to \"Family car songs\"; open that playlist from Your Library.",
+          "expected": "The track is in the playlist, greyed and marked \"Skipped for you\"; a note explains the filter.",
+          "observed": "1 explicit track skipped for you — Your explicit-content filter is on, so it stays in the playlist but is skipped when you listen.; 3 — Kinda Like a Big Deal — EClipse featuring Kanye West — Skipped for you — Til the Casket Drops\tNoor\tNov 24, 2026\t3:26\t⋯",
+          "screenshot": "w1-filter-02.png",
+          "url_route": "#/playlist/pl-family-car"
+        },
+        {
+          "n": 3,
+          "action": "Open Family plan.",
+          "expected": "Kai sees the members and his own filter, with no switches or Remove buttons; only Priya can change them.",
+          "observed": "K — Kai You — Child · joined Jan 3, 2026 · 0 downloads, 0.0 MB — Explicit content: filtered (kept in shared playlists, skipped for Kai)",
+          "screenshot": "w1-filter-03.png",
+          "url_route": "#/family"
+        }
+      ]
+    }
+  ],
+  "console": [],
+  "expected_requests": [],
+  "stray_text": [],
+  "feed_text": [],
+  "id_text": [],
+  "time_text": [],
+  "unzoned_times": [],
+  "plural_text": [],
+  "cut_marks": [],
+  "broken_words": [],
+  "marks_scanned": 7,
+  "scanned": {
+    "search": 1,
+    "playlist": 1,
+    "family": 1
+  },
+  "passed": true,
+  "icon": {
+    "href": "/favicon.svg",
+    "status": 200,
+    "type": "image/svg+xml; charset=utf-8"
+  },
+  "finished_at": "2027-01-01T14:50:58.804Z"
+}

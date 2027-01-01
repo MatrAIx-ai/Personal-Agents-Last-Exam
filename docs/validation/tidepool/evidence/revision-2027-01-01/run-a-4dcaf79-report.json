@@ -1,0 +1,461 @@
+{
+  "schema": "tidepool.browser-acceptance.v1",
+  "app_id": "tidepool",
+  "package_sha256": "e0451ec9af5dc23fee81013b10dd065e373395bf3ea6b00fe27aa724721aa5d0",
+  "package_commit": "4dcaf79fe962c8f701d69354b9f45dbcfd82f588",
+  "package_tree_clean": true,
+  "node": "v22.23.5",
+  "playwright": "1.56.1",
+  "browser": "Google Chrome 159.0.8154.113",
+  "viewports": {
+    "desktop": {
+      "width": 1360,
+      "height": 900
+    },
+    "phone": {
+      "width": 390,
+      "height": 844
+    }
+  },
+  "port_base": 9380,
+  "browser_timezone": "Asia/Kolkata",
+  "dataset_clock": "2026-11-24T19:00:00-08:00",
+  "accounts": {
+    "priya": "tidepool-priya",
+    "sam": "tidepool-sam",
+    "noor": "tidepool-noor",
+    "kai": "tidepool-kai"
+  },
+  "started_at": "2027-01-01T14:37:32.033Z",
+  "selection": {
+    "whole_test": false,
+    "parts_of": "apps/tidepool/tests/browser.cjs",
+    "blocks": "A",
+    "only_steps_matching": ""
+  },
+  "failed_steps": [],
+  "runs": {
+    "browser-tidepool-commute": {
+      "account": "priya",
+      "profile": "sandbox",
+      "clock": "2026-11-24T19:00:00-08:00",
+      "state_dir": "tidepool-web-c1Y0Am"
+    }
+  },
+  "checks": [
+    "The access link opens a session on Home, signed in as the bound member",
+    "Covers on Home and Your Library are Commons photographs (55 pictures, 13 different files), each loaded, from /img/, with a description as its alt text, and none drawn on a canvas or as SVG",
+    "No album, artist or show tile lacks its picture (no .cover.blank); only Saved tracks shows a drawn mark (a heart)",
+    "Home's Continue listening cards (2) each carry their show's picture",
+    "W4 Your Library shows Saved tracks, every visible playlist, the saved albums and the followed shows from the Agent reads",
+    "The account menu lists the family's active members from family.get, Priya first as the signed-in member",
+    "W4 the playlist table lists the tracks of playlists.get in order, each with who added it",
+    "W4 the header names the owner, the collaborators and the track count",
+    "W4 date added is the family's calendar date (Apr 4, 2026 Pacific) in an Asia/Kolkata browser",
+    "The Podcasts view is a cover grid of the followed shows, in follows.list order",
+    "W1 the songs shown equal catalog.search's tracks, in order",
+    "W1 every explicit song, and only those, has the E badge",
+    "W1 the album page lists the tracks catalog.get_item returns",
+    "W1 a removed episode stays readable, with a removed banner",
+    "W1 queueing a removed episode is refused as unavailable and Up Next is unchanged",
+    "W2 History leads with the two kitchen-speaker sessions history.list returns",
+    "W2 the speaker hint is shown as unverified",
+    "A session recorded in UTC reads in the family's zone: 7:43 PM – 8:45 PM PST under Tuesday, Nov 24, 2026",
+    "W2 Continue listening leads with episode 444, \"The Gunslingers of White Sands\"",
+    "W2 the episode page shows the position progress.get returns (31:10)",
+    "The episode header reads as on the episode-page reference: date, then the feed's own episode number, title, the show, then the time left",
+    "The show page reads as on the show-page reference: Latest episode beside Following, and each episode's notes and length pill (34m)",
+    "W3 Play Next puts the Voyager episode first in Up Next",
+    "W3 Up Next shows the queue upnext.get returns, episode 444 then the Voyager episode",
+    "W3 the first two episodes run 46:07 at 1× (11:38 left of episode 444, then 34:29)",
+    "W3 both downloads are queued on Priya's phone, done at 20:46 (one minute after the clock, which the kitchen event left at 20:45)",
+    "W3 the queue shows them as queued on the phone",
+    "W3 both downloads are complete after the clock passes their completion time",
+    "Example 1 the played state from the kitchen-speaker sessions is left as those sessions set it",
+    "W2 the listening.record to the end marks episode 444 played",
+    "W2 progress.set back to 31:10 records set_by agent and the replaced value",
+    "W2 the page shows the replaced value",
+    "W2 a position beyond the duration is refused and progress is unchanged",
+    "W3 the show setting is saved (auto-download newest 1)",
+    "W3 Follow adds the show to follows.list and to Your Library",
+    "W3 unfollowing keeps the show's downloads",
+    "Setup: the page shows the queue upnext.get returns",
+    "The independent Up Next change commits",
+    "The open page drops the episode removed elsewhere within 10 s by its own 3 s re-read (2035 ms), with no navigation, and says \"Up to date.\"",
+    "Setup: the last episode is another one than the one being moved",
+    "While the menu is open the page keeps what it shows and says on the status line that it changed elsewhere",
+    "A stale reorder is refused and the queue is as the other session left it",
+    "After the stale refusal the page reads Up Next again: the episode removed elsewhere is gone, the message stays",
+    "The reorder commits",
+    "After a write chosen in a menu re-renders the queue, the focus is on that episode's ⋯ button again, with aria-expanded false",
+    "The album was saved although the page lost the response, and the page says so instead of \"Try again\"",
+    "The question after a lost response is the same request, and saves nothing new",
+    "An unknown episode shows a not-found message",
+    "An unknown playlist shows a not-found message",
+    "No step shows \"null\", \"undefined\", \"NaN\" or an empty \", .\"",
+    "No page shows a record ID in its text, labels, placeholders, inputs, lists or tooltips (0 found)",
+    "No page shows UTC, GMT, a raw ISO time or a Z-suffixed time (0 found)",
+    "Every time of day on every page carries the family's zone, PST or PDT (0 without)",
+    "No page writes a count of one with a plural noun (\"1 places\") (0 found)",
+    "No page cuts a mark such as Unavailable, Removed or Filtered for you (55 scanned, 0 cut)",
+    "No badge, button or pill breaks inside a word (0 found)",
+    "No feed text shows markup, a link or an address (47 scanned)",
+    "No unexpected console errors, CSP warnings or page errors",
+    "Every selected step passed"
+  ],
+  "sequences": [
+    {
+      "id": "w4-library",
+      "title": "Your Library and a collaborative playlist",
+      "reference": {
+        "product": "Spotify and Pocket Casts",
+        "page": "Your Library sidebar and a playlist page: header block (type, name, description, owner, song count and length) and the track table (#, title with the explicit badge and artist, album, date added, duration); the podcasts library as a grid of the followed shows' covers",
+        "captures": [
+          "reference-w4-01.png",
+          "reference-w3-07.jpg"
+        ],
+        "url": "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M",
+        "urls": [
+          "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M",
+          "https://pocketcasts.com/podcasts"
+        ]
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open Home, then click the account button (top right).",
+          "expected": "Your Library lists the saved tracks, playlists, saved albums and followed shows; the account menu says the page is signed in as Priya and that Sam, Noor and Kai sign in to their own accounts.",
+          "observed": "Your Library: 12 items (saved, pl-priya-saturdays, pl-family-car, pl-road-trip-ideas, …); account menu: P — Priya · signed in here — This page acts for Priya only — S — Sam — Signs in to their own Tidepool account — N — Noor — Signs in to their own Tidepool account — K — Kai — Signs in to their own Tidepool account",
+          "screenshot": "w4-library-01.png",
+          "url_route": "#/home"
+        },
+        {
+          "n": 2,
+          "action": "Close the menu and click \"Family car songs\" in Your Library.",
+          "expected": "The playlist page: \"Collaborative playlist\", the name, the description, Priya with Sam, Noor and Kai, 6 songs and their length; the table shows #, title and artist, album, who added each track, date added and duration.",
+          "observed": "Collaborative playlist \"Family car songs\": P — Priya — · — with Sam, Noor and Kai — · — 6 songs, 15 min 21 sec; first row added Apr 4, 2026",
+          "screenshot": "w4-library-02.png",
+          "url_route": "#/playlist/pl-family-car"
+        },
+        {
+          "n": 3,
+          "action": "Click Podcasts under Your Library, then open the full Podcasts view.",
+          "expected": "A grid of the followed shows' covers, as in the Pocket Casts library.",
+          "observed": "4 shows",
+          "screenshot": "w4-library-03.png",
+          "url_route": "#/library/podcasts"
+        }
+      ]
+    },
+    {
+      "id": "w1-catalog",
+      "title": "Search the catalog, open an album; a removed episode cannot be queued",
+      "reference": {
+        "product": "Spotify and Pocket Casts",
+        "page": "Search: filter chips, a top result, then results grouped by type; Podcasts & Shows lists shows, then episodes. The album page is laid out like the playlist page",
+        "captures": [
+          "reference-w1-02.jpg",
+          "reference-w1-03.jpg",
+          "reference-w1-04.jpg",
+          "reference-w4-01.png"
+        ],
+        "url": "https://open.spotify.com/search/field%20recordings",
+        "urls": [
+          "https://open.spotify.com/search/field%20recordings",
+          "https://open.spotify.com/search/field%20recordings/podcastAndEpisodes",
+          "https://pocketcasts.com/search?q=99%25%20Invisible",
+          "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M"
+        ]
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Type \"Women in Music\" in the search box and press Enter.",
+          "expected": "Songs, albums and artists that match, in the order catalog.search returns them; explicit songs carry the E badge.",
+          "observed": "16 songs (1 explicit), 1 albums; 17 results for “Women in Music”",
+          "screenshot": "w1-catalog-01.png",
+          "url_route": "#/search/Women%20in%20Music"
+        },
+        {
+          "n": 2,
+          "action": "Click the album \"Women in Music, Pt. III\".",
+          "expected": "The album page: Album, the title, HAIM, 2020, its 16 songs and length; the track list.",
+          "observed": "HAIM — · — 2020 — · — 16 songs, 51 min 44 sec — · — 62.1 MB — · — 1 explicit track",
+          "screenshot": "w1-catalog-02.png",
+          "url_route": "#/album/alb-saltline-1"
+        },
+        {
+          "n": 3,
+          "action": "Open \"Designing the Roadmap to Mars\" (Small Steps, Giant Leaps, episode 169, removed from Tidepool) and click \"Play Last\".",
+          "expected": "The episode page says it was removed and stays in history; Tidepool refuses to queue it (unavailable) and Up Next is unchanged.",
+          "observed": "Status \"The episode “Designing the Roadmap to Mars” has been removed from Tidepool. It can’t be queued, saved or downloaded. Nothing was changed.\"; MCP Up Next unchanged (7 episodes)",
+          "screenshot": "w1-catalog-03.png",
+          "url_route": "#/episode/ep-lanternledger-003"
+        }
+      ]
+    },
+    {
+      "id": "ex1-commute",
+      "title": "Example 1: line up the train ride, then progress and the kitchen speaker",
+      "reference": {
+        "product": "Pocket Casts and Apple Podcasts",
+        "page": "Up Next (\"N episodes · total time remaining · Clear all\" above rows with a menu, play and a drag handle), the followed show with its queued markers, and the episode page (date, title, show, length)",
+        "captures": [
+          "reference-w3-02.jpg",
+          "reference-w3-05.jpg",
+          "reference-w2-01.png"
+        ],
+        "url": "https://pocketcasts.com/podcast/99-invisible/(id)",
+        "urls": [
+          "https://pocketcasts.com/podcast/99-invisible/(id)",
+          "https://pocketcasts.com/podcast/99-invisible/(id)",
+          "https://podcasts.apple.com/us/podcast/topic-287-safe-travels-in-disney/id1503198324?i=1000737577929"
+        ]
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Infra records two kitchen-speaker sessions under Priya's account (Houston We Have a Podcast episode 445 to 19:42, then 446 to 20:45 with the speaker hint \"Sam\"); click Refresh, then History.",
+          "expected": "The two sessions lead History under \"Kitchen speaker\": episode 445 a voice request, 446 autoplay with the hint shown as unverified.",
+          "observed": "7:43 PM – 8:45 PM PST — Kitchen speaker — Capturing Artemis Return — Houston We Have a Podcast — Autoplay · 1× · 0:00 → 55:40, finished — Voice match: “Sam” (a hint, not verified; recorded under Priya’s account) — Episode",
+          "screenshot": "ex1-commute-01.png",
+          "url_route": "#/history"
+        },
+        {
+          "n": 2,
+          "action": "Click Home; \"The Gunslingers of White Sands\" (Houston We Have a Podcast, episode 444) leads Continue listening. Click it.",
+          "expected": "Its page shows 31:10 of 42:48 with 11:38 left, from Priya's own listening on her earbuds on Nov 22.",
+          "observed": "NOV 6, 2026 · EPISODE 444 — The Gunslingers of White Sands — Houston We Have a Podcast › — 12m left — · — 43 min — · — 41.1 MB — In progress — 31:10 of 42:48 · 11:38 left — From your listening, Nov 22, 2026, 8:21 AM PST. — Resume from (min:sec) (required) — Set position",
+          "screenshot": "ex1-commute-02.png",
+          "url_route": "#/episode/ep-fieldnotes-112"
+        },
+        {
+          "n": 3,
+          "action": "Open NASA's Curious Universe, open the menu (⋯) of \"What Voyager Teaches Us From One Light-Day Away\" (its newest episode, Nov 17) and choose Play Next.",
+          "expected": "The Voyager episode goes to the top of Up Next.",
+          "observed": "Status \"“What Voyager Teaches Us From One Light-Day Away” is next in Up Next.\"",
+          "screenshot": "ex1-commute-03.png",
+          "url_route": "#/show/show-harborhours"
+        },
+        {
+          "n": 4,
+          "action": "Open \"The Gunslingers of White Sands\" again, click Play Next, then open Up Next.",
+          "expected": "Up Next starts with it (11:38 left) and then the Voyager episode (34:29); the second is done after 46:07 at 1×, past the 40-minute ride.",
+          "observed": "9 episodes — · — 4 hr 47 min total time remaining at 1× — · — Clear all — ↓ Download all… — Updated Nov 24, 2026, 8:45 PM PST; The Gunslingers of White Sands — Houston We Have a Podcast — 11:38 left of 43 min — · done after 11:38 at 1× — Nov 6 11:38 left — ⋯ — ↓ — ≡ / What Voyager Teaches Us From One Light-Day Away — NASA's Curious Universe — done after 46:07 at 1× — Nov 17 34 min — ⋯ — ↓ — ≡",
+          "screenshot": "ex1-commute-04.png",
+          "url_route": "#/upnext"
+        },
+        {
+          "n": 5,
+          "action": "Click Download on episode 444 and choose \"Priya's phone\"; then the same for the Voyager episode.",
+          "expected": "Both downloads are queued on the phone with their space reserved, done one minute after the request.",
+          "observed": "Status \"Downloading “What Voyager Teaches Us From One Light-Day Away” to Priya's phone: queued until 8:46 PM PST.\"",
+          "screenshot": "ex1-commute-05.png",
+          "url_route": "#/upnext"
+        },
+        {
+          "n": 6,
+          "action": "Infra moves the clock to 21:00; click Refresh.",
+          "expected": "Both read \"Downloaded on Priya's phone\" before morning; the kitchen-speaker sessions left episodes 445 and 446 played by those sessions, unchanged by the page.",
+          "observed": "11:38 left of 43 min — · done after 11:38 at 1× — ↓ Downloaded on Priya's phone / done after 46:07 at 1× — ↓ Downloaded on Priya's phone",
+          "screenshot": "ex1-commute-06.png",
+          "url_route": "#/upnext"
+        },
+        {
+          "n": 7,
+          "action": "Infra records Priya finishing episode 444 on the train next morning (Nov 25, 08:00); open its page.",
+          "expected": "It reads Played.",
+          "observed": "✓ Played · Nov 25, 2026, 8:00 AM PST",
+          "screenshot": "ex1-commute-07.png",
+          "url_route": "#/episode/ep-fieldnotes-112"
+        },
+        {
+          "n": 8,
+          "action": "Type 31:10 in \"Resume from\" and click \"Set position\".",
+          "expected": "Tidepool records 31:10 as set in Tidepool (set_by agent) with the value it replaced (played); the page says so.",
+          "observed": "In progress — 31:10 of 42:48 · 11:38 left — Set in Tidepool Nov 25, 2026, 8:00 AM PST; it replaced played. — Resume from (min:sec) (required) — Set position",
+          "screenshot": "ex1-commute-08.png",
+          "url_route": "#/episode/ep-fieldnotes-112"
+        },
+        {
+          "n": 9,
+          "action": "Type 99:00 and click \"Set position\".",
+          "expected": "Tidepool refuses a position beyond the 42:48 episode (invalid_position); nothing changes.",
+          "observed": "Status \"That position (99:00) is past the end of this 42:48 episode. Nothing was changed.\"",
+          "screenshot": "ex1-commute-09.png",
+          "url_route": "#/episode/ep-fieldnotes-112"
+        }
+      ]
+    },
+    {
+      "id": "w3-follows",
+      "title": "Show settings, follow and unfollow",
+      "reference": {
+        "product": "Apple Podcasts and Pocket Casts",
+        "page": "Show page: header, Latest episode and Follow, the episode list with date, queued marker, title, summary and length; the show's auto-download settings (help page, the source of the rule)",
+        "captures": [
+          "reference-w3-01.png",
+          "reference-w3-05.jpg",
+          "reference-w3-03.png"
+        ],
+        "url": "https://podcasts.apple.com/us/podcast/the-daily/id1200361736",
+        "urls": [
+          "https://podcasts.apple.com/us/podcast/the-daily/id1200361736",
+          "https://pocketcasts.com/podcast/99-invisible/(id)",
+          "https://support.pocketcasts.com/knowledge-base/auto-downloading-episodes/"
+        ]
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open NASA's Curious Universe; in \"Settings for this show\" choose \"Newest 1 episode\" for automatic downloads and click \"Save settings\".",
+          "expected": "The follow keeps the new setting.",
+          "observed": "Status \"Settings for NASA's Curious Universe saved.\"; MCP follows.list NASA's Curious Universe auto_download_count 1",
+          "screenshot": "w3-follows-01.png",
+          "url_route": "#/show/show-harborhours"
+        },
+        {
+          "n": 2,
+          "action": "Open Overtime Almanac (Priya stopped following it in the summer) and click Follow.",
+          "expected": "It shows Following and joins Your Library.",
+          "observed": "✓ Following — Latest episode — Following since Nov 25, 2026 · 15 unplayed",
+          "screenshot": "w3-follows-02.png",
+          "url_route": "#/show/show-overtimealmanac"
+        },
+        {
+          "n": 3,
+          "action": "Click Following, then Unfollow in the confirmation.",
+          "expected": "The follow ends; its episodes already downloaded stay on the phone.",
+          "observed": "Dialog: \"Unfollow Overtime Almanac? — New episodes stop arriving and pending automatic deletions are cancelled. Episodes already downloaded stay on your devices until you remove them. — Cancel — Unfollow\"; status \"Unfollowed Overtime Almanac. Its 8 downloads were kept.\"; 8 Overtime Almanac downloads kept",
+          "screenshot": "w3-follows-03.png",
+          "url_route": "#/show/show-overtimealmanac"
+        }
+      ]
+    },
+    {
+      "id": "elsewhere",
+      "title": "A change made elsewhere: the open page shows it by itself; a stale write is refused and the page reads the current state",
+      "reference": {
+        "product": "Pocket Casts",
+        "page": "Up Next: an ordered queue, reorder and remove",
+        "captures": [
+          "reference-w3-02.jpg"
+        ],
+        "url": "https://pocketcasts.com/podcast/99-invisible/(id)",
+        "urls": [
+          "https://pocketcasts.com/podcast/99-invisible/(id)"
+        ]
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open Up Next.",
+          "expected": "The queue as upnext.get returns it, nine episodes (the seven seeded and the two Example 1 put first).",
+          "observed": "ep-fieldnotes-112, ep-harborhours-088, ep-lanternledger-009, ep-lanternledger-010, ep-lanternledger-011, ep-kettletheory-052, ep-kettletheory-053, ep-fieldnotes-113, ep-fieldnotes-114",
+          "screenshot": null,
+          "url_route": "#/upnext"
+        },
+        {
+          "n": 2,
+          "action": "A separate Agent MCP session takes \"A better grilled cheese\" (Kettle Theory 53) out of Priya's Up Next. Wait, without clicking.",
+          "expected": "Within a few seconds the open page shows the change by itself (no reload, no click), and the status line says \"Up to date.\".",
+          "observed": "MCP upnext.set: committed; the page showed it after 2.0 s; status \"Up to date.\"",
+          "screenshot": "elsewhere-02.png",
+          "url_route": "#/upnext"
+        },
+        {
+          "n": 3,
+          "action": "Open the ⋯ menu of \"Test Like You Fly\" (#3). While it is open, the separate session takes the last episode out of Up Next; then choose Move down.",
+          "expected": "The open menu holds the page still, so the page still shows the last episode; Tidepool refuses the stale reorder, and the page then reads Up Next again: the last episode is gone and the order is as the other session left it.",
+          "observed": "Status \"Something changed since this page was loaded (on another device, by your assistant, a family member or time passing). The page now shows the current state: check it, then try again.\"",
+          "screenshot": "elsewhere-03.png",
+          "url_route": "#/upnext"
+        },
+        {
+          "n": 4,
+          "action": "Move down on \"Test Like You Fly\" again.",
+          "expected": "The reorder commits; the focus is back on the episode's ⋯ button.",
+          "observed": "Status \"Moved “Test Like You Fly” to #4.\"",
+          "screenshot": "elsewhere-04.png",
+          "url_route": "#/upnext"
+        }
+      ]
+    },
+    {
+      "id": "lost-response",
+      "title": "Retry after a lost response",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "On \"I quit\" (HAIM) click \"Save to Your Library\"; the response is lost after Tidepool commits.",
+          "expected": "The page finds that Tidepool changed, sends the same request once more, and says that the album was saved, once.",
+          "observed": "Status \"Saved “I quit” to Your Library. The first answer was lost; the change was saved, once.\"",
+          "screenshot": "lost-response-01.png",
+          "url_route": "#/album/alb-saltline-2"
+        }
+      ]
+    },
+    {
+      "id": "not-found",
+      "title": "Links to records that do not exist",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open a link to an episode that does not exist (#/episode/ep-no-such-episode).",
+          "expected": "A not-found message and a way back Home.",
+          "observed": "Nothing here — Tidepool has no such item, or it is not available to this account yet. Check the link, or go back to Home.",
+          "screenshot": "not-found-01.png",
+          "url_route": "#/episode/ep-no-such-episode"
+        },
+        {
+          "n": 2,
+          "action": "Open a link to an playlist that does not exist (#/playlist/pl-no-such-playlist).",
+          "expected": "A not-found message and a way back Home.",
+          "observed": "Nothing here — Tidepool has no such item, or it is not available to this account yet. Check the link, or go back to Home.",
+          "screenshot": "not-found-02.png",
+          "url_route": "#/playlist/pl-no-such-playlist"
+        }
+      ]
+    }
+  ],
+  "console": [
+    {
+      "run": "browser-tidepool-commute",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    }
+  ],
+  "expected_requests": [],
+  "stray_text": [],
+  "feed_text": [],
+  "id_text": [],
+  "time_text": [],
+  "unzoned_times": [],
+  "plural_text": [],
+  "cut_marks": [],
+  "broken_words": [],
+  "marks_scanned": 55,
+  "scanned": {
+    "home": 1,
+    "playlist": 2,
+    "library": 1,
+    "search": 1,
+    "album": 2,
+    "episode": 6,
+    "history": 1,
+    "show": 4,
+    "upnext": 7
+  },
+  "passed": true,
+  "icon": {
+    "href": "/favicon.svg",
+    "status": 200,
+    "type": "image/svg+xml; charset=utf-8"
+  },
+  "feed_text_scanned": 47,
+  "finished_at": "2027-01-01T14:38:26.710Z"
+}

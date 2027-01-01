@@ -1,0 +1,239 @@
+{
+  "schema": "tidepool.browser-acceptance.v1",
+  "app_id": "tidepool",
+  "package_sha256": "eb3657a8e32d419ddc33e4797dca67927aae2601f77e2e53d7e7176c57434105",
+  "package_commit": "92e8cce7e354bb80f47aa849a44e1d6ce8ff04e3",
+  "package_tree_clean": true,
+  "node": "v22.23.5",
+  "playwright": "1.56.1",
+  "browser": "Google Chrome 159.0.8154.113",
+  "viewports": {
+    "desktop": {
+      "width": 1360,
+      "height": 900
+    },
+    "phone": {
+      "width": 390,
+      "height": 844
+    }
+  },
+  "port_base": 9400,
+  "browser_timezone": "Asia/Kolkata",
+  "dataset_clock": "2026-11-24T19:00:00-08:00",
+  "accounts": {
+    "priya": "tidepool-priya",
+    "sam": "tidepool-sam",
+    "noor": "tidepool-noor",
+    "kai": "tidepool-kai"
+  },
+  "started_at": "2027-01-01T13:09:34.484Z",
+  "selection": {
+    "whole_test": false,
+    "parts_of": "apps/tidepool/tests/browser.cjs",
+    "blocks": "B",
+    "only_steps_matching": ""
+  },
+  "failed_steps": [],
+  "runs": {
+    "browser-tidepool-roadtrip": {
+      "account": "priya",
+      "profile": "sandbox",
+      "clock": "2026-11-24T19:00:00-08:00",
+      "state_dir": "tidepool-web-nSffVW"
+    }
+  },
+  "checks": [
+    "Example 2 Sam's suggestions show six tracks, two explicit with clean versions and one explicit without",
+    "Example 2 the playlist exists, owned by Priya, collaborative, with Sam, Noor and Kai as collaborators",
+    "Example 2 the page moves to the new playlist",
+    "Example 2 the two explicit songs went in as their clean versions and the third explicit song was left out",
+    "Example 2 the page shows the same five songs with no E badge",
+    "Example 2 the playlist edit writes a notice for Priya, shown first",
+    "Example 2 Noor's track is at position 4 with her as the author, one version later",
+    "Example 2 the row shows the E badge and \"Noor\" in Added by",
+    "Example 2 Noor's addition is replaced by its clean version in place, not silently deleted",
+    "Example 2 Kai's explicit filter is unchanged",
+    "W4 Move up swaps songs 1 and 2",
+    "W4 Cancel in the confirmation keeps the song",
+    "W4 Remove takes the song out of the playlist",
+    "W4 the owner's settings change is saved",
+    "A deep link reloads to the same playlist page",
+    "W5 the invitation form offers people by name, never an ID: those invited before and former members, not active members",
+    "W5 the invitation is open and counts toward the plan's limit",
+    "W5 a second invitation is refused and nothing changes",
+    "W5 the accepted invitation makes Ana an active member",
+    "No step shows \"null\", \"undefined\", \"NaN\" or an empty \", .\"",
+    "No page shows a record ID in its text, labels, placeholders, inputs, lists or tooltips (0 found)",
+    "No page shows UTC, GMT, a raw ISO time or a Z-suffixed time (0 found)",
+    "Every time of day on every page carries the family's zone, PST or PDT (0 without)",
+    "No page writes a count of one with a plural noun (\"1 places\") (0 found)",
+    "No page cuts a mark such as Unavailable, Removed or Filtered for you (8 scanned, 0 cut)",
+    "No badge, button or pill breaks inside a word (0 found)",
+    "No feed text shows markup, a link or an address (0 scanned)",
+    "No unexpected console errors, CSP warnings or page errors",
+    "Every selected step passed"
+  ],
+  "sequences": [
+    {
+      "id": "ex2-roadtrip",
+      "title": "Example 2: a clean road-trip playlist the whole family can add to",
+      "reference": {
+        "product": "Spotify and Pocket Casts",
+        "page": "A playlist page with its track table and row menu; create, add, reorder and remove, and who added each track; the explicit tag; new releases and notifications",
+        "captures": [
+          "reference-w4-01.png",
+          "reference-w1-01.png",
+          "reference-w3-06.jpg",
+          "reference-w3-09.jpg"
+        ],
+        "url": "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M",
+        "urls": [
+          "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M",
+          "https://support.spotify.com/us/article/explicit-content/",
+          "https://pocketcasts.com/new-releases",
+          "https://open.spotify.com/content-feed"
+        ]
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Click Sam's \"Road trip ideas\" in Your Library.",
+          "expected": "A shared playlist Priya can view: six songs, three marked E; the menu offers clean versions where they exist.",
+          "observed": "Shared playlist; Sam shared this playlist with the family.; 6 rows",
+          "screenshot": "ex2-roadtrip-01.png",
+          "url_route": "#/playlist/pl-road-trip-ideas"
+        },
+        {
+          "n": 2,
+          "action": "Click + (Create playlist) and fill in: Name \"Road trip\", description \"Thanksgiving drive. Clean for Kai.\", Collaborative, collaborators Sam, Noor and Kai; click Create.",
+          "expected": "The new, empty playlist opens: a collaborative playlist owned by Priya with the three collaborators.",
+          "observed": "Collaborative playlist \"Road trip\": P — Priya — · — with Sam, Noor and Kai — · — 0 songs",
+          "screenshot": "ex2-roadtrip-02.png",
+          "url_route": "#/playlist/pl-1"
+        },
+        {
+          "n": 3,
+          "action": "Back on \"Road trip ideas\", open each song's menu (⋯): \"Add to playlist…\" for the three clean songs, \"Add clean version to playlist…\" for the two explicit songs that have one; choose \"Road trip\" each time. Leave out the explicit song with no clean version.",
+          "expected": "Five songs reach \"Road trip\", none explicit; the explicit song without a clean version is left out.",
+          "observed": "P — Priya — · — with Sam, Noor and Kai — · — 5 songs, 17 min 5 sec",
+          "screenshot": "ex2-roadtrip-03.png",
+          "url_route": "#/playlist/pl-1"
+        },
+        {
+          "n": 4,
+          "action": "Infra applies Noor's edit (a collaborator adds HAIM's explicit \"Take me back\" at position 4 of Priya's \"Road trip\"); click the notifications button.",
+          "expected": "A notice that Noor changed \"Road trip\" leads Notifications.",
+          "observed": "Noor added 1 track in \"Road trip\": add Take me back. — Playlist edited — Nov 26, 2026, 6:20 PM PST",
+          "screenshot": "ex2-roadtrip-04.png",
+          "url_route": "#/notifications"
+        },
+        {
+          "n": 5,
+          "action": "Click the notice.",
+          "expected": "\"Road trip\" shows \"Take me back\" at position 4 with the E badge, added by Noor.",
+          "observed": "4 — Take me back — EHAIM — I quit\tNoor\tNov 26, 2026\t3:45\t⋯",
+          "screenshot": "ex2-roadtrip-05.png",
+          "url_route": "#/playlist/pl-1"
+        },
+        {
+          "n": 6,
+          "action": "Open its menu (⋯) and choose \"Replace with clean version\".",
+          "expected": "The clean \"Take me back\" takes position 4; nothing else is removed; Kai's explicit filter is unchanged.",
+          "observed": "Status \"Replaced “Take me back” with its clean version at position 4.\"; row 4: 4 — Take me back — HAIM — I quit\tPriya\tNov 26, 2026\t3:45\t⋯",
+          "screenshot": "ex2-roadtrip-06.png",
+          "url_route": "#/playlist/pl-1"
+        },
+        {
+          "n": 7,
+          "action": "Open the menu of song 2 and choose \"Move up\"; then the menu of the last song, \"Remove from this playlist\", Cancel; again, and Remove.",
+          "expected": "Song 2 becomes song 1; Cancel keeps the last song, Remove takes it out.",
+          "observed": "Status \"Removed “Wheels & Levers” from “Road trip”.\"; P — Priya — · — with Sam, Noor and Kai — · — 5 songs, 16 min 12 sec",
+          "screenshot": "ex2-roadtrip-07.png",
+          "url_route": "#/playlist/pl-1"
+        },
+        {
+          "n": 8,
+          "action": "Click \"Edit details and sharing\", change the description to \"Thanksgiving drive, Nov. 26. Clean for Kai.\" and click Save.",
+          "expected": "The playlist page shows the new description.",
+          "observed": "Status \"Saved “Road trip”.\"",
+          "screenshot": "ex2-roadtrip-08.png",
+          "url_route": "#/playlist/pl-1"
+        },
+        {
+          "n": 9,
+          "action": "Reload the browser tab on the playlist's link.",
+          "expected": "The same playlist page renders from the link.",
+          "observed": "#/playlist/pl-1: Collaborative playlist",
+          "screenshot": "ex2-roadtrip-09.png",
+          "url_route": "#/playlist/pl-1"
+        }
+      ]
+    },
+    {
+      "id": "w5-invite",
+      "title": "Invite Ana; a second invitation is refused; she accepts",
+      "reference": {
+        "product": "Spotify",
+        "page": "Account overview with \"Your plan\" beside the plan change, and the plan cards including Family (the Family management page needs a Family plan and could not be captured)",
+        "captures": [
+          "reference-w5-01.jpg",
+          "reference-w5-02.jpg"
+        ],
+        "url": "https://www.spotify.com/us/account/overview/",
+        "urls": [
+          "https://www.spotify.com/us/account/overview/",
+          "https://www.spotify.com/us/premium/"
+        ]
+      },
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open Family plan, choose \"Ana Raman\" under Person (she was invited once before) and click \"Send invitation\".",
+          "expected": "An open invitation for Ana holds one of the six places.",
+          "observed": "4 of 6 places used, 1 open invitation · 1 place free; ✉ — Ana Raman — Invited Nov 26, 2026, 6:20 PM PST · waiting for an answer — Open",
+          "screenshot": "w5-invite-01.png",
+          "url_route": "#/family"
+        },
+        {
+          "n": 2,
+          "action": "Send the same invitation again.",
+          "expected": "Tidepool refuses it (already_invited); the form says so.",
+          "observed": "Form: \"Ana Raman already has an open invitation.\"",
+          "screenshot": "w5-invite-02.png",
+          "url_route": "#/family"
+        },
+        {
+          "n": 3,
+          "action": "Infra applies Ana's answer: accepted (Nov. 27, 09:05). Click Refresh.",
+          "expected": "Ana is an active member; five of six places are used.",
+          "observed": "5 of 6 places used · 1 place free",
+          "screenshot": "w5-invite-03.png",
+          "url_route": "#/family"
+        }
+      ]
+    }
+  ],
+  "console": [],
+  "expected_requests": [],
+  "stray_text": [],
+  "feed_text": [],
+  "id_text": [],
+  "time_text": [],
+  "unzoned_times": [],
+  "plural_text": [],
+  "cut_marks": [],
+  "broken_words": [],
+  "marks_scanned": 8,
+  "scanned": {
+    "playlist": 8,
+    "notifications": 1,
+    "family": 3
+  },
+  "passed": true,
+  "icon": {
+    "href": "/favicon.svg",
+    "status": 200,
+    "type": "image/svg+xml; charset=utf-8"
+  },
+  "finished_at": "2027-01-01T13:10:01.375Z"
+}
