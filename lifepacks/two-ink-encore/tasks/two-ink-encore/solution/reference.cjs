@@ -26,6 +26,7 @@ withConns('agent','reference',async open => {
   const listing = await files.call('files.list')
   const inputs = {}
   const sources = ["book","strip","key","press","building","title","pane1","pane2","pane3","pane4","pane5","pane6"]
+  if (variant === 'alternative') sources.push('backup','partner')
   const updates = ["book","strip"]
   const destinations = {"amber":"Amber.png","blue":"Blue.png"}
   let version = listing.version

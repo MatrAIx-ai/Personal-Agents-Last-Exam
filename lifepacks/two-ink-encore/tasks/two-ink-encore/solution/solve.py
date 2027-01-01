@@ -30,15 +30,22 @@ flyleaf = shell if "marked shell" in entry["n1"] else reed
 slips, stock = entry["docket"].split("Stock book")
 cuts = {line[0]:line.split()[2] for line in slips.splitlines() if line.startswith(("J ", "K ", "L "))}
 grains = dict(line.split(maxsplit=1) for line in stock.splitlines() if line.strip())
-assert "books I always take the short stock" in entry["n4"]
-stitched = grains[cuts["K"]] == "short grain"
+book_stock = re.search(r"(Short|Long) goes into the book", entry["n4"]).group(1).lower()
+stitched = grains[cuts["K"]].split()[0] == book_stock
 shop = mode=="shop" or not stitched or "First ticketed" in flyleaf
 rooms = {}
 for row in rows("book"):
     whole = row["Extent"]=="complete" or (mode=="old" and row["Room"]=="Star")
     if row["Players"]=="both" and whole and (not shop or row["Ticketed"]=="yes"):
         rooms.setdefault(row["Song"],row["Room"])
-blue,amber = image("building"),image("title")
+if mode=="alternative":
+    blue,amber = image("partner"),image("backup")
+    for n in range(1,7):
+        pane = ImageOps.invert(image("pane"+str(n)))
+        blue.paste(0,(0,0),pane)
+        amber.paste(255,(0,0),pane)
+else:
+    blue,amber = image("building"),image("title")
 dx,dy = map(int,re.findall(r"\d+",content("strip").decode())) if final else (0,0)
 if mode=="reverse":
     dx,dy=-dx,-dy
