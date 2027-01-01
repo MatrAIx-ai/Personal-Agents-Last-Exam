@@ -58,4 +58,12 @@ function sameRecipes(who) {
   return [recipes, lines];
 }
 
-module.exports = {SEEDS, MAYA, users, account, near, one, sameTargets, sameRecipes};
+// Plain words (plain-words.txt) whose first search result is not the food that a person means by them.
+function wrongWords(only) {
+  const f = fixture({frozenReads: true}), rows = require('node:fs').readFileSync(path.join(__dirname, 'plain-words.txt'), 'utf8').split('\n').filter(l => l && !l.startsWith('#')).map(l => l.split(' | ').map(x => x.trim()));
+  const list = only ? rows.filter(([q]) => only.includes(q)) : rows;
+  assert.equal(list.length, only ? only.length : 121);
+  return list.map(([q, must, not]) => [q, f.call(T('foods.search'), {query: q, limit: 1}).items[0]?.name ?? '', must, not]).filter(([, name, must, not]) => !new RegExp(must, 'i').test(name) || (not && new RegExp(not, 'i').test(name))).map(x => x.slice(0, 2));
+}
+
+module.exports = {wrongWords, SEEDS, MAYA, users, account, near, one, sameTargets, sameRecipes};

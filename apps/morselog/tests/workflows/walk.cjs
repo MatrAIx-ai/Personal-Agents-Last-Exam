@@ -8,7 +8,7 @@ const {fixture, T, refuses, close, entriesOf, catalog} = require('./util.cjs');
 const foods = require('../../src/foods.cjs');
 const units = require('../../src/units.cjs');
 
-const {SEEDS, MAYA, users, account, near, one, sameTargets, sameRecipes} = require('./people.cjs');
+const {SEEDS, MAYA, users, account, near, one, sameTargets, sameRecipes, wrongWords} = require('./people.cjs');
 
 // The foods behind an amount of a food, a recipe opened down to what it is made of: [{factor, values, share}], `share`
 // being the part of the recipe's ingredients each one is.
@@ -546,4 +546,16 @@ test('walk, second list: a notice writes HbA1c and LDL as they are written', () 
   f.call(T('shares.invite'), {person_id: people[0].person_id, role: 'dietitian', scopes: ['biometrics'], biometric_kinds: ['hba1c', 'ldl_cholesterol', 'blood_pressure'], from: '2026-11-01', expires_on: '2027-02-01'});
   const text = JSON.stringify(f.call(T('notices.outbound')));
   assert.match(text, /HbA1c, LDL cholesterol and blood pressure readings/);
+});
+
+test('walk N7: plain words find the plain food first', () => {      // 121 words: tests/long.test.cjs
+  assert.deepEqual(wrongWords(['raw potato', 'flour', 'soy milk', 'french fries', 'lemonade', 'skim milk', 'pizza', 'chocolate milk', 'fried chicken', 'sugar']), []);
+});
+
+test('walk, second list: no short name is cut off in the middle of a phrase', () => {
+  const list = catalog().foodList, named = source => list.find(x => x.source_name === source).name;
+  assert.equal(named("Bookbinder's Traditional Tartar Sauce in 9.5 ounce"), "Bookbinder's, Traditional Tartar Sauce");
+  assert.doesNotMatch(named('Orange juice, chilled, includes from concentrate, with added calcium and vitamins A, D, E'), /concentrate, D, E/);
+  const cut = x => !x.id.startsWith('rst-') && /,\s*$|, [A-K]\d{0,2}(,|$)|\b(with|and|or|of|the|for|from)$/i.test(x.name) && !/(added|vitamins)[^,]*(, [^,]+)*, [A-K]\d{0,2}$/.test(x.name) || (/\bin$/.test(x.name) && !/\d in$|(drive|walk|mix)[- ]in$/i.test(x.name));
+  assert.deepEqual(list.filter(cut).map(x => x.name), []);
 });

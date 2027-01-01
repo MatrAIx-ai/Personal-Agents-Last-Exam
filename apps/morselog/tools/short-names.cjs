@@ -112,6 +112,9 @@ const PHRASES = [
   [/\b(\d+)% lean(?: meat)? (?:\/|or) \d+% fat\b/gi, '$1% lean'], [/\s*\(may contain additives to retain moisture\)/gi, ', may contain additives'], [/\bdry, mix\b/gi, 'dry mix'], [/\b(cooked|boiled) (with|without) salt\b/gi, '$1, $2 salt'], [/\bmade from home recipe or purchased at a bakery\b/gi, 'homemade or bakery'], [/^sweet potatoes, french fried\b/gi, 'Sweet potato fries'], [/\bpotatoes, french fried\b/gi, 'French fries'], [/\bpotatoes, frozen, french fried\b/gi, 'French fries, frozen'], [/\bred, ripe\b/gi, 'red ripe'], [/, or(?= )/g, ' or'], [/, and(?= )/g, ' and']
 ];
 
+// "with added calcium and vitamins A, D, E" is one part, though it has commas in it: they are kept aside until the name is written.
+const ADDED = /\b(?:with(?:out)? added|fortified with)\b[^,(]*(?:, (?:and )?(?:(?:vitamins?|calcium|potassium|phosphorus|aspartame|sodium-citrate)\b[^,(]*|[A-K]\d{0,2}(?: and [A-K]\d{0,2})?)(?=,|$| \())+/gi;
+
 // ---- what a food is called first ----
 // Shelf words that say nothing about the food itself.
 const SHELF = /^(beverages|snacks?|candies|fish|nuts|seeds|spices|crustaceans|mollusks|game meat|alcoholic beverages?|cereals ready-to-eat|cereals|frozen novelties|desserts|leavening agents|sweeteners|formulated bar)$/i;
@@ -206,6 +209,7 @@ function standing(shelf, segs) {
 function readGeneric(food) {
   let text = food.source;
   for (const [re, to] of PHRASES) text = text.replace(re, to);
+  text = text.replace(ADDED, m => m.replace(/, /g, '\u0003'));
   let segs = split(text);
   if (/^dried$/i.test(segs[0]) && /^fruit$/i.test(segs[1] || '')) segs.splice(0, 2, 'dried fruit');
   const tail = [], shelf = segs[0].replace(/\s*\(.*/, '');
@@ -281,6 +285,7 @@ function readBranded(food) {
   let text = before.replace(/\b\d+(\.\d+)?g protein( per serving)?\b/gi, m => m.replace(/(\d)g/i, '$1\u0001')).replace(PACK, ' ').replace(/\u0001/g, 'g')
     .replace(/\b(Family|Giant|Party|Value|King|Fun|Mega|Jumbo|Snack|Large|Super|Sharing|Share|Economy|Club|Big) (Size|Pack|Bag)\b/gi, ' ').replace(/\b(EA|Upc|Gtin|Shelf[- ]Stable)\b/g, ' ').replace(/\s*#\s?\d+\b|\b\d+\s?#(?=\s|$)(\s?\d+ bags)?/gi, ' ').replace(/\bW\/\s?/g, 'with ')
     .replace(/[®™]/g, '').replace(/\(\s*\)/g, ' ').replace(/\s+([,.)])/g, '$1').replace(/,(\s*,)+/g, ',').replace(/\s+/g, ' ').replace(/^[\s,.;:/-]+|[\s,.;:/(-]+$/g, '');
+  text = text.replace(/[\s,]+(?:case of|in|of|with|and|&)$/i, '');      // "in 9.5 ounce" without the ounces
   if (text.replace(/[^\p{L}]/gu, '').length < 3) text = before;
   // A slogan is cut before what the product is topped, filled or served with; the rest is put back only to tell two apart.
   let slogan = '';
@@ -297,7 +302,7 @@ function readBranded(food) {
 }
 
 // ---- one name each ----
-const write = (r, on) => capital(spelled(proper(lowerCaps([r.head, ...r.parts.filter((p, i) => p.rank === 0 || on.has(i)).map(p => p.text)].join(', ').replace(/, \u0002/g, ' ').replace(/, cereal$/, ' cereal').replace(/\s+/g, ' ').trim(), r.brand ? 4 : 0))));
+const write = (r, on) => capital(spelled(proper(lowerCaps([r.head, ...r.parts.filter((p, i) => p.rank === 0 || on.has(i)).map(p => p.text)].join(', ').replace(/, \u0002/g, ' ').replace(/\u0003/g, ', ').replace(/, cereal$/, ' cereal').replace(/\s+/g, ' ').trim(), r.brand ? 4 : 0))));
 function clashes(rows) {
   const by = new Map();
   for (const x of rows) { const k = key(x.name); if (!by.has(k)) by.set(k, []); by.get(k).push(x); }

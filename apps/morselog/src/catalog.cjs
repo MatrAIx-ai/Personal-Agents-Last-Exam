@@ -92,7 +92,11 @@ const UNUSUAL = new Set(('dried dry dehydrated powder powdered canned frozen ins
   'overcooked meatless vegetarian fortified malted cuban turkish survey foundation reference muscadine freeze parboiled glutinous precooked fermented blanched toppings sandwich seedless wine vitamin supplement babyfood producer stated dessert human spinach').split(' '));
 // Fruit, vegetables, eggs and milk are first thought of as they are bought; grains, beans and meat as they are eaten.
 const FRESH_FIRST = new Set(['fruits', 'vegetables', 'dairy-eggs']);
-const plainness = (text, category) => text.split(/[^\p{L}\p{N}%]+/u).reduce((cost, w) => cost + (!w ? 0 : w === 'raw' || w === 'fresh' ? (FRESH_FIRST.has(category) ? 0.1 : 0.6) : ORDINARY.has(w) ? 0.3 : UNUSUAL.has(w) ? 3 : 1), 0);
+// A powder or a concentrate is not yet the food; what is cut away from one (its peel, its fat) is not what its name means; "type
+// not stated" is the source's word for the usual kind; and a milk or a drink is plain before it is chocolate or vanilla.
+const UNMADE = new Set(['powder', 'powdered', 'concentrate']), TRIMMINGS = /\b(?:fat|skin) only\b|\b(?:seam|external) fat\b|, skin$/, FLAVORED = new Set(['chocolate', 'vanilla']), DRUNK = new Set(['beverages', 'dairy-eggs', 'legumes']);
+const costOf = (w, category) => (!w ? 0 : w === 'raw' || w === 'fresh' ? (FRESH_FIRST.has(category) ? 0.1 : 0.6) : FLAVORED.has(w) && DRUNK.has(category) ? 2 : ORDINARY.has(w) ? 0.3 : UNMADE.has(w) ? 4 : UNUSUAL.has(w) ? 3 : 1);
+const plainness = (text, category) => text.replace(/, type not stated$/, '').split(/[^\p{L}\p{N}%]+/u).reduce((cost, w) => cost + costOf(w, category), TRIMMINGS.test(text) ? 5 : / type not stated$/.test(text) ? 0.5 : 0);
 function sourceGroup(food, text) {
   if (food.id.startsWith('rst-')) return 'restaurant';
   const dataset = data.get().releases.get(food.release).dataset;

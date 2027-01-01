@@ -157,6 +157,8 @@ const escape = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // Two spellings or names of one word: a query with either finds both.
 const SPELLINGS = new Map([['donut', 'doughnut'], ['donuts', 'doughnut'], ['doughnuts', 'donut'], ['doughnut', 'donut'], ['yoghurt', 'yogurt'], ['catsup', 'ketchup'], ['omelette', 'omelet'], ['chile', 'chili'], ['bbq', 'barbecue'], ['barbeque', 'barbecue'],
   ['mac', 'macaroni'], ['coke', 'cola'], ['cokes', 'cola'], ['young', 'yung'], ['ganoush', 'ghanouj'], ['ghanoush', 'ghanouj'], ['ganouj', 'ghanouj']]);
+// Foods whose usual kind the catalog has only under a longer name.
+const USUAL_KIND = new Map([['flour', 'wheat flour, white, all purpose'], ['pizza', 'pizza, cheese, fast food']]);
 // A query `q` is compared without case, accents, apostrophes and hyphens, and each of its words also in the singular
 // ("eggs" finds "Egg, whole"). Names are ranked by tiers:
 //   0  the name's first comma-separated segment is q or its simple plural or singular: "Apple, fresh, with skin"
@@ -195,14 +197,16 @@ function matcher(query) {
   const ends = text => { for (const f of forms) if (text.endsWith(f) && edge(text.charAt(text.length - f.length - 1))) return true; return false; };
   // The tier the first segments give, or 9; a brand is not what the food is ("True Lemon"). A `product` is the part after the
   // brand: how many ("6 Nuggets") and what comes with it ("Caffe Latte with 2% Milk") do not change what it is.
-  const distinct = new Set(stems).size === stems.length;
+  const distinct = new Set(stems).size === stems.length, uncooked = stems.includes('raw') || stems.includes('fresh');
   const place = (parts, brand, product) => {
     if (product) parts = [parts[0].replace(/^\d+ (?=[a-z])/, ''), ...parts.slice(1)];
     if (brand ? parts[0] === q : forms.has(parts[0])) return 0;      // a brand counts as typed: "chili" is not Chili's
     const what = parts[0].replace(/\s*\(.*$/, '').replace(product ? / (with|on) .*$/ : /$^/, '');
     if (!brand && !/ (with|and|in|on) /.test(what) && ends(what)) return 1;
-    const lead = words.length > 1 && distinct ? wordsOf(parts.slice(0, 2).join(' ')).map(singular) : [], all = lead.length && stems.every(w => lead.includes(w));
-    if (all && new Set(lead).size === new Set(stems).size) return 1;
+    // "Potatoes, with skin, raw" is raw potatoes, and "Milk, fat free (skim)" skim milk: what is in parentheses is another word for it.
+    const leadOf = list => wordsOf(list.slice(0, 2).join(' ')).map(singular), lead = words.length > 1 && distinct ? leadOf(uncooked ? parts.filter(x => x !== 'with skin') : parts) : [], all = lead.length && stems.every(w => lead.includes(w));
+    const said = all && lead.length > stems.length && parts[1]?.includes('(') ? leadOf([parts[0], (/\(([^)]*)\)/.exec(parts[1]) || [])[1] || parts[1]]) : lead;
+    if (all && stems.every(w => said.includes(w)) && new Set(said).size === new Set(stems).size) return 1;
     return (brand ? parts[0].startsWith(q) && edge(parts[0].charAt(q.length)) : leads(parts.join(', '))) || (all && stems.includes(lead[0])) ? 2 : 9;
   };
   return (n, branded, source = '', product = false) => {
@@ -233,7 +237,7 @@ const byRecent = (a, b) => (a.updated_at === b.updated_at ? 0 : a.updated_at ===
 // only breaks a tie between equal names. With an empty query `relevance` lists by name (as `name` does).
 const SHELF = {restaurant: 1, branded: 2}, NAMED = new Set(Object.keys(SHELF));      // groups whose names start with a brand
 const ORDERS = {
-  relevance: (a, b) => Math.max(a.tier, 1) - Math.max(b.tier, 1) || (SHELF[a.group] || 0) - (SHELF[b.group] || 0) || a.cost - b.cost || a.tier - b.tier || b.reported - a.reported ||
+  relevance: (a, b) => b.usual - a.usual || Math.max(a.tier, 1) - Math.max(b.tier, 1) || (SHELF[a.group] || 0) - (SHELF[b.group] || 0) || a.cost - b.cost || a.tier - b.tier || b.reported - a.reported ||
     a.name.length - b.name.length || byName(a, b) || KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || byId(a, b),
   name: (a, b) => byName(a, b) || KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || byId(a, b),
   name_desc: (a, b) => ORDERS.name(b, a),
@@ -317,12 +321,13 @@ function search(state, args) {
   if (args.category) checkCategory(args.category);
   const r = resolver(state), query = args.query || '', rank = matcher(query), empty = !wordsOf(searchText(query)).length;
   const own = ['custom', 'recipes'].includes(args.source || args.scope), ix = catalog.index();
-  const sort = args.sort || (empty && own ? 'recent' : 'relevance'), ok = passes(args.filters || [], r, valueReader(r, state)), matches = [];
+  const usual = USUAL_KIND.get(searchText(query)), sort = args.sort || (empty && own ? 'recent' : 'relevance'), ok = passes(args.filters || [], r, valueReader(r, state)), matches = [];
   for (const c of pool(state, args, (text, group, source) => rank(text, NAMED.has(group), source))) {
     if (!ok(c)) continue;
     const {created_at, updated_at} = recency(c.record);
     // Plainness and tier together, in whole tenths: sums of decimals would tell equal foods apart by a rounding error.
     c.cost = Math.round(10 * (c.tier + (c.i === undefined ? catalog.plainness(c.text, c.category) : ix.plain[c.i])));
+    c.usual = usual && c.text === usual ? 1 : 0;
     c.reported = c.i === undefined ? 0 : ix.reported[c.i]; c.created_at = created_at; c.updated_at = updated_at;
     matches.push(c);
   }

@@ -22,7 +22,7 @@ Written by `tools/lookup-sample.cjs` (do not edit by hand); `node tools/lookup-s
 - **Reading the matches.** Every match was then read, and foods that the rules accept but a person would not were struck out (the table `STRUCK` in the tool, 59 lines). This only lowers the figures; it was done for all measurements of the second list and for the present one of the first. By the rules alone, the first look found 200.
 - **What was closed afterwards.** After the first measurement of the first list, well-known products were added (366 of 397 in `tools/known-products.txt`). After the first look of the second list came 103 dishes and products by id (`tools/added-products.txt`), more items for each chain, and a search that reads "taco bell taco" as a taco of Taco Bell. **So the present figures show what the catalog holds, not how it would do on a list it has never seen.**
 
-The matched foods report 36.1 of the App's 94 nutrients on average, and 12.5 of the 15 a US Nutrition Facts label must list (21 CFR 101.9). A nutrient the source does not report is shown as unknown, never as 0. Matches come from Foundation Foods 7; SR Legacy 176; Survey (FNDDS) 288; Branded Foods 177; MenuStat (New York City), January 2018 152; MenuStat (New York City), January 2017 13.
+The matched foods report 36.1 of the App's 94 nutrients on average, and 12.5 of the 15 a US Nutrition Facts label must list (21 CFR 101.9). A nutrient the source does not report is shown as unknown, never as 0. Matches come from Foundation Foods 6; SR Legacy 176; Survey (FNDDS) 290; Branded Foods 176; MenuStat (New York City), January 2018 152; MenuStat (New York City), January 2017 13.
 
 ### By group, now
 
@@ -34,7 +34,7 @@ The matched foods report 36.1 of the App's 94 nutrients on average, and 12.5 of 
 | First | Grains, rice and pasta | 20 | 20 | 100% | 16 | 50.4 | 13 |
 | First | Bread and bakery | 27 | 27 | 100% | 26 | 44.8 | 13.2 |
 | First | Breakfast cereal | 16 | 16 | 100% | 10 | 34.4 | 14.4 |
-| First | Dairy and eggs | 32 | 32 | 100% | 32 | 52.5 | 13.1 |
+| First | Dairy and eggs | 32 | 32 | 100% | 32 | 52.7 | 13 |
 | First | Meat and poultry | 26 | 26 | 100% | 26 | 45.4 | 13 |
 | First | Deli meats and sausages | 12 | 12 | 100% | 12 | 46 | 12.6 |
 | First | Fish and seafood | 16 | 16 | 100% | 16 | 44.9 | 12.9 |
@@ -163,7 +163,7 @@ The last column is what the search offers for the same words, or for the words a
 
 ### Nutrients the matched foods do not report
 
-Label nutrients, by the number of the 813 matched foods that lack them: Added Sugars 696, Trans-Fats 368, Vitamin D 256, Potassium 200, Iron 191, Calcium 189, Fiber 37, Cholesterol 33, Sugars 26, Saturated 24, Sodium 1. Survey (FNDDS) foods report no trans fat or added sugars; restaurant tables report no vitamins or minerals besides sodium and, seldom, potassium.
+Label nutrients, by the number of the 813 matched foods that lack them: Added Sugars 696, Trans-Fats 370, Vitamin D 256, Potassium 200, Iron 191, Calcium 189, Fiber 36, Cholesterol 33, Sugars 26, Saturated 24, Sodium 1. Survey (FNDDS) foods report no trans fat or added sugars; restaurant tables report no vitamins or minerals besides sodium and, seldom, potassium.
 
 All 94 nutrients, by the share of matched foods that report them:
 
@@ -363,12 +363,12 @@ All 94 nutrients, by the share of matched foods that report them:
 | Item | Found | Match | Rank | Nutrients | Label | Household unit |
 | :--- | :--- | :--- | ---: | ---: | ---: | :--- |
 | Whole milk | yes | Milk, whole (`fdc-2705385`) | 1 | 47 | 13/15 | cup, fl oz |
-| 2% milk | yes | Milk, 2% reduced fat (`fdc-746778`) | 1 | 74 | 13/15 | cup |
-| Skim milk | yes | Harris Teeter, Skim Milk (`fdc-2472442`) | 1 | 14 | 14/15 | cup, fl oz |
-| Chocolate milk | yes | Chocolate milk (`fdc-2705466`) | 1 | 47 | 13/15 | cup, fl oz |
+| 2% milk | yes | Milk, reduced fat (2%) (`fdc-2705386`) | 1 | 47 | 13/15 | cup, fl oz |
+| Skim milk | yes | Milk, fat free (skim) (`fdc-2705388`) | 1 | 47 | 13/15 | cup, fl oz |
+| Chocolate milk | yes | Chocolate milk (`fdc-2705466`) | 2 | 47 | 13/15 | cup, fl oz |
 | Almond milk, unsweetened | yes | Almond milk, unsweetened (`fdc-2705409`) | 1 | 47 | 13/15 | cup, fl oz |
 | Oat milk | yes | Oat milk (`fdc-2705412`) | 1 | 47 | 13/15 | cup, fl oz |
-| Soy milk | yes | Soy milk, sweetened (`fdc-2705404`) | 2 | 47 | 13/15 | cup, fl oz |
+| Soy milk | yes | Soy milk, sweetened (`fdc-2705404`) | 1 | 47 | 13/15 | cup, fl oz |
 | Half and half | yes | Half and half (`fdc-2705594`) | 1 | 47 | 13/15 | fl oz |
 | Heavy cream | yes | Cream, heavy (`fdc-2705597`) | 1 | 47 | 13/15 | cup |
 | Sour cream | yes | Sour cream (`fdc-171257`) | 1 | 79 | 14/15 | tbsp |
@@ -576,7 +576,7 @@ All 94 nutrients, by the share of matched foods that report them:
 | Cheesecake | yes | Cheesecake (`fdc-172711`) | 1 | 68 | 13/15 | slice |
 | Chocolate cake | yes | Chocolate cake, prepared from recipe without frosting (`fdc-172697`) | 2 | 56 | 11/15 | slice |
 | Cupcake | yes | Cake or cupcake (`fdc-2707853`) | 1 | 47 | 13/15 | each |
-| Chocolate pudding | yes | Pudding, chocolate, ready-to-eat (`fdc-2705694`) | 3 | 47 | 13/15 | cup |
+| Chocolate pudding | yes | Chocolate pudding, type not stated (`fdc-2705679`) | 2 | 47 | 13/15 | cup |
 | Jell-O | yes | Gelatin dessert (`fdc-2710310`) | 1 | 47 | 13/15 | cup |
 | Gummy bears | yes | Golden Corral, Gummy Bears (`rst-16635`) | 1 | 10 | 10/15 | serving |
 | Jelly beans | yes | Jelly Belly, Jelly Beans, Caramel Corn, Green Apple (`fdc-2669243`) | 1 | 7 | 7/15 | each |
@@ -683,7 +683,7 @@ All 94 nutrients, by the share of matched foods that report them:
 | Corned beef and cabbage | yes | Corned beef, potatoes and vegetables (no carrots or greens), no sauce (`fdc-2706590`) | 2 | 47 | 13/15 | cup |
 | Poke bowl | yes | P.F. Chang's, Ahi Poke Bowl (`rst-175329`) | 1 | 10 | 10/15 | serving |
 | Stuffed peppers | yes | Stuffed pepper, with meat (`fdc-2709072`) | 1 | 47 | 13/15 | each |
-| French fries | yes | French fries, from fresh, baked (`fdc-2709459`) | 3 | 47 | 13/15 | each, cup |
+| French fries | yes | French fries, type not stated (`fdc-2709456`) | 1 | 47 | 13/15 | each, cup |
 | Sweet potato fries | yes | Sweet potato fries (`fdc-2709709`) | 1 | 47 | 13/15 | each, cup |
 | Onion rings | yes | Fried onion rings (`fdc-2710055`) | 1 | 47 | 13/15 | each |
 | Tater tots | yes | Ore-Ida, Golden Tater Tots Seasoned Shredded Potatoes (`fdc-2673906`) | 2 | 15 | 15/15 | each |
@@ -693,7 +693,7 @@ All 94 nutrients, by the share of matched foods that report them:
 | Fish and chips | yes | Yard House, Fish & Chips (`rst-58237`) | 1 | 10 | 10/15 | serving |
 | Breakfast burrito | yes | Breakfast burrito, with egg, cheese and sausage, fast food (`fdc-170787`) | 4 | 80 | 14/15 | each |
 | Avocado toast | yes | Einstein Bros. Bagels, Avocado Toast (`rst-172477`) | 1 | 10 | 10/15 | **none** |
-| Smoothie, fruit | yes | Fruit smoothie, bottled (`fdc-2709339`) | 1 | 47 | 13/15 | cup, fl oz |
+| Smoothie, fruit | yes | Fruit smoothie, type not stated (`fdc-2705513`) | 1 | 47 | 13/15 | cup, fl oz |
 | Acai bowl | yes | Sambazon, Acai Bowl with Granola (`fdc-2663517`) | 1 | 17 | 15/15 | serving |
 | Overnight oats | yes | Brekki, Original Overnight Oats with Ancient Grains (`fdc-2664408`) | 1 | 14 | 14/15 | serving |
 
@@ -773,7 +773,7 @@ All 94 nutrients, by the share of matched foods that report them:
 | Orange juice | yes | Orange juice, 100% (`fdc-2709186`) | 2 | 47 | 13/15 | fl oz |
 | Apple juice | yes | Apple juice, 100% (`fdc-2709320`) | 1 | 47 | 13/15 | fl oz |
 | Cranberry juice cocktail | yes | Cranberry juice cocktail (`fdc-173214`) | 4 | 28 | 9/15 | cup |
-| Lemonade | yes | Lemonade, fruit juice drink (`fdc-2710570`) | 2 | 47 | 13/15 | fl oz |
+| Lemonade | yes | Lemonade, fruit juice drink (`fdc-2710570`) | 1 | 47 | 13/15 | fl oz |
 | Coca-Cola | yes | Coca-Cola, Cola (`fdc-2678649`) | 1 | 6 | 6/15 | can, fl oz |
 | Diet Coke | yes | Diet Coke, Diet Cola (`fdc-2622180`) | 2 | 5 | 5/15 | can, fl oz |
 | Pepsi | yes | Pepsi, Cola (`fdc-2667569`) | 1 | 7 | 7/15 | fl oz |
@@ -783,7 +783,7 @@ All 94 nutrients, by the share of matched foods that report them:
 | Ginger ale | yes | Ginger ale (`fdc-174846`) | 1 | 54 | 14/15 | can, fl oz |
 | Gatorade | yes | Gatorade, G performance O 2, ready-to-drink. (`fdc-173660`) | 1 | 57 | 14/15 | bottle, fl oz |
 | Red Bull | yes | Red Bull, Energy Drink (`fdc-2578050`) | 1 | 10 | 6/15 | can, fl oz |
-| Monster Energy | yes | Energy drink (Monster) (`fdc-2710747`) | 2 | 47 | 13/15 | can, fl oz |
+| Monster Energy | yes | Energy drink (Monster) (`fdc-2710747`) | 3 | 47 | 13/15 | can, fl oz |
 | Coconut water | yes | Coconut water, unsweetened (`fdc-2707572`) | 2 | 47 | 13/15 | fl oz |
 | Kombucha | yes | Kombucha tea (`fdc-2710509`) | 1 | 47 | 13/15 | fl oz, bottle |
 | Hot chocolate | yes | Denny's, Hot Chocolate (`rst-14915`) | 2 | 10 | 10/15 | fl oz |
@@ -837,7 +837,7 @@ All 94 nutrients, by the share of matched foods that report them:
 | Oikos Triple Zero | yes | Oikos, Vanilla Triple Zero Blended Greek Nonfat Yogurt (`fdc-2098766`) | 1 | 14 | 13/15 | serving |
 | Silk almond milk | yes | Silk, Original Almondmilk (`fdc-2771024`) | 1 | 20 | 15/15 | cup |
 | Oatly oat milk | yes | Oatly!, Oatmilk (`fdc-2677675`) | 1 | 20 | 15/15 | cup |
-| Fairlife milk | yes | Fairlife, Whole Ultra-Filtered Milk with DHA (`fdc-2651511`) | 2 | 20 | 13/15 | cup |
+| Fairlife milk | yes | Fairlife, Whole Ultra-Filtered Milk with DHA (`fdc-2651511`) | 1 | 20 | 13/15 | cup |
 | Babybel cheese | yes | Babybel, Original Semisoft Cheese (`fdc-2552448`) | 1 | 14 | 14/15 | each |
 | Philadelphia cream cheese | yes | Philadelphia, Original Cream Cheese Spread (`fdc-2676047`) | 1 | 15 | 15/15 | tbsp |
 | Kraft Singles | yes | Kraft, White American Pasteurized Prepared Cheese Product Singles (`fdc-2676035`) | 1 | 15 | 15/15 | slice |

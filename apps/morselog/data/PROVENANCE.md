@@ -479,7 +479,7 @@ Folate left absent (added folic acid or label data without a DFE value, so total
 Portions: 44,850 on 30,434 foods; dropped 5,394 (not a household measure), 3,330 (mass unit (always available)), 11 (duplicate label), 16 (amount missing or 0).
 Values given per 100 ml: 1,630 label products and restaurant drinks; their servings are exact, and a weight typed in grams or ounces counts 1 ml as 1 g.
 Values given per serving, without a weight: 8,612 restaurant items; they are logged in servings only.
-`catalog.json`: 11,716,910 bytes, SHA-256 `a9ce3a246a20bc2eb30c5e1dfa9f1e7013a0ff9ade591cd39d09a6f727c4e628`.
+`catalog.json`: 11,716,653 bytes, SHA-256 `202691d37df2a3cbe3df3236dfadfabd74f16551a9665c9e5021329beb255f39`.
 <!-- catalog-stats:end -->
 
 ### Must-include foods

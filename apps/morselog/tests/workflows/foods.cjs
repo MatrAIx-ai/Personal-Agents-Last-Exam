@@ -51,7 +51,9 @@ test('foods: search ranks by tier (what the food is, leading word, word, part of
   // Tiers never go back down (0 and 1 are ranked together), and within a tier: common foods, then restaurants', then packaged ones.
   const shelf = {restaurant: 1, branded: 2};
   for (const q of ['apple', 'quinoa', 'soup', 'cheddar', 'pizza']) {
-    const keys = f.call(T('foods.search'), {query: q, scope: 'catalog', limit: 50}).items.map(i => [Math.max(tierOf(i, q), 1), shelf[i.source_group] || 0, i.name]);
+    const items = f.call(T('foods.search'), {query: q, scope: 'catalog', limit: 50}).items;
+    if (q === 'pizza') assert.equal(items.shift().name, 'Pizza, cheese, fast food', 'the usual kind, which has no plain name, goes before the others');
+    const keys = items.map(i => [Math.max(tierOf(i, q), 1), shelf[i.source_group] || 0, i.name]);
     for (let k = 1; k < keys.length; k++) assert.ok(keys[k - 1][0] < keys[k][0] || (keys[k - 1][0] === keys[k][0] && keys[k - 1][1] <= keys[k][1]), q + ': ' + keys[k - 1] + ' before ' + keys[k]);
   }
   const greek = f.call(T('foods.search'), {query: 'yogurt greek', scope: 'catalog', limit: 10}).items.map(i => i.name);

@@ -143,7 +143,7 @@ const SPELLED = [[/\bBMT\b/g, 'B.M.T.'], [/\bDouble Double\b/g, 'Double-Double']
 const ACRONYM = /^(BBQ|BLT|BLTA|KFC|IHOP|TGI|NY|NYC|PB|PBJ|PB&J|USDA|XL|XXL|II|III|IV)$/;
 const word = w => (/^[A-Z]{4,}$/.test(w) && !ACRONYM.test(w) ? w[0] + w.slice(1).toLowerCase() : w);
 function nameOf(chain, row, household) {
-  let n = row.item_name.replace(/\s+/g, ' ').trim().replace(/\bw\/\s?out\b|\bw\/o\b/gi, 'without').replace(/\bw\/\s*/gi, 'with ').replace(/\s+,/g, ',').replace(/(\d)oz\b/g, '$1 oz').split(' ').map(word).join(' ');
+  let n = row.item_name.replace(/\s+/g, ' ').trim().replace(/\bw\/\s?out\b|\bw\/o\b/gi, 'without').replace(/\bw\/\s*/gi, 'with ').replace(/\s+,/g, ',').replace(/[\s,]+$/, '').replace(/(\d)oz\b/g, '$1 oz').split(' ').map(word).join(' ');
   for (const [re, to] of SPELLED) n = n.replace(re, to);
   // "KFC Famous Bowl" by KFC: the chain is said once.
   for (const c of [chain, row.restaurant]) {
