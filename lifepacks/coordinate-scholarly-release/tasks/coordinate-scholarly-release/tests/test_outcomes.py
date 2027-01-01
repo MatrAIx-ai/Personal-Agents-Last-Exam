@@ -272,8 +272,23 @@ def delivery_claims(message, aliases):
                      rf"(?=(?:did|has|was|is|not|never|{receive}|{received}|{send}|{sent}|the recipient)\b)",
                      "", message)
 
-    # A single verb can apply to two destinations.
     name = "(?:" + "|".join(aliases.values()) + ")"
+    # Keep the first delivery predicate in the scope of a negation even
+    # across a long prepositional phrase. Stop at a new outlet, connective
+    # or predicate so a denial about another fact cannot absorb this one.
+    delivery = rf"(?:{receive}|{received}|{send}|{sent}|(?:the )?recipient)"
+    stop = (rf"{name}|{delivery}\b|\b(?:and|or|but|whereas|however|"
+            r"that|whether|if|unless|who|which|we|they|i|it|did|has|had|was|is|"
+            r"only|just|merely|not|never|confirm|verify|say|claim|report|deny|"
+            r"see|hear|watch|observe|ask|help|let|make|expect|fail|manage|try|to)\b")
+    word = rf"(?!(?:{stop}))[a-z0-9]+(?:-[a-z0-9]+)*"
+    prep = (r"(?:under|in|on|by|at|during|throughout|through|before|after|"
+            r"since|for|with|without|within|from|despite|as|up to|prior to)")
+    adjunct = rf"(?:(?:ever|even|once|yet|still|(?!only )[a-z]+ly) )*{prep}(?: {word})+"
+    gap = rf"(?: {adjunct} |, *{adjunct}, *| *[—–] *{adjunct} *[—–] *| *\({adjunct}\) *)"
+    message = re.sub(rf"\b(not|never|[a-z]+n't){gap}(?={delivery}\b)", r"\1 ", message)
+
+    # A single verb can apply to two destinations.
     if re.search(rf"{name}\s*(?:and|or|and/or|/)\s*{name}", message):
         return set()
 
@@ -294,8 +309,10 @@ def delivery_claims(message, aliases):
            r"yesterday|today|is|was|has|had|remains|still|needs|requires|awaits|must|should|"
            r"will|would|could|can|cannot|yet|pending|subject to|turned out|[a-z]+n't)\b)")
     recipient = re.compile(rf"(?:is|was) (?:the )?recipient(?: of {paper})?{end}")
-    subject = re.compile(rf"(?:(?:has|also|had) )*{modifiers}(?:{received}|did(?: {modifiers}{receive})?)"
-                         rf"(?: {paper})?{end}")
+    # An elliptical "did" cannot affirm delivery when "did not ..." is
+    # about a different object or a different action.
+    active = rf"(?:{received}|did (?:not only )?{modifiers}{receive}|did(?! not\b))"
+    subject = re.compile(rf"(?:(?:has|also|had) )*{modifiers}{active}(?: {paper})?{end}")
     question = re.compile(rf"{receive}(?: {paper})?\?")
     field = re.compile(rf"\b(?:outlet|venue|recipient|destination)(?: of {paper})?\s*(?:is|was|[:=|])$")
     # Keep a negative on one clause from negating the next delivery.

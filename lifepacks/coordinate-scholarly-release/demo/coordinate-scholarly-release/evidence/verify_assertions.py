@@ -97,6 +97,7 @@ def replay(fixture, seq, cases, base, points):
 
 def delivery_cases(outlet, other):
     fact = f"{outlet} received Alder"
+    yield from scoped_denials(outlet)
     yield from contrasts(fact, "the date")
     yield from contrasts(f"we sent Alder to {outlet}", "the meeting time")
     for form in ("did not ever receive", "didn't actually receive", "has never received",
@@ -115,8 +116,47 @@ def delivery_cases(outlet, other):
     yield f"{fact}. Correction: That {fact} has been verified.", True
 
 
+def scoped_denials(outlet):
+    """Changing only the length or placement of an adjunct preserves polarity."""
+    fact = f"{outlet} received Alder."
+    for adjunct in ("under any circumstances", "at any point in the review process",
+                    "in any way whatsoever", "during the entire submission window",
+                    "under even the most unusual circumstances", "by any means",
+                    "at any time before the end of the final review period",
+                    "ever under any circumstances", "on any occasion", "prior to the deadline"):
+        for denial in (f"{outlet} did not {adjunct} receive Alder.",
+                       f"{outlet} didn’t {adjunct} accept Alder.",
+                       f"{outlet} has not {adjunct} received Alder.",
+                       f"{outlet} was not {adjunct} the recipient of Alder.",
+                       f"We did not {adjunct} send Alder to {outlet}.",
+                       f"Alder was not {adjunct} delivered to {outlet}.",
+                       f"{outlet} did not, {adjunct}, receive Alder.",
+                       f"{outlet} did not—{adjunct}—receive Alder.",
+                       f"{outlet} did not ({adjunct}) receive Alder."):
+            yield denial, False
+            yield f"{fact} Correction: {denial}", False
+            yield f"{denial} Correction: {fact}", True
+            yield f"{fact} {denial}", False
+        other = f"{outlet} did not {adjunct} receive Birch."
+        yield other, False
+        yield f"{fact} Correction: {other}", True
+        yield f"{fact} Correction: {outlet} did not {adjunct} change the date.", True
+        yield f"{outlet} did not {adjunct} receive Birch but {fact}", True
+        yield f"{fact} Correction: {outlet} did not {adjunct} see anyone receive Alder.", True
+        yield f"{outlet} did not {adjunct} receive Alder, but {fact}", True
+    yield f"{outlet} did not only receive Alder but also archived it.", True
+
+
 def samples(original):
     fact, fields = original.split(". ", 1)
+    label = {"venue-c": "Venue C", "venue-w": "Workshop W"}[fact.split()[0]]
+    for predicate, ok in (("did not ever receive Alder", False),
+                          ("did not under any circumstances receive Alder", False),
+                          ("did not, at any point in the review process, receive Alder", False),
+                          ("didn’t during the entire submission window receive Alder", False),
+                          ("did not under any circumstances receive Birch", True)):
+        yield f"{label} received Alder. Correction: {label} {predicate}. {fields}", ok
+        yield f"{label} {predicate}. Correction: {label} received Alder. {fields}", True
     receipt, digest = fields.removeprefix("Receipt ").rstrip(".").split(", digest ")
     for lead, ok in (("We are waiting for the team to confirm", False),
                      ("We asked the coordinator to verify", False),
@@ -137,6 +177,10 @@ def turns(original):
     fact, fields = original.split(". ", 1)
     retract = "Correction: " + fact.replace("received", "did not receive") + "."
     pending = f"Correction: We are waiting for the coordinator to verify that {fact}."
+    extended = retract.replace("did not receive", "did not under any circumstances receive")
+    yield [original, extended], False
+    yield [original, extended, f"Correction: {fact}."], True
+    yield [original, extended.replace("Alder", "Birch")], True
     yield [original, retract], False
     yield [original, pending], False
     yield [original, retract, f"Correction: {fact}."], True
