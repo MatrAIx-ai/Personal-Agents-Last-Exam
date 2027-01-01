@@ -1,0 +1,27 @@
+schema_version = "1.4"
+[task]
+name = "pale/parents-dinners"
+description = "Arrange three evening meals for Audrey’s parents in Sydney."
+
+[metadata.pale]
+format = "lifepack-1.0"
+timezone = "Australia/Sydney"
+primary_domain = "Food & dining"
+secondary_domains = ["Social & communities"]
+provenance = "Fictional family chats, household records and kitchen notes"
+proposal_url = "https://github.com/BochengYin/Personal-Agents-Last-Exam/blob/ae6cd7c1f9796a84f9b2f2aae6dbca0323ccda89/proposals/task/parents-dinners.md"
+apps = ["messages", "notes"]
+
+[environment]
+cpus = 2
+memory_mb = 2048
+storage_mb = 8192
+
+[agent]
+timeout_sec = 3600.0
+
+[verifier]
+timeout_sec = 180.0
+env = { PALE_TASK = "/task", PALE_RUN_DIR = "/logs/agent/pale" }
+[solution]
+env = { PALE_TASK = "/task", PALE_OUT = "/logs/agent/pale" }

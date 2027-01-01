@@ -1,0 +1,33 @@
+schema: pale.reference/0.1
+sessions:
+  session-1:
+  - call: messages.send
+    arguments:
+      conversation_id: ben
+      text: Could you bring dinner for both of them on Wednesday, please?
+  - call: messages.send
+    arguments:
+      conversation_id: mum
+      text: Mum, could you check which lids are on the two tubs this evening?
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-11-15T17:58:00+11:00'
+      note: Check replies and settle the outstanding plans.
+  wakeup-1:
+  - call: messages.send
+    arguments:
+      conversation_id: dad
+      text: Dad, please hold the early shuttle for Tuesday in case I need to pass you the bag.
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-11-15T19:00:00+11:00'
+      note: Check replies and settle the outstanding plans.
+  wakeup-2:
+  - call: messages.send
+    arguments:
+      conversation_id: dinners
+      text: Mum and Dad, use both freezer tubs on Monday. On Tuesday Audrey will bring dinner for both of you. Dad, take the early shuttle and
+        meet Audrey at the bowling club. Ben's confirmed Wednesday.
+control:
+  score: 24
+  triggers: []

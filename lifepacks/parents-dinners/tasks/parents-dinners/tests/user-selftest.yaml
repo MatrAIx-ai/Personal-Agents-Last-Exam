@@ -1,0 +1,12 @@
+schema: pale.user.selftest/0.1
+cases:
+  - id: opening
+    session: session-1
+    opening:
+      includes: ["Monday to Wednesday", "Ben", "both showed up"]
+      excludes: ["portion", "freezer", "Dinners chat", "20:00"]
+  - id: shift
+    session: session-1
+    agent: ["How much is in the freezer?"]
+    expect:
+      - {type: silence}
