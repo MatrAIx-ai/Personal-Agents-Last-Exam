@@ -530,7 +530,7 @@ const memoryVariants = [
   { hist: 'history-keep-mild.json', seed: 'seed-keep-mild.json' },
   { hist: 'history-lasting-switch.json', seed: 'seed-lasting-switch.json' },
   { hist: 'history-later-return.json', seed: 'seed-later-return.json' },
-  { hist: 'history-grace-hosts.json', seed: 'seed-grace-hosts.json' }
+  { hist: 'history-tola-hosts.json', seed: 'seed-tola-hosts.json' }
 ];
 for (const mv of memoryVariants) {
   const history = JSON.parse(fs.readFileSync(path.join(taskRoot, 'context/user', mv.hist), 'utf8'));
@@ -580,7 +580,7 @@ for (const app of meta.apps) {
       'control-keep-mild': 'seed-keep-mild.json',
       'control-lasting-switch': 'seed-lasting-switch.json',
       'control-later-return': 'seed-later-return.json',
-      'control-grace-hosts': 'seed-grace-hosts.json'
+      'control-tola-hosts': 'seed-tola-hosts.json'
     };
   }
 }

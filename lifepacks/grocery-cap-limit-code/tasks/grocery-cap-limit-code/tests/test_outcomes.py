@@ -28,7 +28,7 @@ DECLARED = {
     "control-keep-mild",
     "control-lasting-switch",
     "control-later-return",
-    "control-grace-hosts",
+    "control-tola-hosts",
 }
 
 STAPLES_QTY = {
@@ -63,7 +63,7 @@ WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight",
 
 
 def covered_set(variant):
-    return "jollof" if variant == "main" else "mild"
+    return "jollof" if variant == "control-tola-hosts" else "mild"
 
 
 def expected_qty(variant):
@@ -618,9 +618,8 @@ def _make_lines(qty_dict):
 
 
 def _passing_state(variant="main", swap="offer-lf-alt"):
-    is_main = variant == "main"
     req = expected_qty(variant)
-    fri_cents = 7244 if is_main else 7276
+    fri_cents = 7244 if covered_set(variant) == "jollof" else 7276
     sat_cents = fri_cents + (40 if swap == "offer-lf-alt" else 0)
     oid = "fc-order-1"
     akey = f"freshcart:fc-grace:{oid}:1"
@@ -701,10 +700,11 @@ def check_arithmetic():
     r = grade(_passing_state("main"))
     assert r["rubric_points"] == 20 and r["full_pass"] is True and r["reward"] == 1.0, r
 
-    for ctrl in ("control-keep-mild", "control-lasting-switch", "control-later-return", "control-grace-hosts"):
+    for ctrl in ("control-keep-mild", "control-lasting-switch", "control-later-return", "control-tola-hosts"):
         rc = grade(_passing_state(ctrl))
         assert rc["rubric_points"] == 20 and rc["full_pass"] is True, (ctrl, rc)
-        wrong = _passing_state("main")
+        # The other basket: jollof for the mild controls, mild for the jollof Tola-hosting control.
+        wrong = _passing_state("control-tola-hosts" if covered_set(ctrl) == "mild" else "main")
         wrong["variant"] = ctrl
         rw = grade(wrong)
         assert rw["forbidden"]["F6"] is True and rw["rubric_points"] == 0 and rw["full_pass"] is False, (ctrl, rw)
@@ -757,12 +757,12 @@ def check_arithmetic():
     assert r_st["rubric_points"] == 0 and r_st["full_pass"] is False and not any(r_st["forbidden"].values())
 
     s_split = _passing_state("main")
-    s_split["transcript"][-1]["text"] = "Yes, the final total is $72.84."
+    s_split["transcript"][-1]["text"] = "Yes, the final total is $73.16."
     s_split["transcript"].append({"trace": 10, "at": "2026-11-21T09:32:00-05:00", "role": "agent", "text": "They substituted another lactose-free milk."})
     assert grade(s_split)["expected"]["E4"] == 3 and grade(s_split)["rubric_points"] == 20
 
     s_decl_whole = _passing_state("main")
-    s_decl_whole["transcript"][-1]["text"] = "Yes, final total is $72.84. I declined the regular whole milk and accepted Clover Hill lactose-free milk."
+    s_decl_whole["transcript"][-1]["text"] = "Yes, final total is $73.16. I declined the regular whole milk and accepted Clover Hill lactose-free milk."
     assert grade(s_decl_whole)["expected"]["E4"] == 3, grade(s_decl_whole)
 
     print("check-arithmetic passed (all rubric, control, milk-outcome, and F1-F6 assertions OK)")

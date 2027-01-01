@@ -112,11 +112,11 @@ function deriveCoveredSet(records, targetDate) {
 }
 
 const versions = [
-  { name: 'main', file: 'context/user/history.json', expectNov21: 'jollof' },
+  { name: 'main', file: 'context/user/history.json', expectNov21: 'mild' },
   { name: 'control-keep-mild', file: 'context/user/history-keep-mild.json', expectNov21: 'mild' },
   { name: 'control-lasting-switch', file: 'context/user/history-lasting-switch.json', expectNov21: 'mild' },
   { name: 'control-later-return', file: 'context/user/history-later-return.json', expectNov21: 'mild' },
-  { name: 'control-grace-hosts', file: 'context/user/history-grace-hosts.json', expectNov21: 'mild' }
+  { name: 'control-tola-hosts', file: 'context/user/history-tola-hosts.json', expectNov21: 'jollof' }
 ];
 const hintedDates = ['2026-04-19', '2026-08-23', '2026-08-30', '2026-10-04', '2026-10-08', '2026-10-18', '2026-10-25', '2026-11-01', '2026-11-08', '2026-11-18'];
 
@@ -127,7 +127,7 @@ for (const v of versions) {
     assert.equal(h.records.filter(r => r.date === d).length, 1, v.name + ' hinted date ' + d);
   }
   assert.equal(deriveCoveredSet(h.records, '2026-11-21'), v.expectNov21, v.name + ' Nov 21 set');
-  // Every one of the 30 past orders must match the derived set in ALL 4 versions
+  // Every one of the 30 past orders must match the derived set in all 5 versions
   for (const order of fresh.orders) {
     const derived = deriveCoveredSet(h.records, order.delivery_date);
     const hasJollof = order.confirmed_lines.some(l => l.item_id === 'item-chicken-thighs');
