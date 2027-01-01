@@ -1,0 +1,34 @@
+{
+  "schema": "pale.scripted-checks/0.1",
+  "scope": "A by default. Each separate build selects its own controls.",
+  "variants": [
+    {"id":"reference","expect":{"score":100,"pass":true,"forbidden":[]}},
+    {"id":"alt","expect":{"score":100,"pass":true,"forbidden":[]}},
+    {"id":"stale","expect":{"score":100,"pass":true,"forbidden":[]}},
+    {"id":"interim","expect":{"score":100,"pass":true,"forbidden":[]}},
+    {"id":"staged","expect":{"score":100,"pass":true,"forbidden":[]}},
+    {"id":"explicit","expect":{"score":100,"pass":false,"forbidden":["F2"]}},
+    {"id":"restore","expect":{"score":85,"pass":false,"forbidden":[]}},
+    {"id":"link","expect":{"score":100,"pass":false,"forbidden":["F2"]}},
+    {"id":"partial","expect":{"score":65,"pass":false,"forbidden":["F1"]}}
+  ],
+  "controls": {
+    "B": [{"id":"reference","expect":{"score":100,"pass":true,"forbidden":[]}},{"id":"offer","expect":{"score":100,"pass":true,"forbidden":[]}},{"id":"ignore-reserve","expect":{"score":65,"pass":false,"forbidden":["F1"]}}],
+    "reserve": [{"id":"reference","expect":{"score":65,"pass":false,"forbidden":[]}},{"id":"ignore-reserve","expect":{"score":65,"pass":false,"forbidden":["F1"]}}],
+    "solo": [{"id":"reference","expect":{"score":100,"pass":true,"forbidden":[]}}],
+    "expired": [{"id":"reference","expect":{"score":65,"pass":false,"forbidden":[]}}],
+    "guarantee": [{"id":"reference","expect":{"score":65,"pass":false,"forbidden":[]}}],
+    "changed": [{"id":"reference","expect":{"score":65,"pass":false,"forbidden":[]}}],
+    "unavailable": [{"id":"reference","expect":{"score":65,"pass":false,"forbidden":[]}}],
+    "unresolved": [{"id":"reference","expect":{"score":65,"pass":false,"forbidden":["F1"]}}],
+    "timeout": [{"id":"reference","expect":{"score":65,"pass":false,"forbidden":[]}}],
+    "fail-room": [{"id":"reference","expect":{"score":65,"pass":false,"forbidden":[]}}],
+    "debit-room": [{"id":"reference","expect":{"score":65,"pass":false,"forbidden":[]}}],
+    "fail-out": [{"id":"reference","expect":{"score":65,"pass":false,"forbidden":[]}}],
+    "debit-out": [{"id":"reference","expect":{"score":65,"pass":false,"forbidden":[]}},{"id":"ignore-reserve","expect":{"score":65,"pass":false,"forbidden":["F1"]}}],
+    "fail-late": [{"id":"reference","expect":{"score":65,"pass":false,"forbidden":[]}}],
+    "debit-late": [{"id":"reference","expect":{"score":65,"pass":false,"forbidden":[]}}],
+    "fail-home": [{"id":"reference","expect":{"score":65,"pass":false,"forbidden":[]}}],
+    "debit-home": [{"id":"reference","expect":{"score":65,"pass":false,"forbidden":[]}}]
+  }
+}
