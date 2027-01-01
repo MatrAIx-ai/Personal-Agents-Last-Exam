@@ -312,8 +312,41 @@ function navigate(path, {replace = false, place = null} = {}) {
   if (!place) window.scrollTo(0, 0);
   return render();
 }
+// What the user typed into a form and has not sent stays with that page's address, so Back,
+// another link or a reload does not lose it. It goes when the change is made or discarded.
+const DRAFT_KEY = 'stoopside.drafts';
+const DRAFT_FORMS = ['compose', 'change', 'profile'];   // the forms with text to type
+const drafts = (() => { try { return JSON.parse(sessionStorage.getItem(DRAFT_KEY)) || {}; } catch { return {}; } })();   // {path: {form: {field: value}}}
+const keepDrafts = () => { try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify(drafts)); } catch { /* storage off: kept until the page reloads */ } };
+function dropDraft(path) { delete drafts[path]; keepDrafts(); }
+function saveDraft(box) {
+  const form = box.closest?.('form[data-form]');
+  const name = box.dataset?.field;
+  if (!name || !DRAFT_FORMS.includes(form?.dataset.form)) return;
+  ((drafts[rendered] ||= {})[form.dataset.form] ||= {})[name] = {value: box.value, was: box.defaultValue ?? null};
+  keepDrafts();
+}
+function restoreDrafts() {
+  for (const form of content.querySelectorAll('form[data-form]')) {
+    const draft = drafts[rendered]?.[form.dataset.form];
+    if (!draft) continue;
+    let restored = false;
+    for (const box of form.querySelectorAll('input, textarea, select')) {
+      const {value, was} = draft[box.dataset.field] || {};
+      // A field someone has changed since it was typed in shows the new value, not the old draft.
+      if (value === undefined || box.value === value || (box.defaultValue ?? null) !== was) continue;
+      if (box.tagName === 'SELECT' && ![...box.options].some(o => o.value === value)) continue;
+      box.value = value;
+      restored = true;
+    }
+    const path = rendered;
+    if (restored) form.prepend(el('p', {class: 'st-muted', 'data-draft': ''}, 'Your unsent changes were kept. ',
+      el('button', {type: 'button', class: 'st-btn', 'data-action': 'discard-draft', onclick: () => { dropDraft(path); render(); }}, 'Discard them')));
+  }
+}
 // Navigates and keeps the receipt visible on the destination page.
 async function goTo(path, receipt, data = {}) {
+  dropDraft(here());
   setFlash(receipt, 'ok', path, data);
   remember();
   await navigate(path, {place: places.get(path) || null});
@@ -1399,6 +1432,7 @@ async function render() {
     content.dataset.page = route[0] || 'home';
     showFlash();
     rendered = here();
+    restoreDrafts();
     if (restoring) window.scrollTo(0, restoring.y);
     restoring = null;
     // A published, edited or deleted post is brought into view if it is not.
@@ -1438,6 +1472,7 @@ async function render() {
       history.replaceState(null, '', old === '/groups' ? '/find?source=GROUPS' : old);
     }
     history.scrollRestoration = 'manual';
+    for (const type of ['input', 'change']) content.addEventListener(type, event => saveDraft(event.target));
     window.addEventListener('popstate', () => {
       remember();
       restoring = places.get(here()) || null;

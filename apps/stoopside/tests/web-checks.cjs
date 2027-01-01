@@ -737,6 +737,11 @@ async function main() {
     ok('claiming the offer from the page commits yes for 2 places', d.rsvps.find(r => r.id === 'r-0451').answer === 'yes' && (await text('[data-my-rsvp]')).includes('You\'re going: you and 1 guest (2 places)'));
     await shot('32-waitlist-claim-receipt.png', 'Waitlist claim result: the RSVP is yes for 2 places; receipt kept on the page');
 
+    // A form opened without what was typed in it before (drafts are kept by design).
+    const fresh = async route => {
+      await go(route);
+      if (await page.locator('[data-action=discard-draft]').count()) { await page.locator('[data-action=discard-draft]').first().click(); await idle(); }
+    };
     // Create an event and cancel it.
     await go('/change/new/g-block');
     const fill = async (k, v) => page.locator(`[data-form=change] [data-field=${k}]`).fill(v);
@@ -761,15 +766,15 @@ async function main() {
         said.push([await formError(), pattern]);
         if (change.end === '2027-04-10T08:00') await shot('46-change-end-before-start.png', 'Event form error: the end is before the start; the sentence names the two fields to check, nothing is written', {focus: '[data-form-error]:not(:empty)'});
       }
-      await go('/change/edit/e-0130');
+      await fresh('/change/edit/e-0130');
       await page.locator('[data-action=preview-change]').click();
       said.push([await formError(), /^invalid_arguments: Nothing has changed, so there is nothing to save\./]);
-      await go('/compose/g-block');
+      await fresh('/compose/g-block');
       await page.locator('[data-form=compose] [data-field=text]').fill('Tables are in the garage.');
       await page.locator('[data-form=compose] [data-field=audience]').selectOption('event_guests');
       await page.locator('[data-action=preview-post]').click();
       said.push([await formError(), /^invalid_arguments: Choose the event whose guests should see this post\./]);
-      await go('/compose/g-block');
+      await fresh('/compose/g-block');
       await page.locator('[data-form=compose] [data-field=text]').fill('Tables are in the garage.');
       await page.locator('[data-form=compose] [data-field=kind]').selectOption('announcement');
       await page.locator('[data-form=compose] [data-field=audience]').selectOption('hosts_only');

@@ -140,4 +140,41 @@ module.exports = async function reviewChecks({page, host, infra, ok, idle, go, s
   if (await page.locator('[data-section=latest-discussions] [data-post-id=p-0411]').count()) {
     ok('About and Discussions name the same event on a post to its guests', (await text('[data-section=latest-discussions] [data-post-id=p-0411] .st-post-head')) === named);
   }
+
+  // 7. Text that is typed and not sent is kept across Back (review of 1b8230d).
+  const away = async () => { await page.goBack(); await settle(); };
+  const back = async () => { await page.goForward(); await settle(); };
+  const forms = [
+    ['/compose/g-choir', '[data-form=compose] [data-field=text]', 'Who has the spare music stands?'],
+    ['/change/new/g-choir', '[data-form=change] [data-field=title]', 'Breathing workshop'],
+    ['/profile', '[data-form=profile] [data-field=bio]', 'Alto. Brings biscuits.'],
+  ];
+  for (const [route, box, value] of forms) {
+    await go('/help');
+    await page.locator('footer a[href="/"], a[href="/"]').first().click(); await settle();
+    await page.evaluate(to => { const a = document.createElement('a'); a.href = to; document.querySelector('#page').append(a); a.click(); }, route);
+    await page.locator(box).waitFor(); await settle();
+    await page.locator(box).fill(value);
+    await away(); await back();
+    await page.locator(box).waitFor();
+    ok(`${route}: typed text is still there after Back and return, and the page says so`, await page.locator(box).inputValue() === value && await page.locator('[data-draft]').count() === 1);
+    await page.locator('[data-action=discard-draft]').click(); await settle();
+    ok(`${route}: Discard them brings the form back as it was`, await page.locator(box).inputValue() !== value && await page.locator('[data-draft]').count() === 0);
+  }
+
+  // 8. The group page fits every window, the member photos inside their card.
+  await go('/group/g-choir');
+  const size = page.viewportSize();
+  const wide = [];
+  for (const width of [320, 390, 768, 900, 901, 1024, 1100, 1180, 1280]) {
+    await page.setViewportSize({width, height: 800});
+    await page.waitForTimeout(100);
+    if (await page.evaluate(() => {
+      const card = document.querySelector('[data-section=member-faces]').getBoundingClientRect();
+      return document.documentElement.scrollWidth > document.documentElement.clientWidth ||
+        [...document.querySelectorAll('[data-section=member-faces] img')].some(i => i.getBoundingClientRect().right > card.right);
+    })) wide.push(width);
+  }
+  await page.setViewportSize(size);
+  ok('the group page has no sideways scroll and the member photos stay in their card from 320 to 1280 px' + (wide.length ? ' (fails at ' + wide + ')' : ''), wide.length === 0);
 };
