@@ -27,7 +27,8 @@ def encode(layer):
 entry = data["entries"]
 shell, reed = entry["sheet"].split("\nReed\n")
 flyleaf = shell if "marked shell" in entry["n1"] else reed
-shop = mode=="shop" or "First ticketed" in flyleaf
+stitched = "K goes into the stitched volume" in entry["n3"]
+shop = mode=="shop" or not stitched or "First ticketed" in flyleaf
 rooms = {}
 for row in rows("book"):
     whole = row["Extent"]=="complete" or (mode=="old" and row["Room"]=="Star")

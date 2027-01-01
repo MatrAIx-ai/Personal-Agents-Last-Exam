@@ -62,7 +62,7 @@ def decode(raw):
 
 def grade(state,out):
     notes,times=get_inputs(state)
-    shop="marked shell" in notes["n1"]["body"]
+    shop="K went loose" in notes["n3"]["body"] or "marked shell" in notes["n1"]["body"]
     def ink(key,time):
         return decode(saved(state,key,time))
     building,title=(ink(k,times[0]) for k in ("building","title"))
