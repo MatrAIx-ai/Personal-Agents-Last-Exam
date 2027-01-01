@@ -112,7 +112,7 @@ export async function catalog({state, query, refresh}) {
   const year = query.get('year') || state.household.account.license_year;
   const r = await read('creelpass.products.list', memberId ? {member_id: memberId} : {});
   const products = r.products.filter(p => (!kind || p.kind === kind) && (!q || (p.name + ' ' + p.description).toLowerCase().includes(q)));
-  const setQuery = (k, v) => { const u = new URLSearchParams(location.search); if (v) u.set(k, v); else u.delete(k); history.replaceState({}, '', '/catalog' + (u.toString() ? '?' + u : '')); refresh(); };
+  const setQuery = (k, v) => { const u = new URLSearchParams(location.search); if (v) u.set(k, v); else u.delete(k); history.replaceState(history.state, '', '/catalog' + (u.toString() ? '?' + u : '')); refresh(); };
   const thisYear = state.household.account.license_year, nextStart = Number(thisYear.slice(0, 4)) + 1;
   const years = [[thisYear, thisYear.slice(0, 4)]];
   if (state.household.account.today.slice(5) >= '03-01' && state.household.account.today.slice(5) < '04-01') years.push([nextStart + '-' + String((nextStart + 1) % 100).padStart(2, '0'), String(nextStart)]);

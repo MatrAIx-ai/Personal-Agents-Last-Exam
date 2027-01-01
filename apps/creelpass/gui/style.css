@@ -137,8 +137,8 @@ li.unread { font-weight: 600; }
 .a-rule p { max-width: 860px; }
 .a-foot { background: #566479; color: #fff; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding: 30px 52px 50px; border-top: 3px solid #d8a400; }
 .a-foot a { color: #fff; } .a-foot p { margin: 6px 0; }
-/* Phones and narrow windows (review item 7): one column, wrapped navigation, tables that
-   scroll inside their own box, and the catalog's cart panel below the products. */
+/* Phones and narrow windows (review item 7): one column, wrapped navigation, and the
+   catalog's cart panel below the products. */
 .pager { margin: 14px 0; } .pager-links { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; } .muted { color: var(--muted); }
 .action { display: inline-flex; flex-direction: column; gap: 6px; } .action-msg:empty { display: none; } .action-msg { max-width: 360px; }
 .w-co-head { flex-wrap: wrap; gap: 8px; }
@@ -147,6 +147,24 @@ li.unread { font-weight: 600; }
 .rule-parts { margin: 8px 0 14px; padding-left: 18px; } .rule-parts li { margin: 4px 0; }
 .w-expired { margin-top: 12px; } .w-expired summary { cursor: pointer; color: var(--muted); }
 img { max-width: 100%; height: auto; }
+/* No page is wider than the window at any width (re-review item 1). A table wider than its
+   column scrolls inside its own box (ui.js fitTables). Below 1200 px the water page puts its
+   photograph and map under the rules and the account home puts the privileges over the tiles;
+   below 960 px the side menus go under the page. */
+.table-box { max-width: 100%; overflow-x: auto; }
+/* The box takes the table's outer margin, so the spacing around a table stays as it was. */
+.table-box > table { margin: 0; } .table-box-a { margin: 10px 0; }
+@media (max-width: 1200px) {
+  .a-intro, .w-dash-top { grid-template-columns: minmax(0, 1fr); }
+  .a-figures { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+}
+@media (max-width: 960px) {
+  .a-body, .w-home { grid-template-columns: minmax(0, 1fr); }
+  .w-home { min-height: 0; }
+  .a-side { order: 2; } .a-main { order: 1; }
+  .a-head { padding: 0 24px; } .a-crumbs { padding: 18px 24px; } .a-body { padding: 6px 24px 50px; } .a-foot { padding: 26px 24px 40px; }
+  .w-menu { margin-left: 0; }
+}
 @media (max-width: 760px) {
   body { font-size: 15px; }
   .w-bar1 { height: auto; flex-wrap: wrap; gap: 8px; padding: 10px 14px; }
@@ -154,7 +172,7 @@ img { max-width: 100%; height: auto; }
   .w-bar2 { height: auto; flex-wrap: wrap; justify-content: flex-start; gap: 6px 14px; padding: 6px 14px; }
   .w-home, .w-dash-top, .w-tiles, .w-login, .w-catalog, .w-co-cols, .grid2, .a-body, .a-intro, .a-buttons, .w-foot, .a-foot { grid-template-columns: 1fr; }
   .w-home, .w-co-cols, .w-co-cols > * { min-height: 0; }
-  .w-home > *, .w-dash-top > *, .w-tiles > *, .w-co-cols > *, .a-body > *, .a-intro > * { min-width: 0; } .w-panel { overflow-wrap: anywhere; }
+  .w-home > *, .w-dash-top > *, .w-tiles > *, .w-co-cols > *, .a-body > *, .a-intro > * { min-width: 0; }
   .w-profile, .w-dash { padding: 16px 14px; } .w-dash h2, .w-co-head h2 { font-size: 22px; }
   .w-foot { padding: 20px 14px 30px; } .a-foot { padding: 20px 14px 30px; }
   .w-filters { height: auto; flex-wrap: wrap; } .w-filters > select, .w-filters > input { flex: 1 1 100%; margin: 4px 6px; padding: 8px 10px; }
@@ -164,18 +182,33 @@ img { max-width: 100%; height: auto; }
   .w-cartrail { min-height: 0; padding: 18px 14px; border-left: 0; border-top: 1px solid #ddd; box-shadow: none; }
   .w-co-head { flex-wrap: wrap; gap: 8px; }
   .w-page, .w-checkout, .w-receipt { padding: 14px 12px 30px; }
-  .w-table, .a-table { display: block; overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
   .a-head { padding: 0 14px; } .a-row { height: auto; flex-wrap: wrap; gap: 8px; padding: 10px 0; }
   .a-util { align-items: flex-start; }
   .a-nav { height: auto; flex-wrap: wrap; gap: 6px 16px; padding-bottom: 8px; }
-  .a-crumbs { padding: 12px 14px; overflow-wrap: anywhere; }
+  .a-crumbs { padding: 12px 14px; }
   .a-body { padding: 6px 14px 40px; } .a-side { order: 2; } .a-main { order: 1; }
   .a-main h1 { font-size: 26px; } .a-figure, .a-figure img { width: 100%; }
   .field input, .field select { max-width: 100%; width: 100%; box-sizing: border-box; }
   .a-search { max-width: 100%; }
   .w-cardhead { flex-wrap: wrap; } .w-item-body { flex-wrap: wrap; gap: 6px 14px; }
   dialog.w-dialog { max-width: calc(100vw - 24px); box-sizing: border-box; }
-  h1, h2, h3, a, p, li { overflow-wrap: anywhere; } td, th { overflow-wrap: break-word; word-break: normal; }
+  /* Words break only when one word is wider than the line (an ID or a long name), never elsewhere. */
+  h1, h2, h3, a, p, li, td, th, .a-crumbs { overflow-wrap: break-word; word-break: normal; }
+}
+/* Tables on a phone (re-review item 2): each row is a card, the column names beside the values
+   (data-label, set by ui.js fitTables), the first cell as the card's heading. */
+@media (max-width: 640px) {
+  table.stack, table.stack > tbody, table.stack > tbody > tr, table.stack > tbody > tr > td { display: block; width: 100%; }
+  table.stack { border: 0; }
+  table.stack > thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  table.stack > tbody > tr { border: 1px solid var(--line); border-radius: 4px; background: #fff; margin: 0 0 10px; padding: 2px 12px 4px; }
+  .a-table.stack tbody tr:nth-child(even) { background: #fff; }
+  table.stack > tbody > tr > td { position: relative; min-height: 2.3em; padding: 7px 0 7px 9.5em; border: 0; border-top: 1px solid #e6eaef; font-size: 15px; }
+  table.stack > tbody > tr > td::before { content: attr(data-label); position: absolute; left: 0; top: 8px; width: 8.5em; font-size: 13px; font-weight: 600; color: #4a5563; }
+  table.stack > tbody > tr > td:first-child { border-top: 0; padding: 9px 0 7px; font-weight: 700; } table.stack > tbody > tr > td:first-child small { font-weight: 400; }
+  table.stack > tbody > tr > td:first-child::before, table.stack > tbody > tr > td:not([data-label])::before { content: none; }
+  table.stack > tbody > tr > td:not([data-label]) { padding-left: 0; min-height: 0; }
+  table.stack > tbody > tr > td:empty { display: none; }
 }
 /* Photographs (review item 6). */
 .a-figures { display: grid; gap: 16px; align-content: start; }

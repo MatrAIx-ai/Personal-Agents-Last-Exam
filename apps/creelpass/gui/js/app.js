@@ -2,7 +2,7 @@
 // layout of the state licensing system; the rules, reports and places pages follow
 // the agency website. Both read and write the same App state through MCP.
 import {connect, read} from './bridge.js';
-import {el, link, fmtLong, fmtTime, errorBox} from './ui.js';
+import {el, link, fmtLong, fmtTime, errorBox, fitTables} from './ui.js';
 import * as L from './licensing.js';
 import * as A from './agency.js';
 const ROUTES = [
@@ -22,10 +22,37 @@ function match(pathname) {
   return null;
 }
 export const state = {household: null, cart: null, unread: 0};
-// A new page opens at its top with focus on its heading; back and forward keep the
-// browser's own scroll position.
+// A new page opens at its top with focus on its heading. Back and forward return to the
+// place the user left (re-review item 3): the browser's own restoration runs before a long
+// list is drawn again, so the App keeps the scroll position and focus of each history entry
+// (key k in history.state) and restores them once the page is drawn.
+history.scrollRestoration = 'manual';
+const SPOTS = 'creelpass.scroll';
+const spots = (() => { try { return JSON.parse(sessionStorage.getItem(SPOTS)) || {}; } catch { return {}; } })();
+let shown = null;   // the history entry whose page is on screen
+const newKey = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+function entryKey() {
+  if (!history.state || !history.state.k) history.replaceState({...(history.state || {}), k: newKey()}, '');
+  return history.state.k;
+}
+function persist() {
+  const keys = Object.keys(spots);
+  for (const k of keys.slice(0, Math.max(0, keys.length - 100))) delete spots[k];
+  try { sessionStorage.setItem(SPOTS, JSON.stringify(spots)); } catch { /* storage full or blocked: positions are kept for this page only */ }
+}
+function remember() {
+  if (shown) spots[shown] = {y: Math.round(window.scrollY), focus: focusKey()};
+  persist();
+}
+let scrollFrame = 0;
+window.addEventListener('scroll', () => {
+  if (scrollFrame) return;
+  scrollFrame = requestAnimationFrame(() => { scrollFrame = 0; if (shown) spots[shown] = {...spots[shown], y: Math.round(window.scrollY)}; });
+}, {passive: true});
+window.addEventListener('pagehide', remember);
 export function go(href, {replace = false} = {}) {
-  if (replace) history.replaceState({}, '', href); else history.pushState({}, '', href);
+  remember();
+  if (replace) history.replaceState({...(history.state || {}), k: entryKey()}, '', href); else history.pushState({k: newKey()}, '', href);
   render({top: !replace});
 }
 document.addEventListener('click', e => {
@@ -34,8 +61,8 @@ document.addEventListener('click', e => {
   e.preventDefault();
   go(a.getAttribute('href'));
 });
-window.addEventListener('popstate', () => render());
-history.scrollRestoration = 'auto';
+// The page being left keeps its place; the entry returned to gets its own back.
+window.addEventListener('popstate', () => { remember(); render({restore: true}); });
 async function loadCommon() {
   const [h, c, n] = await Promise.all([read('creelpass.household.list'), read('creelpass.cart.get'), read('creelpass.notifications.list', {unread_only: true})]);
   state.household = h; state.cart = c.cart; state.unread = n.unread;
@@ -76,16 +103,21 @@ function agencyFrame(content, path, crumbs) {
       el('div', {}, el('strong', {}, 'Top tasks'), el('p', {}, link('/catalog', 'Buy a fishing license')), el('p', {}, link('/cards', 'Report your catch')))));
 }
 let ticket = 0;
-// After a re-render of the same page (a filter, a save, the window regaining focus),
-// focus returns to the control that had it, found by its name or id.
+// After a re-render of the same page (a filter, a save, the window regaining focus) and after
+// Back, focus returns to the control that had it, found by its id, name, label or text; among
+// controls that look the same (a lake listed on several rows), the one at the same place.
+const sameAs = k => e => (k.id && e.id === k.id) || (k.name && e.getAttribute('name') === k.name) ||
+  (!k.id && !k.name && ((k.label && e.getAttribute('aria-label') === k.label) || (k.text && e.textContent.trim() === k.text)));
 function focusKey() {
-  const a = document.activeElement;
-  if (!a || a === document.body || !document.getElementById('app').contains(a)) return null;
-  return {tag: a.tagName, id: a.id, name: a.getAttribute('name'), label: a.getAttribute('aria-label'), text: a.tagName === 'BUTTON' || a.tagName === 'A' ? a.textContent.trim() : null};
+  const a = document.activeElement, app = document.getElementById('app');
+  if (!a || a === document.body || !app.contains(a)) return null;
+  const k = {tag: a.tagName, id: a.id, name: a.getAttribute('name'), label: a.getAttribute('aria-label'), text: a.tagName === 'BUTTON' || a.tagName === 'A' ? a.textContent.trim() : null};
+  k.nth = Math.max(0, [...app.querySelectorAll(k.tag)].filter(sameAs(k)).indexOf(a));
+  return k;
 }
 function findFocus(root, k) {
-  return [...root.querySelectorAll(k.tag)].find(e => (k.id && e.id === k.id) || (k.name && e.getAttribute('name') === k.name) ||
-    (!k.id && !k.name && ((k.label && e.getAttribute('aria-label') === k.label) || (k.text && e.textContent.trim() === k.text)))) || null;
+  const all = [...root.querySelectorAll(k.tag)].filter(sameAs(k));
+  return all[k.nth || 0] || all[0] || null;
 }
 // Values typed into a form that is kept across re-renders (data-keep) and not yet saved survive a re-render
 // caused by another control (a correction saved in a dialog, "Mark all read").
@@ -103,9 +135,12 @@ function restoreForms(root, kept) {
     f.setAttribute('data-dirty', '');
   }
 }
-export async function render({top = false} = {}) {
-  const mine = ++ticket, root = document.getElementById('app'), keep = top ? null : focusKey(), kept = top ? [] : keepForms(root);
-  const path = location.pathname, route = match(path);
+// render({top}) opens a new page at its top; render({restore}) returns to a history entry
+// (back, forward, reload) at its saved place; render() re-draws the page where it is.
+export async function render({top = false, restore = false} = {}) {
+  const fresh = top || restore, first = shown === null;
+  const mine = ++ticket, root = document.getElementById('app'), keep = fresh ? null : focusKey(), kept = fresh ? [] : keepForms(root);
+  const path = location.pathname, route = match(path), entry = entryKey();
   root.setAttribute('aria-busy', 'true');
   try {
     await connect();
@@ -116,19 +151,28 @@ export async function render({top = false} = {}) {
     const crumbs = out.crumbs || [['/rules', 'Fishing & Shellfishing'], [path, out.title || '']];
     document.title = (out.title ? out.title + ' · ' : '') + 'Creelpass';
     root.replaceChildren(route.frame === 'wild' ? wildFrame(out.node, path) : agencyFrame(out.node, path, crumbs));
+    fitTables(root);
     restoreForms(root, kept);
+    shown = entry;
+    const spot = restore ? spots[entry] : null;
     if (out.focus) out.focus();
-    else if (top) {
+    else if (top || (restore && !spot && !first)) {
       window.scrollTo(0, 0);
       const h = root.querySelector('main h1');
       if (h) { h.setAttribute('tabindex', '-1'); h.focus({preventScroll: true}); }
+    } else if (restore && spot) {
+      window.scrollTo(0, spot.y || 0);
+      const back = spot.focus && findFocus(root, spot.focus);
+      if (back) back.focus({preventScroll: true});
     } else if (keep) findFocus(root, keep)?.focus({preventScroll: true});
   } catch (e) {
     if (mine !== ticket) return;
     const body = el('div', {class: 'page-error'}, el('h1', {}, e.notFound ? 'Page not found' : 'Something went wrong'), errorBox(e.message), el('p', {}, link('/account', 'Go to your account')));
     root.replaceChildren(wildFrame(body, path));
+    shown = entry;
   } finally { if (mine === ticket) root.setAttribute('aria-busy', 'false'); }
 }
 // Refresh when the window regains focus so scenario events show up.
 window.addEventListener('focus', () => { if (!document.querySelector('dialog[open]') && !document.querySelector('form[data-dirty]')) render(); });
-render();
+// A reload returns to the place saved for this entry; a first visit starts at the top.
+render({restore: true});

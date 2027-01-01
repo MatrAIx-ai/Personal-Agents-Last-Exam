@@ -1,9 +1,9 @@
 # Creelpass evidence index
 
 Scope: the approved proposal `proposals/environment/creelpass.md` (plan approved on PR #535 at commit
-`f15aa70f`), updated for the implementation review of 2026-12-29 (section below). Runtime 1.6.0, Core API 1.2.0,
-Node.js 22.24 and 18.20 (unit tests 29/29, verifier 50/50, MCP acceptance 7/7 on both), Google Chrome via
-Playwright (Python) at 1280 x 900 and 390 x 844. All runs use the synthetic household; no real account data is in any run.
+`f15aa70f`), updated for the implementation review of 2026-12-29 and the re-review of 2027-01-01 (sections
+below). Runtime 1.6.0, Core API 1.2.0, Node.js 22.24 and 18.20 (unit tests 29/29, verifier 50/50, MCP acceptance
+7/7 on both), Google Chrome via Playwright (Python) at 1280 x 900, 1024 x 900, 768 x 900 and 390 x 844. All runs use the synthetic household; no real account data is in any run.
 
 | Workflow / requirement | Scope | Reference screenshots | Implemented sequence | Business and MCP tests | Data | Verdict |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -32,8 +32,8 @@ All 22 items of the review on PR #535 (reviewed commit `9d67fba6`). Screens are 
 | 4 | Rules list repeats orders | One line per order on the rules list and water pages; an order page lists its changes; one notification per order | `01-rules-one-line-per-order.png` (`run.json`: lines = orders); `tests/rules.test.cjs` "one notice for an order" |
 | 5 | A future rule shows too early | Trips are marked and notified from the rule's publication | `tests/rules.test.cjs` "a rule published later ..." |
 | 6 | No photographs | Every water searched on Wikimedia Commons: 56 water photographs and 2 page photographs, each with author, licence and source; 50 waters have no licensed photograph that shows them | `gui/public/photos/credits.json`; `data/photo-search.md`; `11-phone-water.png`; `w2-purchase/01-account-home.png` |
-| 7 | Pages wider than a phone | One-column layout below 760 px; tables scroll inside their box; cart panel below the products | `run.json` "page width at 390 px" (20 pages, all 390); `10-phone-catalog.png` |
-| 8 | New page opens in the middle | A new page opens at its top with focus on its title; back and forward keep their place | `05-new-page-at-top.png` (`run.json`: scrollY 0, focus H1) |
+| 7 | Pages wider than a phone | One-column layout below 760 px; tables scroll inside their box (cards on a phone since the re-review, item 2); cart panel below the products | `run.json` "page width at 390 px" (20 pages, all 390); `10-phone-catalog.png` |
+| 8 | New page opens in the middle | A new page opens at its top with focus on its title; back and forward keep their place (in long lists since the re-review, item 3) | `05-new-page-at-top.png` (`run.json`: scrollY 0, focus H1) |
 | 9 | Lists hide records | Stocking and creel lists in pages of 50 with "Showing 51-100 of N" | `06-stocking-page-2.png` |
 | 10 | Cart item can't be added after a removal | New items get a free item ID | `tests/review.test.cjs` item 10; `07-cart-remove-then-add.png` |
 | 11 | Buttons fail silently | Clear Cart, Remove, Cancel trip, Mark all read and Unsubscribe say why and offer Reload | `08-stale-action-message.png` |
@@ -54,6 +54,17 @@ mountain lake with the same name on the Scenic quadrangle. GNIS lists two Lake S
 name rule prefers class Lake over Reservoir. WDFW stocks the Black Diamond reservoir (kokanee fry and catchable
 trout), so `dev/build-seed.cjs` now names that GNIS point (1513479), and the map was exported again. The other
 seven lakes chosen by the same rule were checked against their quadrangles and are right (`data/places.json`).
+
+## Implementation re-review of 2027-01-01
+
+The three items of the re-review on PR #535 (reviewed commit `b01b176d`). Screens are in `gui/rereview/`;
+`gui/run.json` records each browser check.
+
+| # | Item | Fix | Evidence |
+| --- | --- | --- | --- |
+| 1 | Pages wider than the window at 768 and 1024 px | Below 1200 px the water page puts its photograph and map under the rules and the account home puts the privileges over the tiles; below 960 px the side menus go under the page; every table sits in a box that scrolls sideways when the table is wider than its column (`gui/style.css`, `fitTables` in `gui/js/ui.js`) | `run.json` "page width at 768 px" and "page width at 1024 px" (20 pages each, none wider than the window); `02-tablet-water.png`, `03-laptop-account.png` |
+| 2 | Tables on a phone break words | Below 640 px each table row is a card with the column names beside the values and the first cell as its heading; words break only when one word is wider than the line (the `overflow-wrap: anywhere` rules are gone); ARIA roles keep the cards readable as a table | `run.json` "cards at 390 px" (no word broken in the middle; the Report link inside the screen) and the same word check on `/account`, `/orders`, `/trips` and both reports; `01-phone-cards.png` |
+| 3 | Back loses the place in long lists | The App keeps the scroll position and focus of each history entry and restores them after the page is drawn again (`gui/js/app.js`); the browser's own restoration, which ran before the list was drawn, is off | `run.json` "back returns to the place in a long list": `/waters` 5000 to 5000, `/reports/stocking` 2500 to 2500, `/rules` 2000 to 2000, focus on the link that was used; `04-back-keeps-place.png` |
 
 ## Commands
 

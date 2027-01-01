@@ -76,6 +76,24 @@ export function pager(total, offset, size, path, query, noun) {
     pages > 1 ? el('p', {class: 'pager-links'}, page > 1 ? link(href(page - 1), '‹ Previous') : el('span', {class: 'muted'}, '‹ Previous'), ' Page ' + page + ' of ' + pages + ' ',
       page < pages ? link(href(page + 1), 'Next ›') : el('span', {class: 'muted'}, 'Next ›')) : null);
 }
+// Tables (re-review items 1 and 2). Each table sits in a box that scrolls sideways when the
+// table is wider than its column, so the page never gets wider than the window. Cells carry
+// their column's name, so on a phone each row shows as a card with the names beside the
+// values (style.css). ARIA roles keep the table readable as a table when it shows as cards.
+export function fitTables(root) {
+  for (const t of root.querySelectorAll('table.w-table, table.a-table')) {
+    if (!t.parentElement.classList.contains('table-box')) { const box = el('div', {class: 'table-box' + (t.classList.contains('a-table') ? ' table-box-a' : '')}); t.replaceWith(box); box.append(t); }
+    const heads = [...t.querySelectorAll(':scope > thead th')].map(th => th.textContent.trim());
+    if (!heads.length) continue;
+    t.classList.add('stack'); t.setAttribute('role', 'table');
+    for (const g of t.querySelectorAll(':scope > thead, :scope > tbody')) g.setAttribute('role', 'rowgroup');
+    for (const th of t.querySelectorAll(':scope > thead th')) th.setAttribute('role', 'columnheader');
+    for (const tr of t.querySelectorAll(':scope > thead > tr, :scope > tbody > tr')) {
+      tr.setAttribute('role', 'row');
+      [...tr.cells].forEach((td, i) => { if (td.tagName !== 'TD') return; td.setAttribute('role', 'cell'); if (heads[i]) td.setAttribute('data-label', heads[i]); });
+    }
+  }
+}
 // Licensed photographs (gui/public/photos/credits.json): every photo shows its author,
 // licence and source page.
 let credits = null;

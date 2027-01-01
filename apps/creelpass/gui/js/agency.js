@@ -7,7 +7,7 @@ const sim = r => r.source === 'task' ? el('span', {class: 'badge badge-sim'}, 'S
 const replaceQuery = (path, values, refresh) => {
   const u = new URLSearchParams();
   for (const [k, v] of Object.entries(values)) if (v) u.set(k, v);
-  history.replaceState({}, '', path + (u.toString() ? '?' + u : ''));
+  history.replaceState(history.state, '', path + (u.toString() ? '?' + u : ''));
   refresh();
 };
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];

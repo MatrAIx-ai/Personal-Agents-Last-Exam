@@ -5,6 +5,9 @@ public Web Host and drives Chrome through: W2 purchase with a quote_stale retry,
 entries with a rule warning and a crab card report, W4 trip turned affected by a rule
 event, W1 rule changes, plus reload/back/forward and console checks. Infra steps (clock,
 events) go through a separate Infra MCP connection (dev/infra.cjs).
+The review sections check the fixes of the implementation reviews: page widths at 390, 768
+and 1024 px, tables shown as cards on a phone with no word broken in the middle, and Back
+returning to the place in a long list.
 
 Run from the repository root:
   python3 apps/creelpass/tests/gui_workflows.py [--node PATH] [--out apps/creelpass/evidence/gui]
@@ -53,8 +56,9 @@ for line in host.stdout:
 base = access.split('/#')[0]
 counter = {}
 
-def shot(page, flow, name, expected, observed=None, focus=None):
-    page.evaluate('window.scrollTo(0, 0)')
+def shot(page, flow, name, expected, observed=None, focus=None, here=False):
+    if not here:
+        page.evaluate('window.scrollTo(0, 0)')
     if focus:
         page.locator(focus).first.scroll_into_view_if_needed()
     counter[flow] = counter.get(flow, 0) + 1
@@ -72,6 +76,22 @@ def ready(page):
 def go(page, path):
     page.goto(base + path)
     ready(page)
+
+# Words broken in the middle: a run of letters or digits laid out on two lines (the column
+# names of a table shown as cards are hidden from view and skipped).
+BROKEN_WORDS = """() => {
+  const out = [], walker = document.createTreeWalker(document.querySelector('main'), NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const p = n.parentElement;
+    if (!p || p.closest('thead') || !p.getClientRects().length) continue;
+    const re = /[A-Za-z0-9]{2,}/g; let m;
+    while ((m = re.exec(n.textContent))) {
+      const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length);
+      if (new Set([...r.getClientRects()].filter(x => x.width > 0).map(x => Math.round(x.top))).size > 1) out.push(m[0]);
+    }
+  }
+  return out;
+}"""
 
 def add_product(page, name, member, fmt=None):
     row = page.locator('li.w-row', has=page.locator('h3', has_text=name)).first
@@ -296,7 +316,53 @@ try:
         shot(page, 'review', 'phone-catalog', 'Item 7: catalog at 390 px; the cart panel is below the products and covers nothing')
         go(page, '/waters/ma-9')
         shot(page, 'review', 'phone-water', 'Items 6/7: Marine Area 9 at 390 px with its photograph, credit and licence')
+        # Re-review of 2027-01-01, item 2: on a phone each table row is a card; no word is broken
+        # in the middle and the Report link of the overdue card is on the screen.
+        go(page, '/cards')
+        words = page.evaluate(BROKEN_WORDS)
+        report = page.get_by_role('link', name='Report', exact=True).first.bounding_box()
+        log['mcp_checks'].append({'check': 'cards at 390 px', 'words_broken_mid_word': words, 'report_link': report})
+        assert words == [] and report and report['x'] >= 0 and report['x'] + report['width'] <= 390, (words, report)
+        for path in ['/account', '/orders', '/trips', '/reports/stocking', '/reports/creel']:
+            go(page, path); w = page.evaluate(BROKEN_WORDS)
+            assert w == [], (path, w)
+        go(page, '/cards')
+        page.get_by_role('link', name='Report', exact=True).first.scroll_into_view_if_needed()
+        shot(page, 'rereview', 'phone-cards', 'Item 2: /cards at 390 px, each card a block with its fields named; whole words; Report link visible',
+             focus='a:text-is("Report")')
+        # Item 1: no page is wider than the window on a tablet or a small laptop.
+        for w in (768, 1024):
+            page.set_viewport_size({'width': w, 'height': 900})
+            wide = {}
+            for path in ['/', '/account', '/catalog', '/cart', '/orders', '/licenses', '/cards', '/cards/' + fish, '/trips', '/trips/new', '/notifications', '/household',
+                         '/rules', '/rules/wsr-26-17-062-00x-4-1', '/reports', '/reports/stocking', '/reports/creel', '/waters', '/waters/ma-9', '/waters/w-skykomish-river']:
+                go(page, path); wide[path] = page.evaluate('document.documentElement.scrollWidth')
+            log['mcp_checks'].append({'check': 'page width at %d px' % w, 'widths': wide})
+            assert all(v <= w for v in wide.values()), (w, wide)
+        page.set_viewport_size({'width': 768, 'height': 900})
+        go(page, '/waters/ma-9')
+        shot(page, 'rereview', 'tablet-water', 'Item 1: Marine Area 9 at 768 px; the photograph and the map sit under the rules, nothing cut off', focus='.a-figures')
+        page.set_viewport_size({'width': 1024, 'height': 900})
+        go(page, '/account')
+        shot(page, 'rereview', 'laptop-account', 'Item 1: account home at 1024 px; privileges over the tiles, all inside the window')
         page.set_viewport_size({'width': 1280, 'height': 900})
+        # Item 3: Back returns to the place in a long list, after the list is drawn again.
+        back = {}
+        for path, y, sel in (('/waters', 5000, 'ul.a-results a'), ('/reports/stocking', 2500, 'main table a'), ('/rules', 2000, 'main a[href^="/rules/"]')):
+            go(page, path)
+            page.evaluate('y => window.scrollTo(0, y)', y); page.wait_for_timeout(200)
+            before = page.evaluate('window.scrollY')
+            idx = page.evaluate("sel => [...document.querySelectorAll(sel)].findIndex(a => { const r = a.getBoundingClientRect(); return r.top > 80 && r.bottom < innerHeight - 20; })", sel)
+            page.locator(sel).nth(idx).click(); ready(page)
+            opened = page.evaluate('window.scrollY')
+            page.go_back(); ready(page); page.wait_for_timeout(500)
+            after = page.evaluate('window.scrollY')
+            same = page.evaluate('([sel, i]) => document.activeElement === document.querySelectorAll(sel)[i]', [sel, idx])
+            back[path] = {'before': before, 'opened_at': opened, 'after_back': after, 'focus_on_the_link_used': same}
+            assert opened == 0 and abs(after - before) <= 1 and same, (path, back[path])
+        log['mcp_checks'].append({'check': 'back returns to the place in a long list', 'positions': back})
+        shot(page, 'rereview', 'back-keeps-place', 'Item 3: Back to the rule changes list returns to 2000 px, where the rule was opened, with focus on its link: ' +
+             '; '.join('%s %d to %d' % (k, v['before'], v['after_back']) for k, v in back.items()), here=True)
         go(page, '/no-such-page')
         shot(page, 'errors', 'not-found', 'Unknown route shows a not-found page')
         b.close()

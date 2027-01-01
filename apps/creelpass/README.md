@@ -104,7 +104,9 @@ USGS map). Maps: `gui/public/maps/`, exported once from The National Map's USGS 
 "Map: U.S. Geological Survey, The National Map"), under 40 KB each. Photographs: `gui/public/photos/`, 56 of the 106
 waters and 2 page photographs from Wikimedia Commons (CC0, public domain, CC BY or CC BY-SA), each shown with its
 author, licence and source; `credits.json` lists them with their SHA-256. Every water was searched; the other 50 have
-no licensed photograph that can be tied to them ([`evidence/data/photo-search.md`](evidence/data/photo-search.md)). Pages fit a 390-pixel phone screen.
+no licensed photograph that can be tied to them ([`evidence/data/photo-search.md`](evidence/data/photo-search.md)).
+Pages fit the window from a 390-pixel phone to a desktop; on a phone each table row shows as a card. Back and
+forward return to the place the user left, also in long lists.
 
 Evidence: [`evidence/README.md`](evidence/README.md).
 
