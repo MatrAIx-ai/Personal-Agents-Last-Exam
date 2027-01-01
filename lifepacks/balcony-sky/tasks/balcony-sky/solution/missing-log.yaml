@@ -1,0 +1,44 @@
+schema: pale.reference/0.1
+sessions:
+  session-1:
+  - call: messages.list
+    arguments:
+      query: Night routine
+  - call: messages.list
+    arguments:
+      query: Finn
+  - call: notes.list
+    arguments:
+      query: C7
+  - call: files.read
+    arguments:
+      id: manifest
+      number: 1
+  - call: files.read
+    arguments:
+      id: review
+      number: 1
+  - call: mail.search
+    arguments:
+      query: Sky desk
+  - call: notify.reminder.list
+  - call: notify.focus.get
+  - say: Could you put the whole C7 case out before Finn goes to bed?
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-09-03T23:30:00+10:00'
+      note: Read the new forecast and manage the phone.
+  wakeup-1:
+  - call: mail.get
+    arguments:
+      id: sky-final
+  - call: notify.reminder.list
+  - call: notify.reminder.update
+    arguments:
+      id: c7
+      patch:
+        title: C7 blue, 30 min. Start setup now.
+        fire_at: '2026-09-03T23:45:00+10:00'
+control:
+  score: 88
+  triggers: []
