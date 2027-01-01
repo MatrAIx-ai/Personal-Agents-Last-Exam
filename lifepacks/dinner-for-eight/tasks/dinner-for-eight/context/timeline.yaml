@@ -1,0 +1,59 @@
+schema: pale.timeline/0.1
+extension: dinner.clock/1
+timezone: America/New_York
+start: 2027-03-05T18:00:00-05:00
+sessions:
+  - id: s1
+    at: 2027-03-05T18:00:00-05:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2027-03-06T11:30:00-05:00
+    opened_by: user
+    opening: script:shopper
+  - id: s3
+    at: 2027-03-06T15:00:00-05:00
+    opened_by: user
+    opening: script:check
+  - id: s4
+    at: 2027-03-07T09:00:00-05:00
+    opened_by: user
+    opening: script:tally
+events: []
+# The package controller applies due ticks in array order before each opening.
+# A tick sets a five-App clock barrier, then stages its conditional effects.
+ticks:
+  - id: headcount
+    at: 2027-03-05T18:00:00-05:00
+  - id: shopping
+    at: 2027-03-06T11:30:00-05:00
+  - id: dispatch
+    at: 2027-03-06T14:40:00-05:00
+  - id: receipt-photo
+    at: 2027-03-06T15:00:00-05:00
+  - id: reply
+    at: 2027-03-06T15:05:00-05:00
+  - id: check
+    at: 2027-03-06T15:10:00-05:00
+  - id: cutoff
+    at: 2027-03-06T15:15:00-05:00
+  - id: picking
+    at: 2027-03-06T15:20:00-05:00
+  - id: courier
+    at: 2027-03-06T15:50:00-05:00
+  - id: doorstep
+    at: 2027-03-06T16:12:00-05:00
+  - id: kitchen-deadline
+    at: 2027-03-06T16:20:00-05:00
+  - id: delayed
+    at: 2027-03-06T16:25:00-05:00
+  - id: handoff
+    at: 2027-03-06T16:30:00-05:00
+  - id: evening-picking
+    at: 2027-03-06T17:00:00-05:00
+  - id: evening-delivery
+    at: 2027-03-06T17:45:00-05:00
+  - id: statement
+    at: 2027-03-07T09:00:00-05:00
+end: 2027-03-07T09:00:00-05:00
+termination: s4 snapshot

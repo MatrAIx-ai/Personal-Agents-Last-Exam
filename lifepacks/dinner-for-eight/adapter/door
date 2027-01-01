@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+: "${PALE_TASK_DIR:=/opt/pale-task}"
+case "${1:-}" in
+  session) exec node "$PALE_TASK_DIR/pale-task.cjs" session - ;;
+  mcp) exec node "$PALE_TASK_DIR/pale-task.cjs" mcp "${2:-}" ;;
+  *) exit 2 ;;
+esac
