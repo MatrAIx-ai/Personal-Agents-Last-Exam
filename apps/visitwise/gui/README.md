@@ -30,13 +30,14 @@ stops it.
 
 | Address | Page |
 | --- | --- |
-| `/` | Home: the public page, and one's next visits and care team when logged in |
+| `/` | Home: the public page; logged in also My Visitwise, with one's next visits, Recently saved, Well Guide and care team |
 | `/search` | Results: filters, list, map |
 | `/doctor/<id>` | A clinician or a care site, as a sheet over the results, with the booking card |
 | `/specialties`, `/specialties/<id>` | All specialties; one specialty in a city |
 | `/doctors`, `/practices`, `/hospitals`, `/insurance`, `/locations`, `/conditions`, `/procedures`, `/treatments`, and one record of each | The directories |
 | `/book/<hold>` | Booking a held time |
 | `/appointments`, `/appointments/<id>`, `…/reschedule`, `…/cancel`, `…/review` | Visits |
+| `/well-guide` | The Well Guide: each one's routine visits, from the visits booked here; no advice |
 | `/care-team`, `/messages`, `/account/insurance`, `/account/family`, `/account/reviews`, `/account/fees`, `/account/profile`, `/account/settings` | The account |
 | `/login`, `/signup`, `/password` | Logging in |
 | `/how-it-works`, `/help`, `/help/<topic>`, `/about`, `/about/<page>`, `/privacy-choices` | Information |
@@ -54,6 +55,7 @@ links of notices), and an unknown record has its own page with a way on.
 | `src/router.js`, `shell.js`, `links.js`, `session.js` | Routes; the header, menus and footer; what each entry leads to, or says it is not here; logged in or not |
 | `src/bridge.js`, `dialog.js` | Calls to the App one at a time, the version each write needs, one resend of a lost write, and the messages of a refused one |
 | `src/parts.js`, `format.js`, `meta.js`, `places.js`, `searchbar.js` | Shared pieces; times and money; words for codes; cities, boroughs and ZIP codes; the search bar and the plan picker |
+| `src/guide.js` | What the Well Guide makes of the household's visits |
 | `src/map.js`, `geo/` | The map, drawn from one base map per city |
 | `src/avatar.js`, `marks.js` | Portraits, the outline and the building mark; carrier and practice marks |
 | `src/pages/` | The pages |

@@ -10,7 +10,7 @@ import {h, icon, link, notHere, denied} from './dom.js';
 import {allowed} from './bridge.js';
 import {BRAND} from './meta.js';
 import {signedIn, logOut} from './session.js';
-import {DIRECTORIES, ACCOUNT_LINKS, ABOUT_LINKS, DISCOVER_LINKS, DOCTOR_LINKS, NOT_HERE, SOCIAL, entry, storeBadges} from './links.js';
+import {DIRECTORIES, ACCOUNT_LINKS, MAIN_LINKS, ABOUT_LINKS, DISCOVER_LINKS, DOCTOR_LINKS, NOT_HERE, SOCIAL, entry, storeBadges} from './links.js';
 import {dateShort, time, zoneShort, localDate} from './format.js';
 
 let parts;
@@ -60,9 +60,10 @@ function accountEnd() {
     count.hidden = !unread;
     count.textContent = unread > 99 ? '99+' : String(unread);
     bell.setAttribute('aria-label', unread ? 'Messages, ' + unread + ' unread' : 'Messages');
-    const out = h('button', {type: 'button', class: 'menu-item', role: 'menuitem', onclick: () => logOut()}, 'Log out');
+    const out = h('button', {type: 'button', class: 'menu-item', role: 'menuitem', onclick: () => logOut()}, 'Sign out');
     if (!allowed('session.sign_out')) denied(out);
-    mine.set([...ACCOUNT_LINKS.map(([label, href]) => [label, href, label === 'Messages' ? unread : 0]), {rule: true}, out]);
+    const entries = xs => xs.map(([label, href]) => [label, href, label === 'Messages' ? unread : 0]);
+    mine.set([...entries(MAIN_LINKS), {rule: true}, ...entries(ACCOUNT_LINKS.slice(MAIN_LINKS.length)), {rule: true}, out]);
     box.replaceChildren(bell, mine.root);
   };
   return {box, set};
@@ -96,7 +97,7 @@ function phoneMenu() {
   function main() {
     const inside = signedIn(state.household);
     const holder = state.household && (state.household.patients || []).find(p => p.relationship === 'self');
-    const out = h('button', {type: 'button', class: 'pm-item', onclick: () => { close(); logOut(); }}, 'Log out');
+    const out = h('button', {type: 'button', class: 'pm-item', onclick: () => { close(); logOut(); }}, 'Sign out');
     if (!allowed('session.sign_out')) denied(out);
     dlg.replaceChildren(h('div', {class: 'pm-top'}, link('/', {class: 'brand', 'aria-label': BRAND + ' home'}, icon('logo', 'brand-mark'), h('span', {class: 'brand-name'}, BRAND)), x()),
       inside ? h('section', {class: 'pm-hello'}, h('h2', {}, holder ? 'Hello, ' + holder.first_name : 'Your account'), h('p', {}, state.clock), link('/appointments', {class: 'btn btn-primary'}, 'Your appointments'))
@@ -120,10 +121,10 @@ export function buildShell() {
   const pm = phoneMenu();
   const burger = () => h('button', {type: 'button', class: 'nav-burger', 'aria-label': 'Open the menu', 'aria-haspopup': 'dialog', onclick: () => pm.open()}, icon('menu'));
 
-  // Browse: the most used specialties in two columns, and the nine directories.
+  // Browse: the nine directories first, in the reference's order, then the most used specialties in two columns.
   const colA = h('div', {class: 'browse-col'}), colB = h('div', {class: 'browse-col'});
   const browse = menu('Browse', [], {cls: 'nav-link', panel: 'browse-panel'});
-  browse.list.replaceChildren(colA, colB, h('div', {class: 'browse-dirs'}, DIRECTORIES.map(([label, href]) => link(href, {class: 'menu-item'}, label))));
+  browse.list.replaceChildren(h('div', {class: 'browse-dirs'}, DIRECTORIES.map(([label, href]) => link(href, {class: 'menu-item'}, label))), colA, colB);
   colA.append(link('/specialties', {class: 'menu-item browse-all'}, 'See all specialties A–Z'));
 
   const endA = accountEnd(), endB = accountEnd();

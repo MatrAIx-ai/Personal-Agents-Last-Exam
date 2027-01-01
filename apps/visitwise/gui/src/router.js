@@ -24,6 +24,7 @@ import {bookPage} from './pages/book.js';
 import {appointmentsPage, appointmentPage} from './pages/appointments.js';
 import {reschedulePage, cancelPage, reviewPage} from './pages/visit-actions.js';
 import {careTeamPage, messagesPage, insurancePage, familyPage, reviewsPage, feesPage, profilePage, settingsPage} from './pages/account.js';
+import {wellGuidePage} from './pages/guide.js';
 import {loginPage, signupPage, passwordPage} from './pages/auth.js';
 import {helpPage, helpTopicPage, howPage, aboutPage, privacyChoicesPage} from './pages/info.js';
 
@@ -56,6 +57,7 @@ const ROUTES = [
   {id: 'vw-reschedule', re: new RegExp('^/appointments/' + ID + '/reschedule$'), page: reschedulePage, account: 'Reschedule a visit', missing: 'appointment', params: id},
   {id: 'vw-cancel', re: new RegExp('^/appointments/' + ID + '/cancel$'), page: cancelPage, account: 'Cancel a visit', missing: 'appointment', params: id},
   {id: 'vw-review', re: new RegExp('^/appointments/' + ID + '/review$'), page: reviewPage, account: 'Review a visit', missing: 'appointment', params: id},
+  {id: 'vw-well-guide', path: '/well-guide', page: wellGuidePage, account: 'Your Well Guide'},
   {id: 'vw-care-team', path: '/care-team', page: careTeamPage, account: 'Your care team'},
   {id: 'vw-messages', path: '/messages', page: messagesPage, account: 'Your messages'},
   {id: 'vw-insurance-cards', path: '/account/insurance', page: insurancePage, account: 'Your insurance'},

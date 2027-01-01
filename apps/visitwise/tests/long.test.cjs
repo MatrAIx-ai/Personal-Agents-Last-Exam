@@ -3,3 +3,4 @@
 process.env.VISITWISE_TEST_ALL = '1';
 require('./workflows/filters.cjs');
 require('./workflows/third-look.cjs');
+require('./workflows/well-guide.cjs');

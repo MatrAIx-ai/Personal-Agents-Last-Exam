@@ -139,6 +139,8 @@ export function pager(page, pages, {hrefOf, onGo, label = 'Result pages', cls = 
     step(page + 1, 'Next page', 'chevron-right', page >= pages));
 }
 
+// A clinician of care_team.get whom the family has visited or is about to; the others are only saved.
+export const visited = c => c.visit_count > 0 || Boolean(c.next_visit);
 // The save heart: visitwise.saved.add / saved.remove with the version observed when the page rendered. Someone who is
 // logged out is asked to log in first, and comes back to this page.
 export function saveButton(providerId, saved, {variant = 'icon', small = false, onChange, name = 'this clinician', household = null} = {}) {
@@ -153,7 +155,7 @@ export function saveButton(providerId, saved, {variant = 'icon', small = false, 
   holder.append(ui.errorBox, ui.conflictBox);
   const w = writer(ui, {reload: async () => { if (onChange) await onChange(); }});
   btn.addEventListener('click', () => w.submit(on ? 'saved.remove' : 'saved.add', {provider_id: providerId}, async () => {
-    toast(on ? 'Removed from your care team.' : 'Saved to your care team.');
+    toast(on ? 'No longer saved.' : 'Saved. You find it on My ' + BRAND + '.');
     if (onChange) await onChange();
   }));
   return holder;

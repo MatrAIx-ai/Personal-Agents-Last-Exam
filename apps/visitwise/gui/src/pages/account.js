@@ -1,4 +1,4 @@
-// The pages of someone's account, each beside the same list of sections: vw-care-team /care-team, vw-messages /messages,
+// The pages of someone's account, each beside the same list of sections (the Well Guide is in guide.js): vw-care-team /care-team, vw-messages /messages,
 // vw-insurance-cards /account/insurance, vw-family /account/family, vw-my-reviews /account/reviews, vw-fees /account/fees,
 // vw-profile /account/profile and vw-settings /account/settings. Every change is one tool call from a dialog or a switch.
 import {h, icon, link, denied, notHere} from '../dom.js';
@@ -7,7 +7,7 @@ import {portrait} from '../avatar.js';
 import {carrierLogo} from '../marks.js';
 import {modal, inline, writer, settle, remark, field, select, toast} from '../dialog.js';
 import {zipRefusal} from './auth.js';
-import {catalog, starRow, providerHref, saveButton, orNotListed, metroName, showMore} from '../parts.js';
+import {catalog, visited, starRow, providerHref, saveButton, orNotListed, metroName, showMore} from '../parts.js';
 import {dateLong, dateMedium, localDate, timeTz, instant, instantLong, money, count, addDays, ageText, phoneOf} from '../format.js';
 import {relationshipLabel, planText, planShort, TERMS_NOTE} from '../meta.js';
 import {ACCOUNT_LINKS, NOT_HERE} from '../links.js';
@@ -64,9 +64,9 @@ export async function careTeamPage(ctx) {
         c.last_visit ? h('p', {}, h('b', {}, 'Last visit: '), link('/appointments/' + encodeURIComponent(c.last_visit.appointment_id), {}, dateMedium(localDate(c.last_visit.start))), ' · ' + c.last_visit.visit_reason + (nameOf(c.last_visit.patient_id) ? ' for ' + nameOf(c.last_visit.patient_id) : '')) : null,
         h('p', {class: 'muted'}, c.visit_count ? count(c.visit_count, 'visit') + ' so far' : 'No visits yet'))),
     h('div', {class: 'ap-actions'}, link(providerHref(c.provider.id, c.last_visit ? {patient: c.last_visit.patient_id} : {}), {class: 'btn btn-primary btn-small'}, c.visit_count ? 'Book again' : 'Book online'), saveButton(c.provider.id, c.saved, {variant: 'button', small: true, name: c.provider.display_name, household, onChange: () => ctx.refresh()})));
-  return accountPage(household, 'care-team', {title: 'Your care team', heading: 'Care team', line: 'The doctors you saved, and everyone your family has seen or is about to see.', route: 'care-team'},
+  return accountPage(household, 'care-team', {title: 'Your care team', heading: 'Care team', line: 'The doctors you saved, and those your family has seen or is about to see.', route: 'care-team'},
     h('div', {class: 'acct-tools'}, h('nav', {class: 'tabs', 'aria-label': 'Which doctors'}, [['', 'All', all.length], ['saved', 'Saved', all.filter(c => c.saved).length], ['seen', 'Seen before', all.filter(c => c.visit_count).length]].map(([k, l, n]) => link(href(k, who), {class: 'tab' + (k === show ? ' is-on' : ''), 'aria-current': k === show ? 'page' : null}, l + ' (' + n + ')'))), people.length > 1 ? person : null),
-    xs.length ? h('div', {class: 'cards'}, xs.map(row)) : h('div', {class: 'empty ap-empty'}, h('p', {}, 'Nobody here yet. Save a doctor from their profile to keep them in reach.'), link('/doctors', {class: 'ulink'}, 'Browse doctors')));
+    xs.length ? [['Recently saved', xs.filter(c => !visited(c)).sort((a, b) => Date.parse(b.saved_at) - Date.parse(a.saved_at))], ['Doctors your family visits', xs.filter(visited)]].filter(([, list]) => list.length).map(([head, list]) => h('section', {class: 'team-part'}, h('h2', {class: 'section-title'}, head), h('div', {class: 'cards'}, list.map(row)))) : h('div', {class: 'empty ap-empty'}, h('p', {}, 'Nobody here yet. Save a doctor from their profile to keep them in reach.'), link('/doctors', {class: 'ulink'}, 'Browse doctors')));
 }
 
 // ---------- messages ----------
@@ -232,9 +232,18 @@ export async function settingsPage(ctx) {
     return h('div', {class: 'switch-row'}, h('div', {}, h('p', {}, h('b', {}, label)), h('p', {class: 'muted small'}, line)), may('preferences.update', b));
   };
   const always = (label, line) => h('div', {class: 'switch-row'}, h('div', {}, h('p', {}, h('b', {}, label)), h('p', {class: 'muted small'}, line)), h('span', {class: 'always-on'}, 'Always on'));
-  card.append(h('h2', {}, 'What we write to you about'), row('reminders_email', 'Visit reminders by email', 'Before each visit.'), row('reminders_text', 'Visit reminders by text', 'Your choice is kept, but this site cannot send text messages.'), row('review_requests_email', 'Asking for a review', 'After a visit.'), row('news_email', 'News from Visitwise', 'New cities and features.'),
+  card.append(h('h2', {}, 'Notifications'), h('p', {class: 'muted small'}, 'What we write to you about.'), row('reminders_email', 'Visit reminders by email', 'Before each visit.'), row('reminders_text', 'Visit reminders by text', 'Your choice is kept, but this site cannot send text messages.'), row('review_requests_email', 'Asking for a review', 'After a visit.'), row('news_email', 'News from Visitwise', 'New cities and features.'),
     always('Bookings and changes', 'When a visit is booked, moved or canceled.'), always('Insurance and fees', 'When a plan stops being in network, or a fee is noted.'), ui.conflictBox, ui.errorBox);
-  return accountPage(household, 'settings', {title: 'Settings', route: 'settings'}, h('div', {class: 'cards'}, card,
-    h('section', {class: 'card'}, h('h2', {}, 'Logging in'), dl([['Email', a.email], ['Password', a.password_updated_at ? 'Last changed ' + instantLong(a.password_updated_at, tz) : 'Set']]), h('div', {class: 'btn-row'}, link('/password', {class: 'btn btn-outline btn-small'}, 'Change your password'), may('session.sign_out', btn('Log out', () => logOut())))),
+  // The sections in the reference's order. Those with a page of their own say what is on it and lead there.
+  const me = r.holder || {}, people = household.patients || [], cards = people.reduce((n, x) => n + (x.coverages || []).filter(c => c.active_today).length, 0);
+  const part = (title, text, ...actions) => h('section', {class: 'card'}, h('h2', {}, title), h('p', {}, text), h('div', {class: 'btn-row'}, actions));
+  const to = (href, label) => link(href, {class: 'btn btn-outline btn-small'}, label);
+  return accountPage(household, 'settings', {title: 'Settings', route: 'settings'}, h('div', {class: 'cards'},
+    part('Personal information', [me.first_name ? full(me) : '', a.email, a.phone].filter(Boolean).join(' · '), to('/account/profile', 'See and change')),
+    part('Family members', people.map(x => x.first_name).join(', '), to('/account/family', 'See your family')),
+    h('section', {class: 'card'}, h('h2', {}, 'Login and security'), dl([['Email', a.email], ['Password', a.password_updated_at ? 'Last changed ' + instantLong(a.password_updated_at, tz) : 'Set']]), h('div', {class: 'btn-row'}, link('/password', {class: 'btn btn-outline btn-small'}, 'Change your password'), may('session.sign_out', btn('Sign out', () => logOut())))),
+    card,
+    part('Permissions', 'What a site or an app may use on your device.', notHere('button', {class: 'btn btn-outline btn-small'}, NOT_HERE.permissions, 'See permissions')),
+    part('Insurance & ID cards', cards ? count(cards, 'plan') + ' in effect today' : 'No plan in effect today', to('/account/insurance', 'See your cards')),
     h('section', {class: 'card'}, h('h2', {}, 'Privacy'), h('p', {}, link('/privacy-choices', {class: 'ulink'}, 'Your privacy choices'), ' · ', link('/about/privacy', {class: 'ulink'}, 'How we handle your information')))));
 }

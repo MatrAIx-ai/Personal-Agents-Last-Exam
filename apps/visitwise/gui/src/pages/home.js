@@ -7,7 +7,8 @@ import {read, allowed} from '../bridge.js';
 import {portrait, offersVideo} from '../avatar.js';
 import {carrierLogo} from '../marks.js';
 import {searchBar, searchHref, pickPlan} from '../searchbar.js';
-import {catalog, starsOf, providerHref, factLine, factItems, placeText, accordion, reasonHref, specialtyHref, metroName, reasonsFor, sideScroll} from '../parts.js';
+import {guideInShort, readGuide} from './guide.js';
+import {catalog, visited, starsOf, providerHref, factLine, factItems, placeText, accordion, reasonHref, specialtyHref, metroName, reasonsFor, sideScroll} from '../parts.js';
 import {localDate, daysBetween, dateShort, count, instantDay, timeTz, inWords} from '../format.js';
 import {specialtyIcon, statusLabel, BRAND} from '../meta.js';
 import {setSpecialties} from '../shell.js';
@@ -88,10 +89,11 @@ export async function homePage(ctx) {
   const PRIMARY = new Set(['primary-care-doctors', 'family-physicians', 'internists']), isOf = s => p => p.primary_specialty.id === s.id || (s.id === 'primary-care-doctors' && PRIMARY.has(p.primary_specialty.id));
   const ratedOf = (r, s) => (r.results || []).filter(x => x.provider.review_count && isOf(s)(x.provider));
   const area = metro.id ? {metro: metro.id} : zip ? {zip} : {};
-  const [tops, soonest, upcoming, hospitals] = await Promise.all([
+  const [tops, soonest, own, team, hospitals] = await Promise.all([
     Promise.all(care.map(s => read('search', {specialty_id: s.id, sort: 'rating', ...area}))),
     read('search', {specialty_id: second.id, sort: 'soonest', ...(zip ? {zip} : {})}),
-    inside ? read('appointments.list', {when: 'upcoming'}) : null,
+    inside ? readGuide(household) : null,
+    inside ? read('care_team.get', {}) : null,
     allowed('hospitals.list') ? read('hospitals.list', {}).catch(() => null) : null
   ]);
 
@@ -106,19 +108,21 @@ export async function homePage(ctx) {
       notHere('button', {}, NOT_HERE.assistant, icon('sparkle'), 'Care assistant'), h('button', {type: 'button', class: 'is-on', 'aria-pressed': 'true', onclick: () => bar.querySelector('input').focus()}, 'Classic search')),
     bar);
 
-  // Someone's own visits and clinicians, once logged in.
-  const next = ((upcoming && upcoming.appointments) || []).filter(a => a.status === 'booked').slice(0, 3);
-  const saved = household.saved_providers || [];
-  const mine = !inside ? null : h('section', {class: 'home-mine'}, h('div', {class: 'mine-cols'},
-    h('div', {class: 'home-visits-sec'}, h('div', {class: 'section-head'}, h('h2', {class: 'section-title'}, 'Your next visits'), link('/appointments', {class: 'ulink'}, 'All appointments')),
+  // My Visitwise, once logged in: one's next visits, the doctors saved and not visited yet, the Well Guide, and the care team of
+  // those the family has visited or is about to.
+  const next = ((own && own.booked) || []).filter(a => a.status === 'booked').slice(0, 3);
+  const doctors = (team && team.clinicians) || [], known = doctors.filter(visited).slice(0, 4), recent = doctors.filter(c => !visited(c)).sort((a, b) => Date.parse(b.saved_at) - Date.parse(a.saved_at)).slice(0, 3);
+  const chips = list => h('div', {class: 'saved-strip'}, list.map(({provider: p}) => link(providerHref(p.id), {class: 'saved-chip'}, portrait(p, {size: 48}), h('span', {}, h('span', {class: 'saved-name'}, p.display_name), h('span', {class: 'saved-spec'}, p.primary_specialty.label)))));
+  const mine = !inside ? null : h('section', {class: 'home-mine', 'aria-label': 'My ' + BRAND}, h('p', {class: 'eyebrow'}, 'My ' + BRAND), h('div', {class: 'mine-cols' + (recent.length ? '' : ' no-recent')},
+    h('section', {class: 'home-visits-sec'}, h('div', {class: 'section-head'}, h('h2', {class: 'section-title'}, 'Your next visits'), link('/appointments', {class: 'ulink'}, 'All appointments')),
       next.length ? h('div', {class: 'home-visits'}, next.map(a => link('/appointments/' + encodeURIComponent(a.id), {class: 'visit-line'}, portrait(a.provider, {size: 48}),
         h('span', {class: 'visit-when'}, instantDay(a.start) + ', ' + timeTz(a.start, a.tz_label)), h('span', {class: 'visit-who'}, a.provider.display_name + ' · ' + a.visit_reason.label),
         h('span', {class: 'status-chip status-' + statusLabel(a.status)[1]}, statusLabel(a.status)[0]), h('span', {class: 'visit-for'}, 'For ' + a.patient.first_name))))
         : h('p', {class: 'empty'}, 'No upcoming visits. Search above to book one.')),
-    h('div', {class: 'home-saved'}, h('div', {class: 'section-head'}, h('h2', {class: 'section-title'}, 'Your care team'), link('/care-team', {class: 'ulink'}, 'See all')),
-      saved.length ? h('div', {class: 'saved-strip'}, saved.slice(0, 3).map(p => link(providerHref(p.id), {class: 'saved-chip'}, portrait(p, {size: 48}),
-        h('span', {}, h('span', {class: 'saved-name'}, p.display_name), h('span', {class: 'saved-spec'}, p.primary_specialty.label)))))
-        : h('p', {class: 'empty'}, 'Save a doctor to keep them here.'))));
+    recent.length ? h('section', {class: 'home-recent'}, h('div', {class: 'section-head'}, h('h2', {class: 'section-title'}, 'Recently saved'), link('/care-team?show=saved', {class: 'ulink'}, 'See all saved')), chips(recent)) : null,
+    guideInShort(own.guide),
+    h('section', {class: 'home-team'}, h('div', {class: 'section-head'}, h('h2', {class: 'section-title'}, 'Your care team'), link('/care-team', {class: 'ulink'}, 'See all')),
+      known.length ? chips(known) : h('p', {class: 'empty'}, 'The doctors your family visits will be here.'))));
 
   const plural = s => String(s.plural || s.label);
   const plans = plansBand({cat, household, cls: 'home-plans section', title: 'Find someone in your network: ' + count(cat.plans.length, 'plan') + ' to choose from',

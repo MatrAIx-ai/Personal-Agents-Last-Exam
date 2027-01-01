@@ -13,19 +13,19 @@ const sentText = (p, m) => JSON.stringify(callsSince(p, m).map(c => c.args));
 test('log out and in: the header, the home page and the account pages follow the session; a typed password is never sent', async () => {
   await fresh();
   const {page} = kit, e0 = errorsMark(), email = kit.H.account.email;
-  const seq = new Sequence('log-in', 'Log out, an account page that asks to log in, and back in');
+  const seq = new Sequence('log-in', 'Sign out, an account page that asks to log in, and back in');
   await go('/');
   let m = mark(page);
   await seen(page.getByRole('button', {name: holder().first_name})).click();
-  await act(page, seen(page.getByRole('menuitem', {name: 'Log out'}).or(page.getByRole('button', {name: 'Log out'}))));
+  await act(page, seen(page.getByRole('menuitem', {name: 'Sign out'}).or(page.getByRole('button', {name: 'Sign out'}))));
   committed(page, m, 'session.sign_out');
   assert.equal((await ok('household.get')).session.signed_in, false);
   await go('/');
   assert.ok(await seen(page.getByRole('button', {name: 'Log in'})).isVisible());
   assert.ok(await seen(page.getByRole('link', {name: 'Sign up'})).isVisible());
   assert.equal(await page.getByRole('heading', {name: 'Your next visits'}).count(), 0, 'no visits on the public home page');
-  await seq.step(page, 'logged-out', 'Log out: the public home page', {since: m});
-  for (const p of ['/appointments', '/care-team', '/messages', '/account/insurance', '/account/family', '/account/fees', '/account/reviews', '/account/profile', '/account/settings']) {
+  await seq.step(page, 'logged-out', 'Sign out: the public home page', {since: m});
+  for (const p of ['/appointments', '/well-guide', '/care-team', '/messages', '/account/insurance', '/account/family', '/account/fees', '/account/reviews', '/account/profile', '/account/settings']) {
     await go(p);
     const link = main().getByRole('link', {name: 'Log in'});
     assert.equal(await link.getAttribute('href'), '/login?next=' + encodeURIComponent(p), p + ' asks to log in and comes back');
@@ -98,9 +98,10 @@ test('saved clinicians: save from a profile, see it in the care team and on the 
   assert.equal(await save.getAttribute('aria-pressed'), 'true');
   await go('/care-team?show=saved');
   const row = page.locator('[data-id="' + prov.id + '"]');
-  assert.ok(await row.isVisible(), 'in the care team');
+  assert.ok(await row.isVisible(), 'among the saved');
   await go('/');
   assert.ok(await page.getByRole('heading', {name: 'Your care team'}).isVisible());
+  assert.ok((await page.locator('.home-recent').innerText()).includes(prov.display_name), 'recently saved, on My Visitwise');
   await go('/care-team');
   m = mark(page);
   await act(page, row.getByRole('button', {name: 'Saved'}));

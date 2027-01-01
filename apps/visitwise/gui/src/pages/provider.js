@@ -8,7 +8,7 @@
 // Most clinicians come from public records without a photo, a rating or languages: those read "Not listed" or "No
 // reviews yet". Every choice is in the query string, so reload, back/forward and a direct visit match. Holding a time
 // calls visitwise.slots.hold and opens /book/<hold_id>; someone who is logged out logs in first.
-import {h, icon, link, denied} from '../dom.js';
+import {h, icon, link, denied, notHere} from '../dom.js';
 import {read, allowed} from '../bridge.js';
 import {portrait} from '../avatar.js';
 import {practiceMark} from '../marks.js';
@@ -17,7 +17,8 @@ import {inline, writer, modal, toast} from '../dialog.js';
 import {pickPlan, searchHref} from '../searchbar.js';
 import {catalog, starRow, addressText, providerHref, dayGrid, saveButton, linkFarm, crumbs, accordion, metroName, metroOf, reasonHref, specialtyHref, orNotListed, reasonRank, byReasonRank} from '../parts.js';
 import {stateOf} from './results.js';
-import {popularSpecialties} from '../shell.js';
+import {popularSpecialties, menu} from '../shell.js';
+import {shareBy} from '../links.js';
 import {signedIn, loginHref} from '../session.js';
 import {addDays, rangeText, rangeWords, rating, count, dateLong, dateMedium, dateShort, timeTz, instantLong, monthYear, localDate, plural, listText, listComma, isDate, inWords, aOrAn, age} from '../format.js';
 import {languageName, slotIdsIn, sliceFor, planText, planShort, SOURCE_NOTES, MAP_NOTE, networkNote, UNCONFIRMED, REWORDED, OWN_TIMES, upToText, eligibleText, BRAND} from '../meta.js';
@@ -139,8 +140,8 @@ export async function providerPage(ctx) {
   const ours = !!(net.plan && net.plan.source && net.plan.source !== 'published');      // the site's own link, not the insurer's
 
   // ---------- header row ----------
-  const shareBtn = h('button', {type: 'button', class: 'btn btn-outline'}, icon('share', 'icon-sm'), h('span', {}, 'Share'));
-  shareBtn.addEventListener('click', async () => {
+  // Share opens a list, as the reference's does. Copying the link works; the other apps are not here.
+  const copyLink = async () => {
     const url = location.origin + providerHref(id);
     try { await navigator.clipboard.writeText(url); toast('Link to this profile copied.'); }
     catch {
@@ -150,14 +151,17 @@ export async function providerPage(ctx) {
       m.foot.append(h('button', {type: 'button', class: 'btn btn-primary', onclick: () => m.close()}, 'Done'));
       input.select();
     }
-  });
+  };
+  const share = menu('Share', [h('button', {type: 'button', class: 'menu-item', role: 'menuitem', onclick: copyLink}, 'Copy link'),
+    ...['Messages', 'WhatsApp', 'Email', 'Messenger'].map(app => notHere('button', {class: 'menu-item', role: 'menuitem'}, shareBy(app), app))],
+  {cls: 'btn btn-outline share-btn', align: 'left', labelNode: h('span', {class: 'share-label'}, icon('share', 'icon-sm'), h('span', {}, 'Share'))});
   const head = h('div', {class: 'profile-head'},
     portrait(prov, {size: 96}),
     h('div', {class: 'profile-id'},
       h('h1', {class: 'profile-name', id: 'profile-name'}, name),
       h('p', {class: 'profile-spec'}, prov.specialty_label || prov.primary_specialty.label),
       loc ? h('p', {class: 'profile-addr'}, addressText(loc, {zip: false})) : null),
-    h('div', {class: 'profile-actions'}, shareBtn,
+    h('div', {class: 'profile-actions'}, share.root,
       saveButton(id, prov.saved, {variant: 'button', name, household, onChange: () => ctx.refresh()})));
 
   // ---------- rating summary ----------

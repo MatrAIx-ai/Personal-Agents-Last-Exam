@@ -24,5 +24,6 @@ require('./workflows/directory.cjs');      // the browse pages and the search bo
 require('./workflows/walk.cjs');           // what an agent that had not built the App ran into as a patient
 require('./workflows/second-walk.cjs');    //    its second walk
 require('./workflows/third-look.cjs');     //    and the third look
+require('./workflows/well-guide.cjs');     // the Well Guide's list, from the visits of every kind of household
 require('./workflows/perf.cjs');           // speed on the package catalog
 require('./leak-check.test.cjs');           // tools/leak-check.cjs finds planted leaks and never passes having checked nothing

@@ -223,8 +223,8 @@ a.menu-item:hover, button.menu-item:hover { background: var(--grey); }
 .menu-rule { height: 1px; margin: 8px 0; background: var(--line); }
 .menu-count { margin-left: auto; min-width: 20px; padding: 2px 6px; border-radius: 10px; background: var(--gold); font-size: 12px; line-height: 16px; text-align: center; }
 /* Browse: the popular specialties in two columns beside the nine directories. */
-.browse-panel { display: grid; grid-template-columns: 1fr 1fr 240px; width: 760px; padding: 20px 8px 16px; }
-.browse-panel > .browse-dirs { border-left: 1px solid var(--line); }
+.browse-panel { display: grid; grid-template-columns: 240px 1fr 1fr; width: 760px; padding: 20px 8px 16px; }
+.browse-panel > .browse-dirs { border-right: 1px solid var(--line); }
 .browse-panel .menu-heading { grid-column: 1 / 3; }
 .browse-panel .browse-col .menu-item, .browse-panel .browse-dirs .menu-item { white-space: normal; }
 .browse-panel .menu-heading { padding-top: 0; }
@@ -458,6 +458,37 @@ dialog.phone-menu { position: fixed; inset: 0; width: 100vw; max-width: 100vw; h
 .home-mine { padding: 40px 80px 56px; }
 .home-mine .section-head { margin-bottom: 16px; }
 .mine-cols { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 48px; }
+.home-mine > .eyebrow { margin-bottom: 20px; color: var(--muted); }
+/* In a wide window: visits and care team at the left, what was saved and the Well Guide at the right; else one below the other. */
+@media (min-width: 1101px) {
+  .mine-cols > .home-visits-sec, .mine-cols > .home-team { grid-column: 1; }
+  .mine-cols > .home-recent, .mine-cols > .home-guide { grid-column: 2; }
+  .mine-cols > .home-visits-sec { grid-row: 1 / span 2; }
+  .mine-cols > .home-team { grid-row: 3 / span 2; }
+  .mine-cols > .home-recent { grid-row: 1; }
+  .mine-cols > .home-guide { grid-row: 2 / span 3; }
+  .mine-cols.no-recent > .home-guide { grid-row: 1 / span 4; }
+}
+.home-team .saved-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* The Well Guide: a list with a mark before each line, on its own page and in short on My Visitwise. */
+.guide-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.guide-count { font-weight: 600; }
+.guide-bar { display: flex; gap: 4px; margin-top: 14px; }
+.guide-bar > span { flex: 1; height: 8px; border-radius: 4px; background: var(--grey); }
+.guide-bar > .is-on { background: var(--yellow); }
+.guide-list, .guide-ticks { margin: 0; padding: 0; list-style: none; }
+.guide-line { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.guide-line:last-child { border-bottom: 0; padding-bottom: 0; }
+.guide-list { margin-top: 8px; }
+.guide-what p { font-size: 14px; line-height: 22px; }
+.guide-mark { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line-strong); }
+.guide-mark.is-done { border-color: var(--yellow); background: var(--yellow); }
+.guide-note { max-width: 720px; margin-top: 20px; }
+.guide-short { padding: 18px 20px; border-radius: 8px; background: #fff; box-shadow: var(--hair); }
+.guide-ticks { margin: 12px 0 0; }
+.guide-ticks li { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 7px 0; }
+.guide-ticks .guide-mark { width: 24px; height: 24px; }
+.guide-short > .muted { margin-top: 10px; }
 .home-visits { display: flex; flex-direction: column; gap: 12px; }
 .empty { padding: 28px; border-radius: 8px; background: var(--grey); color: var(--ink); text-align: center; }
 
@@ -467,6 +498,7 @@ dialog.phone-menu { position: fixed; inset: 0; width: 100vw; max-width: 100vw; h
   background: #fff; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
 }
 .filter-row .menu-list { min-width: 320px; padding: 20px; }
+.view-swap { display: none; }
 .filter-row .menu-btn .chev { display: none; }
 .filter-pop { display: flex; flex-direction: column; gap: 12px; }
 .filter-pop.is-long { max-height: 420px; margin: -4px; padding: 4px; overflow-y: auto; }
@@ -1049,6 +1081,11 @@ a.letter:hover { background: var(--grey); }
 .acct-tools .tabs { flex: 1; }
 .summary-head + .loc-practice { margin-top: 16px; }
 .cards { display: flex; flex-direction: column; gap: 16px; margin-top: 24px; }
+.share-label { display: inline-flex; align-items: center; gap: 8px; }
+.share-btn { width: 100%; }
+.share-btn .chev { display: none; }
+.team-part { margin-top: 32px; }
+.team-part .cards { margin-top: 16px; }
 .cards-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-top: 24px; }
 .card { padding: 24px; border-radius: 8px; background: #fff; box-shadow: var(--hair); }
 .card h2 { font-size: 20px; line-height: 28px; }
@@ -1213,7 +1250,7 @@ a.info-card:hover { box-shadow: 0 0 0 1px var(--ink); }
   .home-jobs { padding: 0 32px; }
   .section, .section.home-plans, .section.home-specs, .home-mine { padding-left: 32px; padding-right: 32px; }
   .home-props, .home-app { padding-left: 32px; padding-right: 32px; }
-  .mine-cols { grid-template-columns: minmax(0, 1fr); }
+  .mine-cols { grid-template-columns: minmax(0, 1fr); gap: 36px; }
   .city-section, .city-ins { padding-left: 32px; padding-right: 32px; }
   .spec-hero-art { display: none; }
   .spec-hero-inner, .az, .dir, .crumbs, .farm { width: calc(100% - 64px); }
@@ -1241,6 +1278,8 @@ a.info-card:hover { box-shadow: 0 0 0 1px var(--ink); }
   .app-search { flex: 1 1 100%; order: 5; }
   .results { grid-template-columns: minmax(0, 1fr); }
   .results:not(.is-map) .map-col { display: none; }
+  .view-swap { display: inline-flex; flex: none; }
+  .results.is-map .map-expand { display: none; }   /* the button above the map goes back to the list */
   .results-head { padding: 12px 16px 6px; }
   .results-said { margin: 0 16px 8px; }
   .results-dates { padding-right: 0; }
@@ -1350,6 +1389,7 @@ a.info-card:hover { box-shadow: 0 0 0 1px var(--ink); }
   /* Phone layout, as the reference's: the bar is the mark and the menu (the clock is in the menu too); rows show no
      day grid but one button to the first open time; the footer is one column. */
   .app-clock { font-size: 12px; }
+  .home-team .saved-strip { grid-template-columns: minmax(0, 1fr); }
   .prow > .day-grid, .srow > .day-grid { display: none; }
   .row-next { display: flex; }
   .prow > .row-next { margin-top: 0; }

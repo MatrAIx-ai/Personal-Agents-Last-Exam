@@ -27,8 +27,11 @@ export const NOT_HERE = {
   videoRoom: {title: 'Joining a video visit is not available here', text: [BRAND + ' has no video room, so a video visit cannot take place on this page.', 'You can move or cancel it here, or book an office visit instead.']},
   formUpload: {title: 'Uploading forms is not available here', text: [BRAND + ' keeps no files. Type your answers to the questions on this page instead.', 'If you have a form on paper, take it with you to the visit.']},
   cardPhoto: {title: 'A photo of your card is not available here', text: BRAND + ' keeps no photos. Choose “Add insurance” and type the member ID and the group number from the card: that is all a booking needs.'},
+  permissions: {title: 'Permissions are not available here', text: BRAND + ' does not ask your device for anything: not where you are, not its camera, and it sends it no alerts. So there is nothing to allow or to take back.', alternative: ['Your privacy choices', '/privacy-choices']},
   doctorLogin: {title: 'Practice accounts are not available here', text: 'Only patients can log in.', alternative: ['Log in as a patient', '/login']}
 };
+// Sending a link through another company's app.
+export const shareBy = app => ({title: 'Sharing by ' + app + ' is not available here', text: BRAND + ' does not open other apps or send anything for you. Choose “Copy link” and paste it where you want it.'});
 export const newTag = () => h('span', {class: 'tag-new'}, 'New');
 
 const storeBadge = (name, small, ic) => notHere('button', {class: 'store-badge', 'aria-label': small + ' ' + name}, NOT_HERE.app, icon(ic, 'icon'), h('span', {}, h('small', {}, small), name));
@@ -49,7 +52,9 @@ export function entry([label, to, isNew], cls, extra = {}) {
 }
 export const SOCIAL = [['Posts', 'soc-posts'], ['Pictures', 'soc-pictures'], ['Community', 'soc-friends'], ['Company page', 'soc-work'], ['Videos', 'soc-video']];
 
-// The account menu of someone who is logged in: the same list in the header, the phone menu and beside the account pages.
-export const ACCOUNT_LINKS = [['Appointments', '/appointments', 'calendar', 'appointments'], ['Care team', '/care-team', 'team', 'care-team'], ['Messages', '/messages', 'mail', 'messages'],
+// The account menu of someone who is logged in: the same list in the header, the phone menu and beside the account pages. The
+// reference's four entries come first, then the pages it keeps inside its settings or has under other names.
+export const MAIN_LINKS = [['My ' + BRAND, '/', 'heart', 'home'], ['Well Guide', '/well-guide', 'check', 'well-guide'], ['Appointment history', '/appointments', 'calendar', 'appointments'], ['Settings', '/account/settings', 'gear', 'settings']];
+export const ACCOUNT_LINKS = [...MAIN_LINKS, ['Care team', '/care-team', 'team', 'care-team'], ['Messages', '/messages', 'mail', 'messages'],
   ['Insurance', '/account/insurance', 'card', 'insurance'], ['Family', '/account/family', 'family', 'family'], ['Reviews', '/account/reviews', 'star-line', 'reviews'],
-  ['Fees', '/account/fees', 'receipt', 'fees'], ['Profile', '/account/profile', 'user', 'profile'], ['Settings', '/account/settings', 'gear', 'settings']];
+  ['Fees', '/account/fees', 'receipt', 'fees'], ['Profile', '/account/profile', 'user', 'profile']];

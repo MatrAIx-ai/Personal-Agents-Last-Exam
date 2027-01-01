@@ -196,7 +196,9 @@ export function filterRow(st, cat, {go, today = '', result = {}}) {
         () => { close(); set({lang: lang ? lang.value : '', gender: gender.value, new: np.checked, children: kids.checked, hospital: hospital ? hospital.value : ''}); }));
   });
   const sort = chipMenu('Sort: ' + (SORTS.find(([v]) => v === st.sort) || SORTS[0])[1], false, close => radioList('f-sort', SORTS, st.sort, v => { close(); set({sort: v}); }));
-  return h('div', {class: 'filter-row', role: 'toolbar', 'aria-label': 'Filters'}, dates, reasonChip, specChip, radius, type, more, h('span', {class: 'filter-spacer'}), h('div', {class: 'sort-chip'}, sort));
+  // A narrow window has room for the list or the map, so it has a button between the two; a wide one shows both.
+  const onMap = st.view === 'map', swap = h('button', {type: 'button', class: 'chip view-swap', onclick: () => go({...st, view: onMap ? '' : 'map'})}, icon(onMap ? 'menu' : 'pin', 'icon-sm'), onMap ? 'List' : 'Map');
+  return h('div', {class: 'filter-row', role: 'toolbar', 'aria-label': 'Filters'}, swap, dates, reasonChip, specChip, radius, type, more, h('span', {class: 'filter-spacer'}), h('div', {class: 'sort-chip'}, sort));
 }
 
 function planLabelOf(result, cat, st) {

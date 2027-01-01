@@ -20,7 +20,7 @@ async function everyRoute(p) {
     ['specialties', '/specialties'], ['specialty', '/specialties/' + kit.PED], ['doctors', '/doctors?letter=B'], ['practices', '/practices'], ['practice', '/practices/' + practice], ['hospitals', '/hospitals'], ['hospital', '/hospitals/' + hospital],
     ['insurers', '/insurance'], ['insurer', '/insurance/' + carrier], ['locations', '/locations'], ['location', '/locations/' + metro], ['location-ny', '/locations/nyc'], ['conditions', '/conditions'], ['procedures', '/procedures'], ['treatments', '/treatments'], ['reason', '/conditions/' + reason],
     ['book', new URL(p.url()).pathname + new URL(p.url()).search], ['appointments', '/appointments?tab=past'], ['appointment', '/appointments/' + up.id], ['reschedule', '/appointments/' + up.id + '/reschedule'], ['cancel', '/appointments/' + up.id + '/cancel'],
-    ['review', '/appointments/' + (reviewable ? reviewable.appointment_id : past.appointments[0].id) + '/review'], ['care-team', '/care-team'], ['messages', '/messages'], ['insurance-cards', '/account/insurance'], ['family', '/account/family'], ['my-reviews', '/account/reviews'],
+    ['review', '/appointments/' + (reviewable ? reviewable.appointment_id : past.appointments[0].id) + '/review'], ['well-guide', '/well-guide'], ['care-team', '/care-team'], ['messages', '/messages'], ['insurance-cards', '/account/insurance'], ['family', '/account/family'], ['my-reviews', '/account/reviews'],
     ['fees', '/account/fees'], ['profile', '/account/profile'], ['settings', '/account/settings'], ['login', '/login'], ['signup', '/signup'], ['password', '/password'], ['how-it-works', '/how-it-works'], ['help', '/help'], ['help-topic', '/help/booking'],
     ['about', '/about'], ['privacy', '/about/privacy'], ['terms', '/about/terms'], ['privacy-choices', '/privacy-choices']]};
 }
@@ -41,11 +41,11 @@ test('header and footer: the same entries on every kind of page, each opens a pa
   await act(page, seen(page.getByRole('button', {name: 'Browse'})));
   const browse = await page.locator('header .menu-item, .browse-panel a').locator('visible=true').allInnerTexts();
   for (const x of ['specialties', 'doctors', 'practices', 'hospitals', 'insurances', 'locations', 'conditions', 'procedures', 'treatments']) assert.ok(browse.includes('Browse ' + x), 'Browse ' + x + ' in the menu: ' + browse.join(', '));
-  await seq.step(page, 'browse', 'Browse: specialties at the left, the nine directories at the right', {calls: []});
+  await seq.step(page, 'browse', 'Browse: the nine directories at the left, then the specialties', {calls: []});
   await page.keyboard.press('Escape');
   await act(page, seen(page.getByRole('button', {name: kit.H.account.first_name})));
   const mine = (await page.getByRole('menuitem').locator('visible=true').allInnerTexts()).map(t => t.replace(/\s*\d+$/, '').trim());
-  assert.deepEqual(mine, ['Appointments', 'Care team', 'Messages', 'Insurance', 'Family', 'Reviews', 'Fees', 'Profile', 'Settings', 'Log out']);
+  assert.deepEqual(mine, ['My Visitwise', 'Well Guide', 'Appointment history', 'Settings', 'Care team', 'Messages', 'Insurance', 'Family', 'Reviews', 'Fees', 'Profile', 'Sign out']);
   await page.keyboard.press('Escape');
 
   // Every link and button of the footer and the header, on two kinds of page.
@@ -238,7 +238,7 @@ test('links: every link on every page stays on the site and names a page and a r
     locations: new Set((await ok('locations.list')).metros.map(x => x.id)), reasons: new Set((await ok('visit_reasons.list')).visit_reasons.map(x => x.id))};
   for (const m of has.locations) for (const x of (await ok('hospitals.list', {metro: m})).hospitals) has.hospitals.add(x.id);
   const asked = new Map(), known = async (tool, args) => { const k = tool + JSON.stringify(args); if (!asked.has(k)) asked.set(k, (await call(tool, args)).status === 'ok'); return asked.get(k); };
-  const plain = new Set(['', 'search', 'specialties', 'doctors', 'practices', 'hospitals', 'insurance', 'locations', 'conditions', 'procedures', 'treatments', 'appointments', 'care-team', 'messages', 'login', 'signup', 'password', 'how-it-works', 'help', 'about', 'privacy-choices',
+  const plain = new Set(['', 'search', 'specialties', 'doctors', 'practices', 'hospitals', 'insurance', 'locations', 'conditions', 'procedures', 'treatments', 'appointments', 'well-guide', 'care-team', 'messages', 'login', 'signup', 'password', 'how-it-works', 'help', 'about', 'privacy-choices',
     'account/insurance', 'account/family', 'account/reviews', 'account/fees', 'account/profile', 'account/settings']);
   for (const [href, from] of links) {
     if (href.startsWith('#')) continue;
@@ -317,9 +317,9 @@ test('phone width (390 × 844): every page fits the window, no text is cut off, 
   await visit(p, kit.host.url, '/');
   await act(p, seen(p.getByRole('button', {name: /menu/i})));
   const menu = p.getByRole('dialog');
-  for (const name of ['Appointments', 'Care team', 'Log out']) assert.ok(await seen(menu.getByRole('link', {name, exact: true}).or(menu.getByRole('button', {name, exact: true}))).count(), name + ' in the menu');
+  for (const name of ['My Visitwise', 'Well Guide', 'Appointment history', 'Care team', 'Sign out']) assert.ok(await seen(menu.getByRole('link', {name, exact: true}).or(menu.getByRole('button', {name, exact: true}))).count(), name + ' in the menu');
   await seq.step(p, 'menu', 'The menu button: the account and every directory', {calls: []});
-  await act(p, seen(menu.getByRole('link', {name: 'Appointments', exact: true})));
+  await act(p, seen(menu.getByRole('link', {name: 'Appointment history', exact: true})));
   assert.equal(pathOf(p), '/appointments');
   await ctx.close();
   noNewErrors(e0);
@@ -361,7 +361,7 @@ test('the demonstration is stated on About and in the Terms, which every footer 
   }
   const of = s => past.find(a => a.status === s), one = [of('no_show'), of('cancelled_by_practice'), past.find(a => a.moved_by_practice), past.find(a => a.fee), upcoming[0]].filter(Boolean);
   assert.ok(one.length >= 4, 'visits with a fee, a change and a cancellation');
-  for (const r of ['/', '/search', '/doctor/' + upcoming[0].provider.id, '/practices/' + upcoming[0].practice.id, '/specialties', '/insurance', '/appointments', '/appointments?tab=past', '/messages', '/messages?n=400', '/care-team', '/account/insurance',
+  for (const r of ['/', '/search', '/doctor/' + upcoming[0].provider.id, '/practices/' + upcoming[0].practice.id, '/specialties', '/insurance', '/appointments', '/appointments?tab=past', '/messages', '/messages?n=400', '/well-guide', '/care-team', '/account/insurance',
     '/account/fees', '/account/settings', '/password', '/how-it-works', '/help', '/help/insurance', '/help/changes', '/about/listings', '/about/verified-reviews', '/about/press', '/about/careers', '/about/contact', '/about/practices', '/about/privacy',
     '/about/consumer-health', '/about/app', ...one.flatMap(a => ['/appointments/' + a.id]), '/appointments/' + upcoming[0].id + '/cancel']) {
     await go(r);

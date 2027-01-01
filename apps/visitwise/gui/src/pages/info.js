@@ -19,7 +19,7 @@ export async function howPage() {
     row('prop-plan', '1. Say what you need', 'Search for a specialty, a condition, a procedure or a name, near a ZIP code or in one of our ten city areas. Add your insurance and we mark who is in network on each day.', 'Start a search', '/'),
     row('prop-reviews', '2. Compare', 'Every profile shows the offices, the open times for the next two weeks, the visit reasons and what public sources say about the clinician. Where patients have given ratings, you see the average.', 'Browse doctors', '/doctors'),
     row('prop-book', '3. Book', 'Pick a time and we hold it for ten minutes. Tell us who the visit is for and how you pay, answer a few questions, and it is booked. You can move or cancel it later.', 'See open times', '/search'),
-    h('h2', {}, 'After you book'), ul(['Your visits, with reminders and calendar files, are under Appointments.', 'Everyone your family has seen is in your care team, one click from the next visit.', 'After a visit, you can leave a review.']), go(['Find a doctor', '/'], ['Help center', '/help'])]);
+    h('h2', {}, 'After you book'), ul(['Your visits, with reminders and calendar files, are under Appointment history.', 'Everyone your family has seen is in your care team, one click from the next visit.', 'After a visit, you can leave a review.']), go(['Find a doctor', '/'], ['Help center', '/help'])]);
 }
 
 const TOPICS = [

@@ -10,7 +10,7 @@
 // the page, a dialog, a form value or a call changes), must not fail, and must log no console error.
 // An entry point to something this site does not have (data-nothere: the phone app, joining as a practice) opens a dialog that
 // says so. A control the run's policy does not allow is aria-disabled and must do nothing. Each page starts from the loaded
-// seed; after Log out the sweep logs in again.
+// seed; after Sign out the sweep logs in again.
 // Two pages are swept again at a phone's width (390 x 844), for the header and footer controls only a narrow window
 // shows (the menu button the header's links fold into).
 //
@@ -302,7 +302,7 @@ async function sweepPage(p, spec, ctx, rows, failed) {
     if (errs.length) result = 'FAIL: console error: ' + errs.join(' / ').slice(0, 300) + ' (' + result + ')';
     const opened = !problem && depth === 0 && after.url === before.url && (after.dialogs.length > before.dialogs.length || after.expanded > before.expanded);
     record(x, depth, action, name, result, opener);
-    if (/^Log out$/.test(name)) { await ctx.signIn(); await go(base); return null; }
+    if (/^Sign out$/.test(name)) { await ctx.signIn(); await go(base); return null; }
     if (opened) {
       // Open it again from a clean state, with every control visible before the click marked, so the controls the
       // menu or dialog shows are the unmarked ones.
@@ -398,7 +398,7 @@ async function plan(ctx) {
     {label: 'Reschedule', open: fixed('/appointments/' + encodeURIComponent(appts[0].id) + '/reschedule')},
     {label: 'Cancel', open: fixed('/appointments/' + encodeURIComponent(appts[0].id) + '/cancel'), isolate: [/^Cancel (this visit$|and accept the )/], setup: async () => { await ctx.fresh(); return '/appointments/' + encodeURIComponent(appts[0].id) + '/cancel'; }},
     ...(toReview ? [{label: 'Review', open: fixed('/appointments/' + encodeURIComponent(toReview.appointment_id) + '/review')}] : []),
-    ...[['Care team', '/care-team'], ['Messages', '/messages'], ['Insurance cards', '/account/insurance'], ['Family', '/account/family'], ['Reviews', '/account/reviews'], ['Fees', '/account/fees'], ['Profile', '/account/profile'], ['Settings', '/account/settings'],
+    ...[['Well Guide', '/well-guide'], ['Care team', '/care-team'], ['Messages', '/messages'], ['Insurance cards', '/account/insurance'], ['Family', '/account/family'], ['Reviews', '/account/reviews'], ['Fees', '/account/fees'], ['Profile', '/account/profile'], ['Settings', '/account/settings'],
       ['How it works', '/how-it-works'], ['Help', '/help'], ['Help topic', '/help/booking'], ['About', '/about'], ['Privacy choices', '/privacy-choices']].map(([label, r]) => ({label, open: fixed(r)})),
     {label: 'Password', open: fixed('/password'), isolate: [/^Send the link$/], setup: async () => { await ctx.fresh(); return '/password'; }},
     {label: 'Not found (clinician)', open: fixed('/doctor/prv-does-not-exist')},
@@ -410,7 +410,10 @@ async function plan(ctx) {
     // page bodies behave as at full width (the phone-width test checks their layout), so only the header and footer
     // are swept here, and of those only what the wide pages do not show.
     {label: 'Home (phone, 390 px): header and footer', open: fixed('/'), viewport: PHONE, only: shared},
-    {label: 'Results (phone, 390 px): header and footer', open: fixed('/search?specialty=' + PED + '&zip=' + zip), viewport: PHONE, only: shared}
+    {label: 'Results (phone, 390 px): header and footer', open: fixed('/search?specialty=' + PED + '&zip=' + zip), viewport: PHONE, only: shared},
+    // The button between the list and the map, which only a narrow window has.
+    {label: 'Results (phone, 390 px): Map and List', open: fixed('/search?specialty=' + PED + '&zip=' + zip), viewport: PHONE, only: x => x.name === 'Map'},
+    {label: 'Results, the map (phone, 390 px): List', open: fixed('/search?specialty=' + PED + '&zip=' + zip + '&view=map'), viewport: PHONE, only: x => x.name === 'List'}
   ];
   return {p, specs};
 }
@@ -538,7 +541,7 @@ async function accessibility(ctx, sweepReport) {
   const toReview = (await ctx.ok('reviews.mine')).to_review[0], one = '/appointments/' + encodeURIComponent(appts[0].id);
   const routes = [['Home', '/'], ['Results', '/search?specialty=' + PED + '&zip=' + H.home_zip], ['Provider profile', '/doctor/' + encodeURIComponent(ped.results[0].provider.id)],
     ['Specialties', '/specialties'], ['Specialty', '/specialties/' + PED], ['Doctors', '/doctors'], ['Practices', '/practices'], ['Insurance carriers', '/insurance'], ['Location', '/locations/' + H.metro.id], ['Conditions', '/conditions'], ['Booking', bookPath], ['Appointments', '/appointments'], ['Appointment', one],
-    ['Reschedule', one + '/reschedule'], ['Cancel', one + '/cancel'], ...(toReview ? [['Review', '/appointments/' + toReview.appointment_id + '/review']] : []), ['Care team', '/care-team'], ['Messages', '/messages'], ['Insurance cards', '/account/insurance'], ['Family', '/account/family'], ['Reviews', '/account/reviews'],
+    ['Reschedule', one + '/reschedule'], ['Cancel', one + '/cancel'], ...(toReview ? [['Review', '/appointments/' + toReview.appointment_id + '/review']] : []), ['Well Guide', '/well-guide'], ['Care team', '/care-team'], ['Messages', '/messages'], ['Insurance cards', '/account/insurance'], ['Family', '/account/family'], ['Reviews', '/account/reviews'],
     ['Fees', '/account/fees'], ['Profile', '/account/profile'], ['Settings', '/account/settings'], ['Password', '/password'], ['How it works', '/how-it-works'], ['Help', '/help'], ['About', '/about'], ['Not found', '/doctor/prv-does-not-exist']];
   const NAMED = /^\s*- (button|link|combobox|textbox|searchbox|checkbox|radio|switch|menuitem|option|tab|slider|spinbutton)\b(?! ")/;
   for (const [label, route] of routes) {
