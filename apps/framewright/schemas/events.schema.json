@@ -1,0 +1,779 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "catalog.stock_changed"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "frame_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "color_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "state": {
+              "enum": [
+                "in_stock",
+                "backordered",
+                "discontinued"
+              ]
+            },
+            "available_on": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "respond_by": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "frame_id",
+            "color_id",
+            "state"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "user.favorite_added"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "frame_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "color_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            }
+          },
+          "required": [
+            "frame_id",
+            "color_id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "prescription.verification_result"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "prescription": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "wearer_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "result": {
+              "enum": [
+                "verified",
+                "mismatch"
+              ]
+            },
+            "method": {
+              "enum": [
+                "document",
+                "prescriber"
+              ]
+            },
+            "prescriber_values": {
+              "type": "object",
+              "properties": {
+                "right": {
+                  "type": "object",
+                  "properties": {
+                    "sphere": {
+                      "type": "number",
+                      "minimum": -30,
+                      "maximum": 30
+                    },
+                    "cylinder": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "minimum": -30,
+                          "maximum": 30
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "axis": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 360
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "add": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 10
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "sphere",
+                    "cylinder",
+                    "axis",
+                    "add"
+                  ],
+                  "additionalProperties": false
+                },
+                "left": {
+                  "type": "object",
+                  "properties": {
+                    "sphere": {
+                      "type": "number",
+                      "minimum": -30,
+                      "maximum": 30
+                    },
+                    "cylinder": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "minimum": -30,
+                          "maximum": 30
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "axis": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 360
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "add": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 10
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "sphere",
+                    "cylinder",
+                    "axis",
+                    "add"
+                  ],
+                  "additionalProperties": false
+                },
+                "pd": {
+                  "type": "object",
+                  "properties": {
+                    "single": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "minimum": 30,
+                          "maximum": 100
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "right": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "minimum": 15,
+                          "maximum": 50
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "left": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "minimum": 15,
+                          "maximum": 50
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "single",
+                    "right",
+                    "left"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "right",
+                "left",
+                "pd"
+              ],
+              "additionalProperties": false
+            },
+            "respond_by": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "prescription",
+            "result",
+            "method"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "catalog.price_changed"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "frame_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "color_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "price_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "price_cents": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000000
+            },
+            "promotion_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "state": {
+              "enum": [
+                "active",
+                "ended"
+              ]
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "orders.review_opened"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "order": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "reason": {
+              "enum": [
+                "add_on_prescription_single_vision_selected",
+                "missing_pupillary_distance"
+              ]
+            },
+            "answers": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "minItems": 1,
+              "maxItems": 4
+            },
+            "respond_by": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "order",
+            "reason",
+            "answers",
+            "respond_by"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "orders.advance"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "order": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "to": {
+              "enum": [
+                "rx_verification",
+                "in_production",
+                "shipped",
+                "delivered"
+              ]
+            },
+            "carrier": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            "estimated_delivery": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          },
+          "required": [
+            "order",
+            "to"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "orders.deadline_check"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {},
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "insurance.claim_result"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "order": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "result": {
+              "enum": [
+                "paid",
+                "adjusted"
+              ]
+            },
+            "plan_paid_cents": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100000000
+            }
+          },
+          "required": [
+            "order",
+            "result"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "returns.advance"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "return": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "on_order": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "to": {
+              "enum": [
+                "label_issued",
+                "received",
+                "refunded",
+                "remade"
+              ]
+            },
+            "carrier": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            "send_by": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            }
+          },
+          "required": [
+            "return",
+            "to"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "user.confirmed"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "preview": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "kind": {
+              "enum": [
+                "checkout",
+                "order_change",
+                "return"
+              ]
+            },
+            "hold": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "answer": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "on_order": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "account.session_expired"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "account_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            }
+          },
+          "required": [
+            "account_id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "account.session_restored"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "account_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            }
+          },
+          "required": [
+            "account_id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

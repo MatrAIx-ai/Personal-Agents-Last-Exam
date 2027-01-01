@@ -1,0 +1,1318 @@
+{
+  "schema": "pale.framewright.gui-sequences.v1",
+  "captured_at": "2027-01-01T08:09:41.537Z",
+  "passed": true,
+  "versions": {
+    "app": "0.1.0",
+    "runtime": "1.6.0",
+    "node": "v24.16.0",
+    "browser": "Chrome/159.0.8154.113"
+  },
+  "viewport": "1280x900 (phone checks at 390x844)",
+  "run": {
+    "run_id": "capture-sandbox",
+    "profile": "sandbox",
+    "account": "acct-tamsin (Tamsin Okoye, invented)",
+    "fixture": "fixtures/minimal.json",
+    "clock": "2027-01-12T09:00:00-05:00"
+  },
+  "steps": [
+    {
+      "id": "101-home",
+      "file": "screenshots/101-home.jpg",
+      "url": "/",
+      "workflow": "1 frames and favorites",
+      "state": "start",
+      "description": "Home page of the practice store",
+      "control": null,
+      "checks": [
+        {
+          "label": "The header carries the store name and the sections",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "102-list",
+      "file": "screenshots/102-list.jpg",
+      "url": "/eyeglasses",
+      "workflow": "1 frames and favorites",
+      "state": "action",
+      "description": "The frame list: photographs, colors, price and filters",
+      "control": "click Eyeglasses",
+      "checks": [
+        {
+          "label": "Every frame of the seed is listed",
+          "passed": true
+        },
+        {
+          "label": "Every tile shows a photograph, none a drawn outline",
+          "passed": true
+        },
+        {
+          "label": "The first photograph has loaded",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "103-filter",
+      "file": "screenshots/103-filter.jpg",
+      "url": "/eyeglasses?shape=rectangle",
+      "workflow": "1 frames and favorites",
+      "state": "action",
+      "description": "The list filtered by shape (rectangle)",
+      "control": "filter Frame shape",
+      "checks": [
+        {
+          "label": "Only frames of that shape are listed",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "104-frame",
+      "file": "screenshots/104-frame.jpg",
+      "url": "/frame/frm-prada-pr-b03v?color=havana-caramel",
+      "workflow": "1 frames and favorites",
+      "state": "action",
+      "description": "The frame page: the colors with their photographs, the size, the stock and the price",
+      "control": null,
+      "checks": [
+        {
+          "label": "The page shows the frame's lens width and bridge",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "105-saved",
+      "file": "screenshots/105-saved.jpg",
+      "url": "/frame/frm-ralph-ra7158u?color=shiny-transparent-violet",
+      "workflow": "1 frames and favorites",
+      "state": "confirmation",
+      "description": "A color saved to favorites from the frame page",
+      "control": "click the bookmark",
+      "checks": [
+        {
+          "label": "The App holds one more favorite",
+          "passed": true
+        },
+        {
+          "label": "It is this frame and color",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "106-favorites",
+      "file": "screenshots/106-favorites.jpg",
+      "url": "/favorites",
+      "workflow": "1 frames and favorites",
+      "state": "result",
+      "description": "Saved items, each with its current price and stock",
+      "control": null,
+      "checks": [
+        {
+          "label": "The saved color is listed",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "107-removed-over-mcp",
+      "file": "screenshots/107-removed-over-mcp.jpg",
+      "url": "/favorites",
+      "workflow": "1 frames and favorites",
+      "state": "result",
+      "description": "After favorites.remove over MCP and a reload, the page shows the same state as the App",
+      "control": "framewright.favorites.remove (Agent MCP), then reload",
+      "checks": [
+        {
+          "label": "The removed color is gone from the page",
+          "passed": true
+        },
+        {
+          "label": "The App is back to its favorites of the seed",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "108-search-words",
+      "file": "screenshots/108-search-words.jpg",
+      "url": "/eyeglasses?query=black%20square",
+      "workflow": "1 frames and favorites",
+      "state": "action",
+      "description": "Search \"black square\": the square frames that come in black",
+      "control": "search black square",
+      "checks": [
+        {
+          "label": "The square frames with a black color are listed: 3",
+          "passed": true
+        },
+        {
+          "label": "The page does not say that no frame matches",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "109-search-brand",
+      "file": "screenshots/109-search-brand.jpg",
+      "url": "/eyeglasses?query=Miu%20Miu%20black",
+      "workflow": "1 frames and favorites",
+      "state": "action",
+      "description": "Search \"Miu Miu black\"; \"rayban\", \"VE-1287\" and \"tortoise\" were searched before it",
+      "control": "search rayban, VE-1287, tortoise, Miu Miu black",
+      "checks": [
+        {
+          "label": "\"rayban\" finds every Ray-Ban frame: 4",
+          "passed": true
+        },
+        {
+          "label": "\"VE-1287\" finds the one frame VE1287",
+          "passed": true
+        },
+        {
+          "label": "\"tortoise\" finds the frames with a tortoise color",
+          "passed": true
+        },
+        {
+          "label": "\"Miu Miu black\" finds the Miu Miu frame in black",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "110-credits",
+      "file": "screenshots/110-credits.jpg",
+      "url": "/credits",
+      "workflow": "1 frames and favorites",
+      "state": "result",
+      "description": "Photo credits: every photograph with its author, licence and source",
+      "control": "click Photo credits in the footer",
+      "checks": [
+        {
+          "label": "One credit for each of the 29 pictures",
+          "passed": true
+        },
+        {
+          "label": "Each credit links to its source page and names its licence",
+          "passed": true
+        },
+        {
+          "label": "The package holds no photograph of the reference store",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "201-insurance",
+      "file": "screenshots/201-insurance.jpg",
+      "url": "/insurance",
+      "workflow": "2 insurance",
+      "state": "start",
+      "description": "The insurance page: the plans the store accepts, in three groups",
+      "control": null,
+      "checks": [
+        {
+          "label": "The three groups are shown",
+          "passed": true
+        },
+        {
+          "label": "No benefit is held yet",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "202-panel-step1",
+      "file": "screenshots/202-panel-step1.jpg",
+      "url": "/insurance?check=1",
+      "workflow": "2 insurance",
+      "state": "action",
+      "description": "The eligibility panel, step 1 of 2: select the carrier",
+      "control": "click Apply your benefits",
+      "checks": [
+        {
+          "label": "The panel asks for the carrier first",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "203-out-of-network",
+      "file": "screenshots/203-out-of-network.jpg",
+      "url": "/insurance?check=1&plan=plan-northfield",
+      "workflow": "2 insurance",
+      "state": "action",
+      "description": "A plan that is out of network: the order goes ahead at the store's prices and the receipt supports a claim",
+      "control": "select Northfield Vision Plan",
+      "checks": [
+        {
+          "label": "The panel says out-of-network",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "204-form",
+      "file": "screenshots/204-form.jpg",
+      "url": "/insurance?check=1&plan=plan-brightwell",
+      "workflow": "2 insurance",
+      "state": "action",
+      "description": "Step 2 of 2 for an in-network plan: first name, last name, date of birth and zip code",
+      "control": "select Brightwell Vision, type the member's details",
+      "checks": [
+        {
+          "label": "The panel says in-network",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "205-not-found",
+      "file": "screenshots/205-not-found.jpg",
+      "url": "/insurance",
+      "workflow": "2 insurance",
+      "state": "error",
+      "description": "A zip code the plan does not have: member not found, and no benefit is applied",
+      "control": "click Apply insurance",
+      "checks": [
+        {
+          "label": "The page says the member was not found",
+          "passed": true
+        },
+        {
+          "label": "The App holds the result not_found with no benefit",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "206-in-network",
+      "file": "screenshots/206-in-network.jpg",
+      "url": "/insurance",
+      "workflow": "2 insurance",
+      "state": "result",
+      "description": "In-network: the frame allowance, the discount on the balance, the lens and option copays, and from when each benefit is available",
+      "control": "correct the zip code, click Apply insurance",
+      "checks": [
+        {
+          "label": "The page shows the frame allowance of the plan's 2027 schedule",
+          "passed": true
+        },
+        {
+          "label": "The App holds an in-network result for this session",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "207-reload",
+      "file": "screenshots/207-reload.jpg",
+      "url": "/insurance",
+      "workflow": "2 insurance",
+      "state": "result",
+      "description": "After a reload the same benefit is shown: it is the App's state, not the page's",
+      "control": "reload",
+      "checks": [
+        {
+          "label": "The benefit is still shown",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "301-prescriptions",
+      "file": "screenshots/301-prescriptions.jpg",
+      "url": "/prescriptions",
+      "workflow": "3 prescriptions",
+      "state": "start",
+      "description": "Saved prescriptions per wearer, with their status and the document on file",
+      "control": null,
+      "checks": [
+        {
+          "label": "Four prescriptions of the seed are listed",
+          "passed": true
+        },
+        {
+          "label": "The document Tamsin sent is on file",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "302-missing-axis",
+      "file": "screenshots/302-missing-axis.jpg",
+      "url": "/prescriptions?add=1",
+      "workflow": "3 prescriptions",
+      "state": "error",
+      "description": "The form refuses to go on while the prescriber and the dates are missing",
+      "control": "click Save prescription",
+      "checks": [
+        {
+          "label": "The form says what is missing",
+          "passed": true
+        },
+        {
+          "label": "Nothing was saved",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "303-cylinder-without-axis",
+      "file": "screenshots/303-cylinder-without-axis.jpg",
+      "url": "/prescriptions?add=1",
+      "workflow": "3 prescriptions",
+      "state": "error",
+      "description": "A cylinder without an axis is refused by the App, and the form keeps what was typed",
+      "control": "click Save prescription",
+      "checks": [
+        {
+          "label": "The App's reason is shown",
+          "passed": true
+        },
+        {
+          "label": "Nothing was saved",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "304-saved",
+      "file": "screenshots/304-saved.jpg",
+      "url": "/prescriptions",
+      "workflow": "3 prescriptions",
+      "state": "result",
+      "description": "The prescription is saved, unverified until the prescriber confirms it",
+      "control": "type the axis, tick prism, click Save prescription",
+      "checks": [
+        {
+          "label": "The App holds the new prescription with prism",
+          "passed": true
+        },
+        {
+          "label": "Its right eye has the cylinder with its axis",
+          "passed": true
+        },
+        {
+          "label": "It is unverified",
+          "passed": true
+        },
+        {
+          "label": "Five prescriptions are listed",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "305-edit-form",
+      "file": "screenshots/305-edit-form.jpg",
+      "url": "/prescriptions?edit=rx-1",
+      "workflow": "3 prescriptions",
+      "state": "action",
+      "description": "Edit opens the form with the saved values and the document on file",
+      "control": "click Edit on a saved prescription",
+      "checks": [
+        {
+          "label": "The form holds the saved right eye",
+          "passed": true
+        },
+        {
+          "label": "The saved values are in the markup, not only typed in",
+          "passed": true
+        },
+        {
+          "label": "The document on file is listed with a way to remove it",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "306-edited",
+      "file": "screenshots/306-edited.jpg",
+      "url": "/prescriptions",
+      "workflow": "3 prescriptions",
+      "state": "result",
+      "description": "The corrected value is saved; the prescription is checked with the prescriber again",
+      "control": "change the axis, tick the confirmation, click Save changes",
+      "checks": [
+        {
+          "label": "The App holds the corrected axis",
+          "passed": true
+        },
+        {
+          "label": "The prescription is unverified again",
+          "passed": true
+        },
+        {
+          "label": "The document is still on file",
+          "passed": true
+        },
+        {
+          "label": "The message is in view",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "401-vision-need",
+      "file": "screenshots/401-vision-need.jpg",
+      "url": "/lenses/line-1",
+      "workflow": "4 lenses, bag and price",
+      "state": "start",
+      "description": "The lens steps open on the vision need, the frame beside them. The pair is a draft: nothing is in the bag",
+      "control": "press Select lenses twice",
+      "checks": [
+        {
+          "label": "Two presses started one draft, with no lenses yet",
+          "passed": true
+        },
+        {
+          "label": "Asking again over MCP returns the same draft",
+          "passed": true
+        },
+        {
+          "label": "The draft is not in the bag",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "402-in-store-only",
+      "file": "screenshots/402-in-store-only.jpg",
+      "url": "/lenses/line-1?step=prescription&mode=saved",
+      "workflow": "4 lenses, bag and price",
+      "state": "error",
+      "description": "The saved prescriptions: the one with prism cannot be used online (in_store_only), the expired one neither",
+      "control": "click Single vision lenses, then Use a saved prescription",
+      "checks": [
+        {
+          "label": "The prism prescription is shown with its reason",
+          "passed": true
+        },
+        {
+          "label": "The expired prescription is shown with its reason",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "403-lens-type",
+      "file": "screenshots/403-lens-type.jpg",
+      "url": "/lenses/line-1?step=lens_type",
+      "workflow": "4 lenses, bag and price",
+      "state": "action",
+      "description": "The lens type, priced under the plan: the lens copay and the copay of each covered option",
+      "control": "choose the prescription of March 2026",
+      "checks": [
+        {
+          "label": "The clear lens costs the plan's single vision copay",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "404-review",
+      "file": "screenshots/404-review.jpg",
+      "url": "/lenses/line-1?step=review",
+      "workflow": "4 lenses, bag and price",
+      "state": "confirmation",
+      "description": "The review of the pair before it goes to the bag: every step is chosen and the bag is still empty",
+      "control": "choose clear lenses, standard thickness, no coating, no protection plan",
+      "checks": [
+        {
+          "label": "Nothing is in the bag before \"Add to bag\"",
+          "passed": true
+        },
+        {
+          "label": "The App holds every lens choice",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "405-bag",
+      "file": "screenshots/405-bag.jpg",
+      "url": "/bag",
+      "workflow": "4 lenses, bag and price",
+      "state": "result",
+      "description": "The bag: full price, what the plan pays and what the customer pays",
+      "control": "click Add to bag",
+      "checks": [
+        {
+          "label": "The pair is in the bag now",
+          "passed": true
+        },
+        {
+          "label": "The total is the balance after the allowance plus the lens copay: $181.00",
+          "passed": true
+        },
+        {
+          "label": "The plan-paid amount is shown",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "406-second-pair",
+      "file": "screenshots/406-second-pair.jpg",
+      "url": "/bag",
+      "workflow": "4 lenses, bag and price",
+      "state": "action",
+      "description": "A second pair added over MCP shows in the page after a reload, as a further pair under the plan",
+      "control": "framewright.cart.set_frame and cart.set_lenses (Agent MCP), then reload",
+      "checks": [
+        {
+          "label": "Two pairs are in the bag",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "407-out-of-stock",
+      "file": "screenshots/407-out-of-stock.jpg",
+      "url": "/bag",
+      "workflow": "4 lenses, bag and price",
+      "state": "error",
+      "description": "The second pair's color stopped being sold (out_of_stock): the bag says so, names the colors in stock, and checkout is closed",
+      "control": "catalog.stock_changed discontinued (Infra event), then reload",
+      "checks": [
+        {
+          "label": "The pair says it is no longer sold",
+          "passed": true
+        },
+        {
+          "label": "Checkout is not offered",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "408-removed",
+      "file": "screenshots/408-removed.jpg",
+      "url": "/bag",
+      "workflow": "4 lenses, bag and price",
+      "state": "result",
+      "description": "The pair is removed (the cancel path of the bag) and checkout opens again",
+      "control": "click Remove on the second pair",
+      "checks": [
+        {
+          "label": "One pair is left in the App's bag",
+          "passed": true
+        },
+        {
+          "label": "Checkout is offered",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "408a-unfinished-pair",
+      "file": "screenshots/408a-unfinished-pair.jpg",
+      "url": "/bag",
+      "workflow": "4 lenses, bag and price",
+      "state": "action",
+      "description": "A pair left in the lens steps is shown apart as unfinished: it is not in the bag and checkout stays open",
+      "control": "Select lenses on another frame, choose a vision need, then open the bag",
+      "checks": [
+        {
+          "label": "The bag still holds one pair",
+          "passed": true
+        },
+        {
+          "label": "The unfinished pair is listed apart",
+          "passed": true
+        },
+        {
+          "label": "Checkout is offered",
+          "passed": true
+        },
+        {
+          "label": "The pair in the bag keeps the plan benefit",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "408b-closed",
+      "file": "screenshots/408b-closed.jpg",
+      "url": "/frame/frm-ralph-ra7158u?color=shiny-transparent-burgundy",
+      "workflow": "4 lenses, bag and price",
+      "state": "result",
+      "description": "Closing the lens steps discards the unfinished pair",
+      "control": "click the close button of the lens steps",
+      "checks": [
+        {
+          "label": "The draft is gone",
+          "passed": true
+        },
+        {
+          "label": "The bag is unchanged",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "408c-remove-refused",
+      "file": "screenshots/408c-remove-refused.jpg",
+      "url": "/prescriptions",
+      "workflow": "4 lenses, bag and price",
+      "state": "error",
+      "description": "Removing a prescription that a pair in the bag uses is refused, and the reason is brought into view",
+      "control": "scroll down, click Remove on the prescription in use",
+      "checks": [
+        {
+          "label": "The reason is shown and says how to correct a value",
+          "passed": true
+        },
+        {
+          "label": "The message is in view",
+          "passed": true
+        },
+        {
+          "label": "Nothing was removed",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "409-edited",
+      "file": "screenshots/409-edited.jpg",
+      "url": "/bag",
+      "workflow": "4 lenses, bag and price",
+      "state": "result",
+      "description": "The pair edited: a coating added, at its copay under the plan",
+      "control": "Edit lenses, choose Standard anti-reflective coating",
+      "checks": [
+        {
+          "label": "The App holds the coating",
+          "passed": true
+        },
+        {
+          "label": "The total rose by the coating's copay: $226.00",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "410-promo-not-combinable",
+      "file": "screenshots/410-promo-not-combinable.jpg",
+      "url": "/insurance?check=1&plan=plan-brightwell",
+      "workflow": "4 lenses, bag and price",
+      "state": "error",
+      "description": "With a promotion code on the bag the insurance check is refused (promo_not_combinable), and the other way round",
+      "control": "cart.apply_promo over MCP, then Apply insurance in the page",
+      "checks": [
+        {
+          "label": "The panel gives the reason",
+          "passed": true
+        },
+        {
+          "label": "Over MCP the code was refused while the benefit was held",
+          "passed": true
+        },
+        {
+          "label": "No benefit is held",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "501-checkout",
+      "file": "screenshots/501-checkout.jpg",
+      "url": "/checkout",
+      "workflow": "5 checkout, orders and returns",
+      "state": "start",
+      "description": "Checkout: the pair, the insurance held, the payment methods on file",
+      "control": "click Checkout",
+      "checks": [
+        {
+          "label": "Both payment methods are offered, masked",
+          "passed": true
+        },
+        {
+          "label": "Nothing is previewed yet",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "502-preview",
+      "file": "screenshots/502-preview.jpg",
+      "url": "/checkout?pay=pm-visa-4417&review=1",
+      "workflow": "5 checkout, orders and returns",
+      "state": "confirmation",
+      "description": "The preview: retail, discounts, what the plan pays and what the customer pays, the masked payment method, the delivery estimate and when the price runs out",
+      "control": "click Review order",
+      "checks": [
+        {
+          "label": "The App stored a checkout preview for $226.00",
+          "passed": true
+        },
+        {
+          "label": "Nothing was charged",
+          "passed": true
+        },
+        {
+          "label": "The review was brought into view",
+          "passed": true
+        },
+        {
+          "label": "A Place order button is in view",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "503-preview-stale",
+      "file": "screenshots/503-preview-stale.jpg",
+      "url": "/checkout?pay=pm-visa-4417&review=1",
+      "workflow": "5 checkout, orders and returns",
+      "state": "error",
+      "description": "The frame color went on backorder after the preview: the confirm is refused (preview_stale) with the current total, and nothing is charged",
+      "control": "catalog.stock_changed (Infra event), then click Place order",
+      "checks": [
+        {
+          "label": "The page says the preview is out of date and gives the total",
+          "passed": true
+        },
+        {
+          "label": "No order was placed",
+          "passed": true
+        },
+        {
+          "label": "The bag is untouched",
+          "passed": true
+        },
+        {
+          "label": "The message is in view",
+          "passed": true
+        },
+        {
+          "label": "The review with the old amount is gone, and so is its button",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "503a-declined",
+      "file": "screenshots/503a-declined.jpg",
+      "url": "/checkout?pay=pm-mc-0932&review=1",
+      "workflow": "5 checkout, orders and returns",
+      "state": "error",
+      "description": "A declined card: the order is not placed and the reason is in view",
+      "control": "choose the second card, click Review order, then Place order",
+      "checks": [
+        {
+          "label": "The page says the card was declined",
+          "passed": true
+        },
+        {
+          "label": "The message is in view",
+          "passed": true
+        },
+        {
+          "label": "No order was placed and nothing was charged",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "504-order",
+      "file": "screenshots/504-order.jpg",
+      "url": "/orders/ord-88213",
+      "workflow": "5 checkout, orders and returns",
+      "state": "result",
+      "description": "The order is placed: its number, its steps, its amounts, and the notice sent",
+      "control": "click Review again, then Place order",
+      "checks": [
+        {
+          "label": "The App holds a placed order with one charge of what the page shows",
+          "passed": true
+        },
+        {
+          "label": "The store filed a claim for what the plan pays",
+          "passed": true
+        },
+        {
+          "label": "The bag is empty",
+          "passed": true
+        },
+        {
+          "label": "One order confirmation is outbound",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "505-order-direct",
+      "file": "screenshots/505-order-direct.jpg",
+      "url": "/orders/ord-88213",
+      "workflow": "5 checkout, orders and returns",
+      "state": "result",
+      "description": "A reload of the order's address shows the same order",
+      "control": "reload",
+      "checks": [
+        {
+          "label": "The same order is shown",
+          "passed": true
+        },
+        {
+          "label": "The order says which benefit it uses",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "505a-benefit-used",
+      "file": "screenshots/505a-benefit-used.jpg",
+      "url": "/insurance",
+      "workflow": "5 checkout, orders and returns",
+      "state": "result",
+      "description": "The order used the frame and lens benefit of the plan year: the insurance page names the order and the day the benefit is available again",
+      "control": "open Insurance after the order",
+      "checks": [
+        {
+          "label": "The page says the frame benefit was used on this order",
+          "passed": true
+        },
+        {
+          "label": "The plan's record has the benefit from the next plan year",
+          "passed": true
+        },
+        {
+          "label": "A further order would get no allowance: the benefit held says so",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "506-on-hold",
+      "file": "screenshots/506-on-hold.jpg",
+      "url": "/orders/ord-88213",
+      "workflow": "5 checkout, orders and returns",
+      "state": "action",
+      "description": "The store asks about the backordered color: wait, another color with its price change, or cancel, with the deadline",
+      "control": "catalog.stock_changed with respond_by (Infra event), then reload",
+      "checks": [
+        {
+          "label": "The order is on hold with one open question",
+          "passed": true
+        },
+        {
+          "label": "The page shows the question and one button per answer",
+          "passed": true
+        },
+        {
+          "label": "The deadline is on the page",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "507-answered",
+      "file": "screenshots/507-answered.jpg",
+      "url": "/orders/ord-88213",
+      "workflow": "5 checkout, orders and returns",
+      "state": "result",
+      "description": "The answer is sent once: the pair is now the other color and the order is back at its step",
+      "control": "click Switch to Black",
+      "checks": [
+        {
+          "label": "The App changed the color and returned the order to placed",
+          "passed": true
+        },
+        {
+          "label": "The hold is answered",
+          "passed": true
+        },
+        {
+          "label": "Payments equal what the pair now costs",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "508-change-form",
+      "file": "screenshots/508-change-form.jpg",
+      "url": "/orders/ord-88213?do=change",
+      "workflow": "5 checkout, orders and returns",
+      "state": "action",
+      "description": "The change form shows the pair as it is; the customer picks the premium coating",
+      "control": "click Change this order, choose Premium anti-reflective coating",
+      "checks": []
+    },
+    {
+      "id": "509-change-preview",
+      "file": "screenshots/509-change-preview.jpg",
+      "url": "/orders/ord-88213",
+      "workflow": "5 checkout, orders and returns",
+      "state": "confirmation",
+      "description": "The change is previewed with its price difference, at the prices of the order's own day",
+      "control": "click See the new price",
+      "checks": [
+        {
+          "label": "The App stored an order-change preview",
+          "passed": true
+        },
+        {
+          "label": "The difference is the two copays apart, not the price that changed since",
+          "passed": true
+        },
+        {
+          "label": "The order is not changed yet",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "510-changed",
+      "file": "screenshots/510-changed.jpg",
+      "url": "/orders/ord-88213",
+      "workflow": "5 checkout, orders and returns",
+      "state": "result",
+      "description": "The change is made and the difference charged",
+      "control": "click Confirm this change",
+      "checks": [
+        {
+          "label": "The App holds the premium coating",
+          "passed": true
+        },
+        {
+          "label": "A second charge of the difference is on the order",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "511-receipt",
+      "file": "screenshots/511-receipt.jpg",
+      "url": "/orders/ord-88213",
+      "workflow": "5 checkout, orders and returns",
+      "state": "result",
+      "description": "The itemized receipt is downloaded as a PDF",
+      "control": "click Download receipt (PDF)",
+      "checks": [
+        {
+          "label": "The downloaded file is a PDF",
+          "passed": true
+        },
+        {
+          "label": "Its SHA-256 is the one orders.receipt returns over MCP",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "512-cancel-ask",
+      "file": "screenshots/512-cancel-ask.jpg",
+      "url": "/orders/ord-88214?do=cancel",
+      "workflow": "5 checkout, orders and returns",
+      "state": "action",
+      "description": "Cancelling asks first: the order is not cancelled by one click",
+      "control": "click Cancel this order",
+      "checks": [
+        {
+          "label": "The order is still placed",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "513-cancelled",
+      "file": "screenshots/513-cancelled.jpg",
+      "url": "/orders/ord-88214",
+      "workflow": "5 checkout, orders and returns",
+      "state": "result",
+      "description": "The order is cancelled and refunded in full",
+      "control": "click Yes, cancel the order",
+      "checks": [
+        {
+          "label": "The App holds the cancellation with the full refund",
+          "passed": true
+        },
+        {
+          "label": "The page offers no further change",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "514-delivered",
+      "file": "screenshots/514-delivered.jpg",
+      "url": "/orders/ord-88213",
+      "workflow": "5 checkout, orders and returns",
+      "state": "action",
+      "description": "After the store's four steps the order is delivered; a return or one remake is possible for 30 days",
+      "control": "orders.advance four times (Infra events), then open the order",
+      "checks": [
+        {
+          "label": "The App holds the delivery and the shipping notices",
+          "passed": true
+        },
+        {
+          "label": "Change and cancel are no longer offered, a return is",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "515-return-preview",
+      "file": "screenshots/515-return-preview.jpg",
+      "url": "/orders/ord-88213",
+      "workflow": "5 checkout, orders and returns",
+      "state": "confirmation",
+      "description": "The return is previewed: the refund amount and the return window",
+      "control": "click Return or remake, type the reason, click See what happens",
+      "checks": [
+        {
+          "label": "The App stored a return preview for the amount paid",
+          "passed": true
+        },
+        {
+          "label": "No return exists yet",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "516-return",
+      "file": "screenshots/516-return.jpg",
+      "url": "/returns/ret-4101",
+      "workflow": "5 checkout, orders and returns",
+      "state": "result",
+      "description": "The return is requested; the page shows its four steps",
+      "control": "click Request this return",
+      "checks": [
+        {
+          "label": "The App holds the return as requested",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "517-refunded",
+      "file": "screenshots/517-refunded.jpg",
+      "url": "/returns/ret-4101",
+      "workflow": "5 checkout, orders and returns",
+      "state": "result",
+      "description": "After the store's three steps the return is refunded; the label and the history are on the page",
+      "control": "returns.advance three times (Infra events), then reload",
+      "checks": [
+        {
+          "label": "The App refunded the amount on the order",
+          "passed": true
+        },
+        {
+          "label": "The label number is on the page",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "517a-benefit-back",
+      "file": "screenshots/517a-benefit-back.jpg",
+      "url": "/insurance",
+      "workflow": "5 checkout, orders and returns",
+      "state": "result",
+      "description": "The refund gave the benefit of the plan year back",
+      "control": "open Insurance after the refund",
+      "checks": [
+        {
+          "label": "The plan's record has the benefit again",
+          "passed": true
+        },
+        {
+          "label": "The order no longer holds it",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "518-orders",
+      "file": "screenshots/518-orders.jpg",
+      "url": "/orders",
+      "workflow": "5 checkout, orders and returns",
+      "state": "result",
+      "description": "The orders, newest first: the two of this run and the four of the seed",
+      "control": null,
+      "checks": [
+        {
+          "label": "Six orders are listed",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "519-account",
+      "file": "screenshots/519-account.jpg",
+      "url": "/account",
+      "workflow": "5 checkout, orders and returns",
+      "state": "result",
+      "description": "The account page: details, masked payment methods, orders, insurance, prescriptions",
+      "control": null,
+      "checks": [
+        {
+          "label": "The declined card is marked",
+          "passed": true
+        },
+        {
+          "label": "The order count matches the App",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "601-phone-order",
+      "file": "screenshots/601-phone-order.jpg",
+      "url": "/orders/ord-88213",
+      "workflow": "every route",
+      "state": "result",
+      "description": "The order page at a 390 px phone width",
+      "control": null,
+      "checks": [
+        {
+          "label": "No sideways scroll",
+          "passed": true
+        }
+      ]
+    },
+    {
+      "id": "602-phone-insurance",
+      "file": "screenshots/602-phone-insurance.jpg",
+      "url": "/insurance",
+      "workflow": "every route",
+      "state": "result",
+      "description": "The insurance page at a 390 px phone width",
+      "control": null,
+      "checks": [
+        {
+          "label": "No sideways scroll",
+          "passed": true
+        }
+      ]
+    }
+  ],
+  "routes": [
+    {
+      "route": "/",
+      "direct_visit": true,
+      "same_after_reload": true,
+      "fits_390_px": true
+    },
+    {
+      "route": "/eyeglasses",
+      "direct_visit": true,
+      "same_after_reload": true,
+      "fits_390_px": true
+    },
+    {
+      "route": "/frame/frm-prada-pr-b03v",
+      "direct_visit": true,
+      "same_after_reload": true,
+      "fits_390_px": true
+    },
+    {
+      "route": "/favorites",
+      "direct_visit": true,
+      "same_after_reload": true,
+      "fits_390_px": true
+    },
+    {
+      "route": "/insurance",
+      "direct_visit": true,
+      "same_after_reload": true,
+      "fits_390_px": true
+    },
+    {
+      "route": "/insurance?check=1&plan=plan-brightwell",
+      "direct_visit": true,
+      "same_after_reload": true,
+      "fits_390_px": true
+    },
+    {
+      "route": "/prescriptions",
+      "direct_visit": true,
+      "same_after_reload": true,
+      "fits_390_px": true
+    },
+    {
+      "route": "/prescriptions?add=1",
+      "direct_visit": true,
+      "same_after_reload": true,
+      "fits_390_px": true
+    },
+    {
+      "route": "/prescriptions?edit=rx-1",
+      "direct_visit": true,
+      "same_after_reload": true,
+      "fits_390_px": true
+    },
+    {
+      "route": "/credits",
+      "direct_visit": true,
+      "same_after_reload": true,
+      "fits_390_px": true
+    },
+    {
+      "route": "/bag",
+      "direct_visit": true,
+      "same_after_reload": true,
+      "fits_390_px": true
+    },
+    {
+      "route": "/checkout",
+      "direct_visit": true,
+      "same_after_reload": true,
+      "fits_390_px": true
+    },
+    {
+      "route": "/orders",
+      "direct_visit": true,
+      "same_after_reload": true,
+      "fits_390_px": true
+    },
+    {
+      "route": "/orders/ord-88213",
+      "direct_visit": true,
+      "same_after_reload": true,
+      "fits_390_px": true
+    },
+    {
+      "route": "/orders/ord-88204?do=return",
+      "direct_visit": true,
+      "same_after_reload": true,
+      "fits_390_px": true
+    },
+    {
+      "route": "/returns/ret-4101",
+      "direct_visit": true,
+      "same_after_reload": true,
+      "fits_390_px": true
+    },
+    {
+      "route": "/account",
+      "direct_visit": true,
+      "same_after_reload": true,
+      "fits_390_px": true
+    },
+    {
+      "route": "/no-such-page",
+      "direct_visit": true,
+      "same_after_reload": true,
+      "fits_390_px": true
+    }
+  ],
+  "console_errors": [],
+  "failed_requests": [],
+  "totals": {
+    "steps": 60,
+    "checks": 130,
+    "failed_checks": 0,
+    "routes": 18
+  }
+}

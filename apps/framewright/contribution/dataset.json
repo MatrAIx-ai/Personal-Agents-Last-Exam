@@ -1,0 +1,80 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "framewright-catalogue",
+  "version": "1.1.0",
+  "description": "16 frames in 26 colours from 8 brands, as the reference store listed them on 2026-12-30 (frames of the first page of its eyeglasses list) and on 2027-01-01 (three frames found with its search box), the store's lens price list (40 full prices) with the promotion it showed that day, and one invented customer (Tamsin Okoye) with two saved colours and four saved prescriptions for three wearers. Brand, model, shape, material and each colour's name, barcode, size numbers, full price and current price are the store's. Each colour has one openly licensed photograph of a real frame of its shape and colour (29 pictures from Wikimedia Commons, credited one by one); a colour without such a photograph is left out, which is why 26 of the 54 colours read are here. All five workflows of the plan. Also here: 6 invented vision plans with 18 benefit schedules, 25 promotion periods from January 2025, and 4 past orders with 1 return, made by running the App at the dates of the story. The catalogue is a small share of the store's 1881 listings, as the plan review allowed. Version 1.1.0: the store's product photographs are gone; every picture is an openly licensed photograph, and the catalogue holds the colours that have one.",
+  "record_source_ids": [
+    "store",
+    "generated"
+  ],
+  "sources": [
+    {
+      "source_id": "store",
+      "kind": "collected",
+      "description": "The reference store's public eyeglasses pages on 2026-12-30. (1) The first page of its eyeglasses list, saved by the contributor from their own browser: the order of the frames, their badges and the count of results the store states. (2) The page of each colour of each frame on that list page, opened one at a time in the contributor's own browser session by the contributor's assistant, on the contributor's instruction, about one page every five seconds: the page's structured data (schema.org Product) and the rows of its Product details were read. (3) On 2027-01-01, three more frames found with the store's search box, their colour pages read the same way, one at a time. Taken: facts only. Not taken: photographs, descriptions, reviews. No request was sent to the store by a script outside the browser, and no access check was passed or avoided. REVIEW NOTE: the store's terms of use exclude data gathering tools, and the approved plan says the listings are recorded by hand; step (2) was done with an assistant, so the collection route needs the reviewer's agreement before this data is delivered.",
+      "uri": "https://www.lenscrafters.com/lc-us/eyeglasses",
+      "license": "Facts published by the store (prices, sizes, materials, barcodes); no licence granted by the store",
+      "usage": "review_required",
+      "collection": {
+        "method": "saved list page and assisted reading of colour pages in the contributor's browser",
+        "collected_at": "2026-12-30T12:00:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "commons-pictures",
+      "kind": "collected",
+      "description": "29 photographs of real eyeglass frames from Wikimedia Commons, found through its category and search listings on 2026-12-30 and 2027-01-01 and chosen by eye: 28 source files by 21 authors. Each was fetched once at 1280 pixels, cropped to the frame and scaled to 960 by 640. data/pictures.open.json gives, for every picture, its title, author, licence, source page, the SHA-1 of the original, the crop, and what it shows; the store's pages have a \"Photo credits\" page with the same credits. No picture is stated to show the listed model: it shows a frame of the listing's shape and colour, and the same brand where its author names one. The store's own product photographs are not used.",
+      "uri": "https://commons.wikimedia.org/",
+      "license": "Per picture, as its author published it: CC BY 2.0 (2), CC BY 4.0 (1), CC BY-SA 2.0 (2), CC BY-SA 3.0 (2), CC BY-SA 4.0 (18), CC0 1.0 (3), Public domain (released by the author) (1). Attribution and share-alike terms are met by the credits; a cropped picture keeps the licence of its original.",
+      "usage": "permitted",
+      "collection": {
+        "method": "listing through the Commons API, choice by eye, one fetch per picture",
+        "collected_at": "2027-01-01T12:00:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "generated",
+      "kind": "synthetic",
+      "description": "Written by scripts/generate-fixture.cjs: the customer, her payment methods, her favorites, the wearers and their prescriptions (one with a one-page PDF written by the script), her orders and returns, which are private records; the vision plans, their benefit schedules and member records; the promotion calendar and two promotion codes; and for each frame the stock state (in stock) and listed_on (the day of collection). fixtures/profiles/ holds two further customers made the same way by scripts/generate-profiles.cjs.",
+      "uri": null,
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted",
+        "tool": "apps/framewright/scripts/generate-fixture.cjs",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {
+          "customer": "Tamsin Okoye",
+          "clock": "2027-01-12T09:00:00-05:00",
+          "time_zone": "America/New_York",
+          "note": "No random numbers and no model."
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "scripts/data/parse-store.cjs joins the colours of one frame, in the order of the store's list, and leaves out glasses with a camera and speakers.",
+    "It works out two filter values of this store: the colour family from the stated colour name and the material family from the stated material. scripts/generate-fixture.cjs works out the size word from the lens width.",
+    "scripts/generate-fixture.cjs turns data/lenses.store.json into one price row per choice of the lens steps, and uses the suitability range the store states for each thickness as the rule for which thickness a saved prescription can take.",
+    "scripts/generate-fixture.cjs keeps a colour only when data/pictures.open.json holds a photograph for its barcode, and a frame only when one of its colours is kept. Nothing of a kept listing is changed: shape, colour name, sizes and prices stay as the store stated them.",
+    "scripts/generate-fixture.cjs writes fixtures/minimal.json, fixtures/binding.json, evidence/data/labels.json and the picture list of the pages, gui/public/frames/open/index.json."
+  ],
+  "expected_counts": {
+    "records": 27,
+    "assets": 0
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Open for the reviewer: the collection route (see the review note of source \"store\"). The frame photographs are openly licensed since version 1.1.0 (README, \"Pictures\"). The date coverage reports are evidence/coverage*.md."
+  }
+}

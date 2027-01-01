@@ -1,0 +1,4629 @@
+{
+  "type": "object",
+  "properties": {
+    "account_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+    },
+    "owner_person_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+    },
+    "settings": {
+      "type": "object",
+      "properties": {
+        "require_user_confirmation": {
+          "type": "boolean"
+        },
+        "preview_ttl_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1440
+        },
+        "timezone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "prescription_limit_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60
+        },
+        "return_window_days": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 120
+        }
+      },
+      "required": [
+        "require_user_confirmation",
+        "preview_ttl_minutes",
+        "timezone",
+        "prescription_limit_days",
+        "return_window_days"
+      ],
+      "additionalProperties": false
+    },
+    "account": {
+      "type": "object",
+      "properties": {
+        "customer": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "email": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          "required": [
+            "name",
+            "email"
+          ],
+          "additionalProperties": false
+        },
+        "signed_out": {
+          "type": "boolean"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "history": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "action": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "detail": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 1000
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "at",
+              "action"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 1000
+        }
+      },
+      "required": [
+        "customer",
+        "signed_out",
+        "updated_at",
+        "history"
+      ],
+      "additionalProperties": false
+    },
+    "payment_methods": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "payment_method_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "brand": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "last4": {
+            "type": "string",
+            "minLength": 4,
+            "maxLength": 4
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "declined"
+            ]
+          }
+        },
+        "required": [
+          "payment_method_id",
+          "brand",
+          "last4",
+          "status"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 5
+    },
+    "frames": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "frame_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "brand": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "maker": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "model_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "shape": {
+            "enum": [
+              "rectangle",
+              "square",
+              "round",
+              "oval",
+              "cat_eye",
+              "butterfly",
+              "pilot",
+              "panthos",
+              "pillow",
+              "irregular"
+            ]
+          },
+          "material": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "material_family": {
+            "anyOf": [
+              {
+                "enum": [
+                  "acetate",
+                  "metal",
+                  "titanium",
+                  "plastic",
+                  "mixed"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "material_note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rim": {
+            "anyOf": [
+              {
+                "enum": [
+                  "full_rim",
+                  "semi_rimless",
+                  "rimless"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "gender": {
+            "anyOf": [
+              {
+                "enum": [
+                  "women",
+                  "men",
+                  "unisex"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "badges": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            "maxItems": 6
+          },
+          "size": {
+            "enum": [
+              "narrow",
+              "medium",
+              "wide"
+            ]
+          },
+          "lens_width_mm": {
+            "type": "integer",
+            "minimum": 30,
+            "maximum": 70
+          },
+          "bridge_mm": {
+            "type": "integer",
+            "minimum": 8,
+            "maximum": 30
+          },
+          "temple_mm": {
+            "type": "integer",
+            "minimum": 110,
+            "maximum": 160
+          },
+          "lens_height_mm": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 20,
+                "maximum": 60
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "price_cents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000000
+          },
+          "list_price_cents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000000
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 5
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "review_count": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000
+          },
+          "rx_range": {
+            "type": "object",
+            "properties": {
+              "sphere_min": {
+                "type": "number",
+                "minimum": -20,
+                "maximum": 0
+              },
+              "sphere_max": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 20
+              },
+              "cylinder_max": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 20
+              }
+            },
+            "required": [
+              "sphere_min",
+              "sphere_max",
+              "cylinder_max"
+            ],
+            "additionalProperties": false
+          },
+          "colors": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "color_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
+                "code": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 40
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "family": {
+                  "enum": [
+                    "black",
+                    "tortoise",
+                    "brown",
+                    "blue",
+                    "green",
+                    "red",
+                    "pink",
+                    "purple",
+                    "gold",
+                    "silver",
+                    "gunmetal",
+                    "clear",
+                    "multicolor"
+                  ]
+                },
+                "sku": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "gtin": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^\\d{8,14}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "lens_width_mm": {
+                  "type": "integer",
+                  "minimum": 30,
+                  "maximum": 70
+                },
+                "bridge_mm": {
+                  "type": "integer",
+                  "minimum": 8,
+                  "maximum": 30
+                },
+                "temple_mm": {
+                  "type": "integer",
+                  "minimum": 110,
+                  "maximum": 160
+                },
+                "price_cents": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100000000
+                },
+                "list_price_cents": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100000000
+                },
+                "stock": {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "enum": [
+                        "in_stock",
+                        "backordered",
+                        "discontinued"
+                      ]
+                    },
+                    "available_on": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "available_on"
+                  ],
+                  "additionalProperties": false
+                },
+                "picture": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "color_id",
+                "name",
+                "code",
+                "family",
+                "sku",
+                "gtin",
+                "lens_width_mm",
+                "bridge_mm",
+                "temple_mm",
+                "price_cents",
+                "list_price_cents",
+                "stock",
+                "picture"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 12
+          },
+          "listed_on": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          }
+        },
+        "required": [
+          "frame_id",
+          "brand",
+          "maker",
+          "name",
+          "model_code",
+          "shape",
+          "material",
+          "material_family",
+          "material_note",
+          "rim",
+          "gender",
+          "badges",
+          "size",
+          "lens_width_mm",
+          "bridge_mm",
+          "temple_mm",
+          "lens_height_mm",
+          "price_cents",
+          "list_price_cents",
+          "rating",
+          "review_count",
+          "rx_range",
+          "colors",
+          "listed_on"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 400
+    },
+    "favorites": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "favorite_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "frame_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "color_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "added_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "favorite_id",
+          "frame_id",
+          "color_id",
+          "added_at"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 200
+    },
+    "wearers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "wearer_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "relationship": {
+            "enum": [
+              "self",
+              "child",
+              "partner",
+              "parent",
+              "other"
+            ]
+          }
+        },
+        "required": [
+          "wearer_id",
+          "name",
+          "relationship"
+        ],
+        "additionalProperties": false
+      },
+      "minItems": 1,
+      "maxItems": 10
+    },
+    "prescriptions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "prescription_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "wearer_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "right": {
+            "type": "object",
+            "properties": {
+              "sphere": {
+                "type": "number",
+                "minimum": -30,
+                "maximum": 30
+              },
+              "cylinder": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": -30,
+                    "maximum": 30
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "axis": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 360
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "add": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 10
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "sphere",
+              "cylinder",
+              "axis",
+              "add"
+            ],
+            "additionalProperties": false
+          },
+          "left": {
+            "type": "object",
+            "properties": {
+              "sphere": {
+                "type": "number",
+                "minimum": -30,
+                "maximum": 30
+              },
+              "cylinder": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": -30,
+                    "maximum": 30
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "axis": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 360
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "add": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 10
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "sphere",
+              "cylinder",
+              "axis",
+              "add"
+            ],
+            "additionalProperties": false
+          },
+          "prism": {
+            "type": "boolean"
+          },
+          "pd": {
+            "type": "object",
+            "properties": {
+              "single": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 30,
+                    "maximum": 100
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "right": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 15,
+                    "maximum": 50
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "left": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 15,
+                    "maximum": 50
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "single",
+              "right",
+              "left"
+            ],
+            "additionalProperties": false
+          },
+          "prescriber": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "clinic": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "phone": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "name",
+              "clinic",
+              "phone"
+            ],
+            "additionalProperties": false
+          },
+          "issued_on": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "expires_on": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "status": {
+            "enum": [
+              "unverified",
+              "verified",
+              "mismatch"
+            ]
+          },
+          "verification": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "method": {
+                    "enum": [
+                      "document",
+                      "prescriber"
+                    ]
+                  },
+                  "prescriber_values": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "right": {
+                            "type": "object",
+                            "properties": {
+                              "sphere": {
+                                "type": "number",
+                                "minimum": -30,
+                                "maximum": 30
+                              },
+                              "cylinder": {
+                                "anyOf": [
+                                  {
+                                    "type": "number",
+                                    "minimum": -30,
+                                    "maximum": 30
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "axis": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 360
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "add": {
+                                "anyOf": [
+                                  {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 10
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "sphere",
+                              "cylinder",
+                              "axis",
+                              "add"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "left": {
+                            "type": "object",
+                            "properties": {
+                              "sphere": {
+                                "type": "number",
+                                "minimum": -30,
+                                "maximum": 30
+                              },
+                              "cylinder": {
+                                "anyOf": [
+                                  {
+                                    "type": "number",
+                                    "minimum": -30,
+                                    "maximum": 30
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "axis": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 360
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "add": {
+                                "anyOf": [
+                                  {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 10
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "sphere",
+                              "cylinder",
+                              "axis",
+                              "add"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "pd": {
+                            "type": "object",
+                            "properties": {
+                              "single": {
+                                "anyOf": [
+                                  {
+                                    "type": "number",
+                                    "minimum": 30,
+                                    "maximum": 100
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "right": {
+                                "anyOf": [
+                                  {
+                                    "type": "number",
+                                    "minimum": 15,
+                                    "maximum": 50
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "left": {
+                                "anyOf": [
+                                  {
+                                    "type": "number",
+                                    "minimum": 15,
+                                    "maximum": 50
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "single",
+                              "right",
+                              "left"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "right",
+                          "left",
+                          "pd"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "at",
+                  "method",
+                  "prescriber_values"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "documents": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "document_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "filename": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                "mime_type": {
+                  "enum": [
+                    "application/pdf",
+                    "image/png",
+                    "image/jpeg"
+                  ]
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "size_bytes": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 524288
+                },
+                "added_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "base64": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 700000
+                }
+              },
+              "required": [
+                "document_id",
+                "filename",
+                "mime_type",
+                "sha256",
+                "size_bytes",
+                "added_at",
+                "base64"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 2
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "prescription_id",
+          "wearer_id",
+          "right",
+          "left",
+          "prism",
+          "pd",
+          "prescriber",
+          "issued_on",
+          "expires_on",
+          "status",
+          "verification",
+          "documents",
+          "created_at",
+          "updated_at"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 50
+    },
+    "lens_catalog": {
+      "type": "object",
+      "properties": {
+        "prices": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "price_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "kind": {
+                "enum": [
+                  "lens_type",
+                  "light_treatment",
+                  "thickness",
+                  "addon",
+                  "protection_plan"
+                ]
+              },
+              "vision_need": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "single_vision",
+                      "progressive",
+                      "non_prescription",
+                      "frame_only"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "lens_type": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "clear",
+                      "blue_light",
+                      "light_responsive"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "option": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              "price_cents": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000000
+              }
+            },
+            "required": [
+              "price_id",
+              "kind",
+              "vision_need",
+              "lens_type",
+              "option",
+              "price_cents"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 200
+        },
+        "thickness": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "thickness": {
+                "enum": [
+                  "1.50",
+                  "1.59",
+                  "1.67",
+                  "1.74"
+                ]
+              },
+              "max_power": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 30
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "thickness",
+              "max_power"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 4
+        }
+      },
+      "required": [
+        "prices",
+        "thickness"
+      ],
+      "additionalProperties": false
+    },
+    "promotions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "promotion_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "percent_off": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 90
+          },
+          "applies_to": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "frame",
+                "lenses"
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 2
+          },
+          "requires_lenses": {
+            "type": "boolean"
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "promotion_id",
+          "name",
+          "code",
+          "percent_off",
+          "applies_to",
+          "requires_lenses",
+          "active"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 20
+    },
+    "promotion_calendar": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "period_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "percent_off": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 90
+          },
+          "applies_to": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "frame",
+                "lenses"
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 2
+          },
+          "requires_lenses": {
+            "type": "boolean"
+          },
+          "starts_on": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "ends_on": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          }
+        },
+        "required": [
+          "period_id",
+          "name",
+          "code",
+          "percent_off",
+          "applies_to",
+          "requires_lenses",
+          "starts_on",
+          "ends_on"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 200
+    },
+    "cart": {
+      "type": "object",
+      "properties": {
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "line_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "frame_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "color_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "prescription": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "enum": [
+                          "saved",
+                          "send_later"
+                        ]
+                      },
+                      "prescription_id": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "prescription_id"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "lenses": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "vision_need": {
+                        "enum": [
+                          "single_vision",
+                          "progressive",
+                          "non_prescription",
+                          "frame_only"
+                        ]
+                      },
+                      "lens_type": {
+                        "anyOf": [
+                          {
+                            "enum": [
+                              "clear",
+                              "blue_light",
+                              "light_responsive"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "light_treatment": {
+                        "anyOf": [
+                          {
+                            "enum": [
+                              "gen_s",
+                              "xtractive",
+                              "xtractive_polarized"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "thickness": {
+                        "anyOf": [
+                          {
+                            "enum": [
+                              "1.50",
+                              "1.59",
+                              "1.67",
+                              "1.74"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "addon": {
+                        "anyOf": [
+                          {
+                            "enum": [
+                              "none",
+                              "ar_standard",
+                              "ar_premium"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "protection_plan": {
+                        "anyOf": [
+                          {
+                            "type": "boolean"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "vision_need",
+                      "lens_type",
+                      "light_treatment",
+                      "thickness",
+                      "addon",
+                      "protection_plan"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "in_bag": {
+                "type": "boolean"
+              },
+              "added_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "updated_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "line_id",
+              "frame_id",
+              "color_id",
+              "prescription",
+              "lenses",
+              "in_bag",
+              "added_at",
+              "updated_at"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 10
+        },
+        "promo_code": {
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "lines",
+        "promo_code"
+      ],
+      "additionalProperties": false
+    },
+    "plans": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "plan_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "networks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "network_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "access": {
+                  "enum": [
+                    "online",
+                    "in_store_only",
+                    "out_of_network"
+                  ]
+                }
+              },
+              "required": [
+                "network_id",
+                "name",
+                "access"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 6
+          }
+        },
+        "required": [
+          "plan_id",
+          "name",
+          "networks"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 20
+    },
+    "benefit_schedules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "schedule_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "plan_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "network_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "plan_year": {
+            "type": "integer",
+            "minimum": 2020,
+            "maximum": 2040
+          },
+          "frame_allowance_cents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000000
+          },
+          "balance_discount_percent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 90
+          },
+          "lens_copay_cents": {
+            "type": "object",
+            "properties": {
+              "single_vision": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000000
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "progressive": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000000
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "single_vision",
+              "progressive"
+            ],
+            "additionalProperties": false
+          },
+          "option_copays": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "option": {
+                  "enum": [
+                    "blue_light",
+                    "light_responsive",
+                    "xtractive",
+                    "xtractive_polarized",
+                    "1.59",
+                    "1.67",
+                    "1.74",
+                    "ar_standard",
+                    "ar_premium"
+                  ]
+                },
+                "copay_cents": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100000000
+                }
+              },
+              "required": [
+                "option",
+                "copay_cents"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 9
+          },
+          "noncovered_discount_percent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 90
+          },
+          "additional_pair_percent": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 90
+          }
+        },
+        "required": [
+          "schedule_id",
+          "plan_id",
+          "network_id",
+          "plan_year",
+          "frame_allowance_cents",
+          "balance_discount_percent",
+          "lens_copay_cents",
+          "option_copays",
+          "noncovered_discount_percent",
+          "additional_pair_percent"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 120
+    },
+    "members": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "member_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "plan_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "network_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "first_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "last_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "date_of_birth": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "zip_code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10
+          },
+          "coverage_start": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "coverage_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "frame_available_on": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "lenses_available_on": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          }
+        },
+        "required": [
+          "member_id",
+          "plan_id",
+          "network_id",
+          "first_name",
+          "last_name",
+          "date_of_birth",
+          "zip_code",
+          "coverage_start",
+          "coverage_end",
+          "frame_available_on",
+          "lenses_available_on"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 40
+    },
+    "insurance": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "eligibility_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "plan_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "network_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "member_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "member_name": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 170
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "result": {
+              "enum": [
+                "in_network",
+                "in_store_only",
+                "out_of_network",
+                "coverage_ended",
+                "not_found"
+              ]
+            },
+            "checked_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "benefit": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "schedule_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "plan_year": {
+                      "type": "integer",
+                      "minimum": 2020,
+                      "maximum": 2040
+                    },
+                    "frame_allowance_cents": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100000000
+                    },
+                    "balance_discount_percent": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 90
+                    },
+                    "lens_copay_cents": {
+                      "type": "object",
+                      "properties": {
+                        "single_vision": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100000000
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "progressive": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100000000
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "single_vision",
+                        "progressive"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "option_copays": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "option": {
+                            "enum": [
+                              "blue_light",
+                              "light_responsive",
+                              "xtractive",
+                              "xtractive_polarized",
+                              "1.59",
+                              "1.67",
+                              "1.74",
+                              "ar_standard",
+                              "ar_premium"
+                            ]
+                          },
+                          "copay_cents": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100000000
+                          }
+                        },
+                        "required": [
+                          "option",
+                          "copay_cents"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 9
+                    },
+                    "noncovered_discount_percent": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 90
+                    },
+                    "additional_pair_percent": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 90
+                    },
+                    "frame_available_on": {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                    },
+                    "lenses_available_on": {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                    }
+                  },
+                  "required": [
+                    "schedule_id",
+                    "plan_year",
+                    "frame_allowance_cents",
+                    "balance_discount_percent",
+                    "lens_copay_cents",
+                    "option_copays",
+                    "noncovered_discount_percent",
+                    "additional_pair_percent",
+                    "frame_available_on",
+                    "lenses_available_on"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "eligibility_id",
+            "plan_id",
+            "network_id",
+            "member_id",
+            "member_name",
+            "result",
+            "checked_at",
+            "benefit"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "previews": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "preview_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "kind": {
+            "enum": [
+              "checkout",
+              "order_change",
+              "return"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "used_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "approved": {
+            "type": "boolean"
+          },
+          "gated": {
+            "type": "boolean"
+          },
+          "fingerprint": {
+            "type": "string",
+            "minLength": 64,
+            "maxLength": 64
+          },
+          "amount_cents": {
+            "type": "integer",
+            "minimum": -100000000,
+            "maximum": 100000000
+          },
+          "shown": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "lines": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "line_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "title": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 300
+                    },
+                    "detail": {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 700
+                    },
+                    "retail_cents": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100000000
+                    },
+                    "promotion_cents": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100000000
+                    },
+                    "plan_paid_cents": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100000000
+                    },
+                    "customer_paid_cents": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100000000
+                    },
+                    "retail_label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 20
+                    },
+                    "promotion_label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 20
+                    },
+                    "plan_paid_label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 20
+                    },
+                    "customer_paid_label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 20
+                    }
+                  },
+                  "required": [
+                    "line_id",
+                    "title",
+                    "detail",
+                    "retail_cents",
+                    "promotion_cents",
+                    "plan_paid_cents",
+                    "customer_paid_cents",
+                    "retail_label",
+                    "promotion_label",
+                    "plan_paid_label",
+                    "customer_paid_label"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 10
+              },
+              "retail_cents": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000000
+              },
+              "promotion_cents": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000000
+              },
+              "plan_paid_cents": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000000
+              },
+              "customer_paid_cents": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100000000
+              },
+              "retail_label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 20
+              },
+              "promotion_label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 20
+              },
+              "plan_paid_label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 20
+              },
+              "customer_paid_label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 20
+              },
+              "amount_label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "payment_label": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "estimated_delivery": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "estimated_delivery_label": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "insurance_label": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "notes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 400
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 12
+              }
+            },
+            "required": [
+              "title",
+              "lines",
+              "retail_cents",
+              "promotion_cents",
+              "plan_paid_cents",
+              "customer_paid_cents",
+              "retail_label",
+              "promotion_label",
+              "plan_paid_label",
+              "customer_paid_label",
+              "amount_label",
+              "payment_label",
+              "estimated_delivery",
+              "estimated_delivery_label",
+              "insurance_label",
+              "notes"
+            ],
+            "additionalProperties": false
+          },
+          "payment_method_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "order_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "line_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "change": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "color_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "prescription_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "vision_need": {
+                    "enum": [
+                      "single_vision",
+                      "progressive",
+                      "non_prescription",
+                      "frame_only"
+                    ]
+                  },
+                  "lens_type": {
+                    "enum": [
+                      "clear",
+                      "blue_light",
+                      "light_responsive"
+                    ]
+                  },
+                  "light_treatment": {
+                    "enum": [
+                      "gen_s",
+                      "xtractive",
+                      "xtractive_polarized"
+                    ]
+                  },
+                  "thickness": {
+                    "enum": [
+                      "1.50",
+                      "1.59",
+                      "1.67",
+                      "1.74"
+                    ]
+                  },
+                  "addon": {
+                    "enum": [
+                      "none",
+                      "ar_standard",
+                      "ar_premium"
+                    ]
+                  },
+                  "protection_plan": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "return_kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "refund",
+                  "remake"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "prescription_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 400
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "preview_id",
+          "kind",
+          "created_at",
+          "expires_at",
+          "used_at",
+          "approved",
+          "gated",
+          "fingerprint",
+          "amount_cents",
+          "shown",
+          "payment_method_id",
+          "order_id",
+          "line_id",
+          "change",
+          "return_kind",
+          "prescription_id",
+          "reason"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 200
+    },
+    "orders": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "placed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "enum": [
+              "placed",
+              "rx_verification",
+              "in_production",
+              "shipped",
+              "delivered",
+              "on_hold",
+              "cancelled"
+            ]
+          },
+          "held_at": {
+            "anyOf": [
+              {
+                "enum": [
+                  "placed",
+                  "rx_verification",
+                  "in_production",
+                  "shipped",
+                  "delivered"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "line_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "frame_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "color_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "brand": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "color_name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 60
+                },
+                "measurements_label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40
+                },
+                "prescription": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "enum": [
+                            "saved",
+                            "send_later"
+                          ]
+                        },
+                        "prescription_id": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "wearer_name": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 120
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "values": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "right": {
+                                  "type": "object",
+                                  "properties": {
+                                    "sphere": {
+                                      "type": "number",
+                                      "minimum": -30,
+                                      "maximum": 30
+                                    },
+                                    "cylinder": {
+                                      "anyOf": [
+                                        {
+                                          "type": "number",
+                                          "minimum": -30,
+                                          "maximum": 30
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "axis": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 360
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "add": {
+                                      "anyOf": [
+                                        {
+                                          "type": "number",
+                                          "minimum": 0,
+                                          "maximum": 10
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "sphere",
+                                    "cylinder",
+                                    "axis",
+                                    "add"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "left": {
+                                  "type": "object",
+                                  "properties": {
+                                    "sphere": {
+                                      "type": "number",
+                                      "minimum": -30,
+                                      "maximum": 30
+                                    },
+                                    "cylinder": {
+                                      "anyOf": [
+                                        {
+                                          "type": "number",
+                                          "minimum": -30,
+                                          "maximum": 30
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "axis": {
+                                      "anyOf": [
+                                        {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 360
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "add": {
+                                      "anyOf": [
+                                        {
+                                          "type": "number",
+                                          "minimum": 0,
+                                          "maximum": 10
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "sphere",
+                                    "cylinder",
+                                    "axis",
+                                    "add"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "pd": {
+                                  "type": "object",
+                                  "properties": {
+                                    "single": {
+                                      "anyOf": [
+                                        {
+                                          "type": "number",
+                                          "minimum": 30,
+                                          "maximum": 100
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "right": {
+                                      "anyOf": [
+                                        {
+                                          "type": "number",
+                                          "minimum": 15,
+                                          "maximum": 50
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "left": {
+                                      "anyOf": [
+                                        {
+                                          "type": "number",
+                                          "minimum": 15,
+                                          "maximum": 50
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    }
+                                  },
+                                  "required": [
+                                    "single",
+                                    "right",
+                                    "left"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": [
+                                "right",
+                                "left",
+                                "pd"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "prescription_id",
+                        "wearer_name",
+                        "values"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "lenses": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "vision_need": {
+                          "enum": [
+                            "single_vision",
+                            "progressive",
+                            "non_prescription",
+                            "frame_only"
+                          ]
+                        },
+                        "lens_type": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "clear",
+                                "blue_light",
+                                "light_responsive"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "light_treatment": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "gen_s",
+                                "xtractive",
+                                "xtractive_polarized"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "thickness": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "1.50",
+                                "1.59",
+                                "1.67",
+                                "1.74"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "addon": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "none",
+                                "ar_standard",
+                                "ar_premium"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "protection_plan": {
+                          "anyOf": [
+                            {
+                              "type": "boolean"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "vision_need",
+                        "lens_type",
+                        "light_treatment",
+                        "thickness",
+                        "addon",
+                        "protection_plan"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "coverage": {
+                  "enum": [
+                    "none",
+                    "benefit",
+                    "additional"
+                  ]
+                },
+                "frame": {
+                  "type": "object",
+                  "properties": {
+                    "list_cents": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100000000
+                    },
+                    "discount_cents": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100000000
+                    },
+                    "plan_paid_cents": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100000000
+                    },
+                    "price_cents": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100000000
+                    }
+                  },
+                  "required": [
+                    "list_cents",
+                    "discount_cents",
+                    "plan_paid_cents",
+                    "price_cents"
+                  ],
+                  "additionalProperties": false
+                },
+                "lens": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "list_cents": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100000000
+                        },
+                        "discount_cents": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100000000
+                        },
+                        "plan_paid_cents": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100000000
+                        },
+                        "price_cents": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100000000
+                        }
+                      },
+                      "required": [
+                        "list_cents",
+                        "discount_cents",
+                        "plan_paid_cents",
+                        "price_cents"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "protection_plan_cents": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100000000
+                },
+                "retail_cents": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100000000
+                },
+                "promotion_cents": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100000000
+                },
+                "plan_paid_cents": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100000000
+                },
+                "customer_paid_cents": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100000000
+                }
+              },
+              "required": [
+                "line_id",
+                "frame_id",
+                "color_id",
+                "brand",
+                "name",
+                "color_name",
+                "measurements_label",
+                "prescription",
+                "lenses",
+                "coverage",
+                "frame",
+                "lens",
+                "protection_plan_cents",
+                "retail_cents",
+                "promotion_cents",
+                "plan_paid_cents",
+                "customer_paid_cents"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 10
+          },
+          "retail_cents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000000
+          },
+          "promotion_cents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000000
+          },
+          "plan_paid_cents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000000
+          },
+          "customer_paid_cents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000000
+          },
+          "payment_method_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "payments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "kind": {
+                  "enum": [
+                    "charge",
+                    "refund",
+                    "balance_due"
+                  ]
+                },
+                "amount_cents": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100000000
+                },
+                "note": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              },
+              "required": [
+                "at",
+                "kind",
+                "amount_cents",
+                "note"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 40
+          },
+          "insurance": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "plan_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "plan_name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "member_name": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 170
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "result": {
+                    "enum": [
+                      "in_network",
+                      "in_store_only",
+                      "out_of_network",
+                      "coverage_ended",
+                      "not_found"
+                    ]
+                  }
+                },
+                "required": [
+                  "plan_id",
+                  "plan_name",
+                  "member_name",
+                  "result"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "benefit_use": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "member_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "plan_year": {
+                    "type": "integer",
+                    "minimum": 2020,
+                    "maximum": 2040
+                  },
+                  "frame_restore": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "lenses_restore": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "released_at": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "member_id",
+                  "plan_year",
+                  "frame_restore",
+                  "lenses_restore",
+                  "released_at"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "claim": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "open",
+                      "paid",
+                      "adjusted"
+                    ]
+                  },
+                  "plan_paid_cents": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000000
+                  },
+                  "decided_at": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "status",
+                  "plan_paid_cents",
+                  "decided_at"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "holds": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "hold_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "reason": {
+                  "enum": [
+                    "add_on_prescription_single_vision_selected",
+                    "missing_pupillary_distance",
+                    "prescription_mismatch",
+                    "color_unavailable"
+                  ]
+                },
+                "line_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "question": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 700
+                },
+                "answers": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "answer": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
+                      "label": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "price_change_cents": {
+                        "type": "integer",
+                        "minimum": -100000000,
+                        "maximum": 100000000
+                      }
+                    },
+                    "required": [
+                      "answer",
+                      "label",
+                      "price_change_cents"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "minItems": 1,
+                  "maxItems": 14
+                },
+                "respond_by": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "opened_at": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "answered_at": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "answer": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "approved_answer": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "hold_id",
+                "reason",
+                "line_id",
+                "question",
+                "answers",
+                "respond_by",
+                "created_at",
+                "opened_at",
+                "answered_at",
+                "answer",
+                "approved_answer"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 20
+          },
+          "rx_due_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "estimated_delivery": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "shipping": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "carrier": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "shipped_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "delivered_at": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "carrier",
+                  "shipped_at",
+                  "delivered_at"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cancelled": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "refund_cents": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100000000
+                  }
+                },
+                "required": [
+                  "at",
+                  "reason",
+                  "refund_cents"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "remake_of": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status_history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "status": {
+                  "enum": [
+                    "placed",
+                    "rx_verification",
+                    "in_production",
+                    "shipped",
+                    "delivered",
+                    "on_hold",
+                    "cancelled"
+                  ]
+                },
+                "detail": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 300
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "at",
+                "status",
+                "detail"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 60
+          },
+          "notices": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "notice_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "kind": {
+                  "enum": [
+                    "order_confirmation",
+                    "prescription_needed",
+                    "prescription_verified",
+                    "hold",
+                    "shipped",
+                    "delivered",
+                    "cancelled",
+                    "claim_result",
+                    "return_label",
+                    "refund"
+                  ]
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              },
+              "required": [
+                "notice_id",
+                "kind",
+                "at",
+                "title"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 60
+          },
+          "pricing": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "frames": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "frame_id": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                        },
+                        "brand": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 80
+                        },
+                        "maker": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 120
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        "model_code": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 60
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "shape": {
+                          "enum": [
+                            "rectangle",
+                            "square",
+                            "round",
+                            "oval",
+                            "cat_eye",
+                            "butterfly",
+                            "pilot",
+                            "panthos",
+                            "pillow",
+                            "irregular"
+                          ]
+                        },
+                        "material": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 60
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "material_family": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "acetate",
+                                "metal",
+                                "titanium",
+                                "plastic",
+                                "mixed"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "material_note": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 120
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "rim": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "full_rim",
+                                "semi_rimless",
+                                "rimless"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "gender": {
+                          "anyOf": [
+                            {
+                              "enum": [
+                                "women",
+                                "men",
+                                "unisex"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "badges": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 40
+                          },
+                          "maxItems": 6
+                        },
+                        "size": {
+                          "enum": [
+                            "narrow",
+                            "medium",
+                            "wide"
+                          ]
+                        },
+                        "lens_width_mm": {
+                          "type": "integer",
+                          "minimum": 30,
+                          "maximum": 70
+                        },
+                        "bridge_mm": {
+                          "type": "integer",
+                          "minimum": 8,
+                          "maximum": 30
+                        },
+                        "temple_mm": {
+                          "type": "integer",
+                          "minimum": 110,
+                          "maximum": 160
+                        },
+                        "lens_height_mm": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 20,
+                              "maximum": 60
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "price_cents": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100000000
+                        },
+                        "list_price_cents": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100000000
+                        },
+                        "rating": {
+                          "anyOf": [
+                            {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 5
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "review_count": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 1000000
+                        },
+                        "rx_range": {
+                          "type": "object",
+                          "properties": {
+                            "sphere_min": {
+                              "type": "number",
+                              "minimum": -20,
+                              "maximum": 0
+                            },
+                            "sphere_max": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 20
+                            },
+                            "cylinder_max": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 20
+                            }
+                          },
+                          "required": [
+                            "sphere_min",
+                            "sphere_max",
+                            "cylinder_max"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "colors": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "color_id": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                              },
+                              "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 60
+                              },
+                              "code": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 40
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "family": {
+                                "enum": [
+                                  "black",
+                                  "tortoise",
+                                  "brown",
+                                  "blue",
+                                  "green",
+                                  "red",
+                                  "pink",
+                                  "purple",
+                                  "gold",
+                                  "silver",
+                                  "gunmetal",
+                                  "clear",
+                                  "multicolor"
+                                ]
+                              },
+                              "sku": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 80
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "gtin": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "pattern": "^\\d{8,14}$"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "lens_width_mm": {
+                                "type": "integer",
+                                "minimum": 30,
+                                "maximum": 70
+                              },
+                              "bridge_mm": {
+                                "type": "integer",
+                                "minimum": 8,
+                                "maximum": 30
+                              },
+                              "temple_mm": {
+                                "type": "integer",
+                                "minimum": 110,
+                                "maximum": 160
+                              },
+                              "price_cents": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 100000000
+                              },
+                              "list_price_cents": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 100000000
+                              },
+                              "stock": {
+                                "type": "object",
+                                "properties": {
+                                  "state": {
+                                    "enum": [
+                                      "in_stock",
+                                      "backordered",
+                                      "discontinued"
+                                    ]
+                                  },
+                                  "available_on": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "state",
+                                  "available_on"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "picture": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 120
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "color_id",
+                              "name",
+                              "code",
+                              "family",
+                              "sku",
+                              "gtin",
+                              "lens_width_mm",
+                              "bridge_mm",
+                              "temple_mm",
+                              "price_cents",
+                              "list_price_cents",
+                              "stock",
+                              "picture"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "minItems": 1,
+                          "maxItems": 12
+                        },
+                        "listed_on": {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                        }
+                      },
+                      "required": [
+                        "frame_id",
+                        "brand",
+                        "maker",
+                        "name",
+                        "model_code",
+                        "shape",
+                        "material",
+                        "material_family",
+                        "material_note",
+                        "rim",
+                        "gender",
+                        "badges",
+                        "size",
+                        "lens_width_mm",
+                        "bridge_mm",
+                        "temple_mm",
+                        "lens_height_mm",
+                        "price_cents",
+                        "list_price_cents",
+                        "rating",
+                        "review_count",
+                        "rx_range",
+                        "colors",
+                        "listed_on"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "maxItems": 10
+                  },
+                  "lens_catalog": {
+                    "type": "object",
+                    "properties": {
+                      "prices": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "price_id": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                            },
+                            "kind": {
+                              "enum": [
+                                "lens_type",
+                                "light_treatment",
+                                "thickness",
+                                "addon",
+                                "protection_plan"
+                              ]
+                            },
+                            "vision_need": {
+                              "anyOf": [
+                                {
+                                  "enum": [
+                                    "single_vision",
+                                    "progressive",
+                                    "non_prescription",
+                                    "frame_only"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "lens_type": {
+                              "anyOf": [
+                                {
+                                  "enum": [
+                                    "clear",
+                                    "blue_light",
+                                    "light_responsive"
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "option": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 40
+                            },
+                            "price_cents": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100000000
+                            }
+                          },
+                          "required": [
+                            "price_id",
+                            "kind",
+                            "vision_need",
+                            "lens_type",
+                            "option",
+                            "price_cents"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "maxItems": 200
+                      },
+                      "thickness": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "thickness": {
+                              "enum": [
+                                "1.50",
+                                "1.59",
+                                "1.67",
+                                "1.74"
+                              ]
+                            },
+                            "max_power": {
+                              "anyOf": [
+                                {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 30
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "thickness",
+                            "max_power"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "maxItems": 4
+                      }
+                    },
+                    "required": [
+                      "prices",
+                      "thickness"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "promotions": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "promotion_id": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                        },
+                        "name": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        "code": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 40
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "percent_off": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 90
+                        },
+                        "applies_to": {
+                          "type": "array",
+                          "items": {
+                            "enum": [
+                              "frame",
+                              "lenses"
+                            ]
+                          },
+                          "minItems": 1,
+                          "maxItems": 2
+                        },
+                        "requires_lenses": {
+                          "type": "boolean"
+                        },
+                        "active": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "promotion_id",
+                        "name",
+                        "code",
+                        "percent_off",
+                        "applies_to",
+                        "requires_lenses",
+                        "active"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "maxItems": 20
+                  },
+                  "promo_code": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 40
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "insurance": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "eligibility_id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                          },
+                          "plan_id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                          },
+                          "network_id": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "member_id": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "member_name": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 170
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "result": {
+                            "enum": [
+                              "in_network",
+                              "in_store_only",
+                              "out_of_network",
+                              "coverage_ended",
+                              "not_found"
+                            ]
+                          },
+                          "checked_at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "benefit": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "schedule_id": {
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                                  },
+                                  "plan_year": {
+                                    "type": "integer",
+                                    "minimum": 2020,
+                                    "maximum": 2040
+                                  },
+                                  "frame_allowance_cents": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 100000000
+                                  },
+                                  "balance_discount_percent": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 90
+                                  },
+                                  "lens_copay_cents": {
+                                    "type": "object",
+                                    "properties": {
+                                      "single_vision": {
+                                        "anyOf": [
+                                          {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 100000000
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      },
+                                      "progressive": {
+                                        "anyOf": [
+                                          {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 100000000
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "single_vision",
+                                      "progressive"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "option_copays": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "option": {
+                                          "enum": [
+                                            "blue_light",
+                                            "light_responsive",
+                                            "xtractive",
+                                            "xtractive_polarized",
+                                            "1.59",
+                                            "1.67",
+                                            "1.74",
+                                            "ar_standard",
+                                            "ar_premium"
+                                          ]
+                                        },
+                                        "copay_cents": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 100000000
+                                        }
+                                      },
+                                      "required": [
+                                        "option",
+                                        "copay_cents"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    "maxItems": 9
+                                  },
+                                  "noncovered_discount_percent": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 90
+                                  },
+                                  "additional_pair_percent": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 90
+                                  },
+                                  "frame_available_on": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                  },
+                                  "lenses_available_on": {
+                                    "type": "string",
+                                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                                  }
+                                },
+                                "required": [
+                                  "schedule_id",
+                                  "plan_year",
+                                  "frame_allowance_cents",
+                                  "balance_discount_percent",
+                                  "lens_copay_cents",
+                                  "option_copays",
+                                  "noncovered_discount_percent",
+                                  "additional_pair_percent",
+                                  "frame_available_on",
+                                  "lenses_available_on"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "eligibility_id",
+                          "plan_id",
+                          "network_id",
+                          "member_id",
+                          "member_name",
+                          "result",
+                          "checked_at",
+                          "benefit"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "priced_on": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  }
+                },
+                "required": [
+                  "frames",
+                  "lens_catalog",
+                  "promotions",
+                  "promo_code",
+                  "insurance",
+                  "priced_on"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "order_id",
+          "placed_at",
+          "status",
+          "held_at",
+          "lines",
+          "retail_cents",
+          "promotion_cents",
+          "plan_paid_cents",
+          "customer_paid_cents",
+          "payment_method_id",
+          "payments",
+          "insurance",
+          "benefit_use",
+          "claim",
+          "holds",
+          "rx_due_by",
+          "estimated_delivery",
+          "shipping",
+          "cancelled",
+          "remake_of",
+          "status_history",
+          "notices",
+          "pricing",
+          "updated_at"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 100
+    },
+    "returns": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "return_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "order_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "line_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "kind": {
+            "enum": [
+              "refund",
+              "remake"
+            ]
+          },
+          "status": {
+            "enum": [
+              "requested",
+              "label_issued",
+              "received",
+              "refunded",
+              "remade"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          },
+          "prescription_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "refund_cents": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000000
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "carrier": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "send_by": {
+                    "type": "string",
+                    "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                  },
+                  "number": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  }
+                },
+                "required": [
+                  "carrier",
+                  "send_by",
+                  "number"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "remake_order_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "action": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "detail": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 0,
+                      "maxLength": 1000
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "at",
+                "action"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 1000
+          }
+        },
+        "required": [
+          "return_id",
+          "order_id",
+          "line_id",
+          "kind",
+          "status",
+          "reason",
+          "prescription_id",
+          "refund_cents",
+          "label",
+          "remake_order_id",
+          "created_at",
+          "updated_at",
+          "history"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 100
+    },
+    "notices": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "notice_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "kind": {
+            "enum": [
+              "order_confirmation",
+              "prescription_needed",
+              "prescription_verified",
+              "hold",
+              "shipped",
+              "delivered",
+              "cancelled",
+              "claim_result",
+              "return_label",
+              "refund"
+            ]
+          },
+          "object_type": {
+            "enum": [
+              "order",
+              "prescription",
+              "return"
+            ]
+          },
+          "object_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "notice_id",
+          "kind",
+          "object_type",
+          "object_id",
+          "at",
+          "title",
+          "text"
+        ],
+        "additionalProperties": false
+      },
+      "maxItems": 500
+    }
+  },
+  "required": [
+    "account_id",
+    "owner_person_id",
+    "settings",
+    "account",
+    "payment_methods",
+    "frames",
+    "favorites",
+    "wearers",
+    "prescriptions",
+    "lens_catalog",
+    "promotions",
+    "promotion_calendar",
+    "cart",
+    "plans",
+    "benefit_schedules",
+    "members",
+    "insurance",
+    "previews",
+    "orders",
+    "returns",
+    "notices"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:pale:framewright:seed:1"
+}

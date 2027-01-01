@@ -1,0 +1,126 @@
+{
+  "schema_version": "pale.gui.v1",
+  "status": "implemented",
+  "surface_id": "framewright-reviewer",
+  "audience": [
+    "reviewer"
+  ],
+  "state_connection": {
+    "app_ids": [
+      "framewright"
+    ],
+    "adapter": "pale.mcp_bridge",
+    "authoritative_state": "app_runtime"
+  },
+  "routes": [
+    {
+      "route_id": "home",
+      "path": "/",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "eyeglasses",
+      "path": "/eyeglasses",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "frame",
+      "path": "/frame/<id>",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "favorites",
+      "path": "/favorites",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "account",
+      "path": "/account",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "lenses",
+      "path": "/lenses/<id>",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "bag",
+      "path": "/bag",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "prescriptions",
+      "path": "/prescriptions",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "insurance",
+      "path": "/insurance",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "checkout",
+      "path": "/checkout",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "orders",
+      "path": "/orders",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "order",
+      "path": "/orders/<id>",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "return",
+      "path": "/returns/<id>",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "credits",
+      "path": "/credits",
+      "asset_bindings": []
+    }
+  ],
+  "content_policy": {
+    "untrusted_html": "text_only",
+    "svg": "disabled",
+    "remote_fetch": "disabled",
+    "remote_allowlist": [],
+    "missing_asset_behavior": "placeholder"
+  },
+  "observation": {
+    "mechanism": "screen_observation",
+    "payload_policy": "visible_surface_only"
+  },
+  "extensions": [
+    {
+      "namespace": "pale.web",
+      "version": "1",
+      "required": false,
+      "data": {
+        "page": "gui/index.html",
+        "controller": "gui/src/app.js",
+        "style": "gui/style.css",
+        "icon": "gui/public/favicon.svg",
+        "root": "gui",
+        "public": "gui/public",
+        "spa": true,
+        "audience": [
+          "agent",
+          "user"
+        ],
+        "host": "runtime/web/server.cjs",
+        "transport": "agent-mcp-bridge",
+        "status": "implemented"
+      }
+    }
+  ],
+  "renderer_ref": "gui/src/view.js",
+  "entrypoint": {
+    "kind": "local_web",
+    "location": "#example"
+  }
+}

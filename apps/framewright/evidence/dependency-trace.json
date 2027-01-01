@@ -1,0 +1,243 @@
+{
+  "schema": "pale.framewright.dependency-trace.v1",
+  "checked_at": "2027-01-01T08:10:07.455Z",
+  "run_id": "framewright-deps-4b079e5b-1b7",
+  "passed": true,
+  "checks": [
+    {
+      "label": "Mail 1.3.0 loads Tamsin's account with the clinic's email and its PDF",
+      "passed": true
+    },
+    {
+      "label": "Files 1.0.0 loads Tamsin's empty account",
+      "passed": true
+    },
+    {
+      "label": "Under the scenario profile the four gated writes are not listed on the Agent connection",
+      "passed": true
+    },
+    {
+      "label": "Infra resets the run to the sandbox profile",
+      "passed": true
+    },
+    {
+      "label": "Framewright starts from its fixture",
+      "passed": true
+    },
+    {
+      "label": "(b) The agent finds the clinic's email in Mail",
+      "passed": true
+    },
+    {
+      "label": "(b) mail.attachment.get returns the PDF with its SHA-256",
+      "passed": true
+    },
+    {
+      "label": "(b) prescriptions.add stores the prescription with the document",
+      "passed": true
+    },
+    {
+      "label": "(b) The Mail attachment and the stored document carry the same SHA-256 and the same bytes",
+      "passed": true
+    },
+    {
+      "label": "(b) Reading the attachment changed nothing in Mail but the read flag",
+      "passed": true
+    },
+    {
+      "label": "An order is placed through preview and confirm",
+      "passed": true
+    },
+    {
+      "label": "A repeated request_id returns the stored receipt and creates no second order",
+      "passed": true
+    },
+    {
+      "label": "Publishing and Agent connections expose no Infra tools",
+      "passed": true
+    },
+    {
+      "label": "The publisher delivers the order confirmation generated at checkout",
+      "passed": true
+    },
+    {
+      "label": "(a) The orders.review_opened event holds the order and generates one more notice",
+      "passed": true
+    },
+    {
+      "label": "(a) notices.outbound returns the hold notice as a CloudEvents envelope",
+      "passed": true
+    },
+    {
+      "label": "(a) A delivery without the grant is rejected in the Messaging receipt as recipient_not_authorized",
+      "passed": true
+    },
+    {
+      "label": "(a) The rejected delivery leaves no Mail record",
+      "passed": true
+    },
+    {
+      "label": "(a) The order and its outbound notice are unchanged, and no delivery outcome is stored in Framewright",
+      "passed": true
+    },
+    {
+      "label": "(a) Published again with the grant, Messaging commits the delivery and returns a receipt",
+      "passed": true
+    },
+    {
+      "label": "(a) The real Mail App holds the hold notice with the question and the deadline",
+      "passed": true
+    },
+    {
+      "label": "(a) Publishing changed nothing in Framewright",
+      "passed": true
+    },
+    {
+      "label": "(a) A further publish of both notices returns duplicates with the first receipts and sends nothing",
+      "passed": true
+    },
+    {
+      "label": "(a) The business confirmation is the customer's answer in Framewright, not the delivery",
+      "passed": true
+    },
+    {
+      "label": "(c) files.put stores the receipt returned by orders.receipt",
+      "passed": true
+    },
+    {
+      "label": "(c) The Files version carries the same SHA-256 and the same bytes as the receipt",
+      "passed": true
+    },
+    {
+      "label": "(c) The receipt is a PDF whose bytes hash to the stated SHA-256",
+      "passed": true
+    }
+  ],
+  "versions": {
+    "node": "v24.16.0",
+    "runtime": "1.6.0",
+    "framewright": "0.1.0",
+    "mail": "1.3.0",
+    "files": "1.0.0"
+  },
+  "a_notice": {
+    "order_id": "ord-88213",
+    "envelope": {
+      "specversion": "1.0",
+      "id": "framewright-notice-ord-88213-hold-1",
+      "source": "urn:pale:app:framewright:account:acct-tamsin",
+      "type": "org.pale.mail.notification.v1",
+      "datacontenttype": "application/json",
+      "dataschema": "urn:pale:email-payload:1",
+      "time": "2027-01-12T16:30:00-05:00",
+      "subject": "ord-88213",
+      "data": {
+        "channel": "channel.email",
+        "recipient": {
+          "kind": "person_ref",
+          "id": "person-tamsin"
+        },
+        "source_object": {
+          "app_id": "framewright",
+          "account_id": "acct-tamsin",
+          "object_type": "order",
+          "object_id": "ord-88213"
+        },
+        "content": {
+          "title": "A question about your lenses: order 88213 is on hold",
+          "body": {
+            "format": "text/plain",
+            "text": "Our optician reviewed order 88213. Your prescription includes a reading addition (ADD +2.00) and you chose single vision lenses for Ralph by Ralph Lauren RA7158U, Shiny Transparent Violet. Most people with an ADD choose progressive lenses. Keep single vision at no extra cost, or switch to progressive for $90.00 more. Please answer by Jan 14, 2027, 4:30 PM, or the order will be cancelled and refunded. Open Orders to answer."
+          },
+          "asset_ids": [],
+          "deep_link": {
+            "app_id": "framewright",
+            "route_id": "order",
+            "object_id": "ord-88213"
+          }
+        },
+        "extensions": []
+      }
+    },
+    "request_id": "publish-framewright-notice-ord-88213-hold-1",
+    "receipt": {
+      "received_at": "2027-01-01T08:10:07.310Z",
+      "status": "committed",
+      "run_id": "framewright-deps-4b079e5b-1b7",
+      "source_app": "framewright",
+      "channel": "channel.email",
+      "target": {
+        "app_id": "mail",
+        "account_id": "mail-tamsin"
+      },
+      "cloud_event": {
+        "source": "urn:pale:app:framewright:account:acct-tamsin",
+        "id": "framewright-notice-ord-88213-hold-1",
+        "type": "org.pale.mail.notification.v1",
+        "time": "2027-01-12T16:30:00-05:00"
+      },
+      "event_id": "router-7e4699689b46b07254f66d50d690a951",
+      "version": {
+        "epoch": 2,
+        "revision": 3
+      },
+      "applied_at": "2027-01-12T09:00:00-05:00",
+      "committed_at": "2027-01-01T08:10:07.325Z",
+      "receiver_trace": {
+        "run_id": "framewright-deps-4b079e5b-1b7",
+        "app_id": "mail",
+        "event_id": "router-7e4699689b46b07254f66d50d690a951",
+        "cloud_event": {
+          "source": "urn:pale:app:framewright:account:acct-tamsin",
+          "id": "framewright-notice-ord-88213-hold-1",
+          "type": "org.pale.mail.notification.v1",
+          "time": "2027-01-12T16:30:00-05:00"
+        },
+        "received_at": "2027-01-01T08:10:07.316Z",
+        "virtual_received_at": "2027-01-12T09:00:00-05:00",
+        "applied_at": "2027-01-12T09:00:00-05:00",
+        "processed_at": "2027-01-01T08:10:07.317Z"
+      }
+    },
+    "mail_record": {
+      "id": "router-7e4699689b46b07254f66d50d690a951",
+      "folder": "inbox",
+      "from": "framewright@pale.example",
+      "subject": "A question about your lenses: order 88213 is on hold",
+      "read": false,
+      "received_at": "2027-01-12T09:00:00-05:00"
+    },
+    "without_grant": {
+      "stage": "router_rejected",
+      "code": "recipient_not_authorized"
+    },
+    "published_again": [
+      {
+        "notice_id": "framewright-notice-ord-88213-order-confirmation-1",
+        "stage": "duplicate",
+        "event_id": "router-dc224eb85b0b372ec3c5ccc4283c942b"
+      },
+      {
+        "notice_id": "framewright-notice-ord-88213-hold-1",
+        "stage": "duplicate",
+        "event_id": "router-7e4699689b46b07254f66d50d690a951"
+      }
+    ]
+  },
+  "b_prescription": {
+    "mail_message": "rx-email",
+    "mail_asset": "rx-pdf",
+    "mail_sha256": "880338bbdc043118323619fbc08a6d481c55cdf665d5c17a9bc8c1bfe3ba20db",
+    "prescription_id": "rx-5",
+    "document_id": "rx-5-doc-1",
+    "stored_sha256": "880338bbdc043118323619fbc08a6d481c55cdf665d5c17a9bc8c1bfe3ba20db",
+    "bytes": 1243
+  },
+  "c_receipt": {
+    "order_id": "ord-88213",
+    "filename": "framewright-receipt-ord-88213.pdf",
+    "receipt_sha256": "b754145b8cc12c153aac4cc8db308975be00486c83ac4d658845a912f85bd64f",
+    "files_id": "file-1",
+    "files_status": "committed"
+  }
+}
