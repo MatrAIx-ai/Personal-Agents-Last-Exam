@@ -1,0 +1,836 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "anyOf": [
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "nam.ground_stop.issue"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "airport": {
+              "type": "string",
+              "pattern": "^[A-Za-z]{3}$"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            },
+            "start_time": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "end_time": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "program_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "advisory_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "scope": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "enum": [
+                    "full",
+                    "general_aviation_only",
+                    "aircraft_type",
+                    "carrier_subset",
+                    "aircraft_category",
+                    "other_partial"
+                  ]
+                },
+                "qualifier": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 300
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "carrier": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 10
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "code"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "airport",
+            "reason",
+            "end_time"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "nam.ground_stop.extend"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "airport": {
+              "type": "string",
+              "pattern": "^[A-Za-z]{3}$"
+            },
+            "program_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "end_time": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "advisory_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            }
+          },
+          "required": [
+            "airport",
+            "program_id",
+            "end_time"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "nam.ground_stop.cancel"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "airport": {
+              "type": "string",
+              "pattern": "^[A-Za-z]{3}$"
+            },
+            "program_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "advisory_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            }
+          },
+          "required": [
+            "airport",
+            "program_id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "nam.gdp.issue"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "airport": {
+              "type": "string",
+              "pattern": "^[A-Za-z]{3}$"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            },
+            "program_start": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "program_end": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "avg_delay_min": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1440
+            },
+            "max_delay_min": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1440
+            },
+            "program_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "advisory_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "scope": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "enum": [
+                    "full",
+                    "general_aviation_only",
+                    "aircraft_type",
+                    "carrier_subset",
+                    "aircraft_category",
+                    "other_partial"
+                  ]
+                },
+                "qualifier": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 300
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "carrier": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 10
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "code"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "airport",
+            "reason",
+            "program_start",
+            "program_end",
+            "avg_delay_min",
+            "max_delay_min"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "nam.gdp.revise"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "airport": {
+              "type": "string",
+              "pattern": "^[A-Za-z]{3}$"
+            },
+            "program_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "program_start": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "program_end": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "avg_delay_min": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1440
+            },
+            "max_delay_min": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1440
+            },
+            "reason": {
+              "type": "string",
+              "maxLength": 300
+            },
+            "advisory_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            }
+          },
+          "required": [
+            "airport",
+            "program_id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "nam.gdp.cancel"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "airport": {
+              "type": "string",
+              "pattern": "^[A-Za-z]{3}$"
+            },
+            "program_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "advisory_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            }
+          },
+          "required": [
+            "airport",
+            "program_id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "nam.airport.close"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "airport": {
+              "type": "string",
+              "pattern": "^[A-Za-z]{3}$"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "start": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "reopen": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "closure_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "scope": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "enum": [
+                    "full",
+                    "general_aviation_only",
+                    "aircraft_type",
+                    "carrier_subset",
+                    "aircraft_category",
+                    "other_partial"
+                  ]
+                },
+                "qualifier": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 300
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "carrier": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 10
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "code"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "airport",
+            "reason",
+            "start",
+            "reopen"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "nam.airport.reopen"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "airport": {
+              "type": "string",
+              "pattern": "^[A-Za-z]{3}$"
+            },
+            "closure_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            }
+          },
+          "required": [
+            "airport",
+            "closure_id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "nam.delay.update"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "airport": {
+              "type": "string",
+              "pattern": "^[A-Za-z]{3}$"
+            },
+            "direction": {
+              "enum": [
+                "arrival",
+                "departure"
+              ]
+            },
+            "reason": {
+              "type": "string",
+              "maxLength": 300
+            },
+            "min_delay_min": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1440
+            },
+            "max_delay_min": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1440
+            },
+            "trend": {
+              "enum": [
+                "increasing",
+                "decreasing",
+                "steady"
+              ]
+            },
+            "delay_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            }
+          },
+          "required": [
+            "airport",
+            "direction",
+            "min_delay_min",
+            "max_delay_min"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "nam.deicing.start"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "airport": {
+              "type": "string",
+              "pattern": "^[A-Za-z]{3}$"
+            },
+            "deicing_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            }
+          },
+          "required": [
+            "airport"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "nam.deicing.end"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "airport": {
+              "type": "string",
+              "pattern": "^[A-Za-z]{3}$"
+            },
+            "deicing_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            }
+          },
+          "required": [
+            "airport"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "nam.advisory.publish"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "advisory_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "type": {
+              "type": "string"
+            },
+            "facility": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "issued": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "text_ref": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          "required": [
+            "advisory_id",
+            "text_ref"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "nam.notification.delivery_recorded"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "notification_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "status": {
+              "enum": [
+                "committed",
+                "rejected",
+                "unknown",
+                "halted"
+              ]
+            },
+            "code": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "stop_run": {
+              "type": "boolean"
+            },
+            "router_event_id": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "notification_id",
+            "status",
+            "code",
+            "stop_run",
+            "router_event_id"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

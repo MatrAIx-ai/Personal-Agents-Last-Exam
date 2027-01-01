@@ -1,0 +1,315 @@
+{
+  "schema_version": "pale.app-contribution.v1",
+  "contract_revision": "0.4.0",
+  "app_id": "national-airspace-monitor",
+  "app_categories": [
+    "external"
+  ],
+  "runtime_manifest_ref": "app.json",
+  "interfaces": [
+    {
+      "interface_id": "agent-mcp",
+      "transport": "mcp.stdio",
+      "audience": [
+        "agent"
+      ],
+      "status": "implemented",
+      "entrypoint_ref": "service.cjs --role agent",
+      "operations": [
+        {
+          "name": "national-airspace-monitor.status.current",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "national-airspace-monitor.airports.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "national-airspace-monitor.airports.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "national-airspace-monitor.events.search",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "national-airspace-monitor.events.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "national-airspace-monitor.planned.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "national-airspace-monitor.advisories.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "national-airspace-monitor.advisories.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "national-airspace-monitor.advisories.search",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "national-airspace-monitor.account.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "national-airspace-monitor.follows.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "national-airspace-monitor.trips.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "national-airspace-monitor.trips.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "national-airspace-monitor.alerts.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "national-airspace-monitor.preferences.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "national-airspace-monitor.follows.add",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "national-airspace-monitor.follows.remove",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "national-airspace-monitor.trips.create",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "national-airspace-monitor.trips.update",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "national-airspace-monitor.trips.delete",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "national-airspace-monitor.preferences.update",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "national-airspace-monitor.alerts.acknowledge",
+          "effect": "write",
+          "caller": "agent"
+        }
+      ]
+    },
+    {
+      "interface_id": "infra-mcp",
+      "transport": "mcp.stdio",
+      "audience": [
+        "infra"
+      ],
+      "status": "implemented",
+      "entrypoint_ref": "service.cjs --role infra",
+      "operations": [
+        {
+          "name": "env.reset",
+          "effect": "admin",
+          "caller": "infra"
+        },
+        {
+          "name": "env.load_seed",
+          "effect": "admin",
+          "caller": "infra"
+        },
+        {
+          "name": "env.apply_event",
+          "effect": "admin",
+          "caller": "infra"
+        },
+        {
+          "name": "env.snapshot",
+          "effect": "admin",
+          "caller": "infra"
+        },
+        {
+          "name": "env.event_status",
+          "effect": "admin",
+          "caller": "infra"
+        },
+        {
+          "name": "env.validate_bundle",
+          "effect": "admin",
+          "caller": "infra"
+        }
+      ]
+    }
+  ],
+  "state": {
+    "owner": "app",
+    "isolation_keys": [
+      "run_id",
+      "app_id"
+    ],
+    "seed_schema_ref": "schemas/seed.schema.json",
+    "snapshot_includes_assets": true,
+    "reset_scope": "app_instance",
+    "version_checks": "implemented",
+    "idempotent_writes": "implemented",
+    "concurrency_control": "per-App file lock; source outbox is not implemented",
+    "commit_confirmation": "committed + epoch/revision; failures preserve business state",
+    "outbox_atomic_with_business_state": "unsupported"
+  },
+  "events": {
+    "accepts": [
+      {
+        "type": "nam.ground_stop.issue",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "nam.ground_stop.extend",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "nam.ground_stop.cancel",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "nam.gdp.issue",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "nam.gdp.revise",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "nam.gdp.cancel",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "nam.airport.close",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "nam.airport.reopen",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "nam.delay.update",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "nam.deicing.start",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "nam.deicing.end",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "nam.advisory.publish",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "nam.notification.delivery_recorded",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      }
+    ],
+    "emits": [],
+    "trigger_owner": "task_and_infra"
+  },
+  "shared_data": {
+    "identity_binding_ref": "fixtures/binding.json",
+    "account_model_ref": "schemas/seed.schema.json",
+    "cross_app_references": true,
+    "asset_catalog_refs": [
+      "assets.catalog.json"
+    ]
+  },
+  "gui_ref": "gui.json",
+  "notification_channels": [],
+  "subscriptions": {
+    "business_owner": "source_app",
+    "routing_owner": "infra",
+    "task_binding_required": true,
+    "preferences_seed_ref": null,
+    "status": "unsupported"
+  },
+  "dependencies": {
+    "core_api": "1.2.0",
+    "required_apps": [],
+    "services": []
+  },
+  "extensions": [],
+  "asset_runtime": {
+    "implemented_descriptor_versions": [
+      "pale.asset-descriptor.v1"
+    ],
+    "implemented_mime_types": [
+      "image/png",
+      "image/jpeg",
+      "audio/mpeg",
+      "audio/wav",
+      "video/mp4",
+      "application/json"
+    ],
+    "implemented_storage_adapters": [
+      "storage.file",
+      "storage.inline"
+    ],
+    "max_assets": 64,
+    "max_bundle_bytes": 1048576
+  },
+  "messaging": {
+    "publishes": [
+      {
+        "channel": "channel.email",
+        "schema_id": "urn:pale:email-message:2",
+        "schema_ref": "schemas/mail-router-message.schema.json",
+        "status": "implemented",
+        "event_type": "org.pale.mail.notification.v1",
+        "payload_schema_id": "urn:pale:email-payload:1"
+      }
+    ],
+    "receives": [],
+    "envelope": "cloudevents/1.0"
+  }
+}

@@ -1,0 +1,115 @@
+{
+  "app": "national-airspace-monitor",
+  "passed": true,
+  "checks": [
+    "Basemap image loads from the package",
+    "Basemap credit line is shown",
+    "DEN marker is placed by its catalog coordinates",
+    "Active airports are marked by their event kind",
+    "Airports off the map are listed, not placed",
+    "Last updated time is shown",
+    "Type filter keeps only closures",
+    "Closure rows show the scope and the verbatim reason",
+    "Marker opens the airport page",
+    "Advisory opens from the airport page with its verbatim text",
+    "Back returns to the airport page",
+    "Follow writes through MCP",
+    "Reload restores the airport page with its follow state",
+    "Unfollow from the list writes through MCP",
+    "Following an unknown airport is refused and explained",
+    "Search by airport and date lists the events",
+    "A leg arriving before it departs is refused and explained",
+    "Trip create writes through MCP with local offsets",
+    "The new trip page shows the DEN ground stop on arrival",
+    "Trip edit writes through MCP",
+    "Trip delete writes through MCP and returns to the list",
+    "Preferences write through MCP",
+    "An out of range threshold is refused and explained",
+    "The scenario ground stop creates a visible alert",
+    "Acknowledge writes through MCP",
+    "The run event shows on the map and list",
+    "Stale write is refused and explained",
+    "After refresh the write goes through",
+    "Advisories list the current day",
+    "Previous day opens 2026-12-05",
+    "Planned events list the operations plan items",
+    "Phone width has no horizontal scroll",
+    "No page errors",
+    "No request leaves the local Host",
+    "The page never loads the dataset file"
+  ],
+  "sequences": [
+    {
+      "workflow": "filter by type",
+      "start": "National status",
+      "action": "Untick all types except Closure, Apply",
+      "result": "7 closure rows"
+    },
+    {
+      "workflow": "open an advisory from an airport",
+      "start": "DEN airport page",
+      "action": "Click the ground stop advisory",
+      "result": "/advisories/nam-adv-20261206-055"
+    },
+    {
+      "workflow": "follow and unfollow",
+      "start": "DEN airport page",
+      "action": "Follow this airport; reload; Followed airports, Unfollow",
+      "result": "follow added then removed"
+    },
+    {
+      "workflow": "follow an unknown airport (error path)",
+      "start": "Followed airports",
+      "action": "Follow XYZ",
+      "result": "Airport XYZ is not in the airport catalog."
+    },
+    {
+      "workflow": "search by airport and date",
+      "start": "Search",
+      "action": "EWR, 2026-12-01 to 2026-12-06",
+      "result": "4 events"
+    },
+    {
+      "workflow": "invalid trip (error path)",
+      "start": "Add a trip",
+      "action": "EWR 08:00 to DEN 05:30 same day, Save trip",
+      "result": "Trip leg 1: the arrival is not after the departure."
+    },
+    {
+      "workflow": "create a trip",
+      "start": "Saved trips, Add a trip",
+      "action": "EWR to DEN, Dec 6 08:00 to 10:10, Save trip",
+      "result": "trip-lena-16 with 3 matching events"
+    },
+    {
+      "workflow": "edit a trip",
+      "start": "Trip page, Edit trip",
+      "action": "Rename, move to Dec 20, add DEN to EWR leg, Save trip",
+      "result": "2 legs"
+    },
+    {
+      "workflow": "delete a trip",
+      "start": "Trip page",
+      "action": "Delete trip",
+      "result": "trip removed"
+    },
+    {
+      "workflow": "preferences",
+      "start": "Alert preferences",
+      "action": "Untick Deicing, threshold 45, Save; then 900",
+      "result": "saved; 900 refused: The minimum delay threshold must be a whole number of minutes from 0 to 600."
+    },
+    {
+      "workflow": "acknowledge an alert",
+      "start": "Alert history after the EWR ground stop event",
+      "action": "Acknowledge",
+      "result": "al-lena-0130 acknowledged"
+    },
+    {
+      "workflow": "stale form conflict",
+      "start": "BOS airport page loaded before another change",
+      "action": "Unfollow",
+      "result": "This page changed since it was loaded. Refresh before trying again."
+    }
+  ]
+}

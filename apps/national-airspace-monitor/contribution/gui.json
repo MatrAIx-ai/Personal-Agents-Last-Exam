@@ -1,0 +1,124 @@
+{
+  "schema_version": "pale.gui.v1",
+  "status": "declared",
+  "surface_id": "national-airspace-monitor-web",
+  "audience": [
+    "reviewer"
+  ],
+  "state_connection": {
+    "app_ids": [
+      "national-airspace-monitor"
+    ],
+    "adapter": "pale.mcp_bridge",
+    "authoritative_state": "app_runtime"
+  },
+  "routes": [
+    {
+      "route_id": "status",
+      "path": "/#/",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "airport-detail",
+      "path": "/#/airports/:code",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "event-detail",
+      "path": "/#/events/:event_id",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "planned",
+      "path": "/#/planned",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "advisories",
+      "path": "/#/advisories",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "advisory-detail",
+      "path": "/#/advisories/:advisory_id",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "search",
+      "path": "/#/search",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "account",
+      "path": "/#/account",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "followed-airports",
+      "path": "/#/account/follows",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "saved-trips",
+      "path": "/#/account/trips",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "trip-create",
+      "path": "/#/account/trips/new",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "trip-detail",
+      "path": "/#/account/trips/:trip_id",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "trip-edit",
+      "path": "/#/account/trips/:trip_id/edit",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "alert-history",
+      "path": "/#/account/alerts",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "preferences",
+      "path": "/#/account/preferences",
+      "asset_bindings": []
+    }
+  ],
+  "content_policy": {
+    "untrusted_html": "text_only",
+    "svg": "disabled",
+    "remote_fetch": "disabled",
+    "remote_allowlist": [],
+    "missing_asset_behavior": "placeholder"
+  },
+  "extensions": [
+    {
+      "namespace": "pale.web",
+      "version": "1",
+      "required": false,
+      "data": {
+        "page": "gui/index.html",
+        "controller": "gui/src/app.js",
+        "audience": [
+          "agent",
+          "user"
+        ],
+        "host": "runtime/web/server.cjs",
+        "transport": "agent-mcp-bridge",
+        "status": "implemented",
+        "style": "gui/src/style.css",
+        "root": "gui/public"
+      }
+    }
+  ],
+  "observation": {
+    "mechanism": "screen_observation",
+    "payload_policy": "visible_surface_only"
+  },
+  "renderer_ref": "gui/src/view.js"
+}

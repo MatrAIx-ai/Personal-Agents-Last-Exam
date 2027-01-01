@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "app_id": "national-airspace-monitor",
+  "version": "0.1.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:national-airspace-monitor (PR #421)"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/seed.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "nam.ground_stop.issue",
+    "nam.ground_stop.extend",
+    "nam.ground_stop.cancel",
+    "nam.gdp.issue",
+    "nam.gdp.revise",
+    "nam.gdp.cancel",
+    "nam.airport.close",
+    "nam.airport.reopen",
+    "nam.delay.update",
+    "nam.deicing.start",
+    "nam.deicing.end",
+    "nam.advisory.publish",
+    "nam.notification.delivery_recorded"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": false,
+    "ui": "web app on the shared Web Host (pale.web extension)",
+    "real_delivery": false
+  },
+  "limitations": [
+    "Mode 'synthetic' is the only value the runtime accepts and means a simulated environment with no live connection and no real delivery. The status content itself is real: 5,616 ATCSCC advisories from the advisories database for every UTC day of 2026-11-01 to 2026-12-31 except 2026-12-14 (the final collection of 2027-01-01 merged with the earlier crawl of 2026-12-06) and the airport status feed capture of 2026-12-06 17:21 UTC, trimmed into dataset/corpus.json by scripts/import-corpus.cjs. Only the traveler accounts and a small labelled generated set are not real.",
+    "Generated records: 4 advisories (a ground delay program and airport arrival delays) on 2026-12-14, the one day of the window without a collected advisory (the FAA advisories database returned zero advisory links for it to the final collection, a real zero return), each labelled provenance generated with generator nam-backfill, version and seed. No ground stop, closure, deicing or zero-capacity state is generated. 2026-12-01 also returned zero links to the final collection; it keeps the 84 advisories of the earlier crawl.",
+    "Live status feed: the 186 polls of 2026-12-28 04:34 to 2027-01-01 07:29 UTC were delivered as an index only (poll time, feed update time, SHA-256 and size of each saved response; corpus.json feed_index); the XML stays with the data owner, so no status state is read from them. The one real status capture remains that of 2026-12-06 17:21 UTC; other days' events come from the advisories.",
+    "Advisory text from the final collection: the collector's page to text conversion dropped the spans from \"<\" to the next \">\" (route segment markers), so 659 route and plan texts are incomplete and say so (provenance.text_complete false, shown on the advisory page); where the earlier crawl holds the same advisory its complete text is kept. 548 route and plan pages carry no send time; each takes the send time of the next numbered advisory, the latest it can have been sent (provenance.issued_at_basis next_numbered_advisory, with the bounds). 82 records of the final collection are saved pages without an advisory (\"NO Advisory.\" or \"No message.\") and are not imported; 17 real advisories dated 2027-01-01 are listed in corpus.json outside_window and not served.",
+    "The dataset window is 2026-11-01 to 2026-12-31. The proposal's 2025-01-01 to 2026-10-31 history is not covered: nothing was collected for it and, by review decision, the generated set stays small rather than filling 22 months.",
+    "Airport coordinates: the 11 airports in the collected status capture keep the capture's coordinates; 69 more come from the airportsdata reference table (PyPI package airportsdata 20261207, MIT, retrieved 2027-01-01, the same airports.csv as the first retrieval of 2026-12-28), matched by FAA location identifier or Canadian ICAO code, with the source recorded per airport. SFA, named once in an operations plan, matches no airport identifier and stays without coordinates; none is guessed.",
+    "No deicing entry, en route constraint or airspace flow program appears in the collected status capture, so deicing is never shown from the corpus.",
+    "Implemented in this build: all 22 tools and all 13 events, trip and airport matching with scope rules, alerts and Mail copies through Messaging with the delivery outcome recorded in App state, and the web pages on the shared Web Host (contribution/gui.json, gui/README.md) using MCP tools only.",
+    "The national map is the USGS National Map USGSTopo basemap stored in the package (gui/public, public domain, credited on the page). Its real extent is longitude -125 to -66 and latitude 19.2683 to 54.7317 (the export keeps square pixels; checked against six state capitals on the image, gui/README.md). HNL lies outside it and SFA has no coordinates; both are listed under the map, not placed.",
+    "The layout comparison is incomplete: the reference hosts (nasstatus.faa.gov, www.fly.faa.gov) are not reachable from the build environment, so only the App side is measured (evidence/layout/README.md).",
+    "Messaging approves one publisher account per App, so in a run only the Mail copies of the account named in the Messaging publisher configuration are delivered; copies for the other travelers of the same instance are rejected (source_identity_mismatch) and that outcome is recorded on each copy. The alerts themselves are kept for every traveler.",
+    "Seeded alert history comes from the App's own matching rules over the corpus up to the seed time, so its size follows the corpus: 27 to 182 alerts per traveler (the proposal estimated 30 to 150). Seeded alerts have no Mail copy; they predate the run."
+  ],
+  "dataset": "contribution/dataset.json",
+  "contribution": "contribution/contribution.json"
+}

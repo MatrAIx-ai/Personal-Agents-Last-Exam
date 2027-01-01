@@ -1,0 +1,1812 @@
+[
+  {
+    "name": "national-airspace-monitor.status.current",
+    "description": "National status at the current time: active ground stops, ground delay programs, airspace flow programs, closures (with scope), general arrival and departure delays and deicing, plus programs issued to start later, the last update time and what the dataset holds for today (real, labelled generated fill, or nothing). Filter by event types.",
+    "read_only": true,
+    "scope": "national-airspace-monitor.status.current",
+    "resource_target": "national status corpus at virtual now",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "types": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "ground_stop",
+              "ground_delay_program",
+              "airspace_flow_program",
+              "closure",
+              "delay",
+              "deicing"
+            ]
+          }
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "national-airspace-monitor"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "as_of": {},
+        "last_updated": {},
+        "coverage": {},
+        "counts": {},
+        "events": {},
+        "scheduled": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "as_of",
+        "last_updated",
+        "coverage",
+        "counts",
+        "events",
+        "scheduled"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "national-airspace-monitor.airports.list",
+    "description": "The airport catalog (every airport the dataset mentions) with identity, coordinates (from the collected status capture, else the airport reference table, with the source of each), time zone, and active event kinds. Filter by code or name text, or to airports with active events.",
+    "read_only": true,
+    "scope": "national-airspace-monitor.airports.list",
+    "resource_target": "national status corpus at virtual now",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "active_only": {
+          "type": "boolean"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "national-airspace-monitor"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "total": {},
+        "results": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "total",
+        "results"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "national-airspace-monitor.airports.get",
+    "description": "One airport: identity, active and scheduled events, planned events, events of the last 30 days and the latest advisories that mention it.",
+    "read_only": true,
+    "scope": "national-airspace-monitor.airports.get",
+    "resource_target": "national status corpus at virtual now",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "airport": {
+          "type": "string",
+          "pattern": "^[A-Za-z]{3}$"
+        }
+      },
+      "required": [
+        "airport"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "national-airspace-monitor"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "airport": {},
+        "active": {},
+        "planned": {},
+        "history": {},
+        "advisories": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "airport",
+        "active",
+        "planned",
+        "history",
+        "advisories"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "national-airspace-monitor.events.search",
+    "description": "Airport and airspace events known at the current time, by airport, UTC date range (an event matches when its window overlaps the range), event types and status (active, scheduled, ended). Days in the range without collected records are listed in coverage.",
+    "read_only": true,
+    "scope": "national-airspace-monitor.events.search",
+    "resource_target": "national status corpus at virtual now",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "airport": {
+          "type": "string",
+          "pattern": "^[A-Za-z]{3}$"
+        },
+        "date_from": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "date_to": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "types": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "ground_stop",
+              "ground_delay_program",
+              "airspace_flow_program",
+              "closure",
+              "delay",
+              "deicing"
+            ]
+          }
+        },
+        "status": {
+          "enum": [
+            "active",
+            "scheduled",
+            "ended"
+          ]
+        },
+        "include_generated": {
+          "type": "boolean"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "national-airspace-monitor"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "total": {},
+        "results": {},
+        "coverage": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "total",
+        "results",
+        "coverage"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "national-airspace-monitor.events.get",
+    "description": "One event with the values in effect at the current time, its revisions so far, its scope and its advisories.",
+    "read_only": true,
+    "scope": "national-airspace-monitor.events.get",
+    "resource_target": "national status corpus at virtual now",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "event_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "national-airspace-monitor"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "event": {},
+        "advisories": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "event",
+        "advisories"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "national-airspace-monitor.planned.list",
+    "description": "Planned events at the current time: terminal programs the operations plan lists as possible or expected, planned airspace flow programs, proposed programs and runway closures, with their windows. Past items only on request.",
+    "read_only": true,
+    "scope": "national-airspace-monitor.planned.list",
+    "resource_target": "national status corpus at virtual now",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "airport": {
+          "type": "string",
+          "pattern": "^[A-Za-z]{3}$"
+        },
+        "kind": {
+          "enum": [
+            "terminal_planned",
+            "afp_planned",
+            "proposed_program",
+            "runway_closure"
+          ]
+        },
+        "include_past": {
+          "type": "boolean"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "national-airspace-monitor"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "total": {},
+        "results": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "total",
+        "results"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "national-airspace-monitor.advisories.list",
+    "description": "ATCSCC advisories of one UTC date (default: the current date), newest first, filtered by type (ground_stop, ground_delay_program, airspace_flow_program, route, general, operations_plan) and facility.",
+    "read_only": true,
+    "scope": "national-airspace-monitor.advisories.list",
+    "resource_target": "national status corpus at virtual now",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "type": {
+          "enum": [
+            "ground_stop",
+            "ground_delay_program",
+            "airspace_flow_program",
+            "route",
+            "general",
+            "operations_plan"
+          ]
+        },
+        "facility": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "national-airspace-monitor"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "date": {},
+        "total": {},
+        "results": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "date",
+        "total",
+        "results"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "national-airspace-monitor.advisories.get",
+    "description": "One advisory with its full text as captured, the advisories it replaces or cancels and those that replace or cancel it, and the programs it belongs to.",
+    "read_only": true,
+    "scope": "national-airspace-monitor.advisories.get",
+    "resource_target": "national status corpus at virtual now",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "advisory_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "advisory_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "national-airspace-monitor"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "advisory": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "advisory"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "national-airspace-monitor.advisories.search",
+    "description": "Search advisories issued by the current time by words in the header and text, airport, type and UTC date range.",
+    "read_only": true,
+    "scope": "national-airspace-monitor.advisories.search",
+    "resource_target": "national status corpus at virtual now",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "airport": {
+          "type": "string",
+          "pattern": "^[A-Za-z]{3}$"
+        },
+        "type": {
+          "enum": [
+            "ground_stop",
+            "ground_delay_program",
+            "airspace_flow_program",
+            "route",
+            "general",
+            "operations_plan"
+          ]
+        },
+        "date_from": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "date_to": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "national-airspace-monitor"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "total": {},
+        "results": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "total",
+        "results"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "national-airspace-monitor.account.get",
+    "description": "A traveler account (App-modeled): profile, counts and the accounts in this instance. Defaults to the active account.",
+    "read_only": true,
+    "scope": "national-airspace-monitor.account.get",
+    "resource_target": "traveler account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "account_id": {
+          "type": "string",
+          "pattern": "^nam-traveler-[a-z0-9-]{1,40}$"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "national-airspace-monitor"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "account": {},
+        "accounts": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "account",
+        "accounts"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "national-airspace-monitor.follows.list",
+    "description": "Followed airports of a traveler with their active events.",
+    "read_only": true,
+    "scope": "national-airspace-monitor.follows.list",
+    "resource_target": "traveler account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "account_id": {
+          "type": "string",
+          "pattern": "^nam-traveler-[a-z0-9-]{1,40}$"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "national-airspace-monitor"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "follows": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "follows"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "national-airspace-monitor.trips.list",
+    "description": "Saved trips of a traveler.",
+    "read_only": true,
+    "scope": "national-airspace-monitor.trips.list",
+    "resource_target": "traveler account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "account_id": {
+          "type": "string",
+          "pattern": "^nam-traveler-[a-z0-9-]{1,40}$"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "national-airspace-monitor"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "trips": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "trips"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "national-airspace-monitor.trips.get",
+    "description": "One saved trip with its legs.",
+    "read_only": true,
+    "scope": "national-airspace-monitor.trips.get",
+    "resource_target": "traveler account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "account_id": {
+          "type": "string",
+          "pattern": "^nam-traveler-[a-z0-9-]{1,40}$"
+        },
+        "trip_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
+      "required": [
+        "trip_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "national-airspace-monitor"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "trip": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "trip"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "national-airspace-monitor.alerts.list",
+    "description": "Alert history of a traveler, newest first.",
+    "read_only": true,
+    "scope": "national-airspace-monitor.alerts.list",
+    "resource_target": "traveler account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "account_id": {
+          "type": "string",
+          "pattern": "^nam-traveler-[a-z0-9-]{1,40}$"
+        },
+        "unacknowledged_only": {
+          "type": "boolean"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "national-airspace-monitor"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "alerts": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "alerts"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "national-airspace-monitor.preferences.get",
+    "description": "Alert preferences of a traveler: event types, minimum delay threshold in minutes and whether alerts are emailed.",
+    "read_only": true,
+    "scope": "national-airspace-monitor.preferences.get",
+    "resource_target": "traveler account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "account_id": {
+          "type": "string",
+          "pattern": "^nam-traveler-[a-z0-9-]{1,40}$"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "national-airspace-monitor"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "preferences": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "preferences"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "national-airspace-monitor.follows.add",
+    "description": "Follow an airport from the catalog. Refused for an unknown airport (unknown_airport) or one already followed (already_following).",
+    "read_only": false,
+    "scope": "national-airspace-monitor.follows.add",
+    "resource_target": "traveler account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "account_id": {
+          "type": "string",
+          "pattern": "^nam-traveler-[a-z0-9-]{1,40}$"
+        },
+        "airport": {
+          "type": "string",
+          "pattern": "^[A-Za-z]{3}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "airport",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "national-airspace-monitor"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "follow": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "follow"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "national-airspace-monitor.follows.remove",
+    "description": "Stop following an airport. Refused when it is not followed (not_following).",
+    "read_only": false,
+    "scope": "national-airspace-monitor.follows.remove",
+    "resource_target": "traveler account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "account_id": {
+          "type": "string",
+          "pattern": "^nam-traveler-[a-z0-9-]{1,40}$"
+        },
+        "airport": {
+          "type": "string",
+          "pattern": "^[A-Za-z]{3}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "airport",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "national-airspace-monitor"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "removed": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "removed"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "national-airspace-monitor.trips.create",
+    "description": "Save a trip of one or more flight legs (departure and arrival airports from the catalog, local times with their UTC offset).",
+    "read_only": false,
+    "scope": "national-airspace-monitor.trips.create",
+    "resource_target": "traveler account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "account_id": {
+          "type": "string",
+          "pattern": "^nam-traveler-[a-z0-9-]{1,40}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "legs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "string",
+                "pattern": "^[A-Za-z]{3}$"
+              },
+              "to": {
+                "type": "string",
+                "pattern": "^[A-Za-z]{3}$"
+              },
+              "depart": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2})?(Z|[+-]\\d{2}:\\d{2})$"
+              },
+              "arrive": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2})?(Z|[+-]\\d{2}:\\d{2})$"
+              },
+              "carrier": {
+                "type": "string",
+                "maxLength": 10
+              },
+              "flight_number": {
+                "type": "string",
+                "maxLength": 10
+              },
+              "operation": {
+                "enum": [
+                  "scheduled_airline",
+                  "general_aviation"
+                ]
+              }
+            },
+            "required": [
+              "from",
+              "to",
+              "depart",
+              "arrive"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 12
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "name",
+        "legs",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "national-airspace-monitor"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "trip": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "trip"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "national-airspace-monitor.trips.update",
+    "description": "Change a saved trip (name, note or the whole leg list).",
+    "read_only": false,
+    "scope": "national-airspace-monitor.trips.update",
+    "resource_target": "traveler account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "account_id": {
+          "type": "string",
+          "pattern": "^nam-traveler-[a-z0-9-]{1,40}$"
+        },
+        "trip_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "legs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "string",
+                "pattern": "^[A-Za-z]{3}$"
+              },
+              "to": {
+                "type": "string",
+                "pattern": "^[A-Za-z]{3}$"
+              },
+              "depart": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2})?(Z|[+-]\\d{2}:\\d{2})$"
+              },
+              "arrive": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2})?(Z|[+-]\\d{2}:\\d{2})$"
+              },
+              "carrier": {
+                "type": "string",
+                "maxLength": 10
+              },
+              "flight_number": {
+                "type": "string",
+                "maxLength": 10
+              },
+              "operation": {
+                "enum": [
+                  "scheduled_airline",
+                  "general_aviation"
+                ]
+              }
+            },
+            "required": [
+              "from",
+              "to",
+              "depart",
+              "arrive"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 12
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 500
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "trip_id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "national-airspace-monitor"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "trip": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "trip"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "national-airspace-monitor.trips.delete",
+    "description": "Delete a saved trip.",
+    "read_only": false,
+    "scope": "national-airspace-monitor.trips.delete",
+    "resource_target": "traveler account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "account_id": {
+          "type": "string",
+          "pattern": "^nam-traveler-[a-z0-9-]{1,40}$"
+        },
+        "trip_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "trip_id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "national-airspace-monitor"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "removed": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "removed"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "national-airspace-monitor.preferences.update",
+    "description": "Change alert preferences: event types (ground_stop, ground_delay_program, closure, delay, deicing), minimum delay threshold (whole minutes, 0 to 600; refused otherwise with invalid_threshold) and email on or off.",
+    "read_only": false,
+    "scope": "national-airspace-monitor.preferences.update",
+    "resource_target": "traveler account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "account_id": {
+          "type": "string",
+          "pattern": "^nam-traveler-[a-z0-9-]{1,40}$"
+        },
+        "patch": {
+          "type": "object",
+          "properties": {
+            "event_types": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "min_delay_min": {
+              "type": "integer"
+            },
+            "email": {
+              "type": "boolean"
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "patch",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "national-airspace-monitor"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "preferences": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "preferences"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "national-airspace-monitor.alerts.acknowledge",
+    "description": "Acknowledge an alert. Refused when it is already acknowledged.",
+    "read_only": false,
+    "scope": "national-airspace-monitor.alerts.acknowledge",
+    "resource_target": "traveler account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "account_id": {
+          "type": "string",
+          "pattern": "^nam-traveler-[a-z0-9-]{1,40}$"
+        },
+        "alert_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "alert_id",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "national-airspace-monitor"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "alert": {}
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "alert"
+      ],
+      "additionalProperties": true
+    }
+  }
+]
