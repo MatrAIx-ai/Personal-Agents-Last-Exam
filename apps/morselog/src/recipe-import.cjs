@@ -257,14 +257,15 @@ function match(r, state, p) {
   // A custom food or recipe with exactly this name comes first.
   for (const c of [...foods.pool(state, {source: 'custom'}), ...foods.pool(state, {source: 'recipes'})]) if (phrases.has(wholeName(c.name))) found.push({id: c.id, s: 500});
   if (same) found.push({id: same, s: 400});
-  for (const name of nameWords()) { const s = cooked && name.raw ? 0 : score(name, wanted, asked, head); if (name.id === same) usual = s; else if (s > 40) found.push({id: name.id, s, whole: wanted.every(w => name.list.includes(w) || name.source.has(w)) && !name.list.some(w => (OTHER.has(w) || PREPARED.has(w)) && w !== 'canned' && !wanted.includes(w) && !answers(w, asked))}); }
+  for (const name of nameWords()) { const s = cooked && name.raw ? 0 : score(name, wanted, asked, head); if (name.id === same) usual = s; else if (s > 40) found.push({id: name.id, s, name}); }
   found.sort((a, b) => b.s - a.s || (a.id < b.id ? -1 : 1));
   // Of names that fit nearly alike, one that the line's amount converts with comes first ("1 cup" needs a food with a cup).
   // It never outweighs a name that says more of the line, or one that is another food; between two foods that are all the line
   // says and nothing else, it does.
+  const whole = name => !!name && wanted.every(w => name.list.includes(w) || name.source.has(w)) && !name.list.some(w => (OTHER.has(w) || PREPARED.has(w)) && w !== 'canned' && !wanted.includes(w) && !answers(w, asked));
   return found.slice(0, 40).map(x => { const food = r.resolve(x.id), amount = convert(food, p, asked); 
     // A food that is named exactly but has no portion for the amount ("1 cup") is measured with the others.
-    return {food, amount, s: (x.id === same && !amount && p.quantity !== null ? usual : x.s) + (amount ? x.whole ? 30 : 14 : 0)}; })
+    return {food, amount, s: (x.id === same && !amount && p.quantity !== null ? usual : x.s) + (amount ? whole(x.name) ? 30 : 14 : 0)}; })
     .sort((a, b) => b.s - a.s || a.food.name.length - b.food.name.length).slice(0, 6);
 }
 

@@ -66,6 +66,23 @@ function customVersion(record, v) {
 // unknown only when no ingredient reports it. `missing` counts the ingredients that lack it, wholly or in part, and `gaps`
 // holds their share, so whoever counts the recipe knows a lower bound when it sees one. A recipe needs its total weight, so a
 // food without one cannot be in it.
+//
+// What becomes of measured ingredients [{food, grams, factor}], for a saved recipe as for one that is being written. The dish as
+// eaten weighs `cooked_grams` when the recipe says so (water boiled away or taken up), else what went in, and only the water
+// changes with it. So it cannot weigh less than its protein, carbs, fat and minerals, `solids`.
+const SOLIDS = ['protein', 'carbs', 'fat', 'ash'];
+function dishOf(parts, {servings, cooked_grams}) {
+  const raw = parts.reduce((s, p) => s + p.grams, 0), total = cooked_grams ?? raw, sum = nutrients.sums(parts), per100 = {}, gaps = {}, per_serving = {};
+  const solids = Math.min(raw, SOLIDS.reduce((a, id) => a + (sum.nutrients[id] ?? 0), 0));      // a label rounds, so the parts can weigh a little more than the food
+  if (sum.nutrients.water !== null) sum.nutrients.water = Math.max(0, sum.nutrients.water + total - raw);
+  for (const [id, value] of Object.entries(sum.nutrients)) {
+    per_serving[id] = value === null ? null : round(value / servings);
+    if (value === null) continue;
+    per100[id] = store(value / total * 100);
+    if (sum.missing[id]) gaps[id] = sum.gaps[id] / parts.length;
+  }
+  return {raw, total, solids, per100, per_serving, gaps, missing: sum.missing, lacking: sum.lacking};
+}
 const NO_RECIPE_WEIGHT = 'This food has no published weight, so a recipe cannot use it.';
 function recipeVersion(record, v, resolve) {
   const ver = record.versions.find(x => x.version === v);
@@ -75,15 +92,7 @@ function recipeVersion(record, v, resolve) {
     if (!units.hasWeight(food)) fail('no_conversion', NO_RECIPE_WEIGHT);
     return {ingredient: i, food, ...units.measure(food, i.amount, i.unit)};
   });
-  // The dish as eaten weighs `cooked_grams` when the recipe says so (water boiled away or taken up), else what went in.
-  const raw = parts.reduce((s, p) => s + p.grams, 0), total = ver.cooked_grams ?? raw, sum = nutrients.sums(parts), per100 = {}, gaps = {}, perServing = {};
-  if (sum.nutrients.water !== null) sum.nutrients.water = Math.max(0, sum.nutrients.water + total - raw);      // and only the water changed
-  for (const [id, value] of Object.entries(sum.nutrients)) {
-    perServing[id] = value === null ? null : round(value / ver.servings);
-    if (value === null) continue;
-    per100[id] = store(value / total * 100);
-    if (sum.missing[id]) gaps[id] = sum.gaps[id] / parts.length;
-  }
+  const {raw, total, per100, per_serving: perServing, gaps, missing, lacking} = dishOf(parts, ver);
   const servingGrams = total / ver.servings, label = ver.serving_name || 'serving';
   return {
     id: record.id, version: v, latest_version: record.versions.length, kind: 'recipe', per: 'g', name: ver.name, category: null,
@@ -91,7 +100,7 @@ function recipeVersion(record, v, resolve) {
     serving: {label, grams: round(servingGrams), amount: 1, unit: label}, created_at: ver.created_at,
     note: null, source: null, corrections: [], servings: ver.servings, total_grams: total, raw_grams: raw,
     cooked_grams: ver.cooked_grams ?? null, tags: ver.tags || [], parts, per_serving: perServing,
-    missing: sum.missing, gaps, recipe_note: ver.note || '',
+    missing, gaps, lacking, recipe_note: ver.note || '',
     versions: record.versions.map(x => ({version: x.version, name: x.name, created_at: x.created_at, note: null}))
   };
 }
@@ -107,7 +116,7 @@ function foodView(food) {
     else values[n.id] = round(food.nutrients[n.id]);
   }
   return {...summary(food), source_name: food.source_name ?? null, tags: [...(food.tags || [])], per: food.per, nutrients: values, missing, portions: food.portions.map(p => ({label: p.label, grams: round(p.grams)})),
-    partial: Object.fromEntries(Object.keys(food.gaps || {}).map(id => [id, food.missing[id]])), ingredient_count: food.parts ? food.parts.length : null,
+    partial: Object.fromEntries(Object.keys(food.gaps || {}).map(id => [id, food.missing[id]])), lacking: {...food.lacking}, ingredient_count: food.parts ? food.parts.length : null,
     serving: servingView(food.serving), units: units.unitsFor(food), versions: food.versions.map(v => ({...v})),
     source: food.source ? {...food.source} : null, corrections: food.corrections.map(c => ({...c}))};
 }
@@ -242,7 +251,7 @@ const recency = record => record ? {created_at: record.versions[0].created_at,
 // Survey set alone), branded, restaurant, custom, recipes or favorites. beverages and supplements cut across these: the
 // drinks, and the powders, shakes and mixes people take as supplements, whoever added them. With `rank` (text, group, source
 // text -> tier, below 0 for no match) only the matches come, each with its `tier`; the others cost no object.
-function* pool(state, {scope = 'all', source, category}, rank = null) {
+function* pool(state, {scope = 'all', source, category, include_archived = false}, rank = null) {
   const only = source || {catalog: 'catalog', custom: 'custom', recipes: 'recipes'}[scope] || 'all';
   const wants = (...names) => names.includes(only), starred = only === 'favorites' ? new Set(state.favorites.map(f => f.food_id)) : null;
   if (!wants('custom', 'recipes')) {
@@ -258,7 +267,7 @@ function* pool(state, {scope = 'all', source, category}, rank = null) {
   const mine = function* (list, kind) {
     for (const f of list) {
       const v = f.versions[f.versions.length - 1], cat = v.category || null;
-      if (f.status !== 'active' || (starred && !starred.has(f.id)) || (category && cat !== category) ||
+      if ((f.status !== 'active' && !include_archived) || (starred && !starred.has(f.id)) || (category && cat !== category) ||
         (only === 'beverages' && cat !== 'beverages') || (only === 'supplements' && !catalog.isSupplement(v.name))) continue;
       const text = searchText(v.name), source_text = v.tags && v.tags.length ? searchText([v.name, ...v.tags].join(', ')) : text;
       const tier = rank ? rank(text, kind, source_text) : undefined;
@@ -296,7 +305,7 @@ function passes(filters, r, value) {
 // One row of a search result, a ranking or a suggestion.
 function itemView(r, c, starred) {
   const food = r.resolve(c.id);
-  return {id: food.id, version: food.version, kind: food.kind, name: food.name, source_name: food.source_name ?? null, category: food.category, source_group: c.group,
+  return {id: food.id, version: food.version, kind: food.kind, status: food.status, name: food.name, source_name: food.source_name ?? null, category: food.category, source_group: c.group,
     per: food.per, favorite: starred.has(food.id), serving: servingView(food.serving),
     energy_per_serving: round(perServing(food, 'energy')), energy_per_100g: units.hasWeight(food) ? round(food.nutrients.energy) : null, ...recency(c.record),
     source: food.source ? {...food.source} : null};
@@ -430,6 +439,16 @@ function archiveCustom(ctx, state, args) {
   return {food: foodView(resolver(state).resolve(record.id))};
 }
 
-module.exports = {resolver, foodView, summary, servingView, macrosIn, nutrientIn, isPartial, leaves, get, search, pool, valueReader, servingGrams, servingOf, passes, matcher, NO_RECIPE_WEIGHT,
-  checkValues, itemView, starredIds, recency, byRecency: ORDERS.recent, latestOf, checkCategory, createCustom, updateCustom, archiveCustom, fold,
+// Back as it was, under its own name unless another active food has taken that.
+function restoreCustom(ctx, state, args) {
+  const record = findCustom(state, args.food_id);
+  if (record.status !== 'archived') fail('invalid_state', 'This custom food is not archived.');
+  checkName(state, latestOf(record).name, record.id);
+  record.status = 'active';
+  log(ctx, 'morselog.custom_food_restored', {record_id: record.id});
+  return {food: foodView(resolver(state).resolve(record.id))};
+}
+
+module.exports = {resolver, dishOf, foodView, summary, servingView, macrosIn, nutrientIn, isPartial, leaves, get, search, pool, valueReader, servingGrams, servingOf, passes, matcher, NO_RECIPE_WEIGHT,
+  checkValues, itemView, starredIds, recency, byRecency: ORDERS.recent, latestOf, checkCategory, createCustom, updateCustom, archiveCustom, restoreCustom, fold,
   singular, wordsOf};

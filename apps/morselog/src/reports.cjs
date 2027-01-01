@@ -79,10 +79,11 @@ function met({target, low, high}, value, gap, entries) {
 // foods are from: over several days a ratio or a share stays what it is, and the acid load, a sum, is given per day.
 function balanceOf(b, opened, days) {
   const known = opened.flat().filter(i => b.needs.every(id => i.food.nutrients[id] !== undefined)), foods = opened.length;
-  const missing = opened.filter(list => list.some(i => b.needs.some(id => i.food.nutrients[id] === undefined))).length, out = value => ({value: round(value), foods, missing, lower_bound: !!b.ofEnergy && value !== null && missing > 0});
+  const missing = opened.filter(list => list.some(i => b.needs.some(id => i.food.nutrients[id] === undefined))).length, kcal = list => sum(list.map(i => i.factor * (i.food.nutrients.energy ?? 0))), all = opened.flat(), eaten = kcal(all);
+  const out = value => ({value: round(value), foods, missing, lacking: eaten > 0 ? round(Math.max(0, 1 - kcal(known) / eaten)) : 0, lower_bound: !!b.ofEnergy && value !== null && missing > 0});
   if (!known.length || nutrients.mostlyMissing(foods - sum(known.map(i => i.share)), foods)) return out(null);
   // A share of the energy is of all the energy, and its grams are those of the day's total.
-  if (b.ofEnergy) { const all = id => sum(days.map(d => d.nutrients[id] ?? 0)); return out(all('energy') > 0 ? 100 * b.ofEnergy * all(b.needs[0]) / all('energy') : null); }
+  if (b.ofEnergy) { const total = id => sum(days.map(d => d.nutrients[id] ?? 0)); return out(total('energy') > 0 ? 100 * b.ofEnergy * total(b.needs[0]) / total('energy') : null); }
   const value = b.of(Object.fromEntries(b.needs.map(id => [id, sum(known.map(i => i.factor * i.food.nutrients[id]))])));
   return out(b.unit === 'mEq' ? value / days.length : value);
 }
@@ -165,7 +166,7 @@ function nutrientSummary(id, days, plans) {
   };
   // The average of the limits is over the same days as the average of the amounts, so the two can be compared.
   const side = key => round(mean((known.length ? known : days).map(d => d.limits[key]).filter(x => x !== null)));
-  const against = known.filter(d => d.limits.basis > 0), basis = sum(against.map(d => d.limits.basis));
+  const eaten = sum(known.map(d => d.kcal)), against = known.filter(d => d.limits.basis > 0), basis = sum(against.map(d => d.limits.basis));
   const periods = [];
   for (const {date, limits: {minimum, maximum}, set_by} of plans) {
     const last = periods[periods.length - 1];
@@ -174,7 +175,7 @@ function nutrientSummary(id, days, plans) {
   }
   return {nutrient: id, name: info.name, unit: info.unit, group: info.group, average: round(mean(known.map(d => d.value))),
     lowest: pick((a, b) => a < b), highest: pick((a, b) => a > b), minimum: side('minimum'), maximum: side('maximum'), percent: basis ? round(100 * sum(against.map(d => d.value)) / basis) : null,
-    days_averaged: known.length, days_partial: known.filter(d => d.missing).length, days_low_coverage: known.filter(d => nutrients.mostlyMissing(d.gap, d.entries)).length,
+    lacking: eaten ? round(sum(known.map(d => d.lacking * d.kcal)) / eaten) : 0, days_averaged: known.length, days_partial: known.filter(d => d.missing).length, days_low_coverage: known.filter(d => nutrients.mostlyMissing(d.gap, d.entries)).length,
     days_under: count('under'), days_within: count('within'), days_over: count('over'), days_not_judged: count('not_reported') + count('unset'), targets: periods};
 }
 
@@ -237,18 +238,19 @@ function summary(ctx, state, args) {
     const list = entries.get(date) || [], record = records.get(date), status = record ? record.status : 'open';
     const counted = list.length > 0 && (basis === 'logged' || status === 'completed');
     const {rows: own, energy, internal: {goals}} = plan(date), rowOf = new Map(own.map(row => [row.nutrient, row])), goal = id => goals.get(id) || targets.NO_GOAL, limits = new Map(ids.map(id => [id, limitsOf(goal(id), rowOf.get(id))]));
-    const day = {date, status, counted, entries: list.length, values: {}, partial: [], under: [], over: [], exercise_minutes: sum(minutes.get(date) || []),
+    const day = {date, status, counted, entries: list.length, values: {}, partial: [], lacking: {}, under: [], over: [], exercise_minutes: sum(minutes.get(date) || []),
       exercise_kcal: burned(date), water_ml: round(water.get(date) || 0)};
     for (const [id, s] of series) s.plans.push({date, limits: limits.get(id), set_by: id === 'energy' ? energy.set_by : rowOf.get(id)?.set_by ?? null});
     if (list.length) {
       const totals = dayTotals(r, list);
       addWater(totals, day.water_ml, state.settings);
       for (const [id, s] of series) {
-        const {value, missing, gap} = nutrients.amountOf(totals, id, state.settings), verdict = targets.judge(goal(id), value, gap, list.length);
+        const {value, missing, gap, lacking} = nutrients.amountOf(totals, id, state.settings), verdict = targets.judge(goal(id), value, gap, list.length);
         day.values[id] = value;
         if (value !== null && missing) day.partial.push(id);
+        if (lacking) day.lacking[id] = lacking;
         if (verdict === 'over' || verdict === 'under') day[verdict].push(id);
-        if (counted) s.days.push({date, value, missing, gap, entries: list.length, limits: limits.get(id), status: verdict});
+        if (counted) s.days.push({date, value, missing, gap, lacking, kcal: totals.nutrients.energy ?? 0, entries: list.length, limits: limits.get(id), status: verdict});
       }
       if (counted) {
         scores.push(scoresOf(goals, totals, list.length).scores);
@@ -328,7 +330,7 @@ function weekPart(ctx, state, now) {
   const from = addDays(now, -7), to = addDays(now, -1);
   const ids = nutrients.registry().filter(n => n.id !== 'energy' && isShown(state, n)).map(n => n.id);
   const s = summary(ctx, state, {from, to, nutrients: ids, daily: false}), often = days => days * 2 > s.counts.counted;
-  const pointer = (n, limit) => ({nutrient: n.nutrient, name: n.name, unit: n.unit, average: n.average, limit, percent: round(n.average / limit * 100), partial: n.days_partial > 0});
+  const pointer = (n, limit) => ({nutrient: n.nutrient, name: n.name, unit: n.unit, average: n.average, limit, percent: round(n.average / limit * 100), partial: n.days_partial > 0, lacking: n.lacking});
   return {from, to, days: s.counts.counted,
     short: s.nutrients.filter(n => n.minimum && n.average !== null && n.average < n.minimum && often(n.days_under))
       .map(n => pointer(n, n.minimum)).sort((a, b) => a.percent - b.percent).slice(0, 3),
@@ -371,8 +373,9 @@ function cell(value) {
 }
 const csv = rows => rows.map(row => row.map(cell).join(',') + '\r\n').join('');
 const column = id => { const n = nutrients.info(id); return n.name + ' (' + n.unit + ')'; };
-// The last column: the nutrients whose figure in the row is a lower bound, because some foods or ingredients do not report them.
-const PARTLY = 'Partly reported', partly = ids => ids.map(id => nutrients.describe(id).name).join('; ');
+// The last column: the columns whose figure in the row is a lower bound, because foods or ingredients with a tenth of the energy or
+// more do not report the value.
+const PARTLY = 'Partly reported', partly = (ids, lacking = {}) => ids.filter(id => lacking[id] >= nutrients.NOTABLE).map(id => nutrients.describe(id).name).join('; ');
 function localTime(state) {
   const format = new Intl.DateTimeFormat('en-GB', {timeZone: state.profile.time_zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
   return instant => format.format(new Date(instant));
@@ -385,7 +388,7 @@ const EXPORTS = {
     const rows = datesIn(from, to).flatMap(date => MEALS.flatMap(meal => (byDate.get(date) || []).filter(e => e.meal === meal))).map(e => {
       const [{food, grams, factor}] = measured(r, [e]);
       return [e.date, time(e.logged_at), names[e.meal], food.name, e.amount, e.unit, round(grams),
-        ...ids.map(id => (food.nutrients[id] === undefined ? null : round(factor * food.nutrients[id]))), partly(ids.filter(id => food.gaps && food.gaps[id]))];
+        ...ids.map(id => (food.nutrients[id] === undefined ? null : round(factor * food.nutrients[id]))), partly(ids.filter(id => food.nutrients[id] !== undefined), food.lacking)];
     });
     return [['Date', 'Time logged', 'Meal', 'Food', 'Amount', 'Unit', 'Weight (g)', ...ids.map(column), PARTLY], rows];
   },
@@ -394,7 +397,7 @@ const EXPORTS = {
     const status = {open: 'Open', completed: 'Completed', reopened: 'Reopened'};
     return [['Date', 'Day status', 'Foods', ...ids.map(column), 'Exercise (kcal)', 'Water logged (ml)', 'Note', PARTLY],
       s.days.filter(d => d.entries || d.exercise_minutes || d.water_ml || notes.get(d.date)).map(d => [d.date, status[d.status], d.entries,
-        ...ids.map(id => d.values[id]), d.exercise_kcal, d.water_ml, notes.get(d.date) || '', partly(d.partial)])];
+        ...ids.map(id => d.values[id]), d.exercise_kcal, d.water_ml, notes.get(d.date) || '', partly(ids.filter(id => (d.values[id] ?? null) !== null), d.lacking)])];
   },
   biometrics(ctx, state, {from, to}) {
     const time = localTime(state), context = {fasting: 'Fasting', before_meal: 'Before a meal', after_meal: 'After a meal'};

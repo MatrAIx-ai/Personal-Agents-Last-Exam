@@ -1968,6 +1968,15 @@
                 "minimum": 0
               }
             },
+            "lacking": {
+              "type": "object",
+              "description": "Nutrient id -> share of the energy, 0 to 1, that comes from foods or ingredients that do not report it. An id is left out where nothing lacks it. From 0.1 on the pages show the amount as a lower bound.",
+              "additionalProperties": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            },
             "entries": {
               "type": "integer",
               "minimum": 0
@@ -1976,6 +1985,7 @@
           "required": [
             "nutrients",
             "missing",
+            "lacking",
             "entries"
           ],
           "additionalProperties": false
@@ -2913,6 +2923,12 @@
                     "minimum": 0,
                     "description": "Foods that do not report, or only in part, every nutrient of the balance."
                   },
+                  "lacking": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "Share of the energy, 0 to 1, from foods or ingredients that do not report every nutrient of the balance."
+                  },
                   "lower_bound": {
                     "type": "boolean",
                     "description": "The true value may be higher: a share of the energy to which some foods may add."
@@ -2967,6 +2983,7 @@
                   "value",
                   "foods",
                   "missing",
+                  "lacking",
                   "lower_bound",
                   "unit",
                   "scale_min",
@@ -3608,7 +3625,7 @@
   },
   {
     "name": "morselog.foods.search",
-    "description": "Search loggable foods by name in the catalog (USDA foods, packaged products and restaurant items among them), active custom foods and active recipes. Case, accents, apostrophes and hyphens do not matter, singular and plural match each other, and every query word must appear. source narrows the search: common (USDA Foundation, SR Legacy and Survey foods), branded (packaged products by label), restaurant (restaurant and fast-food items), survey (the USDA Survey set, foods as eaten), beverages (every drink), supplements (protein powders and shakes, nutrition drinks, meal replacements and electrolyte mixes; USDA lists no vitamin pills), custom, recipes or favorites; scope (all, catalog, custom, recipes) is the older form, give one of the two. category keeps one food category. filters keep foods by a nutrient per serving or per 100 g; foods that do not report it are excluded. sort \"relevance\" ranks names whose first comma segment is the query, then names starting with it as a word (or whose first two segments are its words in another order, or, for a brand, whose product starts with it), then names containing it as a word, then other matches; within these, generic foods come before branded ones, then fewer comma segments, then the shorter name. \"recent\" lists the most recently updated custom foods and recipes first (catalog foods last), \"name\" is alphabetical. Default: \"recent\" for an empty query in custom or recipes, the latest favourite first for an empty query in favorites, otherwise \"relevance\" (alphabetical when the query is empty).",
+    "description": "Search loggable foods by name in the catalog (USDA foods, packaged products and restaurant items among them), active custom foods and active recipes. Case, accents, apostrophes and hyphens do not matter, singular and plural match each other, and every query word must appear. source narrows the search: common (USDA Foundation, SR Legacy and Survey foods), branded (packaged products by label), restaurant (restaurant and fast-food items), survey (the USDA Survey set, foods as eaten), beverages (every drink), supplements (protein powders and shakes, nutrition drinks, meal replacements and electrolyte mixes; USDA lists no vitamin pills), custom, recipes or favorites; scope (all, catalog, custom, recipes) is the older form, give one of the two. category keeps one food category. filters keep foods by a nutrient per serving or per 100 g; foods that do not report it are excluded. sort \"relevance\" ranks names whose first comma segment is the query, then names starting with it as a word (or whose first two segments are its words in another order, or, for a brand, whose product starts with it), then names containing it as a word, then other matches; within these, generic foods come before branded ones, then fewer comma segments, then the shorter name. \"recent\" lists the most recently updated custom foods and recipes first (catalog foods last), \"name\" is alphabetical. Default: \"recent\" for an empty query in custom or recipes, the latest favourite first for an empty query in favorites, otherwise \"relevance\" (alphabetical when the query is empty). include_archived also lists archived custom foods and recipes; `status` tells them apart, and they cannot be logged until they are restored.",
     "read_only": true,
     "scope": "morselog.foods.search",
     "resource_target": "current account",
@@ -3788,6 +3805,9 @@
             "name",
             "name_desc"
           ]
+        },
+        "include_archived": {
+          "type": "boolean"
         }
       },
       "required": [],
@@ -3838,6 +3858,12 @@
                   "catalog",
                   "custom",
                   "recipe"
+                ]
+              },
+              "status": {
+                "enum": [
+                  "active",
+                  "archived"
                 ]
               },
               "name": {
@@ -4003,6 +4029,7 @@
               "id",
               "version",
               "kind",
+              "status",
               "name",
               "source_name",
               "category",
@@ -4273,6 +4300,15 @@
               "additionalProperties": {
                 "type": "integer",
                 "minimum": 1
+              }
+            },
+            "lacking": {
+              "type": "object",
+              "description": "Nutrient id -> share of the energy, 0 to 1, that comes from foods or ingredients that do not report it. An id is left out where nothing lacks it. From 0.1 on the pages show the amount as a lower bound.",
+              "additionalProperties": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
               }
             },
             "ingredient_count": {
@@ -4611,6 +4647,7 @@
             "nutrients",
             "missing",
             "partial",
+            "lacking",
             "ingredient_count",
             "portions",
             "serving",
@@ -5112,6 +5149,15 @@
                 "minimum": 0
               }
             },
+            "lacking": {
+              "type": "object",
+              "description": "Nutrient id -> share of the energy, 0 to 1, that comes from foods or ingredients that do not report it. An id is left out where nothing lacks it. From 0.1 on the pages show the amount as a lower bound.",
+              "additionalProperties": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            },
             "versions": {
               "type": "array",
               "items": {
@@ -5163,6 +5209,7 @@
             "sizes",
             "per_serving",
             "missing",
+            "lacking",
             "versions"
           ],
           "additionalProperties": false
@@ -9027,6 +9074,15 @@
                 "minimum": 1
               }
             },
+            "lacking": {
+              "type": "object",
+              "description": "Nutrient id -> share of the energy, 0 to 1, that comes from foods or ingredients that do not report it. An id is left out where nothing lacks it. From 0.1 on the pages show the amount as a lower bound.",
+              "additionalProperties": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            },
             "ingredient_count": {
               "anyOf": [
                 {
@@ -9363,6 +9419,7 @@
             "nutrients",
             "missing",
             "partial",
+            "lacking",
             "ingredient_count",
             "portions",
             "serving",
@@ -10071,6 +10128,15 @@
                 "minimum": 1
               }
             },
+            "lacking": {
+              "type": "object",
+              "description": "Nutrient id -> share of the energy, 0 to 1, that comes from foods or ingredients that do not report it. An id is left out where nothing lacks it. From 0.1 on the pages show the amount as a lower bound.",
+              "additionalProperties": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            },
             "ingredient_count": {
               "anyOf": [
                 {
@@ -10407,6 +10473,7 @@
             "nutrients",
             "missing",
             "partial",
+            "lacking",
             "ingredient_count",
             "portions",
             "serving",
@@ -10690,6 +10757,15 @@
                 "minimum": 1
               }
             },
+            "lacking": {
+              "type": "object",
+              "description": "Nutrient id -> share of the energy, 0 to 1, that comes from foods or ingredients that do not report it. An id is left out where nothing lacks it. From 0.1 on the pages show the amount as a lower bound.",
+              "additionalProperties": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            },
             "ingredient_count": {
               "anyOf": [
                 {
@@ -11026,6 +11102,636 @@
             "nutrients",
             "missing",
             "partial",
+            "lacking",
+            "ingredient_count",
+            "portions",
+            "serving",
+            "units",
+            "versions",
+            "source",
+            "corrections"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "food"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "morselog.foods.restore_custom",
+    "description": "Bring an archived custom food back, as it was, so it can be logged, changed and used again. Refused when an active custom food has its name (duplicate_name). foods.search with source custom and include_archived lists the archived ones.",
+    "read_only": false,
+    "scope": "morselog.foods.restore_custom",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "food_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "food_id",
+        "request_id",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "morselog"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "food": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "version": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "latest_version": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "kind": {
+              "enum": [
+                "catalog",
+                "custom",
+                "recipe"
+              ]
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            },
+            "category": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "status": {
+              "enum": [
+                "active",
+                "archived"
+              ]
+            },
+            "source_name": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "tags": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 30
+              },
+              "maxItems": 10
+            },
+            "per": {
+              "enum": [
+                "g",
+                "ml",
+                "serving"
+              ]
+            },
+            "nutrients": {
+              "type": "object",
+              "description": "Nutrient id -> amount per 100 g, or per serving when `per` is serving. An absent id is not reported by the source (never 0).",
+              "additionalProperties": {
+                "type": "number"
+              }
+            },
+            "missing": {
+              "type": "array",
+              "items": {
+                "enum": [
+                  "energy",
+                  "alcohol",
+                  "ash",
+                  "beta_hydroxybutyrate",
+                  "caffeine",
+                  "oxalate",
+                  "phytate",
+                  "water",
+                  "carbs",
+                  "fiber",
+                  "insoluble_fiber",
+                  "soluble_fiber",
+                  "starch",
+                  "sugars",
+                  "allulose",
+                  "fructose",
+                  "galactose",
+                  "glucose",
+                  "lactose",
+                  "maltose",
+                  "sucrose",
+                  "added_sugars",
+                  "sugar_alcohol",
+                  "fat",
+                  "monounsaturated",
+                  "polyunsaturated",
+                  "omega_3",
+                  "ala",
+                  "dha",
+                  "epa",
+                  "omega_6",
+                  "aa",
+                  "la",
+                  "saturated",
+                  "trans",
+                  "cholesterol",
+                  "phytosterol",
+                  "protein",
+                  "alanine",
+                  "arginine",
+                  "aspartic_acid",
+                  "cystine",
+                  "glutamic_acid",
+                  "glycine",
+                  "histidine",
+                  "hydroxyproline",
+                  "isoleucine",
+                  "leucine",
+                  "lysine",
+                  "methionine",
+                  "phenylalanine",
+                  "proline",
+                  "serine",
+                  "threonine",
+                  "tryptophan",
+                  "tyrosine",
+                  "valine",
+                  "thiamin",
+                  "riboflavin",
+                  "niacin",
+                  "pantothenic_acid",
+                  "vitamin_b6",
+                  "vitamin_b12",
+                  "biotin",
+                  "choline",
+                  "folate",
+                  "vitamin_a",
+                  "alpha_carotene",
+                  "beta_carotene",
+                  "beta_cryptoxanthin",
+                  "lutein_zeaxanthin",
+                  "lycopene",
+                  "retinol",
+                  "vitamin_c",
+                  "vitamin_d",
+                  "vitamin_e",
+                  "beta_tocopherol",
+                  "delta_tocopherol",
+                  "gamma_tocopherol",
+                  "vitamin_k",
+                  "calcium",
+                  "chromium",
+                  "copper",
+                  "fluoride",
+                  "iodine",
+                  "iron",
+                  "magnesium",
+                  "manganese",
+                  "molybdenum",
+                  "phosphorus",
+                  "potassium",
+                  "selenium",
+                  "sodium",
+                  "zinc"
+                ]
+              },
+              "maxItems": 94,
+              "description": "Nutrients it does not report; of a recipe, those no ingredient reports."
+            },
+            "partial": {
+              "type": "object",
+              "description": "Of a recipe: nutrient id -> number of ingredients that do not report it, or only in part. The amount is the sum of the others, a lower bound.",
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "lacking": {
+              "type": "object",
+              "description": "Nutrient id -> share of the energy, 0 to 1, that comes from foods or ingredients that do not report it. An id is left out where nothing lacks it. From 0.1 on the pages show the amount as a lower bound.",
+              "additionalProperties": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            },
+            "ingredient_count": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "portions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "grams": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "label",
+                  "grams"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 100
+            },
+            "serving": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "grams": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "amount": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "unit": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                }
+              },
+              "required": [
+                "label",
+                "grams",
+                "amount",
+                "unit"
+              ],
+              "additionalProperties": false,
+              "description": "A usual amount to start from: `amount` of `unit`, as in {amount: 1, unit: \"tablespoon\"} for oil or {amount: 3, unit: \"oz\"} for shrimp."
+            },
+            "units": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "maxItems": 110
+            },
+            "versions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "created_at": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "note": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 0,
+                        "maxLength": 500
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "version",
+                  "name",
+                  "created_at",
+                  "note"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 200
+            },
+            "source": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "dataset": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 100
+                    },
+                    "release": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "fdc_id": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "dataset",
+                    "release",
+                    "fdc_id"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "corrections": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "from_version": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "to_version": {
+                    "type": "integer",
+                    "minimum": 2
+                  },
+                  "nutrient": {
+                    "enum": [
+                      "energy",
+                      "alcohol",
+                      "ash",
+                      "beta_hydroxybutyrate",
+                      "caffeine",
+                      "oxalate",
+                      "phytate",
+                      "water",
+                      "carbs",
+                      "fiber",
+                      "insoluble_fiber",
+                      "soluble_fiber",
+                      "starch",
+                      "sugars",
+                      "allulose",
+                      "fructose",
+                      "galactose",
+                      "glucose",
+                      "lactose",
+                      "maltose",
+                      "sucrose",
+                      "added_sugars",
+                      "sugar_alcohol",
+                      "fat",
+                      "monounsaturated",
+                      "polyunsaturated",
+                      "omega_3",
+                      "ala",
+                      "dha",
+                      "epa",
+                      "omega_6",
+                      "aa",
+                      "la",
+                      "saturated",
+                      "trans",
+                      "cholesterol",
+                      "phytosterol",
+                      "protein",
+                      "alanine",
+                      "arginine",
+                      "aspartic_acid",
+                      "cystine",
+                      "glutamic_acid",
+                      "glycine",
+                      "histidine",
+                      "hydroxyproline",
+                      "isoleucine",
+                      "leucine",
+                      "lysine",
+                      "methionine",
+                      "phenylalanine",
+                      "proline",
+                      "serine",
+                      "threonine",
+                      "tryptophan",
+                      "tyrosine",
+                      "valine",
+                      "thiamin",
+                      "riboflavin",
+                      "niacin",
+                      "pantothenic_acid",
+                      "vitamin_b6",
+                      "vitamin_b12",
+                      "biotin",
+                      "choline",
+                      "folate",
+                      "vitamin_a",
+                      "alpha_carotene",
+                      "beta_carotene",
+                      "beta_cryptoxanthin",
+                      "lutein_zeaxanthin",
+                      "lycopene",
+                      "retinol",
+                      "vitamin_c",
+                      "vitamin_d",
+                      "vitamin_e",
+                      "beta_tocopherol",
+                      "delta_tocopherol",
+                      "gamma_tocopherol",
+                      "vitamin_k",
+                      "calcium",
+                      "chromium",
+                      "copper",
+                      "fluoride",
+                      "iodine",
+                      "iron",
+                      "magnesium",
+                      "manganese",
+                      "molybdenum",
+                      "phosphorus",
+                      "potassium",
+                      "selenium",
+                      "sodium",
+                      "zinc"
+                    ]
+                  },
+                  "value": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "unit": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 20
+                  },
+                  "per": {
+                    "const": "100 g"
+                  },
+                  "note": {
+                    "type": "string",
+                    "minLength": 0,
+                    "maxLength": 500
+                  },
+                  "at": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "from_version",
+                  "to_version",
+                  "nutrient",
+                  "value",
+                  "unit",
+                  "per",
+                  "note",
+                  "at"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 1000
+            }
+          },
+          "required": [
+            "id",
+            "version",
+            "latest_version",
+            "kind",
+            "name",
+            "category",
+            "status",
+            "source_name",
+            "tags",
+            "per",
+            "nutrients",
+            "missing",
+            "partial",
+            "lacking",
             "ingredient_count",
             "portions",
             "serving",
@@ -11360,7 +12066,7 @@
   },
   {
     "name": "morselog.biometrics.add",
-    "description": "Record a reading: weight (weight; kg or lb), blood_pressure (systolic, diastolic, optional pulse; mmHg), glucose (glucose and context; mg/dL or mmol/L), or any other measure with `value`, custom measures (kind = its cm- id) included. measures.list gives every kind with its units and plausible range. Implausible values are refused; the original unit is kept. `taken_at` defaults to the current time. `group` puts the reading into a diary group, beside its foods; without it the diary lists it under Biometrics.",
+    "description": "Record a reading: weight (weight; kg or lb), blood_pressure (systolic, diastolic, optional pulse; mmHg), glucose (glucose and context; mg/dL or mmol/L), or any other measure with `value`, custom measures (kind = its cm- id) included. measures.list gives every kind with its units and plausible range. Implausible values are refused; the original unit is kept. `taken_at` defaults to the current time. `group` puts the reading into a diary group, beside its foods; without it the diary lists it under Biometrics. A weight more than 15% away from the last one of the 30 days before it is refused with confirm_needed, which names the earlier one; `confirmed` true saves it.",
     "read_only": false,
     "scope": "morselog.biometrics.add",
     "resource_target": "current account",
@@ -11437,6 +12143,9 @@
             "dinner",
             "snacks"
           ]
+        },
+        "confirmed": {
+          "type": "boolean"
         },
         "weight": {
           "type": "number"
@@ -11758,7 +12467,7 @@
   },
   {
     "name": "morselog.biometrics.update",
-    "description": "Change the time, unit, values, context or diary group of a reading (`group` null puts it back under Biometrics). A new unit needs its value too.",
+    "description": "Change the time, unit, values, context or diary group of a reading (`group` null puts it back under Biometrics). A new unit needs its value too. A weight far from the one before it needs `confirmed`, as in biometrics.add.",
     "read_only": false,
     "scope": "morselog.biometrics.update",
     "resource_target": "current account",
@@ -11793,6 +12502,9 @@
               "type": "null"
             }
           ]
+        },
+        "confirmed": {
+          "type": "boolean"
         },
         "weight": {
           "type": "number"
@@ -23364,6 +24076,15 @@
             "type": "integer",
             "minimum": 0
           }
+        },
+        "lacking": {
+          "type": "object",
+          "description": "Nutrient id -> share of the energy, 0 to 1, that comes from foods or ingredients that do not report it. An id is left out where nothing lacks it. From 0.1 on the pages show the amount as a lower bound.",
+          "additionalProperties": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
         }
       },
       "required": [
@@ -23373,7 +24094,8 @@
         "items",
         "total_grams",
         "nutrients",
-        "missing"
+        "missing",
+        "lacking"
       ],
       "additionalProperties": false
     }
@@ -23802,6 +24524,15 @@
                 "minimum": 0
               }
             },
+            "lacking": {
+              "type": "object",
+              "description": "Nutrient id -> share of the energy, 0 to 1, that comes from foods or ingredients that do not report it. An id is left out where nothing lacks it. From 0.1 on the pages show the amount as a lower bound.",
+              "additionalProperties": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            },
             "versions": {
               "type": "array",
               "items": {
@@ -23853,6 +24584,7 @@
             "sizes",
             "per_serving",
             "missing",
+            "lacking",
             "versions"
           ],
           "additionalProperties": false
@@ -24296,6 +25028,15 @@
                 "minimum": 0
               }
             },
+            "lacking": {
+              "type": "object",
+              "description": "Nutrient id -> share of the energy, 0 to 1, that comes from foods or ingredients that do not report it. An id is left out where nothing lacks it. From 0.1 on the pages show the amount as a lower bound.",
+              "additionalProperties": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            },
             "versions": {
               "type": "array",
               "items": {
@@ -24347,6 +25088,7 @@
             "sizes",
             "per_serving",
             "missing",
+            "lacking",
             "versions"
           ],
           "additionalProperties": false
@@ -24698,6 +25440,15 @@
                 "minimum": 0
               }
             },
+            "lacking": {
+              "type": "object",
+              "description": "Nutrient id -> share of the energy, 0 to 1, that comes from foods or ingredients that do not report it. An id is left out where nothing lacks it. From 0.1 on the pages show the amount as a lower bound.",
+              "additionalProperties": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            },
             "versions": {
               "type": "array",
               "items": {
@@ -24749,6 +25500,7 @@
             "sizes",
             "per_serving",
             "missing",
+            "lacking",
             "versions"
           ],
           "additionalProperties": false
@@ -25100,6 +25852,15 @@
                 "minimum": 0
               }
             },
+            "lacking": {
+              "type": "object",
+              "description": "Nutrient id -> share of the energy, 0 to 1, that comes from foods or ingredients that do not report it. An id is left out where nothing lacks it. From 0.1 on the pages show the amount as a lower bound.",
+              "additionalProperties": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            },
             "versions": {
               "type": "array",
               "items": {
@@ -25151,6 +25912,7 @@
             "sizes",
             "per_serving",
             "missing",
+            "lacking",
             "versions"
           ],
           "additionalProperties": false
@@ -25164,6 +25926,302 @@
         "app_id",
         "version",
         "recipe"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "morselog.recipes.preview",
+    "description": "Work out what a recipe that is being written comes to, exactly as it would be saved, without saving it: the weights, and every nutrient per serving. Each item is a food_id (fdc-*, rst-*, cf-* or rcp-*), an amount and a unit: g, kg, oz, lb or a portion label of that food. food_version pins a version (default: the latest). cooked_grams is the weight of the finished dish (null or left out: the ingredients together); only the water changes with it. Refused, here and when saving: a cooked weight below the protein, carbs, fat and minerals of the ingredients (implausible_value).",
+    "read_only": true,
+    "scope": "morselog.recipes.preview",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "ingredients": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "food_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "food_version": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "amount": {
+                "type": "number"
+              },
+              "unit": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              }
+            },
+            "required": [
+              "food_id",
+              "amount",
+              "unit"
+            ],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 100
+        },
+        "servings": {
+          "type": "number"
+        },
+        "cooked_grams": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "ingredients",
+        "servings"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "morselog"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "food": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "latest_version": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "kind": {
+                    "enum": [
+                      "catalog",
+                      "custom",
+                      "recipe"
+                    ]
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "category": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "status": {
+                    "enum": [
+                      "active",
+                      "archived"
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "version",
+                  "latest_version",
+                  "kind",
+                  "name",
+                  "category",
+                  "status"
+                ],
+                "additionalProperties": false
+              },
+              "amount": {
+                "type": "number"
+              },
+              "unit": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "grams": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "energy": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "portions": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    "grams": {
+                      "anyOf": [
+                        {
+                          "type": "number",
+                          "minimum": 0
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "grams"
+                  ],
+                  "additionalProperties": false
+                },
+                "maxItems": 110
+              }
+            },
+            "required": [
+              "food",
+              "amount",
+              "unit",
+              "grams",
+              "energy",
+              "portions"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 100
+        },
+        "raw_grams": {
+          "type": "number"
+        },
+        "cooked_grams": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "total_grams": {
+          "type": "number"
+        },
+        "serving": {
+          "type": "object",
+          "properties": {
+            "grams": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "grams"
+          ],
+          "additionalProperties": false
+        },
+        "per_serving": {
+          "type": "object",
+          "description": "Every nutrient id -> amount in its registry unit; null = no counted food reports it.",
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "missing": {
+          "type": "object",
+          "description": "Every nutrient id -> number of foods (for a recipe: ingredients) that do not report it, or report it only in part. Above 0 the amount is a lower bound.",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "lacking": {
+          "type": "object",
+          "description": "Nutrient id -> share of the energy, 0 to 1, that comes from foods or ingredients that do not report it. An id is left out where nothing lacks it. From 0.1 on the pages show the amount as a lower bound.",
+          "additionalProperties": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "items",
+        "raw_grams",
+        "cooked_grams",
+        "total_grams",
+        "serving",
+        "per_serving",
+        "missing",
+        "lacking"
       ],
       "additionalProperties": false
     }
@@ -26077,6 +27135,15 @@
                 "type": "integer",
                 "minimum": 0
               }
+            },
+            "lacking": {
+              "type": "object",
+              "description": "Nutrient id -> share of the energy, 0 to 1, that comes from foods or ingredients that do not report it. An id is left out where nothing lacks it. From 0.1 on the pages show the amount as a lower bound.",
+              "additionalProperties": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
             }
           },
           "required": [
@@ -26092,7 +27159,8 @@
             "rev",
             "items",
             "nutrients",
-            "missing"
+            "missing",
+            "lacking"
           ],
           "additionalProperties": false
         }
@@ -26470,6 +27538,15 @@
                 "type": "integer",
                 "minimum": 0
               }
+            },
+            "lacking": {
+              "type": "object",
+              "description": "Nutrient id -> share of the energy, 0 to 1, that comes from foods or ingredients that do not report it. An id is left out where nothing lacks it. From 0.1 on the pages show the amount as a lower bound.",
+              "additionalProperties": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
             }
           },
           "required": [
@@ -26485,7 +27562,8 @@
             "rev",
             "items",
             "nutrients",
-            "missing"
+            "missing",
+            "lacking"
           ],
           "additionalProperties": false
         },
@@ -26857,6 +27935,15 @@
                 "type": "integer",
                 "minimum": 0
               }
+            },
+            "lacking": {
+              "type": "object",
+              "description": "Nutrient id -> share of the energy, 0 to 1, that comes from foods or ingredients that do not report it. An id is left out where nothing lacks it. From 0.1 on the pages show the amount as a lower bound.",
+              "additionalProperties": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
             }
           },
           "required": [
@@ -26872,7 +27959,8 @@
             "rev",
             "items",
             "nutrients",
-            "missing"
+            "missing",
+            "lacking"
           ],
           "additionalProperties": false
         },
@@ -27207,6 +28295,15 @@
                 "type": "integer",
                 "minimum": 0
               }
+            },
+            "lacking": {
+              "type": "object",
+              "description": "Nutrient id -> share of the energy, 0 to 1, that comes from foods or ingredients that do not report it. An id is left out where nothing lacks it. From 0.1 on the pages show the amount as a lower bound.",
+              "additionalProperties": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
             }
           },
           "required": [
@@ -27222,7 +28319,368 @@
             "rev",
             "items",
             "nutrients",
-            "missing"
+            "missing",
+            "lacking"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "meal"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "morselog.meals.restore",
+    "description": "Bring an archived saved meal back, as it was. Refused when an active meal has its name (duplicate_name). meals.list with include_archived lists the archived ones.",
+    "read_only": false,
+    "scope": "morselog.meals.restore",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "meal_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "meal_id",
+        "request_id",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "morselog"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "meal": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "status": {
+              "enum": [
+                "active",
+                "archived"
+              ]
+            },
+            "item_count": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "grams": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "energy": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "macros": {
+              "type": "object",
+              "properties": {
+                "protein": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "carbs": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "fat": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "protein",
+                "carbs",
+                "fat"
+              ],
+              "additionalProperties": false
+            },
+            "created_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "updated_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "rev": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "food": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      "version": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "latest_version": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "kind": {
+                        "enum": [
+                          "catalog",
+                          "custom",
+                          "recipe"
+                        ]
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 300
+                      },
+                      "category": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "status": {
+                        "enum": [
+                          "active",
+                          "archived"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "version",
+                      "latest_version",
+                      "kind",
+                      "name",
+                      "category",
+                      "status"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "amount": {
+                    "type": "number"
+                  },
+                  "unit": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "grams": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "energy": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "portions": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "label": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        "grams": {
+                          "anyOf": [
+                            {
+                              "type": "number",
+                              "minimum": 0
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "label",
+                        "grams"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "maxItems": 110
+                  }
+                },
+                "required": [
+                  "food",
+                  "amount",
+                  "unit",
+                  "grams",
+                  "energy",
+                  "portions"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 100
+            },
+            "nutrients": {
+              "type": "object",
+              "description": "Every nutrient id -> amount in its registry unit; null = no counted food reports it.",
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "missing": {
+              "type": "object",
+              "description": "Every nutrient id -> number of foods (for a recipe: ingredients) that do not report it, or report it only in part. Above 0 the amount is a lower bound.",
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "lacking": {
+              "type": "object",
+              "description": "Nutrient id -> share of the energy, 0 to 1, that comes from foods or ingredients that do not report it. An id is left out where nothing lacks it. From 0.1 on the pages show the amount as a lower bound.",
+              "additionalProperties": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "status",
+            "item_count",
+            "grams",
+            "energy",
+            "macros",
+            "created_at",
+            "updated_at",
+            "rev",
+            "items",
+            "nutrients",
+            "missing",
+            "lacking"
           ],
           "additionalProperties": false
         },
@@ -29175,6 +30633,11 @@
               "missing": {
                 "type": "integer",
                 "minimum": 0
+              },
+              "lacking": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
               }
             },
             "required": [
@@ -29182,7 +30645,8 @@
               "minimum",
               "total",
               "needed",
-              "missing"
+              "missing",
+              "lacking"
             ],
             "additionalProperties": false
           },
@@ -29330,6 +30794,12 @@
                   "catalog",
                   "custom",
                   "recipe"
+                ]
+              },
+              "status": {
+                "enum": [
+                  "active",
+                  "archived"
                 ]
               },
               "name": {
@@ -29826,6 +31296,7 @@
               "id",
               "version",
               "kind",
+              "status",
               "name",
               "source_name",
               "category",
@@ -30308,6 +31779,12 @@
                   "recipe"
                 ]
               },
+              "status": {
+                "enum": [
+                  "active",
+                  "archived"
+                ]
+              },
               "name": {
                 "type": "string",
                 "minLength": 1,
@@ -30471,12 +31948,18 @@
               },
               "partial": {
                 "type": "boolean"
+              },
+              "lacking": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
               }
             },
             "required": [
               "id",
               "version",
               "kind",
+              "status",
               "name",
               "source_name",
               "category",
@@ -30490,7 +31973,8 @@
               "updated_at",
               "source",
               "amount",
-              "partial"
+              "partial",
+              "lacking"
             ],
             "additionalProperties": false
           },
@@ -31243,6 +32727,11 @@
                   "partial": {
                     "type": "boolean",
                     "description": "On some of the days a food did not report it, so the average is a lower bound."
+                  },
+                  "lacking": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
                   }
                 },
                 "required": [
@@ -31252,7 +32741,8 @@
                   "average",
                   "limit",
                   "percent",
-                  "partial"
+                  "partial",
+                  "lacking"
                 ],
                 "additionalProperties": false
               },
@@ -31384,6 +32874,11 @@
                   "partial": {
                     "type": "boolean",
                     "description": "On some of the days a food did not report it, so the average is a lower bound."
+                  },
+                  "lacking": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
                   }
                 },
                 "required": [
@@ -31393,7 +32888,8 @@
                   "average",
                   "limit",
                   "percent",
-                  "partial"
+                  "partial",
+                  "lacking"
                 ],
                 "additionalProperties": false
               },
@@ -31470,7 +32966,7 @@
   },
   {
     "name": "morselog.reports.summary",
-    "description": "Summarize a date range (inclusive, at most 366 days): `from` to `to`, or the `last_days` days up to `to` (default: the last 28 days up to today). For each chosen nutrient: the average, lowest and highest day, and how many days were under, within or over the target in effect on that day (`minimum` and `maximum` are the averages of those limits, `targets` lists them by period). Energy, and the grams of a macro split, are one number, given as both, and a day is within it when it is no more than 10% away. A person who counts net carbs gets net_carbs beside carbs, and the split's carbs are its target. Averages use the counted days: days with food (`days`: \"logged\", the default) or only completed days (\"completed\"), and skip a day on which no food reports the nutrient; `days_partial` counts days on which some food, or part of a recipe, does not report it, so the amount is a lower bound (`partial` names them in each daily row), and `days_low_coverage` the days on which more than half do not. `nutrients` defaults to energy, protein, carbs, fat and the highlighted nutrients of the settings. Also returned: average target scores, nutrient balances over all counted foods (PRAL per day), exercise, water, each body measure with readings up to `to` (`latest` may be older than the range), and one row per day (`daily`: false leaves out the daily rows and measure points). `foods`: true adds each day's foods and note, for at most 31 days.",
+    "description": "Summarize a date range (inclusive, at most 366 days): `from` to `to`, or the `last_days` days up to `to` (default: the last 28 days up to today). For each chosen nutrient: the average, lowest and highest day, and how many days were under, within or over the target in effect on that day (`minimum` and `maximum` are the averages of those limits, `targets` lists them by period). Energy, and the grams of a macro split, are one number, given as both, and a day is within it when it is no more than 10% away. A person who counts net carbs gets net_carbs beside carbs, and the split's carbs are its target; anyone can ask for net_carbs, which has no target without a split. Averages use the counted days: days with food (`days`: \"logged\", the default) or only completed days (\"completed\"), and skip a day on which no food reports the nutrient; `days_partial` counts days on which some food, or part of a recipe, does not report it, so the amount is a lower bound (`partial` names them in each daily row), and `days_low_coverage` the days on which more than half do not. `nutrients` defaults to energy, protein, carbs, fat and the highlighted nutrients of the settings. Also returned: average target scores, nutrient balances over all counted foods (PRAL per day), exercise, water, each body measure with readings up to `to` (`latest` may be older than the range), and one row per day (`daily`: false leaves out the daily rows and measure points). `foods`: true adds each day's foods and note, for at most 31 days.",
     "read_only": true,
     "scope": "morselog.reports.summary",
     "resource_target": "current account",
@@ -31911,6 +33407,12 @@
                 ],
                 "description": "The average as a percent of the target over the same days: of the minimum if there is one, else of the maximum."
               },
+              "lacking": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "Share of the energy of the days averaged, 0 to 1, from foods or ingredients that do not report it; always 0 for net_carbs."
+              },
               "days_averaged": {
                 "type": "integer",
                 "minimum": 0
@@ -32014,6 +33516,7 @@
               "minimum",
               "maximum",
               "percent",
+              "lacking",
               "days_averaged",
               "days_partial",
               "days_low_coverage",
@@ -32204,6 +33707,12 @@
                     "minimum": 0,
                     "description": "Foods that do not report, or only in part, every nutrient of the balance."
                   },
+                  "lacking": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "Share of the energy, 0 to 1, from foods or ingredients that do not report every nutrient of the balance."
+                  },
                   "lower_bound": {
                     "type": "boolean",
                     "description": "The true value may be higher: a share of the energy to which some foods may add."
@@ -32258,6 +33767,7 @@
                   "value",
                   "foods",
                   "missing",
+                  "lacking",
                   "lower_bound",
                   "unit",
                   "scale_min",
@@ -32671,6 +34181,15 @@
                 "maxItems": 95,
                 "description": "Nutrients that some food or ingredient of the day does not report: the amount is a lower bound (for net_carbs an upper one, when a fiber value is missing)."
               },
+              "lacking": {
+                "type": "object",
+                "description": "Nutrient id -> share of the energy, 0 to 1, that comes from foods or ingredients that do not report it. An id is left out where nothing lacks it. From 0.1 on the pages show the amount as a lower bound.",
+                "additionalProperties": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              },
               "under": {
                 "type": "array",
                 "items": {
@@ -32951,6 +34470,7 @@
               "entries",
               "values",
               "partial",
+              "lacking",
               "under",
               "over",
               "exercise_minutes",
@@ -33207,6 +34727,12 @@
                 "minimum": 0,
                 "description": "Foods that do not report, or only in part, every nutrient of the balance."
               },
+              "lacking": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1,
+                "description": "Share of the energy, 0 to 1, from foods or ingredients that do not report every nutrient of the balance."
+              },
               "lower_bound": {
                 "type": "boolean",
                 "description": "The true value may be higher: a share of the energy to which some foods may add."
@@ -33261,6 +34787,7 @@
               "value",
               "foods",
               "missing",
+              "lacking",
               "lower_bound",
               "unit",
               "scale_min",
@@ -34788,6 +36315,15 @@
                         "minimum": 0
                       }
                     },
+                    "lacking": {
+                      "type": "object",
+                      "description": "Nutrient id -> share of the energy, 0 to 1, that comes from foods or ingredients that do not report it. An id is left out where nothing lacks it. From 0.1 on the pages show the amount as a lower bound.",
+                      "additionalProperties": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    },
                     "entries": {
                       "type": "integer",
                       "minimum": 0
@@ -34796,6 +36332,7 @@
                   "required": [
                     "nutrients",
                     "missing",
+                    "lacking",
                     "entries"
                   ],
                   "additionalProperties": false

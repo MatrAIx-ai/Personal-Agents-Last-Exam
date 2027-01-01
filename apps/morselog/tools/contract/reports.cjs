@@ -2,20 +2,20 @@
 // Tool and event contract of the reports area. See tools/contract/README.md.
 module.exports = ({P, views, tool}) => {
   const {NUTRIENTS, id, date, instant, num, nonneg, bool, int, str, nullable, oneOfValues, obj, arr, openMap, nutrientId, comparedId, COMPARED, meal, unit} = P;
-  const MAX_DAYS = 366;
+  const MAX_DAYS = 366, share = {type: 'number', minimum: 0, maximum: 1};
 
   // A day's target scores and nutrient balances (src/reports.cjs scoresFor), also shown in diary.get as `analysis`.
   const score = obj({id, name: str(1, 60), score: {...nullable(num), description: '0 to 100, or null when fewer than half of its nutrients can be judged.'},
     nutrients: arr(nutrientId, 40, 1)});
   const balance = obj({id, name: str(1, 60), value: nullable(num), foods: {...int(0), description: 'Foods eaten.'}, missing: {...int(0), description: 'Foods that do not report, or only in part, every nutrient of the balance.'},
-    lower_bound: {...bool, description: 'The true value may be higher: a share of the energy to which some foods may add.'}, unit: nullable(str(1, 20)), scale_min: num, scale_max: num,
+    lacking: {...share, description: 'Share of the energy, 0 to 1, from foods or ingredients that do not report every nutrient of the balance.'}, lower_bound: {...bool, description: 'The true value may be higher: a share of the energy to which some foods may add.'}, unit: nullable(str(1, 20)), scale_min: num, scale_max: num,
     low: nullable(num), high: nullable(num), note: str(1, 400)});
   const analysisView = obj({scores: arr(score, 7), balances: arr(balance, 10)});
 
   // ---- dashboard ----
   const account = obj({display_name: str(1, 200), timezone: str(1, 64)});
   const nullableDate = nullable(date), dated = obj({date, value: num});
-  const pointer = obj({nutrient: comparedId, name: str(1, 100), unit: str(1, 20), average: num, limit: num, percent: num, partial: {...bool, description: 'On some of the days a food did not report it, so the average is a lower bound.'}});
+  const pointer = obj({nutrient: comparedId, name: str(1, 100), unit: str(1, 20), average: num, limit: num, percent: num, partial: {...bool, description: 'On some of the days a food did not report it, so the average is a lower bound.'}, lacking: share});
   const fast = obj({id, preset: str(1, 40), goal_hours: num, start_at: instant, end_at: nullable(instant), hours: nonneg});
   tool('dashboard.get', true,
     'Read the dashboard: the food-logging streak, all-time counts, today\'s energy, the last 56 days of energy (consumed, burned, exercise and target, in kcal), every day\'s weight with the active weight goal, the 28-day trend and a forecast, fasting statistics, hours slept in the last 28 days (the biometric `sleep`), the nutrients that were short of or over their targets on average in the last 7 days, and the devices that have sent readings. ' +
@@ -39,7 +39,7 @@ module.exports = ({P, views, tool}) => {
   const limits = {minimum: nullable(num), maximum: nullable(num)};
   const nutrientSummary = obj({nutrient: comparedId, name: str(1, 100), unit: str(1, 20), group: str(1, 40), average: nullable(num),
     lowest: nullable(dated), highest: nullable(dated), ...limits,
-    percent: {...nullable(num), description: 'The average as a percent of the target over the same days: of the minimum if there is one, else of the maximum.'}, days_averaged: int(0), days_partial: int(0), days_low_coverage: int(0),
+    percent: {...nullable(num), description: 'The average as a percent of the target over the same days: of the minimum if there is one, else of the maximum.'}, lacking: {...share, description: 'Share of the energy of the days averaged, 0 to 1, from foods or ingredients that do not report it; always 0 for net_carbs.'}, days_averaged: int(0), days_partial: int(0), days_low_coverage: int(0),
     days_under: int(0), days_within: int(0), days_over: int(0), days_not_judged: int(0), shown: {...bool, description: 'Whether the diary shows this nutrient (settings).'},
     targets: arr(obj({from: date, to: date, ...limits, set_by: nullable(oneOfValues('default', 'self', 'professional'))}), MAX_DAYS)});
   const measureSummary = obj({id, kind: id, field: str(1, 40), name: str(1, 80), unit: str(1, 20), category: str(1, 40), readings: int(0),
@@ -49,11 +49,11 @@ module.exports = ({P, views, tool}) => {
   const summaryDay = {date, status: oneOfValues('open', 'completed', 'reopened'), counted: bool, entries: int(0),
     values: openMap(nullable(num), 'Nutrient id -> amount that day; null = no food reports it. Empty on a day with no food.'),
     partial: {...arr(comparedId, COMPARED), description: 'Nutrients that some food or ingredient of the day does not report: the amount is a lower bound (for net_carbs an upper one, when a fiber value is missing).'},
-    under: arr(comparedId, COMPARED), over: arr(comparedId, COMPARED), exercise_minutes: nonneg, exercise_kcal: nonneg, water_ml: nonneg,
+    lacking: views.lackingShares, under: arr(comparedId, COMPARED), over: arr(comparedId, COMPARED), exercise_minutes: nonneg, exercise_kcal: nonneg, water_ml: nonneg,
     foods: arr(loggedFood, 2000), note: str(0, 2000)};
   tool('reports.summary', true,
     'Summarize a date range (inclusive, at most 366 days): `from` to `to`, or the `last_days` days up to `to` (default: the last 28 days up to today). For each chosen nutrient: the average, lowest and highest day, and how many days were under, within or over the target in effect on that day (`minimum` and `maximum` are the averages of those limits, `targets` lists them by period). ' +
-    'Energy, and the grams of a macro split, are one number, given as both, and a day is within it when it is no more than 10% away. A person who counts net carbs gets net_carbs beside carbs, and the split\'s carbs are its target. Averages use the counted days: days with food (`days`: "logged", the default) or only completed days ("completed"), and skip a day on which no food reports the nutrient; `days_partial` counts days on which some food, or part of a recipe, does not report it, so the amount is a lower bound (`partial` names them in each daily row), and `days_low_coverage` the days on which more than half do not. ' +
+    'Energy, and the grams of a macro split, are one number, given as both, and a day is within it when it is no more than 10% away. A person who counts net carbs gets net_carbs beside carbs, and the split\'s carbs are its target; anyone can ask for net_carbs, which has no target without a split. Averages use the counted days: days with food (`days`: "logged", the default) or only completed days ("completed"), and skip a day on which no food reports the nutrient; `days_partial` counts days on which some food, or part of a recipe, does not report it, so the amount is a lower bound (`partial` names them in each daily row), and `days_low_coverage` the days on which more than half do not. ' +
     '`nutrients` defaults to energy, protein, carbs, fat and the highlighted nutrients of the settings. Also returned: average target scores, nutrient balances over all counted foods (PRAL per day), exercise, water, each body measure with readings up to `to` (`latest` may be older than the range), and one row per day (`daily`: false leaves out the daily rows and measure points). ' +
     '`foods`: true adds each day\'s foods and note, for at most 31 days.',
     {from: date, to: date, last_days: {type: 'integer', minimum: 1, maximum: MAX_DAYS}, nutrients: arr(comparedId, COMPARED, 1), days: oneOfValues('logged', 'completed'), daily: bool, foods: bool},

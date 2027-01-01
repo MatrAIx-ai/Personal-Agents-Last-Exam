@@ -58,7 +58,7 @@ function touchDay(ctx, state, date, change) {
 }
 
 // ---- reads ----
-// {nutrients, missing, gaps} of entries, see nutrients.totals.
+// {nutrients, missing, gaps, lacking} of entries, see nutrients.totals.
 const dayTotals = (r, entries) => nutrients.totals(entries.map(e => measure(r, e)));
 // Everything one diary day shows. The areas add their parts: exercise, water and fasts (activity.cjs), energy
 // expenditure (body.cjs), repeating items due (meals.cjs), nutrient balances and scores (reports.cjs).

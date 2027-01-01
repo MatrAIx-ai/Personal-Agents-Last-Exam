@@ -193,7 +193,7 @@ test('invariance: read tools never mutate data, even internally (deep-frozen inp
   const full = freeze(structuredClone(require('../../seeds/default.json'))), range = {from: '2026-11-01', to: '2026-11-18'};
   const area = [['exercise.search', {query: 'walking'}], ['exercise.list', range], ['water.get', {}], ['fasting.get', {}], ['fasting.list', {}],
     ['profile.get', {}], ['goals.get', {}], ['measures.list', {include_archived: true}], ['macros.list', {include_archived: true}], ['settings.get', {}], ['targets.overview', {}],
-    ['foods.totals', {items: [{food_id: 'fdc-171148', amount: 100, unit: 'g'}]}], ['recipes.import', {text: 'Toast\nServes 1\n2 slices whole-wheat bread'}],
+    ['foods.totals', {items: [{food_id: 'fdc-171148', amount: 100, unit: 'g'}]}], ['recipes.preview', {ingredients: [{food_id: 'fdc-171148', amount: 100, unit: 'g'}], servings: 2, cooked_grams: 90}], ['recipes.import', {text: 'Toast\nServes 1\n2 slices whole-wheat bread'}],
     ['meals.list', {}], ['meals.get', {meal_id: full.saved_meals[0].id}], ['repeats.list', {date: DAY}], ['foods.suggest', {}], ['foods.rank', {nutrient: 'fiber'}],
     ['dashboard.get', {}], ['reports.summary', range], ['reports.scores', {}], ['reports.export', {kind: 'diary', ...range}],
     ['shares.list', {}], ['shares.preview', {grant_id: full.grants[0].id}], ['proposals.list', {}], ['notices.outbound', {}], ['account.get', {}], ['cycle.get', {}], ['diary.get', {date: DAY}]];

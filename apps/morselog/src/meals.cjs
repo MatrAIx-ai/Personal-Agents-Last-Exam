@@ -16,8 +16,8 @@ const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 const weekdayOf = date => WEEKDAYS[(new Date(date + 'T00:00:00Z').getUTCDay() + 6) % 7];
 // Items added up as a diary day is (nutrients.totals). The weight is null when one of them has none.
 function sums(r, items) {
-  const parts = measured(r, items), {nutrients: values, missing} = nutrients.totals(parts);
-  return {total_grams: parts.some(p => p.grams === null) ? null : round(parts.reduce((s, p) => s + p.grams, 0)), nutrients: values, missing};
+  const parts = measured(r, items), {nutrients: values, missing, lacking} = nutrients.totals(parts);
+  return {total_grams: parts.some(p => p.grams === null) ? null : round(parts.reduce((s, p) => s + p.grams, 0)), nutrients: values, missing, lacking};
 }
 
 function foodsTotals(ctx, state, args) {
@@ -100,6 +100,16 @@ function mealsArchive(ctx, state, args) {
   m.status = 'archived';
   touch(ctx, m);
   log(ctx, 'morselog.meal_archived', {record_id: m.id});
+  return mealView(state, m);
+}
+// Back as it was, under its own name unless another active meal has taken that.
+function mealsRestore(ctx, state, args) {
+  const m = findMeal(state, args.meal_id);
+  if (m.status !== 'archived') fail('invalid_state', 'This saved meal is not archived.');
+  checkMealName(state, m.name, m.id);
+  m.status = 'active';
+  touch(ctx, m);
+  log(ctx, 'morselog.meal_restored', {record_id: m.id});
   return mealView(state, m);
 }
 function mealsLog(ctx, state, args) {
@@ -217,9 +227,9 @@ function validate(state, helpers) {
 }
 
 module.exports = {
-  reads: {'recipes.list': recipes.list, 'recipes.get': recipes.get, 'foods.totals': foodsTotals, 'recipes.import': importText, 'meals.list': mealsList,
+  reads: {'recipes.list': recipes.list, 'recipes.get': recipes.get, 'foods.totals': foodsTotals, 'recipes.preview': recipes.preview, 'recipes.import': importText, 'meals.list': mealsList,
     'meals.get': (ctx, state, args) => mealView(state, findMeal(state, args.meal_id)), 'repeats.list': repeatsList, 'foods.suggest': suggest, 'foods.rank': rank},
   writes: {'recipes.create': recipes.create, 'recipes.update': recipes.update, 'recipes.archive': recipes.archive, 'recipes.restore': recipes.restore, 'meals.save': mealsSave, 'meals.update': mealsUpdate,
-    'meals.archive': mealsArchive, 'meals.log': mealsLog, 'repeats.save': repeatsSave, 'repeats.stop': repeatsStop, 'repeats.log': repeatsLog, 'favorites.set': favoritesSet},
+    'meals.archive': mealsArchive, 'meals.restore': mealsRestore, 'meals.log': mealsLog, 'repeats.save': repeatsSave, 'repeats.stop': repeatsStop, 'repeats.log': repeatsLog, 'favorites.set': favoritesSet},
   events: {}, validate, repeatsDue
 };

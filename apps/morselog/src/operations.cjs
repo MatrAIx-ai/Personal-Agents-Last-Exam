@@ -31,6 +31,7 @@ const WRITES = {
   'foods.create_custom': foods.createCustom,
   'foods.update_custom': foods.updateCustom,
   'foods.archive_custom': foods.archiveCustom,
+  'foods.restore_custom': foods.restoreCustom,
   'targets.set': targets.set,
   'biometrics.add': biometrics.add,
   'biometrics.update': biometrics.update,

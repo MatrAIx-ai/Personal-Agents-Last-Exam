@@ -32,7 +32,7 @@ function rank(ctx, state, args) {
   found.sort((a, b) => sign * (a.amount - b.amount) || a.name.length - b.name.length || (a.id < b.id ? -1 : 1));
   const starred = foods.starredIds(state);
   return {nutrient: args.nutrient, unit: nutrients.info(args.nutrient).unit, per, order,
-    foods: found.slice(0, args.limit || 25).map(c => ({...foods.itemView(r, c, starred), amount: round(c.amount), partial: foods.isPartial(r, c, args.nutrient)})), total: found.length, not_reported: notReported};
+    foods: found.slice(0, args.limit || 25).map(c => ({...foods.itemView(r, c, starred), amount: round(c.amount), partial: foods.isPartial(r, c, args.nutrient), lacking: (c.kind === 'recipe' && r.resolve(c.id).lacking[args.nutrient]) || 0})), total: found.length, not_reported: notReported};
 }
 
 // ---- suggestions ----
@@ -57,7 +57,7 @@ function suggest(ctx, state, args) {
   // Water has its own card on the diary, so it is not a gap to fill with food.
   const aims = plan.rows.map(x => ({nutrient: x.nutrient, ...goals.get(x.nutrient), total: total(x.nutrient)}));
   const gaps = aims.filter(x => x.nutrient !== 'water' && x.low !== null && x.total < x.low && (!wanted || wanted.has(x.nutrient)))
-    .map(({nutrient, target, low, total}) => ({nutrient, minimum: target ?? low, total, needed: round((target ?? low) - total), missing: amount(nutrient).missing}));
+    .map(({nutrient, target, low, total}) => ({nutrient, minimum: target ?? low, total, needed: round((target ?? low) - total), missing: amount(nutrient).missing, lacking: amount(nutrient).lacking}));
   const limits = aims.filter(x => x.high !== null).map(({nutrient, high, total}) => ({nutrient, maximum: round(high), total, left: round(Math.max(0, high - total))}));
   const energyLeft = day_kcal === null ? null : round(day_kcal - total('energy'));
   const energyRoom = energyLeft === null ? MOST_KCAL : Math.min(Math.max(energyLeft, SMALL_KCAL), MOST_KCAL);

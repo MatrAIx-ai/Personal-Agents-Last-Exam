@@ -49,10 +49,19 @@ function view(state, id, version) {
   const food = r.resolve(id, version);
   return {id: food.id, version: food.version, latest_version: food.latest_version, status: food.status, name: food.name, servings: food.servings,
     note: food.recipe_note, created_at: food.created_at, ingredients: food.parts.map(p => itemView(r, p.ingredient)), total_grams: round(food.total_grams), raw_grams: round(food.raw_grams), cooked_grams: food.cooked_grams === null ? null : round(food.cooked_grams), tags: [...food.tags],
-    serving: servingView(food.serving), sizes: food.portions.slice(1).map(p => ({...p})), per_serving: food.per_serving, missing: food.missing,
+    serving: servingView(food.serving), sizes: food.portions.slice(1).map(p => ({...p})), per_serving: food.per_serving, missing: food.missing, lacking: {...food.lacking},
     versions: record.versions.map(v => ({version: v.version, name: v.name, servings: v.servings, created_at: v.created_at}))};
 }
 const get = (ctx, state, args) => ({recipe: view(state, args.recipe_id, args.version)});
+// What a recipe that is being written comes to, by the same function as a saved one. Nothing is saved.
+function preview(ctx, state, args) {
+  checkServings(args.servings);
+  const r = resolver(state), items = storeIngredients(r, args.ingredients, new Set(args.ingredients.map(i => i.food_id))), parts = measured(r, items), cooked = args.cooked_grams ?? null;
+  if (cooked !== null) checkCooked(cooked, parts);
+  const dish = foods.dishOf(parts, {servings: args.servings, cooked_grams: cooked});
+  return {items: items.map(i => itemView(r, i)), raw_grams: round(dish.raw), cooked_grams: cooked, total_grams: round(dish.total), serving: {grams: round(dish.total / args.servings)},
+    per_serving: dish.per_serving, missing: dish.missing, lacking: dish.lacking};
+}
 
 // ---- writes ----
 function checkName(state, name, exceptId) {
@@ -92,13 +101,16 @@ function checkSizes(list, serving) {
     return {label: name, grams};
   });
 }
+// The weight of the finished dish: what is not water stays in it.
 const MOST_COOKED = 100000;
-function checkCooked(grams) {
+function checkCooked(grams, parts) {
   if (!(grams > 0 && grams <= MOST_COOKED)) fail('invalid_amount', 'The cooked dish must weigh more than 0 g and at most 100,000 g.');
+  const least = Math.floor(foods.dishOf(parts, {servings: 1}).solids), write = x => x.toLocaleString('en-US', {maximumFractionDigits: 1});
+  if (grams < least) fail('implausible_value', 'The ingredients hold ' + write(least) + ' g of protein, carbs, fat and minerals, which do not boil away, so the cooked dish cannot weigh ' + write(grams) + ' g. Check the weight, or the amount of an ingredient if you poured fat off.');
 }
 // serving_name, sizes, note, cooked_grams and tags are stored only when given ("serving", nothing else otherwise).
-function version(ctx, number, {name, servings, serving_name, sizes, note, cooked_grams, tags, ingredients}) {
-  if (cooked_grams !== undefined && cooked_grams !== null) checkCooked(cooked_grams);
+function version(ctx, r, number, {name, servings, serving_name, sizes, note, cooked_grams, tags, ingredients}) {
+  if (cooked_grams !== undefined && cooked_grams !== null) checkCooked(cooked_grams, measured(r, ingredients));
   const words = checkTags(tags || []);
   const label = (serving_name || '').trim();
   if (units.isMassUnit(label)) fail('invalid_arguments', 'A serving cannot be named after a mass unit.');
@@ -109,7 +121,7 @@ function version(ctx, number, {name, servings, serving_name, sizes, note, cooked
 }
 function create(ctx, state, args) {
   checkName(state, args.name); checkServings(args.servings);
-  const ingredients = storeIngredients(resolver(state), args.ingredients), v = version(ctx, 1, {...args, ingredients});
+  const r = resolver(state), ingredients = storeIngredients(r, args.ingredients), v = version(ctx, r, 1, {...args, ingredients});
   const record = {id: nextId(state, 'recipe'), status: 'active', versions: [v]};
   state.recipes.push(record);
   log(ctx, 'morselog.recipe_created', {record_id: record.id, ingredients: ingredients.length});
@@ -127,11 +139,11 @@ function update(ctx, state, args) {
   if (!changes.length) fail('invalid_arguments', 'Give at least one change: the name, servings, serving name, sizes, note, cooked weight, tags or ingredients.');
   if (args.name !== undefined) checkName(state, args.name, record.id);
   if (args.servings !== undefined) checkServings(args.servings);
-  const ingredients = args.ingredients ? storeIngredients(resolver(state), args.ingredients, new Set(prev.ingredients.map(i => i.food.id))) : prev.ingredients;
+  const r = resolver(state), ingredients = args.ingredients ? storeIngredients(r, args.ingredients, new Set(prev.ingredients.map(i => i.food.id))) : prev.ingredients;
   if (args.ingredients && reaches(state, ingredients, record.id)) fail('recipe_cycle', 'A recipe cannot contain itself, directly or through another recipe.');
   // Other ingredients weigh something else once cooked, so the old cooked weight goes unless a new one comes with them.
   const {cooked_grams: _old, ...kept} = prev;
-  record.versions.push(version(ctx, prev.version + 1, {...(args.ingredients ? kept : prev), ...args, ingredients}));
+  record.versions.push(version(ctx, r, prev.version + 1, {...(args.ingredients ? kept : prev), ...args, ingredients}));
   log(ctx, 'morselog.recipe_versioned', {record_id: record.id, version: prev.version + 1, changed_fields: changes});
   return {recipe: view(state, record.id)};
 }
@@ -164,4 +176,4 @@ function validate(state, {bad}) {
   }
 }
 
-module.exports = {storeItems, itemView, measured, list, get, create, update, archive, restore, validate};
+module.exports = {storeItems, itemView, measured, list, get, preview, create, update, archive, restore, validate};

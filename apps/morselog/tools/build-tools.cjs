@@ -166,6 +166,7 @@ state.properties.policies = {type: 'object', additionalProperties: obj({
 // always returns registry ids (every id for totals, only reported ids for per-100 g values).
 const nutrientValues = openMap(nullable(num), 'Every nutrient id -> amount in its registry unit; null = no counted food reports it.');
 const missingCounts = openMap(int(0), 'Every nutrient id -> number of foods (for a recipe: ingredients) that do not report it, or report it only in part. Above 0 the amount is a lower bound.');
+const lackingShares = openMap({type: 'number', minimum: 0, maximum: 1}, 'Nutrient id -> share of the energy, 0 to 1, that comes from foods or ingredients that do not report it. An id is left out where nothing lacks it. From 0.1 on the pages show the amount as a lower bound.');
 const per100 = openMap(num, 'Nutrient id -> amount per 100 g, or per serving when `per` is serving. An absent id is not reported by the source (never 0).');
 const serving = {...obj({label: unit, grams: nullable(nonneg), amount: nonneg, unit}), description: 'A usual amount to start from: `amount` of `unit`, as in {amount: 1, unit: "tablespoon"} for oil or {amount: 3, unit: "oz"} for shrimp.'};
 const per = oneOfValues('g', 'ml', 'serving');
@@ -207,7 +208,7 @@ const sourceName = nullable(str(1, 300));
 const foodSource = nullable(obj({dataset: str(1, 100), release: id, fdc_id: nullable(int(1))}));
 // per: what the stored values stand for, 100 g, 100 ml (1 ml counts as 1 g) or one serving (no weight is published).
 const foodView = obj({...foodSummary.properties, source_name: sourceName, tags: arr(str(1, 30), 10), per, nutrients: per100, missing: {...arr(nutrientId, NUTRIENTS.length), description: 'Nutrients it does not report; of a recipe, those no ingredient reports.'},
-  partial: openMap(int(1), 'Of a recipe: nutrient id -> number of ingredients that do not report it, or only in part. The amount is the sum of the others, a lower bound.'), ingredient_count: nullable(int(1)),
+  partial: openMap(int(1), 'Of a recipe: nutrient id -> number of ingredients that do not report it, or only in part. The amount is the sum of the others, a lower bound.'), lacking: lackingShares, ingredient_count: nullable(int(1)),
   portions: arr(portionView, 100), serving, units: arr(unit, 110),
   versions: arr(obj({version: int(1), name: str(1, 300), created_at: nullable(instant), note: nullable(str(0, 500))}), 200),
   source: foodSource,
@@ -217,7 +218,7 @@ const foodView = obj({...foodSummary.properties, source_name: sourceName, tags: 
 // taken from the restaurant's own table instead of FoodData Central.
 // source_group: common, restaurant or branded for catalog foods. per: see foodView; energy_per_100g is null
 // for 'serving'.
-const searchItem = obj({id, version: int(1), kind: oneOfValues('catalog', 'custom', 'recipe'), name: str(1, 300), source_name: sourceName,
+const searchItem = obj({id, version: int(1), kind: oneOfValues('catalog', 'custom', 'recipe'), status: oneOfValues('active', 'archived'), name: str(1, 300), source_name: sourceName,
   category: nullable(category), source_group: oneOfValues('common', 'branded', 'restaurant', 'custom', 'recipe'), per, favorite: bool,
   serving, energy_per_serving: num, energy_per_100g: nullable(num), created_at: nullable(instant),
   updated_at: nullable(instant), source: foodSource});
@@ -230,7 +231,7 @@ const recipeView = obj({id, version: int(1), latest_version: int(1), status: one
   name: str(1, 200), servings: num, note: str(0, 2000), created_at: instant,
   ingredients: arr(obj({...ingredientView.properties, grams: num, portions: arr(portion, 110)}), 100), total_grams: num, raw_grams: num, cooked_grams: nullable(num),
   tags: arr(str(1, 30), 10), serving, sizes: arr(portion, 10),
-  per_serving: nutrientValues, missing: missingCounts,
+  per_serving: nutrientValues, missing: missingCounts, lacking: lackingShares,
   versions: arr(obj({version: int(1), name: str(1, 200), servings: num, created_at: instant}), 200)});
 
 // ---- tools ----------------------------------------------------------------------------------------
@@ -259,10 +260,10 @@ tool('diary.range', true,
     entries: int(0), energy: num, over: arr(comparedId, COMPARED), under: arr(comparedId, COMPARED), has_note: bool, fasting: bool, cycle_phase: nullable(oneOfValues('period', 'follicular', 'luteal'))}), 92)},
   ['from', 'to']);
 tool('foods.search', true,
-  'Search loggable foods by name in the catalog (USDA foods, packaged products and restaurant items among them), active custom foods and active recipes. Case, accents, apostrophes and hyphens do not matter, singular and plural match each other, and every query word must appear. source narrows the search: common (USDA Foundation, SR Legacy and Survey foods), branded (packaged products by label), restaurant (restaurant and fast-food items), survey (the USDA Survey set, foods as eaten), beverages (every drink), supplements (protein powders and shakes, nutrition drinks, meal replacements and electrolyte mixes; USDA lists no vitamin pills), custom, recipes or favorites; scope (all, catalog, custom, recipes) is the older form, give one of the two. category keeps one food category. filters keep foods by a nutrient per serving or per 100 g; foods that do not report it are excluded. sort "relevance" ranks names whose first comma segment is the query, then names starting with it as a word (or whose first two segments are its words in another order, or, for a brand, whose product starts with it), then names containing it as a word, then other matches; within these, generic foods come before branded ones, then fewer comma segments, then the shorter name. "recent" lists the most recently updated custom foods and recipes first (catalog foods last), "name" is alphabetical. Default: "recent" for an empty query in custom or recipes, the latest favourite first for an empty query in favorites, otherwise "relevance" (alphabetical when the query is empty).',
+  'Search loggable foods by name in the catalog (USDA foods, packaged products and restaurant items among them), active custom foods and active recipes. Case, accents, apostrophes and hyphens do not matter, singular and plural match each other, and every query word must appear. source narrows the search: common (USDA Foundation, SR Legacy and Survey foods), branded (packaged products by label), restaurant (restaurant and fast-food items), survey (the USDA Survey set, foods as eaten), beverages (every drink), supplements (protein powders and shakes, nutrition drinks, meal replacements and electrolyte mixes; USDA lists no vitamin pills), custom, recipes or favorites; scope (all, catalog, custom, recipes) is the older form, give one of the two. category keeps one food category. filters keep foods by a nutrient per serving or per 100 g; foods that do not report it are excluded. sort "relevance" ranks names whose first comma segment is the query, then names starting with it as a word (or whose first two segments are its words in another order, or, for a brand, whose product starts with it), then names containing it as a word, then other matches; within these, generic foods come before branded ones, then fewer comma segments, then the shorter name. "recent" lists the most recently updated custom foods and recipes first (catalog foods last), "name" is alphabetical. Default: "recent" for an empty query in custom or recipes, the latest favourite first for an empty query in favorites, otherwise "relevance" (alphabetical when the query is empty). include_archived also lists archived custom foods and recipes; `status` tells them apart, and they cannot be logged until they are restored.',
   {query: str(0, 200), scope: oneOfValues('all', 'catalog', 'custom', 'recipes'),
     source: oneOfValues('common', 'branded', 'restaurant', 'survey', 'beverages', 'supplements', 'custom', 'recipes', 'favorites'), category, filters: arr(filter, 10),
-    limit: {type: 'integer', minimum: 1, maximum: 50}, sort: oneOfValues('relevance', 'recent', 'name', 'name_desc')},
+    limit: {type: 'integer', minimum: 1, maximum: 50}, sort: oneOfValues('relevance', 'recent', 'name', 'name_desc'), include_archived: bool},
   {items: arr(searchItem, 50), total: int(0)}, []);
 tool('foods.get', true,
   'Read one food version (default: latest) of a catalog food (fdc-*, or rst-* for a restaurant item), custom food (cf-*) or recipe (rcp-*): nutrients per 100 g (absent = not reported), portions, every valid unit and the version list. When `per` is serving, the restaurant publishes no weight: the nutrients are per serving, grams are null and serving is the only unit.',
@@ -306,24 +307,26 @@ tool('foods.update_custom', false,
   {food: foodView}, ['food_id']);
 tool('foods.archive_custom', false, 'Archive a custom food. It can no longer be logged, copied or used as an ingredient; logged entries keep it.',
   {food_id: id}, {food: foodView}, ['food_id']);
+tool('foods.restore_custom', false, 'Bring an archived custom food back, as it was, so it can be logged, changed and used again. Refused when an active custom food has its name (duplicate_name). foods.search with source custom and include_archived lists the archived ones.',
+  {food_id: id}, {food: foodView}, ['food_id']);
 tool('targets.set', false,
   'Create a target version (always recorded as set_by self) effective from a date. Nutrient limits: a number sets, null clears, an absent side is unchanged. `reason` is kept with the version. It is required to loosen a limit, or to replace an energy or macro target, that a professional set (override_reason_required); such a version is marked override.',
   {effective_from: date, nutrients: {type: 'object', additionalProperties: limitInput}, energy: obj({kcal: num}), macros: obj({
     mode: oneOfValues('grams', 'percent'), protein: num, carbs: num, fat: num}), reason: str(1, 500)},
   {target_version: targetVersionOut}, ['effective_from']);
 tool('biometrics.add', false,
-  'Record a reading: weight (weight; kg or lb), blood_pressure (systolic, diastolic, optional pulse; mmHg), glucose (glucose and context; mg/dL or mmol/L), or any other measure with `value`, custom measures (kind = its cm- id) included. measures.list gives every kind with its units and plausible range. Implausible values are refused; the original unit is kept. `taken_at` defaults to the current time. `group` puts the reading into a diary group, beside its foods; without it the diary lists it under Biometrics.',
-  {kind: measureKind, taken_at: instant, unit: readingUnit, group: meal, ...readingInput},
+  'Record a reading: weight (weight; kg or lb), blood_pressure (systolic, diastolic, optional pulse; mmHg), glucose (glucose and context; mg/dL or mmol/L), or any other measure with `value`, custom measures (kind = its cm- id) included. measures.list gives every kind with its units and plausible range. Implausible values are refused; the original unit is kept. `taken_at` defaults to the current time. `group` puts the reading into a diary group, beside its foods; without it the diary lists it under Biometrics. A weight more than 15% away from the last one of the 30 days before it is refused with confirm_needed, which names the earlier one; `confirmed` true saves it.',
+  {kind: measureKind, taken_at: instant, unit: readingUnit, group: meal, confirmed: bool, ...readingInput},
   {reading: readingView}, ['kind', 'unit']);
-tool('biometrics.update', false, 'Change the time, unit, values, context or diary group of a reading (`group` null puts it back under Biometrics). A new unit needs its value too.',
-  {reading_id: id, taken_at: instant, unit: readingUnit, group: nullable(meal), ...readingInput}, {reading: readingView}, ['reading_id']);
+tool('biometrics.update', false, 'Change the time, unit, values, context or diary group of a reading (`group` null puts it back under Biometrics). A new unit needs its value too. A weight far from the one before it needs `confirmed`, as in biometrics.add.',
+  {reading_id: id, taken_at: instant, unit: readingUnit, group: nullable(meal), confirmed: bool, ...readingInput}, {reading: readingView}, ['reading_id']);
 tool('biometrics.delete', false, 'Delete a reading. The removed reading is returned.', {reading_id: id}, {reading: readingView}, ['reading_id']);
 
 // ---- write or check -------------------------------------------------------------------------------
 // ---- feature areas --------------------------------------------------------------------------------
 // The devices that have sent readings, the same list wherever it is shown.
 const deviceList = arr(obj({label: str(1, 120), readings: int(1), last_at: instant, kinds: arr(str(1, 80), 200, 1)}), 200);
-const views = {deviceList, nutrientValues, missingCounts, per100, serving, foodSummary, entryView, dayView, readingView, foodView, recipeView, recipeRow,
+const views = {deviceList, nutrientValues, missingCounts, lackingShares, per100, serving, foodSummary, entryView, dayView, readingView, foodView, recipeView, recipeRow,
   targetVersionOut, targetRow, energyTarget, macroTarget, profileView, searchItem, account, ingredientView};
 for (const name of ['activity', 'body', 'meals', 'reports', 'sharing', 'cycle']) {
   const added = require('./contract/' + name + '.cjs')({P, area, views, tool, event});
@@ -336,7 +339,7 @@ diaryGet.description = 'Read one diary day (default: today in the profile time z
 diaryGet.outputSchema = output(true, {date, today: date, now: instant, account, day: dayView,
   meals: obj(Object.fromEntries(MEALS.map(m => [m, arr(entryView, 2000)]))), biometrics: arr(readingView, 500),
   exercise: arr(views.exerciseView, 500), fasts: arr(views.fastView, 50), water: views.waterView,
-  totals: obj({nutrients: nutrientValues, missing: missingCounts, entries: int(0)}),
+  totals: obj({nutrients: nutrientValues, missing: missingCounts, lacking: lackingShares, entries: int(0)}),
   targets: obj({version_id: nullable(id), effective_from: nullable(date), plan: views.planView, rows: arr(diaryRow, COMPARED)}),
   energy: obj({consumed: num, parts: {...arr(obj({id: oneOfValues('protein', 'carbs', 'net_carbs', 'fat', 'alcohol', 'fiber', 'sugar_alcohol', 'allulose', 'fructose', 'other'), name: str(1, 60), grams: nullable(num), kcal: {type: 'integer'}}), 10, 3),
     description: 'Where the energy comes from, in whole kcal that add up to consumed: the macros, then alcohol, the fiber and the like that net carbs leave out, and `other`, what the foods\' own energy values differ by (it can be below 0).'}, target: nullable(num), remaining: nullable(num), exercise: num, balance: nullable(num)}),

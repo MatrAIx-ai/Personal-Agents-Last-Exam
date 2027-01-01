@@ -84,6 +84,18 @@ function find(state, id) {
 function notInFuture(ctx, takenAt) {
   if (Date.parse(takenAt) > Date.parse(ctx.virtual_now)) fail('implausible_value', 'A reading cannot be dated after the current time.');
 }
+// A weight far from the last one is most often a wrong unit or a slip, so the person is asked before it is saved. Devices are not.
+const FAR = 0.15, RECENT_MS = 30 * 86400000;
+function confirmWeight(state, b, confirmed) {
+  if (b.kind !== 'weight' || confirmed) return;
+  const at = Date.parse(b.taken_at), kg = x => x.values.weight * KG_PER[x.unit];
+  const last = state.biometrics.filter(x => x.kind === 'weight' && x.id !== b.id && Date.parse(x.taken_at) <= at && at - Date.parse(x.taken_at) <= RECENT_MS).sort(byTime).pop();
+  if (!last || Math.abs(kg(b) - kg(last)) <= FAR * kg(last) + 1e-9) return;
+  const write = (x, unit) => (x / KG_PER[unit]).toLocaleString('en-US', {maximumFractionDigits: 1}) + ' ' + unit, day = localDate(last.taken_at, state.profile.time_zone);
+  const on = new Date(day + 'T00:00:00Z').toLocaleDateString('en-US', {timeZone: 'UTC', month: 'long', day: 'numeric'});
+  fail('confirm_needed', write(kg(b), b.unit) + ' is ' + Math.round(100 * Math.abs(kg(b) - kg(last)) / kg(last)) + '% ' + (kg(b) > kg(last) ? 'more' : 'less') + ' than the last weight, ' + write(kg(last), last.unit) +
+    (last.unit === b.unit ? '' : ' (' + write(kg(last), b.unit) + ')') + ' on ' + on + '. Check the number and the unit. If both are right, confirm it to save it.');
+}
 function assertActive(state, kind) {
   if (measures.find(state, kind).status === 'archived') fail('invalid_state', 'This custom measure is archived and takes no new readings.');
 }
@@ -95,6 +107,7 @@ function add(ctx, state, args) {
   checkReading(args.kind, args.unit, values, context, state);
   const b = {id: nextId(state, 'biometric'), kind: args.kind, taken_at, values, unit: args.unit, context,
     source: 'manual', device_label: null, rev: 1, ...(args.group ? {group: args.group} : {})};
+  confirmWeight(state, b, args.confirmed);
   state.biometrics.push(b);
   log(ctx, 'morselog.reading_added', {record_id: b.id, kind: b.kind});
   return {reading: view(state, b)};
@@ -110,6 +123,7 @@ function update(ctx, state, args) {
   const values = {...b.values, ...pickValues(args)}, unit = args.unit ?? b.unit, context = args.context ?? b.context;
   checkReading(b.kind, unit, values, context, state);
   if (args.taken_at !== undefined) notInFuture(ctx, args.taken_at);
+  if (changed.some(k => k !== 'group')) confirmWeight(state, {...b, taken_at: args.taken_at ?? b.taken_at, values, unit}, args.confirmed);
   Object.assign(b, {taken_at: args.taken_at ?? b.taken_at, values, unit, context, rev: b.rev + 1});
   if (args.group) b.group = args.group; else if (args.group === null) delete b.group;
   log(ctx, 'morselog.reading_updated', {record_id: b.id, changed_fields: changed});

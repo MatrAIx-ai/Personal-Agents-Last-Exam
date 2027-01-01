@@ -16,7 +16,8 @@ const list = words => words.length < 2 ? words.join('') : words.slice(0, -1).joi
 
 // "food diary, nutrient targets and blood pressure readings"
 function covers(state, version) {
-  const names = new Map(measures.all(state).map(k => [k.id, k.name.toLowerCase()]));
+  // In the middle of a sentence, but "HbA1c", "LDL" and "VO2" keep their capitals.
+  const names = new Map(measures.all(state).map(k => [k.id, k.name.split(' ').map(w => (/^\(?[A-Z][a-z]+[,.)]*$/.test(w) ? w.toLowerCase() : w)).join(' ')]));
   return list(version.scopes.map(s => s !== 'biometrics' ? SCOPE_WORDS[s]
     : version.biometric_kinds === null ? 'all biometric readings' : list(version.biometric_kinds.map(k => names.get(k))) + ' readings'));
 }

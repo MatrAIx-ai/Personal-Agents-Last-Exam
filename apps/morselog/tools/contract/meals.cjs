@@ -3,7 +3,7 @@
 module.exports = ({P, area, views, tool}) => {
   const {NUTRIENTS, id, date, instant, num, nonneg, bool, int, str, nullable, oneOfValues, obj, arr, unit, meal, category,
     nutrientId, comparedId, COMPARED, portion, portionView} = P;
-  const {foodSummary, entryView, recipeView, searchItem, ingredientView, nutrientValues, missingCounts} = views;
+  const {foodSummary, entryView, recipeView, searchItem, ingredientView, nutrientValues, missingCounts, lackingShares} = views;
   const status = oneOfValues('active', 'archived');
   const source = oneOfValues('common', 'branded', 'restaurant', 'survey', 'beverages', 'supplements', 'custom', 'recipes', 'favorites');
   const SOURCES = 'common (USDA Foundation, SR Legacy and Survey foods), branded (packaged products by label), restaurant (restaurant and fast-food items), survey (the USDA Survey set, foods as eaten), beverages (every drink), supplements (protein powders and shakes, nutrition drinks, meal replacements and electrolyte mixes; USDA lists no vitamin pills), custom, recipes or favorites';
@@ -19,7 +19,7 @@ module.exports = ({P, area, views, tool}) => {
   // ---- adding up foods ----
   tool('foods.totals', true,
     'Add up the nutrients of a list of foods and amounts without saving anything, for example to try out a recipe or a meal. ' + ITEMS + ' Returns each item with its weight in grams, energy and portions, the total weight (null when a restaurant publishes no weight for one of them), and every nutrient summed over the items that report it, with the number of items that do not (`missing`); a recipe that reports a nutrient only in part counts in both.',
-    {items: itemsInput}, {items: arr(itemView, 100), total_grams: nullable(num), nutrients: nutrientValues, missing: missingCounts}, ['items']);
+    {items: itemsInput}, {items: arr(itemView, 100), total_grams: nullable(num), nutrients: nutrientValues, missing: missingCounts, lacking: lackingShares}, ['items']);
 
   // ---- recipes ----
   const recipeInput = {name: str(1, 200), servings: num, serving_name: str(1, 60), sizes: arr(portion, 10), note: str(0, 2000), cooked_grams: nullable(num), tags: arr(str(1, 30), 10), ingredients: itemsInput};
@@ -35,6 +35,10 @@ module.exports = ({P, area, views, tool}) => {
   tool('recipes.restore', false,
     'Bring an archived recipe back, as it was, so it can be logged, changed and used again. Refused when an active recipe has its name (duplicate_name); archived recipes are in recipes.list with include_archived.',
     {recipe_id: id}, {recipe: recipeView}, ['recipe_id']);
+  tool('recipes.preview', true,
+    'Work out what a recipe that is being written comes to, exactly as it would be saved, without saving it: the weights, and every nutrient per serving. ' + ITEMS + ' cooked_grams is the weight of the finished dish (null or left out: the ingredients together); only the water changes with it. Refused, here and when saving: a cooked weight below the protein, carbs, fat and minerals of the ingredients (implausible_value).',
+    {ingredients: itemsInput, servings: num, cooked_grams: nullable(num)},
+    {items: arr(itemView, 100), raw_grams: num, cooked_grams: nullable(num), total_grams: num, serving: obj({grams: num}), per_serving: nutrientValues, missing: missingCounts, lacking: lackingShares}, ['ingredients', 'servings']);
   const matched = {amount: nullable(num), unit: nullable(unit), grams: nullable(num), energy: nullable(num), energy_per_100g: nullable(num), portions: arr(portion, 110)};
   tool('recipes.import', true,
     'Read a recipe from pasted text and match its ingredient lines to foods. Nothing is saved: check the result, then pass the items to recipes.create. The text may hold a title, a line such as "Serves 4", ingredient lines ("1 1/2 cups cooked brown rice", "2 (15 oz) cans black beans, drained") and instructions, which are not matched but returned in `left_out` (the first 100 lines). Each ingredient line comes back with the best matching food, the amount in a unit of that food, the portions it can be measured in, and up to 5 alternatives. A line that gives grams and the exact name of a food ("792 g Lentils, boiled") takes that very food, and a line that asks for cooked food is never given a raw one. amount and unit are null when the line gives no quantity that this food can convert; food is null when nothing matches. `unmatched` lists the lines that still need a food or an amount, with the reason.',
@@ -44,7 +48,7 @@ module.exports = ({P, area, views, tool}) => {
 
   // ---- saved meals ----
   const mealRow = obj({id, name: str(1, 200), status, item_count: int(1), grams: nullable(num), energy: nullable(num), macros, created_at: instant, updated_at: instant, rev: int(1)});
-  const mealView = obj({...mealRow.properties, items: arr(itemView, 100), nutrients: nutrientValues, missing: missingCounts});
+  const mealView = obj({...mealRow.properties, items: arr(itemView, 100), nutrients: nutrientValues, missing: missingCounts, lacking: lackingShares});
   tool('meals.list', true,
     'List the saved meals (foods usually eaten together, logged in one step), most recently changed first, with the number of foods, weight, energy and macros in grams. Archived meals are listed only when requested. query keeps meals whose name contains every word.',
     {query: str(0, 200), include_archived: bool}, {meals: arr(mealRow, 500)}, []);
@@ -55,6 +59,7 @@ module.exports = ({P, area, views, tool}) => {
   tool('meals.update', false, 'Change the name or the foods of an active saved meal; `items` replaces the whole list. Foods already logged from it do not change.',
     {meal_id: id, name: str(1, 200), items: itemsInput}, {meal: mealView}, ['meal_id']);
   tool('meals.archive', false, 'Archive a saved meal, so it is no longer offered. Foods already logged from it stay in the diary.', {meal_id: id}, {meal: mealView}, ['meal_id']);
+  tool('meals.restore', false, 'Bring an archived saved meal back, as it was. Refused when an active meal has its name (duplicate_name). meals.list with include_archived lists the archived ones.', {meal_id: id}, {meal: mealView}, ['meal_id']);
   tool('meals.log', false,
     'Log every food of a saved meal to a date and a diary meal, as separate entries. `times` multiplies the amounts (default 1; 0.5 logs half of the meal).',
     {meal_id: id, date, meal, times: num}, {entries: arr(entryView, 100)}, ['meal_id', 'date', 'meal']);
@@ -82,7 +87,7 @@ module.exports = ({P, area, views, tool}) => {
   tool('foods.suggest', true,
     'Suggest foods that help a diary day (default: today) reach the nutrient minimums it has not met. One serving (at most 400 g and 500 kcal) of a suggested food takes no nutrient above its maximum and fits the energy left that day; when less than 100 kcal is left, foods of up to 100 kcal are still suggested. Foods that add the largest parts of the unmet minimums come first, with some preference for foods people commonly report eating, at most two of a kind. Raw meat, dry pasta, flour, powders and the like are left out. `gaps` lists the unmet minimums with what is missing, `limits` the maximums with the room left (the grams of a macro split count as both, the maximum being 10% above them), and each food says which gaps it closes (share 1 = all of what is missing). A maximum the food does not report is listed in `unknown`, one that part of a recipe does not report in `partial`; once a maximum is reached, foods that do not report that nutrient are left out. source: ' + SOURCES + ' (default common). nutrients limits the gaps to some nutrients.',
     {date, nutrients: arr(comparedId, 20, 1), source, category, limit: {type: 'integer', minimum: 1, maximum: 50}},
-    {date, energy_left: nullable(num), gaps: arr(obj({nutrient: comparedId, minimum: num, total: num, needed: num, missing: int(0)}), COMPARED),
+    {date, energy_left: nullable(num), gaps: arr(obj({nutrient: comparedId, minimum: num, total: num, needed: num, missing: int(0), lacking: {type: 'number', minimum: 0, maximum: 1}}), COMPARED),
       limits: arr(obj({nutrient: comparedId, maximum: num, total: num, left: num}), COMPARED),
       foods: arr(obj({...searchItem.properties, closes: arr(obj({nutrient: comparedId, amount: num, share: num}), COMPARED),
         unknown: arr(comparedId, COMPARED), partial: arr(comparedId, COMPARED), reason: str(1, 400)}), 50)}, []);
@@ -91,7 +96,7 @@ module.exports = ({P, area, views, tool}) => {
     {nutrient: nutrientId, per: oneOfValues('100g', 'serving', '100kcal'), order: oneOfValues('highest', 'lowest'), source, category, query: str(0, 200),
       filters: arr(filter, 10), limit: {type: 'integer', minimum: 1, maximum: 100}},
     {nutrient: nutrientId, unit: str(1, 20), per: oneOfValues('100g', 'serving', '100kcal'), order: oneOfValues('highest', 'lowest'),
-      foods: arr(obj({...searchItem.properties, amount: num, partial: bool}), 100), total: int(0), not_reported: int(0)}, ['nutrient']);
+      foods: arr(obj({...searchItem.properties, amount: num, partial: bool, lacking: {type: 'number', minimum: 0, maximum: 1}}), 100), total: int(0), not_reported: int(0)}, ['nutrient']);
 
   // The repeating items of a day in diary.get (`repeats_due`): due on it and not in the diary yet.
   const repeatDueView = obj({id, food: foodSummary, amount: num, unit, meal});

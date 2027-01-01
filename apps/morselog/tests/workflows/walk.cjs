@@ -354,8 +354,10 @@ test('walk 25: a cooked weight above or below the ingredients changes only the w
     const food = f.call(T('foods.get'), {food_id: stew.id}).food;
     near(food.nutrients.water * recipe.serving.grams / 100, recipe.per_serving.water, 'the food as logged');
   }
-  // Boiled down further than it has water: none is left, never less than none.
-  assert.equal(f.call(T('recipes.update'), {recipe_id: stew.id, cooked_grams: 150}).recipe.per_serving.water, 0);
+  // Boiled down to what is not water: none of it is left, never less than none. Below that it is refused (walk N2).
+  const {per_serving: {water}, serving} = f.call(T('recipes.update'), {recipe_id: stew.id, cooked_grams: 260}).recipe;
+  assert.ok(water >= 0 && water < serving.grams, water + ' g of water');
+  refuses(f, () => f.call(T('recipes.update'), {recipe_id: stew.id, cooked_grams: 150}), 'implausible_value');
 });
 
 // ---- 16. one reason ----
@@ -428,4 +430,120 @@ test('walk N1: a bare word in a recipe means the usual raw food, and a cooking w
   for (const meat of ['beef', 'pork', 'lamb', 'veal', 'chicken', 'turkey', 'duck']) for (const x of f.call(T('recipes.import'), {text: 'Ingredients:\n1 lb ' + meat + '\n500 g diced ' + meat}).items) {
     for (const y of [x, ...x.alternatives]) assert.ok(y.food && !/\b(liver|heart|kidney|tongue|brain|lung|spleen|giblets|gizzard|neck|feet|suet|backfat|(fat|skin) only|seam fat)\b/i.test(y.food.name), x.line + ' offers ' + y.food.name);
   }
+});
+
+test('walk N2: a recipe being written and a saved one come to the same, and a dish cannot boil away what is not water', () => {
+  const f = account('walt-jorgensen');
+  let weighed = 0;
+  for (const {id} of f.call(T('recipes.list')).recipes) {
+    const {recipe} = f.call(T('recipes.get'), {recipe_id: id}), ingredients = recipe.ingredients.map(i => ({food_id: i.food.id, food_version: i.food.version, amount: i.amount, unit: i.unit}));
+    const ask = cooked_grams => f.call(T('recipes.preview'), {ingredients, servings: recipe.servings, cooked_grams}), same = (p, r) => assert.deepEqual([p.per_serving, p.missing, p.lacking, p.raw_grams, p.total_grams, p.serving.grams], [r.per_serving, r.missing, r.lacking, r.raw_grams, r.total_grams, r.serving.grams], r.name);
+    same(ask(recipe.cooked_grams), recipe);
+    const {protein, carbs, fat, ash} = ask(null).per_serving, solids = Math.min(recipe.raw_grams, recipe.servings * (protein + carbs + fat + (ash ?? 0)));
+    for (const cooked of [solids * 1.02, recipe.raw_grams * 1.2]) {
+      const p = ask(cooked);
+      same(p, f.call(T('recipes.update'), {recipe_id: id, cooked_grams: cooked}).recipe);
+      assert.ok(p.per_serving.water === null || p.per_serving.water <= p.serving.grams + 0.01, recipe.name + ': ' + p.per_serving.water + ' g of water in ' + p.serving.grams + ' g');
+      weighed++;
+    }
+    if (solids < 20) continue;
+    for (const call of [() => ask(solids / 2), () => f.call(T('recipes.update'), {recipe_id: id, cooked_grams: solids / 2}), () => f.call(T('recipes.create'), {name: 'Boiled dry', servings: 2, ingredients, cooked_grams: solids / 2})]) {
+      refuses(f, call, 'implausible_value');
+      assert.throws(call, {message: /^The ingredients hold [\d,]+ g of protein, carbs, fat and minerals, which do not boil away, so the cooked dish cannot weigh [\d.,]+ g\./});
+    }
+  }
+  assert.ok(weighed >= 2, 'recipes weighed: ' + weighed);
+});
+
+test('walk N3: net carbs are a series for everyone, with a target only where a split gives one', () => {
+  const ask = (f, from, to) => f.call(T('reports.summary'), {from, to, nutrients: ['net_carbs']}), only = s => { assert.equal(s.nutrients.length, 1); return s.nutrients[0]; };
+  const ian = account('ian-prescott'), s = ask(ian, '2026-03-01', '2026-03-28'), net = only(s), day = s.days.find(d => d.date === '2026-03-27');
+  assert.equal(day.values.net_carbs, ian.call(T('diary.get'), {date: '2026-03-27'}).macros.carbs.consumed);
+  assert.ok(net.minimum > 0 && net.minimum === net.maximum && net.targets.length >= 1 && net.targets.every(t => t.minimum === t.maximum && t.set_by === 'self'));
+  const f = account('deshawn-harris'), days = f.data.entries.map(e => e.date).sort(), to = days[days.length - 1], from = new Date(Date.parse(to) - 27 * 86400000).toISOString().slice(0, 10), none = only(ask(f, from, to));      // net carbs without a split
+  assert.ok(f.call(T('settings.get')).settings.carbs === 'net' && none.average > 0);
+  assert.deepEqual([none.minimum, none.maximum, none.percent, none.targets.map(t => [t.minimum, t.maximum])], [null, null, null, [[null, null]]]);
+  f.call(T('settings.update'), {carbs: 'total'});
+  const total = ask(f, from, to);
+  assert.equal(only(total).average, none.average, 'the same for a person who counts all carbs');
+  assert.ok(total.days.some(d => d.values.net_carbs > 0));
+});
+
+test('walk N6: archived foods and meals are listed and come back', () => {
+  const f = fixture(), make = (name, energy) => f.call(T('foods.create_custom'), {name, category: 'snacks', serving: {label: 'bar', grams: 50}, nutrients: {energy, protein: 2, fat: 1, carbs: 20}}).food.id, id = make('House bar', 100);
+  const mine = more => f.call(T('foods.search'), {source: 'custom', query: 'house bar', ...more}).items.map(i => [i.id, i.status]);
+  f.call(T('foods.archive_custom'), {food_id: id});
+  assert.deepEqual([mine({}), mine({include_archived: true})], [[], [[id, 'archived']]]);
+  const other = make('House Bar', 120);
+  refuses(f, () => f.call(T('foods.restore_custom'), {food_id: id}), 'duplicate_name');
+  f.call(T('foods.archive_custom'), {food_id: other});
+  assert.equal(f.call(T('foods.restore_custom'), {food_id: id}).food.status, 'active');
+  assert.deepEqual(mine({}), [[id, 'active']]);
+  refuses(f, () => f.call(T('foods.restore_custom'), {food_id: id}), 'invalid_state');
+  const meal = f.call(T('meals.save'), {name: 'Two bars', items: [{food_id: id, amount: 2, unit: 'bar'}]}).meal;
+  f.call(T('meals.archive'), {meal_id: meal.id});
+  const twin = f.call(T('meals.save'), {name: 'two bars', items: [{food_id: id, amount: 1, unit: 'bar'}]}).meal;
+  refuses(f, () => f.call(T('meals.restore'), {meal_id: meal.id}), 'duplicate_name');
+  f.call(T('meals.archive'), {meal_id: twin.id});
+  const back = f.call(T('meals.restore'), {meal_id: meal.id}).meal;
+  assert.deepEqual([back.status, back.energy, back.items.length], ['active', 200, 1]);
+  refuses(f, () => f.call(T('meals.restore'), {meal_id: meal.id}), 'invalid_state');
+});
+
+test('walk N8: each sum says how much of the energy comes from foods that lack the value', () => {
+  const f = fixture(), make = (name, energy, nutrients) => f.call(T('foods.create_custom'), {name, category: 'soups-sauces', serving: {label: 'bowl', grams: 100}, nutrients: {energy, protein: 1, fat: 1, carbs: 8, ...nutrients}}).food.id, item = food_id => ({food_id, amount: 1, unit: 'bowl'});
+  const big = make('Big', 180, {fiber: 4}), small = make('Small', 20, {}), none = make('Broth', 0, {});
+  const dish = f.call(T('recipes.create'), {name: 'Both', servings: 1, ingredients: [item(big), item(small), item(none)]}).recipe;
+  assert.deepEqual([dish.lacking.fiber, dish.missing.fiber, dish.lacking.iron, dish.lacking.energy, dish.lacking.carbs], [0.1, 2, 1, undefined, undefined]);
+  assert.deepEqual(f.call(T('foods.get'), {food_id: dish.id}).food.lacking, dish.lacking);
+  assert.deepEqual(f.call(T('foods.get'), {food_id: big}).food.lacking, {});
+  // In a day a recipe counts for the energy of its ingredients that lack the value: 20 of 200 kcal, and 20 more of the small one.
+  const date = '2026-11-11';
+  f.call(T('entries.add'), {date, meal: 'lunch', food_id: dish.id, amount: 1, unit: 'serving'});
+  f.call(T('entries.add'), {date, meal: 'lunch', food_id: small, amount: 1, unit: 'bowl'});
+  const want = 40 / 220, day = f.call(T('diary.get'), {date}), s = f.call(T('reports.summary'), {from: date, to: date, nutrients: ['fiber', 'net_carbs']});
+  const close1 = x => assert.ok(Math.abs(x - want) < 1e-5, x + ' is not ' + want);
+  [day.totals.lacking.fiber, s.nutrients[0].lacking, s.days[0].lacking.fiber, f.call(T('foods.totals'), {items: [{food_id: dish.id, amount: 1, unit: 'serving'}, item(small)]}).lacking.fiber].forEach(close1);
+  assert.deepEqual([s.nutrients[1].lacking, s.days[0].lacking.net_carbs], [0, undefined], 'net carbs are no lower bound');
+  // Over several days by their energy, and only the days that the average is of.
+  f.call(T('entries.add'), {date: '2026-11-12', meal: 'lunch', food_id: big, amount: 2, unit: 'bowl'});
+  f.call(T('entries.add'), {date: '2026-11-13', meal: 'lunch', food_id: small, amount: 9, unit: 'bowl'});
+  assert.ok(Math.abs(f.call(T('reports.summary'), {from: date, to: '2026-11-13', nutrients: ['fiber']}).nutrients[0].lacking - 40 / 580) < 1e-5);
+  // By hand on real days: every nutrient, a recipe opened down to its foods.
+  const maya = account(MAYA), r = foods.resolver(maya.data);
+  for (const on of ['2026-11-14', '2026-11-16']) {
+    const d = maya.call(T('diary.get'), {date: on}), list = entriesOf(d).flatMap(e => { const food = r.resolve(e.food.id, e.food.version); return leaves(r, food, units.measure(food, e.amount, e.unit).factor); }), kcal = l => l.reduce((a, x) => a + x.factor * (x.values.energy ?? 0), 0);
+    for (const n of catalog().registry) near(d.totals.lacking[n.id] ?? 0, kcal(list.filter(x => x.values[n.id] === undefined)) / kcal(list), on + ' ' + n.id);
+    const b = d.analysis.balances.find(x => x.id === 'omega_6_share');
+    near(b.lacking, d.totals.lacking.omega_6 ?? 0, 'the balance');
+  }
+  // The CSV names a column as partly reported from a tenth of the energy on, and never one that it does not have.
+  const csv = (kind, nutrients) => f.call(T('reports.export'), {kind, from: date, to: '2026-11-12', ...(nutrients ? {nutrients} : {})}).text.split('\r\n').map(l => l.split(','));
+  assert.deepEqual(csv('nutrients', ['energy', 'fiber', 'zinc']).slice(1, 3).map(l => l[l.length - 1]), ['Fiber', '']);
+  const [head, ...rows] = csv('nutrients');
+  for (const row of rows) for (const name of (row[row.length - 1] || '').split('; ').filter(Boolean)) assert.ok(head.some(h => h.startsWith(name + ' (')), name + ' is no column');
+});
+
+test('walk N9: a weight far from the last one is saved only after it is confirmed', () => {
+  const f = fixture(), add = (weight, unit, more = {}) => f.call(T('biometrics.add'), {kind: 'weight', unit, weight, ...more}).reading;      // 150.2 lb on 17 November
+  refuses(f, () => add(150, 'kg'), 'confirm_needed');
+  assert.throws(() => add(150, 'kg'), {message: '150 kg is 120% more than the last weight, 150.2 lb (68.1 kg) on November 17. Check the number and the unit. If both are right, confirm it to save it.'});
+  assert.throws(() => add(68.1, 'lb'), {message: /^68\.1 lb is 55% less than the last weight, 150\.2 lb on November 17\./});
+  assert.equal(add(78, 'kg').values.weight, 78, 'within 15%');
+  assert.equal(add(150, 'kg', {confirmed: true}).values.weight, 150);
+  const fine = add(151, 'kg');      // from the new one on
+  refuses(f, () => f.call(T('biometrics.update'), {reading_id: fine.id, weight: 51}), 'confirm_needed');
+  f.call(T('biometrics.update'), {reading_id: fine.id, group: 'breakfast'});
+  f.call(T('biometrics.update'), {reading_id: fine.id, weight: 90, confirmed: true});
+  // No weight in the 30 days before it, other measures and devices: no question.
+  add(50, 'kg', {taken_at: '2026-10-01T08:00:00-07:00'});
+  f.call(T('biometrics.add'), {kind: 'body_fat', unit: '%', value: 20}); f.call(T('biometrics.add'), {kind: 'body_fat', unit: '%', value: 40});
+  f.event({...require('../../examples/events.json').find(e => e.operation.endsWith('biometrics.imported')), event_id: 'evt-far-weight', payload: {source: 'device', device_label: 'Scale', readings: [{reading_id: 'scale-1', kind: 'weight', taken_at: '2026-11-18T08:00:00-08:00', unit: 'kg', weight: 40}]}});
+});
+
+test('walk, second list: a notice writes HbA1c and LDL as they are written', () => {
+  const f = fixture(), people = f.ctx.binding.people.filter(p => p.person_id !== f.data.owner_person_id);
+  f.call(T('shares.invite'), {person_id: people[0].person_id, role: 'dietitian', scopes: ['biometrics'], biometric_kinds: ['hba1c', 'ldl_cholesterol', 'blood_pressure'], from: '2026-11-01', expires_on: '2027-02-01'});
+  const text = JSON.stringify(f.call(T('notices.outbound')));
+  assert.match(text, /HbA1c, LDL cholesterol and blood pressure readings/);
 });

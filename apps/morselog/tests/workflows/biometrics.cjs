@@ -67,8 +67,8 @@ test('biometrics: values outside the plausibility bounds are implausible_value, 
   const kg = bound('weight', 'kg'), lb = bound('weight', 'lb');
   refuses(f, () => add(f, {kind: 'weight', unit: 'kg', weight: kg.max + 1}), 'implausible_value');
   refuses(f, () => add(f, {kind: 'weight', unit: 'kg', weight: kg.min - 0.1}), 'implausible_value');
-  add(f, {kind: 'weight', unit: 'lb', weight: kg.max + 1});            // 351 lb is plausible
-  add(f, {kind: 'weight', unit: 'kg', weight: kg.max});
+  add(f, {kind: 'weight', unit: 'lb', weight: kg.max + 1, confirmed: true});            // 351 lb is plausible
+  add(f, {kind: 'weight', unit: 'kg', weight: kg.max, confirmed: true});
   refuses(f, () => add(f, {kind: 'weight', unit: 'lb', weight: lb.max + 1}), 'implausible_value');
   refuses(f, () => add(f, {kind: 'blood_pressure', unit: 'mmHg', systolic: bound('systolic').max + 1, diastolic: 80}), 'implausible_value');
   refuses(f, () => add(f, {kind: 'blood_pressure', unit: 'mmHg', systolic: 120, diastolic: bound('diastolic').min - 1}), 'implausible_value');

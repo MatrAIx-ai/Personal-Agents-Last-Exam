@@ -32,7 +32,7 @@ test('foods: search ranks by tier (what the food is, leading word, word, part of
   const f = fixture();
   const exact = f.call(T('foods.search'), {query: 'homemade MAPLE granola'});
   assert.equal(exact.items[0].id, GRANOLA);
-  assert.deepEqual(Object.keys(exact.items[0]), ['id', 'version', 'kind', 'name', 'source_name', 'category', 'source_group', 'per', 'favorite', 'serving',
+  assert.deepEqual(Object.keys(exact.items[0]), ['id', 'version', 'kind', 'status', 'name', 'source_name', 'category', 'source_group', 'per', 'favorite', 'serving',
     'energy_per_serving', 'energy_per_100g', 'created_at', 'updated_at', 'source']);
   assert.deepEqual([exact.items[0].source, exact.items[0].source_name], [null, null], 'custom foods have no source');
   // "apple": foods that are apples come before juices, sauces, pies and branded products; the plain fresh apple is first.

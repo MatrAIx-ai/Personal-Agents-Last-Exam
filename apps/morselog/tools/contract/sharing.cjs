@@ -23,7 +23,7 @@ module.exports = ({P, area, views, tool, event}) => {
   // What the professional sees. A part outside the scope is null, never empty.
   const previewFood = obj({name: str(1, 300), amount: num, unit, grams: nullable(num), energy: nullable(num), protein: nullable(num), carbs: nullable(num), fat: nullable(num)});
   const previewDay = obj({status: oneOfValues('open', 'completed', 'reopened'), meals: obj(Object.fromEntries(MEALS.map(m => [m, arr(previewFood, 2000)]))),
-    totals: obj({nutrients: views.nutrientValues, missing: views.missingCounts, entries: int(0)})});
+    totals: obj({nutrients: views.nutrientValues, missing: views.missingCounts, lacking: views.lackingShares, entries: int(0)})});
   const previewLimit = obj({nutrient: nutrientId, name: str(1, 100), unit: str(1, 20), minimum: nullable(num), maximum: nullable(num),
     set_by: nullable(oneOfValues('default', 'self', 'professional')), override: {...bool, description: 'The person loosened a limit a professional had set.'},
     withheld: {...bool, description: 'A limit exists but follows a measurement that is not shared (protein per kg of body weight), so its value is left out.'}});
