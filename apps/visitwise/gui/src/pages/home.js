@@ -57,11 +57,11 @@ export function plansBand({cat, household, title, sub, onPick, cls, current = ''
     if (got) onPick(got);
   };
   return h('section', {class: cls},
-    h('div', {class: 'section-head'}, h('div', {}, h('h2', {class: 'section-title'}, title), h('p', {class: 'section-sub'}, (covered ? 'Choose' : 'Add') + ' your insurance to see ' + sub))),
+    h('div', {class: 'section-head'}, h('div', {}, h('h2', {class: 'section-title'}, title), h('p', {class: 'section-sub'}, (covered ? 'Choose a plan' : 'Add a plan') + ' to see ' + sub))),
     h('div', {class: 'carrier-tiles'}, carriers.slice(0, 5).map(c => h('button', {type: 'button', class: 'carrier-tile' + (c.id === carrier || cat.plans.some(p => p.id === current && p.carrier_id === c.id) ? ' is-on' : ''), 'aria-label': 'Plans from ' + c.name,
       onclick: () => choose(c.id)}, carrierLogo(c, {width: 124, decorative: true}))),
     h('button', {type: 'button', class: 'carrier-tile carrier-tile-more', onclick: () => choose()}, 'See all (' + carriers.length.toLocaleString('en-US') + ')')),
-    h('div', {class: 'carrier-actions'}, h('button', {type: 'button', class: 'btn btn-outline', onclick: () => choose()}, current ? 'Change your insurance' : covered ? 'Choose your insurance' : 'Add your insurance coverage')));
+    h('div', {class: 'carrier-actions'}, h('button', {type: 'button', class: 'btn btn-outline', onclick: () => choose()}, current ? 'Change your insurance' : covered ? 'Choose your insurance' : 'Add your plan')));
 }
 
 // The specialties the reference lists under each city.
@@ -141,7 +141,7 @@ export async function homePage(ctx) {
       prop('prop-book', 'Pick a time and book it online', 'See open times', searchHref({zip, from: today, to: today}))));
 
   const app = h('section', {class: 'home-app', 'aria-labelledby': 'app-title'}, h('div', {class: 'home-app-inner'},
-    h('div', {class: 'home-app-text'}, h('h2', {id: 'app-title'}, 'Every visit,', h('br'), ' in your pocket'), h('p', {}, 'Search, book and keep track of your family’s visits from your phone.'), h('div', {class: 'app-get'}, appCode(), storeBadges())),
+    h('div', {class: 'home-app-text'}, h('h2', {id: 'app-title'}, 'Every visit,', h('br'), ' in your pocket'), h('p', {}, 'Find a doctor, book, and look after the whole family’s visits on your phone.'), h('div', {class: 'app-get'}, appCode(), storeBadges())),
     h('img', {class: 'home-app-art', src: '/art/app-phone.svg', alt: '', width: 696, height: 570})));
 
   const practices = h('section', {class: 'home-two', 'aria-labelledby': 'prac-title'}, h('img', {src: '/art/practice-desk.svg', alt: '', width: 696, height: 475}),
@@ -166,7 +166,7 @@ export async function homePage(ctx) {
     xs.push(['More in ' + m.name, '/locations/' + m.id]);
     return h('div', {class: 'acc-links'}, xs.map(([t, href]) => link(href, {}, t)));
   };
-  const cities = cat.metros.length ? h('section', {'aria-labelledby': 'city-title', id: 'by-city'}, h('h2', {class: 'section-title', id: 'city-title'}, 'Find doctors and dentists by city'),
+  const cities = cat.metros.length ? h('section', {'aria-labelledby': 'city-title', id: 'by-city'}, h('h2', {class: 'section-title', id: 'city-title'}, 'Doctors and dentists in our ten cities'),
     h('div', {class: 'acc-grid'}, cat.metros.map(m => accordion(m.name, cityLinks(m))))) : null;
 
   const jobs = h('section', {class: 'home-jobs', 'aria-labelledby': 'jobs-title'}, h('div', {}, h('p', {class: 'eyebrow'}, BRAND + ' jobs'), h('h2', {id: 'jobs-title'}, 'Help people get the care they need'),

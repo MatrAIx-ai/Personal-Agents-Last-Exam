@@ -76,7 +76,7 @@ function footerColumns() {
     col('Discover', DISCOVER_LINKS),
     col(link('/insurance', {}, 'Insurance carriers'), null),
     col(link('/specialties', {}, 'Top specialties'), null),
-    col('Are you a top doctor or health service?', DOCTOR_LINKS, h('div', {class: 'footer-app'}, h('h2', {class: 'footer-head'}, link('/about/app', {}, 'Get the ' + BRAND + ' app')), storeBadges()))
+    col('For doctors and health services', DOCTOR_LINKS, h('div', {class: 'footer-app'}, h('h2', {class: 'footer-head'}, link('/about/app', {}, 'Get the ' + BRAND + ' app')), storeBadges()))
   ];
 }
 
@@ -107,7 +107,7 @@ function phoneMenu() {
       group(BRAND, ABOUT_LINKS.filter(([l]) => l !== 'Contact us').map(([l, href]) => item(l, href))),
       group('Contact', item('Write to us or call', '/about/contact')),
       group('Discover', DISCOVER_LINKS.map(e => entry(e, 'pm-item'))),
-      group('Are you a top doctor or health service?', DOCTOR_LINKS.map(e => entry(e, 'pm-item'))),
+      group('For doctors and health services', DOCTOR_LINKS.map(e => entry(e, 'pm-item'))),
       group('More', [item('Insurance carriers', '/insurance'), item('Top specialties', '/specialties')]));
     for (const el of [...dlg.childNodes]) if (el.nodeType === 3) el.remove();
   }
@@ -132,7 +132,7 @@ export function buildShell() {
   try { shut = sessionStorage.getItem('visitwise.strip') === 'closed'; } catch { shut = false; }
   const barClock = h('span', {class: 'app-clock bar-clock', hidden: !shut});
   const strip = h('div', {class: 'notice-strip', role: 'note', hidden: shut}, clock,
-    h('span', {class: 'notice-text'}, 'Your privacy matters to us. ', link('/privacy-choices', {}, 'See your privacy choices')),
+    h('span', {class: 'notice-text'}, 'How this site treats your data: ', link('/privacy-choices', {}, 'Privacy choices')),
     h('button', {type: 'button', class: 'icon-btn notice-close', 'aria-label': 'Close this notice', onclick: () => {
       strip.hidden = true; barClock.hidden = false;
       try { sessionStorage.setItem('visitwise.strip', 'closed'); } catch { /* storage off: closed for this page only */ }

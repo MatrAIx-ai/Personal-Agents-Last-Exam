@@ -362,8 +362,8 @@ export async function providerPage(ctx) {
     starts: ['is-out', 'Not yet: in network from ' + (net.since ? dateMedium(net.since) : 'a later date') + '.'],
     out: ['is-out', 'No, out of network for this plan. You can still pay for the visit yourself.'],
     self: ['', 'Self-pay visits need no network.'], none: ['', 'Choose a plan to check.']}[net.kind];
-  const check = h('section', {class: 'psec', id: 'insurance'}, h('h2', {class: 'psec-title'}, facility ? 'Is this place in your insurance network?' : 'Is this doctor in your insurance network?'),
-    h('p', {class: 'psec-lead'}, 'Choose your insurance carrier and plan'), h('div', {class: 'net-check'}, checkSel),
+  const check = h('section', {class: 'psec', id: 'insurance'}, h('h2', {class: 'psec-title'}, facility ? 'Check your plan with this place' : 'Check your plan with this doctor'),
+    h('p', {class: 'psec-lead'}, 'Pick an insurer and a plan'), h('div', {class: 'net-check'}, checkSel),
     h('p', {class: 'net-result ' + checkText[0]}, checkText[1]), unconfirmed ? h('p', {class: 'muted small'}, unconfirmed) : null);
 
   // Accepted plans, by carrier, in two columns of carrier marks.
@@ -492,13 +492,13 @@ export async function providerPage(ctx) {
   const firstOpen = days.flatMap(d => d.slots).filter(x => x.state === 'open').map(x => x.start).sort()[0];
   const phoneOf = (loc && loc.phone) || prov.practice.phone;
   const qa = [
-    ['How soon can I see ' + shortName + '?', firstOpen ? 'The next open time here is ' + instantLong(firstOpen, tz) + '. ' + OWN_TIMES : 'There is no open time at this office in the two weeks from ' + dateShort(from) + '. Try later dates in the calendar above.'],
-    ['Can I book with ' + shortName + ' online?', 'Yes. Choose a day and a time above, then tell us who the visit is for and how you will pay.'],
+    ['When is the next open time with ' + shortName + '?', firstOpen ? 'The next open time here is ' + instantLong(firstOpen, tz) + '. ' + OWN_TIMES : 'There is no open time at this office in the two weeks from ' + dateShort(from) + '. Try later dates in the calendar above.'],
+    ['How do I book a visit with ' + shortName + '?', 'Choose a day and a time above, then tell us who the visit is for and how you will pay.'],
     ['Where is the office?', loc ? addressText(loc) + (locs.length > 1 ? ', and ' + count(locs.length - 1, 'other office') + '.' : '.') + (phoneOf ? ' Phone: ' + phoneOf + '.' : ' The record lists no phone number.') : 'The record lists no address.'],
-    [(facility ? 'Is it' : 'Is ' + shortName) + ' in my insurance network?', 'Choose your plan at the top of this page to check the dates you need.' + (someOurs ? ' Where the insurer has not confirmed a network, the page says so.' : '')],
+    [(facility ? 'Is it' : 'Is ' + shortName) + ' in my insurance network?', 'Choose your plan above to check the dates you need.' + (someOurs ? ' Where the insurer has not confirmed a network, the page says so.' : '')],
     ordered.length ? ['What can I book a visit for?', (listedReasons ? 'Among others: ' : 'The visit reasons ' + BRAND + ' offers here are the usual ones for ' + aOrAn(inWords(prov.primary_specialty.label)) + ', among others: ') + listText(ordered.slice(0, 6).map(r => inWords(r.label)), 6) + '.'] : null,
     ['Can I see ' + shortName + ' by video?', (prov.visit_types || []).includes('video') ? 'Yes, for some visit reasons. Times by video are marked when you book.' : 'No, only in person.'],
-    facility ? null : ['Which hospitals does ' + shortName + ' work with?', (prov.hospitals || []).length ? listText(prov.hospitals.map(x => x.name), 5) + '.' : 'The record lists none.'],
+    facility ? null : ['Which hospitals is ' + shortName + ' affiliated with?', (prov.hospitals || []).length ? listText(prov.hospitals.map(x => x.name), 5) + '.' : 'The record lists none.'],
     ['What do patients say?', revSum.count ? 'The average is ' + rating(revSum.overall) + ' out of 5 from ' + count(revSum.count, 'review') + '.' : 'There are no reviews yet.']].filter(Boolean);
   const faqs = h('section', {class: 'psec faq', id: 'faqs'}, h('h2', {class: 'psec-title'}, 'Frequently asked questions'), qa.map(([t, a]) => accordion(t, h('p', {}, a))));
   const top = h('p', {}, h('button', {type: 'button', class: 'btn btn-outline', onclick: () => window.scrollTo({top: 0, behavior: 'smooth'})}, 'Back to top'));
