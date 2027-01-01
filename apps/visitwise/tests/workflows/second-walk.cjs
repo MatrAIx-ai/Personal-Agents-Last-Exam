@@ -32,6 +32,10 @@ test('an adult, or nobody in particular, gets primary care first and no pediatri
   const near = every(f, {query: 'checkup', sort: 'distance'});
   assert.equal(near.listed_first, null);
   assert.deepEqual(near.results.map(r => r.distance_miles), [...near.results.map(r => r.distance_miles)].sort((a, b) => a - b));
+  // A reason that is a child's finds pediatricians for nobody in particular; an adult is told why a children's practice has nobody.
+  assert.ok(pediatric(search(f, {visit_reason_id: 'sick-child-visit'}).results[0]));
+  const clinic = search(f, {specialty_id: 'pediatricians', metro: 'la'}).results.map(r => r.provider.practice.id).find(id => every(f, {practice_id: id, metro: 'la'}).results.every(pediatric)), none = search(f, {practice_id: clinic, metro: 'la', patient_id: HUI, include_later: true});
+  assert.deepEqual([none.total, none.none_found.because, none.none_found.before > 0], [0, 'children_only', true]);
   // Every day, type and filter count is that of the list.
   assert.equal(every(f, {query: 'checkup'}).filter_options.visit_types.find(t => t.value === 'in_person').count, every(f, {query: 'checkup', visit_type: 'in_person'}).total);
 });
