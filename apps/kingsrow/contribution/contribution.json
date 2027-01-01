@@ -1,0 +1,391 @@
+{
+  "schema_version": "pale.app-contribution.v1",
+  "contract_revision": "0.4.0",
+  "app_id": "kingsrow",
+  "app_categories": [
+    "external"
+  ],
+  "runtime_manifest_ref": "app.json",
+  "interfaces": [
+    {
+      "interface_id": "agent-mcp",
+      "transport": "mcp.stdio",
+      "audience": [
+        "agent"
+      ],
+      "status": "implemented",
+      "entrypoint_ref": "service.cjs --role agent",
+      "operations": [
+        {
+          "name": "kingsrow.games.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "kingsrow.games.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "kingsrow.games.export_pgn",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "kingsrow.challenges.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "kingsrow.players.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "kingsrow.following.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "kingsrow.teams.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "kingsrow.teams.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "kingsrow.swiss.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "kingsrow.swiss.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "kingsrow.puzzles.next",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "kingsrow.puzzles.daily",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "kingsrow.puzzles.history",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "kingsrow.puzzles.dashboard",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "kingsrow.studies.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "kingsrow.studies.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "kingsrow.analysis.position",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "kingsrow.notifications.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "kingsrow.games.move",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "kingsrow.games.offer_draw",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "kingsrow.games.respond_draw",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "kingsrow.games.abort",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "kingsrow.games.resign_preview",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "kingsrow.games.resign",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "kingsrow.challenges.create",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "kingsrow.challenges.respond",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "kingsrow.challenges.cancel",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "kingsrow.following.follow",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "kingsrow.following.unfollow",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "kingsrow.teams.request_join",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "kingsrow.teams.leave",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "kingsrow.swiss.join",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "kingsrow.swiss.withdraw",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "kingsrow.puzzles.attempt",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "kingsrow.studies.create",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "kingsrow.studies.update",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "kingsrow.studies.add_chapter",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "kingsrow.studies.update_chapter",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "kingsrow.studies.delete_chapter",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "kingsrow.studies.delete_preview",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "kingsrow.studies.delete",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "kingsrow.notifications.mark_read",
+          "effect": "write",
+          "caller": "agent"
+        }
+      ]
+    },
+    {
+      "interface_id": "infra-mcp",
+      "transport": "mcp.stdio",
+      "audience": [
+        "infra"
+      ],
+      "status": "implemented",
+      "entrypoint_ref": "service.cjs --role infra",
+      "operations": [
+        {
+          "name": "env.reset",
+          "effect": "admin",
+          "caller": "infra"
+        },
+        {
+          "name": "env.load_seed",
+          "effect": "admin",
+          "caller": "infra"
+        },
+        {
+          "name": "env.apply_event",
+          "effect": "admin",
+          "caller": "infra"
+        },
+        {
+          "name": "env.snapshot",
+          "effect": "admin",
+          "caller": "infra"
+        },
+        {
+          "name": "env.event_status",
+          "effect": "admin",
+          "caller": "infra"
+        },
+        {
+          "name": "env.validate_bundle",
+          "effect": "admin",
+          "caller": "infra"
+        }
+      ]
+    }
+  ],
+  "state": {
+    "owner": "app",
+    "isolation_keys": [
+      "run_id",
+      "app_id"
+    ],
+    "seed_schema_ref": "schemas/seed.schema.json",
+    "snapshot_includes_assets": true,
+    "reset_scope": "app_instance",
+    "version_checks": "implemented",
+    "idempotent_writes": "implemented",
+    "concurrency_control": "Per-App lock and optimistic epoch/revision check",
+    "commit_confirmation": "committed + epoch/revision; failures preserve business state",
+    "outbox_atomic_with_business_state": "unsupported"
+  },
+  "events": {
+    "accepts": [
+      {
+        "type": "kingsrow.game.opponent_moved",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "kingsrow.game.draw_offered",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "kingsrow.game.draw_answered",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "kingsrow.game.opponent_resigned",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "kingsrow.challenge.received",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "kingsrow.challenge.answered",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "kingsrow.player.followed",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "kingsrow.team.join_decided",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "kingsrow.swiss.round_started",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      },
+      {
+        "type": "kingsrow.swiss.game_finished",
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented"
+      }
+    ],
+    "emits": [],
+    "trigger_owner": "task_and_infra"
+  },
+  "shared_data": {
+    "identity_binding_ref": "fixtures/binding.json",
+    "account_model_ref": "schemas/seed.schema.json",
+    "cross_app_references": false,
+    "asset_catalog_refs": [
+      "assets.catalog.json"
+    ]
+  },
+  "gui_ref": "gui.json",
+  "notification_channels": [],
+  "subscriptions": {
+    "business_owner": "source_app",
+    "routing_owner": "infra",
+    "task_binding_required": true,
+    "preferences_seed_ref": null,
+    "status": "unsupported"
+  },
+  "dependencies": {
+    "core_api": "1.2.0",
+    "required_apps": [],
+    "services": []
+  },
+  "extensions": [],
+  "asset_runtime": {
+    "implemented_descriptor_versions": [
+      "pale.asset-descriptor.v1"
+    ],
+    "implemented_mime_types": [
+      "image/png",
+      "image/jpeg",
+      "audio/mpeg",
+      "audio/wav",
+      "video/mp4",
+      "application/json"
+    ],
+    "implemented_storage_adapters": [
+      "storage.file",
+      "storage.inline"
+    ],
+    "max_assets": 64,
+    "max_bundle_bytes": 1048576
+  },
+  "messaging": {
+    "publishes": [],
+    "receives": [],
+    "envelope": "cloudevents/1.0"
+  }
+}

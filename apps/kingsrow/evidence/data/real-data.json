@@ -1,0 +1,378 @@
+{
+ "schema": "pale.real-data.v1",
+ "app": "kingsrow",
+ "timezone": "America/Chicago",
+ "product": "Lichess",
+ "seed_files": [
+  "data/evaluation/seed.json"
+ ],
+ "labels": "evidence/data/labels.json",
+ "kinds": [
+  {
+   "kind": "games",
+   "path": "games",
+   "id_field": "id",
+   "date_field": "started_at",
+   "public": true,
+   "time_sensitive": false,
+   "people_fields": [
+    "white_id",
+    "black_id"
+   ],
+   "people": "invented",
+   "distribution_fields": [
+    "perf",
+    "result"
+   ],
+   "identifying_fields": [
+    "white",
+    "black",
+    "game_id",
+    "event_id",
+    "link"
+   ],
+   "note": "Correspondence games and Swiss round games. Each label names its source month; page_sha256 is the SHA-256 of the filtered extract the game was read from."
+  },
+  {
+   "kind": "swiss",
+   "path": "swiss",
+   "id_field": "id",
+   "date_field": "starts_at",
+   "public": true,
+   "time_sensitive": false,
+   "text_fields": [
+    "name"
+   ],
+   "text_policy": "facts-only",
+   "people_fields": [
+    "players"
+   ],
+   "people": "invented",
+   "distribution_fields": [
+    "perf"
+   ],
+   "identifying_fields": [
+    "event_id",
+    "link"
+   ]
+  },
+  {
+   "kind": "puzzles",
+   "path": "puzzles",
+   "id_field": "id",
+   "date_field": null,
+   "public": true,
+   "time_sensitive": false,
+   "catalogue": true,
+   "filters": [],
+   "identifying_fields": [
+    "puzzle_id",
+    "game_id",
+    "link"
+   ],
+   "note": "Themes are a list, so the per-theme and per-rating-band counts against the database are in record-kinds.md, not in filters. date_field is null because pool puzzles have no daily_date; daily puzzles by month are in data/evaluation/coverage.json."
+  },
+  {
+   "kind": "players",
+   "path": "players",
+   "id_field": "id",
+   "date_field": null,
+   "public": false,
+   "reason": "Lichess publishes player profiles, but they describe real people: under the naming rule every player is invented, and Lichess usernames stay in the author's local provenance map.",
+   "text_fields": [
+    "bio"
+   ],
+   "text_policy": "facts-only",
+   "people_fields": [
+    "display_name"
+   ],
+   "people": "invented"
+  },
+  {
+   "kind": "teams",
+   "path": "teams",
+   "id_field": "id",
+   "date_field": "created_at",
+   "public": false,
+   "reason": "Lichess publishes team pages, but they name real people and groups: under the naming rule both clubs and their members are invented.",
+   "text_fields": [
+    "name",
+    "description"
+   ],
+   "text_policy": "facts-only",
+   "people_fields": [
+    "leaders",
+    "members"
+   ],
+   "people": "invented"
+  },
+  {
+   "kind": "puzzle_attempts",
+   "path": "puzzle_attempts",
+   "id_field": "id",
+   "date_field": "at",
+   "public": false,
+   "reason": "Daniela's own puzzle history; Lichess shows it only to the account."
+  },
+  {
+   "kind": "challenges",
+   "path": "challenges",
+   "id_field": "id",
+   "date_field": "created_at",
+   "public": false,
+   "reason": "Challenges between two accounts are never published.",
+   "text_fields": [
+    "message"
+   ],
+   "text_policy": "facts-only"
+  },
+  {
+   "kind": "studies",
+   "path": "studies",
+   "id_field": "id",
+   "date_field": "created_at",
+   "public": false,
+   "reason": "Daniela's own private or unlisted studies; chapters that import her games carry the real moves.",
+   "text_fields": [
+    "name"
+   ],
+   "text_policy": "facts-only"
+  },
+  {
+   "kind": "notifications",
+   "path": "notifications",
+   "id_field": "id",
+   "date_field": "at",
+   "public": false,
+   "reason": "The account's own notifications."
+  }
+ ],
+ "selection": "6 games per source month (3 date-shifted for 2026-12) with Termination Normal or Time forfeit, 20-55 moves, one side rated 1550-1850 (becomes Daniela) one complete real rapid event (5-9 rounds, 8-29 players) per Thursday 2025-01-02..2026-12-03 and one blitz event per Thursday 2026-10-01..2026-12-03, from the same source month; Daniela takes a participant rated 1550-1850 who played every round on 85% of Thursdays all daily puzzles dated 2025-01-01..2026-12-31, then dates without one are filled from a 2,000-puzzle pool stratified by rating band and first theme (label mixed) The default seed holds every correspondence game, every Swiss event (older ones with final standings only), Daniela's own Swiss games (moves of those before 2025-12-09 in the partitions), the daily puzzles from 2026-09-10, the puzzles of her attempts since then and 150 pool puzzles. Partitions hold the rest; see evidence/README.md.",
+ "product_counts": [
+  {
+   "kind": "puzzles",
+   "query": "every puzzle in lichess_db_puzzle.csv.zst as collected (DailyDate up to 2026-12-01)",
+   "count": 6217718,
+   "captured": "2026-12-28"
+  }
+ ],
+ "product_domains": [
+  "lichess.org",
+  "lichess1.org",
+  "lichess.ovh",
+  "lichess.dev"
+ ],
+ "clocks": {
+  "data/evaluation/seed.json": "2026-12-09T20:00:00-06:00"
+ },
+ "pictures": {
+  "policy": "No product pictures. Pieces are the Cburnett set from Wikimedia Commons; the board is drawn in CSS.",
+  "licence": "BSD (Cburnett pieces by Colin M.L. Burnett, the BSD option of their GFDL/BSD/GPL licence); see gui/public/pieces/SOURCE.txt"
+ },
+ "note": "Sources (URL, licence, collection.collected_at) are declared once, in contribution/dataset.json. local_collection, local_distributions and leak_scan are written by collect_stats.py from the author's raw extracts (dev/data/real_data_local.cjs writes its parsed file); everything else by dev/real-data.cjs.",
+ "local_collection": [
+  {
+   "kind": "games",
+   "records": 87426,
+   "pages": 46,
+   "raw_files": 46,
+   "raw_bytes": 86801856,
+   "raw_list_sha256": "4f0903d30a231dbf2c718a389d67971ee9787b219d9950b69b58a9d385a36413",
+   "by_source": {
+    "lichess-db-2025-01": 5525,
+    "lichess-db-2025-02": 3868,
+    "lichess-db-2025-03": 7718,
+    "lichess-db-2025-04": 3997,
+    "lichess-db-2025-05": 2076,
+    "lichess-db-2025-06": 3211,
+    "lichess-db-2025-07": 4198,
+    "lichess-db-2025-08": 1364,
+    "lichess-db-2025-09": 1885,
+    "lichess-db-2025-10": 4067,
+    "lichess-db-2025-11": 2732,
+    "lichess-db-2025-12": 4412,
+    "lichess-db-2026-01": 5106,
+    "lichess-db-2026-02": 2200,
+    "lichess-db-2026-03": 3143,
+    "lichess-db-2026-04": 1350,
+    "lichess-db-2026-05": 5408,
+    "lichess-db-2026-06": 1721,
+    "lichess-db-2026-07": 3746,
+    "lichess-db-2026-08": 5650,
+    "lichess-db-2026-09": 4033,
+    "lichess-db-2026-10": 1663,
+    "lichess-db-2026-11": 8353
+   },
+   "by_month": {
+    "2024-12": 1169,
+    "2025-01": 8201,
+    "2025-02": 7587,
+    "2025-03": 1346,
+    "2025-04": 4563,
+    "2025-05": 2903,
+    "2025-06": 2183,
+    "2025-07": 3825,
+    "2025-08": 1818,
+    "2025-09": 1318,
+    "2025-10": 5213,
+    "2025-11": 2258,
+    "2025-12": 3566,
+    "2026-01": 6106,
+    "2026-02": 2678,
+    "2026-03": 1781,
+    "2026-04": 1750,
+    "2026-05": 5344,
+    "2026-06": 1184,
+    "2026-07": 5401,
+    "2026-08": 4537,
+    "2026-09": 4095,
+    "2026-10": 1408,
+    "2026-11": 7192
+   },
+   "dates": [
+    "2026-12-28"
+   ]
+  },
+  {
+   "kind": "swiss",
+   "records": 3406,
+   "pages": 23,
+   "raw_files": 23,
+   "raw_bytes": 79915865,
+   "raw_list_sha256": "54d4a4de9d05c18a4daa169905fb758154877618f45e2ad53b5de04d8c7240c3",
+   "by_source": {
+    "lichess-db-2025-01": 191,
+    "lichess-db-2025-02": 105,
+    "lichess-db-2025-03": 121,
+    "lichess-db-2025-04": 178,
+    "lichess-db-2025-05": 92,
+    "lichess-db-2025-06": 122,
+    "lichess-db-2025-07": 244,
+    "lichess-db-2025-08": 84,
+    "lichess-db-2025-09": 84,
+    "lichess-db-2025-10": 163,
+    "lichess-db-2025-11": 95,
+    "lichess-db-2025-12": 171,
+    "lichess-db-2026-01": 171,
+    "lichess-db-2026-02": 98,
+    "lichess-db-2026-03": 133,
+    "lichess-db-2026-04": 94,
+    "lichess-db-2026-05": 240,
+    "lichess-db-2026-06": 82,
+    "lichess-db-2026-07": 188,
+    "lichess-db-2026-08": 199,
+    "lichess-db-2026-09": 154,
+    "lichess-db-2026-10": 79,
+    "lichess-db-2026-11": 318
+   },
+   "by_month": {
+    "2024-12": 63,
+    "2025-01": 230,
+    "2025-02": 116,
+    "2025-03": 75,
+    "2025-04": 186,
+    "2025-05": 100,
+    "2025-06": 145,
+    "2025-07": 211,
+    "2025-08": 80,
+    "2025-09": 73,
+    "2025-10": 176,
+    "2025-11": 97,
+    "2025-12": 148,
+    "2026-01": 206,
+    "2026-02": 120,
+    "2026-03": 101,
+    "2026-04": 105,
+    "2026-05": 218,
+    "2026-06": 70,
+    "2026-07": 207,
+    "2026-08": 190,
+    "2026-09": 161,
+    "2026-10": 70,
+    "2026-11": 258
+   },
+   "dates": [
+    "2026-12-28"
+   ]
+  },
+  {
+   "kind": "puzzles",
+   "records": 2604,
+   "pages": 1,
+   "raw_files": 1,
+   "raw_bytes": 311006374,
+   "raw_list_sha256": "c30be17dc4bd4f904d5af8e19e79ba78e91f75b0d3455b8a046cf6abedc7e731",
+   "by_source": {
+    "lichess-puzzles": 2604
+   },
+   "by_month": {
+    "2025-01": 27,
+    "2025-02": 23,
+    "2025-03": 24,
+    "2025-04": 26,
+    "2025-05": 28,
+    "2025-06": 30,
+    "2025-07": 26,
+    "2025-08": 28,
+    "2025-09": 27,
+    "2025-10": 27,
+    "2025-11": 29,
+    "2025-12": 26,
+    "2026-01": 30,
+    "2026-02": 24,
+    "2026-03": 26,
+    "2026-04": 22,
+    "2026-05": 26,
+    "2026-06": 26,
+    "2026-07": 22,
+    "2026-08": 28,
+    "2026-09": 26,
+    "2026-10": 25,
+    "2026-11": 27,
+    "2026-12": 2001
+   },
+   "dates": [
+    "2026-12-28"
+   ]
+  }
+ ],
+ "local_distributions": {
+  "games": {
+   "perf": {
+    "correspondence": 7744,
+    "blitz": 31704,
+    "classical": 2644,
+    "rapid": 35708,
+    "bullet": 9626
+   },
+   "result": {
+    "1/2-1/2": 4835,
+    "0-1": 40863,
+    "1-0": 41589,
+    "*": 139
+   }
+  },
+  "swiss": {
+   "perf": {
+    "blitz": 1369,
+    "classical": 203,
+    "rapid": 1597,
+    "bullet": 230,
+    "ultrabullet": 7
+   }
+  }
+ },
+ "leak_scan": {
+  "run_at": "2027-01-01",
+  "terms": 191372,
+  "hits": 0,
+  "covers": [
+   "black",
+   "event_id",
+   "game_id",
+   "link",
+   "puzzle_id",
+   "white"
+  ]
+ }
+}
