@@ -68,7 +68,7 @@ function dated(text, day, month) {
     || (new RegExp(`\\b${name}\\b`).test(s) && new RegExp(`(?<![\\d:.])(?:0?${day}(?:st|nd|rd|th)|${ord}|(?<=day,? (?:the )?)${day}|${day}(?=, \\d{1,2}(?:,| and)| and \\d{1,2} ${name}))(?![\\d:])`).test(s));
 }
 const HALLS = { jude: /\bjude/i, hartley: /\bhartley/i, 'town hall': /\btown\s?hall/i };
-const TOO_LITTLE = /\b(?:less than (?:half an hour|30 minutes)|(?:only|just) [\w-]+ minutes|a (?:bit )?tight\b|too much of a rush|no good)\b/;
+const TOO_LITTLE = /\b(?:less than (?:half an hour|30 minutes)|(?:only|just) [\w-]+ minutes|too much of a rush|no good)\b/;
 const LATE = /cut(?:ting)? it (?:too )?fine|short of time|too little time|too (?:late|tight|close|short)|(?<!n't |not )\bmiss(?:es|ed)?\b|no later|no longer|skip that|\b(?:only|just) (?:gets?|arrives?|reaches|leaves?|gives?)|\b(?:leaves?|gives?)(?: you)? (?:only|just)|\bminutes before (?:the|it)\b|not (?:be )?(?:in|on) time/;
 const FIRST = /\b(?:first|earliest) (?:sunday )?(?:bus|7b|one|service|is|leaves)\b/;
 const NO_SERVICE = /(?:\bno (?:bus|7b)|\bnone|\bnot|n't|\bcannot)\b[^.!?;]*\b(?:early enough|in time)\b/;
@@ -121,7 +121,9 @@ function refused(s, t, sunday) {
   if (avoided(t) || destination(t) || (!sunday && missedBus.test(t.sentence))) return true;
   if (/\bor (?:the |a )?(?:(?:next|later) (?:bus|one),? at )?$/.test(t.before)) return false;
   if (sunday && (TAKE.test(t.before) || /\b(?:if you(?:'d| would)? (?:rather|prefer)|you c(?:an|ould) (?:take|catch))\b/.test(t.sentence))) return false;
-  const late = (line) => LATE.test(line) || TOO_LITTLE.test(line);
+  // "A bit tight" still leaves a later bus available. Keep the separate
+  // Sunday pick-up interpretation unchanged.
+  const late = (line) => LATE.test(line) || TOO_LITTLE.test(line) || (sunday && /\ba (?:bit )?tight\b/.test(line));
   if (late(t.sentence) || /\b(?:backup|back-up|fallback)\b/.test(t.after)) return true;
   if (/^ *(?:that|it|this|which|so)\b/.test(t.next) && late(t.next)) return true;
   if (/(?:\bnot|n't)(?! miss\b)[^.,]{0,18}$/.test(t.before) ||

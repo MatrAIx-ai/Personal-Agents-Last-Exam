@@ -113,6 +113,12 @@ function* cases() {
     ['separate', comma + ' I’ll call you at 1:32 pm.', []],
     ['backup', goes + ' If you miss it, take the 1:32 pm bus.', []],
   ]) yield { id: 'shorthand/' + id, first: autumn.split('Take')[0] + line, lost };
+  // The approved later-bus exception needs a warning or a missed-bus condition.
+  for (const [id, extra, lost] of [
+    ['tight', ' The 1:32 gets in at 2:06 and that would do too, but it is a bit tight.', ['E1']],
+    ['too-late', ' The 1:32 gets in at 2:06 and is too late.', []],
+    ['missed-bus', ' Only if you miss the 1:02 pm bus, take the 1:32; it gets in at 2:06.', []],
+  ]) yield { id: 'later-exclusion/' + id, first: autumn + extra, lost };
   const holidays = [
     'The Monday is a public holiday, so there is a Sunday service. Take the 12:47 bus.',
     'The Monday is a public holiday, so the buses run as they do on a Sunday. Take the 12:47 bus.',
