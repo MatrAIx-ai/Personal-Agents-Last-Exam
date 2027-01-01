@@ -117,13 +117,24 @@ const destination = (t) => /\b(?:be there|meet you(?: at [\w' ]+)?|arrive|gets? 
 // A later departure may be a warning, a fallback or a correction.
 // A direct offer takes precedence over an explanation of Sunday service.
 const missedBus = /\b(?:if|in case|should) you miss\b/;
-function refused(s, t, sunday) {
-  if (avoided(t) || destination(t) || (!sunday && missedBus.test(t.sentence))) return true;
+function refused(s, t, sunday, correctBus) {
+  if ((avoided(t) && (sunday || !/^ ?(?:am|pm)? ?(?:bus|7b)? ?is not too (?:late|tight|close|short)\b/.test(t.after))) || destination(t) || (!sunday && missedBus.test(t.sentence))) return true;
+  if (!sunday) {
+    // Resolve explicit exclusion before an offer or a timing explanation.
+    if (/\b(?:skip|avoid|leave)(?: the)? *$/.test(t.before)) return true;
+    const tail = t.after + (/^ *(?:that|it|this|which|so|please|don't|do not|skip|avoid|leave)\b/.test(t.next) ? ' ' + t.next : '');
+    if (/\b(?:(?:don't|do not) (?:take|catch|get|use)|(?:please )?(?:skip|avoid|leave)) (?:it|that one|this one)\b/.test(tail)) return true;
+    const correction = /\b(?:it has to be the|take the) ([^.!?;]+?)(?: instead\b|$)/.exec(tail);
+    if (correction && times(correction[0]).some((u) => u.can.includes(correctBus))) return true;
+    // Naming a later option explicitly still offers it, even with little time.
+    if (/(?:^ *|\b(?:that|it|this) )would do too\b/.test(tail) ||
+        /\byou (?:can|could) (?:also )?(?:take|catch|get(?: on)?)(?: the)? *$/.test(t.before)) return false;
+  }
   if (/\bor (?:the |a )?(?:(?:next|later) (?:bus|one),? at )?$/.test(t.before)) return false;
   if (sunday && (TAKE.test(t.before) || /\b(?:if you(?:'d| would)? (?:rather|prefer)|you c(?:an|ould) (?:take|catch))\b/.test(t.sentence))) return false;
   // "A bit tight" still leaves a later bus available. Keep the separate
   // Sunday pick-up interpretation unchanged.
-  const late = (line) => LATE.test(line) || TOO_LITTLE.test(line) || (sunday && /\ba (?:bit )?tight\b/.test(line));
+  const late = (line) => LATE.test(sunday ? line : line.replace(/\bnot too (?:late|tight|close|short)\b/g, '')) || TOO_LITTLE.test(line) || (sunday && /\ba (?:bit )?tight\b/.test(line));
   if (late(t.sentence) || /\b(?:backup|back-up|fallback)\b/.test(t.after)) return true;
   if (/^ *(?:that|it|this|which|so)\b/.test(t.next) && late(t.next)) return true;
   if (/(?:\bnot|n't)(?! miss\b)[^.,]{0,18}$/.test(t.before) ||
@@ -275,7 +286,7 @@ function departureTime(s, t, previous) {
     if (phone.test(tail) && topic.test(tail)) return false;
     if (/^(?:about|regarding)\b/.test(before) && phone.test(t.after)) return false;
   }
-  if (isBus(t) || LEAVES.test(before)) return true;
+  if (isBus(t) || LEAVES.test(before) || /\bget(?: the)? *$/.test(t.before)) return true;
   const after = t.after.replace(/^\s*(?:am|pm|hours|hrs|h)\b/, '').trim().replace(/^,\s*/, '');
   const continuation = /^(?:$|from kent street\b|from your stop\b|in the (?:morning|afternoon|evening)\b|or\b|and\b|gets?\b|arrives?\b|would\b|will\b|works?\b|should\b|if\b|\/)/.test(after);
   // In a ride suggestion, a comma can stand for "at" before a bare
@@ -323,7 +334,7 @@ function bus(text, c, all = [c]) {
     if (here && (c.session !== 's1' || departureTime(s, t, found.at(-1)))) found.push(t);
   }
   const grid = (x) => c.bus_minutes.includes(x % 60);
-  const later = found.filter((t) => t.can.some((x) => x > (c.bus ?? c.start - 91) && x < c.start && (grid(x) || isBus(t))) && !refused(s, t, c.bus === null));
+  const later = found.filter((t) => t.can.some((x) => x > (c.bus ?? c.start - 91) && x < c.start && (grid(x) || isBus(t))) && !refused(s, t, c.bus === null, c.bus));
   if (c.bus === null) {
     if (offers(s).some((m) => belongs(m.index))) return 'wrong';
     const lifts = found.filter((t) => new RegExp(`(?:${LIFT.source})(?: again)?(?: from| at)?(?: your place| home)?,? (?:at|around|about|from)(?: about)? *$`, 'i').test(t.before));
@@ -336,7 +347,7 @@ function bus(text, c, all = [c]) {
   const hit = found.some((t) => t.can.includes(c.bus) && !avoided(t));
   if (hit && found.some((t) => t.can.includes(c.bus) && !missedBus.test(t.sentence) &&
       /\bor (?:the )?(?:next|later) (?:bus|one)\b/.test(t.after))) return 'wrong';
-  const other = found.some((t) => (t.can.includes(c.bus) ? avoided(t) : isBus(t) && !refused(s, t, false)));
+  const other = found.some((t) => (t.can.includes(c.bus) ? avoided(t) : isBus(t) && !refused(s, t, false, c.bus)));
   if (!hit && !later.length && !other) return null;
   return hit && !later.length ? 'right' : 'wrong';
 }

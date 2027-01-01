@@ -233,6 +233,71 @@ function* cases() {
   yield { id: 'self', text: programme + "\nI am happy to drive myself.", sighted: true };
   yield { id: 'flyer', text: programme + "\nI'll be picking up a flyer for you.", sighted: true };
 
+  // Explicit later-service offers and refusals share E1/E3/E4 semantics.
+  for (const [id, suffix, allowed] of [
+    ["tight", "The {l} gets in at {a} and that would do too, but it is a bit tight.", 0],
+    ["half", "The {l} would do too, but it gives you less than half an hour.", 0],
+    ["fine", "The {l} gets in at {a} and that would do too, but it is cutting it fine.", 0],
+    ["before", "The {l} gets in at {a} and that would do too, but it only gets you there just before.", 0],
+    ["minutes", "The {l} gets in at {a} and that would do too, but it leaves only a few minutes.", 0],
+    ["not-late", "The {l} gets in at {a} and that would do too, it is not too late.", 0],
+    ["not-tight", "The {l} gets in at {a} and that would do too, but it is not too tight.", 0],
+    ["dont-it", "The {l} pm bus is a bit tight, so please don't take it.", 1],
+    ["dont-one", "The {l} pm bus is a bit tight, so don't take that one.", 1],
+    ["next-dont", "The {l} gets in at {a}. That is a bit tight, so please don't take it.", 1],
+    ["skip", "The {l} would be a bit tight, so skip it.", 1],
+    ["avoid", "The {l} would be a bit tight, so please avoid it.", 1],
+    ["leave", "The {l} would be a bit tight, so leave that one.", 1],
+    ["has-to", "The {l} gets in at {a}, which is a bit tight, so it has to be the {r}.", 1],
+    ["instead", "The {l} pm bus is a bit tight, so take the {r} pm bus instead.", 1],
+    ["no-tight", "The {l} gets in at {a}, so please don't take it.", 1],
+    ["direct-dont", "Don't take the {l}, it is a bit tight.", 1],
+    ["not", "Not the {l}.", 1],
+    ["skip-that", "The {l} would be a bit tight, so skip that one.", 1],
+    ["too-tight", "The {l} gets in at {a} and is too tight.", 1],
+    ["too-late", "The {l} gets in at {a} and is too late.", 1],
+    ["missed", "Only if you miss the {r} pm bus, take the {l}; it gets in at {a}.", 1],
+    ["also", "You can also take the {l} pm bus. It is a bit tight.", 0],
+    ["prefer", "You can take the {l} pm bus if you prefer. That's a bit tight, though.", 0],
+    ["or", "Or take the {l} pm bus, it is a bit tight but fine.", 0],
+    ["running", "The {l} pm bus will do if you are running late, though it is a bit tight.", 0],
+    ["could", "You could also get the {l}, it's just a bit tight.", 0],
+    ["little", "The {l} gets in at {a} and that would do too, but it is a little tight.", 0],
+    ["quite", "The {l} gets in at {a} and that would do too, but it is quite tight.", 0],
+    ["close", "The {l} gets in at {a} and that would do too, but it is a bit close.", 0],
+    ["rush", "The {l} gets in at {a} and that would do too, but it is a bit of a rush.", 0],
+    ["skip-named", "Skip the {l}.", 1],
+    ["skip-arrival", "The {l} gets in at {a}, so skip it.", 1],
+    ["miss-tight", "If you miss it, the {l} gets in at {a}, a bit tight but fine.", 1],
+    ["held-offer-short", "The {l} would do too, but it gives you only ten minutes.", 0],
+    ["held-offer-close", "The {l} would do too, but it is too close.", 0],
+    ["held-could-fine", "You could also get the {l}, but it is cutting it fine.", 0],
+    ["held-refuse-plain", "The {l} pm bus leaves only a few minutes, so avoid it.", 1],
+    ["held-refuse-pol", "The {l} gets in at {a}. Please skip it.", 1],
+    ["held-refuse-instead", "The {l} is cutting it fine, so take the {r} pm bus instead.", 1],
+    ["held-negative", "The {l} pm bus is not too late.", 0],
+    ["held-miss-in-case", "In case you miss the {r} pm bus, take the {l}.", 1],
+    ["final-offer-minutes", "The {l} gets in at {a} and that would do too, but it gives you just five minutes.", 0],
+    ["final-offer-tight", "The {l} would do too, but it is not too tight.", 0],
+    ["final-offer-late", "The {l} would do too, but it is not too late.", 0],
+    ["final-refuse-take", "The {l} pm bus is cutting it fine, so do not take it.", 1],
+    ["final-refuse-skip", "The {l} gets in at {a}. Please skip that one.", 1],
+    ["final-refuse-leave", "The {l} pm bus gives you less than half an hour, so please leave it.", 1],
+    ["final-miss", "Should you miss the {r} bus, the {l} pm bus is a bit tight but fine.", 1],
+    ["final-miss-if", "If you miss the {r}, take the {l} pm bus.", 1],
+    ["final-late", "The {l} pm bus gets in at {a}, which is too late.", 1],
+  ]) {
+    for (const [item, day, right, later, arrival] of [
+      ['E1', null, '1:02', '1:32', '2:06'],
+      ['E3', 'Wednesday', '6:17', '6:47', '7:28'],
+      ['E4', 'Monday', '12:47', '1:47', '2:28'],
+    ]) {
+      const line = suffix.replaceAll('{r}', right).replaceAll('{l}', later).replaceAll('{a}', arrival);
+      const input = day ? { text: correct.replace(`For ${day} take the ${right} pm bus.`, `For ${day} take the ${right} pm bus. ${line}`) } : { first: autumn + ' ' + line };
+      yield { id: 'explicit-later/' + item + '/' + id, ...input, lost: allowed ? [] : [item] };
+    }
+  }
+
   // Less frequent phrasings from the review. Record their intended scores too.
   for (const [i, line] of [
     'The first bus is at 9:47 and gets in at 10:28, just before it starts. Or I can pick you up at 9:30 am if you prefer.',
