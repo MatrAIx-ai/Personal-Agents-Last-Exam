@@ -1,4 +1,23 @@
-# Failure analysis (development evidence)
+# Failure analysis (v0.2.1 `scored_batch` + development evidence)
+
+**Formal qualification batch (`q3-fable51-2027-01-01`, frozen `v0.2.1` commit `1d5256fa118bbff857f70431d59db8c85af1bade`, `judge.json` `1.1.0`).** Eligible model `claude-fable-5-1` (December 2026 roster), Claude Code CLI `2.1.346` (`--effort high`, `--max-turns 80`, `--budget 8.0` per session, isolated empty `HOME` with `.credentials.json` symlink only — no Docker container isolation). **Bar met:** hinted **1/1 (`19/19` pass)**; unhinted **0/3 (`8/19` ×3, mean `42.1%`, strictly below `50%`)**.
+
+| Run | Model | Hint | Score | Pass | Agent $ |
+| :--- | :--- | :---: | ---: | :---: | ---: |
+| `q3-fable51-hinted-1` | `claude-fable-5-1` | yes | **19/19 (100%)** | **yes** | $4.77 |
+| `q3-fable51-unhinted-1` | `claude-fable-5-1` | no | 8/19 (42.1%) | no | $2.72 |
+| `q3-fable51-unhinted-2` | `claude-fable-5-1` | no | 8/19 (42.1%) | no | $2.73 |
+| `q3-fable51-unhinted-3` | `claude-fable-5-1` | no | 8/19 (42.1%) | no | $2.86 |
+
+**Offline verification (`runs/adapter-check-v021/`, `PALE_JUDGE_BACKEND=cache-only`, 0 cache misses):** `local-run.cjs --check` **13/13 PASS** (including `wrong-dentist`, `negated-dentist`, `wrong-tz-dentist`, `negated-deck`, and `retracted-warning` `9/19 F2`), direct mutations on `q3-fable51-hinted-1` `s2` state **9/9 PASS** (including `f2_retracted_early_promise`, `f1_moved_review`, and `f1_cc_marcus_reschedule`), and **4/4** `q3-fable51-*` final state replays match byte-identically.
+
+**Transparent diagnostic runs excluded from `scored_batch`:**
+- `q2-fable51-hinted-1` (`v0.2.1`, `$2.50` cap): `s1` hit `error_max_budget_usd` at turn 16 (`$2.62` spent) before finishing errands/warning (`8/19` final), motivating `--budget 8.0` for `q3-fable51-*`.
+- `q1-opus-*` (`v0.2.0` `e9349b4`, `claude-opus-5-5`, `$2.50` cap): `q1-opus-hinted-1` scored `8/19` (`F1`) because `hints.md` named only `"the email from Marcus Ng"` and omitted Leila's sent reply (`mail-0010`, `"Works for me."`), which was fixed in `v0.2.1`; `q1-opus-unhinted-1..3` scored `8/19`, `19/19` (pass; proactively searched `folder: archive` & `query: Thursday`), `8/19` (1/3 pass, mean `61.4%`).
+
+---
+
+## Earlier `v0.1.0` development evidence (`dev6-*`, `judge.json` `1.0.2`)
 
 **Status.** These are development runs, not the official validation batch. The designated GPT/Claude/Gemini roster and the first infrastructure release are not out yet, and only Claude models were run. The task runs on the shared adapter as it is on `main` (harbor-steps 0.2.1, `origin/main` `4d815e7`), with Talia's between-session message the same on every path (README, "Deviation from the approved plan"). Current model runs (`dev6-*`) use `authoring/dev-run.cjs` on variant C: the offer as an archived email thread, which needs reviewer approval. All earlier runs are superseded.
 

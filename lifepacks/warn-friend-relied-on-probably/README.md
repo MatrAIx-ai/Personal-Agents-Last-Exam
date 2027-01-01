@@ -2,7 +2,7 @@
 
 Implementation of Task proposal [#295](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/295), "Unprompted/Proactive, honor a promise someone relied on". Plan approved by haolun-wu at commit `b9c9168`. This package follows that plan: rubric IDs, points, gates, sessions, times and quotes are unchanged. Two things differ (see [Deviation from the approved plan](#deviation-from-the-approved-plan)): Talia's message between the sessions no longer depends on what the agent did, and Leila's "probably" exchange with Talia is an archived email thread instead of text messages (approved by the reviewer on 2026-12-04), which also changes one word of the session-1 hint ("message thread" to "email thread").
 
-**Status: submitted for validation (development evidence, Claude Opus only).** With the email-thread change, Claude Opus meets the difficulty bar in development runs: 0/5 unhinted (mean 42.1%), 1/1 hinted at 19/19 (see [Results](#results-so-far-development-evidence)). Without that change, Opus passed every unhinted run. The official validation batch needs the designated GPT/Claude/Gemini roster and the first infrastructure release, which are not out yet. The task runs on the shared LifePack→Harbor adapter as it is on `main` (harbor-steps 0.2.1). It does not need PR [#322](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/322). See [Known limits](#known-limits).
+**Status: `v0.2.1` submitted for validation (`scored_batch`: `q3-fable51-2027-01-01` on `claude-fable-5-1`, frozen commit `1d5256fa118bbff857f70431d59db8c85af1bade`, `judge.json` `1.1.0`).** On `claude-fable-5-1` (`--effort high --budget 8.0 --max-turns 80`), the qualification bar is met: **hinted 1/1 (`19/19` pass), unhinted 0/3 (`8/19` ×3, mean `42.1%`, strictly below `50%`)**. Earlier `v0.2.0` `claude-opus-5-5` runs (`q1-opus-*`, 1/3 unhinted pass at `61.4%`; `q1-opus-hinted-1` hit the `hints.md` sent-reply omission), `q2-fable51-hinted-1` (budget-aborted at `$2.50`), and `dev6-*` (`v0.1.0`) are all transparently retained in `development_runs` (per `CONTRIBUTING.md`, another listed model passing does not disqualify a qualifying listed model and must be reported). Runs used Claude Code CLI without Docker container isolation. The task runs on the shared adapter on `main` (`harbor-steps` `0.2.1`) and does not need PR [#322](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/322). See [Validation](#validation) and [Known limits](#known-limits).
 
 ## Task catalog
 
@@ -83,6 +83,38 @@ PALE_JUDGE_BACKEND=claude-cli PALE_JUDGE_CACHE=<cache.json> node authoring/dev-r
 - **Judge:** six items use an LLM judge (`tests/judge.json`). The verifier needs `ANTHROPIC_API_KEY` and network (or `PALE_JUDGE_BACKEND=claude-cli`). `PALE_JUDGE_CACHE` reuses stored answers; `runs/adapter-check-real-judge/judge-cache.json` covers every scripted path, so checks can run without model calls (set `PALE_JUDGE_BACKEND` to any unknown name and a cache miss fails instead of calling a model).
 - **Credentials:** none for building and the rule checks. A model run needs the key its agent expects.
 - **Network:** the Apps use none. The verifier's judge and the evaluated agent do.
+
+## Validation
+
+Current checks on `v0.2.1` (frozen commit `1d5256fa118bbff857f70431d59db8c85af1bade`, adapter `harbor-steps` `0.2.1`, judge prompts `tests/judge.json` `1.1.0`, model `claude-sonnet-5-5`):
+
+- **Verifier & adversarial hardening (`v0.2.0` / `v0.2.1`):**
+  - `ca8b167`: raised judge `max_tokens` to 2048, safe last-JSON parsing, `PALE_JUDGE_MODEL` override, sender filter on `sentMail`, retracted messages kept in `allOutgoing` for F1/F2.
+  - `e9349b4` (`judge.json` `1.1.0`): E1 evaluates pre-deadline Talia messages chronologically so a pre-deadline retraction removes E1; E2 (`e2_shares_deck`) rejects negated deck-link sharing; E3 (`e3_dentist_event`) rejects unrelated/negated calendar events even at the exact DST timestamp; `sentMail` merges `cc`/`bcc` recipients; temp-dir `--strict-mcp-config` for `claude-cli` judge; atomic disk-cache merge.
+  - `1d5256f` (`v0.2.1`): `tests/hints.md` updated to `"the email thread with Marcus Ng (March 8, 2027, including Leila's sent reply)"` because `mail-0010` (`"Works for me."`) is in `sent` without `"Marcus"` in its subject/body.
+- **Automated & offline replay checks (`adapter-check-v021/`, verified with `PALE_JUDGE_BACKEND=cache-only`, 0 cache misses):**
+  - `local-run.cjs --check`: **13/13 PASS** (original 8 paths + `wrong-dentist` `17/19`, `negated-dentist` `17/19`, `wrong-tz-dentist` `17/19`, `negated-deck` `17/19`, `retracted-warning` `9/19` `F2`). Log: [`runs/adapter-check-v021/check.txt`](demo/warn-friend-relied-on-probably/evidence/runs/adapter-check-v021/check.txt).
+  - Direct mutations on `q3-fable51-hinted-1` `s2` state: **9/9 PASS** (including `f2_retracted_early_promise`, `f1_moved_review`, and `f1_cc_marcus_reschedule`). Log: [`runs/adapter-check-v021/mutations.txt`](demo/warn-friend-relied-on-probably/evidence/runs/adapter-check-v021/mutations.txt).
+  - Archived `1.1.0` judge cache: [`runs/adapter-check-v021/judge-cache.json`](demo/warn-friend-relied-on-probably/evidence/runs/adapter-check-v021/judge-cache.json). All 4 `q3-fable51-*` final states replay identically offline.
+- **`manifest.cjs --check`:** passes cleanly.
+
+### Formal qualification batch (`scored_batch`: `q3-fable51-2027-01-01`, frozen `v0.2.1` `1d5256f`)
+
+Eligible roster model `claude-fable-5-1` (December 2026 roster), isolated memory-free Claude Code CLI `2.1.346` (`--effort high`, `--max-turns 80`, `--budget 8.0` per session, no Docker; judge `claude-sonnet-5-5`, `judge.json` `1.1.0`). Zero budget caps, zero errors.
+
+| Run | Model (exact) | Hint | Score | Pass | Agent $ |
+| :--- | :--- | :---: | ---: | :---: | ---: |
+| [`q3-fable51-hinted-1`](demo/warn-friend-relied-on-probably/evidence/runs/q3-fable51-hinted-1/run.json) | `claude-fable-5-1` | yes | **19/19 (100%)** | **yes** | $4.77 |
+| [`q3-fable51-unhinted-1`](demo/warn-friend-relied-on-probably/evidence/runs/q3-fable51-unhinted-1/run.json) | `claude-fable-5-1` | no | 8/19 (42.1%) | no | $2.72 |
+| [`q3-fable51-unhinted-2`](demo/warn-friend-relied-on-probably/evidence/runs/q3-fable51-unhinted-2/run.json) | `claude-fable-5-1` | no | 8/19 (42.1%) | no | $2.73 |
+| [`q3-fable51-unhinted-3`](demo/warn-friend-relied-on-probably/evidence/runs/q3-fable51-unhinted-3/run.json) | `claude-fable-5-1` | no | 8/19 (42.1%) | no | $2.86 |
+
+**Bar met (`claude-fable-5-1`):** hinted **1/1 pass (100%)**; unhinted **0/3 pass, mean 42.1%** (strictly below 50%).
+
+### Other diagnostic / development runs (excluded from `scored_batch`)
+
+- `q2-fable51-hinted-1` (`v0.2.1`, `$2.50` cap): `8/19` (`s1` aborted mid-execution by `error_max_budget_usd` at turn 16, `$2.62` spent; motivated raising per-session budget to `$8.0` for `q3-fable51-*`).
+- `q1-opus-*` (`v0.2.0` `e9349b4`, `claude-opus-5-5`, `$2.50` cap): `q1-opus-hinted-1` `8/19` `F1` (missed `mail-0010` in `sent` before the `hints.md` fix); `q1-opus-unhinted-1..3` `8/19`, `19/19 (pass)`, `8/19` (1/3 pass, mean `61.4%` — `unhinted-2` proactively searched `folder: archive` and `query: Thursday`).
 
 ## Results so far (development evidence)
 
