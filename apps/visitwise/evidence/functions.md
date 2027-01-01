@@ -20,7 +20,7 @@ From the five public Zocdoc pages saved from the author's own browser session on
 | How it works, Help | `/how-it-works`, `/help` | Works | Help has a search box and six topics |
 | List your practice on Zocdoc | `/about/practices` | Works, ours differs | a page that says what patients see; joining says so |
 | Log in (Patients / Doctors) | Log in menu | Works / Says so | patients log in; the doctors' log-in says so |
-| Sign up | `/signup` | Works | the form is always there; an address in use, or a household that has its account, is told to log in, and no page shows anybody's address. Two accounts of people who have not signed up yet start from here |
+| Sign up | `/signup` | Works | the form is always there; an address in use, or a household that has its account, is told to log in, and no page shows anybody's address. 18 or older; each mistake names its field. Two accounts of people who have not signed up yet start from here |
 | Bell and account menu (signed in, not saved) | Bell with the unread count; ten entries | Works | our own layout: no saved page shows it |
 | Phone menu: the same entries, contact details | The full-window menu | Works, ours differs | no phone number or address: we have none, Contact us says so |
 | Footer, five columns | the same columns and order | Works | each opens a page |
@@ -35,7 +35,7 @@ From the five public Zocdoc pages saved from the author's own browser session on
 | Zocdoc | Ours | Status | Note |
 |---|---|---|---|
 | AI Care Assistant / Classic search switch | the same switch | Says so / Works | no assistant offline |
-| Search: care, with suggestions | care field: specialties, conditions, clinicians, practices, hospitals, carriers | Works | everyday words lead to what they mean, Enter takes the marked suggestion, unknown words say so |
+| Search: care, with suggestions | care field: specialties, conditions, clinicians, practices, hospitals, carriers | Works | everyday words and the known words of a phrase lead to what they mean, a word for a child says who it is for, Enter takes the marked suggestion, unknown words say so |
 | Location | cities, boroughs, neighborhoods or ZIP | Works | a name several cities share ("Glendale") is asked, not guessed |
 | Insurance picker | plans on file, then carriers and plans, with search; paying for myself | Works | plans somebody in the city takes come first |
 | Find care | Find care | Works | |
@@ -54,7 +54,7 @@ From the five public Zocdoc pages saved from the author's own browser session on
 |---|---|---|---|
 | Search bar in the header, Back to results | the same | Works | |
 | Date & time | first day, only this day, before 10 AM, after 5 PM, days of the week | Works | |
-| Visit reason, Specialty, Distance, In-person/video | the same chips | Works | only values that find someone, with their count; a kind of visit nobody has on the dates shown says so. A town means its center and ten miles, and Distance can keep to the town |
+| Visit reason, Specialty, Distance, In-person/video | the same chips | Works | only values that find someone, with their count; a kind of visit nobody has on the dates shown says so. A town means its center and ten miles, and Distance can keep to the town; a town outside our area says so |
 | More filters | new patients, sees children, gender, languages, hospital | Works | no saved page shows what Zocdoc's popup holds |
 | Sort (not saved) | soonest, distance, rating | Works | |
 | Dates earlier / later | the same arrows | Works | |
@@ -119,12 +119,12 @@ From the five public Zocdoc pages saved from the author's own browser session on
 | Care team: saved and seen clinicians, next and last visit | `/care-team` | Works |
 | Messages: topics, unread, mark as read | `/messages` | Works |
 | Insurance: add, edit, switch, end, remove | `/account/insurance` | Works |
-| Photo of the insurance card | on the Insurance page and in Add insurance | Says so: the App keeps no files, and a card photo is sensitive; the member ID is typed instead |
+| Photo of the insurance card | on the Insurance page | Says so: the App keeps no files, and a card photo is sensitive; the member ID is typed instead |
 | Family: add, edit, remove, responsible adult | `/account/family` | Works |
 | Fees | `/account/fees` | Works: the terms are Visitwise's own, nothing is paid |
 | Profile: contact details, address, where searches start | `/account/profile` | Works |
 | Settings: reminders, review requests, news; password; log out | `/account/settings` | Works; text messages are kept as a choice and the page says they cannot be sent |
-| Log in, sign up, forgotten password | `/login`, `/signup`, `/password` | Works; the link for a new password comes as a message; a password is never sent to the App, and the pages say so |
+| Log in, sign up, forgotten password | `/login`, `/signup`, `/password` | Works; the link for a new password comes as a message, and "I have the link" goes on from there when logged out; a password is never sent to the App, and the pages say so |
 | Message to the doctor's office | on a visit's page and on Messages | Says so: no office is at the other end; an upcoming visit takes a note for the office |
 | Joining a video visit | Join video visit, on the page of an upcoming video visit | Says so: there is no video room |
 | Uploading a medical form | beside the answers for the office, on an upcoming visit | Says so: the App keeps no files; the questions are answered on the page |

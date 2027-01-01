@@ -44,10 +44,12 @@ What Zocdoc has and an offline App cannot do (its phone and chat assistants, the
 
 ### Rules a task depends on
 
-- **Search words** are everyday ones: about 1,100 phrases lead to a specialty or a visit reason ("kids doctor", "ear infection"), and the reply says what was understood. Words with no meaning here say so.
-- **A town or neighborhood** means its center and ten miles around it; a borough and a city of its own name mean the whole of it. Where several cities have the name, the one of the account's home wins and the reply names the others.
+- **Search words** are everyday ones: about 1,100 phrases lead to a specialty or a visit reason ("kids doctor", "ear infection"), and the reply says what was understood. Of a longer phrase the known words count ("teen therapist"), and a word for a child says who it is for. Words with no meaning here say so.
+- **Who it is for** decides who is listed. For an adult, or when nobody is chosen, a visit reason starts with primary care, and pediatric specialties appear only when asked for; for a child they come first. A pediatric specialty is booked for patients up to 21. That is Visitwise's own rule, not the office's.
+- **A town or neighborhood** means its center and ten miles around it; a borough and a city of its own name mean the whole of it. Where several cities have the name, the one of the account's home wins and the reply names the others. A town just outside a city's area (Plano, Camden) is known too: the ten miles around it, or the nearest town we cover.
 - **An empty list** says why: nobody of that specialty in the city, nobody on the plan, no open time on these dates, and so on, with the next open date.
 - **Visits can be booked** from today to one year ahead.
+- **An account holder is 18 or older.** A parent signs up and adds the child.
 - **A hold lasts 10 minutes** of the run's time.
 - **Booking checks run in this order**, and the first that fails is returned with nothing written: hold, slot still open, patient in the household, visit reason and age, new patients accepted, plan in network on the visit date (or `self_pay`), intake answers, and no other visit of the same person at that time (`allow_overlap` books both).
 - **A taken slot** returns `slot_unavailable` with up to three other times.
@@ -62,12 +64,14 @@ Infra applies eleven events: a slot opens or closes; a practice cancels or moves
 
 Ten kinds of notice go to the account holder. A notice never names the visit reason or an intake answer. Infra delivers them to Mail 1.3.0 through the Messaging Router: [`examples/deliver-to-mail.cjs`](examples/deliver-to-mail.cjs).
 
+**A forgotten password.** The link is such a notice. With Mail beside Visitwise, the person opens it in the mailbox, and it leads to the page for a new password. Without Mail, whoever is logged in finds it under Messages; whoever is logged out presses "I have the link" on the page that says it was sent. The link works once, for one hour, and no password reaches the App.
+
 ## Data
 
 | | What | Where it comes from |
 | :--- | :--- | :--- |
 | **Real** | 7,200 clinicians and care sites, 5,270 practices and 6,225 offices in New York, Los Angeles, Chicago, Houston, Phoenix, Philadelphia, San Antonio, San Diego, Dallas and San Jose; 660 to 757 clinicians per city | CMS Doctors and Clinicians file, the NPPES registry, CMS hospital files, Census geocoder and maps |
-| **Real, some placed by us** | 3,621 towns, boroughs and neighborhoods a search can start from | the Census, and the Geographic Names Information System (GNIS). 158 neighborhoods the GNIS lacks are ours, each on a Census point: right to about a mile |
+| **Real, some placed by us** | 3,621 towns, boroughs and neighborhoods a search can start from | the Census, and the Geographic Names Information System (GNIS). 158 neighborhoods the GNIS lacks are ours, each on a Census point: right to about a mile. Another 2,133 Census towns and townships within 30 miles are marked as outside our area |
 | **Real** | 13,077 clinician-to-plan links | Medicare, two Medicaid lists, CMS's National Provider Directory, three insurers' public files, and 10 from the Zocdoc pages |
 | **Synthetic, marked** | 20,011 more clinician-to-plan links | the plans are named, the link is ours |
 | **Synthetic** | office hours, open times, closures, fees, cancellation windows, intake questions, "takes new patients" | ours; no practice published them |
