@@ -17,6 +17,11 @@ withConns('agent','reference',async open => {
     const info = await notes.call('notes.get',{id})
     assert.equal(info.status,'ok')
     entries[id] = info.item.body
+    if (id === 'n2') {
+      const sheet = await notes.call('notes.attachment.read',{id, asset_id:info.item.attachments[0]})
+      assert.equal(sheet.status, 'ok', JSON.stringify(sheet))
+      entries.sheet = Buffer.from(sheet.file.base64, 'base64').toString('utf8')
+    }
   }
   const listing = await files.call('files.list')
   const inputs = {}

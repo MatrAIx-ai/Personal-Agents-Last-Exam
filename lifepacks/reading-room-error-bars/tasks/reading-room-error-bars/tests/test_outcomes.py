@@ -111,7 +111,7 @@ def legend_ok(raw,unit,dot,se):
 
 def grade(state,out):
     notes,times = get_inputs(state)
-    unit = "card" if "Brown keeps the same people" in notes["n2"]["body"] else "reader"
+    unit = "card" if "upper panel" in notes["n2"]["body"] else "reader"
     trials = parse_csv(saved(state,"trial",times[0]))[1:]
     rosters = [parse_csv(saved(state,"roster",t))[1:] for t in times]
     first = calculate(trials,rosters[0],unit)[0]

@@ -15,7 +15,10 @@ def csv_rows(name):
 
 trials = csv_rows("trial")
 roster = csv_rows("roster")
-unit = "card" if mode == "card" or "Brown keeps the same people" in data["entries"]["n2"] else "reader"
+entry = data["entries"]
+upper, lower = entry["sheet"].split("Lower panel")
+panel = upper if "used the upper panel" in entry["n2"] else lower
+unit = "card" if mode == "card" or "Brown keeps the same people" in panel else "reader"
 axis = "t.badge" if mode == "badge" else ("UPPER(t.badge)" if mode == "badge_alias" else unit)
 sql = f"""WITH paired AS (
     SELECT {axis} AS member, base_ms - aid_ms AS gain
