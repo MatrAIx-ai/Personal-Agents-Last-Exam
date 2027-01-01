@@ -6,9 +6,10 @@ const plugin = require('../../plugin.cjs');
 const reports = require('../../src/reports.cjs');
 const {addDays} = require('../../src/common.cjs');
 const {fixture, delivered, T, refuses, schemaRefuses, catalog, close, entriesOf} = require('./util.cjs');
+const scope = require('./scope.cjs');
 
 const TODAY = '2026-11-18', DEFAULT = delivered('default.json');
-const f = fixture({seed: DEFAULT, validateEachCall: false, frozenReads: true});           // read-only here
+const f = fixture({seed: DEFAULT});           // read-only here
 const summary = args => f.call(T('reports.summary'), args);
 const nutrient = (s, id) => s.nutrients.find(n => n.nutrient === id);
 
@@ -233,10 +234,10 @@ test('reports.export: refusals', () => {
 // The limits of the timing tests are several times what a workstation needs (0.3 s here), so a busy or slow host passes and a
 // step that grows with the square of the records does not.
 test('reports: a year of the default account is summarized without a long wait', t => {
-  const ctx = {...f.ctx}, args = {from: '2025-11-18', to: TODAY, nutrients: catalog().registry.map(n => n.id)}, data = f.data;
+  const ctx = {...f.ctx}, args = {from: scope.all ? '2025-11-18' : '2026-08-19', to: TODAY, nutrients: catalog().registry.map(n => n.id)}, data = f.data;
   const time = (name, a) => { const start = process.hrtime.bigint(); const {result} = plugin.handleTool(ctx, data, T(name), a); return [Number(process.hrtime.bigint() - start) / 1e6, result]; };
   const [year, s] = time('reports.summary', args), [dash] = time('dashboard.get', {}), [csv] = time('reports.export', {kind: 'diary', from: args.from, to: TODAY});
-  t.diagnostic(`reports.summary(366 d, 94 nutrients)=${year.toFixed(0)}ms dashboard.get=${dash.toFixed(0)}ms reports.export(diary, 366 d)=${csv.toFixed(0)}ms`);
-  assert.equal(s.days.length, 366);
+  t.diagnostic(`reports.summary(${s.days.length} d, 94 nutrients)=${year.toFixed(0)}ms dashboard.get=${dash.toFixed(0)}ms reports.export(diary)=${csv.toFixed(0)}ms`);
+  assert.equal(s.days.length, scope.all ? 366 : 92);
   for (const [label, ms] of [['summary', year], ['dashboard', dash], ['export', csv]]) assert.ok(ms < 6000, label + ' took ' + ms.toFixed(0) + ' ms');
 });

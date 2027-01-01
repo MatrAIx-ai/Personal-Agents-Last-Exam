@@ -222,10 +222,10 @@ test('preview privacy: altering everything outside the share changes nothing the
     Object.assign(s.settings.energy, {tef: !s.settings.energy.tef, bmr_kcal: 1234});
     return s;
   };
-  // The small fixture with every kind of record, and the delivered two-year account.
-  for (const seed of [privateSeed(), Object.assign(structuredClone(require('../../seeds/default.json')), {grants: [], proposals: [], notices: []})]) {
+  // The small fixture with every kind of record, and with the long tests the delivered two-year account.
+  for (const seed of [privateSeed(), ...(require('./scope.cjs').all ? [Object.assign(structuredClone(require('../../seeds/default.json')), {grants: [], proposals: [], notices: []})] : [])]) {
     const seen = data => {
-      const f = fixture({seed: data, validateEachCall: false, frozenReads: true});
+      const f = fixture({seed: data});
       invite(f, {from: '2026-11-01'});
       const id = f.call(T('shares.list')).shares[0].id;
       return ['2026-11-16', '2026-11-18'].map(date => f.call(T('shares.preview'), {grant_id: id, date}));

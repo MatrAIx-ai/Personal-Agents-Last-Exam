@@ -10,7 +10,7 @@ const SEEDS = path.join(__dirname, '../../seeds'), {users} = require('../../seed
 function account(name) {
   const u = users.find(x => x.id === name || x.id.endsWith('-' + name) || x.file === name);
   assert.ok(u, 'a user called ' + name);
-  return fixture({seed: delivered(u.file), binding: u.binding, validateEachCall: false, frozenReads: true});
+  return fixture({seed: delivered(u.file), binding: u.binding});
 }
 const near = (a, b, what) => assert.ok(a === b || (a !== null && b !== null && Math.abs(a - b) <= 0.02 + 1e-3 * Math.abs(b)), what + ': ' + a + ' is not ' + b);
 const one = (list, id) => list.find(x => x.nutrient === id);
@@ -60,7 +60,7 @@ function sameRecipes(who) {
 
 // Plain words (plain-words.txt) whose first search result is not the food that a person means by them.
 function wrongWords(only) {
-  const f = fixture({frozenReads: true}), rows = require('node:fs').readFileSync(path.join(__dirname, 'plain-words.txt'), 'utf8').split('\n').filter(l => l && !l.startsWith('#')).map(l => l.split(' | ').map(x => x.trim()));
+  const f = fixture(), rows = require('node:fs').readFileSync(path.join(__dirname, 'plain-words.txt'), 'utf8').split('\n').filter(l => l && !l.startsWith('#')).map(l => l.split(' | ').map(x => x.trim()));
   const list = only ? rows.filter(([q]) => only.includes(q)) : rows;
   assert.equal(list.length, only ? only.length : 121);
   return list.map(([q, must, not]) => [q, f.call(T('foods.search'), {query: q, limit: 1}).items[0]?.name ?? '', must, not]).filter(([, name, must, not]) => !new RegExp(must, 'i').test(name) || (not && new RegExp(not, 'i').test(name))).map(x => x.slice(0, 2));

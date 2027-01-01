@@ -9,6 +9,7 @@ const foods = require('../../src/foods.cjs');
 const units = require('../../src/units.cjs');
 
 const {SEEDS, MAYA, users, account, near, one, sameTargets, sameRecipes, wrongWords} = require('./people.cjs');
+const scope = require('./scope.cjs');
 
 // The foods behind an amount of a food, a recipe opened down to what it is made of: [{factor, values, share}], `share`
 // being the part of the recipe's ingredients each one is.
@@ -89,8 +90,9 @@ test('walk 2: a keto split is the target in the report, the charts and Suggest F
   const carbs = one(s.nutrients, 'carbs'), net = one(s.nutrients, 'net_carbs'), fat = one(s.nutrients, 'fat'), days = s.days.filter(d => d.counted);
   assert.deepEqual([carbs.minimum, carbs.maximum, carbs.days_under], [null, null, 0], 'the general range for carbs does not apply to this split');
   // Each day against its own target, worked out from the diary.
+  const macros = days.map(d => f.call(T('diary.get'), {date: d.date}).macros);
   for (const [n, key] of [[net, 'carbs'], [fat, 'fat'], [one(s.nutrients, 'protein'), 'protein']]) {
-    const own = days.map(d => f.call(T('diary.get'), {date: d.date}).macros[key]), total = k => own.reduce((a, m) => a + m[k], 0);
+    const own = macros.map(m => m[key]), total = k => own.reduce((a, m) => a + m[k], 0);
     near(n.average, total('consumed') / own.length, n.name + ' average');
     near(n.minimum, total('target') / own.length, n.name + ' target');
     assert.equal(n.maximum, n.minimum);
@@ -106,9 +108,11 @@ test('walk 2: a keto split is the target in the report, the charts and Suggest F
   for (const x of tips.foods) { const food = f.call(T('foods.get'), {food_id: x.id}).food, in1 = id => (food.nutrients[id] ?? 0) * (food.serving.grams === null ? 1 : food.serving.grams / 100); assert.ok(in1('carbs') - in1('fiber') - in1('sugar_alcohol') <= room + 0.01, x.name); }
 });
 
-test('walk 2: the diary, the report, the scores and the calendar judge every day by the same targets', () => {      // all hundred people: tests/long.test.cjs
-  const split = sameTargets(MAYA, ['2026-11-12', '2026-11-16', '2026-11-17']) + sameTargets('ian-prescott', ['2026-03-27', '2026-03-28']) + sameTargets('kelsey-brandt');
-  assert.ok(split > 12, 'targets of a split: ' + split);
+test('walk 2: the diary, the report, the scores and the calendar judge every day by the same targets', t => {
+  const people = scope.all ? users.map(u => u.id) : ['ian-prescott', 'imani-brooks'];
+  const split = sameTargets(MAYA, ['2026-11-12', '2026-11-17']) + people.reduce((n, id) => n + sameTargets(id), 0);
+  t.diagnostic(people.length + ' people, ' + split + ' targets of a macro split');
+  assert.ok(scope.all ? people.length === 100 && split > 100 : split > 12, 'targets of a split: ' + split);
 });
 
 test('walk 2: a professional\'s limit still holds under a split, and the energy target of a report has the exercise eaten back', () => {
@@ -140,14 +144,15 @@ test('walk 3: a line that is exactly a food\'s name takes that food, and a cooke
   // Every way of cooking, before and after the food, for what most recipes hold; a raw food is not offered even as an alternative.
   const raw = id => { const x = catalog().foods.get(id), s = x ? x.source_name : ''; return /\b(raw|uncooked|unprepared)\b/i.test(s) && !/\b(cooked|boiled|roasted|baked|braised|broiled|grilled|stewed|steamed|canned)\b/i.test(s); };
   const names = ['lentils', 'rice', 'brown rice', 'quinoa', 'chickpeas', 'black beans', 'kidney beans', 'pasta', 'chicken breast', 'chicken thighs', 'ground beef', 'salmon', 'shrimp', 'broccoli', 'carrots', 'potatoes', 'sweet potatoes', 'spinach', 'oatmeal', 'turkey breast', 'pork loin', 'kale', 'barley', 'couscous', 'cod'];
-  for (const how of ['cooked', 'boiled', 'roasted', 'baked', 'steamed']) for (const x of read(names.flatMap(n => ['200 g ' + how + ' ' + n, '200 g ' + n + ', ' + how]))) {
+  for (const how of ['cooked', 'boiled', 'roasted', 'baked', 'steamed']) for (const x of read(scope.few(names, 3).flatMap(n => ['200 g ' + how + ' ' + n, '200 g ' + n + ', ' + how]))) {
     for (const y of [x, ...x.alternatives]) if (y.food) assert.ok(!raw(y.food.id), x.line + ' became ' + y.food.name);
   }
 });
 
-test('walk 3: the recipes of three people go through the text that Sharing writes and come back the same', () => {      // all hundred people: tests/long.test.cjs
-  const [recipes, lines] = [MAYA, 'miriam-adler', 'imani-brooks'].map(sameRecipes).reduce((a, b) => [a[0] + b[0], a[1] + b[1]]);
-  assert.ok(recipes >= 25 && lines > 120, recipes + ' recipes, ' + lines + ' lines');
+test('walk 3: recipes go through the text that Sharing writes and come back the same', t => {
+  const people = scope.all ? users.map(u => u.id) : [MAYA, 'imani-brooks'], [recipes, lines] = people.map(sameRecipes).reduce((a, b) => [a[0] + b[0], a[1] + b[1]]);
+  t.diagnostic(people.length + ' people, ' + recipes + ' recipes, ' + lines + ' lines');
+  assert.ok(scope.all ? recipes >= 70 && lines > 350 : recipes >= 20 && lines > 100, recipes + ' recipes, ' + lines + ' lines');
 });
 
 // ---- 4 and 5. omega-6 as a share of the energy ----
@@ -210,8 +215,8 @@ test('walk 7: the serving offered first is a usual one, and what is in the diary
   is(serving(named('Shrimp, steamed or boiled')), /^oz$/, 3, 85, 85.1, 'shrimp');
   // The 200 foods logged most, over all hundred people.
   const count = new Map();
-  for (const u of users) for (const e of JSON.parse(fs.readFileSync(path.join(SEEDS, u.file), 'utf8')).entries) count.set(e.food.id, (count.get(e.food.id) || 0) + 1);
-  const top = [...count].filter(([id]) => catalog().foods.has(id)).sort((a, b) => b[1] - a[1]).slice(0, 200).map(([id]) => id), odd = [];
+  for (const u of scope.few(users, 10)) for (const e of JSON.parse(fs.readFileSync(path.join(SEEDS, u.file), 'utf8')).entries) count.set(e.food.id, (count.get(e.food.id) || 0) + 1);
+  const top = [...count].filter(([id]) => catalog().foods.has(id)).sort((a, b) => b[1] - a[1]).slice(0, scope.all ? 200 : 60).map(([id]) => id), odd = [];
   const most = {'fats-oils': 20, 'spices-herbs': 10, 'nuts-seeds': 35, snacks: 70, fruits: 250, vegetables: 300, 'fish-seafood': 210, poultry: 140, beef: 170, pork: 140, 'sausages-deli': 80, beverages: 375};
   for (const id of top) {
     const s = serving(id), food = catalog().foods.get(id), kcal = food.nutrients.energy * s.grams / 100;
@@ -245,8 +250,8 @@ test('walk 8: plain foods come before drinks and products that only share the wo
   assert.ok(top('orange soda', 5).some(x => x.name === 'Orange soda'));
   // Every fruit and vegetable by its own word: the first result is one, not a drink, a sweet or a sauce of that name.
   const odd = [];
-  for (const q of ['apple', 'apricot', 'avocado', 'banana', 'blueberries', 'cantaloupe', 'cherries', 'cranberries', 'grapefruit', 'grapes', 'guava', 'kiwi', 'lemon', 'lime', 'mango', 'nectarine', 'orange', 'papaya', 'peach', 'pear', 'pineapple', 'plum', 'pomegranate', 'raspberries', 'strawberries', 'tangerine', 'watermelon',
-    'asparagus', 'beets', 'broccoli', 'cabbage', 'carrots', 'cauliflower', 'celery', 'corn', 'cucumber', 'eggplant', 'garlic', 'green beans', 'kale', 'lettuce', 'mushrooms', 'onion', 'peas', 'potato', 'pumpkin', 'radish', 'spinach', 'squash', 'sweet potato', 'tomato', 'turnip', 'zucchini']) {
+  for (const q of scope.few(['apple', 'apricot', 'avocado', 'banana', 'blueberries', 'cantaloupe', 'cherries', 'cranberries', 'grapefruit', 'grapes', 'guava', 'kiwi', 'lemon', 'lime', 'mango', 'nectarine', 'orange', 'papaya', 'peach', 'pear', 'pineapple', 'plum', 'pomegranate', 'raspberries', 'strawberries', 'tangerine', 'watermelon',
+    'asparagus', 'beets', 'broccoli', 'cabbage', 'carrots', 'cauliflower', 'celery', 'corn', 'cucumber', 'eggplant', 'garlic', 'green beans', 'kale', 'lettuce', 'mushrooms', 'onion', 'peas', 'potato', 'pumpkin', 'radish', 'spinach', 'squash', 'sweet potato', 'tomato', 'turnip', 'zucchini'], 4)) {
     const [x] = top(q);
     if (!['fruits', 'vegetables'].includes(x.category) || x.source_group !== 'common') odd.push(q + ' gives ' + x.name);
   }
@@ -280,7 +285,7 @@ test('walk 15: a custom food with values no food can have is refused, and a roun
   refuses(f, () => f.call(T('foods.update_custom'), {food_id: id, nutrients: {energy: 5000, protein: 1, fat: 1, carbs: 1}}), 'implausible_value');
   // Every custom food of the hundred diaries would pass.
   const foodsModule = require('../../src/foods.cjs');
-  for (const u of users) for (const x of JSON.parse(fs.readFileSync(path.join(SEEDS, u.file))).custom_foods) for (const v of x.versions) assert.doesNotThrow(() => foodsModule.checkValues(v.nutrients, 100), v.name);
+  for (const u of scope.few(users, 10)) for (const x of JSON.parse(fs.readFileSync(path.join(SEEDS, u.file))).custom_foods) for (const v of x.versions) assert.doesNotThrow(() => foodsModule.checkValues(v.nutrients, 100), v.name);
 });
 
 // ---- 18. the time of a new reading ----
@@ -294,7 +299,7 @@ test('walk 18: a reading without a time is taken now, and the reads that fill th
 
 // ---- 19. the usual targets for one day ----
 test('walk 19: a scheduled weekday can go back to the usual targets for one day', () => {
-  const f = account(MAYA), day = date => f.call(T('diary.get'), {date}), plan = date => day(date).targets.plan;
+  const f = account('imani-brooks'), day = date => f.call(T('diary.get'), {date}), plan = date => day(date).targets.plan;
   const date = ['2026-11-19', '2026-11-20', '2026-11-21', '2026-11-22', '2026-11-23', '2026-11-24', '2026-11-25'].find(d => plan(d)?.source === 'schedule');
   assert.ok(date, 'a weekday of the schedule');
   const before = day(date), {day: set} = f.call(T('macros.set_day'), {date, usual: true});
@@ -433,7 +438,7 @@ test('walk N1: a bare word in a recipe means the usual raw food, and a cooking w
 });
 
 test('walk N2: a recipe being written and a saved one come to the same, and a dish cannot boil away what is not water', () => {
-  const f = account('walt-jorgensen');
+  const f = scope.all ? account('walt-jorgensen') : fixture();
   let weighed = 0;
   for (const {id} of f.call(T('recipes.list')).recipes) {
     const {recipe} = f.call(T('recipes.get'), {recipe_id: id}), ingredients = recipe.ingredients.map(i => ({food_id: i.food.id, food_version: i.food.version, amount: i.amount, unit: i.unit}));
@@ -548,8 +553,8 @@ test('walk, second list: a notice writes HbA1c and LDL as they are written', () 
   assert.match(text, /HbA1c, LDL cholesterol and blood pressure readings/);
 });
 
-test('walk N7: plain words find the plain food first', () => {      // 121 words: tests/long.test.cjs
-  assert.deepEqual(wrongWords(['raw potato', 'flour', 'soy milk', 'french fries', 'lemonade', 'skim milk', 'pizza', 'chocolate milk', 'fried chicken', 'sugar']), []);
+test('walk N7: plain words find the plain food first', () => {      // of 121 words
+  assert.deepEqual(wrongWords(scope.all ? null : ['raw potato', 'flour', 'soy milk', 'french fries', 'lemonade', 'skim milk', 'pizza', 'chocolate milk', 'fried chicken', 'sugar']), []);
 });
 
 test('walk, second list: no short name is cut off in the middle of a phrase', () => {

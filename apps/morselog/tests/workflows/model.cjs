@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const {execFileSync} = require('node:child_process');
 const plugin = require('../../plugin.cjs');
+const scope = require('./scope.cjs');
 const {compile} = require('../schema-validator.cjs');
 const {READS, WRITES} = require('../../src/operations.cjs');
 const {fixture, T, DAY, catalog} = require('./util.cjs');
@@ -160,6 +161,8 @@ test('data: the catalog is consistent with the nutrient registry and the unit ru
     ids.add(food.id);
     assert.ok(!names.has(food.name), 'unique name ' + food.name);
     names.add(food.name);
+  }
+  for (const food of scope.few(c.foodList, 8)) {
     assert.ok(c.categories.has(food.category), food.id + ' category');
     assert.ok(c.releases.has(food.release), food.id + ' release');
     for (const n of ['energy', 'protein', 'fat', 'carbs']) assert.equal(typeof food.nutrients[n], 'number', food.id + ' ' + n);
@@ -190,7 +193,7 @@ test('invariance: read tools never mutate data, even internally (deep-frozen inp
     ['recipes.list', {include_archived: true}], ['recipes.get', {recipe_id: 'rcp-0001'}], ['targets.get', {date: DAY}],
     ['targets.history', {nutrient: 'sodium'}], ['biometrics.list', {from: '2026-11-01', to: '2026-11-30'}]];
   // The areas' reads, on the delivered seed: it holds every kind of record.
-  const full = freeze(structuredClone(require('../../seeds/default.json'))), range = {from: '2026-11-01', to: '2026-11-18'};
+  const full = require('../harness.cjs').delivered('default.json'), range = {from: '2026-11-01', to: '2026-11-18'};
   const area = [['exercise.search', {query: 'walking'}], ['exercise.list', range], ['water.get', {}], ['fasting.get', {}], ['fasting.list', {}],
     ['profile.get', {}], ['goals.get', {}], ['measures.list', {include_archived: true}], ['macros.list', {include_archived: true}], ['settings.get', {}], ['targets.overview', {}],
     ['foods.totals', {items: [{food_id: 'fdc-171148', amount: 100, unit: 'g'}]}], ['recipes.preview', {ingredients: [{food_id: 'fdc-171148', amount: 100, unit: 'g'}], servings: 2, cooked_grams: 90}], ['recipes.import', {text: 'Toast\nServes 1\n2 slices whole-wheat bread'}],

@@ -43,7 +43,7 @@ test('perf: an ~8,500-entry account fits the load cap, validates and reads quick
     assert.ok(value < limit, label + ' took ' + value.toFixed(1) + ' ms');
   }
   // Writes on the large account work through the harness and keep it valid.
-  const f = fixture({seed, validateEachCall: false});
+  const f = fixture({seed});
   const [addMs] = ms(() => f.call(T('entries.add'), {date: '2026-11-18', meal: 'lunch', food_id: 'fdc-173944', amount: 1, unit: 'g'}));
   t.diagnostic('entries.add incl. seed validation=' + addMs.toFixed(1) + 'ms');
 });

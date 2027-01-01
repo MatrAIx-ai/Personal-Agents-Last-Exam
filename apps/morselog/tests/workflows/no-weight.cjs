@@ -9,11 +9,14 @@ const root = path.resolve(__dirname, '..', '..') + path.sep;
 const ID = 'rst-test-1', NAME = 'Test Grill, Harbor fish taco', TODAY = '2026-11-18', BANANA = 'fdc-173944';
 const T = name => 'morselog.' + name;
 const VALUES = {energy: 430, protein: 21, fat: 19, carbs: 44, sodium: 910};
-// The App's modules keep the catalog and its search index in memory, so they are loaded anew around the extra food.
+// The App's modules keep the catalog and its search index in memory, so a second set of them is loaded with the extra food, once,
+// and put in the place of the first while a test runs.
+let other = null;
 function withFood(run) {
   const mine = () => Object.keys(require.cache).filter(k => k.startsWith(root) && !k.includes(path.sep + 'workflows' + path.sep)), kept = mine().map(k => [k, require.cache[k]]);
   for (const [k] of kept) delete require.cache[k];
   try {
+    if (other) { for (const [k, m] of other) require.cache[k] = m; return run(require('../harness.cjs').fixture); }
     const data = require('../../src/data.cjs'), d = data.get(), ids = d.nutrient_ids;
     const [food] = data.unpack({nutrient_ids: ids.join(' '), releases: [{id: 'test-tables'}],
       foods: [{id: ID, r: 0, name: NAME, s: 'Harbor Fish Taco, Tacos & More', c: 'meals-sides', per: 'serving', n: ids.map(id => VALUES[id] ?? '').join(','), p: [['serving', null]]}]});
@@ -21,6 +24,7 @@ function withFood(run) {
     d.foodList.push(food); d.foods.set(ID, food);
     return run(require('../harness.cjs').fixture);
   } finally {
+    other = mine().map(k => [k, require.cache[k]]);
     for (const k of mine()) delete require.cache[k];
     for (const [k, m] of kept) require.cache[k] = m;
   }
@@ -112,7 +116,7 @@ test('no weight: no tool, page preview or export puts a number of grams beside i
   refused(f, () => f.event({...require('../../examples/events.json').find(e => e.operation.endsWith('catalog.corrected')), event_id: 'evt-no-weight', payload: {food_id: ID, nutrient: 'sodium',
     corrected: {value: 100, unit: 'mg', per: '100 g'}, note: 'x'}}), 'invalid_event');
   // What a professional sees of the day, on the delivered account, which shares its diary.
-  const maya = fixture({seed: require('../harness.cjs').delivered('default.json'), validateEachCall: false, frozenReads: true});
+  const maya = fixture({seed: require('../harness.cjs').delivered('default.json')});
   maya.call(T('entries.add'), {date: TODAY, meal: 'lunch', food_id: ID, amount: 2, unit: 'serving'});
   const share = maya.call(T('shares.list')).shares.find(s => s.status === 'active' && s.scopes.includes('diary')), {day} = maya.call(T('shares.preview'), {grant_id: share.id, date: TODAY});
   assert.ok(noGrams(day));

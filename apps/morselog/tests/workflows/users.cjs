@@ -10,11 +10,14 @@ const {roster, buildOne, SEEDS} = require('../../tools/users/build.cjs');
 const {checkUser, fingerprint, compare} = require('../../tools/users/check.cjs');
 const {checkFoods} = require('../../tools/users/foods.cjs');
 const {countUser} = require('../../tools/users/coverage.cjs');
+const scope = require('./scope.cjs');
 
 const {users} = require('../../seeds/index.json'), people = new Map(roster().map(x => [x.id, x.p]));
 const read = u => fs.readFileSync(path.join(SEEDS, u.file), 'utf8');
+// The people looked at: two from each city without a full diary, and one more, or all hundred (scope.cjs).
 let checked = null;
-const all = () => (checked ||= users.map(u => { const text = read(u), seed = JSON.parse(text); return {u, text, seed, ...(people.has(u.id) ? checkUser(seed, u, people.get(u.id)) : {problems: [], print: fingerprint(seed, u)})}; }));
+const looked = () => scope.few(users, u => users.filter(x => x.city === u.city && !x.full_diary).slice(0, 2).includes(u) || u.id === 'san-diego-xochitl-rivas');
+const all = () => (checked ||= looked().map(u => { const text = read(u), seed = JSON.parse(text); return {u, text, seed, ...(people.has(u.id) ? checkUser(seed, u, people.get(u.id)) : {problems: [], print: fingerprint(seed, u)})}; }));
 
 test('users: the index lists a hundred people, ten in each of ten cities, one of them with a full diary', () => {
   const cities = new Map();
@@ -44,7 +47,7 @@ test('users: no food name is written into a seed; the food table of the generato
 });
 
 test('users: a person is built again to the same bytes', () => {
-  for (const id of ['chicago-tyler-novak', 'philadelphia-shira-goldfarb', 'phoenix-amber-delgado', 'san-diego-zahra-warsame']) assert.equal(buildOne(id).text, read(users.find(u => u.id === id)), id);
+  for (const id of scope.few(['chicago-tyler-novak', 'philadelphia-shira-goldfarb', 'phoenix-amber-delgado', 'san-diego-zahra-warsame'], 2)) assert.equal(buildOne(id).text, read(users.find(u => u.id === id)), id);
 });
 
 test('users: each diary is believable: its own clock, diet, gaps, intake, readings and notes', () => {
@@ -54,7 +57,9 @@ test('users: each diary is believable: its own clock, diet, gaps, intake, readin
 test('users: no two people are copies of each other', () => {
   const {problems, summary} = compare(all().map(x => x.print));
   assert.deepEqual(problems, []);
-  assert.equal(summary.pairs, 4950);
+  const n = looked().length;
+  assert.ok(n >= 20 && summary.pairs === n * (n - 1) / 2);
+  if (scope.all) assert.equal(summary.pairs, 4950);
   assert.ok(summary.menus.median < .2, 'two people usually eat differently: ' + summary.menus.median);
 });
 

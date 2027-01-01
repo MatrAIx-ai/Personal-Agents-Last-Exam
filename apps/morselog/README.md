@@ -27,7 +27,7 @@ node runtime/web/server.cjs --app morselog --registry morselog.registry.json --r
 
 ## What it does
 
-92 tools, `morselog.*`: 37 read, 55 write. Pages and tools share one state; [`tools.json`](tools.json) has every argument and refusal.
+95 tools, `morselog.*`: 38 read, 57 write. Pages and tools share one state; [`tools.json`](tools.json) has every argument and refusal.
 
 - **Diary:** foods, exercise, water, fasts, readings, notes, menstrual cycle; copy, complete and reopen a day.
 - **Foods:** search, custom foods, recipes with import, saved meals, repeat items, suggestions, ranking by a nutrient.
@@ -42,10 +42,11 @@ What an offline App cannot do (payment, a real device, app stores, barcodes) kee
 - An entry keeps the food version it was logged with. Each day is judged by the targets in effect that day.
 - Loosening a professional's limit needs a `reason`. A professional's proposal waits until the person decides.
 - A completed day refuses changes until it is reopened.
-- A value the source does not report is "not available", never zero. A recipe, a day or an average that includes such a food keeps what the others report, and is marked as a lower bound.
+- A value the source does not report is "not available", never zero. A recipe, a day or an average that includes such a food keeps what the others report, and is marked as a lower bound where foods with a tenth of the energy or more lack the value.
 - The diary, the reports, the charts and the suggestions judge a day by the same targets: a macro split or a day's own targets go before the general ranges, and net carbs count where the settings say so.
 - The profile's activity level is the only one. It sets the baseline energy use and the default energy target.
 - A restaurant food without a published weight is logged in servings, and a recipe cannot use it.
+- A weight more than 15% away from the last one of the past 30 days is refused until it is sent again with `confirmed`.
 - Every write carries `request_id` and `expected_version`.
 
 Infra applies five events (device readings, a corrected food, a share accepted or declined, a proposal). [`examples/default-events.json`](examples/default-events.json) has 18 for Maya, to 2026-12-31. [`examples/deliver-to-mail.cjs`](examples/deliver-to-mail.cjs) delivers the notices.
@@ -73,7 +74,7 @@ From `apps/morselog`; the browser tests are in [`gui/README.md`](gui/README.md#b
 
 ```sh
 npm test                                           # every workflow and refusal, without the runtime
-npm run test:long                                  # the checks that the business tests run on a few people, over all 100
+npm run test:long                                  # the same over all 100 people, every word and every recipe line
 npm run test:mcp                                   # the real Core, the 18 events, the real Mail, every person's seed
 npm run example                                    # one walk through the App
 node tools/generate-seeds.cjs --seed default --check   # the seeds rebuild to the same bytes and are believable

@@ -255,7 +255,7 @@ test('diary: diary.get names the account and its time zone', () => {
 });
 
 test('diary: the day carries its scores, exercise, water, energy use and settings, as their own tools report them', () => {
-  const f = fixture({seed: delivered('default.json'), validateEachCall: false, frozenReads: true}), get = (name, args) => f.call(T(name), args), day = get('diary.get', {date: '2026-11-17'});
+  const f = fixture({seed: delivered('default.json')}), get = (name, args) => f.call(T(name), args), day = get('diary.get', {date: '2026-11-17'});
   assert.deepEqual(day.analysis, require('../../src/reports.cjs').scoresFor(f.data, '2026-11-17'));
   assert.deepEqual(day.exercise, get('exercise.list', {from: '2026-11-17', to: '2026-11-17'}).exercise);
   assert.deepEqual(day.water, get('water.get', {date: '2026-11-17'}).water);
