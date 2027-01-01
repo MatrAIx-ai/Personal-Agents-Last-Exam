@@ -20,6 +20,7 @@
 // evidence/sequences/control-sweep/report.md.
 const NOT_IN_VERSION = 'nothing happens: not allowed in this run';   // row text, also counted in the report's totals
 const fs = require('node:fs');
+const {fork} = require('node:child_process');
 const path = require('node:path');
 const {idle, visit, mark, callsSince, EVIDENCE, VIEWPORT} = require('./browser.cjs');
 
@@ -331,7 +332,8 @@ async function sweepPage(p, spec, ctx, rows, failed) {
   for (const target of order) await exercise(target);
 }
 
-async function sweep(ctx) {
+// The pages to sweep, in order, each with how it is opened; `p` is the browser page they are opened in.
+async function plan(ctx) {
   const PED = ctx.PED;
   ctx.done = new Set();
   ctx.addDays = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
@@ -377,7 +379,8 @@ async function sweep(ctx) {
   }
   const fixed = s => async () => s;
   const specs = [
-    {label: 'Home', open: fixed('/')},
+    {label: 'Home', open: fixed('/'), only: x => !shared(x)},
+    {label: 'Home: header and footer', open: fixed('/'), only: shared},
     {label: 'Results', open: fixed('/search?specialty=' + PED + '&zip=' + zip)},
     {label: 'Results with a plan', open: fixed('/search?zip=' + zip + '&plan=' + encodeURIComponent(ctx.coverageOn(ctx.holder(), ctx.TODAY).plan_id) + '&patient=' + encodeURIComponent(ctx.holder().id) + '&page=2')},
     {label: 'Results, no match', open: fixed('/search?specialty=' + PED + '&zip=' + zip + '&q=zzzz-no-such-name')},
@@ -409,22 +412,56 @@ async function sweep(ctx) {
     {label: 'Home (phone, 390 px): header and footer', open: fixed('/'), viewport: PHONE, only: shared},
     {label: 'Results (phone, 390 px): header and footer', open: fixed('/search?specialty=' + PED + '&zip=' + zip), viewport: PHONE, only: shared}
   ];
-  const rows = [], failed = [], timing = [];
+  return {p, specs};
+}
+// One page on a fresh run. `done`: what earlier pages exercised.
+async function sweepOne(ctx, p, spec, {done = []} = {}) {
+  const rows = [], failed = [], t0 = Date.now();
+  for (const x of done) ctx.done.add(x);
+  await ctx.fresh();
+  await p.setViewportSize(spec.viewport || VIEWPORT);
+  await sweepPage(p, spec, ctx, rows, failed);
+  return {rows, failed, timing: {page: spec.label, seconds: Math.round((Date.now() - t0) / 100) / 10, ...spec.counts}, done: [...ctx.done]};
+}
+
+// Every page. With more than one worker (VISITWISE_SWEEP_WORKERS, default 4), helpers with a Host of their own take the pages
+// from one list, and what they find is put together in the order of the pages. The first three, home, its header and footer, and
+// the results, have what most other pages repeat, so the others start when they are done.
+async function sweep(ctx, {base, pages}) {
+  const {p, specs} = await plan(ctx), labels = specs.map(s => s.label), found = new Map(), all = {done: new Set()};
   // VISITWISE_SWEEP_ONLY=<regex> sweeps only the pages whose label matches (for debugging; the suite sweeps all).
   const only = process.env.VISITWISE_SWEEP_ONLY ? new RegExp(process.env.VISITWISE_SWEEP_ONLY) : null;
-  for (const spec of specs.filter(sp => !only || only.test(sp.label))) {
-    const t0 = Date.now();
-    await ctx.fresh();
-    await p.setViewportSize(spec.viewport || VIEWPORT);
-    await sweepPage(p, spec, ctx, rows, failed);
-    timing.push({page: spec.label, seconds: Math.round((Date.now() - t0) / 100) / 10, ...spec.counts});
-    writeReport({rows, failed, timing}, null);         // so far; a long sweep can be followed in report.md
-  }
+  const queue = labels.filter(l => !only || only.test(l)), first = new Set(queue.slice(0, 3)), workers = Math.min(Number(process.env.VISITWISE_SWEEP_WORKERS) || 4, queue.length);
+  const together = () => { const out = labels.flatMap(l => found.get(l) || []); return {rows: out.flatMap(x => x.rows), failed: out.flatMap(x => x.failed), timing: out.map(x => x.timing), specs: labels}; };
+  const keep = (label, r) => {
+    found.set(label, [...(found.get(label) || []), r]);
+    for (const x of r.done) all.done.add(x);
+    writeReport(together(), null);         // so far; a long sweep can be followed in report.md
+  };
+  if (workers < 2) for (const label of queue) keep(label, await sweepOne(ctx, p, specs.find(s => s.label === label), {done: [...all.done]}));
+  else await Promise.all(Array.from({length: workers}, (_, i) => helper(base + 10 * i, pages, async run => {
+    const ready = () => first.has(queue[0]) || [...first].every(l => found.has(l));
+    while (queue.length) { if (ready()) { const label = queue.shift(); keep(label, await run({label, done: [...all.done]})); } else await new Promise(r => setTimeout(r, 200)); }
+  })));
   await p.setViewportSize(VIEWPORT);
   await p.close();
-  const report = {rows, failed, timing, specs: specs.map(s => s.label)};
+  const report = together();
   writeReport(report, null);
   return report;
+}
+
+// A helper process. `work` gets run(job), which answers with what the helper found on one page.
+function helper(port, pages, work) {
+  return new Promise((resolve, reject) => {
+    const child = fork(path.join(__dirname, 'sweep-worker.cjs'), [], {env: {...process.env, VISITWISE_TEST_PORT: String(port)}, execArgv: [], stdio: ['ignore', 'inherit', 'inherit', 'ipc']});
+    let answer = null, over = false;
+    child.on('message', m => {
+      if (m.crashed) { child.kill(); return reject(Error('A sweep helper failed: ' + m.crashed)); }
+      if (!m.ready) { pages.push({visitwise: {errors: m.errors, strays: m.strays}}); return answer(m); }
+      return work(job => new Promise(done => { answer = done; child.send(job); })).then(() => { over = true; child.send({stop: true}); }, reject);
+    });
+    child.on('exit', code => (over ? resolve() : reject(Error('A sweep helper ended with code ' + code))));
+  });
 }
 
 // ---------- accessibility ----------
@@ -664,4 +701,4 @@ function writeReport(sweepReport, a11y) {
   fs.writeFileSync(path.join(OUT(), 'report.md'), lines.join('\n'));
 }
 
-module.exports = {sweep, accessibility, enumerate, fingerprint};
+module.exports = {sweep, plan, sweepOne, accessibility, enumerate, fingerprint};

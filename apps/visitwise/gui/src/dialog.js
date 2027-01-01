@@ -128,6 +128,9 @@ export function toast(text) {
   toast.timer = setTimeout(() => { box.hidden = true; }, 5000);
 }
 
+// A remark under a form stays while it is true, and goes once its field is right.
+export const settle = (hint, send) => { if (!hint.hidden && send() !== hint.textContent) hint.hidden = true; };
+
 // Form field helpers.
 export function field(label, control, {hint, cls = '', id} = {}) {
   return h('label', {class: 'field ' + cls, for: id || null}, h('span', {class: 'field-label'}, label), control, hint ? h('span', {class: 'field-hint'}, hint) : null);

@@ -1,5 +1,6 @@
 // Display metadata owned by the GUI: labels for codes, icon keys and error wording. Business values (providers,
 // availability, plans, appointments) always come from the App's tools.
+import {inWords, aOrAn} from './format.js';
 export const BRAND = 'Visitwise';
 // The base map of a city: gui/src/geo/<metro id>.js (Census TIGER/Line, built by tools/build-geo.cjs).
 export const sliceFor = metro => (metro && (metro.metro_id || metro.id || metro)) || 'la';
@@ -18,6 +19,10 @@ export const ZOCDOC_NOTE = 'Their name, photo, practice, plans and rating are as
 // without it: no fee, window, question or unpublished network is put in a practice's or an insurer's mouth.
 export const TERMS_NOTE = BRAND + '’s own booking terms. Fees are noted on your account; nothing is charged here.';
 // A network link that no plan directory or listing published is the site's own: wherever it is shown, it says so.
+// Where open times are shown, they are said to be the site's own.
+export const OWN_TIMES = 'Open times are ' + BRAND + '’s own, not the office’s calendar.';
+// A clinician of a pediatric specialty is booked for patients up to an age (provider.patients_up_to), which is the site's rule.
+export const upToText = p => BRAND + ' books ' + aOrAn(inWords(p.specialty_label || p.primary_specialty.label)) + ' for patients up to ' + p.patients_up_to + '.';
 export const UNCONFIRMED = 'not confirmed by the insurer';
 export const networkNote = name => 'The insurer has not confirmed that ' + name + ' takes this plan.';
 export const REWORDED = 'The stars, dates and names are as published. We reworded the texts, so they are not the patients’ own words.';
@@ -150,7 +155,7 @@ export const ERRORS = {
 };
 // The App's patient_not_eligible message ("… is for a baby 1 month old, until 2 months; the patient is 38 years old on
 // 2026-12-22."), with its date in words and what to do next.
-export const eligibleText = (msg, dateWords) => String(msg || 'This reason does not fit the patient’s age.').replace(/\b\d{4}-\d{2}-\d{2}\b/g, d => dateWords(d))
+export const eligibleText = (msg, dateWords) => / is listed as /.test(msg || '') ? String(msg) : String(msg || 'This reason does not fit the patient’s age.').replace(/\b\d{4}-\d{2}-\d{2}\b/g, d => dateWords(d))
   + ' Choose another reason, or the patient the visit is for.';
 // The App's visit_overlap message names the other visit; the page asks whether both are meant.
 export const overlapText = msg => (/^(.+?), which overlaps this time\./.exec(String(msg || '')) || [null, ERRORS.visit_overlap.replace(/\.$/, '')])[1] + '. The two overlap. Do you want both?';

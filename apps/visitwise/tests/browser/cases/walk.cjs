@@ -96,7 +96,7 @@ test('empty lists: each says the true reason, as the App gives it, and offers wh
       const {detail} = (await import('/src/geo/phoenix.js')).default, svg = document.querySelector('.map-col .map-svg').getBoundingClientRect(), names = [...document.querySelectorAll('.map-col .map-place')].filter(t => { const r = t.getBoundingClientRect(); return r.left >= svg.left && r.right <= svg.right && r.top >= svg.top && r.bottom <= svg.bottom; }).map(t => t.textContent);
       return {detail, names};
     });
-    assert.ok(['Phoenix', 'Glendale', 'Mesa'].every(n => seen.names.includes(n)), 'the city and its neighbors: ' + seen.names.join(', '));
+    assert.ok(seen.names.includes('Phoenix') && seen.names.length >= 8, 'the city and its neighbors: ' + seen.names.join(', '));
   }
   // A plan nobody of a small specialty takes.
   const plans = (await ok('plans.list', {metro: 'la'})).plans.filter(p => p.provider_count === 0);
@@ -359,8 +359,9 @@ test('family and forms: a baby is nobody’s spouse, and a remark goes once the 
   const remark = dialog.locator('.field-error');
   assert.match(await textOf(remark), /Enter a first and a last name/);
   await dialog.getByLabel('First name').fill('Bo');
-  assert.equal(await remark.isVisible(), false, 'the remark goes as soon as something is typed');
+  assert.equal(await remark.isVisible(), true, 'the last name is still missing');
   await dialog.getByLabel('Last name').fill('Lin');
+  assert.equal(await remark.isVisible(), false, 'the remark goes once both are there');
   await dialog.getByLabel('Date of birth').fill(addDays(TODAY, -1));
   await dialog.getByLabel('Sex').selectOption('male');
   await dialog.getByLabel('Relationship').selectOption('spouse');

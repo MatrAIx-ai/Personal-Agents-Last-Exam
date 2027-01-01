@@ -72,6 +72,7 @@ links of notices), and an unknown record has its own page with a way on.
   is told in the passive. A review made up by an event is the exception: it is boxed and marked where it stands.
 - **Times are the office's.** The App sends each time with its offset, and the page prints it as written with the zone
   (`10:10 AM ET`), whatever zone the visitor is in.
+- **Open times are ours, and the page says so** on the profile and in the booking. No office hours are shown.
 - **Filters lead somewhere.** They offer the values the App counted for this search (`filter_options`); a kind of visit nobody
   has on the dates shown says so.
 - **The page tells what the App understood, and why a list is empty** (`understood_as`, `place.others` and `none_found` of

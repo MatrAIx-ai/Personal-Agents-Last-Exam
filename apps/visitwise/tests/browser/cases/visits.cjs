@@ -271,7 +271,7 @@ test('not available here: a message to the office, a form, a photo of the card, 
   await go('/account/insurance');
   await says(page.getByRole('button', {name: 'Upload a photo of your card'}), [/member ID and the group number/], ['card', 'Insurance, Upload a photo of your card']);
   await act(page, page.getByRole('button', {name: 'Add insurance'}));
-  await says(page.getByRole('dialog', {name: 'Add insurance'}).getByRole('button', {name: 'take a photo of it'}), [/member ID and the group number/]);
+  assert.equal(await page.getByRole('dialog', {name: 'Add insurance'}).getByRole('button', {name: /photo/}).count(), 0, 'the form itself asks for what it can take');
   await act(page, page.getByRole('dialog', {name: 'Add insurance'}).getByRole('button', {name: 'Never mind'}));
   await go('/');
   await says(page.getByRole('button', {name: 'QR code for the phone app'}).first(), [/runs in the browser/], ['code', 'The home page, the QR code of the phone app']);

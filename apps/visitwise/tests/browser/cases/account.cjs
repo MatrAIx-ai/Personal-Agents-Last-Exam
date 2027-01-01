@@ -187,7 +187,7 @@ test('insurance: add a plan, edit the card, switch plans with the warning about 
   await d.getByLabel('First day').fill(addDays(TODAY, 20));
   m = mark(page);
   await act(page, d.getByRole('button', {name: 'Add this plan'}));
-  assert.match(await textOf(d.getByRole('alert').locator('visible=true').first()), /overlap a plan of the same kind already on file/i, 'two medical plans at once are refused, in words');
+  assert.match(await textOf(d.getByRole('alert').locator('visible=true').first()), /already has a medical plan, .+, on some of these dates\. End or switch that plan first/, 'two medical plans at once are refused, in words');
   await d.getByLabel('First day').fill(addDays(TODAY, 31));
   m = mark(page);
   await act(page, d.getByRole('button', {name: 'Add this plan'}));

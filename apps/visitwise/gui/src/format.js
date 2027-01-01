@@ -105,6 +105,11 @@ export function age(birth, today) {
   const [by, bm, bd] = birth.split('-').map(Number), [ty, tm, td] = today.split('-').map(Number);
   return ty - by - ((tm < bm || (tm === bm && td < bd)) ? 1 : 0);
 }
+// A phone number as the account keeps it, "(773) 555-0186", from any way of writing ten digits; '' for none, null when it is not one.
+export function phoneOf(text) {
+  const d = String(text || '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
+  return !String(text || '').trim() ? '' : d.length === 10 ? '(' + d.slice(0, 3) + ') ' + d.slice(3, 6) + '-' + d.slice(6) : null;
+}
 // An age as people say it: "9 days", "6 weeks", "14 months", then years.
 export function ageText(birth, today) {
   const days = daysBetween(birth, today), [by, bm, bd] = birth.split('-').map(Number), [ty, tm, td] = today.split('-').map(Number), months = (ty - by) * 12 + tm - bm - (td < bd ? 1 : 0);

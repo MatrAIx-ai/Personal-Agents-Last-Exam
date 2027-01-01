@@ -8,19 +8,16 @@ const path = require('node:path');
 const {VIEWPORT, EVIDENCE, openPage} = require('../support/browser.cjs');
 const {startVisitwise, allSeeds, seedFile} = require('../support/host.cjs');
 const {sweep, accessibility} = require('../support/sweep.cjs');
-const {kit, PORT, call, ok, act, addDays, bookBtn, fresh, newPage, holdOnProfile, bookable, intakeFor, answerIntake, coverageOn, holder, bookCard, dayCell, timeRe, localDateOf, allErrors, textOf, h1, mark, callsSince, idle, visit} = require('../support/kit.cjs');
+const {sweepContext} = require('../support/sweep-context.cjs');
+const {kit, PORT, call, ok, act, addDays, bookBtn, newPage, answerIntake, bookCard, allErrors, textOf, h1, mark, callsSince, idle, visit} = require('../support/kit.cjs');
 
-// Log out and in through the Agent connection, for the pages that need it.
-const session = async (name, args) => { const v = (await ok('household.get')).version, r = await call('session.' + name, {...args, request_id: 'gui-sweep-' + name + '-' + Date.now().toString(36), expected_version: v}); assert.equal(r.status, 'committed', JSON.stringify(r).slice(0, 300)); };
-const signIn = () => session('sign_in', {email: kit.H.account.email}), signOut = () => session('sign_out', {});
-const ctx = () => ({signIn, signOut, PED: kit.PED, host: kit.host, context: kit.context, newPage, ok, fresh, holdOnProfile, bookable, intakeFor, answerIntake, coverageOn, holder, bookCard, dayCell, timeRe, localDateOf, TODAY: kit.TODAY, H: () => kit.H});
 let report = null;
 test('control sweep: every control on every page responds, with no console error', async () => {
-  report = await sweep(ctx());
+  report = await sweep(sweepContext(), {base: PORT + 100, pages: kit.pages});
   assert.equal(report.failed.length, 0, 'controls that failed: ' + JSON.stringify(report.failed, null, 1).slice(0, 4000));
 });
 test('accessibility: one h1 per page, labelled controls, focus visible, and a booking made with the keyboard only', async () => {
-  const a = await accessibility(ctx(), report);
+  const a = await accessibility(sweepContext(), report);
   assert.equal(a.failed.length, 0, 'accessibility failures: ' + JSON.stringify(a.failed, null, 1).slice(0, 4000));
 });
 

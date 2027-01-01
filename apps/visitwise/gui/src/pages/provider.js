@@ -19,8 +19,8 @@ import {catalog, starRow, addressText, providerHref, dayGrid, saveButton, linkFa
 import {stateOf} from './results.js';
 import {popularSpecialties} from '../shell.js';
 import {signedIn, loginHref} from '../session.js';
-import {addDays, rangeText, rangeWords, rating, count, dateLong, dateMedium, dateShort, timeTz, instantLong, monthYear, localDate, plural, listText, listComma, isDate, inWords, aOrAn} from '../format.js';
-import {languageName, slotIdsIn, sliceFor, planText, planShort, SOURCE_NOTES, MAP_NOTE, networkNote, UNCONFIRMED, REWORDED, eligibleText, BRAND} from '../meta.js';
+import {addDays, rangeText, rangeWords, rating, count, dateLong, dateMedium, dateShort, timeTz, instantLong, monthYear, localDate, plural, listText, listComma, isDate, inWords, aOrAn, age} from '../format.js';
+import {languageName, slotIdsIn, sliceFor, planText, planShort, SOURCE_NOTES, MAP_NOTE, networkNote, UNCONFIRMED, REWORDED, OWN_TIMES, upToText, eligibleText, BRAND} from '../meta.js';
 import {navigate} from '../router.js';
 
 const DAYS = 14;
@@ -75,12 +75,20 @@ export async function providerPage(ctx) {
   // The reads are sent together. The office's times are read with them when the link names the office (a search
   // result's does); otherwise, or if the name is not one of this clinician's offices, after the profile names it.
   const wantLoc = q.get('loc') || '';
-  const [got, early, reviews, firstRead] = await Promise.all([
+  const [first, early, reviews, firstRead] = await Promise.all([
     read('providers.get', {provider_id: id, ...(patientId ? {patient_id: patientId} : {})}),
     wantLoc ? read('providers.availability', {provider_id: id, location_id: wantLoc, date_from: from, date_to: to}).catch(() => null) : null,
     read('reviews.list', {provider_id: id, page: rpage, sort: rsort, ...(rword ? {query: rword} : {})}),
     rpage === 1 && rsort === 'relevant' && !rword ? null : read('reviews.list', {provider_id: id, page: 1, sort: 'relevant'})
   ]);
+  // A pediatric specialty: somebody the site can book is the patient, unless the link names one.
+  let got = first;
+  const upTo = got.provider.patients_up_to, tooOld = p => !!(p && upTo && age(p.birth_date, today) > upTo), person = pid => (household.patients || []).find(p => p.id === pid);
+  if (tooOld(person(patientId)) && !q.get('patient')) {
+    const o = options.find(x => !tooOld(person(x.patient)));
+    patientId = o ? o.patient : ''; planId = q.get('plan') ? planId : o ? o.plan : '';
+    got = patientId ? await read('providers.get', {provider_id: id, patient_id: patientId}) : {...first, patient_status: null};
+  }
   const prov = {...got.provider, practice: {...got.practice, size_band: got.practice.size_band || (got.provider.practice && got.provider.practice.size_band) || null}, locations: got.locations, accepted_plans: got.accepted_plans, visit_reasons: got.visit_reasons,
     review_summary: got.review_summary, saved: got.saved, patient_status: got.patient_status};
   const metro = got.metro || household.metro || null;
@@ -272,12 +280,13 @@ export async function providerPage(ctx) {
   function hold(slotId) {
     // Logged out: log in first. The time is kept, and held when the login leads back here.
     if (!inside) { waiting = {id, slot: slotId, since: Date.now()}; return navigate(loginHref()); }
-    const args = {slot_id: slotId, ...(patientId ? {patient_id: patientId} : {}), ...(reasonId ? {visit_reason_id: reasonId} : {})};
+    // Somebody too old for this specialty is not sent: the booking page asks who is coming instead.
+    const fits = patientId && !tooOld(patient), args = {slot_id: slotId, ...(fits ? {patient_id: patientId} : {}), ...(reasonId ? {visit_reason_id: reasonId} : {})};
     return w.submit('slots.hold', args, r => {
       const hd = r.hold;
       const qs = new URLSearchParams();
       if (reasonId) qs.set('reason', reasonId);
-      if (patientId) qs.set('patient', patientId);
+      if (fits) qs.set('patient', patientId);
       if (selfPay) qs.set('pay', 'self'); else if (planId) qs.set('plan', planId);
       qs.set('back', location.pathname + location.search);
       return navigate('/book/' + encodeURIComponent(hd.hold_id) + '?' + qs.toString());
@@ -315,7 +324,8 @@ export async function providerPage(ctx) {
     reasonSel, agesNote, planSel,
     h('div', {class: banner[0]}, icon(banner[1], 'icon'), h('span', {}, banner[2])),
     npToggle, npNote,
-    h('p', {class: 'book-label book-label-times'}, 'Available appointments'),
+    tooOld(patient) ? h('p', {class: 'np-note', dataset: {note: 'age'}}, upToText(prov) + ' ' + patient.first_name + ' is ' + age(patient.birth_date, today) + ((household.patients || []).some(x => !tooOld(x)) ? ': choose who is coming on the next page.' : ', and nobody in your family is that young.')) : null,
+    h('p', {class: 'book-label book-label-times'}, 'Available appointments'), h('p', {class: 'book-own'}, OWN_TIMES),
     h('div', {class: 'loc-holder'}, locBtn, locList),
     h('div', {class: 'grid-head'}, h('span', {}, rangeText(from, to, today)),
       h('span', {class: 'range-nav'},
@@ -482,7 +492,7 @@ export async function providerPage(ctx) {
   const firstOpen = days.flatMap(d => d.slots).filter(x => x.state === 'open').map(x => x.start).sort()[0];
   const phoneOf = (loc && loc.phone) || prov.practice.phone;
   const qa = [
-    ['How soon can I see ' + shortName + '?', firstOpen ? 'The next open time at this office is ' + instantLong(firstOpen, tz) + '.' : 'There is no open time at this office in the two weeks from ' + dateShort(from) + '. Try later dates in the calendar above.'],
+    ['How soon can I see ' + shortName + '?', firstOpen ? 'The next open time here is ' + instantLong(firstOpen, tz) + '. ' + OWN_TIMES : 'There is no open time at this office in the two weeks from ' + dateShort(from) + '. Try later dates in the calendar above.'],
     ['Can I book with ' + shortName + ' online?', 'Yes. Choose a day and a time above, then tell us who the visit is for and how you will pay.'],
     ['Where is the office?', loc ? addressText(loc) + (locs.length > 1 ? ', and ' + count(locs.length - 1, 'other office') + '.' : '.') + (phoneOf ? ' Phone: ' + phoneOf + '.' : ' The record lists no phone number.') : 'The record lists no address.'],
     [(facility ? 'Is it' : 'Is ' + shortName) + ' in my insurance network?', 'Choose your plan at the top of this page to check the dates you need.' + (someOurs ? ' Where the insurer has not confirmed a network, the page says so.' : '')],

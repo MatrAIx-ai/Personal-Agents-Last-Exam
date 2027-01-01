@@ -22,9 +22,9 @@ import {practiceMark} from '../marks.js';
 import {inline, writer} from '../dialog.js';
 import {addressText, catalog, reasonRank} from '../parts.js';
 import {searchBar} from '../searchbar.js';
-import {dateLong, dateMedium, time, timeTz, instant, localDate, money, plural, addDays, ageText} from '../format.js';
+import {dateLong, dateMedium, time, timeTz, instant, localDate, money, plural, addDays, age, ageText} from '../format.js';
 import {answerPlace} from '../places.js';
-import {ERRORS, slotIdsIn, relationshipLabel, visitTypeLabel, coverageText, planText, eligibleText, overlapText, UNCONFIRMED, TERMS_NOTE} from '../meta.js';
+import {ERRORS, slotIdsIn, relationshipLabel, visitTypeLabel, coverageText, planText, eligibleText, overlapText, UNCONFIRMED, TERMS_NOTE, OWN_TIMES, upToText} from '../meta.js';
 import {navigate} from '../router.js';
 import {slotLabel} from './provider.js';
 
@@ -64,8 +64,10 @@ export async function bookPage(ctx) {
   const parsed = {provider_id: hold.provider_id, location_id: hold.location_id, visit_type: hold.visit_type, date: localDate(hold.start)};
   const patients = household.patients || [];
   const holder = patients.find(p => p.relationship === 'self') || patients[0];
-  const patientId = patients.some(p => p.id === q.get('patient')) ? q.get('patient')
-    : patients.some(p => p.id === hold.patient_id) ? hold.patient_id : (holder && holder.id);
+  // A pediatric specialty is booked for patients up to an age: nobody older is the patient, and without one the step stays open.
+  const upTo = reuse ? reuse.upTo : (await read('providers.get', {provider_id: hold.provider_id})).provider.patients_up_to;
+  const tooOld = x => !!(upTo && x && age(x.birth_date, parsed.date) > upTo), fits = pid => patients.some(x => x.id === pid && !tooOld(x));
+  const patientId = fits(q.get('patient')) ? q.get('patient') : fits(hold.patient_id) ? hold.patient_id : holder && fits(holder.id) ? holder.id : '';
   const patient = patients.find(p => p.id === patientId);
   // An App that reports slot_unavailable_reason on the hold needs no availability read for the held day.
   const known = hold.slot_unavailable_reason !== undefined;
@@ -139,7 +141,7 @@ export async function bookPage(ctx) {
   // A choice: the page again. `local`: a choice the reads do not depend on (reason, plan or self-pay), drawn from them.
   const set = (patch, {local = false} = {}) => {
     address(patch);
-    const kept = local ? (again = {holdId, household, hold, prov, avail, practice, alternatives}) : null;
+    const kept = local ? (again = {holdId, household, hold, prov, avail, practice, alternatives, upTo}) : null;
     return Promise.resolve(ctx.refresh()).finally(() => { if (kept && again === kept) again = null; });
   };
 
@@ -283,8 +285,9 @@ export async function bookPage(ctx) {
   const s2 = step(2, 'patient', 'Who the visit is for', patient && patient.first_name + ' ' + patient.last_name,
     [h('div', {class: 'choice-list'}, patients.map(x => radio('patient', x.id, x.id === patientId, x.first_name + ' ' + x.last_name + (x.relationship === 'self' ? ' (you)' : ''),
       relationshipLabel(x.relationship) + ' · ' + ageText(x.birth_date, today) + (x.is_dependent ? ' · you book as guardian' : ''),
-      () => set({patient: x.id, cov: '', pay: '', reason: ''})))),
-    h('p', {class: 'policy-note'}, status === 'returning'
+      () => set({patient: x.id, cov: '', pay: '', reason: ''}), tooOld(x)))),
+    upTo ? h('p', {class: 'np-note', dataset: {note: 'age'}}, upToText(p) + (patients.some(x => !tooOld(x)) ? '' : ' Nobody in your family is that young: let this time go, and look for a doctor for adults.')) : null,
+    !patient ? null : h('p', {class: 'policy-note'}, status === 'returning'
       ? (patient ? patient.first_name : 'This patient') + ' has been seen at ' + prov.practice.name + ' before: this is a returning-patient visit.'
       : (patient ? patient.first_name : 'This patient') + ' is new to ' + prov.practice.name + '.' + (p.accepting_new_today === false ? ' The clinician is not taking new patients today.' : '')), link('/account/family', {class: 'ulink small'}, 'Add someone to your family')]);
   const s3 = step(3, 'coverage', 'How the visit is paid', selfPay ? 'Self-pay' : cov ? planText(cov.carrier_name, cov.plan_name) : '',
@@ -416,7 +419,7 @@ export async function bookPage(ctx) {
       h('div', {}, link('/doctor/' + encodeURIComponent(p.id), {class: 'pcard-name'}, p.display_name), h('p', {class: 'pcard-spec'}, p.primary_specialty.label))),
     h('div', {class: 'summary-lines'},
       h('div', {class: 'summary-line'}, icon('calendar', 'icon'), h('div', {}, h('p', {class: 'summary-strong'}, dateLong(visitDate)),
-        h('p', {}, time(hold.start) + ' – ' + timeTz(hold.end, tz)))),
+        h('p', {}, time(hold.start) + ' – ' + timeTz(hold.end, tz)), h('p', {class: 'muted small'}, OWN_TIMES))),
       h('div', {class: 'summary-line'}, icon(parsed.visit_type === 'video' ? 'video' : 'pin', 'icon'), h('div', {},
         h('p', {class: 'summary-strong'}, parsed.visit_type === 'video' ? 'Video visit' : prov.practice.name),
         h('p', {}, parsed.visit_type === 'video' ? 'From wherever you are.' : addressText(loc)))),

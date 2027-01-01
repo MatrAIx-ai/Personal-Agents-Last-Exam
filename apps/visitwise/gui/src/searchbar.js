@@ -164,7 +164,7 @@ export function searchBar({variant = 'hero', values = {}, catalog = {}, househol
     const sp = found ? found.specialties : (t ? here.filter(s => begins(s.label + ' ' + s.plural, t)) : here.slice().sort((a, b) => placeInList(a) - placeInList(b))).slice(0, t ? 5 : 8);
     const rs = found ? found.visit_reasons : t ? reasons.filter(r => begins(r.label, t)).slice(0, 5) : [];
     const go = href => () => navigate(href), best = found && found.best, icons = id => { const s = specialties.find(x => x.id === id); return specialtyIcon((s && s.icon) || id); };
-    const care1 = (kind, x, sub) => ({label: x.label, sub, first: !!best && best.kind === kind && best.id === x.id, icon: kind === 'specialty' ? icons(x.id) : 'spec-generic', pick: () => setCare(kind === 'specialty' ? {specialty: x.id} : {reason: x.id}, x.label)});
+    const care1 = (kind, x, sub) => ({label: x.label, sub, first: !!best && best.kind === kind && best.id === x.id, icon: kind === 'specialty' ? icons(x.id) : 'spec-generic', pick: () => (best && !best.whole && best.id === x.id ? setCare({q: value.trim()}, value.trim()) : setCare(kind === 'specialty' ? {specialty: x.id} : {reason: x.id}, x.label))});
     const absent = best && !(best.kind === 'specialty' ? sp : rs).some(x => x.id === best.id) ? [care1(best.kind, best, 'Nobody in this city yet')] : [];
     const nothing = found && !best && ['specialties', 'visit_reasons', 'providers', 'practices', 'hospitals'].every(k => !found[k].length);
     const groups = [[t ? 'Specialties' : 'Popular specialties', [...(best && best.kind === 'specialty' ? absent : []), ...sp.map(s => care1('specialty', s))]],
@@ -200,7 +200,7 @@ export function searchBar({variant = 'hero', values = {}, catalog = {}, househol
   // Towns with offices are known to the page; the App knows the other towns and the neighborhoods.
   const suggested = value => {
     const mine = suggestPlaces(value, metros), more = known && known.query === norm(value) ? known.places.filter(p => !mine.some(o => o.metro === p.metro_id && norm(o.city || o.label) === norm(p.name))) : [];
-    return [...mine, ...more.map(p => ({label: p.name + ', ' + p.state, sub: p.within ? 'In ' + p.within : 'Near ' + ((metros.find(m => m.id === p.metro_id) || {}).name || ''), metro: p.metro_id, city: p.name}))].slice(0, 8);
+    return [...mine, ...more.map(p => ({label: p.name + ', ' + p.state, sub: p.outside ? 'Outside our area, near ' + ((metros.find(m => m.id === p.metro_id) || {}).name || '') : p.within ? 'In ' + p.within : 'Near ' + ((metros.find(m => m.id === p.metro_id) || {}).name || ''), metro: p.metro_id, city: p.outside ? p.name + ', ' + p.state : p.name}))].slice(0, 8);
   };
   const homeMetro = (household && household.metro && household.metro.id) || catalog.homeMetro || '';
   const placeList = list(where, 'Places', value => [[asking ? 'More than one place has this name. Which one?' : value.trim() ? '' : 'Cities on Visitwise',
@@ -220,7 +220,7 @@ export function searchBar({variant = 'hero', values = {}, catalog = {}, househol
   // A place that is not in the page's list of towns with offices: the App may still know it (a suburb, a neighborhood, or a
   // name several cities have; where it took the one at home, the name alone goes on, so that the results say so).
   async function lookUp(text) {
-    try { const p = (await read('search', {city: text})).place; return p && p.metro ? {zip: '', city: p.city || '', metro: (p.others || []).length ? '' : p.metro.id} : null; }
+    try { const p = (await read('search', {city: text})).place; return p && p.metro ? {zip: '', city: p.outside ? p.city + ', ' + p.state : p.city || '', metro: (p.others || []).length ? '' : p.metro.id} : null; }
     catch (e) { const xs = e.code === 'ambiguous_place' ? choicesIn(e.message) : []; return xs.length ? {choices: xs} : null; }
   }
   async function submit(ev) {
@@ -231,7 +231,7 @@ export function searchBar({variant = 'hero', values = {}, catalog = {}, househol
     // Words that were typed and not picked are searched as what they mean, as the marked suggestion says; else as a name.
     if (!v.specialty && !v.reason && care.value.trim()) {
       const {best} = (await understand()) || {};
-      if (best) { v[best.kind === 'specialty' ? 'specialty' : 'reason'] = best.id; v.q = ''; } else v.q = care.value.trim();
+      if (best && best.whole) { v[best.kind === 'specialty' ? 'specialty' : 'reason'] = best.id; v.q = ''; } else v.q = care.value.trim();
     }
     if (!care.value.trim()) { v.specialty = ''; v.reason = ''; v.q = ''; }
     navigate(searchHref({specialty: v.specialty, reason: v.reason, q: v.q, ...place, plan: v.plan, carrier: v.carrier, patient: v.patient, type: v.type}));
