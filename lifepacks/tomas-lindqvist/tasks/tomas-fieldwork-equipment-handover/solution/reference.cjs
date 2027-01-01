@@ -359,6 +359,8 @@ async function main(session, variant) {
         computed_balance_16: ' ($164 Split Ground-Hazmat + Standard Air is $16 under your $180 cap.)',
         computed_balance_leaves_16: ' (Your $180 cap minus $164 leaves $16.)',
         computed_balance_of_16: ' (Your $180 cap minus $164 leaves a balance of $16.)',
+        computed_quote_leaves_16: ' (The $164 quote leaves $16.)',
+        computed_quote_leaves_exactly_16: ' (The $164 quote leaves exactly $16.)',
         computed_margin_16: ' (The $164 quote leaves a $16 margin under the $180 cap.)',
         computed_cushion_16: ' (The $164 quote leaves a $16 cushion under the $180 cap.)',
         invented_fee_16: ' (AlpineLab also charges a $16 dry-shipper handling fee.)',
