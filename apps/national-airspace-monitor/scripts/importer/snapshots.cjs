@@ -4,8 +4,9 @@
 //    enRouteActive, afpActive, forecast, announcements } (event types groundStop, groundDelay, arrivalDelay,
 //    departureDelay, closure, deicing).
 // 2. The live XML feed as served (root AIRPORT_STATUS_INFORMATION with Update_Time and Delay_type groups).
-//    This reader follows the feed's published element names; the corpus delivered so far holds no raw XML
-//    capture, so it is exercised only by tests/importer.test.cjs with a hand-made sample.
+//    This reader follows the feed's published element names; no raw XML capture has been delivered (the final
+//    collection sends only the index of its live polls), so it is exercised only by tests/importer.cases.cjs with a
+//    hand-made sample.
 const { sha256, iso, ms, HOUR, DAY_MS } = require('../../src/util.cjs');
 const { airportCode } = require('./advisories.cjs');
 
@@ -102,4 +103,4 @@ function fromXml(file, xml, warnings) {
   }
   return { captured_at: at, format: 'feed-xml', source_url: FEED_URL, source_note: null, file_sha256: sha256(xml), entries, airports: {}, en_route_active: [], afp_active: null, announcements: [] };
 }
-module.exports = { fromJson, fromXml, notamWindow, minutes, localEnd, FEED_URL };
+module.exports = { fromJson, fromXml, feedTime, notamWindow, minutes, localEnd, FEED_URL };

@@ -22,7 +22,7 @@ require('./events.cases.cjs');
 
 test('dataset: real advisories with source, a small labelled generated set, unique IDs', () => {
   const real = corpus.advisories.filter(a => a.provenance.kind === 'real'), gen = corpus.advisories.filter(a => a.provenance.kind === 'generated');
-  assert.equal(real.length, 1331);
+  assert.equal(real.length, 5616);
   assert.ok(gen.length > 0 && gen.length <= 400, 'hundreds at most');
   assert.ok(gen.length < real.length / 5, 'small relative to the real advisories');
   assert.equal(new Set(corpus.advisories.map(a => a.advisory_id)).size, corpus.advisories.length);
@@ -48,16 +48,16 @@ test('dataset: real advisories with source, a small labelled generated set, uniq
 });
 
 test('airport catalog: capture coordinates kept, the rest from the reference table with its source, none guessed', () => {
-  assert.equal(corpus.airports.length, 50);
+  assert.equal(corpus.airports.length, 81);
   const by = kind => corpus.airports.filter(a => a.coordinates_source && a.coordinates_source.kind === kind).map(a => a.code);
   assert.deepEqual(by('status_capture'), ['DEN', 'DFW', 'EWR', 'HNL', 'IAH', 'LAS', 'LAX', 'OPF', 'SAN', 'TEB', 'YVR']);
-  assert.equal(by('reference_table').length, 38);
+  assert.equal(by('reference_table').length, 69);
   for (const a of corpus.airports.filter(x => x.coordinates_source && x.coordinates_source.kind === 'status_capture')) {
     assert.equal(a.coordinates_source.captured_at, '2026-12-06T17:21:19Z');
     assert.ok(a.reference_check && !a.reference_check.over_threshold && a.reference_check.max_delta_deg <= 0.05, a.code);
   }
   for (const a of corpus.airports.filter(x => x.coordinates_source && x.coordinates_source.kind === 'reference_table')) {
-    assert.deepEqual([a.coordinates_source.package, a.coordinates_source.version, a.coordinates_source.license, a.coordinates_source.retrieved], ['airportsdata', '20261207', 'MIT', '2026-12-28']);
+    assert.deepEqual([a.coordinates_source.package, a.coordinates_source.version, a.coordinates_source.license, a.coordinates_source.retrieved], ['airportsdata', '20261207', 'MIT', '2027-01-01']);
     const row = require('../dataset/reference/airportsdata-extract.json').airports[a.code];
     assert.deepEqual([a.lat, a.lon], [row.lat, row.lon]);
     assert.equal(a.coordinates_source.record, a.country === 'CA' ? 'C' + a.code : row.record);
@@ -69,7 +69,7 @@ test('airport catalog: capture coordinates kept, the rest from the reference tab
   assert.ok(corpus.airports.every(a => a.code === 'SFA' || a.tz), 'time zones for every placed airport');
   const f = fixture();
   const list = f.call(T('airports.list'), { limit: 200 });
-  assert.equal(list.total, 50);
+  assert.equal(list.total, 81);
   assert.equal(list.airports_without_coordinates, 1);
   assert.equal(f.call(T('airports.list'), { query: 'denver' }).results[0].code, 'DEN');
   assert.equal(f.call(T('airports.get'), { airport: 'ZZZ' }).status, 'unknown_airport');
@@ -134,12 +134,16 @@ test('virtual time: nothing issued later is shown; values follow the revisions i
 });
 
 test('a ground stop past its end reads as ended without a write; cancellations count from the cancelling advisory', () => {
-  const f = at('2026-12-06T17:50:00Z');
+  const f = at('2026-12-06T18:40:00Z');
   const before = JSON.stringify(f.data);
-  const v = f.call(T('events.get'), { event_id: 'gs-den-20261206-1' }).event;
+  const v = f.call(T('events.get'), { event_id: 'gs-ord-20261206-1' }).event;
   assert.equal(v.status, 'ended');
   assert.equal(v.ended_reason, 'expired');
   assert.equal(JSON.stringify(f.data), before);
+  // gs-den-20261206-1: the final collection holds its cancellation (advisory 061 sent at 17:36, after the seed time).
+  assert.equal(at('2026-12-06T17:30:00Z').call(T('events.get'), { event_id: 'gs-den-20261206-1' }).event.status, 'active');
+  const den = at('2026-12-06T17:50:00Z').call(T('events.get'), { event_id: 'gs-den-20261206-1' }).event;
+  assert.deepEqual([den.status, den.ended_reason, den.cancel_advisory_id], ['ended', 'cancelled', 'nam-adv-20261206-061']);
   // gs-yow-20261121-1: cancelled at 16:07 by advisory 070 sent at 16:15.
   const a = at('2026-11-21T16:10:00Z').call(T('events.get'), { event_id: 'gs-yow-20261121-1' }).event;
   assert.equal(a.status, 'active');
@@ -199,15 +203,19 @@ test('events.search: airport and date overlap, coverage of days without collecte
   assert.ok(r.results.every(e => e.airport === 'DEN'));
   assert.ok(!r.results.some(e => e.event_id === 'gs-den-20261205-3'), 'planned to run past midnight but cancelled at 23:34 on Dec 5');
   assert.ok(f.call(T('events.search'), { airport: 'DEN', date_from: '2026-12-05', date_to: '2026-12-05' }).results.some(e => e.event_id === 'gs-den-20261205-3'));
-  const later = at('2026-12-20T12:00:00Z').call(T('events.search'), { date_from: '2026-12-05', date_to: '2026-12-09' });
-  assert.deepEqual(later.coverage.map(c => c.status), ['generated_fill', 'generated_fill', 'generated_fill']);
+  // 2026-12-14: the FAA database returned no advisory for the day; it holds the labelled generated fill and says why.
+  const later = at('2026-12-20T12:00:00Z').call(T('events.search'), { date_from: '2026-12-13', date_to: '2026-12-15' });
+  assert.deepEqual(later.coverage.map(c => [c.date, c.status, c.source_zero_return]), [['2026-12-14', 'generated_fill', true]]);
+  assert.match(later.coverage[0].note, /zero advisory links/);
   assert.ok(later.results.some(e => e.provenance.kind === 'generated'));
-  const realOnly = at('2026-12-20T12:00:00Z').call(T('events.search'), { date_from: '2026-12-07', date_to: '2026-12-09', include_generated: false });
-  assert.ok(realOnly.results.every(e => e.provenance.kind === 'real' && e.start < '2026-12-07'), 'only real events from earlier days (long NOTAM closures) remain');
+  const realOnly = at('2026-12-20T12:00:00Z').call(T('events.search'), { date_from: '2026-12-14', date_to: '2026-12-14', include_generated: false });
+  assert.ok(realOnly.results.every(e => e.provenance.kind === 'real' && e.start < '2026-12-15'), 'only real events remain');
+  assert.ok(realOnly.results.length < later.results.length);
   assert.equal(f.call(T('events.search'), { date_from: '2026-12-07', date_to: '2026-12-06' }).status, 'invalid_arguments');
-  // A missing or not-yet-collected day says so instead of reading as normal operations.
-  const late = at('2026-12-29T12:00:00Z').call(T('status.current'));
-  assert.equal(late.coverage.status, 'not_collected_yet');
+  // A day that is not real says so instead of reading as normal operations; a day outside the window too.
+  assert.equal(at('2026-12-14T12:00:00Z').call(T('status.current')).coverage.status, 'generated_fill');
+  assert.equal(at('2026-12-29T12:00:00Z').call(T('status.current')).coverage.status, 'real');
+  assert.equal(at('2027-01-01T03:00:00Z').call(T('status.current')).coverage.status, 'outside_window');
 });
 
 test('accounts: travelers are separate accounts in one instance; follows and preferences', () => {

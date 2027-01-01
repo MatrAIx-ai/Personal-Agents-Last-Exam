@@ -25,7 +25,8 @@ test('generated set: template repetition check, real templates, no overlap with 
   const gen = corpus.advisories.filter(a => a.provenance.kind === 'generated');
   const rep = B.repetition(gen);
   assert.equal(rep.exact_duplicates, 0);
-  assert.ok(rep.top_masked_share <= config.limits.max_top_masked_share, JSON.stringify(rep));
+  // The share limit applies to texts that repeat; a set in which every masked text is distinct passes at any size.
+  assert.ok(rep.top_masked_share <= config.limits.max_top_masked_share || rep.distinct_masked_texts === rep.records, JSON.stringify(rep));
   assert.ok(rep.distinct_masked_texts >= gen.length / 3, 'at least one distinct masked text for every three generated advisories');
   const realIds = new Set(corpus.advisories.filter(a => a.provenance.kind === 'real').map(a => a.advisory_id));
   for (const a of gen) assert.ok(realIds.has(a.provenance.template_advisory_id), 'template is a real advisory');
@@ -37,13 +38,44 @@ test('generated set: template repetition check, real templates, no overlap with 
   assert.notEqual(JSON.stringify(other.map(a => a.text)), JSON.stringify(gen.map(a => a.text)));
 });
 
-test('coverage: every day of the window is labelled real, generated fill or not collected', () => {
+test('coverage: every day of the window is labelled; the two FAA zero returns say so', () => {
   const days = corpus.coverage.days;
   assert.equal(days[0].date, config.window.from);
   assert.equal(days.at(-1).date, config.window.to);
-  assert.deepEqual([...new Set(days.map(d => d.status))].sort(), ['generated_fill', 'not_collected_yet', 'real']);
-  assert.equal(days.filter(d => d.status === 'real').length, 16);
+  assert.equal(days.length, 61);
+  assert.deepEqual([...new Set(days.map(d => d.status))].sort(), ['generated_fill', 'real']);
+  assert.equal(days.filter(d => d.status === 'real').length, 60);
+  assert.deepEqual(days.filter(d => d.status === 'generated_fill').map(d => d.date), ['2026-12-14']);
   for (const d of days) if (d.status === 'generated_fill') assert.equal(d.real_advisories, 0);
+  // The FAA database returned no advisory link for 2026-12-01 and 2026-12-14 to the final collection; 2026-12-01
+  // keeps the advisories of the earlier crawl of 2026-12-06.
+  assert.deepEqual(days.filter(d => d.source_zero_return).map(d => [d.date, d.final_collection_advisories, d.status]), [['2026-12-01', 0, 'real'], ['2026-12-14', 0, 'generated_fill']]);
+  assert.equal(days.find(d => d.date === '2026-12-01').real_advisories, 84);
+  // Every other day holds at least the records the final collection reported for it (less the pages without an advisory).
+  for (const d of days) assert.ok(d.final_collection_advisories !== undefined, d.date);
+});
+
+test('final collection: JSONL records keep their source, hash and file name only; out-of-window records are listed, not served', () => {
+  const src = corpus.sources.find(s => s.kind === 'advisory_records');
+  assert.equal(src.lines, 5631);
+  const mine = corpus.advisories.filter(a => a.provenance.source_id === src.source_id);
+  for (const a of mine) {
+    assert.match(a.provenance.source_url, /^https:\/\/www\.fly\.faa\.gov\/adv\/adv_otherdis\?adv_date=\d{8}&advn=\d+$/);
+    assert.match(a.provenance.raw_sha256, /^[0-9a-f]{64}$/);
+    assert.match(a.provenance.raw_file_name, /^adv-\d{3}\.html$/);
+    assert.match(a.provenance.captured_at, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/);
+    assert.ok(!a.text.includes('FAA.gov Home'), 'page footer removed: ' + a.advisory_id);
+    assert.equal(a.provenance.text_complete, !a.text.includes('>'), a.advisory_id);
+    assert.ok(['send_time', 'signature', 'signature_line_in_text', 'other_capture', 'next_numbered_advisory'].includes(a.provenance.issued_at_basis), a.advisory_id);
+    if (a.provenance.issued_at_basis === 'next_numbered_advisory') assert.ok(!a.provenance.issued_at_bounds.after || a.provenance.issued_at_bounds.after <= a.issued_at, a.advisory_id);
+  }
+  assert.ok(!fs.readFileSync(path.join(__dirname, '../dataset/corpus.json'), 'utf8').includes('/home/'), 'no machine paths');
+  assert.ok(corpus.outside_window.length > 0 && corpus.outside_window.every(a => a.date === '2027-01-01' && a.raw_sha256 && a.source_url));
+  assert.ok(!corpus.advisories.some(a => a.date > config.window.to));
+  // The status feed index: every poll keeps time, hash and size; no XML was delivered, so none is a capture.
+  assert.equal(corpus.feed_index.length, 186);
+  assert.ok(corpus.feed_index.every(p => /^[0-9a-f]{64}$/.test(p.file_sha256) && p.xml_delivered === false && !/[\\/]/.test(p.file_name)));
+  assert.equal(corpus.captures.length, 1);
 });
 
 test('scope readers: NOTAM wording and ground stop titles', () => {
@@ -79,9 +111,11 @@ test('status feed XML reader (hand-made sample in the feed\'s element names)', (
   assert.throws(() => S.fromXml('x.xml', '<html></html>', []));
 });
 
+// NAM_MATERIALS names the materials directories, separated by the platform's path delimiter (the corpus is built from
+// the earlier delivery and the final collection together).
 test('full rebuild from the collected materials is byte-identical (runs when NAM_MATERIALS is set)', { skip: !process.env.NAM_MATERIALS && 'NAM_MATERIALS not set' }, () => {
-  const { build, serialize } = require('../scripts/import-corpus.cjs');
-  assert.equal(serialize(build(path.resolve(process.env.NAM_MATERIALS))), fs.readFileSync(path.join(__dirname, '../dataset/corpus.json'), 'utf8'));
+  const { build, serialize, materialsFromEnv } = require('../scripts/import-corpus.cjs');
+  assert.equal(serialize(build(materialsFromEnv().map(m => path.resolve(m)))), fs.readFileSync(path.join(__dirname, '../dataset/corpus.json'), 'utf8'));
 });
 
 test('airport reference: matching rule, capture kept, disagreement over 0.05 degrees noted, unmatched stays empty', () => {

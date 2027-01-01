@@ -80,9 +80,9 @@ test('ground stop at EWR reaches a trip saved during the run; extend, cancel and
   refused(f, ev('ev-x11', '2026-12-18T18:05:00-05:00', 'nam.ground_stop.issue', { airport: 'QQQ', reason: 'x', end_time: '2026-12-18T19:00:00-05:00' }), 'unknown_airport');
   assert.equal(f.event(ev('ev-gs-06', '2026-12-18T18:10:00-05:00', 'nam.ground_stop.issue', { airport: 'EWR', reason: 'x', end_time: '2026-12-18T19:00:00-05:00' })).status, 'committed');
   assert.ok(f.call(T('events.get'), { event_id: 'gs-ewr-20261218-6' }).event, 'next k after the highest used');
-  // A ground stop dated before an existing corpus program at the same airport and date continues its numbering.
-  assert.equal(f.event(ev('ev-gdp-ord', '2026-12-18T18:20:00-05:00', 'nam.gdp.issue', { airport: 'ORD', reason: 'WEATHER / SNOW', program_start: '2026-12-18T18:30:00-05:00', program_end: '2026-12-18T23:00:00-05:00', avg_delay_min: 40, max_delay_min: 90 })).status, 'committed');
-  assert.ok(f.call(T('events.get'), { event_id: 'gdp-ord-20261218-2' }).event, 'gdp-ord-20261218-1 is a corpus program');
+  // A program on a date with an existing corpus program at the same airport continues its numbering.
+  assert.equal(f.event(ev('ev-gdp-ase', '2026-12-18T18:20:00-05:00', 'nam.gdp.issue', { airport: 'ASE', reason: 'WEATHER / SNOW', program_start: '2026-12-18T18:30:00-05:00', program_end: '2026-12-18T23:00:00-05:00', avg_delay_min: 40, max_delay_min: 90 })).status, 'committed');
+  assert.ok(f.call(T('events.get'), { event_id: 'gdp-ase-20261218-2' }).event, 'gdp-ase-20261218-1 is a corpus program');
 });
 
 test('the program got longer: a GDP revision that crosses the threshold alerts a follower; cancel clears it', () => {

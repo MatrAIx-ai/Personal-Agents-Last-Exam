@@ -135,7 +135,10 @@ function coverage(day) {
   const notes = { real: 'Collected records for this day.', generated_fill: 'No records were collected for this day; it holds a small labelled generated set (ground delay programs and arrival delays only).',
     missing: 'No records were collected for this day and none were generated; absence of events is not evidence of normal operations.',
     not_collected_yet: 'Not collected yet (after the last collected day); absence of events is not evidence of normal operations.' };
-  return { date: day, status: d.status, real_advisories: d.real_advisories, generated_advisories: d.generated_advisories, captures: d.captures, note: notes[d.status] };
+  // A day on which the source itself returned nothing (the FAA advisories database listed no advisory) says so.
+  const zero = d.source_zero_return ? { source_zero_return: true, source_note: d.source_note } : {};
+  return { date: day, status: d.status, real_advisories: d.real_advisories, generated_advisories: d.generated_advisories, captures: d.captures,
+    note: notes[d.status] + (d.source_zero_return && d.status !== 'real' ? ' ' + d.source_note : ''), ...zero };
 }
 function lastUpdated(now, extraTimes = []) {
   const t = ms(now);
