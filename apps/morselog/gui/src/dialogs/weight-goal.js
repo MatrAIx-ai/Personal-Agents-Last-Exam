@@ -1,6 +1,6 @@
 // Set or end a weight goal: morselog.goals.set and goals.end. The preview uses the App's own figures (targets.overview
 // `goals`): energy = maintenance minus or plus the weekly rate; the App refuses a rate it does not accept.
-import {h, icon} from '../dom.js';
+import {h, icon, link} from '../dom.js';
 import {read} from '../bridge.js';
 import {modal, writer, toast, field} from '../dialog.js';
 import {num, grouped, dateMedium, dateDay, addDays} from '../format.js';
@@ -79,7 +79,7 @@ export async function openCheckIn({refresh}) {
   const fact = (label, value) => h('div', {class: 'fact'}, h('dt', {}, label), h('dd', {}, value));
   async function load() {
     const {goals: g, targets: t, profile: p} = await read('targets.overview', {}), c = g.check_in;
-    if (!g.goal || !c) { save.disabled = true; m.body.replaceChildren(h('p', {class: 'box-text'}, g.goal ? 'Log a weight first: the check-in starts from it.' : 'There is no weight goal to check. Set one under Targets + Profile.')); return; }
+    if (!g.goal || !c) { save.hidden = true; m.body.replaceChildren(h('p', {class: 'box-text'}, g.goal ? 'Log a weight first: the check-in starts from it.' : 'There is no weight goal to check. Set one first.'), link('/targets', {class: 'btn', onclick: () => m.close()}, 'TARGETS + PROFILE')); return; }
     const now = t.energy.kcal, option = (value, checked, kcal, text) => h('label', {class: 'option'}, h('input', {type: 'radio', name: 'checkin', value, checked}), h('span', {class: 'option-text'}, h('strong', {}, kcal === null ? 'As it is' : grouped(kcal) + ' kcal a day'), h('span', {}, text)));
     const pace = c.pace_kg_per_week, off = pace === null ? null : pace - c.planned_kg_per_week, fits = off !== null && Math.abs(off) < 0.05;
     const verdict = pace === null ? 'Too few weights to see a pace: weigh yourself at least once a week.' : fits ? 'That is the pace you planned.' : 'That is ' + massText(Math.abs(off), p.units, 2) + ' a week ' + (off < 0 ? 'lighter' : 'heavier') + ' than planned.';
@@ -90,7 +90,7 @@ export async function openCheckIn({refresh}) {
         g.suggested_kcal === null ? null : option('formula', false, g.suggested_kcal, 'For your present weight, by the formula the goal began with'),
         c.measured_kcal === null ? null : option('measured', false, c.measured_kcal, 'From what you ate and how your weight moved: this would have kept the plan')),
       c.measured_kcal === null ? h('p', {class: 'form-note'}, 'With at least 5 weights over 14 days and food on 20 of the last 27 days, Morselog also works the energy out from your own diary.') : null, over.el);
-    save.disabled = false;
+    save.disabled = false; save.hidden = false;
   }
   save.addEventListener('click', async () => {
     const energy = m.el.querySelector('input[name="checkin"]:checked').value;

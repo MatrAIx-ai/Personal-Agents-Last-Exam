@@ -60,6 +60,9 @@ for (const id of PEOPLE) {
         await act(page, line.locator('a'));
         assert.equal(new URL(page.url()).searchParams.get('to'), last);
         assert.ok(await page.locator('[data-tile="energy"]').isVisible(), 'the four weeks have averages');
+        await visit(page, host.url, '/dashboard?open=coach');
+        await act(page, page.locator('[data-ask="habits"]'));
+        assert.match(await page.locator('.coach-answer').last().innerText(), /The last 28 days hold no food\. The diary stops on/);
       }
       assert.deepEqual(page.morselog.errors, []);
       assert.deepEqual(page.morselog.strays, []);

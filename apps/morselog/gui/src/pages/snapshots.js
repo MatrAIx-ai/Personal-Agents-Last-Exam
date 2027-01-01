@@ -34,7 +34,7 @@ function comparison(a, b, names) {
   const perDay = (s, value) => (s.counts.days > 1 ? value / s.counts.days * 7 : value), week = a.counts.days > 1 ? ' a week' : '';
   return h('div', {class: 'table-scroll'}, h('table', {class: 'data-table snap-table'},
     h('thead', {}, h('tr', {}, h('td', {}), names.map(n => h('th', {class: 'num', scope: 'col'}, n)), h('th', {class: 'num', scope: 'col'}, 'Change'))),
-    h('tbody', {}, head('Body measures'), measures.length ? measures.map(measure) : h('tr', {}, h('td', {colspan: 4, class: 'muted'}, 'No readings yet. Add a weight or another biometric in the diary.')),
+    h('tbody', {}, head('Body measures'), measures.length ? measures.map(measure) : h('tr', {}, h('td', {colspan: 4, class: 'muted'}, 'No readings in these two periods.')),
       head(a.counts.days > 1 ? 'Intake, daily average' : 'Intake'), NUTRIENTS.map(nutrient),
       head('Target scores'), a.analysis.scores.map((x, i) => row(x.name, '%', x.score, b.analysis.scores[i].score)),
       head('Activity'), row('Exercise' + week, 'kcal', perDay(a, a.exercise.kcal), perDay(b, b.exercise.kcal), {text: grouped}), row('Exercise time' + week, 'min', perDay(a, a.exercise.minutes), perDay(b, b.exercise.minutes), {text: grouped}),

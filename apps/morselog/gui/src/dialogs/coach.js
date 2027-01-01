@@ -7,7 +7,7 @@ import {modal} from '../dialog.js';
 import {navigate} from '../router.js';
 import {errorText, nutrientName, nutrientUnit} from '../meta.js';
 import {num, grouped, addDays, dateDay, foodName} from '../format.js';
-import {massText} from '../body-format.js';
+import {massText, massDigits} from '../body-format.js';
 import {waterText} from './water.js';
 import {openCheckIn, paceText} from './weight-goal.js';
 
@@ -18,6 +18,11 @@ const amount = (id, v) => (id === 'energy' ? grouped(v) : num(v, 1)) + ' ' + nut
 async function habits() {
   const d = await read('dashboard.get', {}), from = addDays(d.date, -28), past = d.energy_history.filter(x => x.date >= from && x.date < d.date), empty = past.filter(x => !x.entries), thin = past.filter(x => x.entries && x.entries < 4);
   const s = await read('reports.summary', {from, to: addDays(d.date, -1)}), last = empty[empty.length - 1];
+  if (empty.length === past.length) {
+    const {last_date} = await read('account.get', {});
+    return last_date && last_date < d.date ? {say: ['The last ' + days(past.length) + ' hold no food. The diary stops on ' + dateDay(last_date) + '.', 'One food today starts a new streak; the longest so far was ' + days(d.streak.longest) + '.'],
+      go: [['OPEN ' + dateDay(last_date).toUpperCase(), '/diary/' + last_date], ['OPEN TODAY', '/diary']]} : {say: [d.totals.days_logged > 1 ? 'The ' + days(past.length) + ' before today hold no food. Today is a new start.' : 'There is no food in your diary before today. Three or four days in a row already show what a usual day looks like.'], go: [['OPEN THE DIARY', '/diary']]};
+  }
   return {say: ['You logged food on ' + (past.length - empty.length) + ' of the last ' + days(past.length) + ', and marked ' + s.counts.completed + ' of them complete.',
     d.streak.current ? 'Your streak stands at ' + days(d.streak.current) + (d.streak.current === d.streak.longest ? ', the longest you have had.' : '; the longest was ' + days(d.streak.longest) + '.') : 'There is no streak right now. One food today starts the next one.',
     empty.length ? 'Without food: ' + (empty.length > 5 ? empty.length + ' days, most recently ' : '') + list(empty.slice(-5).map(x => dateDay(x.date))) + '.' : 'No day is empty. That makes the averages worth trusting.',
@@ -30,14 +35,14 @@ async function meal() {
   if (!r.gaps.length) return {say: ['Today meets every minimum already, so nothing has to be added.'], go: [['OPEN THE DIARY', '/diary']]};
   return {say: [left === null ? 'You have no energy target, so I look only at what is missing.' : left > 0 ? 'You have ' + grouped(left) + ' kcal left today.' : 'You are ' + grouped(-left) + ' kcal over today’s energy target, so these are small.',
     r.foods.length ? 'One serving of these brings the most of what today still lacks:' : 'No common food fits what is left of today.',
-    r.foods.length ? r.foods.map(f => [h('strong', {}, foodName(f.name)), ', ' + grouped(f.energy_per_serving) + ' kcal: ' + list(f.closes.slice(0, 3).map(c => nutrientName(c.nutrient).toLowerCase() + ' ' + Math.round(c.share * 100) + '%')) + ' of what is missing'].flat()) : null,
+    r.foods.length ? r.foods.map(f => [h('strong', {}, foodName(f.name)), ', ' + grouped(f.energy_per_serving) + ' kcal: ' + list(f.closes.slice(0, 3).map(c => nutrientName(c.nutrient).replace(/^[A-Z](?=[a-z])/, x => x.toLowerCase()) + ' ' + Math.round(c.share * 100) + '%')) + ' of what is missing'].flat()) : null,
     fits && fits.name ? ['Among your own meals, ', h('strong', {}, fits.name), ' fits: ' + grouped(fits.energy) + ' kcal.'] : null], go: [['MORE FOODS LIKE THESE', '/foods/suggest']]};
 }
 async function cheer() {
   const d = await read('dashboard.get', {}), g = d.weight.goal, w = d.week, good = [];
   if (d.streak.current > 1) good.push(days(d.streak.current) + ' in a row with food in the diary. ' + (d.streak.current === d.streak.longest ? 'You have never kept it up longer.' : d.streak.longest - d.streak.current + 1 + ' more beat your record.'));
-  if (d.totals.foods) good.push(grouped(d.totals.foods) + ' foods on ' + days(d.totals.days_logged) + ' since ' + dateDay(d.totals.first_day) + '. Few people keep a record like that.');
-  if (g && g.progress_percent >= 10) good.push(g.reached ? 'You reached your weight goal of ' + num(g.goal, 1) + ' ' + d.weight.unit + '.' : 'You are ' + Math.round(g.progress_percent) + '% of the way to ' + num(g.goal, 1) + ' ' + d.weight.unit + '.');
+  if (d.totals.foods) good.push(grouped(d.totals.foods) + ' foods on ' + days(d.totals.days_logged) + ' since ' + dateDay(d.totals.first_day) + '. That is a record worth keeping.');
+  if (g && g.progress_percent >= 10) good.push(g.reached ? 'You reached your weight goal of ' + num(g.goal, massDigits(d.weight.unit)) + ' ' + d.weight.unit + '.' : 'You are ' + Math.round(g.progress_percent) + '% of the way to ' + num(g.goal, massDigits(d.weight.unit)) + ' ' + d.weight.unit + '.');
   if (w.days && !w.over.length) good.push('In the last seven days nothing was regularly above its maximum.');
   if (d.fasting.completed) good.push(d.fasting.completed + (d.fasting.completed === 1 ? ' fast' : ' fasts') + ' finished, the longest ' + num(d.fasting.longest_hours, 1) + ' hours.');
   return {say: good.length ? [good.slice(0, 3), d.streak.logged_today ? 'Today is under way already. Keep going.' : 'One food logged today keeps it going.'] : ['Every diary starts with one food. Add the last thing you ate, and tomorrow there is something to look back on.'], go: [['OPEN THE DIARY', '/diary']]};
