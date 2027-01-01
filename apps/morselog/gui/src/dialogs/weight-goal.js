@@ -4,7 +4,7 @@ import {h, icon, link} from '../dom.js';
 import {read} from '../bridge.js';
 import {modal, writer, toast, field} from '../dialog.js';
 import {num, grouped, dateMedium, dateDay, addDays} from '../format.js';
-import {overrideBox, appWords} from '../forms.js';
+import {reasonBox, appWords} from '../forms.js';
 import {massUnit, massText, massDigits, fromKg, toKg} from '../body-format.js';
 
 const RATES = {kg: ['0.1', '0.25', '0.5', '0.75', '1'], lb: ['0.25', '0.5', '1', '1.5', '2'], st: ['0.02', '0.04', '0.07', '0.1', '0.15']};
@@ -23,7 +23,7 @@ export function openWeightGoal({o, date, refresh}) {
   const goal = h('input', {type: 'number', step: 'any', class: 'num-input', 'aria-label': 'Goal weight in ' + unit, value: shown(g ? g.goal_kg : start), oninput: sync});
   const rate = h('input', {type: 'number', step: 'any', min: '0', class: 'num-input', 'aria-label': 'Weekly rate in ' + unit, list: 'goal-rates', value: g && g.kg_per_week ? num(fromKg(g.kg_per_week, unit), digits + 1) : RATES[unit][1], oninput: sync});
   const from = h('input', {type: 'date', class: 'date-input', 'aria-label': 'Effective from', value: date, required: true});
-  const rateField = field('Weekly rate (' + unit + ')', rate), preview = h('div', {class: 'goal-preview', 'aria-live': 'polite'}), over = overrideBox();
+  const rateField = field('Weekly rate (' + unit + ')', rate), preview = h('div', {class: 'goal-preview', 'aria-live': 'polite'}), reason = reasonBox();
   const change = () => (goal.value === '' ? null : shown(start) === num(Number(goal.value), digits) ? 0 : Math.sign(toKg(Number(goal.value), unit) - start));
 
   function sync() {
@@ -39,14 +39,14 @@ export function openWeightGoal({o, date, refresh}) {
   }
   from.addEventListener('input', sync);
   m.body.append(h('div', {class: 'fd-form'}, field('Goal weight (' + unit + ')', goal), rateField, field('Effective from', from)),
-    h('datalist', {id: 'goal-rates'}, RATES[unit].map(r => h('option', {value: r}))), preview, over.el,
+    h('datalist', {id: 'goal-rates'}, RATES[unit].map(r => h('option', {value: r}))), preview, reason.el,
     h('p', {class: 'form-note'}, 'The energy target is what you use at rest and in daily life, minus or plus the rate at 7,700 kcal per kilogram (about 3,500 per pound), a common rule of thumb. At most 1 kg (2.2 lb) a week.'));
   sync();
   async function save() {
     if (goal.value === '' || (change() && rate.value === '')) { m.error({code: 'required', message: 'Enter a goal weight and a weekly rate.'}); return; }
-    const args = {goal_weight: change() ? Number(goal.value) : fromKg(start, unit), unit, ...(change() ? {rate_per_week: Number(rate.value)} : {}), ...(from.value ? {effective_from: from.value} : {}), ...over.args()};
+    const args = {goal_weight: change() ? Number(goal.value) : fromKg(start, unit), unit, ...(change() ? {rate_per_week: Number(rate.value)} : {}), ...(from.value ? {effective_from: from.value} : {}), ...reason.args()};
     await w.submit('goals.set', args, async r => { m.close(); toast('Weight goal saved: ' + grouped(r.goal.energy_kcal) + ' kcal a day from ' + dateMedium(r.goal.effective_from)); await refresh(); });
-    over.ask(m.el.querySelector('.form-error')?.dataset.code);
+    reason.ask(m.el.querySelector('.form-error')?.dataset.code);
   }
   m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.close()}, 'CANCEL'), h('button', {type: 'button', class: 'btn btn-primary', onclick: save}, 'SAVE GOAL'));
   goal.focus();
@@ -54,15 +54,15 @@ export function openWeightGoal({o, date, refresh}) {
 }
 
 export function openEndGoal({o, refresh}) {
-  const {goals, targets: t} = o, m = modal({title: 'End This Goal', cls: 'modal-choice'}), w = writer(m, {reload: () => refresh(), explain: appWords}), over = overrideBox();
+  const {goals, targets: t} = o, m = modal({title: 'End This Goal', cls: 'modal-choice'}), w = writer(m, {reload: () => refresh(), explain: appWords}), reason = reasonBox();
   const option = (value, checked, title, text) => h('label', {class: 'option'}, h('input', {type: 'radio', name: 'end', value, checked}), h('span', {class: 'option-text'}, h('strong', {}, title), h('span', {}, text)));
   m.body.append(h('p', {class: 'confirm-text'}, 'The goal moves to your earlier goals. What should the energy target be from today?'),
     h('div', {class: 'options', role: 'radiogroup', 'aria-label': 'Energy target after the goal'},
       goals.maintenance_kcal === null ? null : option('maintenance', true, grouped(goals.maintenance_kcal) + ' kcal', 'The energy that keeps your present weight'),
-      option('keep', goals.maintenance_kcal === null, t.energy.kcal === null ? 'As it is' : grouped(t.energy.kcal) + ' kcal', 'Leave the target as it is')), over.el);
+      option('keep', goals.maintenance_kcal === null, t.energy.kcal === null ? 'As it is' : grouped(t.energy.kcal) + ' kcal', 'Leave the target as it is')), reason.el);
   m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.close()}, 'CANCEL'), h('button', {type: 'button', class: 'btn btn-primary', onclick: async () => {
-    await w.submit('goals.end', {energy: m.el.querySelector('input[type="radio"]:checked').value, ...over.args()}, async () => { m.close(); toast('Weight goal ended'); await refresh(); });
-    over.ask(m.el.querySelector('.form-error')?.dataset.code);
+    await w.submit('goals.end', {energy: m.el.querySelector('input[type="radio"]:checked').value, ...reason.args()}, async () => { m.close(); toast('Weight goal ended'); await refresh(); });
+    reason.ask(m.el.querySelector('.form-error')?.dataset.code);
   }}, 'END GOAL'));
   return m;
 }
@@ -73,7 +73,7 @@ export const paceText = (kg, units) => (Math.abs(kg) < 0.02 ? 'steady' : (kg < 0
 // The weekly check-in: the pace of the last four weeks beside the plan, and which energy to go on with (morselog.goals.check_in).
 export async function openCheckIn({refresh}) {
   if (document.querySelector('dialog.modal-checkin')) return null;
-  const m = modal({title: 'Weekly Check-In', cls: 'modal-small modal-checkin'}), over = overrideBox(), w = writer(m, {reload: async () => { await load(); await refresh(); }, explain: appWords});
+  const m = modal({title: 'Weekly Check-In', cls: 'modal-small modal-checkin'}), reason = reasonBox(), w = writer(m, {reload: async () => { await load(); await refresh(); }, explain: appWords});
   m.body.append(h('p', {class: 'detail-empty'}, 'Loading…'));
   const save = h('button', {type: 'button', class: 'btn btn-primary', disabled: true}, 'CHECK IN');
   const fact = (label, value) => h('div', {class: 'fact'}, h('dt', {}, label), h('dd', {}, value));
@@ -89,13 +89,13 @@ export async function openCheckIn({refresh}) {
       h('div', {class: 'options', role: 'radiogroup', 'aria-label': 'Energy target from today'}, option('keep', true, now, 'Keep the target you have'),
         g.suggested_kcal === null ? null : option('formula', false, g.suggested_kcal, 'For your present weight, by the formula the goal began with'),
         c.measured_kcal === null ? null : option('measured', false, c.measured_kcal, 'From what you ate and how your weight moved: this would have kept the plan')),
-      c.measured_kcal === null ? h('p', {class: 'form-note'}, 'With at least 5 weights over 14 days and food on 20 of the last 27 days, Morselog also works the energy out from your own diary.') : null, over.el);
+      c.measured_kcal === null ? h('p', {class: 'form-note'}, 'With at least 5 weights over 14 days and food on 20 of the last 27 days, Morselog also works the energy out from your own diary.') : null, reason.el);
     save.disabled = false; save.hidden = false;
   }
   save.addEventListener('click', async () => {
     const energy = m.el.querySelector('input[name="checkin"]:checked').value;
-    await w.submit('goals.check_in', {energy, ...over.args()}, async r => { m.close(); toast(r.target_version ? 'Checked in: ' + grouped(r.goal.energy_kcal) + ' kcal a day from today' : 'Checked in. The target stays'); await refresh(); });
-    over.ask(m.el.querySelector('.form-error')?.dataset.code);
+    await w.submit('goals.check_in', {energy, ...reason.args()}, async r => { m.close(); toast(r.target_version ? 'Checked in: ' + grouped(r.goal.energy_kcal) + ' kcal a day from today' : 'Checked in. The target stays'); await refresh(); });
+    reason.ask(m.el.querySelector('.form-error')?.dataset.code);
   });
   m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.close()}, 'CANCEL'), save);
   try { await load(); } catch (e) { m.error(e); }

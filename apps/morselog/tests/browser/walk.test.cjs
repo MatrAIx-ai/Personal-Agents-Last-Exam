@@ -486,8 +486,8 @@ test('a new reading starts at the present time, and a day can go without the tem
   await act(btn(d, 'SAVE'));
   committed(since, 'macros.set_day');
   assert.match(await text(page.locator('.target-card')), /Usual targets, this day only/);
-  const {plan, energy} = (await agent('diary.get', {date: '2026-11-19'})).targets;
-  assert.deepEqual([plan.source, plan.template_id, energy.kcal], ['day', null, 1850]);
+  const day = await agent('diary.get', {date: '2026-11-19'}), {plan} = day.targets;
+  assert.deepEqual([plan.source, plan.template_id, day.energy.target], ['day', null, 1850]);
   await act(page.locator('.target-card'));
   await d.getByText('The weekly schedule', {exact: true}).click();
   await act(btn(d, 'SAVE'));
@@ -547,7 +547,7 @@ test('a change that loosens a professional’s limit asks for one reason, in one
   await act(btn(d, 'SAVE TARGET'));
   const {target_version: v} = committed(since, 'targets.set').result;
   assert.deepEqual([v.reason, v.override], ['Training in the heat', true]);
-  const item = await text(page.locator('.history-item').first());
+  const item = await text(page.locator('.history-item', {hasText: 'Training in the heat'}));
   assert.equal(item.match(/Training in the heat/g).length, 1); assert.match(item, /override/i);
   await reset();
 });

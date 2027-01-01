@@ -169,7 +169,7 @@ export const ERRORS = {
   duplicate_name: 'That name is already in use. Choose another name.',
   invalid_range: 'One of these numbers is outside what is allowed.',
   invalid_nutrient: 'That nutrient cannot have a target.',
-  override_reason_required: 'This loosens a limit set by a professional. Give a reason to record it as an override.',
+  override_reason_required: 'A professional set this. Give a reason to change it.',
   implausible_value: 'That value is outside the plausible range. Check the value and unit.',
   not_found: 'That record no longer exists. Reload to see the current diary.',
   invalid_arguments: 'Some of the details are missing or not in the expected form.',
@@ -184,11 +184,11 @@ export const ERRORS = {
 // For these codes the App's own message names the case ("A fast cannot end later than the current time."), so it is shown
 // instead of the general text. The others say everything in ERRORS. A form never shows both: they would say it twice.
 const SPEAKS = new Set(['implausible_value', 'invalid_range', 'invalid_date_range', 'invalid_state', 'invalid_arguments', 'range_too_large', 'not_found', 'invalid_amount']);
-const PLAIN = [[/^times must/, 'Enter how many times to log it: more than 0 and at most 100.'], [/^The amount must be/, ERRORS.invalid_amount],
+const PLAIN = [[/^A meal can be logged/, 'Enter how many times to log it: more than 0 and at most 100.'], [/^The amount must be/, ERRORS.invalid_amount],
   [/^There are no entries to copy/, 'There is nothing to copy on that day.'], [/^Nothing is logged in this diary meal/, 'Nothing is logged in that meal on that day.'],
   [/^A serving must weigh/, 'A serving must weigh more than 0 g and at most 10,000 g.'], [/^A serving size must weigh/, 'A serving size must weigh more than 0 g and at most 10,000 g.']];
 export function errorText(e) {
-  const said = SPEAKS.has(e.code) && e.message && !/inputSchema|has this ID|has no such version|has this code/.test(e.message) ? e.message : null;
+  const said = SPEAKS.has(e.code) && e.message && !/has no such version/.test(e.message) ? e.message : null;
   if (said) return (PLAIN.find(([re]) => re.test(said)) || [null, said])[1];
   return ERRORS[e.code] || e.message || 'Something went wrong.';
 }

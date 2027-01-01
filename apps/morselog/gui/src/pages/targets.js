@@ -35,7 +35,7 @@ function historyCard({o, date}) {
       h('div', {class: 'history-when'}, h('strong', {}, 'From ' + dateDay(v.effective_from)), h('span', {class: 'muted'}, 'saved ' + instant(v.created_at))),
       h('div', {class: 'history-what'}, setByBadge(v.set_by), v.id === t.version_id ? h('span', {class: 'badge badge-ok'}, 'in effect') : null,
         v.reason ? h('p', {class: 'history-reason'}, '“' + v.reason + '”') : null,
-        v.override_reason ? h('p', {class: 'history-override'}, icon('warning', 'icon tiny-icon'), 'Override reason: “' + v.override_reason + '”') : null,
+        v.override ? h('p', {class: 'history-override'}, icon('warning', 'icon tiny-icon'), 'Loosens what a professional set') : null,
         h('ul', {class: 'history-changes'}, changeLines(v).map(x => h('li', {}, x))))))));
 }
 

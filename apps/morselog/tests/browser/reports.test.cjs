@@ -121,6 +121,7 @@ test('dashboard: figures from the App, chart choices in the address, quick add',
 });
 
 test('dashboard: cards keep their column, folded cards stay folded, and the full report covers the same days', async () => {
+  await page.evaluate(() => localStorage.clear());      // the choices of the tests before are kept in this browser
   await visit(page, host.url, '/dashboard');
   const card = id => page.locator('[data-card="' + id + '"]'), left = () => page.locator('.dash-card').evaluateAll(list => list.map(x => [x.dataset.card, Math.round(x.getBoundingClientRect().left)]));
   const closed = () => page.locator('.dash-card').evaluateAll(list => list.filter(x => !x.open).map(x => x.dataset.card).sort()), before = await left();
@@ -287,7 +288,7 @@ test('nutrition report: averages, custom dates, completed days, all nutrients, e
   await page.getByLabel('From', {exact: true}).fill('2026-02-20');
   await act(button(page, 'Show'));
   assert.deepEqual([lastRead(m).args.from, lastRead(m).args.to], ['2026-02-20', '2026-03-01']);
-  assert.match(pathOf(), /from=2026-02-20&to=2026-03-01&days=completed&all=1/);
+  assert.deepEqual(Object.fromEntries(new URL(page.url()).searchParams), {from: '2026-02-20', to: '2026-03-01', days: 'completed', all: '1'});
   // A nutrient's name opens its chart over the same period.
   await act(page.locator('[data-nutrient="iron"] a'));
   assert.match(pathOf(), /^\/trends\/charts\?from=2026-02-20&to=2026-03-01&days=completed&charts=iron$/);

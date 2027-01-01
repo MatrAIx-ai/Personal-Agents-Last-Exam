@@ -196,7 +196,7 @@ test('energy used: baseline activity, a BMR of one’s own and digestion change 
   const box = card('expenditure'), total = async () => Number((await box.locator('.use-total strong').innerText()).replace(/\D/g, ''));
   await act(btn(box, 'Update baseline activity'));
   await dlg('Baseline Activity').getByText('Moderately active').click();
-  await committed('settings.update', () => btn(dlg('Baseline Activity'), 'SAVE').click());
+  await committed('profile.update', () => btn(dlg('Baseline Activity'), 'SAVE').click());
   let x = (await call('profile.get')).expenditure;
   assert.deepEqual([x.baseline_level, await total()], ['moderate', x.total]);
   await box.getByLabel('Your own', {exact: true}).check();
@@ -231,7 +231,7 @@ test('nutrient targets: the Visible switch saves, a professional limit needs a r
   await d.getByLabel('Maximum').fill('2300');
   await act(btn(d, 'SAVE TARGET'));
   assert.equal(await code(d), 'override_reason_required');
-  await d.getByLabel('Override reason').fill('Cleared with my cardiologist by phone.');
+  await d.getByLabel('Reason').fill('Cleared with my cardiologist by phone.');
   await committed('targets.set', () => btn(d, 'SAVE TARGET').click());
   assert.match(await row('sodium').innerText(), /2,300[\s\S]*override/);
   await act(btn(row('potassium'), 'Edit Potassium target'));

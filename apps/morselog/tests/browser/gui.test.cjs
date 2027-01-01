@@ -25,6 +25,8 @@ let host, browser, context, page;
 const pages = [];
 
 const dlg = (p, title) => p.locator('dialog.modal[open]').filter({has: p.locator('.modal-title', {hasText: title})});
+// The menu remembers which groups are open, so an open one is left alone.
+async function openGroup(page, name) { const b = page.locator('.nav-toggle', {hasText: name}); if (await b.getAttribute('aria-expanded') === 'false') await b.click(); }
 const btn = (scope, name) => scope.getByRole('button', {name, exact: true});
 const entriesOf = day => Object.values(day.meals).flat();
 const diary = date => host.agent.call('morselog.diary.get', {date});
@@ -921,7 +923,7 @@ test('custom foods: list, sort, search, create, duplicate name, new version, arc
   const seq = new Sequence('custom-food', 'Custom foods');
   await visit(page, host.url, '/diary/' + TODAY);
   let m = mark(page);
-  await page.locator('.nav-toggle', {hasText: 'Foods'}).click();
+  await openGroup(page, 'Foods');
   await act(page, page.getByRole('link', {name: 'Custom Foods'}));
   assert.equal(new URL(page.url()).pathname, '/foods/custom');
   const recent = await host.agent.call('morselog.foods.search', {query: '', scope: 'custom', sort: 'recent', limit: 50});
@@ -1044,7 +1046,7 @@ test('recipes: list, sort, search, detail, log a recipe', async () => {
   const seq = new Sequence('recipes', 'Custom recipes: list, detail, log');
   await visit(page, host.url, '/diary/' + TODAY);
   let m = mark(page);
-  await page.locator('.nav-toggle', {hasText: 'Foods'}).click();
+  await openGroup(page, 'Foods');
   await act(page, page.getByRole('link', {name: 'Custom Recipes'}));
   const list = await host.agent.call('morselog.recipes.list', {});
   const recent = await host.agent.call('morselog.foods.search', {query: '', scope: 'recipes', sort: 'recent', limit: 50});
@@ -1100,7 +1102,7 @@ test('targets: macro view, professional limit override, nutrient and energy targ
   const get = (date = TODAY) => host.agent.call('morselog.targets.get', {date});
   const row = (t, id) => t.rows.find(r => r.nutrient === id);
   let m = mark(page);
-  await page.locator('.nav-toggle', {hasText: 'More'}).click();
+  await openGroup(page, 'More');
   assert.equal(await page.locator('.rail a[data-nav="targets"]').innerText(), 'Targets + Profile');
   await act(page, page.locator('.rail a[data-nav="targets"]'));
   assert.equal(new URL(page.url()).pathname, '/targets');
@@ -1140,15 +1142,15 @@ test('targets: macro view, professional limit override, nutrient and energy targ
   assert.equal(await d.locator('.form-error').getAttribute('data-code'), 'override_reason_required');
   assert.ok(await d.locator('.override-box').isVisible());
   assert.equal(row(await get(), 'sodium').maximum, 1500, 'nothing saved yet');
-  await seq.step(page, 'override-needed', 'EDIT sodium, maximum 2,300 mg, SAVE: the App asks for an override reason', {since: m, readback: 'targets.get: sodium maximum still 1,500'});
+  await seq.step(page, 'override-needed', 'EDIT sodium, maximum 2,300 mg, SAVE: the App asks for a reason', {since: m, readback: 'targets.get: sodium maximum still 1,500'});
   m = mark(page);
-  await d.getByLabel('Override reason').fill('Endurance training block; cleared with my cardiologist by phone.');
+  await d.getByLabel('Reason').fill('Endurance training block; cleared with my cardiologist by phone.');
   await act(page, btn(d, 'SAVE TARGET'));
   t = await get();
   assert.deepEqual([row(t, 'sodium').maximum, row(t, 'sodium').override], [2300, true]);
   const history = await host.agent.call('morselog.targets.history', {nutrient: 'sodium'});
-  assert.equal(history.versions[history.versions.length - 1].override_reason, 'Endurance training block; cleared with my cardiologist by phone.');
-  assert.match(await page.locator('.history-card').innerText(), /Override reason/);
+  assert.equal(history.versions[history.versions.length - 1].reason, 'Endurance training block; cleared with my cardiologist by phone.');
+  assert.match(await page.locator('.history-card').innerText(), /Loosens what a professional set/);
   await seq.step(page, 'override-saved', 'Give the reason, SAVE TARGET: saved as an override with the reason in the history', {since: m, readback: 'targets.get: sodium maximum 2,300, override true'});
 
   m = mark(page);

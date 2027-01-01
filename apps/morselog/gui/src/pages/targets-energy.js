@@ -3,7 +3,7 @@ import {h, icon, link, clear} from '../dom.js';
 import {SET_BY} from '../meta.js';
 import {num, grouped, dateMedium, dateDay, isDate} from '../format.js';
 import {field, select, toast} from '../dialog.js';
-import {setRow, linkButton, toggle, choice, overrideBox} from '../forms.js';
+import {setRow, linkButton, toggle, choice, reasonBox} from '../forms.js';
 import {fieldProblem, changed} from '../form-problem.js';
 import {KCAL, MACROS, macroLabel, carbsName, baselineName, signed, massText, planText, devicesText} from '../body-format.js';
 import {openEnergyTarget} from '../dialogs/target.js';
@@ -54,15 +54,15 @@ function macroBox({o, date, form, refresh, query, setQuery}) {
   const root = box(segments, body), f = form(() => root, {explain: (e, name, a) => {
     const x = a.macros, sum = x && x.mode === 'percent' ? x.protein + x.carbs + x.fat : 100;
     return e.code === 'invalid_range' && Math.abs(sum - 100) > 0.5 ? 'The shares add up to ' + num(sum, 1) + '%. Change them so that together they make 100%.' : null;
-  }}), over = overrideBox(), problem = fieldProblem(f, () => root);
+  }}), reason = reasonBox(), problem = fieldProblem(f, () => root);
 
   // Sends {mode, protein, carbs, fat}; the target applies from the date the page shows.
   async function save(values) {
     const empty = MACROS.find(([id]) => values[id] === null);
     if (empty) return problem('Enter a number for each of the three macros.', body.querySelector('[data-macro="' + empty[0] + '"] input'));
     if (m && !fromPlan && m.mode === values.mode && MACROS.every(([id]) => m[id] === values[id])) return f.error({code: 'no_change', message: 'Nothing changed, so there is nothing to save.'});
-    await f.submit('targets.set', {effective_from: date, macros: values, ...over.args()}, async () => { toast('Macro targets saved from ' + dateMedium(date)); await refresh('save-macros'); });
-    over.ask(f.code());
+    await f.submit('targets.set', {effective_from: date, macros: values, ...reason.args()}, async () => { toast('Macro targets saved from ' + dateMedium(date)); await refresh('save-macros'); });
+    reason.ask(f.code());
   }
   const saveRow = (label, values) => h('div', {class: 'box-actions'}, h('span', {class: 'muted'}, 'Applies from ' + dateMedium(date)),
     h('button', {type: 'button', class: 'btn btn-primary', dataset: {focus: 'save-macros'}, onclick: () => { const v = values(); if (v) save(v); }}, label));
@@ -99,7 +99,7 @@ function macroBox({o, date, form, refresh, query, setQuery}) {
     }
     sync();
     return [preset ? h('div', {class: 'preset-row'}, field('Start from', preset), about) : null, h('div', {class: 'box-inner macro-box'}, rows, sum.el, target.el),
-      over.el, f.el, saveRow(percent ? 'SAVE RATIOS' : 'SAVE FIXED TARGETS', () => ({mode: percent ? 'percent' : 'grams', ...Object.fromEntries(MACROS.map(([id]) => [id, value(id)]))}))];
+      reason.el, f.el, saveRow(percent ? 'SAVE RATIOS' : 'SAVE FIXED TARGETS', () => ({mode: percent ? 'percent' : 'grams', ...Object.fromEntries(MACROS.map(([id]) => [id, value(id)]))}))];
   }
 
   // Keto split: a carbs limit, protein by lean mass, and fat for the rest of the energy.
@@ -126,7 +126,7 @@ function macroBox({o, date, form, refresh, query, setQuery}) {
     sync();
     return [h('p', {class: 'box-text'}, 'A ketogenic diet keeps carbs very low, usually 20 to 50 g a day, so that the body burns mostly fat. If you take medicine for diabetes or blood pressure, talk to your doctor before you start.'),
       h('div', {class: 'fd-form'}, field(carbsName(settings) + ' limit (g a day)', carbs), field('Protein per kg of lean mass', level)),
-      h('div', {class: 'box-inner macro-box'}, MACROS.map(([id, , dot]) => row(id, dot, [out[id].share, out[id].g]))), why, over.el, f.el,
+      h('div', {class: 'box-inner macro-box'}, MACROS.map(([id, , dot]) => row(id, dot, [out[id].share, out[id].g]))), why, reason.el, f.el,
       saveRow('USE THIS SPLIT', () => { if (!result) { why.textContent = ''; problem(wrong, carbs, 'invalid_range'); } return result; })];
   }
 
@@ -207,7 +207,7 @@ export function expenditureCard({o, date, form, refresh}) {
     x.bmr === null ? box(h('p', {class: 'box-text'}, 'Log a weight in the card above to see the energy you use.'))
       : h('div', {class: 'use-box'}, h('div', {class: 'use-total'}, h('span', {}, 'Energy used'), h('strong', {}, kcal(x.total))),
         h('ul', {class: 'use-parts'}, part('use-bmr', 'BMR (Basal Metabolic Rate)', kcal(x.bmr)), part('use-baseline', 'Baseline Activity', kcal(x.baseline)),
-          part('use-tracker', 'Activity Tracker', h('span', {}, 'None of its own. ' + devicesText(o.devices) + ' ', link('/more/devices', {}, 'See devices'))),
+          part('use-tracker', 'Activity Tracker', h('span', {}, 'No energy comes from a tracker. ' + devicesText(o.devices) + ' ', link('/more/devices', {}, 'See devices'))),
           part('use-exercise', 'Exercise', x.exercise ? kcal(x.exercise) : 'None logged'), s.tef ? part('use-tef', 'Digesting Food', kcal(x.tef)) : null)),
     p.weight ? h('p', {class: 'form-note'}, 'Uses your weight of ' + massText(p.weight.kg, p.units) + ' from ' + dateMedium(p.weight.date) + '.') : null);
   return card;

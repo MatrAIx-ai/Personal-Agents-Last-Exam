@@ -78,13 +78,15 @@ export function choice({name, label, options, value, save}) {
   return el;
 }
 
-// Loosening what a professional set needs a reason: hidden until the App asks for it.
-export function overrideBox() {
-  const text = h('textarea', {class: 'note-input', rows: '3', maxlength: '500', 'aria-label': 'Override reason', placeholder: 'Why are you changing what your professional set?'});
-  const el = h('div', {class: 'override-box', hidden: true}, h('p', {class: 'banner banner-warn'}, icon('professional', 'icon inline-icon'),
-    'A professional set this. You can still save it: give the reason, and it is recorded as an override that your professional can see.'), field('Override reason', text));
-  return {el, args: () => (!el.hidden && text.value.trim() ? {override_reason: text.value.trim()} : {}),
-    ask(code) { if (code === 'override_reason_required') { el.hidden = false; text.focus(); } }};
+// The one reason of a change to targets. With `optional` its field is there from the start and may stay empty. Loosening what a
+// professional set needs it: when the App asks, the field appears if it was not there, and says why.
+export function reasonBox({optional = null} = {}) {
+  const text = h('textarea', {class: 'note-input', rows: '2', maxlength: '500', 'aria-label': 'Reason', placeholder: optional || ''});
+  const why = h('p', {class: 'banner banner-warn', hidden: true}, icon('professional', 'icon inline-icon'),
+    'A professional set this. You can still save it: give the reason. The change is marked as an override, and your professional can see it.');
+  const el = h('div', {class: 'override-box', hidden: optional === null}, why, field('Reason', text, {cls: 'wide'}));
+  return {el, args: () => (text.value.trim() ? {reason: text.value.trim()} : {}),
+    ask(code) { if (code === 'override_reason_required') { el.hidden = false; why.hidden = false; text.placeholder = 'Why are you changing what your professional set?'; text.focus(); } }};
 }
 
 // A labelled row of settings: name and explanation on the left, controls on the right.

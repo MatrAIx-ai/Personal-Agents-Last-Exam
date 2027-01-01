@@ -4,13 +4,13 @@ import {num, dateMedium, monthYear} from '../format.js';
 import {select, toast, field} from '../dialog.js';
 import {setRow, linkButton, choice} from '../forms.js';
 import {fieldProblem, changed} from '../form-problem.js';
-import {massText, MASS_CHOICES, feetInches, fromFeet} from '../body-format.js';
+import {massText, MASS_CHOICES, feetInches, fromFeet, BASELINES} from '../body-format.js';
 import {openBiometric} from '../dialogs/biometric.js';
 import {openBodyFat} from '../dialogs/energy-use.js';
 
 const MONTHS = Array.from({length: 12}, (_, i) => [String(i + 1).padStart(2, '0'), monthYear('2024-' + String(i + 1).padStart(2, '0') + '-01').split(' ')[0]]);
-const ACTIVITY = [['sedentary', 'Sedentary'], ['moderately_active', 'Moderately active'], ['active', 'Active']];
-const ACTIVITY_NOTE = 'Used for the default energy target of the Dietary Guidelines. Moderately active is like walking 1.5 to 3 miles a day at 3 to 4 miles an hour; active is more than 3 miles.';
+const ACTIVITY = BASELINES.map(([id, name]) => [id, name]);
+const ACTIVITY_NOTE = 'How much you move in a usual day, apart from the exercise you log. It is the Baseline Activity under Energy You Use, and part of the default energy target.';
 const HEIGHT = [50, 272];      // cm, the App's range (tools/contract/body.cjs)
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const zones = current => [...new Set([current, ...Intl.supportedValuesOf('timeZone')])].sort().map(z => [z, z.replace(/_/g, ' ')]);

@@ -257,11 +257,11 @@ test('tour: weight goal, profile, macro schedule, a target for one day, display 
   await weight.scrollIntoViewIfNeeded();
   await s.step(page, 'goal-saved', 'SAVE GOAL: a new target version with that energy', {since: m, readback: 'targets.get: ' + (await app('targets.get')).energy.kcal + ' kcal; goals.get: ' + goal.goal_kg + ' kg'});
   m = mark(page);
-  await profile.getByLabel('Activity level').selectOption('active');
+  await profile.getByLabel('Activity level').selectOption('very');
   await act(btn(profile, 'SAVE PROFILE'));
   committed(m, 'profile.update');
   await profile.scrollIntoViewIfNeeded();
-  await s.step(page, 'profile', 'Profile: activity level Active, SAVE PROFILE', {since: m, readback: 'profile.get: ' + (await app('profile.get')).profile.activity_level});
+  await s.step(page, 'profile', 'Profile: activity level Very active, SAVE PROFILE', {since: m, readback: 'profile.get: ' + (await app('profile.get')).profile.activity_level});
   await openRail('More', 'Macro Scheduler');
   m = mark(page);
   await page.getByLabel('Saturday').selectOption({label: 'Lower carb day'});

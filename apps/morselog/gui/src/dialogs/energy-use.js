@@ -1,4 +1,4 @@
-// Two small choices of the Targets page: baseline activity (settings.update) and body fat (profile.update).
+// Two small choices of the Targets page, both part of the profile (profile.update): baseline activity and body fat.
 import {h} from '../dom.js';
 import {modal, writer, toast} from '../dialog.js';
 import {num, grouped} from '../format.js';
@@ -13,10 +13,10 @@ const picked = m => m.el.querySelector('input[type="radio"]:checked').value;
 
 export function openBaseline({o, refresh}) {
   const m = modal({title: 'Baseline Activity', cls: 'modal-choice', subtitle: 'How much you move in a usual day, apart from the exercise you log'}), w = writer(m, {reload: () => refresh(), explain: appWords});
-  const {baseline_level: now, bmr} = o.expenditure;
+  const now = o.profile.activity_level, {bmr} = o.expenditure;
   m.body.append(h('div', {class: 'options', role: 'radiogroup', 'aria-label': 'Baseline activity'}, BASELINES.map(([id, name, text, share]) =>
     option('baseline', id, id === now, name + (bmr === null || !share ? '' : ', +' + grouped(bmr * share) + ' kcal'), text))));
-  buttons(m, 'SAVE', () => (picked(m) === now ? m.close() : w.submit('settings.update', {energy: {baseline: picked(m)}}, async () => { m.close(); toast('Baseline activity saved'); await refresh(); })));
+  buttons(m, 'SAVE', () => (picked(m) === now ? m.close() : w.submit('profile.update', {activity_level: picked(m)}, async () => { m.close(); toast('Baseline activity saved'); await refresh(); })));
   return m;
 }
 

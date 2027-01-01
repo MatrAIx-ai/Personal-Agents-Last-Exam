@@ -1,11 +1,11 @@
 // Edit a nutrient target, or the energy and macro targets: morselog.targets.set creates a new dated version
-// (always set by you). Loosening a limit a professional set returns override_reason_required; the dialog then asks
-// for the reason and the saved version is marked as an override.
+// (always set by you). Loosening a limit a professional set is refused without a reason; the dialog then asks
+// for it in its reason field, and the saved version is marked as an override.
 import {h, icon} from '../dom.js';
 import {modal, writer, toast, field, select} from '../dialog.js';
 import {nutrientName, SET_BY} from '../meta.js';
 import {num, grouped, dateMedium} from '../format.js';
-import {overrideBox} from '../forms.js';
+import {reasonBox} from '../forms.js';
 import {planText, keepSplit} from '../body-format.js';
 
 const text = v => v === null || v === undefined ? '' : String(v);
@@ -21,8 +21,7 @@ export function openNutrientTarget({row, date, refresh}) {
   const min = h('input', {type: 'number', step: 'any', class: 'num-input', 'aria-label': 'Minimum', value: text(row.minimum)});
   const max = h('input', {type: 'number', step: 'any', class: 'num-input', 'aria-label': 'Maximum', value: text(row.maximum)});
   const from = h('input', {type: 'date', class: 'date-input', 'aria-label': 'Effective from', value: date, required: true});
-  const reason = h('input', {type: 'text', class: 'text-input', maxlength: '500', 'aria-label': 'Reason', placeholder: 'Optional, for example “Dietitian visit”'});
-  const over = overrideBox();
+  const reason = reasonBox({optional: 'Optional, for example “Dietitian visit”'});
   const professional = row.minimum_set_by === 'professional' || row.maximum_set_by === 'professional';
   const w = writer(m, {reload: () => refresh()});
   m.body.append(
@@ -30,7 +29,7 @@ export function openNutrientTarget({row, date, refresh}) {
       'A professional set this ' + ['minimum', 'maximum'].filter(x => row[x + '_set_by'] === 'professional').join(' and ') + '. Tightening it needs nothing; loosening it needs a reason.') : null,
     h('div', {class: 'fd-form'}, field('Minimum (' + row.unit + ')', min, {hint: 'Empty: no minimum'}), field('Maximum (' + row.unit + ')', max, {hint: 'Empty: no maximum'}),
       field('Effective from', from)),
-    field('Reason', reason, {cls: 'wide'}), over.el,
+    reason.el,
     h('p', {class: 'form-note'}, 'Defaults for your profile: minimum ' + (row.default_minimum === null ? 'none' : grouped(row.default_minimum, 1) + ' ' + row.unit) +
       ', maximum ' + (row.default_maximum === null ? 'none' : grouped(row.default_maximum, 1) + ' ' + row.unit) + '. Earlier days keep the targets that were in effect then.'),
     row.default_minimum === null && row.default_maximum === null ? null : h('button', {type: 'button', class: 'link-btn', onclick: () => { min.value = text(row.default_minimum); max.value = text(row.default_maximum); }}, 'FILL IN THE DEFAULTS'));
@@ -40,14 +39,13 @@ export function openNutrientTarget({row, date, refresh}) {
     if (max.value !== text(row.maximum)) change.maximum = max.value === '' ? null : Number(max.value);
     if (!Object.keys(change).length) { m.error({code: 'no_change', message: 'Nothing changed, so there is nothing to save.'}); return; }
     const args = {effective_from: from.value, nutrients: {[row.nutrient]: change}};
-    if (reason.value.trim()) args.reason = reason.value.trim();
-    await w.submit('targets.set', {...args, ...over.args()}, async r => {
+    await w.submit('targets.set', {...args, ...reason.args()}, async r => {
       m.close();
       toast(nutrientName(row.nutrient) + ' target saved from ' + dateMedium(r.target_version.effective_from) +
         (Object.values(r.target_version.nutrients).some(x => x.override) ? ' as an override' : ''));
       await refresh();
     });
-    over.ask(m.el.querySelector('.form-error')?.dataset.code);
+    reason.ask(m.el.querySelector('.form-error')?.dataset.code);
   }
   m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.close()}, 'CANCEL'),
     h('button', {type: 'button', class: 'btn btn-primary', onclick: save}, 'SAVE TARGET'));
@@ -73,17 +71,16 @@ export function openEnergyTarget({t, date, refresh}) {
   keepSplit(mode, {protein: p, carbs: c, fat: f}, () => Number(kcal.value) || 0);
   for (const el of [mode, p, c, f]) el.addEventListener('input', sync);
   const from = h('input', {type: 'date', class: 'date-input', 'aria-label': 'Effective from', value: date, required: true});
-  const reason = h('input', {type: 'text', class: 'text-input', maxlength: '500', 'aria-label': 'Reason', placeholder: 'Optional'});
+  const reason = reasonBox({optional: 'Optional'});
   // A percent split that does not add up to 100 is the App's invalid_range; the headline names that case.
   const splitOff = a => a.macros && a.macros.mode === 'percent' && Math.abs(a.macros.protein + a.macros.carbs + a.macros.fat - 100) > 0.5;
   const w = writer(m, {reload: () => refresh(), explain: (e, name, a) => e.code === 'invalid_range' && splitOff(a) ?
     'The macro shares add up to ' + num(a.macros.protein + a.macros.carbs + a.macros.fat, 1) + '%. Change them so that the three shares make 100%.' : null});
-  const over = overrideBox();
   m.body.append(t.plan?.template_id ? h('p', {class: 'banner banner-info'}, 'This day follows ' + planText(t.plan) + ', which goes before the targets here. What you save applies to days without a template.') : null,
     h('div', {class: 'fd-form'}, field('Energy target (kcal)', kcal), field('Effective from', from)),
     h('h4', {class: 'mini-title'}, 'MACRO TARGETS'),
     h('div', {class: 'fd-form'}, field('Mode', mode), field('Protein', p), field('Carbs', c), field('Fat', f)), unit, total,
-    field('Reason', reason, {cls: 'wide'}), over.el);
+    reason.el);
   sync();
   async function save() {
     const args = {effective_from: from.value};
@@ -95,11 +92,10 @@ export function openEnergyTarget({t, date, refresh}) {
     if (args.energy && args.energy.kcal === null) { m.error({code: 'required', message: 'Enter an energy target in kcal.'}); kcal.focus(); return; }
     const blank = args.macros ? [p, c, f].find(x => x.value === '') : null;
     if (blank) { m.error({code: 'required', message: 'Enter a value for each of the three macro targets.'}); blank.focus(); return; }
-    if (reason.value.trim()) args.reason = reason.value.trim();
-    await w.submit('targets.set', {...args, ...over.args()}, async r => {
+    await w.submit('targets.set', {...args, ...reason.args()}, async r => {
       m.close(); toast('Energy and macro targets saved from ' + dateMedium(r.target_version.effective_from)); await refresh();
     });
-    over.ask(m.el.querySelector('.form-error')?.dataset.code);
+    reason.ask(m.el.querySelector('.form-error')?.dataset.code);
   }
   m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.close()}, 'CANCEL'),
     h('button', {type: 'button', class: 'btn btn-primary', onclick: save}, 'SAVE TARGETS'));

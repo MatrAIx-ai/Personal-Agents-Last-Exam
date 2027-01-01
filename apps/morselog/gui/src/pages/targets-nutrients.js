@@ -12,7 +12,7 @@ export const isShown = (settings, id) => settings.visible_nutrients[id] ?? NUTRI
 export function setByBadge(by, override) {
   if (!by) return h('span', {class: 'badge badge-muted'}, 'Not set');
   return h('span', {class: 'setby setby-' + by}, by === 'professional' ? icon('professional', 'icon tiny-icon') : null, SET_BY[by],
-    override ? h('span', {class: 'badge badge-override', title: 'Saved with an override reason'}, 'override') : null);
+    override ? h('span', {class: 'badge badge-override', title: 'Loosens what a professional set'}, 'override') : null);
 }
 // DRI group ids: "female-31-50", "male-71-plus", "pregnancy-19-30-t2", "lactation-31-50-0-6m".
 export function groupText(id) {
