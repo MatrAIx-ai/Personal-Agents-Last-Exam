@@ -10,7 +10,7 @@ A nutrition diary for the PALE Environment Track, laid out like [Cronometer](htt
 
 ## Run it
 
-Node.js 18 or newer; nothing to install. From the repository root:
+Node.js 18 or newer; nothing to install. On Windows, clone with `-c core.autocrlf=false`, because the repository's own files are checked byte by byte. From the repository root:
 
 ```sh
 node runtime/web/server.cjs --app morselog --registry morselog.registry.json --run demo --state-dir .state --profile sandbox
@@ -94,7 +94,7 @@ Approved on 2026-12-14; the reviews of [2026-12-22](https://github.com/MatrAIx-a
 
 ## Remaining work
 
-- **Plans** shows no prices, billing periods or contents of Pro until the author has noted them from Cronometer's page.
+- **Plans** has Cronometer's US prices of 2027-01-01 for Basic and Gold, from its App Store entry and two reviews. It has none for Pro, because no source gives one.
 - **Known differences from Cronometer:** the end of [`evidence/functions.md`](evidence/functions.md).
 - **A reproduction by someone else** has not been done.
 

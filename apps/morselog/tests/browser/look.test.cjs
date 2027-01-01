@@ -142,17 +142,30 @@ test('entry points: badges, social links, cookies and the account menu answer in
   assert.equal(await menu.isVisible(), false);
 });
 
-test('plans: three plans, one comparison, and no price that nobody gave us', async () => {
+test('plans: three plans with their prices, one comparison, and nothing that no source says', async () => {
   await go('/plans');
   assert.deepEqual((await page.locator('.plan-card h2').allInnerTexts()).map(x => x.replace(/\s+/g, ' ')), ['Morselog Basic', 'Morselog Gold', 'Morselog Pro']);
   const whole = await text(page.locator('.plans-page'));
-  assert.doesNotMatch(whole, /\$|\bnull\b|undefined|NaN|€/, 'no price is made up');
+  assert.doesNotMatch(whole, /\bnull\b|undefined|NaN|€/);
+  assert.deepEqual(await page.locator('.plan-card').evaluateAll(cards => cards.map(c => c.querySelector('.plan-price')?.innerText.trim().split(/\n+/) ?? null)), [['Free'], ['$10.99 a month', '$59.99 a year'], null], 'Pro has no price, because no source gives one');
+  assert.deepEqual(whole.match(/\$[\d.,]+/g), ['$10.99', '$59.99'], 'and no other price stands there');
+  // What each plan holds, as the sources say it. What they leave open is not on the page.
+  const rows = await page.locator('.plan-table tbody tr:not(.group-row)').evaluateAll(list => list.map(r => [r.cells[0].innerText.trim(), ...[1, 2].map(i => !!r.cells[i].querySelector('.icon'))]));
+  const holds = name => rows.filter(r => r[0] === name).map(r => r.slice(1)).flat();
+  for (const name of ['Food diary with up to 94 nutrients', 'Barcode scanning', 'Exercise, water, notes and body readings', 'Custom meals', 'Energy, macro and nutrient targets']) assert.deepEqual(holds(name), [true, true], name + ' is free');
+  for (const name of ['Logging by photo or voice', 'Recipes from a web page', 'The time of day on each entry', 'Repeat items', 'Fasting', 'Macro scheduler', 'Scores by area, such as bone health', 'A coach that answers questions about your diary', 'Charts and reports of your own', 'Print report',
+    'Suggest Food and Ask the Oracle', 'Body measures of your own', 'No adverts']) assert.deepEqual(holds(name), [false, true], name + ' comes with Gold');
+  assert.doesNotMatch(whole, /trial|snapshot|watch|cronometer|app store/i);
   assert.equal(await css('.plan-card-gold', 'borderTopColor'), 'rgb(255, 173, 0)');
   for (const [button, title, says] of [['GET GOLD', 'Pay for Gold', /Paying is not available here/], ['GET PRO', 'Morselog Pro', /not available here/]]) {
     await act(btn(page, button));
     assert.match(await dlg(title).innerText(), says);
+    if (button === 'GET GOLD') assert.match(await dlg(title).innerText(), /Gold costs \$10\.99 a month or \$59\.99 a year\./);
     await act(btn(dlg(title), 'OK'));
   }
+  await go('/support?topic=plans');
+  assert.match(await text(page.locator('#help-plans')), /\$10\.99 a month or \$59\.99 a year/, 'Support names the same price');
+  await go('/plans');
   // Every OPEN leads to a page that opens.
   const links = await page.locator('.plans-page a.link-btn').evaluateAll(xs => [...new Set(xs.map(a => a.getAttribute('href')))]);
   assert.ok(links.length >= 8, links.join(' '));

@@ -165,7 +165,7 @@ One row can hold several controls.
 | Sharing | Friends (Gold): + ADD A FRIEND | The same button with an answer, and a Gold card; a recipe is passed on as text | Entry point | One account lives in a run, so no second diary could answer | sharing.mhtml |
 | Sharing | Connected apps (assistants) | "Your assistant" and what it may do | Built | | sharing.mhtml |
 | Sharing | Take part in photo research | The same choice, stored | Built | No photo is ever sent | sharing.mhtml |
-| Plans | Basic, Gold and Pro with their contents | Three cards and one comparison | Built | **Prices, billing periods, the list of Pro and the plan of eight features are not known**; the page shows what is known, leaves out the rest and guesses nothing | diary.mhtml *(hidden)* |
+| Plans | Basic, Gold and Pro with their contents | Three cards and one comparison | Built | US prices and features of 2027-01-01 from the US App Store, US Google Play and two reviews: Basic is free, Gold $10.99 a month or $59.99 a year. No source gives the price of Pro, or the plan of Snapshots and of readings from a watch or a scale; the page leaves these out | diary.mhtml *(hidden)* |
 | Plans | Get Gold, get Pro | Two buttons with an answer | Entry point | Nothing can be paid here | diary.mhtml *(hidden)* |
 
 ## Pages without a capture
@@ -190,7 +190,7 @@ Each exists and works. Their controls follow the menu's name, the hidden panels 
 
 ## What is still different, in one place
 
-1. Plans shows no prices, no billing periods and only what the captures say of Pro, until the author has noted them from Cronometer's page (`gui/src/plans-data.js`).
+1. Plans shows no price for Pro and only what the captures say of it, because no source gives more (`gui/src/plans-data.js`).
 2. Logging in and out is page state; it does not guard the records.
 3. The Keto Calculator asks for a carbs limit, protein by lean mass and activity; theirs is not known.
 4. Sentences, icons, name and logo are ours, as agreed; the names of the menu, the cards and the tabs are the reference's.

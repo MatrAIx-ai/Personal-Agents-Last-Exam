@@ -2,6 +2,7 @@
 import {h, icon, link} from '../dom.js';
 import {read} from '../bridge.js';
 import {grouped} from '../format.js';
+import {costText} from '../plans-data.js';
 
 const head = (title, ...lines) => h('div', {class: 'page-head'}, h('div', {}, h('h1', {class: 'page-title'}, title), lines.map(l => h('p', {class: 'page-desc'}, l))));
 
@@ -46,7 +47,7 @@ const TOPICS = [
     ['coach', 'What can the coach tell me?', ['It answers five questions from your own diary: how well you keep it, what to eat next, what went well, how today stands, and whether your goals still fit. It is no conversation, and it gives no medical advice.'], ['Ask the coach', '/dashboard?open=coach']],
     ['check-in', 'What is the weekly check-in?', ['It puts the pace of your last four weeks beside the plan of your weight goal. You keep your energy target, or take a new one: for your present weight, or worked out from what you ate and how your weight moved.', 'The goal itself stays as it is.'], ['Check in', '/dashboard?open=checkin']],
     ['cycle', 'Can Morselog keep track of my cycle?', ['Yes, if you turn it on: Display Settings, Menstrual Cycle. Record the first and the last day of each period. The diary then shows the day and the phase of the cycle, and the calendar colors the days.', 'It is an estimate from your own dates and no contraception. It is never part of what you share.'], ['Display Settings', '/more/display']],
-    ['plans', 'What is Gold, and do I need it?', ['Gold is the plan with every extra; the Plans page says what it adds. Buying it is not available here. Your account can use what Morselog has from Gold without it.'], ['Plans', '/plans']],
+    ['plans', 'What is Gold, and do I need it?', ['Gold is the plan with every extra; the Plans page says what it adds. ' + costText('gold') + ' Buying it is not available here. Your account can use what Morselog has from Gold without it.'], ['Plans', '/plans']],
     ['export', 'How do I get my records out?', ['Your Account saves foods, daily totals, readings or exercise as a CSV file. For paper, use Print Report.'], ['Your Account', '/more/account']],
     ['print', 'What does Print Report put on paper?', ['The parts you tick, for the period you choose: averages, scores, body measures, daily totals, foods and notes. PRINT opens your browser’s own print window, where you can also save a PDF.'], ['Print Report', '/trends/print']],
     ['display', 'What can I change in Display Settings?', ['The units, the look of a diary day, the names of its groups, the highlighted nutrients and the nutrients the tables show. Switches and choices are saved at once; the names and the two lists of nutrients have a button to save. Hidden nutrients are still counted.'], ['Display Settings', '/more/display']],

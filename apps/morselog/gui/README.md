@@ -104,8 +104,10 @@ a new choice starts from the address, so two quick choices both count.
 **What this browser remembers** (`src/view-state.js`, local storage): the folded groups of the diary and of the menu, the folded menu, notes that
 were put away, the switches of the energy card and the chart choices of the Dashboard. None of it is part of the diary.
 
-**Plans.** Names, prices and features are in `src/plans-data.js` alone. A value that is not known is `null` there, and the page leaves
-it out: a plan without prices shows none, and a feature without a known plan is not in the comparison. No price is ever guessed.
+**Plans.** Names, prices and features are in `src/plans-data.js` alone, and the page, the upgrade window and Support read them there. They are
+those of Cronometer's plans in the United States on 2027-01-01, from its entries in the US App Store and US Google Play, two reviews and the
+saved pages; its own price page was not read, and `seen` names the source of each. What no source gives (the price of Pro, and the plan of
+Snapshots and of readings from a watch or a scale) is `null` there, and the page leaves it out. No value is guessed.
 
 **The coach** answers five questions from the diary itself (dashboard, report, suggestions, targets) and writes nothing. **The weekly
 check-in** (`morselog.goals.check_in`) compares the weight trend of four weeks with the plan and offers the energy that follows from

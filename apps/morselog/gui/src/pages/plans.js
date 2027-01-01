@@ -2,11 +2,10 @@
 // it. All names, prices and features come from src/plans-data.js; a value that is not known there is left out. Paying is an
 // entry point: it opens and says that it is not available here.
 import {h, icon, link} from '../dom.js';
-import {PLANS, FEATURES} from '../plans-data.js';
+import {PLANS, FEATURES, pricesOf} from '../plans-data.js';
 import {openAnswer, helpMark} from '../dialogs/answer.js';
 
-const PERIOD = {month: 'a month', year: 'a year'}, ALL = FEATURES.flatMap(([, list]) => list);
-const money = p => new Intl.NumberFormat('en-US', {style: 'currency', currency: p.currency, minimumFractionDigits: Number.isInteger(p.amount) ? 0 : 2}).format(p.amount);
+const ALL = FEATURES.flatMap(([, list]) => list);
 const mark = on => (on ? icon('check', 'icon', 'Included') : h('span', {class: 'plan-no', role: 'img', 'aria-label': 'Not included'}, '–'));
 // The comparison holds the plans with a list of features, and the features whose plans are known.
 const compared = PLANS.filter(p => ALL.some(x => x[p.id] !== null)), placed = x => compared.every(p => x[p.id] !== null);
@@ -14,7 +13,7 @@ const compared = PLANS.filter(p => ALL.some(x => x[p.id] !== null)), placed = x 
 function price(plan) {
   if (plan.prices === null) return null;
   if (!plan.prices.length) return h('p', {class: 'plan-price'}, h('strong', {}, 'Free'));
-  return h('div', {class: 'plan-price'}, plan.prices.map(p => h('p', {}, h('strong', {}, money(p)), ' ' + PERIOD[p.period], p.note ? h('span', {class: 'muted'}, ', ' + p.note) : null)));
+  return h('div', {class: 'plan-price'}, pricesOf(plan).map(p => h('p', {}, h('strong', {}, p.amount), ' ' + p.period)));
 }
 function planCard(plan) {
   const points = plan.points || ALL.filter(x => x[plan.id] === true && (plan.id !== 'gold' || x.basic === false)).map(x => x.name);

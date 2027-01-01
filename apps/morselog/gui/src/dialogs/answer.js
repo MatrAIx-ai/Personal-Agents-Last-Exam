@@ -2,6 +2,7 @@
 import {h, icon, link} from '../dom.js';
 import {modal, topDialog} from '../dialog.js';
 import {navigate} from '../router.js';
+import {costText} from '../plans-data.js';
 
 // {title, lines, go: [address, button text], act: [button text, what it does]}
 const APP = ['An app for phones is not available here. Morselog runs in the browser, and its pages fit a phone’s screen.', 'The diary is the same everywhere: open it in the phone’s browser.'];
@@ -11,7 +12,7 @@ const ANSWERS = {
   x: SOCIAL('X'), facebook: SOCIAL('Facebook'), instagram: SOCIAL('Instagram'), youtube: SOCIAL('YouTube'),
   friend: {title: 'Add a friend', lines: ['Connecting with a friend’s diary is not available here.', 'You can still pass a recipe on: share it as text, and your friend pastes it under Import Recipe.']},
   cookies: {title: 'Cookies', lines: ['Morselog sets one cookie: it keeps you signed in until the browser closes. There are no advertising or tracking cookies, so there is nothing to switch off.'], go: ['/about/privacy', 'READ PRIVACY']},
-  gold: {title: 'Pay for Gold', lines: ['Paying is not available here, and no card details are asked for.', 'You lose nothing by it: everything Morselog has from Gold already works in your account.'], go: ['/plans', 'SEE THE PLANS']},
+  gold: {title: 'Pay for Gold', lines: [costText('gold'), 'Paying is not available here, and no card details are asked for.', 'You lose nothing by it: everything Morselog has from Gold already works in your account.'], go: ['/plans', 'SEE THE PLANS']},
   pro: {title: 'Morselog Pro', lines: ['Accounts for professionals are not available here.', 'A dietitian or a clinician can still see your diary: share it with them, and choose what they see.'], go: ['/more/sharing', 'OPEN SHARING']},
   barcode: {title: 'Barcodes', lines: ['Reading a barcode is not available here.', 'A packaged product is found by its brand and name, under the Brands tab of the search.'], go: ['/foods/search?scope=branded', 'SEARCH PRODUCTS']},
   translation: {title: 'Languages', lines: ['Morselog is in English only, and so are its foods. A food or a recipe of yours keeps the one name you give it, in any language you like.']},
