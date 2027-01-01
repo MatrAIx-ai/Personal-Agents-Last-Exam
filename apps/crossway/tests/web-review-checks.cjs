@@ -63,6 +63,33 @@ module.exports = async function reviewChecks({browser, start, registry, ok}) {
       await page.waitForFunction(y => Math.abs(window.scrollY - y) < 4, place);
       ok(at('Back returns to the same place'), true);
 
+      // A notice paid in another tab: Refresh does not move the words to another notice.
+      await open('/disputes');
+      const chosen = await page.locator('#view [data-field=notice_id]').inputValue();
+      await page.locator('#view [data-field=reason]').selectOption('not_my_plate');
+      await page.locator('#view [data-field=explanation]').fill('Wrong car.');
+      const other = await context.newPage();
+      await other.goto(new URL('/pay', host.url).href);
+      await other.locator('#app[aria-busy=false]').waitFor();
+      const ids = await other.locator('#view input[data-field=notice_ids]:checked').evaluateAll(list => list.map(b => b.value));
+      for (const id of ids) if (id !== chosen) await other.locator(`#view input[data-field=notice_ids][value="${id}"]`).uncheck();
+      await other.locator('#view').getByRole('button', {name: 'Preview payment', exact: true}).click();
+      await other.locator('#view').getByRole('button', {name: 'Confirm payment', exact: true}).click();
+      await other.locator('#view [data-outcome=receipt]').waitFor();
+      await other.close();
+      await refresh();
+      ok(at('after the chosen notice is paid elsewhere, Refresh selects no other notice, says why, and keeps the words'),
+        await page.locator('#view [data-field=notice_id]').inputValue() === '' && /No longer available: .*paid/.test(await page.locator('#view [data-lost-note]').innerText()) &&
+        await page.locator('#view [data-field=explanation]').inputValue() === 'Wrong car.');
+      await press('Preview dispute');
+      await refresh();
+      ok(at('no preview is made until a notice is chosen, and another Refresh keeps asking'), await page.locator('#view .cw-preview').count() === 0 &&
+        await page.locator('#view [data-field=notice_id]').inputValue() === '' && await page.locator('#view [data-lost-note]').count() === 1);
+      await page.locator('#view [data-field=notice_id]').selectOption({index: await page.locator('#view [data-field=notice_id]').evaluate(s => [...s.options].findIndex(o => o.value && !o.disabled))});
+      await press('Preview dispute');
+      ok(at('once a notice is chosen the dispute previews'), await page.locator('#view .cw-preview').count() === 1);
+      await page.locator('#view [data-field=reason]').selectOption('not_my_plate');
+
       // Dispute and top-up forms keep what was entered.
       await open('/disputes');
       await page.locator('#view [data-field=reason]').selectOption('not_my_plate');
@@ -143,6 +170,19 @@ module.exports = async function reviewChecks({browser, start, registry, ok}) {
           if (w < 1000) assert.equal(cut, 0, `a table on ${p} is cut at ${w} px`);
         }
         if (w < 1000) ok(`no table hides a column at ${w} px, on eight pages`, true);
+      }
+      // Between phone and desktop widths every amount is in view (review of f1f55b3).
+      if (width === 1280) {
+        for (const w of [861, 900, 1024, 1101, 1180, 1201, 1280]) {
+          await page.setViewportSize({width: w, height});
+          for (const p of ['/pay', '/notices']) {
+            await open(p);
+            const cut = await page.evaluate(() => [...document.querySelectorAll('#view .cw-table-wrap')].filter(box => box.scrollWidth > box.clientWidth + 1).length);
+            assert.equal(cut, 0, `a table on ${p} is cut at ${w} px`);
+          }
+        }
+        ok('the notices and their amounts are fully visible from 861 to 1280 px', true);
+        await page.setViewportSize({width, height});
       }
       assert.deepEqual(errors, [], 'JavaScript errors in the review checks');
     } finally {

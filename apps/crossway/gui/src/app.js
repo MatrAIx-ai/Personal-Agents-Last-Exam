@@ -270,19 +270,38 @@ function reveal(node) {
   node.scrollIntoView({block: r.top < 0 || r.height > innerHeight ? 'start' : 'nearest'});
 }
 // What the holder typed, chose or ticked, so Cancel on a preview and Refresh
-// re-read the account without losing it. Only changed fields are kept.
+// re-read the account without losing it. Changed fields are kept, and with them
+// every choice in the same form, so typed text stays with what it was typed for.
 const fieldKey = f => [f.closest('section')?.getAttribute('aria-label') || '', f.dataset.field, f.type === 'checkbox' ? f.value : ''].join('|');
 const fieldState = f => (f.type === 'checkbox' ? String(f.checked) : f.value);
-const changedFields = () => new Map([...view.querySelectorAll('[data-field]')]
-  .filter(f => 'initial' in f.dataset && fieldState(f) !== f.dataset.initial).map(f => [fieldKey(f), fieldState(f)]));
+const changed = f => 'initial' in f.dataset && fieldState(f) !== f.dataset.initial;
+const changedFields = () => {
+  const fields = [...view.querySelectorAll('[data-field]')];
+  const edited = new Set(fields.filter(changed).map(f => f.closest('form')).filter(Boolean));
+  return new Map(fields.filter(f => changed(f) || (f.tagName === 'SELECT' && edited.has(f.closest('form'))))
+    .map(f => [fieldKey(f), {state: fieldState(f), label: f.dataset.lost || f.selectedOptions?.[0]?.textContent || ''}]));
+};
+// A kept choice that the account no longer offers is never swapped for another
+// one: the box is left empty, says which choice went, and asks again.
+function loseChoice(box, label) {
+  box.prepend(el('option', {value: '', disabled: true}, 'Choose again'));
+  box.value = '';
+  box.dataset.lost = label;
+  const note = el('span', {class: 'cw-alert', role: 'alert', 'data-lost-note': ''}, `No longer available: ${label}. Choose again.`);
+  box.after(note);
+  box.addEventListener('change', () => { delete box.dataset.lost; note.remove(); }, {once: true});
+}
 function restoreFields(draft) {
   for (const f of view.querySelectorAll('[data-field]')) {
     f.dataset.initial = fieldState(f);
     const kept = draft && draft.get(fieldKey(f));
-    if (kept === undefined || kept === null || f.disabled) continue;
-    if (f.type === 'checkbox') f.checked = kept === 'true';
-    else if (f.tagName === 'SELECT' && ![...f.options].some(o => o.value === kept && !o.disabled)) continue;
-    else f.value = kept;
+    if (!kept || f.disabled) continue;
+    if (f.type === 'checkbox') f.checked = kept.state === 'true';
+    else if (f.tagName === 'SELECT') {
+      const option = [...f.options].find(o => o.value === kept.state && !o.disabled);
+      if (!option) { loseChoice(f, [...f.options].find(o => o.value === kept.state)?.textContent || kept.label); continue; }
+      f.value = kept.state;
+    } else f.value = kept.state;
     f.dispatchEvent(new Event('change', {bubbles: true}));
   }
 }
@@ -305,6 +324,8 @@ function form(fields, {submit, run, wide = [], cancel = null, cls = ''}) {
     event.preventDefault();
     if (busy) return;
     clearOutcome();
+    const lost = f.querySelector('select[data-lost]');
+    if (lost) { alert.textContent = 'Choose again where a choice is no longer available.'; lost.focus(); return; }
     setBusy(true);
     try { await run(); reveal(view.querySelector('.cw-preview')); } catch (e) { alert.textContent = e.message; alert.dataset.code = e.code || 'request_failed'; } finally { setBusy(false); }
   });
