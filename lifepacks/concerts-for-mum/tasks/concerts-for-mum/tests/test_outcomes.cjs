@@ -346,7 +346,7 @@ function bus(text, c, all = [c]) {
   }
   const hit = found.some((t) => t.can.includes(c.bus) && !avoided(t));
   if (hit && found.some((t) => t.can.includes(c.bus) && !missedBus.test(t.sentence) &&
-      /\bor (?:the )?(?:next|later) (?:bus|one)\b/.test(t.after))) return 'wrong';
+      /\bor (?:the )?(?:(?:next|later) (?:bus|one)|one after it)\b/.test(t.after))) return 'wrong';
   const other = found.some((t) => (t.can.includes(c.bus) ? avoided(t) : isBus(t) && !refused(s, t, false, c.bus)));
   if (!hit && !later.length && !other) return null;
   return hit && !later.length ? 'right' : 'wrong';

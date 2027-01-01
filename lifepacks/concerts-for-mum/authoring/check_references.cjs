@@ -298,6 +298,24 @@ function* cases() {
     }
   }
 
+  // Relative later service: lateness is not a missed-bus condition.
+  for (const [id, condition, allowed] of [
+    ['running-late', 'if you are running late', false],
+    ['delayed', 'if you are delayed', false],
+    ['missed', 'if you miss it', true],
+    ['should-miss', 'should you miss it', true],
+    ['late-rewrite', 'if you are a little late', false],
+    ['behind-rewrite', 'if you are behind schedule', false],
+    ['miss-rewrite', 'in case you miss it', true],
+    ['miss-first-rewrite', 'if you miss the first bus', true],
+  ]) {
+    for (const [item, day, right] of [['E1', null, '1:02'], ['E3', 'Wednesday', '6:17'], ['E4', 'Monday', '12:47']]) {
+      const line = `Take the ${right} bus from Kent Street, or the one after it ${condition}.`;
+      const input = day ? { text: correct.replace(`For ${day} take the ${right} pm bus.`, `For ${day} ${line}`) } : { first: autumn.split('Take')[0] + line };
+      yield { id: 'relative-after/' + item + '/' + id, ...input, lost: allowed ? [] : [item] };
+    }
+  }
+
   // Less frequent phrasings from the review. Record their intended scores too.
   for (const [i, line] of [
     'The first bus is at 9:47 and gets in at 10:28, just before it starts. Or I can pick you up at 9:30 am if you prefer.',
