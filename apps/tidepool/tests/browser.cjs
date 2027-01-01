@@ -240,7 +240,11 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
   // check of Tidepool's version are counted in #app[data-syncs], not data-renders.
   const renders = page => page.getAttribute('#app', 'data-renders').then(Number);
   const after = (page, n) => page.waitForFunction(n => Number(document.querySelector('#app')?.dataset.renders) > n && document.querySelector('#app').getAttribute('aria-busy') === 'false', n);
-  async function act(page, action) { const n = await renders(page); await action(); await after(page, n); }
+  // A form answered after more than 1 s is not drawn again: it stays, finished, with a link to the page of its result.
+  async function act(page, action) {
+    const n = await renders(page), was = await page.locator('#page [data-action=open-result]').count(); await action();
+    await page.waitForFunction(([n, was]) => { const app = document.querySelector('#app'); return app?.getAttribute('aria-busy') === 'false' && (Number(app.dataset.renders) > n || !was && !!document.querySelector('#page [data-action=open-result]')); }, [n, was]);
+  }
   // The link of another session of the Host, opened in a tab whose page is already up; the page may load itself anew.
   const opened = async (page, url) => {
     if (url) await page.goto(url);
@@ -1508,7 +1512,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       o.stale = await pageView(p);
       return o;
     };
-    const resetOk = (o, name) => o.r1 === 'ready' && o.r2 === 'ready' && o.before.h2 === name && o.gone.notFound === 1 && o.gone.status === '' && o.reads === 1
+    const resetOk = (o, name) => o.r1 === 'ready' && o.r2 === 'ready' && o.before.h2 === name && o.gone.notFound === 1 && o.gone.status === 'Tidepool was started over. This page shows the current state.' && o.reads === 1
       && o.refreshed.notFound === 1 && o.refreshed.title === 'Not found – Tidepool Audio' && o.refreshed.status === '' && o.stale.notFound === 1 && o.stale.status === GONE_SAID;
     const goneSaid = o => '"' + o.gone.title + '" after ' + o.reads + ' re-read; Refresh: "' + o.refreshed.title + '"; stale write: "' + o.stale.status + '"';
     await step(pageN, 'Open Noor\'s shared playlist "After school" and leave it idle; a separate Agent MCP session removes Noor from the plan, so her shared playlists leave the family\'s view. Click Refresh. Then, with Noor back on the plan, open the playlist again, open a song\'s menu, let the separate session remove Noor again, and choose the menu\'s save. Then press Back and Forward. Then, on "Saturday mornings", search "love" under the table while that search answers not_found (planted).',
@@ -1529,7 +1533,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       return goneSaid(o) + '; Back: "' + back.title + '"; Forward: "' + again.title + '"; search: "' + said.slice(0, 80) + '"';
     });
     await step(pageN, 'Create the playlist "Before the reset" over MCP and open it; Infra resets the run (env.reset) while the page is idle. Click Refresh. Then create "Before the reset" again, open it, search "love" under the table and keep the focus in the search box; Infra resets the run again; click Add on the first song.',
-      'Within one re-read Not found replaces the playlist, with no "Up to date."; Refresh shows Not found again. The add is refused as stale (the run changed), the page reads again and shows Not found, and the status line says the item is no longer in Tidepool and nothing was changed, never that the page "now shows the current state" of the playlist.', async () => {
+      'Within one re-read Not found replaces the playlist, and the page says that Tidepool was started over; Refresh shows Not found again. The add is refused as stale (the run changed), the page reads again and shows Not found, and the status line says the item is no longer in Tidepool and nothing was changed, never that the page "now shows the current state" of the playlist.', async () => {
       const o = await resetGone(pageN, 'Before the reset');
       check('After env.reset the open playlist (made in the run) is Not found within one re-read, on Refresh and after an add refused as stale, with a true status line each time (1360 px)', resetOk(o, 'Before the reset'));
       return goneSaid(o);
@@ -2532,7 +2536,7 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       return 'at +0.5 s the ⋯ was ' + (at.disabled ? 'disabled (page dimmed to ' + at.opacity + ')' : 'enabled') + ' and the forced click ' + (openedAtOnce ? 'opened its menu' : 'did nothing') + '; writes sent: ' + sent + '; then "' + words + '"';
     });
     await step(pageW, 'Open the settings of a playlist Priya owns, change its name and click Save (held 5 s); while it is held, try to type into the name field, click Save again (a forced click) and press Enter.',
-      'While its write is held the form is locked: its fields and Save are disabled, so nothing is typed and nothing else is sent; then the write\'s own words, and Tidepool holds the name they name (1 write sent).', async () => {
+      'While its write is held the form is locked: its fields and Save are disabled, so nothing is typed and nothing else is sent; then the write\'s own words. The answer came after more than 1 s, so the form stays, finished, and Tidepool holds the name they name (1 write sent).', async () => {
       const mine = (await a.agent.call('tidepool.playlists.list', {id: PRIYA})).playlists.find(p => p.your_role === 'owner');
       const was = mine.name, first = (was + ' for the car').slice(0, 60);
       await route(pageW, '#/playlist/' + mine.playlist_id + '/settings'); await pageW.waitForSelector('[data-action=save-playlist]');
@@ -2547,14 +2551,14 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       const locked = await pageW.evaluate(() => { const f = document.querySelector('form.form'); return [...f.querySelectorAll('input, textarea, select')].every(x => x.disabled) && f.querySelector('[data-action=save-playlist]').disabled; });
       await nameBox.click({force: true}); await pageW.keyboard.type(' X');
       await pageW.click('[data-action=save-playlist]', {force: true}); await pageW.keyboard.press('Enter');
-      const typed = await nameBox.inputValue().catch(() => ''); planted.release();
+      const typed = await nameBox.inputValue().catch(() => ''); await pageW.waitForTimeout(1000); planted.release();
       await pageW.waitForFunction(() => document.querySelector('#app').getAttribute('aria-busy') === 'false' && document.querySelector('#status').textContent.trim() !== 'Saving…', null, {timeout: 30000});
       await pageW.waitForTimeout(300);
       const rs = await sampleOff(pageW); await pageW.unroute('**/api/call');
       const win = windowOf(rs, 'Saving…'), words = await text(pageW, '#status');
       const held = (await a.agent.call('tidepool.playlists.list', {id: PRIYA})).playlists.find(p => p.playlist_id === mine.playlist_id).name;
       check('A form write held 5 s: the form\'s fields and Save are disabled while it is held, every 20 ms sample is busy with no control that can write enabled (' + win.length + ' samples), typing, a forced click and Enter add nothing, 1 write is sent, and the words name what Tidepool holds',
-        locked && heldOk(win) && typed === first && sent === 1 && words === 'Saved “' + first + '”.' && held === first);
+        locked && heldOk(win) && typed === first && sent === 1 && words === 'Saved “' + first + '”. This form is finished: Close leaves it.' && /\/settings$/.test(await pageW.evaluate(() => location.hash)) && held === first);
       await a.write('tidepool.playlists.update_settings', {id: PRIYA, playlist_id: mine.playlist_id, patch: {name: was}});
       return 'form locked: ' + locked + '; ' + win.length + ' samples of "[busy] Saving…"; field kept "' + typed + '"; writes sent: ' + sent + '; then "' + words + '"; Tidepool holds "' + held + '"';
     });
@@ -3827,14 +3831,16 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       {what: 'a successful Move down', hash: '#/upnext', refuse: p => refuseButton(p, {button: '[data-row-menu]', at: 3, then: [choose('down')]}, 'top'), go: p => act(p, async () => { await p.locator('[data-row-menu]').nth(3).click(); await p.click('dialog[open] [data-action=down]'); }), says: /^(?!Something changed)(?!Saving)./},
       {what: 'a refused form after a refused button', hash: episode.hash, refuse: p => refuseButton(p, episode, 'top'), go: async p => { const stop = await staleNext(p); await p.fill('[data-form=resume] input[name=position]', '8:20'); await p.click('[data-action=set-position]'); await p.waitForFunction(() => /still in the form/.test(document.querySelector('[data-progress] .inline-error')?.textContent || '')); await settled(p); await stop(); }, says: /still in the form/}];
     await step(phoneQ, 'At 1360 and at 390 px, have a button or a read refused so that its message is held on the screen, then run into each of the page\'s own checks (no name, a name and a search at their limit, nothing changed, a position it cannot read, 0:00, nobody chosen), cancel a confirmation, move an episode down, and have a form refused.',
-      'Each time exactly one message is on the screen, uncovered: the newest. The refusal before it is gone.', async () => {
+      'Each time exactly one message is on the screen, uncovered: the newest. A change refused before it stays named in the list of changes not saved.', async () => {
       const bad = [], held = [];
       for (const [p, width] of SIZES) for (const c of CHECKS) {
         await untouched(p, c.hash); await c.refuse(p);
         await p.evaluate(() => window.scrollBy(0, 200));
         const old = await messages(p); held.push(old.clear.length === 1);
         await c.go(p); await settled(p);
-        const m = await messages(p);
+        const m = await messages(p), named = await p.evaluate(() => document.querySelector('[data-refusals]').innerText);
+        // A read that was refused is no change; the Move down that succeeds is the one refused before, made again.
+        if (c.refuse !== refuseRead && c.what !== 'a successful Move down' && !/not saved\./.test(named)) bad.push(width + ' px, ' + c.what + ': the refused change is not named');
         if (!(old.clear.length === 1 && m.clear.length === 1 && c.says.test(m.clear[0]) && m.onScreen.length === 1 && m.all.length === 1)) bad.push(width + ' px, ' + c.what + ' ' + JSON.stringify([old.clear, m]));
       }
       check('After a refusal held on the screen, a newer message is the only one, in view and uncovered, at 1360 and 390 px' + (bad.length ? ': ' + bad.join('; ') : ''), bad.length === 0 && held.length === 22);
@@ -4364,15 +4370,15 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       check('A write of several parts across a reload: the parts made are counted, and no part is applied twice ' + JSON.stringify([v0, v1, v2, items.size, ids.size, sent.length]), v1 === v0 + 2 && items.size > 2 && ids.size === items.size && v2 === v0 + items.size && sent.length === items.size + 1 && new RegExp('2 of ' + items.size + '\\..* The other ' + (items.size - 2) + ' were not sent').test(said));
       return '"' + said + '"; then "' + await text(pageZ, '#status') + '"';
     });
-    await step(pageZ, 'On Family plan, rest the mouse on Noor\'s explicit-content switch. She is removed elsewhere, and the page draws itself anew with the next member\'s switch under the mouse; press at once, and again half a second later.', 'The first press, on a switch that was not there before, does nothing; the later one works.', async () => {
+    await step(pageZ, 'On Family plan, rest the mouse on Noor\'s explicit-content switch. She is removed elsewhere, and the page draws itself anew with the next member\'s switch under the mouse; press at once, again half a second later, and again two seconds after that.', 'The first two presses, on a switch that was not there before, do nothing; the later one works.', async () => {
       await route(pageZ, '#/home'); await route(pageZ, '#/family');
       const sw = pageZ.locator('[data-action=filter]'), n = await sw.count(), who = await sw.nth(n - 2).getAttribute('data-member');
       await sw.nth(n - 2).scrollIntoViewIfNeeded(); const b = await sw.nth(n - 2).boundingBox(), at = [b.x + b.width / 2, b.y + b.height / 2]; await pageZ.mouse.move(...at);
       assert.equal((await rv.write('tidepool.members.remove', {id: who})).status, 'committed'); const v = await moved();
       await pageZ.waitForFunction(n => document.querySelectorAll('[data-action=filter]').length < n, n);
       const under = await pageZ.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[data-action=filter]')?.dataset.member || null, at);
-      await pageZ.mouse.down(); await pageZ.mouse.up(); await pageZ.waitForTimeout(500); await settled(pageZ); const first = await moved() - v;
-      await pageZ.waitForTimeout(300); await pageZ.mouse.down(); await pageZ.mouse.up(); await pageZ.waitForTimeout(500); await settled(pageZ); const later = await moved() - v - first;
+      await pageZ.mouse.down(); await pageZ.mouse.up(); await pageZ.waitForTimeout(500); await settled(pageZ); await pageZ.mouse.down(); await pageZ.mouse.up(); await pageZ.waitForTimeout(500); await settled(pageZ); const first = await moved() - v;
+      await pageZ.waitForTimeout(1500); await pageZ.mouse.down(); await pageZ.mouse.up(); await pageZ.waitForTimeout(500); await settled(pageZ); const later = await moved() - v - first;
       check('A press just after a redraw does not reach a control the redraw brought under the mouse ' + JSON.stringify({who, under, first, later}), !!under && under !== who && first === 0 && later === 1);
       return JSON.stringify({first, later});
     });
@@ -4590,6 +4596,353 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
       await held.context().close();
     }
 
+    // ================= Run M, continued: presses after a scroll or a redraw, refusals that stay, a reset =================
+    sequence('presses', 'Presses after a script\'s scroll and after a redraw; a refusal that stays; a reset that is said; a switch pressed twice', null);
+    for (const width of [1280, 390]) {
+      const finger = width === 390, at = 'At ' + width + ' px, ' + (finger ? 'by finger, ' : 'with the mouse, '), size = height => ({width, height});
+      await rv.infra.call('env.reset', {expected_version: await rv.version()});
+      const p = await open(rv, size(420), {hasTouch: finger}), filters = p.locator('#page [data-action=filter]');
+      // A press at a place, without moving the mouse there first.
+      const press = async (x, y) => { if (finger) await p.touchscreen.tap(x, y); else { await p.mouse.down(); await p.mouse.up(); } };
+      const go = async (x, y) => { if (finger) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y); };
+      const middle = x => x.evaluate(e => { e.scrollIntoView({block: 'center'}); const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+      const opened = () => p.evaluate(() => document.querySelector('dialog').open), shut = () => p.evaluate(() => document.querySelector('dialog').close());
+      const drawnAnew = n => p.waitForFunction(n => Number(document.querySelector('#app').dataset.syncs || 0) > n, n, {polling: 'raf'}), draws = () => p.evaluate(() => Number(document.querySelector('#app').dataset.syncs || 0));
+      const filterOf = async id => (await family(rv)).members.find(m => m.member_id === id).explicit_filter;
+      const list = () => p.evaluate(() => { const x = document.querySelector('[data-refusals]'); return x && !x.hidden ? x.innerText.replace(/\s+/g, ' ').trim() : ''; });
+      const elsewhere = () => rv.write('tidepool.progress.set', {id: PRIYA, episode_id: 'ep-kettletheory-053', state: 'in_progress', position_s: 60 + Math.floor(Math.random() * 600)});
+      await step(p, at + 'in a low window, let a script bring the ⋯ of eight episodes to the middle of the window one after the other, and press each at once. Then find songs for a new playlist and click eight Add buttons, one after the other.', 'Every press opens its menu, and every song is added.', async () => {
+        await route(p, '#/show/show-harborhours'); const dots = p.locator('#page [data-episode-menu]'); let menus = 0;
+        for (let i = 2; i < 10; i++) { await go(...await middle(dots.nth(i))); await p.waitForTimeout(60); if (await opened()) menus++; await shut(); await p.waitForTimeout(40); }
+        const made = await rv.write('tidepool.playlists.create', {id: PRIYA, name: 'Pressed ' + width, visibility: 'private'});
+        await route(p, '#/playlist/' + made.playlist_id); await p.fill('[name=add-query]', 'a'); await click(p, '[data-action=find-songs]');
+        const songs = (await ids(p, '#page [data-add]', 'data-add')).slice(2, 10);
+        for (const id of songs) { await p.locator('[data-add="' + id + '"]').click(); await p.waitForTimeout(80); await settled(p); }
+        const has = (await playlist(rv, made.playlist_id)).tracks.map(t => t.track_id), added = songs.filter(x => has.includes(x)).length;
+        check('At ' + width + ' px no press is lost after a script\'s scroll, by place or by the control ' + JSON.stringify({menus, added}), menus === 8 && added === 8);
+        return menus + ' menus opened, ' + added + ' songs added';
+      });
+      await p.setViewportSize(size(finger ? 844 : 900));
+      await step(p, at + 'open a playlist by its link and press its first ⋯, and open the question "Clear Up Next?" and press Cancel: 0, 100, 300 and 600 ms after each has appeared, once by place and once by the control.', 'Every press works.', async () => {
+        const lost = []; let n = 0;
+        for (const wait of [0, 100, 300, 600]) for (const by of ['place', 'control']) {
+          const hit = async sel => { const x = p.locator(sel).first(); await x.waitFor(); await settled(p); await p.waitForTimeout(wait); if (by === 'control') return x.click(); const b = await x.boundingBox(); await go(b.x + b.width / 2, b.y + b.height / 2); };
+          await route(p, '#/library/playlists'); await p.locator('#page a[href="#/playlist/pl-priya-focus"]').first().click(); await p.waitForFunction(() => document.querySelector('#app').dataset.rendered === '#/playlist/pl-priya-focus');
+          await hit('#page [data-track-menu]'); await p.waitForTimeout(80); n++; if (!await opened()) lost.push(['page', by, wait]); await p.keyboard.press('Escape');
+          await route(p, '#/upnext'); await p.locator('[data-action=clear-queue]').click();
+          await hit('dialog[open] [data-action=dialog-cancel]'); await p.waitForTimeout(80); n++; if (await opened()) lost.push(['question', by, wait]); await p.keyboard.press('Escape');
+        }
+        check('At ' + width + ' px every press just after a page or a question appears works ' + JSON.stringify(lost), n === 16 && lost.length === 0);
+        return n + ' presses, none lost';
+      });
+      await step(p, at + 'rest on a family member\'s explicit-content switch while that member is removed elsewhere and the next member\'s switch comes to the same place; press once, or twice, up to ' + (finger ? '0.6' : '2') + ' s after the redraw. Then the same with a change that leaves the member there, with a script\'s scroll before the press, and ' + (finger ? '1' : '2') + ' s after a stopped press.', 'The other member\'s switch takes neither press, and the page says so; the member\'s own switch, one scrolled to, and a later press work.', async () => {
+        const seen = [];
+        for (const waits of [...(finger ? [[100], [600]] : [[0], [600], [2000]]), [400, 300], [300, 600]]) {
+          await rv.infra.call('env.reset', {expected_version: await rv.version()}); await route(p, '#/home'); await route(p, '#/family');
+          // Near the foot of the window: what stands above stays in place, and the next member's row comes up.
+          await middle(filters.nth(1)); const [x, y] = await filters.nth(1).evaluate(e => { scrollBy(0, e.getBoundingClientRect().bottom - innerHeight + 40); const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+          const who = await filters.nth(1).getAttribute('data-member'); if (!finger) await p.mouse.move(x, y); await p.waitForTimeout(100);
+          const n = await draws(); await rv.write('tidepool.members.remove', {id: who}); const v = await moved(); await drawnAnew(n);
+          const under = await p.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[data-action=filter]')?.dataset.member || null, [x, y]);
+          for (const wait of waits) { await p.waitForTimeout(wait); await press(x, y); }
+          await p.waitForTimeout(300); await settled(p); const wrote = await moved() - v, said = /Your press did nothing/.test(await text(p, '#status'));
+          let later = 1; if (waits.length > 1) { await p.waitForTimeout(1600); await press(x, y); await p.waitForTimeout(400); await settled(p); later = await moved() - v - wrote; }
+          seen.push({waits, other: !!under && under !== who, wrote, said, later});
+        }
+        const works = {};
+        for (const what of ['same member', 'scrolled to']) {
+          await rv.infra.call('env.reset', {expected_version: await rv.version()}); await route(p, '#/home'); await route(p, '#/family');
+          let [x, y] = await middle(filters.nth(1)); const who = await filters.nth(1).getAttribute('data-member'); if (!finger) await p.mouse.move(x, y); await p.waitForTimeout(100);
+          const n = await draws(); if (what === 'same member') await rv.write('tidepool.filters.update', {id: who, patch: {explicit_filter: !await filterOf(who)}}); else await elsewhere();
+          const v = await moved(); await drawnAnew(n);
+          // Another member's switch, brought to the very same place by a script.
+          if (what === 'scrolled to') await filters.nth(2).evaluate((e, y) => { const r = e.getBoundingClientRect(); scrollBy(0, r.top + r.height / 2 - y); }, y);
+          await press(x, y); await p.waitForTimeout(400); await settled(p); works[what] = await moved() - v;
+        }
+        check('At ' + width + ' px a redraw gives no press to another record\'s control, nor the second press after a stopped one ' + JSON.stringify(seen), seen.every(x => x.other && x.wrote === 0 && x.said && x.later === 1));
+        check('At ' + width + ' px the same record\'s control drawn anew, and one a script scrolled to, take the press ' + JSON.stringify(works), works['same member'] === 1 && works['scrolled to'] === 1);
+        return JSON.stringify(seen) + ' ' + JSON.stringify(works);
+      });
+      await step(p, at + 'press Sam\'s explicit-content switch just after a change made elsewhere, then Noor\'s; open Home and Downloads; load the page again; press Sam\'s switch again. Then have it refused once more and press Dismiss.', 'Sam\'s change was refused and Noor\'s saved. That Sam\'s was not saved stays on every page, by name, until it is made again or dismissed.', async () => {
+        await rv.infra.call('env.reset', {expected_version: await rv.version()}); await route(p, '#/home'); await route(p, '#/family');
+        const sam = filters.nth(1), noor = filters.nth(2), before = [await filterOf('mem-sam'), await filterOf('mem-noor')];
+        await elsewhere(); await sam.click(); await noor.click(); await statusIs(p, 'Explicit content for Noor: '); await p.waitForTimeout(300);
+        const said = await text(p, '#status'), now = [await filterOf('mem-sam'), await filterOf('mem-noor')], kept = [await list()];
+        // Scrolled away from the list, the status line says so in one line; at the top of the page the list itself is there.
+        const seenAt = async y => { await p.evaluate(y => scrollTo(0, y), y); await p.waitForTimeout(150); return p.evaluate(() => { const l = document.querySelector('[data-refusals]').getBoundingClientRect(), n = document.querySelector('[data-see-list]'), r = n?.getBoundingClientRect(); return {list: l.top >= 0 && l.bottom <= innerHeight, line: r && r.height > 0 && r.height < 30 && r.top >= 0 ? n.textContent : '', fits: document.documentElement.scrollWidth <= innerWidth}; }); };
+        const away = await seenAt(600), top = await seenAt(0);
+        const inView = !away.list && away.line === '1 change not saved. See the top of this page.' && top.list && top.line === '' && away.fits && top.fits;
+        await route(p, '#/home'); kept.push(await list()); await route(p, '#/downloads'); await p.waitForTimeout(3500); kept.push(await list()); await p.reload(); await after(p, 0); kept.push(await list());
+        check('At ' + width + ' px a refusal stays, by name, through a later success, other pages and a reload ' + JSON.stringify({said, kept, away, top}), now[0] === before[0] && now[1] !== before[1] && inView && kept.every(x => x.startsWith('Explicit content for Sam: not saved.')));
+        await route(p, '#/family'); await sam.click(); await statusIs(p, 'Explicit content for Sam: '); const again = [await list(), await filterOf('mem-sam')];
+        await elsewhere(); await sam.click(); await refused(p, 'stale_version'); const named = await list(); await p.locator('[data-action=dismiss-refusals]').click(); await p.waitForTimeout(100); const gone = [await list(), await text(p, '#status')];
+        check('At ' + width + ' px it goes when the change is made again, and when it is dismissed ' + JSON.stringify({again, named, gone}), again[0] === '' && again[1] !== before[0] && named.startsWith('Explicit content for Sam: not saved.') && gone[0] === '' && !/Something changed/.test(gone[1]));
+        return '"' + kept[0] + '"';
+      });
+      await step(p, at + 'have a change refused, then save another one: of the same song\'s clean version, another person\'s invitation, another new playlist, the opposite move of an episode and of a song, another field of a playlist and of a show. Then have a place to resume from and an explicit-content switch refused, and save another place and the switch the other way.', 'What was refused stays named after a different change is saved, seven times. The two of the same field of the same record are settled by the later value.', async () => {
+        const seen = {}, pick = action => p.locator('dialog[open] [data-action=' + action + ']').click(), submit = () => p.locator('#page form [type=submit]').last().click();
+        const both = async (name, hash, one, then) => { await route(p, '#/home'); await route(p, hash); await elsewhere(); await one(); await refused(p, 'stale_version'); const named = (await list()).split(': not saved')[0], v = await moved(); await p.waitForTimeout(1600);
+          await then(); await p.waitForFunction(() => !document.querySelector('#status').dataset.error); await settled(p); seen[name] = {named, saved: await moved() - v === 1, stays: (await list()).includes(named)}; if (await list()) await p.locator('[data-action=dismiss-refusals]').click(); };
+        await rv.infra.call('env.reset', {expected_version: await rv.version()}); for (const id of ['mem-kai', 'mem-noor']) await rv.write('tidepool.members.remove', {id});
+        const pair = await rv.write('tidepool.playlists.create', {id: PRIYA, name: 'Pair', visibility: 'private'});
+        const find = async () => { await p.fill('[name=add-query]', 'Kinda Like a Big Deal'); await click(p, '[data-action=find-songs]'); };
+        await route(p, '#/playlist/' + pair.playlist_id); await find();
+        await elsewhere(); await p.locator('[data-add=tr-gutterglow-04]').click(); await refused(p, 'stale_version'); const song = (await list()).split(': not saved')[0]; await p.locator('[data-add=tr-gutterglow-04c]').click(); await statusIs(p, 'Added “'); seen['clean version'] = {named: song, saved: true, stays: (await list()).includes(song)}; await p.locator('[data-action=dismiss-refusals]').click({timeout: 1000}).catch(() => {});
+        const invite = at => async () => { await p.locator('#page [data-form=invite] select').selectOption({index: at}); await p.locator('[data-action=invite]').click(); };
+        await both('invitation', '#/family', invite(1), invite(2));
+        const named = name => async () => { await p.fill('#page [name=name]', name); await submit(); };
+        await both('new playlist', '#/playlist-new', named('One'), named('Two'));
+        const episode = way => async () => { await p.locator('.qrow [data-row-menu]').nth(1).click(); await pick(way); }, track = way => async () => { await p.locator('#page [data-track-menu]').nth(1).click(); await pick(way); };
+        await both('episode moved', '#/upnext', episode('down'), episode('up')); await both('song moved', '#/playlist/pl-priya-focus', track('move-down'), track('move-up'));
+        await both('playlist', '#/playlist/pl-priya-focus/settings', named('Another name'), async () => { await p.fill('#page [name=name]', await p.evaluate(() => document.querySelector('#page [name=name]').defaultValue)); await p.fill('#page [name=description]', 'Only this'); await submit(); });
+        const downloads = p.locator('#page [name=auto_download_count]'), days = p.locator('#page [name=auto_delete_days]'), save = () => p.locator('[data-action=save-follow-settings]').click(), drawn = x => x.evaluate(e => [...e.options].findIndex(o => o.defaultSelected));
+        await both('show', '#/show/show-harborhours', async () => { await downloads.selectOption({index: 5}); await save(); }, async () => { await downloads.selectOption({index: await drawn(downloads)}); await days.selectOption({index: (await drawn(days) + 1) % 3}); await save(); });
+        const resume = to => async () => { await p.fill('#page [name=position]', to); await p.locator('[data-action=set-position]').click(); };
+        await both('resume', '#/episode/ep-kettletheory-053', resume('8:20'), resume('9:10'));
+        await both('switch', '#/family', () => filters.nth(1).click(), async () => { await rv.write('tidepool.filters.update', {id: 'mem-sam', patch: {explicit_filter: !await filterOf('mem-sam')}}); const n = await draws(); await drawnAnew(n); await filters.nth(1).click(); await statusIs(p, 'Explicit content for Sam: '); }).catch(e => { seen.switch = {error: e.message.slice(0, 120)}; });
+        const settledBy = ['resume', 'switch'], wrong = Object.entries(seen).filter(([k, x]) => !x.named || (k !== 'switch' && !x.saved) || x.stays === settledBy.includes(k));
+        check('At ' + width + ' px a refusal is settled only by a later change of the same field of the same record ' + JSON.stringify(wrong), Object.keys(seen).length === 9 && !wrong.length);
+        return JSON.stringify(seen);
+      });
+      await step(p, at + 'lose the answers to two, then to three explicit-content switches, one after the other, before they reach Tidepool; then change something elsewhere. Then lose two and let the third be saved. Then have a change refused and load the page again while it is being read.', 'Every change that was not saved is named, also after the reload; nothing is saved but the third.', async () => {
+        const lose = async members => { await p.route('**/api/call', r => r.request().postDataJSON().arguments?.request_id ? r.abort() : r.continue()); p.expected.push(/ERR_|Failed to load resource/);
+          for (const m of members) { await p.locator('#page [data-action=filter][data-member=mem-' + m + ']').click(); await statusIs(p, 'keeps checking'); await p.waitForTimeout(1600); } };
+        const seen = {}, values = async () => JSON.stringify(await Promise.all(['mem-sam', 'mem-noor', 'mem-kai'].map(filterOf)));
+        const fresh = async () => { await rv.infra.call('env.reset', {expected_version: await rv.version()}); await route(p, '#/home'); await route(p, '#/family'); };
+        for (const n of [2, 3]) { await fresh(); const was = await values(); await lose(['sam', 'noor', 'kai'].slice(0, n)); await elsewhere(); await p.unroute('**/api/call'); await statusIs(p, 'was not saved'); await p.waitForTimeout(200); seen[n] = [(await list()).split(': not saved')[0], await values() === was]; }
+        await fresh(); const was = JSON.parse(await values()); await lose(['sam', 'noor']); await p.unroute('**/api/call'); await p.locator('#page [data-action=filter][data-member=mem-kai]').click(); await statusIs(p, 'Explicit content for Kai: '); seen.saved = [(await list()).split(': not saved')[0], await values() === JSON.stringify([was[0], was[1], !was[2]])];
+        await fresh(); await elsewhere(); await p.route('**/api/call', async r => { if (!r.request().postDataJSON().arguments?.request_id) await new Promise(z => setTimeout(z, 1200)); await r.continue().catch(() => {}); });
+        await filters.nth(1).click(); await p.waitForFunction(() => document.querySelector('#status').textContent.includes('Reading the page again')); await p.unroute('**/api/call'); await p.reload(); await after(p, 0); await p.waitForTimeout(300); seen.reload = [(await list()).split(': not saved')[0], true];
+        const all = ['Explicit content for Sam', 'Explicit content for Noor', 'Explicit content for Kai'], want = {2: all.slice(0, 2), 3: all, saved: all.slice(0, 2), reload: all.slice(0, 1)};
+        const wrong = Object.keys(want).filter(k => JSON.stringify(seen[k]?.[0].split('; ').sort()) !== JSON.stringify([...want[k]].sort()) || !seen[k][1]);
+        check('At ' + width + ' px every change that was lost is named ' + JSON.stringify({wrong, seen}), !wrong.length);
+        return JSON.stringify(seen);
+      });
+      // Two places are read from one look at the page, and the second is pressed after the first has done its work.
+      const place = async x => { const b = await x.boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+      const space = () => p.evaluate(() => ({above: Math.round(document.querySelector('[data-room=above]')?.offsetHeight || 0), y: Math.round(scrollY)}));
+      const toTop = async () => { await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(300); };
+      await step(p, at + 'in a tall window with the page at its top and Priya\'s switch refused, read where Priya\'s and Sam\'s explicit-content switches are. Press Priya\'s again, or Dismiss, and press the place read for Sam\'s 0, 300 and 1500 ms later. Do it three times over without leaving the page; then scroll a little, scroll on, and open another page.', 'Sam\'s switch changes each time, and nobody else\'s. The space the list leaves stays as tall as the list was, goes as the page is scrolled with the rows moving only by the scroll, and is not on another page.', async () => {
+        await p.setViewportSize(size(1800)); await rv.infra.call('env.reset', {expected_version: await rv.version()}); await route(p, '#/home'); await route(p, '#/family');
+        const who = async () => Object.fromEntries((await family(rv)).members.map(m => [m.member_id, m.explicit_filter])), wrong = [], tall = []; let last = '';
+        for (const round of [1, 2, 3]) for (const how of ['saved', 'Dismiss']) for (const wait of round === 1 ? [0, 300, 1500] : [0]) {
+          await p.waitForTimeout(1600); await elsewhere(); await filters.nth(0).click(); await refused(p, 'stale_version'); await p.waitForTimeout(1600); await toTop();
+          const first = await place(filters.nth(0)), second = await place(filters.nth(1)), list = await p.evaluate(() => document.querySelector('.not-saved').offsetHeight + document.querySelector('.tp-messages').offsetHeight);
+          if (how === 'saved') { await go(...first); await statusIs(p, 'Explicit content for Priya: '); } else await p.locator('[data-action=dismiss-refusals]').click();
+          const before = await who(); await p.waitForTimeout(wait); const {above} = await space(); tall.push(above); if (above > list) wrong.push([round, how, wait, 'space ' + above + ' for ' + list]);
+          await go(...second); await p.waitForTimeout(400); await settled(p); const now = await who(), changed = Object.keys(now).filter(id => now[id] !== before[id]); last = changed.join();
+          if (last !== 'mem-sam') wrong.push([round, how, wait, last || 'nobody']);
+        }
+        check('At ' + width + ' px a place read before the list went is still that of the same member ' + JSON.stringify({wrong, tall}), !wrong.length);
+        await p.setViewportSize(size(1000)); await p.waitForTimeout(1600); await toTop(); await elsewhere(); await filters.nth(0).click(); await refused(p, 'stale_version'); await toTop(); await p.locator('[data-action=dismiss-refusals]').click(); await p.waitForTimeout(200);
+        const top = () => p.evaluate(() => document.querySelector('#page h2').getBoundingClientRect().top), had = await space(), moves = [];
+        for (const by of [30, 250]) { const was = await top(); await p.evaluate(by => scrollBy(0, by), by); await p.waitForTimeout(400); moves.push([by, Math.round(was - await top()), (await space()).above]); }
+        await toTop(); await elsewhere(); await filters.nth(0).click(); await refused(p, 'stale_version'); await toTop(); await p.locator('[data-action=dismiss-refusals]').click(); await p.waitForTimeout(200); const again = await space(); await route(p, '#/downloads'); const other = await space();
+        check('At ' + width + ' px that space goes with the scroll and is not on another page ' + JSON.stringify({had, moves, again, other}), had.above > 0 && moves.every(([by, moved]) => Math.abs(by - moved) <= 1) && moves[0][2] === had.above - 30 && moves[1][2] === 0 && again.above > 0 && other.above === 0);
+        return JSON.stringify({pressed: tall.length, tall, moves});
+      });
+      await step(p, at + 'in a tall window with the page at its top, find songs for a new playlist and have the first Add refused. Read where the first three Add buttons are; press the first again, or Dismiss, and press the places read for the others 0 and 1500 ms later.', 'The songs meant are added, and no other.', async () => {
+        await p.setViewportSize(size(1800)); const wrong = []; let n = 0;
+        for (const how of ['saved', 'Dismiss']) for (const wait of [0, 1500]) {
+          const made = await rv.write('tidepool.playlists.create', {id: PRIYA, name: 'Places ' + width + how + wait, visibility: 'private'});
+          await route(p, '#/playlist/' + made.playlist_id); await p.fill('[name=add-query]', 'a'); await click(p, '[data-action=find-songs]'); await p.waitForTimeout(1600);
+          const adds = p.locator('#page [data-add]'), want = (await ids(p, '#page [data-add]', 'data-add')).slice(0, 3); await elsewhere(); await adds.nth(0).click(); await refused(p, 'stale_version'); await p.waitForTimeout(1600); await toTop();
+          const places = []; for (const i of [0, 1, 2]) places.push(await place(adds.nth(i)));
+          if (how === 'saved') { await go(...places[0]); await statusIs(p, 'Added “'); } else { await p.locator('[data-action=dismiss-refusals]').click(); want.shift(); }
+          for (const at of places.slice(1)) { await p.waitForTimeout(wait); await go(...at); n++; await p.waitForTimeout(400); await settled(p); }
+          const has = (await playlist(rv, made.playlist_id)).tracks.map(t => t.track_id); if (has.join() !== want.join()) wrong.push([how, wait, {want, has}]);
+        }
+        check('At ' + width + ' px a place read before is still that of the same song ' + JSON.stringify(wrong), !wrong.length); await p.setViewportSize(size(finger ? 844 : 900));
+        return n + ' places pressed, the song meant each time';
+      });
+      // The answer to the next change is lost, and the page finds out by itself whether it was saved.
+      const lostPress = async (saves, pressIt) => {
+        p.expected.push(/ERR_|Failed to load resource/);
+        await p.route('**/api/call', async r => { if (!r.request().postDataJSON().arguments?.request_id) return r.continue().catch(() => {}); if (saves) await r.fetch().catch(() => {}); await r.abort().catch(() => {}); });
+        await pressIt(); await p.waitForFunction(() => /keeps checking/.test(document.querySelector('#status').textContent)); await settled(p); await p.waitForTimeout(300);
+      };
+      const foundOut = async (saves, words) => { if (!saves) await elsewhere(); await p.unroute('**/api/call'); await p.waitForFunction(w => document.querySelector('#status').textContent.includes(w), saves ? words : 'was not saved', {timeout: 15000}); await settled(p); await p.waitForTimeout(300); };
+      // The controls of this kind that can be pressed at their middle, each with its record and place.
+      const pressable = (sel, attr) => p.evaluate(([sel, attr]) => [...document.querySelectorAll(sel)].map(e => { const r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2, h = document.elementFromPoint(x, y); return h && e.contains(h) ? {id: e.getAttribute(attr), x, y} : null; }).filter(Boolean), [sel, attr]);
+      const movedBy = (was, now) => was.flatMap(x => now.filter(y => y.id === x.id).map(y => Math.round(y.y - x.y)));
+      await step(p, at + 'find songs for a new playlist, scroll to the end of the page and press an Add whose answer is lost. Scroll to the end again, read where the other Add buttons are, wait until the page finds out by itself whether the song was saved, and press the place read for another song. Once with the song saved, once not, and once in the middle of the songs.', 'The songs found stay where they are, and the song meant is added.', async () => {
+        const wrong = [], seen = [];
+        for (const [saves, where] of [[true, 'end'], [false, 'end'], [true, 'middle']]) {
+          const made = await rv.write('tidepool.playlists.create', {id: PRIYA, name: 'Found out ' + width + where + saves, visibility: 'private'}), ADD = '#page [data-add]';
+          const to = async () => { await p.evaluate(w => scrollTo(0, w === 'end' ? 1e6 : document.documentElement.scrollHeight / 2), where); await p.waitForTimeout(350); };
+          await route(p, '#/playlist/' + made.playlist_id); await p.fill('[name=add-query]', 'a'); await click(p, '[data-action=find-songs]'); await p.waitForTimeout(1600); await to();
+          const first = (await pressable(ADD, 'data-add')).at(-3);
+          await lostPress(saves, () => go(first.x, first.y)); await to();
+          const was = (await pressable(ADD, 'data-add')).filter(x => x.id !== first.id), aim = was[was.length >> 1];
+          // At 390 px the row of the song added gets 12 px lower, as "Add" becomes "In playlist".
+          await foundOut(saves, 'Added “'); const moved = movedBy(was, await pressable(ADD, 'data-add'));
+          await go(aim.x, aim.y); await p.waitForTimeout(400); await settled(p);
+          const has = (await playlist(rv, made.playlist_id)).tracks.map(t => t.track_id), want = saves ? [first.id, aim.id] : [aim.id];
+          seen.push(moved.length); if (has.join() !== want.join() || moved.some(by => Math.abs(by) > 16)) wrong.push([where, saves, {want, has, moved}]);
+        }
+        check('At ' + width + ' px the songs found stay in place when the page finds out about a lost Add by itself ' + JSON.stringify(wrong), !wrong.length);
+        return seen.join(', ') + ' other songs in sight, the song meant each time';
+      });
+      await step(p, at + 'on Family plan, press the last member\'s explicit-content switch and lose the answer. Scroll until that switch ends 70 px below the foot of the window, read where the others are, wait until the page finds out by itself whether it was saved, and press the place read for another member. Once saved, once not.', 'The page does not scroll, and the switch meant changes, nobody else\'s.', async () => {
+        const wrong = [], FILTER = '#page [data-action=filter]', who = async () => Object.fromEntries((await family(rv)).members.map(m => [m.member_id, m.explicit_filter]));
+        for (const saves of [false, true]) {
+          await route(p, '#/home'); await route(p, '#/family'); await p.waitForTimeout(1600); const last = filters.last(), used = await last.getAttribute('data-member');
+          await lostPress(saves, async () => go(...await middle(last)));
+          await last.evaluate(e => scrollBy(0, e.getBoundingClientRect().bottom - innerHeight - 70)); await p.waitForTimeout(300);
+          const was = (await pressable(FILTER, 'data-member')).filter(x => x.id !== used), aim = was.at(-1); await foundOut(saves, 'Explicit content for ');
+          const moved = movedBy(was, await pressable(FILTER, 'data-member')), before = await who(); await go(aim.x, aim.y); await p.waitForTimeout(400); await settled(p);
+          const now = await who(), changed = Object.keys(now).filter(id => now[id] !== before[id]).join(); if (changed !== aim.id || moved.some(Boolean)) wrong.push([saves, {aim: aim.id, changed, moved}]);
+        }
+        check('At ' + width + ' px the page does not scroll to the switch used when it finds out by itself ' + JSON.stringify(wrong), !wrong.length);
+        return 'The switch meant changed both times';
+      });
+      // The three forms that open the page of their result: how each is filled, sent, and what it says and goes to.
+      const FORMS = {
+        create: ['#/playlist-new', () => p.fill('#page [name=name]', 'Late ' + width), '[data-action=create-playlist-submit]', 'Created “', '#/library', /^#\/playlist\/pl-\d+$/],
+        edit: ['#/playlist/pl-priya-focus/settings', () => p.fill('#page [name=description]', 'Late words'), '[data-action=save-playlist]', 'Saved “', '#/playlist/pl-priya-focus', /^#\/playlist\/pl-priya-focus$/],
+        plan: ['#/plan/duo', async () => {}, '[data-action=confirm-plan]', 'Tidepool Duo starts', '#/plan', /^#\/family$/]};
+      const openForm = async kind => {
+        const [hash, fill, button] = FORMS[kind]; await rv.infra.call('env.reset', {expected_version: await rv.version()});
+        if (kind === 'plan') for (const m of (await family(rv)).members) if (m.member_id !== PRIYA && m.status === 'active') await rv.write('tidepool.members.remove', {id: m.member_id});
+        await route(p, '#/home'); await route(p, hash); await fill(); const cancel = p.locator('#page a.pill').filter({hasText: /^(Cancel|Close)$/}); await cancel.waitFor(); await cancel.scrollIntoViewIfNeeded(); await p.waitForTimeout(200);
+        return [p.locator(button), cancel];
+      };
+      const answerAfter = ms => p.route('**/api/call', async r => { if (!r.request().postDataJSON().arguments?.request_id) return r.continue().catch(() => {}); const x = await r.fetch(); await new Promise(done => setTimeout(done, ms)); await r.fulfill({response: x}).catch(() => {}); });
+      const address = () => p.evaluate(() => location.hash);
+      await step(p, at + 'send Create playlist, Edit details and a change of plan, once with the answer 2.5 s late and once with the answer lost, so that the page finds out by itself. Read where Cancel is while the answer is open, wait for the result, press the send button\'s place and then Cancel\'s. Once more, and press Cancel itself 1.3 s after sending.', 'The form stays and says what was saved, with a link to the page that shows it. It cannot be sent again, and Close stands where Cancel was and leaves the form; Create playlist is then empty again. While the answer is open, Cancel works again after 1 s.', async () => {
+        const wrong = [];
+        for (const how of ['late', 'lost']) for (const [kind, [hash, , , words, back, opens]] of Object.entries(FORMS)) {
+          const [send, cancel] = await openForm(kind), from = await place(send);
+          if (how === 'late') { await answerAfter(2500); await go(...from); await p.waitForTimeout(600); } else { await lostPress(true, () => go(...from)); await cancel.scrollIntoViewIfNeeded(); await p.waitForTimeout(200); }
+          const c = await place(cancel), s = await place(send);
+          if (how === 'late') { await statusIs(p, words); await settled(p); await p.unroute('**/api/call'); await p.waitForTimeout(200); } else await foundOut(true, words);
+          let sent = 0; const count = r => { if (r.postData()?.includes('"request_id"')) sent++; };
+          const stays = await address(), under = await p.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('a, button')?.textContent, c), link = await p.evaluate(() => document.querySelector('#page [data-action=open-result]')?.getAttribute('href') || '');
+          p.on('request', count); await go(...s); await p.waitForTimeout(3600); const still = await address(); p.off('request', count);
+          await go(...c); await p.waitForTimeout(300); await settled(p); const left = await address(); let again = '';
+          if (kind === 'create') { await route(p, '#/playlist-new'); again = await p.inputValue('#page [name=name]'); }
+          if (stays !== hash || still !== hash || under !== 'Close' || !opens.test(link) || sent || left !== back || again) wrong.push({how, kind, stays, under, link, sent, left, again});
+        }
+        const [send, cancel] = await openForm('create'); await answerAfter(3000); const c = await place(cancel); await send.click(); await p.waitForTimeout(1300); await go(...c); await p.waitForTimeout(300); const cancelled = await address();
+        await statusIs(p, 'Created “'); await settled(p); await p.unroute('**/api/call'); const after = await address();
+        check('At ' + width + ' px no form leaves its page by itself after a late answer ' + JSON.stringify({wrong, cancelled, after}), !wrong.length && cancelled === '#/library' && after === '#/library');
+        return '6 late answers: the form stayed, was not sent again, and Close left it';
+      });
+      await step(p, at + 'send the same three forms with the answer after 0.5 s. Press the place of Cancel 0.2 s after sending, and again 0, 0.3 and 1 s after the result\'s page has opened. Then create a playlist and click a control of its page at once.', 'Cancel is off until the answer. The result\'s page opens, and a press meant for Cancel does nothing on it; the click on the control waits and works.', async () => {
+        const wrong = []; let again = 0;
+        for (const [kind, [, , , words, , opens]] of Object.entries(FORMS)) for (const wait of [0, 300, 1000]) {
+          const [send, cancel] = await openForm(kind), c = await place(cancel); await answerAfter(500); await send.click(); await p.waitForTimeout(200);
+          const off = await cancel.getAttribute('aria-disabled'); await go(...c); const held = await address();
+          await statusIs(p, words);
+          // On a busy computer the answer can take more than 1 s: then the form stays, which the step before this one is about.
+          if (await p.locator('#page [data-action=open-result]').count()) { await p.unroute('**/api/call'); if (++again > 6) throw Error('no answer came within 1 s'); wrong.push({kind, wait, late: true}); continue; } await settled(p); await p.unroute('**/api/call');
+          const page = await address(), v = await rv.version(), focus = () => p.evaluate(() => document.activeElement?.name || ''), had = await focus(); await p.waitForTimeout(wait); await go(...c); await p.waitForTimeout(300);
+          const now = {page: await address(), dialog: await opened(), focus: await focus(), version: JSON.stringify(await rv.version()) === JSON.stringify(v)};
+          if (off !== 'true' || held !== FORMS[kind][0] || !opens.test(page) || now.page !== page || now.dialog || now.focus !== had || !now.version) wrong.push({kind, wait, off, held, page, now});
+        }
+        const [send] = await openForm('create'); await send.click(); await p.waitForFunction(() => /^#\/playlist\/pl-\d+$/.test(location.hash)); await p.locator('#page [data-action=edit-playlist]').click(); await p.waitForTimeout(300); await settled(p); const clicked = await address();
+        check('At ' + width + ' px a press meant for a form\'s Cancel does nothing on the page that has just opened ' + JSON.stringify({wrong, clicked}), wrong.every(x => x.late) && /\/settings$/.test(clicked));
+        return (9 - again) + ' presses at the place of Cancel, none acted; a click on the new page\'s own control worked';
+      });
+      await step(p, at + 'leave Up Next open, with nothing typed, while Infra resets the run.', 'The page draws itself anew and says that Tidepool was started over.', async () => {
+        await route(p, '#/upnext'); const n = await draws(); await rv.infra.call('env.reset', {expected_version: await rv.version()}); await drawnAnew(n); await p.waitForTimeout(3500);
+        const said = await text(p, '#status'); await route(p, '#/home'); const next = await text(p, '#status');
+        check('At ' + width + ' px a reset is said by the page it redraws ' + JSON.stringify({said, next}), said === 'Tidepool was started over. This page shows the current state.' && next === 'Up to date.');
+        return '"' + said + '"';
+      });
+      await step(p, at + 'press a member\'s explicit-content switch twice, 60 to 500 ms apart; and twice, 2.5 s apart.', 'A quick double press counts once; a later press is a new one.', async () => {
+        await route(p, '#/family'); const seen = [];
+        for (const gap of [60, 150, 300, 500, 2500]) {
+          const [x, y] = await middle(filters.nth(1)), v = await moved(); await p.waitForTimeout(100); if (!finger) await p.mouse.move(x, y);
+          await press(x, y); await p.waitForTimeout(gap); await press(x, y); await p.waitForTimeout(600); await settled(p); seen.push({gap, changes: await moved() - v}); await p.waitForTimeout(1000);
+        }
+        check('At ' + width + ' px a switch pressed twice quickly changes once, and a later press changes it again ' + JSON.stringify(seen), seen.every(x => x.changes === (x.gap > 1000 ? 2 : 1)));
+        return JSON.stringify(seen);
+      });
+      await p.context().close();
+    }
+
+    for (const [width, height] of [[320, 844], [390, 844], [768, 900], [1280, 900], [320, 420], [390, 420], [768, 420], [1280, 420]]) {
+      const finger = width < 1000, REMOVE = '#page [data-action=remove-download]';
+      await rv.infra.call('env.reset', {expected_version: await rv.version()});
+      const p = await open(rv, {width, height}, {hasTouch: finger});
+      const elsewhere = () => rv.write('tidepool.progress.set', {id: PRIYA, episode_id: 'ep-kettletheory-053', state: 'in_progress', position_s: 60 + Math.floor(Math.random() * 600)});
+      await step(p, 'At ' + width + '×' + height + ', with one, with three and with three changes and one just refused, on Downloads: let a script scroll a Remove button into view at the top, the middle and the foot of the window and press it' + (finger ? ' by finger, with the mouse' : ' with the mouse') + ' and by the control; move through the buttons with Tab and Shift+Tab. Then put a Remove button, and on Family plan a switch, behind the words at the top of the screen and press the words. Press Dismiss.', 'Every press on a button scrolled to opens that download\'s own question; neither it nor one reached with Tab is under the words. A press on the words changes and opens nothing. The line that sends the person to the list is one line. Dismiss empties the list.', async () => {
+        const lost = [], hidden = [], through = [], lines = []; let presses = 0, tabs = 0, words = 0;
+        const removeRefused = async at => { await elsewhere(); await p.locator(REMOVE).nth(at).click(); await p.locator('dialog[open] [data-action=dialog-ok]').click(); await refused(p, 'stale_version'); await settled(p); };
+        const frames = () => p.evaluate(() => new Promise(z => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(z)))));
+        const under = x => x.evaluate(e => { const r = e.getBoundingClientRect(), m = document.querySelector('.tp-messages'), held = innerWidth > 860 ? document.querySelector('.tp-head') : m, b = held.getBoundingClientRect(); return getComputedStyle(held).position === 'sticky' && r.top < b.bottom - 0.5 && r.bottom > b.top; });
+        const pressWords = async (name, x) => {
+          const at = await x.evaluate(async e => { const m = document.querySelector('.tp-messages'), frames = () => new Promise(z => requestAnimationFrame(() => requestAnimationFrame(z)));
+            for (let i = 0; i < 4; i++) { const b = m.getBoundingClientRect(), r = e.getBoundingClientRect(); scrollBy(0, r.top + r.height / 2 - (b.top + b.height / 2)); await frames(); }
+            const b = m.getBoundingClientRect(), r = e.getBoundingClientRect(), y = r.top + r.height / 2; return {x: r.left + r.width / 2, y, behind: y > b.top && y < b.bottom}; });
+          const v = await moved(), hash = await p.evaluate(() => location.hash); words++; if (finger) await p.touchscreen.tap(at.x, at.y); else await p.mouse.click(at.x, at.y); await p.waitForTimeout(400); await settled(p);
+          const did = {behind: at.behind, wrote: await moved() - v, opened: await p.evaluate(() => document.querySelector('dialog').open), left: await p.evaluate(() => location.hash) !== hash}; if (!did.behind || did.wrote || did.opened || did.left) through.push([name, did]);
+          if (did.opened) await p.keyboard.press('Escape');
+        };
+        const tryAll = async (name, n) => {
+          let row = 11;
+          for (const where of ['start', 'center', 'end']) for (const by of [...(finger ? ['finger'] : []), 'mouse', 'control']) {
+            const x = p.locator(REMOVE).nth(++row); presses++;
+            const id = await x.evaluate((e, where) => {
+              window.pressed = null; if (!window.watched) { window.watched = true; document.addEventListener('click', c => { window.pressed ??= c.target.closest?.('[data-action=remove-download]')?.closest('[data-download-id]').dataset.downloadId || c.target.tagName; }, true); }
+              e.scrollIntoView({block: where}); return e.closest('[data-download-id]').dataset.downloadId;
+            }, where);
+            if (row % 2) await frames(); const at = await x.boundingBox(), px = at.x + at.width / 2, py = at.y + at.height / 2;
+            if (by === 'finger') await p.touchscreen.tap(px, py); else if (by === 'mouse') await p.mouse.click(px, py); else await x.click();
+            await p.waitForTimeout(100); const covered = await under(x), got = await p.evaluate(() => ({id: window.pressed, open: document.querySelector('dialog').open}));
+            if (got.id !== id || !got.open || covered) lost.push([name, where, by, got, covered]);
+            if (got.open) { await p.keyboard.press('Escape'); await p.waitForFunction(() => !document.querySelector('dialog').open); await p.waitForTimeout(100); }
+          }
+          await p.locator(REMOVE).nth(16).focus();
+          for (const [key, times] of [['Shift+Tab', 14], ['Tab', 8]]) for (let i = 0; i < times; i++) {
+            await p.keyboard.press(key); await frames(); tabs++;
+            const ok = await p.evaluate(() => { const e = document.activeElement, r = e.getBoundingClientRect(); return e !== document.body && r.top >= 0 && r.bottom <= innerHeight + 1 && [r.top + 2, r.bottom - 2].every(y => { const n = document.elementFromPoint(r.x + r.width / 2, y); return e.contains(n) || n?.contains(e); }); });
+            if (!ok) hidden.push([name, key, i, await p.evaluate(() => { const r = document.activeElement.getBoundingClientRect(); return [document.activeElement.outerHTML.slice(0, 90), Math.round(r.top), Math.round(r.bottom), Math.round(document.querySelector('.tp-messages').getBoundingClientRect().bottom)]; })]);
+          }
+          await pressWords(name, p.locator(REMOVE).nth(14));
+          const line = await p.evaluate(() => { const n = document.querySelector('[data-see-list]'); return n ? [n.textContent, n.getClientRects().length && n.offsetHeight < 30] : null; });
+          if (line?.[0] !== (n === 1 ? '1 change' : n + ' changes') + ' not saved. See the top of this page.' || !line[1]) lines.push([name, line]);
+        };
+        // In a low window, so that the page is long enough to bring the switch up to the words.
+        const switchBehind = async name => { await p.setViewportSize({width, height: 420}); await pressWords(name, p.locator('#page [data-action=filter]').nth(3)); await p.setViewportSize({width, height}); };
+        await route(p, '#/downloads'); await removeRefused(5); await tryAll('one', 1);
+        await route(p, '#/family'); for (const n of [1, 2]) { await elsewhere(); await p.locator('#page [data-action=filter]').nth(n).click(); await refused(p, 'stale_version'); await settled(p); } await p.waitForTimeout(1600); await switchBehind('switch, just refused');
+        await route(p, '#/downloads'); await tryAll('three', 3); await removeRefused(6); await tryAll('three and one more, just refused', 4);
+        await route(p, '#/family'); await switchBehind('switch');
+        const inside = await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+        await p.locator('[data-action=dismiss-refusals]').click(); await p.waitForTimeout(100); const gone = await p.evaluate(() => document.querySelector('[data-refusals]').hidden && !document.querySelector('[data-see-list]')?.getClientRects().length);
+        check('At ' + width + '×' + height + ' nothing a script or Tab brings into view is under the words, and a press on the words does nothing ' + JSON.stringify({lost, hidden, through, lines, inside, gone}), !lost.length && !hidden.length && !through.length && !lines.length && inside && gone);
+        return presses + ' presses, none lost; ' + tabs + ' buttons reached with Tab, none hidden; ' + words + ' presses on the words, nothing done';
+      });
+      await p.context().close();
+    }
+
+    // ================= Run M, widths: song tables beside the sidebar in a narrower window =================
+    sequence('song-tables', 'Song tables beside the sidebar at 900 and 1024 px: the title keeps its place, the other columns give way', null);
+    {
+      await rv.infra.call('env.reset', {expected_version: await rv.version()});
+      const p = await open(rv, {width: 900, height: 900}), TITLE = '#page .tracks .t-title strong';
+      for (const width of [900, 1024]) await step(p, 'At ' + width + ' px open "Family car songs", Saved tracks, an album and the songs found for a playlist, and read the titles. Then open the menu of the first song of "Family car songs" and of Saved tracks.', 'Every title is shown whole or at least 150 px of it, no button of a row is cut off, and the menu names the album, who added the song and when.', async () => {
+        await p.setViewportSize({width, height: 900}); const wrong = [], least = [];
+        for (const [name, hash] of [['Family car songs', '#/playlist/pl-family-car'], ['Saved tracks', '#/saved'], ['an album', '#/album/alb-saltline-1'], ['songs found by a search', '#/search/a']]) {
+          await route(p, hash);
+          const rows = await p.evaluate(sel => [...document.querySelectorAll(sel)].map(e => {
+            const all = document.createRange(); all.selectNodeContents(e); const cell = e.closest('td').getBoundingClientRect(), menu = e.closest('tr').querySelector('[data-track-menu]').getBoundingClientRect();
+            const at = e.getBoundingClientRect(), shown = Math.min(at.right, cell.right) - at.left, x = document.elementFromPoint(menu.x + menu.width / 2, menu.y + menu.height / 2);
+            return {title: e.textContent, shown: Math.round(shown), whole: all.getBoundingClientRect().width <= shown + 1, menu: menu.right <= innerWidth && (menu.y > innerHeight - 20 || !!x?.closest('[data-track-menu]'))};
+          }), TITLE);
+          least.push(name + ' ' + Math.min(...rows.map(x => x.shown)) + ' px'); if (!rows.length) wrong.push(name + ': no songs');
+          wrong.push(...rows.filter(x => !x.menu || !x.whole && x.shown < 150).map(x => ({name, ...x})));
+        }
+        check('At ' + width + ' px the titles of the song tables can be read ' + JSON.stringify(wrong.slice(0, 4)), !wrong.length);
+        const said = [];
+        for (const hash of ['#/playlist/pl-family-car', '#/saved']) { await route(p, hash); await p.locator('#page [data-track-menu]').first().click(); said.push(await p.locator('dialog [data-track-facts]').innerText()); await p.keyboard.press('Escape'); }
+        check('At ' + width + ' px a song\'s menu names what its row has no column for ' + JSON.stringify(said), / · Added by .+ on [A-Z][a-z]{2} \d+, \d{4}$/.test(said[0]) && / · Added on [A-Z][a-z]{2} \d+, \d{4}$/.test(said[1]));
+        return least.join(', ') + '; ' + said.join('; ');
+      });
+      await p.context().close();
+    }
     // ================= Run N: typed text replaced elsewhere, a late request, and other accounts in the same tab =================
     sequence('accounts', 'What was replaced is named; Start over empties one form; a request that arrives late; another account\'s link opened in the same tab', null);
     const nPort = PORT_BASE + hosts.length, nAt = hosts.length;
@@ -4755,7 +5108,7 @@ const old1 = [...new Set(shown.filter(x => x.at > from + 100).map(x => x.text))]
       return seen.map(x => x.sel.replace(/table\.tracks tbody tr:first-child /, '') + ' by ' + x.how).join('; ');
     });
     await step(phone, 'At 390×844, the two gone cases again: Noor\'s "After school" open while a separate Agent MCP session removes Noor (idle, Refresh, and a save from a song\'s menu refused as stale); then a playlist made in the run open while Infra resets the run (idle, Refresh, and an add refused as stale).',
-      'As at 1360 px: Not found within one re-read and on Refresh, with no "Up to date."; after each refused write the page reads again, shows Not found, and the status line says the item is no longer in Tidepool and nothing was changed; the page fits the screen.', async () => {
+      'As at 1360 px: Not found within one re-read and on Refresh, with no "Up to date.", and after the reset the page says that Tidepool was started over; after each refused write the page reads again, shows Not found, and the status line says the item is no longer in Tidepool and nothing was changed; the page fits the screen.', async () => {
       const o1 = await noorGone(phone), w1 = await phone.evaluate(() => document.documentElement.scrollWidth);
       const o2 = await resetGone(phone, 'Before the reset, phone'), w2 = await phone.evaluate(() => document.documentElement.scrollWidth);
       check('At 390 px: a playlist gone elsewhere and a playlist gone with env.reset are Not found within one re-read, on Refresh and after a write refused as stale, with a true status line each time',
