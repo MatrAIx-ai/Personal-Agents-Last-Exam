@@ -7,7 +7,8 @@
 const catalog = require('./catalog.cjs');
 const places = require('./places.cjs');
 const notices = require('./notices.cjs');
-const {fail, nextId, nowIso, nowMs, today, localIso, isDate, log} = require('./common.cjs');
+const {fail, nextId, nowIso, nowMs, today, localIso, isDate, ageOn, log} = require('./common.cjs');
+const {ADULT} = require('./eligibility.cjs');
 
 const RESET_MINUTES = 60;
 const holder = data => data.household.patients.find(p => p.relationship === 'self') || null;
@@ -23,6 +24,10 @@ function requireEmail(value) {
 function birthDate(value, onDate) {
   if (!isDate(value) || value > onDate || Number(onDate.slice(0, 4)) - Number(value.slice(0, 4)) > 120) fail('invalid_arguments', 'The date of birth is not a possible one.');
   return value;
+}
+// An account is an adult's: whoever is younger is on a parent's or guardian's.
+function adult(born, onDate) {
+  if (ageOn(born, onDate) < ADULT) fail('under_age', 'An account holder is 18 or older. A parent or guardian signs up, and adds the child under Family.');
 }
 const accountView = data => ({account_id: data.account_id, registered: data.account.registered, email: data.account.email, phone: data.account.phone,
   address: data.account.address ? {...data.account.address} : null, preferred_language: data.account.preferred_language, created_at: data.account.created_at,
@@ -79,6 +84,7 @@ function signUp(ctx, data, args) {
   if (data.account.registered && sameEmail(args.email, data.account.email)) fail('account_exists', 'This email address already has a Visitwise account. Log in instead.');
   if (data.account.registered) fail('one_account', 'This household already has a Visitwise account, and a household has one. Log in to it instead.');
   const email = requireEmail(args.email), ix = catalog.index(data), born = birthDate(args.birth_date, today(ctx, ix.tz));
+  adult(born, today(ctx, ix.tz));
   setHome(data, args.home_zip);
   const at = nowIso(ctx, catalog.index(data).tz);
   Object.assign(data.account, {registered: true, email, phone: args.phone ?? null, created_at: at, password_updated_at: at});
@@ -123,4 +129,4 @@ function resetPassword(ctx, data, args) {
   return {session: s, password_updated_at: at};
 }
 
-module.exports = {get, update, preferencesUpdate, signUp, signIn, signOut, requestReset, resetPassword, holder, session, birthDate, RESET_MINUTES};
+module.exports = {get, update, preferencesUpdate, signUp, signIn, signOut, requestReset, resetPassword, holder, session, birthDate, adult, RESET_MINUTES};

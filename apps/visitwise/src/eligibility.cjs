@@ -10,7 +10,7 @@
 //   "adolescent", "teen"                     10 to 19 years
 //   "pediatric", "child", "child's", "childhood"   under 18 years
 // The first matching row wins, top to bottom.
-const {fail, daysBetween} = require('./common.cjs');
+const {fail, daysBetween, ageOn} = require('./common.cjs');
 
 const DAY = 'day', MONTH = 'month';
 const WELL_BABY = /^(\d+)(?:-(\d+))? (day|week|month) well[- ]baby checkup$/i;
@@ -91,4 +91,20 @@ function check(patient, reason, date) {
   }
 }
 
-module.exports = {rules, view, check, eligible, fullMonths, STAGES};
+// Clinicians of a pediatric specialty, by what the record lists them as: a pediatrician, a pediatric dentist, a pediatric
+// cardiologist, a child psychologist. Visitwise books them for patients up to 21, the age pediatrics is usually taken to end;
+// that is a rule of ours, no statement of the office. `patients_up_to` of a provider says so.
+const PEDIATRIC = new Set(['pediatricians', 'pediatric-dentists', 'pediatric-immediate-care-clinics']), UP_TO = 21, ADULT = 18;
+const childrenOnly = p => PEDIATRIC.has(p.primary_specialty_id) || /\b(pediatric|child|adolescent)\b/i.test(p.specialty_label || '');
+const patientsUpTo = p => (childrenOnly(p) ? UP_TO : null);
+function checkProvider(patient, provider, date) {
+  const age = ageOn(patient.birth_date, date);
+  if (!childrenOnly(provider) || age <= UP_TO) return;
+  const as = (provider.specialty_label || 'Pediatrician').toLowerCase();
+  fail('patient_not_eligible', provider.display_name + ' is listed as ' + (provider.first_name ? (/^[aeiou]/.test(as) ? 'an ' : 'a ') : '') + as + ', and Visitwise books that for patients up to ' + UP_TO + '; ' +
+    patient.first_name + ' is ' + age + '. Choose somebody younger, or look for a clinician for adults.');
+}
+// A visit reason that is a child's by its name ("Sick Child Visit", "School or sports physical").
+const forChildren = reason => { const r = rules().get(reason.id); return Boolean(r && (r.to[1] === DAY || r.to[0] <= 240)) || /\bschool\b/i.test(reason.label); };
+
+module.exports = {rules, view, check, checkProvider, childrenOnly, patientsUpTo, forChildren, eligible, fullMonths, STAGES, PEDIATRIC, ADULT};

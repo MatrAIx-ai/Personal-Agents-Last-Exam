@@ -38,6 +38,7 @@ function hold(ctx, data, args) {
   if (!slot) fail('not_found', 'There is no bookable slot ' + args.slot_id + ' (outside the provider\'s hours, closed, or already started).');
   // With a patient and a visit reason, a reason that names an age is checked now, as booking would.
   if (patient && reason) eligibility.check(patient, reason, parsed.date);
+  if (patient) eligibility.checkProvider(patient, provider, parsed.date);
   if (slot.state !== 'open') {
     const held = slot.by && slot.by.startsWith('hold-');
     const why = held ? 'The slot is already held by your hold ' + slot.by + '.' :

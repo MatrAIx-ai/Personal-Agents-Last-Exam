@@ -143,7 +143,8 @@ test('book: the check order (hold, expiry, slot, patient, reason, new patients, 
   refuses(f, () => book({visit_reason_id: 'skin-check'}), 'invalid_visit_reason');                     // another specialty
   refuses(f, () => book({patient_id: HUI, visit_reason_id: 'follow-up-visit', intake_answers: {}}), 'invalid_visit_reason'); // returning only
   refuses(f, () => book({patient_id: HUI, intake_answers: {}}), 'patient_not_eligible');               // a child's reason for an adult
-  refuses(f, () => book({patient_id: HUI, visit_reason_id: 'sick-visit', intake_answers: {}, coverage_id: 'cov-404'}), 'not_found');  // 7 plan not on file
+  refuses(f, () => book({patient_id: HUI, visit_reason_id: 'sick-visit', intake_answers: {}, coverage_id: 'cov-404'}), 'patient_not_eligible');  // a pediatrician for an adult, before the plan
+  refuses(f, () => book({visit_reason_id: 'sick-visit', intake_answers: {}, coverage_id: 'cov-404'}), 'not_found');  // 7 plan not on file
   refuses(f, () => book({coverage_id: 'cov-003'}), 'coverage_inactive');                                // Mia's 2025 plan
   refuses(f, () => book({coverage_id: 'cov-004', self_pay: true}), 'invalid_arguments');
   refuses(f, () => book({intake_answers: {'q-cfm-allergies': false}}), 'intake_required');              // 8

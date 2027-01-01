@@ -69,7 +69,7 @@ test('everyday words lead to the specialty or the visit reason they mean', () =>
   assert.equal(target('Okafor'), undefined);
 
   const f = fixture(), peds = search(f, {specialty_id: 'pediatricians'}), r = search(f, {query: 'kids doctor'});
-  assert.deepEqual([r.total, r.filters_applied.query, r.filters_applied.specialty_id, r.understood_as], [peds.total, 'kids doctor', 'pediatricians', {kind: 'specialty', id: 'pediatricians', label: 'Pediatrician'}]);
+  assert.deepEqual([r.total, r.filters_applied.query, r.filters_applied.specialty_id, r.understood_as], [peds.total, 'kids doctor', 'pediatricians', {kind: 'specialty', id: 'pediatricians', label: 'Pediatrician', age: 'child', whole: true}]);
   const sick = search(f, {query: 'fever'});
   assert.deepEqual([sick.filters_applied.visit_reason_id, sick.understood_as.kind, sick.total], ['sick-visit', 'visit_reason', search(f, {visit_reason_id: 'sick-visit'}).total]);
   // A name stays a name, and a word with no meaning here says so.
@@ -79,7 +79,7 @@ test('everyday words lead to the specialty or the visit reason they mean', () =>
 
 test('the search box offers what the word means first, and says which one Enter takes', () => {
   const f = fixture(), suggest = query => f.call(T('search.suggest'), {query});
-  assert.deepEqual(suggest('kids doctor').best, {kind: 'specialty', id: 'pediatricians', label: 'Pediatrician'});
+  assert.deepEqual(suggest('kids doctor').best, {kind: 'specialty', id: 'pediatricians', label: 'Pediatrician', age: 'child', whole: true});
   assert.equal(suggest('kids doctor').specialties[0].id, 'pediatricians');
   const city = fixture({packaged: true}), ear = city.call(T('search.suggest'), {query: 'ear infec'});
   assert.deepEqual([ear.best.id, ear.visit_reasons[0].id], ['ear-infection', 'ear-infection'], 'before the word is finished');

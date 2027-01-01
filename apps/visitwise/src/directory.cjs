@@ -173,13 +173,15 @@ function suggest(ctx, data, args) {
   const best = (rows, text, common = () => 0) => (words.length ? rows.map(r => ({r, name: fold(text(r))})).filter(x => matches(words, tokens(x.name)))
     .sort((a, b) => b.name.startsWith(whole) - a.name.startsWith(whole) || common(b.r) - common(a.r) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)).slice(0, SUGGESTIONS).map(x => x.r) : []);
   const place = p => { const l = part.locations.get(p.location_ids[0]); return {city: l.city, state: l.state}; };
-  const meant = everyday.meaning(ix.pkg, args.query), starts = everyday.starting(ix.pkg, args.query), reasons = reasonCounts(ix, part);
-  const care = (rows, kind, count) => rows.filter(r => count(r) && (starts[kind].has(r.id) || (words.length && matches(words, tokens(r.label))))).map(r => ({r, name: fold(r.label)}))
+  // "Park" begins "Parkinson's", but where somebody is called Park it is a name; and part of a phrase counts only when nobody is called that.
+  const isName = () => words.length && [...part.list.map(p => (p.first_name ?? '') + ' ' + (p.last_name ?? p.display_name)), ...[...part.practices.values()].map(p => p.name)].some(n => { const has = tokens(n); return words.every(w => has.includes(w)); });
+  // Words that begin a phrase we know ("ear infec") are that phrase, before the one word of them that is known.
+  const starts = everyday.starting(ix.pkg, args.query), reasons = reasonCounts(ix, part), begun = starts.specialty.size + starts.visit_reason.size > 0;
+  const known = everyday.understand(ix.pkg, args.query), meant = known && !(known.how === 'part' && (begun || isName())) ? known : null;
+  const care = (rows, kind, count) => rows.filter(r => count(r) && (starts[kind].has(r.id) || (meant && meant.kind === kind && meant.id === r.id) || (words.length && matches(words, tokens(r.label))))).map(r => ({r, name: fold(r.label)}))
     .sort((a, b) => (b.r.id === meant?.id) - (a.r.id === meant?.id) || b.name.startsWith(whole) - a.name.startsWith(whole) || count(b.r) - count(a.r) || (a.name < b.name ? -1 : 1)).slice(0, SUGGESTIONS).map(x => x.r);
   const specialties = care(ix.pkg.specialties, 'specialty', s => (part.bySpecialty.get(s.id) || []).length), visitReasons = care(ix.pkg.reasons, 'visit_reason', r => reasons.get(r.id) || 0);
-  // "Park" begins "Parkinson's", but where somebody is called Park it is a name.
-  const isName = () => words.length && [...part.list.map(p => (p.first_name ?? '') + ' ' + (p.last_name ?? p.display_name)), ...[...part.practices.values()].map(p => p.name)].some(n => { const has = tokens(n); return words.every(w => has.includes(w)); });
-  const ref = (kind, r) => (r ? {kind, id: r.id, label: r.label} : null);
+  const ref = (kind, r) => (r ? {kind, id: r.id, label: r.label, age: meant ? meant.age : null, whole: !meant || meant.how === 'whole'} : null);
   const first = meant ? ref(meant.kind, meant.kind === 'specialty' ? ix.pkg.specialty.get(meant.id) : ix.pkg.reason.get(meant.id))
     : (specialties.length || visitReasons.length) && !isName() ? ref('specialty', specialties[0]) || ref('visit_reason', visitReasons[0]) : null;
   return {query: args.query, metro: catalog.metroRef(part.metro), best: first,

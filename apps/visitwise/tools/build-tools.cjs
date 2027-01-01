@@ -381,7 +381,8 @@ const providerSummary = describe(obj({
   specialty_label: describe(str(1, 120), 'The label shown under the name (the primary specialty\'s label when the catalog has none).'),
   specialties: arr(specialtyRef, 12, 1), rating, review_count: describe(int(0), 'The published total.'),
   languages: describe(arr(str(1, 60), 30), 'Empty when none is published.'), telehealth: bool, visit_types: arr(visitType, 2), practice: markedRef, discovery_only: bool,
-  metro_id: metroId, source: oneOfValues(...PROVIDER_SOURCES), sees_children: describe({enum: [true, null]}, 'true: the record itself has a pediatric specialty. null: no source says so, which is not a no.')
+  metro_id: metroId, source: oneOfValues(...PROVIDER_SOURCES), sees_children: describe({enum: [true, null]}, 'true: the record itself has a pediatric specialty. null: no source says so, which is not a no.'),
+  patients_up_to: describe(nullable(int(1)), 'A provider of a pediatric specialty is booked for patients up to this age in years, which is Visitwise\'s own rule; null: no limit.')
 }), 'Provider card fields.');
 const providerRow = obj({id, display_name: str(1, 200), credential: nullable(str(1, 40)), specialty_label: str(1, 120), primary_specialty: specialtyRef, practice_name: str(1, 200),
   city: str(1, 80), state: usState, photo: photoView, rating, review_count: int(0)});
@@ -514,15 +515,17 @@ const searchResult = obj({
 const languageOption = obj({language: str(1, 60), provider_count: int(1)});
 const option = value => arr(obj({value, count: int(1)}), 300);
 const metroCount = obj({metro_id: metroId, name: str(1, 80), state: usState, provider_count: int(1)});
-const NONE_BECAUSE = ['nobody_here', 'unknown_words', 'plan', 'place', 'language', 'gender', 'children', 'new_patients', 'no_open_time', 'visit_type', 'hours'];
+const NONE_BECAUSE = ['nobody_here', 'unknown_words', 'children_only', 'plan', 'place', 'language', 'gender', 'children', 'new_patients', 'no_open_time', 'visit_type', 'hours'];
 const noneFound = describe(nullable(obj({because: oneOfValues(...NONE_BECAUSE), before: describe(int(0), 'How many providers the filters before this one had left.'),
-  next_date: describe(nullable(date), 'For no_open_time, visit_type and hours: the first later day with a time for every filter, within ' + NEXT_AVAILABLE_DAYS + ' days.'),
+  next_date: describe(nullable(date), 'For no_open_time, visit_type and hours: the first later day with a time for every filter, within ' + NEXT_AVAILABLE_DAYS + ' days. For plan: the first later day somebody takes it; null when nobody is listed as taking it at any time.'),
   other_cities: describe(arr(metroCount, 40), 'For nobody_here: the cities that have someone with this specialty or visit reason.')})),
-'Why total is 0 (null otherwise): the filters are applied in this order and the first that leaves nobody is named. nobody_here: no one in the city has the specialty, visit reason, practice or hospital; unknown_words: no name here has the words; plan; place: no office in the place or distance; ' +
+'Why total is 0 (null otherwise): the filters are applied in this order and the first that leaves nobody is named. nobody_here: no one in the city has the specialty, visit reason, practice or hospital; unknown_words: no name here has the words; children_only: those left see only children and teens; plan; place: no office in the place or distance; ' +
 'language, gender, children, new_patients; no_open_time: none on these dates; visit_type: none in person, or none by video; hours: none on these weekdays or times of day.');
 const placeView = obj({metro: metroRef, city: nullable(str(1, 80)), state: usState, zip: nullable(zip), lat, lng, radius_miles: nullable(num),
   city_only: describe(bool, 'Only offices inside the place count (a borough, a metro\'s main city, or city_only asked for).'), label,
-  others: describe(arr(obj({label, city: str(1, 80), metro_id: metroId}), 40), 'Other places of the same name: the one at home was taken. Empty when the name is unique or a metro or state was given.')});
+  others: describe(arr(obj({label, city: str(1, 80), metro_id: metroId}), 40), 'Other places of the same name: the one at home was taken. Empty when the name is unique or a metro or state was given.'),
+  outside: describe(bool, 'The place lies outside the area Visitwise covers; the distance around it may still reach an office.'),
+  nearest: describe(nullable(obj({label, city: str(1, 80), metro_id: metroId, miles: int(0)})), 'For a place outside: the nearest town with an office.')});
 const filterOptions = describe(obj({languages: option(str(1, 60)), genders: option(oneOfValues('female', 'male')), visit_types: option(visitType),
   times: option(oneOfValues('before_10am', 'after_5pm')), weekdays: option(int(1, 7)), hospitals: arr(obj({id, name: str(1, 200), count: int(1)}), 100), new_patients: int(0), sees_children: int(0)}),
 'For each filter value, how many providers this search lists with that value in place of the filter\'s own and every other filter kept. Values that list no one are left out.');
@@ -530,7 +533,7 @@ const AGES = 'A visit reason whose label names an age or life stage needs the pa
   '(patient_not_eligible): "<n> Day/Week/Month Well-Baby Checkup" from that age until the next checkup of the series (the ' +
   'last one, 30 months, until 3 years; "3-7 Day" is 3 to 7 days); "newborn" under 28 days; "infant" under 12 months; ' +
   '"adolescent" or "teen" 10 to 19 years; "pediatric" or "child" (child\'s, childhood) under 18 years. Other reasons have ' +
-  'no age rule. Each reason\'s range is its ages field (visitwise.specialties.list).';
+  'no age rule. Each reason\'s range is its ages field (visitwise.specialties.list). A provider of a pediatric specialty takes patients up to its patients_up_to, 21, which is Visitwise\'s own rule (patient_not_eligible too).';
 const ALT = 'If the slot is not open, the error is slot_unavailable. Its message names the cause as "Reason: <code>." (taken, ' +
   'blocked_by_practice, booked_by_household, held_by_household or started) and ends with a JSON array of up to three next ' +
   'open slot ids of the same provider and visit type ("... Alternatives: [\\"slot:...\\"]"); the same slots read open in ' +
@@ -541,12 +544,12 @@ tool('search', true,
   'Search providers with an open slot in a date range (default today to today+6, at most 14 days; dates are local to the city searched). Place: zip (any ZIP of the covered cities, within ' +
   'radius_miles of its centroid, default 10), or city (a town or neighborhood, as in "Santa Monica", "Park Slope" or "Glendale, AZ": within radius_miles of its center, default 10; with city_only true, and for a New York borough or a metro\'s main city, the offices inside it), or metro (the whole city area); default the household\'s home ZIP. ' +
   'A name that several metros have means the one at home (place.others names the rest); away from home, without metro or a state, it is ambiguous_place with the choices. Filters: specialty_id or ' +
-  'visit_reason_id or query (an everyday word for either, such as "heart doctor" or "stomach ache", is searched as that and named in understood_as; anything else is words in the name, specialty or practice), plan_id (checked on each slot\'s date), carrier_id (any plan of an insurer), patient_id (that patient\'s plans on each slot\'s ' +
+  'visit_reason_id or query (an everyday word for either, such as "heart doctor" or "stomach ache", is searched as that and named in understood_as, and so are the known words of a longer phrase, such as "teen therapist"; anything else is words in the name, specialty or practice), plan_id (checked on each slot\'s date), carrier_id (any plan of an insurer), patient_id (that patient\'s plans on each slot\'s ' +
   'date unless plan_id is given, and new/returning status), visit_type, language, gender, new_patients (only providers accepting new patients), before_10am and after_5pm (start times; both = either), ' +
   'weekdays (ISO, 6 = Saturday), sees_children (the record has a pediatric specialty), hospital_id and practice_id. A provider is listed only with at least one open slot passing every filter; a new patient needs a ' +
   'provider accepting new patients on that date. With include_later true, a provider whose first such slot comes after the ' +
   'range (within ' + NEXT_AVAILABLE_DAYS + ' days of date_from) is listed too, with next_open null and next_available set. ' +
-  'Sorts: soonest (first open slot), distance, rating (no rating last); ties by provider id. Ten per page. The same results feed the list and ' +
+  'Unless patient_id or the words say a child, a provider of a pediatric specialty is listed only when asked for by specialty_id, by name or by a child\'s visit reason. Sorts: soonest (first open slot; listed_first says who comes before the others), distance, rating (no rating last); ties by provider id. Ten per page. The same results feed the list and ' +
   'the map pins (pin.index is the rank). filter_options says what each other filter value would list, so every value it offers finds someone; ' +
   'language matches spellings such as Persian for Farsi. Dates before today or more than a year ahead are invalid_date_range. Unknown specialty, reason, plan, patient or place is not_found; no match returns results [] and none_found says why.',
   {query: str(1, 200), specialty_id: id, visit_reason_id: id, metro: metroId, city: describe(str(1, 80), 'A town, neighborhood or borough, optionally with its state: "Brooklyn" or "Brooklyn, NY".'), city_only: describe(bool, 'With city: only offices inside it, not the distance around it.'), zip,
@@ -554,17 +557,19 @@ tool('search', true,
     plan_id: id, carrier_id: id, patient_id: id, date_from: date, date_to: date, visit_type: visitType, language: str(1, 60),
     gender: oneOfValues('female', 'male'), new_patients: bool, before_10am: bool, after_5pm: bool, weekdays: isoDays, sees_children: bool, hospital_id: id, practice_id: id,
     sort: oneOfValues(...SEARCH_SORTS), page, include_later: bool},
-  {filters_applied: searchFilters, place: placeView, understood_as: describe(nullable(obj({kind: oneOfValues('specialty', 'visit_reason'), id, label})), 'What an everyday word in query was searched as; null for none or a name.'), none_found: noneFound,
+  {filters_applied: searchFilters, place: placeView, understood_as: describe(nullable(obj({kind: oneOfValues('specialty', 'visit_reason'), id, label, age: nullable(oneOfValues('child', 'teen')), whole: bool})), 'What query was searched as; null for none or a name. whole false: only some of its words are known. age: a word for a child or a teen says who it is for.'), none_found: noneFound,
+    meant_specialty: describe(nullable(specialtyRef), 'The specialty this search is about: the one asked for, or the one its visit reason starts with.'),
+    listed_first: describe(nullable(oneOfValues('primary_care', 'children')), 'Who comes before the soonest time: primary care for a visit reason it sees people for, or clinicians of a pediatric specialty for a child. null for another order.'),
     total: int(0), page: int(1), page_size: int(1), page_count: int(0), results: arr(searchResult, 10),
     language_options: arr(languageOption, 300), filter_options: filterOptions});
 tool('search.suggest', true,
   'Suggestions for a search box: specialties, visit reasons, providers, practices, hospitals and insurers whose name matches every word typed (word starts, any case), at most five of each, in one city; and up to eight places (towns, neighborhoods, boroughs) of any city. ' +
   'Specialties and visit reasons are also found by everyday words ("heart doctor", "stomach ache"), and only those somebody in the city has are listed. best is what the words mean, or the first of these: what to search by; null when the words are a name or mean nothing here.',
   {query: str(1, 100), metro: metroArg},
-  {query: str(1, 100), metro: metroRef, best: nullable(obj({kind: oneOfValues('specialty', 'visit_reason'), id, label})), specialties: arr(named, 5), visit_reasons: arr(obj({id, label, kind: oneOfValues(...REASON_KINDS)}), 5),
+  {query: str(1, 100), metro: metroRef, best: describe(nullable(obj({kind: oneOfValues('specialty', 'visit_reason'), id, label, age: nullable(oneOfValues('child', 'teen')), whole: bool})), 'What the words mean, as understood_as of visitwise.search: with whole false, search with query, which keeps who it is for.'), specialties: arr(named, 5), visit_reasons: arr(obj({id, label, kind: oneOfValues(...REASON_KINDS)}), 5),
     providers: arr(obj({id, display_name: str(1, 200), specialty_label: str(1, 120), city: str(1, 80), state: usState, photo: photoView}), 5),
     practices: arr(obj({id, name: str(1, 200), city: str(1, 80), state: usState}), 5), hospitals: arr(obj({id, name: str(1, 200)}), 5), carriers: arr(obj({id, name: str(1, 120)}), 5),
-    places: arr(obj({name: str(1, 80), state: usState, metro_id: metroId, kind: oneOfValues('city', 'borough', 'neighborhood'), within: nullable(str(1, 80)), zip}), 8)},
+    places: arr(obj({name: str(1, 80), state: usState, metro_id: metroId, kind: oneOfValues('city', 'borough', 'neighborhood'), within: nullable(str(1, 80)), zip: nullable(zip), outside: describe(bool, 'Outside the area Visitwise covers.')}), 8)},
   ['query']);
 const factList = max => arr(str(1, 300), max);
 tool('providers.get', true,
@@ -768,12 +773,12 @@ tool('intake.update', false,
   'Change intake answers of a booked visit; answers not given stay. ' + LIVE + 'Closed from the policy\'s cutoff before the visit (intake_closed; intake.cutoff_at). The form must stay complete (intake_required, invalid_intake_answer).',
   {appointment_id: id, intake_answers: intakeAnswers}, {appointment: appointmentView}, ['appointment_id', 'intake_answers']);
 tool('insurance.set', false,
-  'Change a patient\'s plans on file. add: plan_id, member_id, group_number?, start_date? (default today), end_date?. replace: coverage_id, plan_id, member_id, start_date, group_number?, end_date?; the old plan ends the day ' +
+  'Change a patient\'s plans on file. add: also_patient_ids?, plan_id, member_id, group_number?, start_date? (default today), end_date?. replace: coverage_id, plan_id, member_id, start_date, group_number?, end_date?; the old plan ends the day ' +
   'before. end: coverage_id and end_date, the last covered day. edit: coverage_id with member_id or group_number. remove: coverage_id, only when no visit was booked under it (coverage_in_use). ' +
   'Two plans of one kind (medical, dental, vision) may not share a date (plan_overlap); invalid_date_range when a plan would end before it starts. Booked visits are not changed: ' +
   'affected_appointments names those whose plan no longer fits the visit date (then use visitwise.appointments.update).',
-  {patient_id: id, action: oneOfValues('add', 'replace', 'end', 'edit', 'remove'), coverage_id: id, plan_id: id, member_id: memberId, group_number: groupNumber, start_date: date, end_date: date},
-  {patient: patientView, coverage: nullable(coverageView), affected_appointments: arr(obj({appointment_id: id, reason: oneOfValues('coverage_not_active', 'out_of_network')}), 5000)}, ['patient_id', 'action']);
+  {patient_id: id, also_patient_ids: describe(uniq(id, 20, 1), 'With add: others of the household on the same card. All of them get it, or none.'), action: oneOfValues('add', 'replace', 'end', 'edit', 'remove'), coverage_id: id, plan_id: id, member_id: memberId, group_number: groupNumber, start_date: date, end_date: date},
+  {patient: patientView, coverage: nullable(coverageView), also: describe(arr(obj({patient_id: id, coverage: coverageView}), 20), 'The plans also_patient_ids got.'), affected_appointments: arr(obj({appointment_id: id, reason: oneOfValues('coverage_not_active', 'out_of_network')}), 5000)}, ['patient_id', 'action']);
 const personInput = {first_name: personName, last_name: personName, birth_date: date, sex, relationship: oneOfValues(...RELATIONSHIPS.filter(r => r !== 'self')), guardian_person_id: id};
 tool('patients.add', false,
   'Add someone to the household. A child, or anyone under 18, needs guardian_person_id: another adult of the household (guardian_required, invalid_guardian). A household has one spouse or partner, an adult; a child is younger than the account holder and a parent older (invalid_relationship). The same name and birth date twice is patient_exists.',
@@ -798,7 +803,7 @@ tool('account.update', false, 'Change the account\'s email, phone, address, home
   {email, phone, address: nullable(address), home_zip: zip, preferred_language: nullable(str(1, 60))}, {account: accountView, home: homeView});
 tool('preferences.update', false, 'Turn notification preferences on or off. Off keeps reminders or review requests in Visitwise without an email. Notices about bookings, changes, plans and fees always go out; no text message or newsletter is ever sent.',
   Object.fromEntries(PREFERENCES.map(k => [k, bool])), {preferences});
-tool('session.sign_up', false, 'Make the account of a person who has none yet (account.registered false), and sign in. A household has one account: account_exists when this email address has it, one_account for another address. ' + SESSION,
+tool('session.sign_up', false, 'Make the account of a person who has none yet (account.registered false), and sign in. The account holder is 18 or older (under_age): a parent or guardian signs up and adds a child with visitwise.patients.add. A household has one account: account_exists when this email address has it, one_account for another address. ' + SESSION,
   {first_name: personName, last_name: personName, email, birth_date: date, sex, home_zip: zip, phone}, {account: accountView, holder: holderView, home: homeView, session: sessionView},
   ['first_name', 'last_name', 'email', 'birth_date', 'sex', 'home_zip']);
 tool('session.sign_in', false, 'Sign the pages in with the account\'s email address (unknown_email for another). ' + SESSION, {email}, {session: sessionView}, ['email']);

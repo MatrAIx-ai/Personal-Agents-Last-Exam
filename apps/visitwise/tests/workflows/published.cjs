@@ -143,7 +143,8 @@ test('eligibility: a visit reason that names an age refuses a patient outside it
   const e = refuses(f, () => f.call(T('slots.hold'), {slot_id: slot.slot_id, patient_id: HUI, visit_reason_id: 'well-child-checkup'}), 'patient_not_eligible');
   assert.match(e.message, /^"Well-child checkup" is for a child \(under 18 years\); the patient is \d+ years old on 2026-12-21\.$/);
   refuses(f, () => f.call(T('slots.hold'), {slot_id: slot.slot_id, patient_id: HUI, visit_reason_id: 'no-such-reason'}), 'not_found');
-  const {hold} = f.call(T('slots.hold'), {slot_id: slot.slot_id, patient_id: HUI});   // without a reason, no check yet
+  assert.match(refuses(f, () => f.call(T('slots.hold'), {slot_id: slot.slot_id, patient_id: HUI}), 'patient_not_eligible').message, /listed as a pediatrician/);   // without a reason, the specialty still counts
+  const {hold} = f.call(T('slots.hold'), {slot_id: slot.slot_id});
   refuses(f, () => f.call(T('appointments.book'), {hold_id: hold.hold_id, patient_id: HUI, visit_reason_id: 'well-child-checkup',
     intake_answers: INTAKE.cfmChild}), 'patient_not_eligible');
   f.call(T('slots.release'), {hold_id: hold.hold_id});

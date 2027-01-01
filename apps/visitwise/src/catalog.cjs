@@ -111,7 +111,7 @@ function providerSummary(ix, p) {
     specialties: p.specialty_ids.map(id => specialtyRef(ix, id)), rating: r.overall, review_count: r.count,
     languages: [...f.languages], telehealth: p.telehealth, visit_types: [...p.visit_types],
     practice: markedRef(part.practices.get(p.practice_id)), discovery_only: p.discovery_only === true,
-    metro_id: part.metro.id, source: p.source, sees_children: f.seesChildren || null
+    metro_id: part.metro.id, source: p.source, sees_children: f.seesChildren || null, patients_up_to: eligibility.patientsUpTo(p)
   };
 }
 // A directory row: one office (the first, or the one in the city asked for) stands for the clinician.

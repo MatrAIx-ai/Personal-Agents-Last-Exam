@@ -3,7 +3,7 @@
 // them an id of its own (person-local-<patient id>); notices about them go to their guardian or the account holder.
 const catalog = require('./catalog.cjs');
 const household = require('./household.cjs');
-const {birthDate} = require('./account.cjs');
+const {birthDate, adult} = require('./account.cjs');
 const {coverageCheck, isUpcoming} = require('./appointments.cjs');
 const {fail, nextId, keepId, today, nowIso, addDays, ageOn, requireDate, fold, log} = require('./common.cjs');
 
@@ -52,6 +52,7 @@ function update(ctx, data, args) {
   if (!fields.length) fail('invalid_arguments', 'Give at least one field to change.');
   if (p.relationship === 'self' && fields.some(k => k === 'relationship' || k === 'guardian_person_id')) fail('account_holder', 'The account holder has no relationship or guardian to change.');
   if (args.birth_date !== undefined) birthDate(args.birth_date, d);
+  if (args.birth_date !== undefined && p.relationship === 'self') adult(args.birth_date, d);
   const next = {...p, ...Object.fromEntries(fields.map(k => [k, typeof args[k] === 'string' ? args[k].trim() : args[k]]))};
   if (!next.first_name || !next.last_name) fail('invalid_arguments', 'A first and a last name are needed.');
   if (args.birth_date !== undefined || args.relationship !== undefined) checkRelationship(data, next, d);
@@ -86,6 +87,10 @@ const NEEDED = {add: ['plan_id', 'member_id'], replace: ['coverage_id', 'plan_id
 const ALLOWED = {add: ['group_number', 'start_date', 'end_date'], replace: ['group_number', 'end_date'], end: [], edit: ['member_id', 'group_number'], remove: []};
 function insuranceSet(ctx, data, args) {
   const ix = catalog.index(data), p = catalog.patient(ix, args.patient_id), d = today(ctx, ix.tz), {action} = args;
+  const also = args.also_patient_ids || [];
+  if (also.length && action !== 'add') fail('invalid_arguments', 'also_patient_ids goes with the action add: one card for several people.');
+  if (also.includes(p.id)) fail('invalid_arguments', p.first_name + ' is named twice.');
+  const others = also.map(id => catalog.patient(ix, id));
   const given = ['coverage_id', 'plan_id', 'member_id', 'group_number', 'start_date', 'end_date'].filter(k => args[k] !== undefined);
   const missing = NEEDED[action].filter(k => !given.includes(k)), extra = given.filter(k => !NEEDED[action].includes(k) && !ALLOWED[action].includes(k));
   if (missing.length) fail('invalid_arguments', 'The action ' + action + ' needs ' + missing.join(', ') + '.');
@@ -104,6 +109,7 @@ function insuranceSet(ctx, data, args) {
     }
     coverage = {id: nextId(data, 'coverage'), plan_id: args.plan_id, member_id: args.member_id, group_number: args.group_number ?? null, from, to, added_at: nowIso(ctx, ix.tz)};
     p.coverages.push(coverage);
+    for (const o of others) { const c = {...coverage, id: nextId(data, 'coverage')}; o.coverages.push(c); checkOverlap(ix, o, c); }
   } else if (action === 'end') old.to = to;
   else if (action === 'edit') {
     if (args.member_id === undefined && args.group_number === undefined) fail('invalid_arguments', 'Give a member_id or group_number to change.');
@@ -123,7 +129,8 @@ function insuranceSet(ctx, data, args) {
   const affected = data.appointments.filter(a => a.patient_id === p.id).map(a => ({appointment_id: a.id, reason: coverageCheck(after, ctx, a)}))
     .filter(x => x.reason === 'coverage_not_active' || x.reason === 'out_of_network');
   log(ctx, 'visitwise.insurance.set', {patient_id: p.id, action, coverage_id: coverage ? coverage.id : null, affected: affected.length});
-  return {patient: household.patientView(after, p, d), coverage: coverage ? catalog.coverageView(after, coverage, d) : null, affected_appointments: affected};
+  return {patient: household.patientView(after, p, d), coverage: coverage ? catalog.coverageView(after, coverage, d) : null,
+    also: others.map(o => ({patient_id: o.id, coverage: catalog.coverageView(after, o.coverages.at(-1), d)})), affected_appointments: affected};
 }
 
 function cards(ctx, data, args) {

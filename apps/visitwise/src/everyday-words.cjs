@@ -118,8 +118,8 @@ const REASONS = {
   'weight-management': 'weight loss, lose weight, weight, obesity, overweight, ozempic, wegovy, semaglutide, weight gain', 'lab-results': 'lab work, lab, blood test, blood work, bloodwork, lab test, test results, blood draw',
   'prescription-refill': 'refill, prescription, medication refill, meds refill, med refill, renew prescription, medication, medicine', 'follow-up-visit': 'follow up, followup',
   anemia: 'low iron, iron', 'trouble-sleeping': 'insomnia, cant sleep, sleep, sleep problems, sleeping problems, sleepless', 'sleep-apnea': 'sleep apnoea, cpap', snoring: 'snore',
-  acne: 'pimples, zits, breakout, acne scars', rash: 'dry skin, skin rash, itchy skin, itching, itch, hives, skin irritation, poison ivy, bumps on skin', eczema: 'dermatitis, atopic dermatitis',
-  'skin-check': 'skin cancer, skin cancer screening, mole check, mole, melanoma, full body skin exam', 'wart-removal': 'wart, plantar wart, skin tag', 'hair-loss': 'balding, losing hair, alopecia, bald', 'botox-and-fillers': 'botox, fillers, wrinkles, lip filler',
+  acne: 'pimples, zits, breakout, acne scars', rash: 'rash, itchy rash, red rash, dry skin, skin rash, itchy skin, itching, itch, hives, skin irritation, poison ivy, bumps on skin', eczema: 'dermatitis, atopic dermatitis',
+  'skin-check': 'skin cancer, skin cancer screening, mole check, mole, melanoma, full body skin exam', 'wart-removal': 'wart, plantar wart, skin tag', 'hair-loss': 'balding, losing hair, alopecia, bald, hair falling out, hair is falling out, losing my hair, hair thinning, thinning hair', 'botox-and-fillers': 'botox, fillers, wrinkles, lip filler',
   anxiety: 'anxious, panic, worry, worried, nervous, social anxiety', 'panic-attacks': 'panic attack', depression: 'depressed, sad, feeling down, sadness, antidepressants, hopeless', stress: 'stressed, burnout, burned out, overwhelmed, stressed out',
   'adhd-evaluation': 'adhd, add, adhd test, adhd testing, adhd medication, attention deficit, autism, autism test', 'bipolar-disorder': 'bipolar, manic', ocd: 'obsessive compulsive disorder', grief: 'grieving, bereavement, loss of a loved one',
   trauma: 'ptsd, abuse', 'couples-therapy': 'couples counseling, couples counselling, couple therapy, relationship counseling', 'family-therapy': 'family counseling', 'addiction-support': 'addiction, alcoholism, drinking problem, quit drinking, drug problem, quit smoking, substance abuse', 'eating-disorder-support': 'eating disorder, anorexia, bulimia, binge eating',
@@ -129,31 +129,36 @@ const REASONS = {
   mammogram: 'mammogram, breast screening, breast cancer screening',
   'urinary-symptoms': 'frequent urination, uti, urinary tract infection, bladder infection, burning when i pee, painful urination, urine infection, hurts to pee, blood in urine, peeing a lot', 'kidney-stones': 'kidney stone', 'bladder-control': 'incontinence, leaking urine, overactive bladder', 'prostate-check': 'prostate, prostate exam, psa, enlarged prostate', 'vasectomy-consultation': 'vasectomy', 'kidney-disease': 'kidney failure, kidney problems',
   'well-child-checkup': 'child checkup, kids checkup, well child, well child visit, baby checkup, well baby, well baby visit, pediatric checkup, child physical', 'newborn-visit': 'newborn, newborn checkup, new baby', 'sick-child-visit': 'sick child, sick kid, sick baby, child sick', 'child-with-fever': 'baby fever, child fever, baby has a fever', 'child-rash': 'diaper rash, baby rash, kid rash', 'childs-speech-delay': 'late talker, speech delay, not talking', 'infant-feeding': 'breastfeeding, lactation, lactation consultant, baby not eating, nursing',
-  'school-sports-physical': 'sports physical, school physical, camp physical, school form, camp form', 'work-physical': 'dot physical, employment physical, job physical, pre employment physical, drug test', 'pre-surgery-checkup': 'pre op, preop, surgical clearance, pre surgery clearance',
+  'school-sports-physical': 'sports physical, school physical, school checkup, school check up, checkup for school, school exam, back to school checkup, kindergarten checkup, camp physical, school form, camp form', 'work-physical': 'dot physical, employment physical, job physical, pre employment physical, drug test', 'pre-surgery-checkup': 'pre op, preop, surgical clearance, pre surgery clearance',
   'dental-cleaning': 'teeth cleaning, tooth cleaning, cleaning, dental checkup, clean teeth, dentist cleaning', toothache: 'tooth pain, tooth hurts, sore tooth, tooth ache, teeth hurt, dental pain, dental emergency, abscess', 'cavity-filling': 'cavity, filling, tooth decay, hole in tooth', 'broken-tooth': 'chipped tooth, broken teeth', 'crown-or-bridge': 'crown, dental crown, bridge', 'dental-implant-consultation': 'implant, tooth implant, missing tooth, dental implant', 'teeth-whitening': 'whitening, whiten teeth, yellow teeth', 'veneers-consultation': 'veneers', 'wisdom-teeth': 'wisdom tooth, wisdom tooth removal, wisdom teeth removal', 'tooth-extraction': 'pull a tooth, tooth pulled, tooth removal', 'gum-problems': 'bleeding gums, gum disease, gums, swollen gums, gingivitis', 'root-canal': 'root canal treatment', dentures: 'false teeth', 'braces-consultation': 'teeth straightening, braces for kids, braces for adults', 'jaw-pain': 'tmj, jaw clicking, teeth grinding, lockjaw',
   'eye-exam': 'eye test, vision test, eye checkup, check my eyes, blurry vision, blurred vision, vision exam', 'glasses-prescription': 'glasses, new glasses, eyeglasses, eye glasses', 'contact-lens-fitting': 'contacts, contact lenses, contact lens', 'red-eye': 'pink eye, conjunctivitis, pinkeye, eye infection, sore eye, eye pain', 'cataract-consultation': 'cataract, cataract surgery', 'glaucoma-check': 'glaucoma, eye pressure', 'diabetic-eye-exam': 'diabetic eye',
   'hearing-test': 'hearing, hearing check, hearing exam', 'hearing-loss': 'deaf, cant hear, hard of hearing', 'hearing-aid-fitting': 'hearing aid', 'ringing-in-the-ears': 'tinnitus, ears ringing, ear ringing', 'voice-problems': 'hoarse, hoarseness, lost my voice',
   'nutrition-counseling': 'meal plan, healthy eating, diet plan', 'diabetes-meal-planning': 'diabetic diet', 'speech-therapy': 'speech, stutter', 'varicose-veins': 'spider veins, veins', 'tb-test': 'tb, tuberculosis test', 'bone-density-scan': 'bone density, dexa scan', 'sleep-study': 'sleep test', 'x-ray-scan': 'chest x ray, chest xray'
 };
 
-const FILLER = new Set(['a', 'an', 'the', 'my', 'i', 'im', 'need', 'needs', 'want', 'wants', 'to', 'see', 'find', 'for', 'looking', 'near', 'me', 'nearby', 'have', 'has', 'got', 'with', 'get', 'some', 'appointment', 'appt', 'please', 'help', 'of', 'and', 'or']);
+const FILLER = new Set(['a', 'an', 'the', 'my', 'i', 'im', 'need', 'needs', 'want', 'wants', 'to', 'see', 'find', 'for', 'looking', 'near', 'me', 'nearby', 'have', 'has', 'got', 'with', 'get', 'some', 'appointment', 'appt', 'please', 'help', 'of', 'and', 'or', 'in', 'is', 'are', 'am', 'has', 'his', 'her', 'their', 'our', 'we', 'who', 'that', 'since', 'very', 'really', 'bad']);
+// Words for a child are one word, so "kid has a fever" is "child with fever"; the same for teens.
+const ONE = {kid: 'child', kiddo: 'child', children: 'child', teenager: 'teen', teenage: 'teen', adolescent: 'teen', adolescence: 'teen'};
 const single = w => (w.length > 3 && /ies$/.test(w) ? w.slice(0, -3) + 'y' : w.length > 3 && /s$/.test(w) && !/(ss|us|is)$/.test(w) ? w.slice(0, -1) : w);
 // "Women's Health" -> "women health"; filler goes unless nothing else is left.
 function key(text) {
   const all = fold(text).replace(/['’]/g, '').split(/[^a-z0-9]+/).filter(Boolean), some = all.filter(w => !FILLER.has(w));
-  return (some.length ? some : all).map(single).join(' ');
+  return (some.length ? some : all).map(w => { const x = single(w); return ONE[x] || x; }).join(' ');
 }
 const COUNT = [SPECIALTIES, REASONS].reduce((n, t) => n + Object.values(t).reduce((m, x) => m + x.split(',').length, 0), 0);
 
+const inOrder = words => [...words].sort().join(' ');
 // The dictionary of a package: what each whole phrase means, and every phrase of each target. The names of the package's
 // specialties come first, then the table above, the names of its visit reasons, and the aliases of data/specialties.json.
 function build(pkg) {
-  const exact = new Map(), phrases = [];
+  const exact = new Map(), anyOrder = new Map(), phrases = [];
   const add = (text, kind, id) => {
     const k = key(text);
     if (!k) return;
     phrases.push({words: k.split(' '), kind, id});
     if (!exact.has(k)) exact.set(k, {kind, id});
+    const bag = inOrder(k.split(' '));
+    if (!anyOrder.has(bag)) anyOrder.set(bag, exact.get(k));
   };
   for (const s of pkg.specialties) { add(s.label, 'specialty', s.id); if (s.plural) add(s.plural, 'specialty', s.id); }
   const table = (rows, kind, known) => { for (const [id, list] of Object.entries(rows)) if (known.has(id)) for (const text of list.split(',')) add(text, kind, id); };
@@ -161,13 +166,37 @@ function build(pkg) {
   table(REASONS, 'visit_reason', pkg.reason);
   for (const r of pkg.reasons) add(r.label, 'visit_reason', r.id);
   for (const s of pkg.specialties) for (const a of s.aliases || []) add(a, 'specialty', s.id);
-  return {exact, phrases};
+  return {exact, anyOrder, phrases};
 }
 const built = new WeakMap();
 const dictionary = pkg => { if (!built.has(pkg)) built.set(pkg, build(pkg)); return built.get(pkg); };
 
 // The specialty or visit reason a whole phrase means, or null.
 const meaning = (pkg, text) => dictionary(pkg).exact.get(key(text)) || null;
+
+// A phrase that is unknown as a whole. A word for a child or a teen ("teen therapist", "fever in my son", "4 year old") says how
+// old the patient is and leaves the rest to be understood; of the rest, the longest run of words that means something counts
+// ("awful sore throat since monday"). Words that fit everybody ("doctor") mean nothing alone.
+//   how: 'whole' the phrase as it stands   'age' all of it but the words for the age   'part' some of its words
+const CHILD = new Set(['child', 'pediatric', 'toddler', 'baby', 'infant', 'newborn', 'son', 'daughter', 'boy', 'girl', 'grandchild', 'grandson', 'granddaughter', 'school', 'kindergarten', 'preschool', 'daycare']);
+const PLAIN = new Set(['doctor', 'dr', 'md', 'do', 'physician', 'clinic', 'office', 'center', 'practice', 'care', 'health', 'medical', 'medicine', 'specialist', 'visit', 'exam', 'test', 'group', 'associate', 'new', 'best', 'good', 'general']);
+const YEARS = /\b(\d{1,3}) ?-?(years?|yrs?|months?|mos?|weeks?|days?) ?-?old\b/;
+function understand(pkg, text) {
+  const d = dictionary(pkg), old = YEARS.exec(fold(text)), whole = key(text), words = key(fold(text).replace(YEARS, ' ')).split(' ').filter(Boolean);
+  const years = old ? (/^y/.test(old[2]) ? Number(old[1]) : 0) : null;
+  const age = years !== null ? (years < 13 ? 'child' : years < 20 ? 'teen' : null) : words.includes('teen') ? 'teen' : words.some(w => CHILD.has(w)) ? 'child' : null;
+  const as = (found, how) => (found ? {...found, age, how} : null), look = list => d.exact.get(list.join(' ')) || d.anyOrder.get(inOrder(list));
+  const all = d.exact.get(whole) || (words.length > 1 && look(words));
+  if (all) return as(all, 'whole');
+  const rest = words.filter(w => w !== 'teen' && !CHILD.has(w));
+  if (rest.length && (rest.length < words.length || old) && !(rest.length === 1 && PLAIN.has(rest[0])) && look(rest)) return as(look(rest), 'age');
+  for (let n = rest.length - (rest.length === words.length && !old ? 1 : 0); n > 0; n--) {
+    const hits = [];
+    for (let i = 0; i + n <= rest.length; i++) { const run = rest.slice(i, i + n), hit = n === 1 && (PLAIN.has(run[0]) || /^\d/.test(run[0])) ? null : look(run); if (hit) hits.push(hit); }
+    if (hits.length) return as(hits.find(x => x.kind === 'specialty') || hits[0], 'part');
+  }
+  return null;
+}
 // The specialties and reasons one of whose phrases has every word typed so far (word starts).
 function starting(pkg, text) {
   const words = key(text).split(' ').filter(Boolean), out = {specialty: new Set(), visit_reason: new Set()};
@@ -175,4 +204,4 @@ function starting(pkg, text) {
   return out;
 }
 
-module.exports = {meaning, starting, key, SPECIALTIES, REASONS, COUNT};
+module.exports = {meaning, understand, starting, key, SPECIALTIES, REASONS, COUNT};

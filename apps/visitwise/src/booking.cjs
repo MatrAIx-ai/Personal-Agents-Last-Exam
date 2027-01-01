@@ -5,7 +5,8 @@
 //   4 patient in the household (not_found)    5 visit reason offered for this provider, visit type and patient
 //                                               (not_found for an unknown id, invalid_visit_reason; a provider with no
 //                                               listed reasons offers its specialties' reasons); a reason that names an
-//                                               age needs the patient in it on the visit date (patient_not_eligible)
+//                                               age needs the patient in it on the visit date, and a pediatric specialty
+//                                               a patient of 21 at most (patient_not_eligible)
 //   6 a new patient needs the provider accepting new patients on the visit date (not_accepting_new_patients)
 //   7 the plan is in network on the visit date unless self_pay (out_of_network; coverage_inactive, coverage_required)
 //   8 required intake questions answered (invalid_intake_answer, intake_required)
@@ -87,6 +88,7 @@ function checkVisit(ix, ctx, {slot, patientId, reasonId, choice, preferred = nul
   if (slot.visit_type === 'video' && !reason.video_ok) fail('invalid_visit_reason', 'This visit reason needs an in-person visit.');
   if (status === 'new' && !reason.new_patient_ok) fail('invalid_visit_reason', 'This visit reason is for returning patients of the practice.');
   eligibility.check(patient, reason, date);
+  eligibility.checkProvider(patient, provider, date);
   if (status === 'new' && !network.acceptingOn(provider, date)) {
     fail('not_accepting_new_patients', provider.display_name + ' is not accepting new patients on ' + date + '.');
   }

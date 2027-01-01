@@ -65,7 +65,7 @@ const isMetroName = (metro, key) => fold(metro.name) === key || fold(metro.name)
 // names reaches one mile around its point. `itself`: the metro's main city and a borough, which are too large for a circle
 // around their middle, so their name means the place itself; every other place means the usual distance around it.
 function inMetro(ix, metro, key) {
-  const part = ix.store.part(metro.id), row = (ix.pkg.placesOf.get(metro.id + '|' + key) || [])[0] || null;
+  const part = ix.store.part(metro.id), row = (ix.pkg.placesOf.get(metro.id + '|' + key) || []).find(r => !r.outside) || null;
   const point = row && {lat: row.lat, lng: row.lng, zip: row.zip}, main = isMetroName(metro, key);
   // The ZIP table's neighborhoods are the boroughs in New York, where a borough can also be the city of an address (Brooklyn).
   const hood = neighborhoods(ix, part).find(h => fold(h.name) === key), borough = metro.id === 'nyc' && (row ? row.kind === 'borough' : Boolean(hood));
@@ -81,19 +81,24 @@ function inMetro(ix, metro, key) {
   return null;
 }
 
+// A town just outside a city's area ("Plano", "Camden, NJ") is known by its point only. Its state is its own.
+const outsideIn = (ix, metro, key, state) => (ix.pkg.placesOf.get(metro.id + '|' + key) || []).filter(r => r.outside && (!state || r.state === state))
+  .map(r => ({metro, name: r.name, state: r.state, lat: r.lat, lng: r.lng, has: () => false, offices: false, itself: false, outside: true}));
 // "Brooklyn", "Santa Monica", "Park Slope, NY", "The Bronx" or a metro's own name. Where several metros have the name, the
-// account's home wins, and the answer names the others; away from home the one place with offices, and else the choices
+// account's home wins (there, a town just outside the area too), and the answer names the others; away from home the one place with offices, and else the choices
 // (ambiguous_place), never a guess. A metro or a state settles it.
 function find(ix, text, metros) {
   const m = /^(.*?)(?:,\s*([A-Za-z]{2}))?$/.exec(text.trim()), full = fold(m[1]).trim().replace(/\s+/g, ' '), state = m[2] ? m[2].toUpperCase() : null;
-  const among = metros.filter(x => !state || x.state === state), nameOf = p => p.name || p.metro.name;
+  const among = metros.filter(x => !state || x.state === state), nameOf = p => p.name || p.metro.name, stateOf = p => p.state || p.metro.state;
   for (const key of full.startsWith('the ') ? [full, full.slice(4)] : [full]) if (key) {
-    const found = among.map(x => inMetro(ix, x, key)).filter(Boolean);
-    if (!found.length) continue;
-    const home = found.length > 1 && found.find(p => p.metro.id === ix.home.id), sure = found.filter(p => p.offices);
-    const pick = found.length === 1 ? found[0] : home || (sure.length === 1 ? sure[0] : null);
-    if (pick) return {...pick, others: found.filter(p => p !== pick).map(p => ({label: nameOf(p) + ', ' + p.metro.state, city: nameOf(p), metro_id: p.metro.id}))};
-    fail('ambiguous_place', '"' + text.trim() + '" is the name of ' + found.length + ' places: ' + found.map(p => nameOf(p) + ', ' + p.metro.state + ' (metro ' + p.metro.id + ')').join('; ') + '. Say which with metro, or a state after a comma.');
+    const covered = among.map(x => inMetro(ix, x, key)).filter(Boolean), beyond = metros.flatMap(x => outsideIn(ix, x, key, state)), atHome = p => p.metro.id === (metros.length === 1 ? metros[0] : ix.home).id;
+    if (!covered.length && !beyond.length) continue;
+    // At home first. A borough or one of our cities keeps its name everywhere; else a town just outside the home area comes before
+    // the same name in another city, and outside another city only where nothing we cover has the name.
+    const big = covered.some(p => p.itself || p.whole), sure = covered.filter(p => p.offices), one = list => (list.length === 1 ? list[0] : null);
+    const pick = covered.find(atHome) || (!big && beyond.find(atHome)) || one(covered) || one(sure) || (covered.length ? null : one(beyond)), found = pick || !covered.length ? [...covered, ...beyond] : covered;
+    if (pick) return {...pick, others: found.filter(p => p !== pick).map(p => ({label: nameOf(p) + ', ' + stateOf(p), city: nameOf(p) + (stateOf(p) === p.metro.state ? '' : ', ' + stateOf(p)), metro_id: p.metro.id}))};
+    fail('ambiguous_place', '"' + text.trim() + '" is the name of ' + found.length + ' places: ' + found.map(p => nameOf(p) + ', ' + stateOf(p) + ' (metro ' + p.metro.id + ')').join('; ') + '. Say which with metro, or a state after a comma.');
   }
   return null;
 }
@@ -101,14 +106,19 @@ function cityPlace(ix, text, metro, radius, only) {
   const p = find(ix, text, metro ? [metro] : [...ix.store.metros.values()]);
   if (!p) fail('not_found', 'No city or neighborhood Visitwise covers is called "' + text + '"' + (metro ? ' in ' + metro.name : '') + '.');
   if (p.whole) return {...metroPlace(p.metro, radius), others: p.others};
-  const inside = !radius && (only || p.itself);
+  const inside = !radius && !p.outside && (only || p.itself);
   return {metro: p.metro, city: p.name, state: p.state, zip: null, lat: p.lat, lng: p.lng, radius: inside ? null : radius ?? DEFAULT_RADIUS, label: p.name + ', ' + p.state,
-    within: inside ? p.has : null, others: p.others};
+    within: inside ? p.has : null, others: p.others, outside: p.outside === true, nearest: p.outside ? nearest(ix, p) : null};
+}
+// The town with an office that is nearest to a place outside the area.
+function nearest(ix, p) {
+  const c = ix.store.part(p.metro.id).cities().map(x => ({x, d: miles(p, x)})).sort((a, b) => a.d - b.d || (a.x.name < b.x.name ? -1 : 1))[0];
+  return c ? {label: c.x.name + ', ' + p.metro.state, city: c.x.name, metro_id: p.metro.id, miles: Math.round(c.d)} : null;
 }
 // For the browse pages: whether an office of the metro is in the city or neighborhood named.
 function officeIn(ix, metro, text) {
   const p = find(ix, text, [metro]);
-  if (!p) fail('not_found', 'No city or neighborhood of ' + metro.name + ' is called "' + text + '".');
+  if (!p || p.outside) fail('not_found', 'No city or neighborhood of ' + metro.name + ' is called "' + text + '".');
   return p.whole ? () => true : p.has;
 }
 
@@ -127,11 +137,11 @@ function suggest(ix, text, metro, limit) {
   const key = fold(text).trim().replace(/,\s*[a-z]{2}$/, '');
   if (key.length < 2) return [];
   const rows = ix.pkg.places.filter(p => ix.store.metros.has(p.metro_id) && [p.name, ...p.aka].some(n => { const x = fold(n); return x.startsWith(key) || x.includes(' ' + key); }));
-  const KIND = {city: 0, borough: 0, neighborhood: 1}, named = p => ([p.name, ...p.aka].some(n => fold(n) === key) ? 0 : fold(p.name).startsWith(key) ? 2 : 4), rank = p => (p.metro_id === metro.id ? 0 : 10) + named(p) + KIND[p.kind];   // at home first, then the exact name, then towns
-  return rows.map((p, i) => ({p, i})).sort((a, b) => rank(a.p) - rank(b.p) || a.i - b.i).filter((x, i, all) => all.findIndex(y => y.p.name === x.p.name && y.p.metro_id === x.p.metro_id) === i)
-    .slice(0, limit).map(({p}) => ({name: p.name, state: p.state, metro_id: p.metro_id, kind: p.kind, within: p.within, zip: p.zip}));
+  const KIND = {city: 0, borough: 0, neighborhood: 1}, named = p => ([p.name, ...p.aka].some(n => fold(n) === key) ? 0 : fold(p.name).startsWith(key) ? 2 : 4), rank = p => (p.metro_id === metro.id ? 0 : 20) + (p.outside ? 10 : 0) + named(p) + KIND[p.kind];   // at home first, then the exact name, then towns
+  return rows.map((p, i) => ({p, i})).sort((a, b) => rank(a.p) - rank(b.p) || a.i - b.i).filter((x, i, all) => all.findIndex(y => y.p.name === x.p.name && y.p.metro_id === x.p.metro_id && y.p.state === x.p.state) === i)
+    .slice(0, limit).map(({p}) => ({name: p.name, state: p.state, metro_id: p.metro_id, kind: p.kind, within: p.within, zip: p.zip, outside: p.outside === true}));
 }
 const view = (ix, p) => ({metro: require('./catalog.cjs').metroRef(p.metro), city: p.city, state: p.state, zip: p.zip, lat: p.lat, lng: p.lng,
-  radius_miles: p.radius, city_only: Boolean(p.within), label: p.label, others: p.others || []});
+  radius_miles: p.radius, city_only: Boolean(p.within), label: p.label, others: p.others || [], outside: p.outside === true, nearest: p.nearest || null});
 
 module.exports = {resolve, view, suggest, zipRow, miles, metroOfZip, neighborhoods, officeIn, DEFAULT_RADIUS};
