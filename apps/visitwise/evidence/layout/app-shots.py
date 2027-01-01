@@ -32,12 +32,17 @@ BASE = ACCESS.split("/#")[0]
 # Reviewers' names and review texts on Visitwise's pages. The profile's review list (each review's text and byline)
 # and the rating box's quote and byline are found by the profile's own parts; the checks after the boxes also look,
 # without those parts, for any longer text inside a review, any quoted text and any name written as a first name and
-# an initial ("Maya S."), so a review shown elsewhere is not missed.
+# an initial ("Maya S."), so a review shown elsewhere is not missed. The household's own review ("Your review") is made up
+# and stays.
 KINDS = r"""
 const GENERIC = /^(initials hidden|verified patient|a verified patient|anonymous|confirmed patient)$/i;
-const bylines = () => [...document.querySelectorAll('.review-by, .quote-by > span')];
-const reviewText = () => [...document.querySelectorAll('.review-text, .quote:not(.muted)')];
+const bylines = () => [...document.querySelectorAll('.review:not(.is-mine) .review-by, .quote-by > span')];
+const reviewText = () => [...document.querySelectorAll('.review:not(.is-mine) .review-text, .quote:not(.muted)')];
 const NAME_TEXT = /^\s*([A-Z][a-z'’-]+(?:\s+[A-Z][a-z'’-]+)?\s+[A-Z]\.)(?=\s*(?:[·•|,]|$))/;
+// The reviewer's label in a byline's text: after "Reworded from a review by", before " · " and the date; "" for a text
+// that names nobody (a date, "Verified patient", "Reworded").
+const labelOf = text => { const t = text.replace(/^\s*Reworded from a review by /, ''), cut = t.indexOf(' · '), label = (cut < 0 ? t : t.slice(0, cut)).trim();
+  return !label || GENERIC.test(label) || /\d{4}$|\bago$|^(reworded|an? |·)/i.test(label) ? '' : label; };
 const textNodes = root => { const out = []; const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
   while ((n = w.nextNode())) if (n.nodeValue.trim() && n.parentElement && !n.parentElement.closest('script, style, noscript')) out.push(n);
   return out; };
@@ -55,13 +60,12 @@ REDACT = "() => {" + KINDS + r"""
     for (const d of el.querySelectorAll('*')) ink(d);
   };
   for (const el of reviewText()) box(el, 'review_text');
-  // A byline is the reviewer's label, then " · " and the visit's month or the review's date: the label is covered
-  // unless it is a generic one; the date stays.
+  // A byline is a date, the reviewer's label and "Verified patient": the label is covered unless it is a generic one.
   for (const el of bylines()) {
-    const n = textNodes(el)[0];
+    const n = textNodes(el).find(x => labelOf(x.nodeValue));
     if (!n) continue;
-    const t = n.nodeValue, cut = t.indexOf(' · '), label = (cut < 0 ? t : t.slice(0, cut)).trim();
-    if (!label || GENERIC.test(label)) continue;
+    const label = labelOf(n.nodeValue), t = n.nodeValue;
+    if (!label) continue;
     const start = t.indexOf(label), mid = n.splitText(start); mid.splitText(label.length);
     const span = document.createElement('span'); mid.parentNode.insertBefore(span, mid); span.appendChild(mid);
     box(span, 'reviewer_names');
@@ -73,10 +77,9 @@ CHECK_JS = "() => {" + KINDS + r"""
   const hidden = el => { for (let e = el; e; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.visibility === 'hidden' || cs.display === 'none' || +cs.opacity === 0) return true; } return false; };
   const shown = el => el && !red(el) && !hidden(el) && el.getBoundingClientRect().width > 0;
   const names = textNodes(document.body).filter(n => NAME_TEXT.test(n.nodeValue) && shown(n.parentElement)).length
-    + bylines().filter(el => { const n = textNodes(el).find(x => !red(x.parentElement)); if (!n) return false;
-        const t = n.nodeValue, cut = t.indexOf(' · '), label = (cut < 0 ? t : t.slice(0, cut)).trim();
-        return label && !GENERIC.test(label) && t.indexOf(label) === 0 && shown(n.parentElement); }).length;
-  const inReviews = [...document.querySelectorAll('#reviews article')].flatMap(a => textNodes(a)).filter(n => n.nodeValue.trim().length >= 25);
+    + bylines().filter(el => { const n = textNodes(el).find(x => !red(x.parentElement) && labelOf(x.nodeValue)); if (!n) return false;
+        return labelOf(n.nodeValue) && shown(n.parentElement); }).length;
+  const inReviews = [...document.querySelectorAll('#reviews article:not(.is-mine)')].flatMap(a => textNodes(a)).filter(n => n.nodeValue.trim().length >= 25);
   const quoted = textNodes(document.body).filter(n => /^\s*“/.test(n.nodeValue) && n.nodeValue.trim().length >= 25);
   const text = reviewText().filter(shown).length + inReviews.filter(n => shown(n.parentElement)).length + quoted.filter(n => shown(n.parentElement)).length;
   return {reviewer_names: names, review_text: text};

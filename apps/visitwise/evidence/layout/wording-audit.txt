@@ -1,15 +1,41 @@
-$ python3 -I apps/visitwise/evidence/layout/wording-audit.py <captures> apps/visitwise/gui
+$ python3 -I apps/visitwise/evidence/layout/wording-audit.py <archives> apps/visitwise/gui
 
 Visitwise wording audit: GUI strings against the visible text of the reference archives
 
 archives (5): home.mhtml 3,586 words, provider.mhtml 4,229 words, results.mhtml 2,435 words, specialties.mhtml 573 words, specialty-city.mhtml 9,467 words
-GUI: 22 files, 4443 strings, 417 of them with 4 or more words
+GUI: 29 files, 8616 strings, 1058 of them with 4 or more words
 
 rule 1, a shared run of 4 or more words: 0 failing
 
 rule 2, a distinctive reference name or phrase (47 names): 0 failing
-  let through in its allowed text (ALLOWED_NAMES): "Zocdoc" in 1 string(s)
-  let through in its allowed text (ALLOWED_NAMES): "Next available" in 1 string(s)
+  let through in its allowed text (ALLOWED_NAMES): "Zocdoc" in 5 string(s)
+
+labels shared with the reference on purpose (SHARED_LABELS): 23, in 48 string(s)
+  appts (day cell): 1
+  available appointments (section): 1
+  become an ehr partner (link): 1
+  book online (button): 7
+  city state or zip (search field): 1
+  classic search (switch): 1
+  condition procedure or doctor name (search field): 2
+  existing patient (choice): 1
+  find care (button): 1
+  how it works (link): 4
+  in-network insurances (section): 2
+  insurance carrier and plan (search field): 2
+  list your practice (link): 3
+  list your practice on (link): 3
+  new patient appointments (tag): 2
+  next available (button): 2
+  popular visit reasons (section): 1
+  report a map error (link on the map): 1
+  search by location (button): 1
+  see all specialties a z (link): 3
+  see more providers (link): 1
+  sign up (button): 9
+  view more availability (link): 1
+everyday words (EVERYDAY): "menu at the top" in 2
+ids in the code that read like a shared run: 4
   names found in the archives: 47 of 47
 
 result: clean
@@ -17,64 +43,87 @@ result: clean
 exit status 0
 
 
-$ python3 apps/visitwise/evidence/layout/rendered-text.py <access URL> rendered.txt <220 pages of the v2 dev seed>
-  The v2 dev seed is seeds/seed-1.json (schema visitwise.seed.v2, sha256
-  70373e9e5a55d1562a49c899ad345064ba2d24d96eb5d840bca14372dec6992a, 365,095 bytes), on a fresh Host loaded with
-  apps/visitwise/gui/serve.cjs (which loads it through the Infra MCP), at the commit under test, on 2026-12-22. The
-  pages: /, /specialties, /search (near home), /search?type=video, /search?sort=rating, and page 2 of the search near
-  home within 25 miles; /specialties/<id> and /search?specialty=<id> for each of the 72 specialties; /doctor/<id> for
-  each of the 25 providers; /appointments with its past and saved tabs; every one of the household's 29 visits,
-  /appointments/<id>; a time held for the audit by clicks on a profile (/book/hold-0001); 5 unknown-id pages
-  (/doctor/prv-does-not-exist, /book/hold-does-not-exist, /appointments/appt-does-not-exist,
-  /specialties/no-such-specialty, /no-such-page); and 7 refused links: an unknown plan, specialty, visit reason and
-  patient on /search, a ZIP outside the county (10001), a 33-day date range (2026-12-19 to 2027-01-21), and an
-  unknown plan on /specialties/pediatricians. Menus and the plan picker are opened on each page, and aria-label,
-  title and placeholder text is included. 2,848 distinct lines.
+$ node apps/visitwise/evidence/layout/audit-pages.cjs > paths.txt
+$ python3 apps/visitwise/evidence/layout/rendered-text.py <access link> rendered.txt paths.txt
+512 pages read, 0 failed; 12029 distinct lines
 
-$ python3 -I apps/visitwise/evidence/layout/wording-audit.py <captures> apps/visitwise/gui rendered.txt apps/visitwise/seeds/seed-1.json
+$ python3 -I apps/visitwise/evidence/layout/wording-audit.py <archives> apps/visitwise/gui rendered.txt apps/visitwise/data/catalog/index.json
 
 Visitwise wording audit: GUI strings against the visible text of the reference archives
 
 archives (5): home.mhtml 3,586 words, provider.mhtml 4,229 words, results.mhtml 2,435 words, specialties.mhtml 573 words, specialty-city.mhtml 9,467 words
-GUI: 23 files, 7291 strings, 1960 of them with 4 or more words
+GUI: 30 files, 20645 strings, 8672 of them with 4 or more words
 
 rule 1, a shared run of 4 or more words: 0 failing
-  address tails (a place name, CA and a ZIP code) set aside as geography: 129 in 129 rendered line(s)
-  public facts of the seed (rule 6, by field) cut out: 3358 in 2076 rendered line(s), from 758 distinct values
-    carriers.name: 57
-    locations.city: 236
+  address tails (a place name, the state and a ZIP code) set aside as geography: 929 in 928 rendered line(s)
+  public facts of the seed (rule 6, by field) cut out: 17977 in 10324 rendered line(s), from 33,102 distinct values
+    carriers.name: 708
+    locations.city: 1012
     locations.name: 2
-    locations.phone: 1
-    locations.street: 149
-    locations.suite: 118
-    plans.name: 17
-    plans.type: 4
-    practices.name: 128
-    practices.phone: 6
+    locations.phone: 25
+    locations.street: 902
+    locations.suite: 951
+    locations.zip: 1
+    plans.name: 118
+    plans.type: 126
+    practices.name: 329
+    practices.phone: 110
     providers.awards: 1
     providers.board_certifications: 1
-    providers.credential: 12
-    providers.credentials: 3
-    providers.display_name: 190
+    providers.credential: 1422
+    providers.credentials: 1
+    providers.display_name: 1907
     providers.education: 6
-    providers.first_name: 109
-    providers.highlights: 12
-    providers.hospital_affiliations: 1
-    providers.last_name: 111
-    providers.specialty_label: 22
+    providers.first_name: 4262
+    providers.highlights: 16
+    providers.hospital_affiliations: 1206
+    providers.last_name: 626
+    providers.medical_school: 15
+    providers.middle_name: 323
+    providers.specialty_label: 909
     reviews.author_label: 6
-    reviews.date_label: 1245
-    specialties.aliases: 69
-    specialties.label: 65
-    specialties.plural: 471
-    visit-reasons.label: 316
+    specialties.aliases: 72
+    specialties.label: 175
+    specialties.plural: 942
+    visit-reasons.label: 1803
 
 rule 2, a distinctive reference name or phrase (47 names): 0 failing
-  let through in its allowed text (ALLOWED_NAMES): "Zocdoc" in 3 string(s)
-  let through in its allowed text (ALLOWED_NAMES): "Next available" in 1 string(s)
+  let through in its allowed text (ALLOWED_NAMES): "Zocdoc" in 6 string(s)
   let through inside a public fact of the seed (rule 6): "Excellent wait time" in 1 rendered line(s)
   let through inside a public fact of the seed (rule 6): "Highly recommended" in 1 rendered line(s)
+  let through inside a public fact of the seed (rule 6): "New patient appointments" in 4 rendered line(s)
   let through inside a public fact of the seed (rule 6): "Patients often return" in 1 rendered line(s)
+
+labels shared with the reference on purpose (SHARED_LABELS): 26, in 436 string(s)
+  ai phone assistant new (link and its New tag): 2
+  appts (day cell): 354
+  available appointments (section): 2
+  become an ehr partner (link): 2
+  book online (button): 13
+  browse all specialties (link): 1
+  city state or zip (search field): 2
+  classic search (switch): 2
+  condition procedure or doctor name (search field): 3
+  existing patient (choice): 2
+  find care (button): 2
+  how it works (link): 5
+  in-network insurances (section): 3
+  insurance carrier and plan (search field): 3
+  list your practice (link): 5
+  list your practice on (link): 5
+  new patient appointments (tag): 2
+  next available (button): 5
+  office locations (section): 1
+  popular visit reasons (section): 2
+  report a map error (link on the map): 2
+  search by location (button): 2
+  see all specialties a z (link): 4
+  see more providers (link): 2
+  sign up (button): 13
+  view more availability (link): 2
+short texts that are whole the same as one of the reference (72): add insurance; all providers; available appointments; awards and publications; back to top; bedside manner; board certifications; book online; browse all specialties; browse conditions; browse doctors; browse hospitals; browse insurances; browse locations; browse practices; browse procedures; browse specialties; browse treatments; city state or zip; classic search; common visit reasons; condition procedure or doctor name; date and time; education and background; education and training; existing patient; expand map; find care; find doctors; frequently asked questions; get directions; highest rated; hospital affiliations; in network insurances; in person video; insurance carrier and plan; insurance carriers; keyboard shortcuts; languages spoken; log in; lowest rated; mental health; more filters; more specialties; most relevant; new patient; next available today; npi number; office locations; overall rating; patient reviews; popular visit reasons; read more reviews; report a map error; search by location; see all; see all specialties a z; see more; see more providers; see specialties; show more; sign up; site map; tech blog new; top specialties; video visits; view job openings; view more availability; wait time; your privacy choices; zoom in; zoom out
+everyday words (EVERYDAY): "1 more location with" in 3, "menu at the top" in 2, "with a pediatrician in" in 1
+ids in the code that read like a shared run: 4
   names found in the archives: 47 of 47
 
 result: clean

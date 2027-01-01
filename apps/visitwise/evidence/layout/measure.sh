@@ -5,8 +5,8 @@
 #
 #   apps/visitwise/evidence/layout/measure.sh ACCESS_URL [PROVIDER_ID] [SPECIALTY_ID] [REPORT_DIR]
 #
-# ACCESS_URL is the link the Host prints (http://127.0.0.1:PORT/#access=...). PROVIDER_ID (default prv-z12637, a
-# pediatrician with a photo on the v2 dev seed) is the profile measured as "provider"; SPECIALTY_ID (default
+# ACCESS_URL is the link the Host prints (http://127.0.0.1:PORT/#access=...). PROVIDER_ID (default prv-z12637, the
+# pediatrician whose Zocdoc profile is the reference) is the profile measured as "provider"; SPECIALTY_ID (default
 # pediatricians) is the specialty of "results" and
 # "specialty-city", as in the reference. Writes candidate.json, layout-compare.txt and the Visitwise pictures
 # (shots-app/) here, and the report page index.html to REPORT_DIR (default report/ here). The reference side shows
@@ -22,7 +22,9 @@
 # covered; the tool's own pictures in shots-app/ have no boxes, so after the report is built they are deleted and
 # candidate.json's shot keys name shots-app-full/<pair>.jpg. Uses docker with Playwright 1.56 (Python), on the host
 # network so it reaches the Host on
-# 127.0.0.1; PLAYWRIGHT_DEPS is a folder holding the playwright Python package (default /tmp/pwdeps).
+# 127.0.0.1. At the end log-out.py logs the account out and the home page is measured once more at the three widths, as
+# the reference was saved by somebody not signed in: candidate-logged-out.json and layout-compare-logged-out.txt, with
+# its pictures shots-app-full/home-logged-out*.jpg. ../shrink-pictures.sh then makes all pictures WebP. PLAYWRIGHT_DEPS is a folder holding the playwright Python package (default /tmp/pwdeps).
 set -e
 ACCESS=${1:?usage: measure.sh ACCESS_URL [PROVIDER_ID] [SPECIALTY_ID] [REPORT_DIR]}
 PROVIDER=${2:-prv-z12637}
@@ -105,4 +107,15 @@ with open(path, 'w') as f:
     f.write('\n')
 shutil.rmtree(os.path.join(here, 'shots-app'), ignore_errors=True)
 EOF
-tail -n 1 "$HERE/layout-compare.txt" "$HERE/layout-compare-1280.txt" "$HERE/layout-compare-390.txt"
+# The home page again, logged out.
+docker run --rm --network host --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$DEPS":/deps:ro -e PYTHONPATH=/deps -v "$SKILL":/scripts:ro -v "$HERE":/work \
+  mcr.microsoft.com/playwright/python:v1.56.0-noble sh -c "
+  python3 /work/log-out.py '$ACCESS' && mkdir -p /tmp/o && : > /work/layout-compare-logged-out.txt &&
+  for s in '1920 1080 -' '1280 800 -1280' '390 844 -390'; do set -- \$s; x=\$3; [ \$x = - ] && x=
+    python3 /scripts/layout_facts.py /tmp/o/c\$1.json --width \$1 --height \$2 --browser chromium --settle-ms 1200 --first '$ACCESS' home='$BASE/' > /dev/null &&
+    python3 -c \"import json; json.dump({'home': json.load(open('/work/reference\$x.json'))['home']}, open('/tmp/o/r.json', 'w'))\" &&
+    python3 /scripts/layout_compare.py /tmp/o/r.json /tmp/o/c\$1.json --no-report --title 'Home page, logged out, at '\$1' px' >> /work/layout-compare-logged-out.txt || exit 1
+  done
+  python3 -c \"import json; json.dump({w: json.load(open('/tmp/o/c' + w + '.json'))['home'] for w in ('1920', '1280', '390')}, open('/work/candidate-logged-out.json', 'w'), indent=1)\" &&
+  python3 /work/app-shots.py '$ACCESS' /work/shots-app-full /tmp/o/w.json home-logged-out=/ > /dev/null"
+tail -n 1 "$HERE/layout-compare.txt" "$HERE/layout-compare-1280.txt" "$HERE/layout-compare-390.txt"; grep average "$HERE/layout-compare-logged-out.txt"

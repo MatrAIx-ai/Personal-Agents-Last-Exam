@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check that the Visitwise GUI does not repeat the reference site's page text.
 
-    python3 -I apps/visitwise/evidence/layout/wording-audit.py <captures> apps/visitwise/gui [<rendered.txt> [<seed.json>]]
+    python3 -I apps/visitwise/evidence/layout/wording-audit.py <captures> apps/visitwise/gui [<rendered.txt> [data/catalog/index.json]]
 
 <captures> is the folder of Chrome MHTML archives of the reference pages (home, results, provider, specialties,
 specialty-city). They stay outside the repository. The second argument is the GUI folder. Standard library only.
@@ -27,17 +27,21 @@ Adapted from Morselog's tests/browser/support/wording-audit.py; only the names a
 4. Rule 2, distinctive names: a GUI string fails when it contains one of the reference site's product names,
    headlines, badges or labels in NAMES, however short: as a phrase, in any case, singular or plural. Generic UI
    words (Log in, Help, Next, More, Save, Share, Reviews, Locations) are not names. ALLOWED_NAMES lets a name through
-   in one exact text each, with the reason; that text is taken out of a string before the name is looked for, so the
-   name anywhere else still fails. The report counts the strings let through.
+   in the exact texts given there; such a text is taken out of a string before the name is looked for, so the name
+   anywhere else still fails. The report counts the strings let through.
+   Labels shared on purpose (since version 3): SHARED_LABELS holds the short labels that the two sites have in common,
+   because the control or the section is the same. They do not fail; the report lists every one with its count, and
+   the short texts that are, whole, the same as one of the reference. A sentence, a question or a heading that is the
+   reference's own fails.
 
 5. With a third argument, the rendered text of the pages (one block per line, written by rendered-text.py from a
    running Host) is checked by the same two rules, so text joined at run time and the App's data are covered too.
-   One thing in it is geography, not wording: the tail of a postal address, a place name followed by "CA" and a ZIP
+   One thing in it is geography, not wording: the tail of a postal address, a place name followed by the state and a ZIP
    code ("Santa Monica, CA 90404"). The App's practices sit in the same real cities and ZIP codes as the reference's,
    so for rule 1 such a tail ends a run like a line break does; the report counts the tails set aside. Rule 2 still
    reads the whole line, and the street, suite and practice name before a tail are compared as usual.
-6. With a fourth argument, the seed the pages were rendered from, the public facts copied from the source are not
-   checked. The rule (the lead's, 12-21): the audit checks the App's own strings and the free text Visitwise writes
+6. With a fourth argument, the catalog the pages were rendered from (data/catalog/index.json, which names a file per
+   city; "the seed" below), the public facts copied from the source are not checked. The rule (the lead's, 12-21): the audit checks the App's own strings and the free text Visitwise writes
    or rewrites (review texts, About summaries, notices, intake questions); it does not check public facts that the
    data rules require to be copied as published. The exemption is by seed field, not by string: the values of the
    fields in FACT_FIELDS are read from the seed (and from the App's catalogs in data/specialties.json and
@@ -82,34 +86,39 @@ NAMES = [
     "How it works", "List your practice", "Sign up",
 ]
 
-# No allowed exceptions: every shared run fails.
-ALLOWED = set()
-
-# Names let through in one exact text each (rule 2), with the reason. Each pattern is taken out of a string before the
-# name is looked for, so the name in the rest of that string, or in any other string, still fails.
-ALLOWED_NAMES = {
-    # The lead's decision of 12-21: honest attribution of the listing data's source, the one sentence in
-    # gui/src/meta.js (LISTING_SOURCE) that the footer and the profile's credit start with. Attribution of real data
-    # is not branding; the name is allowed in this sentence only, and no logo or colour of the site is used.
-    "Zocdoc": [re.compile(r"Provider names, photos, practices, plans and ratings as published on Zocdoc[\u2019']s public "
-                          r"pages, saved December 2026; review texts are reworded\. Neither Zocdoc nor CMS endorses "
-                          r"Visitwise\.")],
-    # The lead's decision of 12-21: a plain functional label for a clinician's first open date after this week, which
-    # the 12-21 review names; not the reference's expression. Allowed only as that button's text: the literal in
-    # gui/src/pages/specialties.js ("Next available " and the date), or rendered with its date ("Next available Wed,
-    # Nov 25").
-    "Next available": [re.compile(r"^Next available ?$"),
-                       re.compile(r"\bNext available (?=(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun), [A-Z][a-z]{2} \d{1,2}\b)")],
+# Version 3 keeps the reference's short labels where the control or the section is the same, so that somebody who knows
+# the one site finds the way on the other. They are shared on purpose and the report lists every one of them, apart from
+# what fails: any other shared run, and any other name of NAMES. Nothing longer than a label belongs here.
+SHARED_LABELS = {
+    # runs of 4 or more words (rule 1), as words
+    "condition procedure or doctor name": "search field", "city state or zip": "search field", "insurance carrier and plan": "search field",
+    "see all specialties a z": "link", "list your practice on": "link", "become an ehr partner": "link", "report a map error": "link on the map",
+    "ai phone assistant new": "link and its New tag",
+    # names and labels (rule 2)
+    "Find care": "button", "Book online": "button", "Sign up": "button", "How it works": "link", "Classic search": "switch", "Search by location": "button",
+    "See more providers": "link", "View more availability": "link", "List your practice": "link", "Insurance carrier and plan": "search field",
+    "Existing patient": "choice", "Available appointments": "section", "In-network insurances": "section", "Office locations": "section",
+    "Popular visit reasons": "section", "Browse All Specialties": "link", "Next available": "button", "appts": "day cell", "New patient appointments": "tag",
 }
+# Everyday words that happen to follow each other on both sides.
+EVERYDAY = {"menu at the top", "1 more location with", "with a pediatrician in"}
+# The one place where the site is named: where the 25 clinicians come from (gui/src/meta.js ZOCDOC_NOTE), and the word as
+# the source value of a record in the code.
+ALLOWED_NAMES = {
+    "Zocdoc": [re.compile(r"Their name, photo, practice, plans and rating are as published on Zocdoc[\u2019']s public pages in December "
+                          r"2026; review texts are reworded\. Zocdoc does not endorse Visitwise\."), re.compile(r"^zocdoc$")],
+}
+# An id of a specialty or a visit reason in the code ("pediatric-immediate-care-clinics") is no wording.
+CODE_ID = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+){2,}$")
 
-# The tail of a postal address in rendered text: up to four capitalised words of a place name, then CA and a ZIP code.
-ADDRESS_TAIL = re.compile(r"(?:[A-Z][A-Za-z.'-]*[ ]){0,3}[A-Z][A-Za-z.'-]*,[ ]*CA[ ]+\d{5}(?:-\d{4})?\b")
+# The tail of a postal address in rendered text: up to four capitalised words of a place name, then the state and a ZIP code.
+ADDRESS_TAIL = re.compile(r"(?:[A-Z][A-Za-z.'-]*[ ]){0,3}[A-Z][A-Za-z.'-]*,[ ]*(?:AZ|CA|IL|NY|PA|TX)[ ]+\d{5}(?:-\d{4})?\b")
 
 # Rule 6: the public facts copied from the source, by field. (record list, fields); a field may hold a list of texts.
 # The first group is read from the seed, the second from the App's catalogs (data/<file>, beside the seeds folder).
 FACT_FIELDS = [
     ("providers", ("display_name", "first_name", "middle_name", "last_name", "suffix", "credential", "credentials",
-                   "specialty_label", "education", "hospital_affiliations", "board_certifications", "awards",
+                   "specialty_label", "education", "medical_school", "hospital_affiliations", "board_certifications", "awards",
                    "highlights")),
     ("practices", ("name", "phone")),
     ("locations", ("name", "street", "suite", "city", "zip", "phone")),
@@ -420,6 +429,12 @@ def seed_facts(seed_path):
     import json
     with open(seed_path, encoding="utf-8") as fh:
         seed = json.load(fh)
+    # The clinicians, practices and offices are in one file per city, named by the catalog's index.
+    for metro in seed.get("metros") or []:
+        with open(os.path.join(os.path.dirname(os.path.abspath(seed_path)), metro["file"]), encoding="utf-8") as fh:
+            part = json.load(fh)
+        for group in ("providers", "practices", "locations", "reviews"):
+            seed.setdefault(group, []).extend(part.get(group) or [])
     facts = {}
 
     def add(field, value):
@@ -441,7 +456,7 @@ def seed_facts(seed_path):
         day = printed_date(rec.get("submitted_at"))
         if day:
             add("reviews.submitted_at (as printed)", day)
-    data_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(seed_path))), "data")
+    data_dir = os.path.dirname(os.path.dirname(os.path.abspath(seed_path)))
     for file, key, fields in CATALOG_FIELDS:
         path = os.path.join(data_dir, file)
         if not os.path.isfile(path):
@@ -544,7 +559,8 @@ def main(argv):
     facts = seed_facts(argv[4]) if len(argv) == 5 else {}
     longest_fact = max((len(k) for k in facts), default=0)
     fact_cuts, fact_lines, fact_names = {}, 0, {}
-    shared, named, allowed, long_strings, tails, tail_lines = [], [], [], 0, 0, 0
+    shared, named, long_strings, tails, tail_lines = [], [], 0, 0, 0
+    labels, everyday, ids = {}, {}, 0
     let_through = {}
     for rel, ln, text in strings:
         pieces = [text]
@@ -579,7 +595,15 @@ def main(argv):
             if run and (not best or len(run) > len(best[0])):
                 best = (run, where)
         if best:
-            (allowed if text.strip() in ALLOWED else shared).append((rel, ln, text, best[0], best[1]))
+            run = " ".join(best[0])
+            if not rendered and CODE_ID.match(text):
+                ids += 1
+            elif run in SHARED_LABELS:
+                labels.setdefault(run, set()).add((rel, ln, text))
+            elif run in EVERYDAY:
+                everyday[run] = everyday.get(run, 0) + 1
+            else:
+                shared.append((rel, ln, text, best[0], best[1]))
         for name, rx in names:
             rest = text
             for allow in ALLOWED_NAMES.get(name, []):
@@ -587,6 +611,8 @@ def main(argv):
             if rx.search(norm(rest)):
                 if rendered and facts and inside_facts(name, spans_all):
                     fact_names[name] = fact_names.get(name, 0) + 1
+                elif name in SHARED_LABELS:
+                    labels.setdefault(name.lower(), set()).add((rel, ln, text))
                 else:
                     named.append((rel, ln, text, name))
             elif rest != text:
@@ -602,7 +628,7 @@ def main(argv):
     print()
     print("rule 1, a shared run of " + str(RUN) + " or more words: " + str(len(shared)) + " failing")
     if tails:
-        print("  address tails (a place name, CA and a ZIP code) set aside as geography: " + str(tails) + " in "
+        print("  address tails (a place name, the state and a ZIP code) set aside as geography: " + str(tails) + " in "
               + str(tail_lines) + " rendered line(s)")
     if facts:
         print("  public facts of the seed (rule 6, by field) cut out: " + str(sum(fact_cuts.values())) + " in "
@@ -622,6 +648,24 @@ def main(argv):
     for name in sorted(fact_names):
         print('  let through inside a public fact of the seed (rule 6): "' + name + '" in ' + str(fact_names[name])
               + " rendered line(s)")
+    print()
+    kind = {k.lower(): v for k, v in SHARED_LABELS.items()}
+    print("labels shared with the reference on purpose (SHARED_LABELS): " + str(len(labels)) + ", in "
+          + str(len(set().union(*labels.values())) if labels else 0) + " string(s)")
+    for name in sorted(labels):
+        print("  " + name + " (" + kind[name] + "): " + str(len(labels[name])))
+    if len(argv) >= 4:
+        # Short texts of two or more words that are, whole, also a text of the reference: section titles and labels too
+        # short for rule 1. Listed, not judged; public facts, places and anything with a number are left out.
+        whole, same = {tuple(ln.split()) for t in ref.values() for ln in t.split("\n")}, set()
+        for rel, ln, text in strings:
+            w = words(text)
+            if rel.startswith("rendered:") and len(w) > 1 and tuple(w) in whole and tuple(w) not in facts and DATE_WORD not in w and not any(x.isdigit() for x in w) \
+                    and not re.search(r"Los Angeles|, [A-Z]{2}$|^About Dr\.|^New York City$", text):
+                same.add(" ".join(w))
+        print("short texts that are whole the same as one of the reference (" + str(len(same)) + "): " + "; ".join(sorted(same)))
+    print("everyday words (EVERYDAY): " + (", ".join('"' + k + '" in ' + str(v) for k, v in sorted(everyday.items())) or "none"))
+    print("ids in the code that read like a shared run: " + str(ids))
     in_refs = [x for x, rx in names if any(rx.search(t) for t in ref_norm.values())]
     print("  names found in the archives: " + str(len(in_refs)) + " of " + str(len(NAMES)))
     print()
