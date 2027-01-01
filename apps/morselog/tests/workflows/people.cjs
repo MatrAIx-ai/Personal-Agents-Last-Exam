@@ -1,0 +1,61 @@
+'use strict';
+// The accounts of the hundred people, and checks that hold for each of them. The business tests run them on a few people
+// (walk.cjs), tests/long.test.cjs on all.
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const {fixture, delivered, T, catalog} = require('./util.cjs');
+
+const SEEDS = path.join(__dirname, '../../seeds'), {users} = require('../../seeds/index.json'), MAYA = 'default.json';
+// One person's account, by the file or the end of the id ("default.json", "ian-prescott").
+function account(name) {
+  const u = users.find(x => x.id === name || x.id.endsWith('-' + name) || x.file === name);
+  assert.ok(u, 'a user called ' + name);
+  return fixture({seed: delivered(u.file), binding: u.binding, validateEachCall: false, frozenReads: true});
+}
+const near = (a, b, what) => assert.ok(a === b || (a !== null && b !== null && Math.abs(a - b) <= 0.02 + 1e-3 * Math.abs(b)), what + ': ' + a + ' is not ' + b);
+const one = (list, id) => list.find(x => x.nutrient === id);
+
+// The diary, the report, the scores and the calendar judge a day by the same targets (default: the last four days with food).
+// Returns how many targets of a macro split were compared.
+function sameTargets(who, dates) {
+  let split = 0;
+  const f = account(who);
+  for (const date of dates || [...new Set(f.data.entries.filter(e => !e.history || e.history.at(-1).change !== 'deleted').map(e => e.date))].sort().slice(-4)) {
+    const day = f.call(T('diary.get'), {date}), row = id => one(day.targets.rows, id), tell = who + ' ' + date + ' ';
+    const s = f.call(T('reports.summary'), {from: date, to: date, nutrients: catalog().registry.map(n => n.id)}), range = f.call(T('diary.range'), {from: date, to: date}).days[0], scores = f.call(T('reports.scores'), {date});
+    const net = day.macros.carbs_as === 'net' ? 'net_carbs' : 'carbs', e = one(s.nutrients, 'energy');
+    assert.deepEqual([e.minimum, e.average], [day.energy.target, day.energy.consumed], tell + 'energy');
+    for (const [id, key] of [['protein', 'protein'], ['fat', 'fat'], [net, 'carbs']]) {
+      const {target, consumed} = day.macros[key], n = one(s.nutrients, id);
+      assert.equal(row(id)?.target ?? null, target, tell + id);
+      if (target === null) continue;
+      split++;
+      assert.deepEqual([n.minimum, n.maximum, n.average], [target, target, consumed], tell + id);
+      near(n.percent, 100 * consumed / target, tell + id + ' percent');
+    }
+    for (const x of day.targets.rows) {
+      const n = one(s.nutrients, x.nutrient), side = status => [n.days_under, n.days_within, n.days_over].findIndex(Boolean) === ['under', 'within', 'over'].indexOf(status);
+      assert.ok(side(['under', 'within', 'over'].includes(x.status) ? x.status : 'none'), tell + x.nutrient + ' is ' + x.status + ' in the diary');
+      assert.deepEqual([range.under.includes(x.nutrient), range.over.includes(x.nutrient)], [x.status === 'under', x.status === 'over'], tell + x.nutrient);
+      const y = one(scores.nutrients, x.nutrient);
+      if (y) assert.equal(y.target, x.target);
+    }
+  }
+  return split;
+}
+
+// Every recipe of a person goes through the text that Sharing writes and the import reads, and comes back with the same name,
+// servings, foods and grams. Returns [recipes, lines].
+function sameRecipes(who) {
+  const f = account(who);
+  let recipes = 0, lines = 0;
+  for (const {id} of f.call(T('recipes.list'), {include_archived: true}).recipes) {
+    const {recipe} = f.call(T('recipes.get'), {recipe_id: id}), text = [recipe.name, 'Serves ' + recipe.servings, '', ...recipe.ingredients.map(i => i.grams + ' g ' + i.food.name)].join('\n');
+    const back = f.call(T('recipes.import'), {text});
+    assert.deepEqual([back.name, back.servings, back.items.map(i => [i.food && i.food.id, i.grams])], [recipe.name, recipe.servings, recipe.ingredients.map(i => [i.food.id, i.grams])], who + ', ' + recipe.name);
+    recipes++; lines += recipe.ingredients.length;
+  }
+  return [recipes, lines];
+}
+
+module.exports = {SEEDS, MAYA, users, account, near, one, sameTargets, sameRecipes};

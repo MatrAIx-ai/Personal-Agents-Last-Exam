@@ -112,7 +112,7 @@ test('no weight: no tool, page preview or export puts a number of grams beside i
   refused(f, () => f.event({...require('../../examples/events.json').find(e => e.operation.endsWith('catalog.corrected')), event_id: 'evt-no-weight', payload: {food_id: ID, nutrient: 'sodium',
     corrected: {value: 100, unit: 'mg', per: '100 g'}, note: 'x'}}), 'invalid_event');
   // What a professional sees of the day, on the delivered account, which shares its diary.
-  const maya = fixture({seed: require('../../seeds/default.json'), validateEachCall: false});
+  const maya = fixture({seed: require('../harness.cjs').delivered('default.json'), validateEachCall: false, frozenReads: true});
   maya.call(T('entries.add'), {date: TODAY, meal: 'lunch', food_id: ID, amount: 2, unit: 'serving'});
   const share = maya.call(T('shares.list')).shares.find(s => s.status === 'active' && s.scopes.includes('diary')), {day} = maya.call(T('shares.preview'), {grant_id: share.id, date: TODAY});
   assert.ok(noGrams(day));

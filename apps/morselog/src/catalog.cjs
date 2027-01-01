@@ -30,16 +30,17 @@ const portionsOf = food => (food.per !== 'ml' ? food.portions
 // A catalog food's serving is a usual one (src/serving.cjs), worked out once. The one portion of a food without a published
 // weight has no grams.
 const servings = new Map();
-function catalogServing(food, group = sourceGroup(food, searchText(food.source_name))) {
-  if (!servings.has(food.id)) servings.set(food.id, usual(food, group));
-  return servings.get(food.id);
+function catalogServing(food, group) {
+  let s = servings.get(food.id);
+  if (!s) servings.set(food.id, s = usual(food, group ?? sourceGroup(food, searchText(food.source_name))));
+  return s;
 }
 
 // Resolve version `v` of catalog food `id` with the corrections up to that version applied.
 function catalogVersion(index, id, v) {
   const food = base(id), list = index.get(id) || [], latest = 1 + list.length;
   if (v > latest || v < 1) fail('not_found', 'This catalog food has no such version.');
-  const values = {...food.nutrients}, applied = list.slice(0, v - 1), last = applied[applied.length - 1];
+  const applied = list.slice(0, v - 1), last = applied[applied.length - 1], values = applied.length ? {...food.nutrients} : food.nutrients;      // the catalog's own values: read only
   for (const c of applied) values[c.nutrient] = c.value;
   const release = data.get().releases.get(food.release);
   return {

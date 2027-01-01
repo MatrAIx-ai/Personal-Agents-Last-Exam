@@ -5,10 +5,10 @@ const assert = require('node:assert/strict');
 const plugin = require('../../plugin.cjs');
 const reports = require('../../src/reports.cjs');
 const {addDays} = require('../../src/common.cjs');
-const {fixture, T, refuses, schemaRefuses, catalog, close, entriesOf} = require('./util.cjs');
+const {fixture, delivered, T, refuses, schemaRefuses, catalog, close, entriesOf} = require('./util.cjs');
 
-const TODAY = '2026-11-18', DEFAULT = require('../../seeds/default.json');
-const f = fixture({seed: DEFAULT, validateEachCall: false});           // read-only here
+const TODAY = '2026-11-18', DEFAULT = delivered('default.json');
+const f = fixture({seed: DEFAULT, validateEachCall: false, frozenReads: true});           // read-only here
 const summary = args => f.call(T('reports.summary'), args);
 const nutrient = (s, id) => s.nutrients.find(n => n.nutrient === id);
 

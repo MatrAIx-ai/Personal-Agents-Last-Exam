@@ -8,14 +8,7 @@ const {fixture, T, refuses, close, entriesOf, catalog} = require('./util.cjs');
 const foods = require('../../src/foods.cjs');
 const units = require('../../src/units.cjs');
 
-const SEEDS = path.join(__dirname, '../../seeds'), {users} = require('../../seeds/index.json');
-// The account of one of the hundred people ("maya", "ian-prescott").
-function account(name) {
-  const u = users.find(x => x.id === name || x.id.endsWith('-' + name) || x.file === name);
-  assert.ok(u, 'a user called ' + name);
-  return fixture({seed: JSON.parse(fs.readFileSync(path.join(SEEDS, u.file))), binding: u.binding, validateEachCall: false});
-}
-const MAYA = 'default.json';
+const {SEEDS, MAYA, users, account, near, one, sameTargets, sameRecipes} = require('./people.cjs');
 
 // The foods behind an amount of a food, a recipe opened down to what it is made of: [{factor, values, share}], `share`
 // being the part of the recipe's ingredients each one is.
@@ -28,7 +21,6 @@ function byHand(list, id) {
   const known = list.filter(x => x.values[id] !== undefined);
   return known.length ? known.reduce((a, x) => a + x.factor * x.values[id], 0) : null;
 }
-const near = (a, b, what) => assert.ok(a === b || (a !== null && b !== null && Math.abs(a - b) <= 0.02 + 1e-3 * Math.abs(b)), what + ': ' + a + ' is not ' + b);
 
 // ---- 1. recipes keep what their ingredients report ----
 test('walk 1: a logged recipe counts what its ingredients report, as its own page does', () => {
@@ -91,7 +83,6 @@ test('walk 1: a gap inside a recipe marks the day as the same gap in a food does
 });
 
 // ---- 2. one function gives the targets of a day ----
-const one = (list, id) => list.find(x => x.nutrient === id);
 test('walk 2: a keto split is the target in the report, the charts and Suggest Food, as it is in the diary', () => {
   const f = account('ian-prescott'), s = f.call(T('reports.summary'), {from: '2026-03-01', to: '2026-03-28', nutrients: ['energy', 'protein', 'carbs', 'fat']});
   assert.deepEqual(s.nutrients.map(n => n.nutrient), ['energy', 'protein', 'carbs', 'net_carbs', 'fat'], 'net carbs come with carbs for a person who counts them');
@@ -115,50 +106,28 @@ test('walk 2: a keto split is the target in the report, the charts and Suggest F
   for (const x of tips.foods) { const food = f.call(T('foods.get'), {food_id: x.id}).food, in1 = id => (food.nutrients[id] ?? 0) * (food.serving.grams === null ? 1 : food.serving.grams / 100); assert.ok(in1('carbs') - in1('fiber') - in1('sugar_alcohol') <= room + 0.01, x.name); }
 });
 
-test('walk 2: the diary, the report, the scores and the calendar judge every day by the same targets', () => {
-  let split = 0;
-  for (const [who, dates] of [[MAYA, ['2026-11-12', '2026-11-13', '2026-11-16', '2026-11-17']], ['ian-prescott', ['2026-03-27', '2026-03-28']], ['kelsey-brandt', null], ['marcus-dupree', null], ['javier-montoya', null], ['walt-jorgensen', null], ['priya-raghunathan', null]]) {
-    const f = account(who), live = [...new Set(f.data.entries.filter(e => !e.history || e.history.at(-1).change !== 'deleted').map(e => e.date))].sort();
-    for (const date of dates || live.slice(-4)) {
-      const day = f.call(T('diary.get'), {date}), row = id => one(day.targets.rows, id), tell = who + ' ' + date + ' ';
-      const s = f.call(T('reports.summary'), {from: date, to: date, nutrients: catalog().registry.map(n => n.id)}), range = f.call(T('diary.range'), {from: date, to: date}).days[0], scores = f.call(T('reports.scores'), {date});
-      const net = day.macros.carbs_as === 'net' ? 'net_carbs' : 'carbs', e = one(s.nutrients, 'energy');
-      assert.deepEqual([e.minimum, e.average], [day.energy.target, day.energy.consumed], tell + 'energy');
-      for (const [id, key] of [['protein', 'protein'], ['fat', 'fat'], [net, 'carbs']]) {
-        const {target, consumed} = day.macros[key], n = one(s.nutrients, id);
-        assert.equal(row(id)?.target ?? null, target, tell + id);
-        if (target === null) continue;
-        split++;
-        assert.deepEqual([n.minimum, n.maximum, n.average], [target, target, consumed], tell + id);
-        near(n.percent, 100 * consumed / target, tell + id + ' percent');
-      }
-      for (const x of day.targets.rows) {
-        const n = one(s.nutrients, x.nutrient), side = status => [n.days_under, n.days_within, n.days_over].findIndex(Boolean) === ['under', 'within', 'over'].indexOf(status);
-        assert.ok(side(['under', 'within', 'over'].includes(x.status) ? x.status : 'none'), tell + x.nutrient + ' is ' + x.status + ' in the diary');
-        assert.deepEqual([range.under.includes(x.nutrient), range.over.includes(x.nutrient)], [x.status === 'under', x.status === 'over'], tell + x.nutrient);
-        const y = one(scores.nutrients, x.nutrient);
-        if (y) assert.equal(y.target, x.target);
-      }
-    }
-  }
-  assert.ok(split > 20, 'days with a split: ' + split);
+test('walk 2: the diary, the report, the scores and the calendar judge every day by the same targets', () => {      // all hundred people: tests/long.test.cjs
+  const split = sameTargets(MAYA, ['2026-11-12', '2026-11-16', '2026-11-17']) + sameTargets('ian-prescott', ['2026-03-27', '2026-03-28']) + sameTargets('kelsey-brandt');
+  assert.ok(split > 12, 'targets of a split: ' + split);
 });
 
 test('walk 2: a professional\'s limit still holds under a split, and the energy target of a report has the exercise eaten back', () => {
-  const f = account(MAYA), date = '2026-11-18';
+  const f = fixture(), date = '2026-11-18';
   f.call(T('settings.update'), {energy: {add_exercise: true}});
+  f.call(T('targets.set'), {effective_from: '2026-11-17', macros: {mode: 'percent', protein: 30, carbs: 40, fat: 30}});
   f.call(T('exercise.add'), {date, code: '12030', minutes: 30});
+  f.call(T('entries.add'), {date, meal: 'lunch', food_id: catalog().foodList.find(x => x.source_name === 'Bananas, raw').id, amount: 100, unit: 'g'});
   const day = f.call(T('diary.get'), {date}), e = f.call(T('reports.summary'), {from: date, to: date}).nutrients[0];
-  assert.ok(day.energy.exercise > 0);
+  assert.ok(day.energy.exercise > 0 && day.macros.protein.target > 100);
   assert.equal(e.minimum, day.energy.target);
   const seed = f.data;
   seed.target_versions.push({id: 'tv-limit', effective_from: '2026-11-18', created_at: '2026-11-17T09:00:00-08:00', set_by: 'professional', reason: 'kidneys', override: false, energy: null, macros: null,
-    nutrients: {protein: {maximum: 60, set_by: 'professional', override: false}}});
-  const g = fixture({seed, binding: users.find(u => u.file === MAYA).binding}), row = () => one(g.call(T('diary.get'), {date}).targets.rows, 'protein');
+    nutrients: {protein: {minimum: null, maximum: 60, set_by: 'professional', override: false}}});
+  const g = fixture({seed}), row = () => one(g.call(T('diary.get'), {date}).targets.rows, 'protein');
   assert.deepEqual([row().target, row().maximum], [60, 60]);
-  const bar = g.call(T('foods.create_custom'), {name: 'Protein only', category: 'snacks', serving: {label: 'bar', grams: 100}, nutrients: {energy: 250, protein: 62, fat: 0, carbs: 0}}).food.id, at = row().value;
-  g.call(T('entries.add'), {date, meal: 'snacks', food_id: bar, amount: 1, unit: 'bar'});
-  assert.ok(at < 60 && row().value > 60 && row().status === 'over', 'above the limit by less than a tenth is over it: ' + row().value);
+  const bar = g.call(T('foods.create_custom'), {name: 'Protein only', category: 'snacks', serving: {label: 'bar', grams: 100}, nutrients: {energy: 250, protein: 62, fat: 0, carbs: 0}}).food.id;
+  const eat = amount => { g.call(T('entries.add'), {date, meal: 'snacks', food_id: bar, amount, unit: 'bar'}); return row(); }, before = eat(0.5), after = eat(0.5);
+  assert.ok(before.value < 60 && before.status !== 'over' && after.value > 60 && after.value < 66 && after.status === 'over', 'above the limit by less than a tenth is over it: ' + after.value);
 });
 
 // ---- 3. import keeps the food a line names ----
@@ -176,18 +145,9 @@ test('walk 3: a line that is exactly a food\'s name takes that food, and a cooke
   }
 });
 
-test('walk 3: every recipe of ten people goes through the text that Sharing writes and comes back the same', () => {
-  let recipes = 0, lines = 0;
-  for (const who of [MAYA, 'miriam-adler', 'stan-kowalczyk', 'walt-jorgensen', 'tasha-whitfield', 'kelsey-brandt', 'imani-brooks', 'linh-tran', 'sloane-whitaker', 'harold-nakamura']) {
-    const f = account(who);
-    for (const {id} of f.call(T('recipes.list'), {include_archived: true}).recipes) {
-      const {recipe} = f.call(T('recipes.get'), {recipe_id: id}), text = [recipe.name, 'Serves ' + recipe.servings, '', ...recipe.ingredients.map(i => i.grams + ' g ' + i.food.name)].join('\n');
-      const back = f.call(T('recipes.import'), {text});
-      assert.deepEqual([back.name, back.servings, back.items.map(i => [i.food && i.food.id, i.grams])], [recipe.name, recipe.servings, recipe.ingredients.map(i => [i.food.id, i.grams])], who + ', ' + recipe.name);
-      recipes++; lines += recipe.ingredients.length;
-    }
-  }
-  assert.ok(recipes >= 50 && lines > 250, recipes + ' recipes, ' + lines + ' lines');
+test('walk 3: the recipes of three people go through the text that Sharing writes and come back the same', () => {      // all hundred people: tests/long.test.cjs
+  const [recipes, lines] = [MAYA, 'miriam-adler', 'imani-brooks'].map(sameRecipes).reduce((a, b) => [a[0] + b[0], a[1] + b[1]]);
+  assert.ok(recipes >= 25 && lines > 120, recipes + ' recipes, ' + lines + ' lines');
 });
 
 // ---- 4 and 5. omega-6 as a share of the energy ----
@@ -250,7 +210,7 @@ test('walk 7: the serving offered first is a usual one, and what is in the diary
   is(serving(named('Shrimp, steamed or boiled')), /^oz$/, 3, 85, 85.1, 'shrimp');
   // The 200 foods logged most, over all hundred people.
   const count = new Map();
-  for (const u of users) for (const e of JSON.parse(fs.readFileSync(path.join(SEEDS, u.file))).entries) count.set(e.food.id, (count.get(e.food.id) || 0) + 1);
+  for (const u of users) for (const e of JSON.parse(fs.readFileSync(path.join(SEEDS, u.file), 'utf8')).entries) count.set(e.food.id, (count.get(e.food.id) || 0) + 1);
   const top = [...count].filter(([id]) => catalog().foods.has(id)).sort((a, b) => b[1] - a[1]).slice(0, 200).map(([id]) => id), odd = [];
   const most = {'fats-oils': 20, 'spices-herbs': 10, 'nuts-seeds': 35, snacks: 70, fruits: 250, vegetables: 300, 'fish-seafood': 210, poultry: 140, beef: 170, pork: 140, 'sausages-deli': 80, beverages: 375};
   for (const id of top) {
@@ -381,7 +341,7 @@ test('walk 22: the account, the dashboard and the targets name the same devices'
 
 // ---- 25. cooking takes up or boils away water, nothing else ----
 test('walk 25: a cooked weight above or below the ingredients changes only the water', () => {
-  const f = account('walt-jorgensen'), stew = f.call(T('recipes.create'), {name: 'Test stew', servings: 6, ingredients: [
+  const f = fixture(), stew = f.call(T('recipes.create'), {name: 'Test stew', servings: 6, ingredients: [
     {food_id: catalog().foodList.find(x => x.source_name === 'Beverages, water, tap, municipal' || /water, tap/i.test(x.source_name)).id, amount: 1000, unit: 'g'},
     {food_id: catalog().foodList.find(x => x.source_name === 'Carrots, raw').id, amount: 500, unit: 'g'}, {food_id: catalog().foodList.find(x => x.source_name === 'Beef, chuck, arm pot roast, separable lean only, trimmed to 1/8" fat, all grades, raw' || /^Beef, chuck, .*lean only.*raw$/.test(x.source_name)).id, amount: 700, unit: 'g'}]}).recipe;
   const weigh = n => ['water', 'protein', 'carbs', 'fat'].reduce((a, id) => a + n[id], 0);
@@ -400,10 +360,10 @@ test('walk 25: a cooked weight above or below the ingredients changes only the w
 
 // ---- 16. one reason ----
 test('walk 16: one reason goes with a change, and it is asked for where it loosens what a professional set', () => {
-  const seed = account(MAYA).data;
+  const seed = fixture().data;
   seed.target_versions.push({id: 'tv-limit', effective_from: '2026-11-17', created_at: '2026-11-16T09:00:00-08:00', set_by: 'professional', reason: 'kidneys', override: false, energy: {kcal: 1700}, macros: null,
     nutrients: {sodium: {maximum: 1300, set_by: 'professional', override: false}}});
-  const f = fixture({seed, binding: users.find(u => u.file === MAYA).binding}), from = '2026-11-18', set = args => f.call(T('targets.set'), {effective_from: from, ...args}).target_version;
+  const f = fixture({seed}), from = '2026-11-18', set = args => f.call(T('targets.set'), {effective_from: from, ...args}).target_version;
   const asks = (tool, args) => { refuses(f, () => f.call(T(tool), args), 'override_reason_required'); assert.throws(() => f.call(T(tool), args), {message: /^This changes a target or loosens a limit that a professional set\. Give a reason/}); };
   asks('targets.set', {effective_from: from, nutrients: {sodium: {maximum: 2000}}});
   asks('targets.set', {effective_from: from, nutrients: {sodium: {maximum: 2000}}, reason: '   '});
@@ -423,7 +383,7 @@ test('walk 16: one reason goes with a change, and it is asked for where it loose
 
 // ---- 17. one activity level ----
 test('walk 17: the profile holds the one activity level, and the energy used and the default target both read it', () => {
-  const f = account(MAYA), dri = require('../../data/dri.json'), rows = [['none', 0, 'sedentary'], ['sedentary', 0.2, 'sedentary'], ['light', 0.375, 'moderately_active'], ['moderate', 0.55, 'active'], ['very', 0.725, 'active']];
+  const f = fixture(), dri = require('../../data/dri.json'), rows = [['none', 0, 'sedentary'], ['sedentary', 0.2, 'sedentary'], ['light', 0.375, 'moderately_active'], ['moderate', 0.55, 'active'], ['very', 0.725, 'active']];
   const default_kcal = level => dri.energy.find(e => e.sex === 'female' && e.age_min <= 38 && 38 <= e.age_max && e.activity === level).kcal;
   for (const [level, share, row] of rows) {
     const {profile, expenditure} = f.call(T('profile.update'), {activity_level: level}), all = f.call(T('targets.overview'), {});
@@ -449,7 +409,7 @@ test('walk 26: what the App says when it refuses names no field, tool or id', ()
   const inner = texts.filter(([, text]) => /[a-z]_[a-z]|[a-z]\.[a-z]|\bIDs?\b|\bid\b|\bnull\b|\bIANA\b|\bkcal or\b|\bUnknown\b|\bfield\b/.test(text));
   assert.deepEqual(inner, []);
   // The ones the tester met, as they come out.
-  const f = account(MAYA), says = (tool, args, message) => assert.throws(() => f.call(T(tool), args), {message});
+  const f = fixture(), says = (tool, args, message) => assert.throws(() => f.call(T(tool), args), {message});
   says('fasting.start', {}, 'Choose a fasting plan or a number of hours.');
   says('entries.copy', {from_date: '2026-11-17', to_date: '2026-11-18', to_meal: 'lunch'}, 'Choose the meal to copy from as well.');
   says('foods.get', {food_id: 'fdc-1'}, 'There is no such food, custom food or recipe.');

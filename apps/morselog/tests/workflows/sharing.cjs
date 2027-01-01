@@ -225,7 +225,7 @@ test('preview privacy: altering everything outside the share changes nothing the
   // The small fixture with every kind of record, and the delivered two-year account.
   for (const seed of [privateSeed(), Object.assign(structuredClone(require('../../seeds/default.json')), {grants: [], proposals: [], notices: []})]) {
     const seen = data => {
-      const f = fixture({seed: data, validateEachCall: false});
+      const f = fixture({seed: data, validateEachCall: false, frozenReads: true});
       invite(f, {from: '2026-11-01'});
       const id = f.call(T('shares.list')).shares[0].id;
       return ['2026-11-16', '2026-11-18'].map(date => f.call(T('shares.preview'), {grant_id: id, date}));

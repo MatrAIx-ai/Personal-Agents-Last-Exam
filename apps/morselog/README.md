@@ -73,6 +73,7 @@ From `apps/morselog`; the browser tests are in [`gui/README.md`](gui/README.md#b
 
 ```sh
 npm test                                           # every workflow and refusal, without the runtime
+npm run test:long                                  # the checks that the business tests run on a few people, over all 100
 npm run test:mcp                                   # the real Core, the 18 events, the real Mail, every person's seed
 npm run example                                    # one walk through the App
 node tools/generate-seeds.cjs --seed default --check   # the seeds rebuild to the same bytes and are believable

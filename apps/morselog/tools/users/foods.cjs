@@ -4,6 +4,7 @@
 // every row with the catalog, so a changed id, portion label or energy value stops the build instead of changing a menu
 // unnoticed. TAGS name what a diet may exclude; the checks use them against each person's own rules.
 const packageData = require('../../src/data.cjs');
+const foodsLib = require('../../src/foods.cjs');
 const units = require('../../src/units.cjs');
 
 const FOODS = {
@@ -402,7 +403,7 @@ TAGS.honey = new Set(['honey']);
 // The one place where an amount becomes nutrients. A restaurant food may have no weight (its portion's grams are null and its
 // values are per serving): nothing else here may assume grams.
 function nutrientIn(food, amount, unit, nutrient) {
-  return require('../../src/foods.cjs').nutrientIn(food, units.measure(food, amount, unit), nutrient) || 0;
+  return foodsLib.nutrientIn(food, units.measure(food, amount, unit), nutrient) || 0;
 }
 
 function checkFoods() {

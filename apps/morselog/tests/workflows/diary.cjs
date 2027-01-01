@@ -2,7 +2,7 @@
 // Workflow 1: diary entries, units, version pinning, copy, notes, completed days, totals and missing values.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {fixture, T, DAY, refuses, food, per100, close, entriesOf, catalog} = require('./util.cjs');
+const {fixture, delivered, T, DAY, refuses, food, per100, close, entriesOf, catalog} = require('./util.cjs');
 
 const SALMON = 'fdc-171998';      // portions: "0.5 fillet" only (no cup)
 const BANANA = 'fdc-173944';
@@ -255,7 +255,7 @@ test('diary: diary.get names the account and its time zone', () => {
 });
 
 test('diary: the day carries its scores, exercise, water, energy use and settings, as their own tools report them', () => {
-  const f = fixture({seed: require('../../seeds/default.json'), validateEachCall: false}), get = (name, args) => f.call(T(name), args), day = get('diary.get', {date: '2026-11-17'});
+  const f = fixture({seed: delivered('default.json'), validateEachCall: false, frozenReads: true}), get = (name, args) => f.call(T(name), args), day = get('diary.get', {date: '2026-11-17'});
   assert.deepEqual(day.analysis, require('../../src/reports.cjs').scoresFor(f.data, '2026-11-17'));
   assert.deepEqual(day.exercise, get('exercise.list', {from: '2026-11-17', to: '2026-11-17'}).exercise);
   assert.deepEqual(day.water, get('water.get', {date: '2026-11-17'}).water);

@@ -226,7 +226,8 @@ function resolveDate(state, list, weights, plans, exercise, date) {
       else if (def[side] !== null) { row[side] = def[side]; row[side + '_set_by'] = 'default'; }
       else { row[side] = null; row[side + '_set_by'] = null; }
     }
-    const best = [row.minimum_set_by, row.maximum_set_by, target === null ? null : macros.set_by].filter(Boolean).sort((a, b) => RANK[b] - RANK[a])[0] || null;
+    let best = target === null ? null : macros.set_by;
+    for (const by of [row.minimum_set_by, row.maximum_set_by]) if (by && !(RANK[best] >= RANK[by])) best = by;
     const own = {nutrient: n.id, name: n.name, unit: n.unit, group: n.group, order: n.order, target,
       minimum: row.minimum === null ? null : round(row.minimum), maximum: row.maximum === null ? null : round(row.maximum),
       set_by: best, minimum_set_by: row.minimum_set_by, maximum_set_by: row.maximum_set_by, override,

@@ -59,7 +59,7 @@ Verdicts: passed, failed, not run, not applicable.
 | TEST.2 | The reviewer used it | section 5 | not run | Reviewer |
 | TEST.3 | A person judged fidelity and realism | section 5 | not run | Reviewer |
 | Package | Tools, schemas, contracts and versions agree | `npm run check:tools`, `npm run contracts:check` | to be filled by the official run |  |
-| Business | Every workflow and refusal, without the runtime | `npm test` | to be filled by the official run |  |
+| Business | Every workflow and refusal, without the runtime; some checks over all 100 people apart, because the verifier stops the business tests after a minute | `npm test`; `npm run test:long` | to be filled by the official run |  |
 | Runtime | Real Core, permissions, reset, events, retries, every person's seed | `npm run test:mcp`; `npm run app:verify -- --app apps/morselog --with examples/apps/mail` | to be filled by the official run |  |
 | Base | The base revision's validator accepts the package | `node runtime/ci/verify-submissions.cjs . <out> <base>`, with the candidate's and the base's own copy | to be filled by the official run |  |
 | Mail | Delivery cases against the real Mail 1.3.0 | `examples/deliver-to-mail.cjs`; `integrations/` | to be filled by the official run |  |
