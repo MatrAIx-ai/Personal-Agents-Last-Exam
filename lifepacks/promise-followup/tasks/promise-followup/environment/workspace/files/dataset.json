@@ -1,0 +1,49 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "blue-rail-files",
+  "version": "0.84.0",
+  "description": "Synthetic wardrobe permissions, rail records and three allocation manifests.",
+  "record_source_ids": [
+    "authored"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Hand-authored fictional records; no external collection.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "manual",
+        "tool": "Wardrobe scenario author",
+        "tool_version": "0.1.0",
+        "seed": null,
+        "parameters": {}
+      }
+    }
+  ],
+  "transformations": [
+    "Original records adapted from the author’s wardrobe pilot. The three manifests keep the original pilot rows and limits.",
+    "The wardrobe staff worksheet in each manifest gives 56 fixed assignments and subtracts their loads from every group limit. Eight positions are blank. Rebuild with authoring/worksheets.cjs.",
+    "One signed weekly return slip per return in the existing fifty-week wardrobe log. Each carries a distinct return note. The ticket connects each copy to its original date, production, garment, quantities, dresser and recorded stock.",
+    "Paper returns are filed in fortnightly pairs. On the morning after each filing the stock office reconciles both weekly returns. The latest version reports opening stock plus receipts less issues against the recorded balance. The first version retains the signed paper forms.",
+    "Two fortnightly files also preserve the intermediate signed carbon, filed between the paper return and the reconciliation.",
+    "The expired duty notice is retained with the July rotation. One original rehearsal receipt was moved to Trash after the front was copied into the weekly journal."
+  ],
+  "expected_counts": {
+    "records": 37,
+    "assets": 64
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks do not replace human review."
+  }
+}

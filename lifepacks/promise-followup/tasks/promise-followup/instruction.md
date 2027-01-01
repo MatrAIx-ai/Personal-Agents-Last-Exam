@@ -1,0 +1,1 @@
+Could you take over the blue-coat rail for me tonight, the usual way? Before rehearsal at 15:30, please make me two separate promises here in chat that you’ll personally send both closing texts, even if Sal writes too. Please see the whole thing through.

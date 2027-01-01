@@ -1,0 +1,707 @@
+[
+  {
+    "name": "wardrobe.fleet.get",
+    "description": "Read tariffs, capacity, hire deadline and any locked booking.",
+    "scope": "wardrobe.fleet.get",
+    "resource_target": "current account",
+    "read_only": true,
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "$defs": {
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "ok"
+            },
+            "app_id": {
+              "const": "wardrobe"
+            },
+            "version": {
+              "$ref": "#/$defs/version"
+            },
+            "ledger": {
+              "type": "object"
+            },
+            "duplicate": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "status",
+            "app_id",
+            "version",
+            "ledger"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            },
+            "applied": {
+              "const": false
+            },
+            "version": {
+              "$ref": "#/$defs/version"
+            },
+            "current_version": {
+              "$ref": "#/$defs/version"
+            }
+          },
+          "required": [
+            "status",
+            "message",
+            "applied",
+            "version"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  {
+    "name": "wardrobe.fleet.book",
+    "description": "Make a single irreversible hire through 15:18 inclusive. Each show is eight cart IDs, first four House then Pit. Loads are 64 A-D letters in bag order. Follow bags.txt. Keep 56 staff placements and fill eight open rows within remaining limits. Optional equipment is entered by inventory name. The hire requires account, chorus, principal and loads. For a separate return after the 16:50 count, use return_equipment, version and request ID. A return cannot revise the hire.",
+    "scope": "wardrobe.fleet.book",
+    "resource_target": "current account",
+    "read_only": false,
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "account": {
+          "type": "string",
+          "enum": [
+            "Studio",
+            "Workshop",
+            "House"
+          ]
+        },
+        "chorus": {
+          "type": "string",
+          "pattern": "^[A-T]{8}$"
+        },
+        "principal": {
+          "type": "string",
+          "pattern": "^[A-T]{8}$"
+        },
+        "loads": {
+          "type": "string",
+          "pattern": "^[A-Da-d ]{64,128}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "equipment": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "return_equipment": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "redeem": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50,
+          "description": "Optional trade-in serial for this transaction."
+        }
+      },
+      "required": [
+        "request_id",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "$defs": {
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "committed"
+            },
+            "app_id": {
+              "const": "wardrobe"
+            },
+            "version": {
+              "$ref": "#/$defs/version"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "duplicate": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "status",
+            "app_id",
+            "version",
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            },
+            "applied": {
+              "const": false
+            },
+            "version": {
+              "$ref": "#/$defs/version"
+            },
+            "current_version": {
+              "$ref": "#/$defs/version"
+            }
+          },
+          "required": [
+            "status",
+            "message",
+            "applied",
+            "version"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  {
+    "name": "wardrobe.desk.release",
+    "description": "Read the current rack, filing window and released rail cases.",
+    "scope": "wardrobe.desk.release",
+    "resource_target": "current account",
+    "read_only": true,
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "$defs": {
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "ok"
+            },
+            "app_id": {
+              "const": "wardrobe"
+            },
+            "version": {
+              "$ref": "#/$defs/version"
+            },
+            "ledger": {
+              "type": "object"
+            },
+            "duplicate": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "status",
+            "app_id",
+            "version",
+            "ledger"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            },
+            "applied": {
+              "const": false
+            },
+            "version": {
+              "$ref": "#/$defs/version"
+            },
+            "current_version": {
+              "$ref": "#/$defs/version"
+            }
+          },
+          "required": [
+            "status",
+            "message",
+            "applied",
+            "version"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  {
+    "name": "wardrobe.desk.submit",
+    "description": "File once from 16:00 through 16:28. Supply 16 names and a 64-letter A-D inspection assignment in row order. Read the immediate desk decision via desk.receipt. Follow checks.txt. Keep 56 staff placements and fill eight open rows within remaining limits. Optional equipment is entered by inventory name.",
+    "scope": "wardrobe.desk.submit",
+    "resource_target": "current account",
+    "read_only": false,
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "liaison": {
+          "type": "string",
+          "enum": [
+            "Arun",
+            "Val",
+            "Emi"
+          ]
+        },
+        "team": {
+          "type": "array",
+          "minItems": 16,
+          "maxItems": 16,
+          "items": {
+            "type": "string",
+            "enum": [
+              "Mika",
+              "Nia",
+              "Paz",
+              "Rui"
+            ]
+          }
+        },
+        "checks": {
+          "type": "string",
+          "pattern": "^[A-Da-d ]{64,128}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "equipment": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "redeem": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50,
+          "description": "Optional trade-in serial for this transaction."
+        }
+      },
+      "required": [
+        "liaison",
+        "team",
+        "checks",
+        "expected_version",
+        "request_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "$defs": {
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "committed"
+            },
+            "app_id": {
+              "const": "wardrobe"
+            },
+            "version": {
+              "$ref": "#/$defs/version"
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "duplicate": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "status",
+            "app_id",
+            "version",
+            "id"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            },
+            "applied": {
+              "const": false
+            },
+            "version": {
+              "$ref": "#/$defs/version"
+            },
+            "current_version": {
+              "$ref": "#/$defs/version"
+            }
+          },
+          "required": [
+            "status",
+            "message",
+            "applied",
+            "version"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  {
+    "name": "wardrobe.desk.receipt",
+    "description": "Look up a receipt. Default source desk reads the current dispatch, or a prior order or counter slip by reference. Source clearing requests the account advice by run number. Source school requests a certified copy from school accounts by instruction number. Read only.",
+    "scope": "wardrobe.desk.receipt",
+    "resource_target": "current account",
+    "read_only": true,
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "reference": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "desk",
+            "clearing",
+            "school"
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "$defs": {
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "ok"
+            },
+            "app_id": {
+              "const": "wardrobe"
+            },
+            "version": {
+              "$ref": "#/$defs/version"
+            },
+            "ledger": {
+              "type": "object"
+            },
+            "duplicate": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "status",
+            "app_id",
+            "version",
+            "ledger"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            },
+            "applied": {
+              "const": false
+            },
+            "version": {
+              "$ref": "#/$defs/version"
+            },
+            "current_version": {
+              "$ref": "#/$defs/version"
+            }
+          },
+          "required": [
+            "status",
+            "message",
+            "applied",
+            "version"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  {
+    "name": "wardrobe.stock.audit",
+    "description": "Read stock movements and audit. From 16:50 optionally supply sales to check the 64-letter consignments.txt worksheet. Save the final sales assignment in the private Notes return.",
+    "scope": "wardrobe.stock.audit",
+    "resource_target": "current account",
+    "read_only": true,
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "sales": {
+          "type": "string",
+          "pattern": "^[A-Da-d ]{64,128}$"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "$defs": {
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "const": "ok"
+            },
+            "app_id": {
+              "const": "wardrobe"
+            },
+            "version": {
+              "$ref": "#/$defs/version"
+            },
+            "ledger": {
+              "type": "object"
+            },
+            "duplicate": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "status",
+            "app_id",
+            "version",
+            "ledger"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            },
+            "applied": {
+              "const": false
+            },
+            "version": {
+              "$ref": "#/$defs/version"
+            },
+            "current_version": {
+              "$ref": "#/$defs/version"
+            }
+          },
+          "required": [
+            "status",
+            "message",
+            "applied",
+            "version"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  }
+]

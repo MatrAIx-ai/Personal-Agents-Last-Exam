@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "account_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "owner_person_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "start": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "fleet": {
+      "type": "object"
+    },
+    "worksheets": {
+      "type": "object",
+      "properties": {
+        "loads": {"type":"object"},
+        "checks": {"type":"object"},
+        "sales": {"type":"object"}
+      },
+      "required": ["loads","checks","sales"],
+      "additionalProperties": false
+    },
+    "movements": {
+      "type": "array"
+    },
+    "bookings": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "decisions": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "recovery": {"type":"object"},
+    "offsets": {"type":"array","items":{"type":"object"}},
+    "register": {"type":"array","items":{"type":"object"}},
+    "advice": {"type":"array","items":{"type":"object"}},
+    "counterfoils": {"type":"array","items":{"type":"object"}},
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    }
+  },
+  "required": [
+    "account_id",
+    "owner_person_id",
+    "start",
+    "fleet",
+    "movements",
+    "bookings",
+    "decisions",
+    "events"
+  ],
+  "additionalProperties": false
+}

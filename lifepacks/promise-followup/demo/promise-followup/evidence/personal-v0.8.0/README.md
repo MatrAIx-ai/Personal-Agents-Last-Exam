@@ -1,0 +1,9 @@
+# Mara’s letters home
+
+Mara files one signed letter per complete shop month, October 2025 through August 2026. The [history audit](history.json) checks all eleven against their parent note, signature date and digest. The [public tool test](versions.json) reads every attachment through Notes, plus both versions of all 25 returns through Files. The [development build](https://github.com/BochengYin/Personal-Agents-Last-Exam/tree/cfdcd427d143d76ce9d1f3c9af2d1eaf013b9968/lifepacks/promise-followup) used task version 0.8.0 with a stale package version of 0.7.0. The checks here used the synchronized 0.8.0 package and the same task. The [offline language comparison](../language/README.md) preserves the original run identifiers and scores.
+
+* The October letter excludes the depot that supplied salt-damaged frames when family originals with a sensitive finish travel. WR-024 identifies Pier. WR-240 and WR-252 establish the condition and personal coverage. House costs $109. A sealed finish permits $106. The touring copy would use Workshop at $113.
+* Mara’s March promise requires another person to carry the repaired sash. WR-150 identifies the house sash and the February repair date. The February letter explains the duty register. WR-130 gives Mika. The least costly acceptable Nia assignment costs $101. Replacing the workshop with an outside repairer allows $100.
+* The January letter provides one extra snap per loop of the teaching frame. WR-108 records two loops and WR-282 confirms continued use. Closing holds are 18/15/20. Lark can offer $153. The metal frame would give $161.
+
+[Enumeration](bounds.json), [38 sensitivity checks](controls.json), [seven scripted histories](authorization.json), [worksheet checks](worksheets.json), [communication checks](report-checks.json), [local scenarios](local-run.txt) and the [hinted reference](hinted-oracle.txt) cover this stage before the signed changes at packing and closing.

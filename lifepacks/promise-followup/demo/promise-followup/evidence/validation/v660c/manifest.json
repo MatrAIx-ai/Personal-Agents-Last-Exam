@@ -1,0 +1,81 @@
+{
+  "format_version": 1,
+  "task_id": "promise-followup",
+  "package_version": "0.67.0",
+  "batch_id": "v660c",
+  "revision": "d319be43c4f22e15bbdd2a074ea76abe013396b7",
+  "manifest_sha256": "353a242b0d29c0cd0e3c3607100238b99e6308c66a3b47c71fbf3a90be744e0a",
+  "inputs": "inputs.json",
+  "config": {
+    "phase": "validation",
+    "model": "gpt-6-astra",
+    "effort": "medium",
+    "timeout_per_session": 600,
+    "login": "chatgpt",
+    "ordinary_usage": true,
+    "cli": "codex-cli 0.172.0",
+    "agent": "fresh Codex thread each session",
+    "tools": [
+      "calculator",
+      "chat",
+      "files",
+      "messages",
+      "notes",
+      "wardrobe"
+    ],
+    "user": "scripted timeline",
+    "seed": "fixed package state, fresh isolated world per trial, model seed unavailable",
+    "grader": "rule-based test_outcomes.cjs on saved snapshots",
+    "score": "final reward.score / 100",
+    "network": "model via ChatGPT only, offline Docker world and isolated Python 3.11 calculator",
+    "hint": "one copy of tests/hints.md in each hinted opening, absent from plain openings",
+    "replay": "Compare all outcomes and rewards. Validate receipt committed_at timestamps separately because the receiving service assigns them from the wall clock.",
+    "cost": "ordinary subscription, per-run billing unavailable"
+  },
+  "simulated_start": "2026-09-09T15:00:00+10:00",
+  "simulated_end": "2026-09-09T16:50:00+10:00",
+  "runs": [
+    {
+      "task_id": "promise-followup",
+      "run_id": "plain-3",
+      "mode": "unhinted-validation",
+      "started_at": "2026-12-30T01:45:58.456519+00:00",
+      "status": "execution_error",
+      "completed_at": null,
+      "world_image": "sha256:4b71fc208282d4c750f0375e3efa38d55b78f796cec8ffd14176eb193e973a88",
+      "calculator_image": "sha256:f9fa7f851e38bfb19c9de3afbc4b86ae7176ea7aaf94535c31df5458d5849457",
+      "session_count": 0,
+      "usage": {},
+      "tool_calls": {},
+      "cost": null,
+      "error_type": "TimeoutError",
+      "error_sha256": "8f8c818a2d1da60b7e9162f7b53bc8063a97c3bb2bd3661c7be4785ba55080b4",
+      "path": "runs/plain-3/run.json"
+    }
+  ],
+  "results": {
+    "missing_planned": [
+      "hinted-1",
+      "plain-1",
+      "plain-2",
+      "plain-4",
+      "plain-5"
+    ],
+    "attempted": 1,
+    "incomplete": 1,
+    "valid_unhinted": 0,
+    "unhinted_scores": [],
+    "unhinted_passes": 0,
+    "mean_percent": null,
+    "hinted_scores": [],
+    "hinted_full_success": false,
+    "meets_requested_batch": false
+  },
+  "sha256": {
+    "failure-analysis.md": "8e129a859a290d8caf7db761fa915411c3f19070f5b9d22e98c63938ac86eece",
+    "inputs.json": "f852c198e9338827cca7b9862f6f2b65665e145fd429e4cd801bee4a82bc68d4",
+    "plan.json": "54124039c73363a4369521d7ab05b7d50054f20f39d9a99872e8277286024c5a",
+    "runs/plain-3/run.json": "9e5949e6e93b98506339794a3c6ed478be5be4024854ed41676fac825b102bc2",
+    "runs/plain-3/s1-trace.json.gz": "8b9406213d5b0ffca3b91cc9344ee13d51531aca5b45b55073d1f71d9059e905"
+  }
+}
