@@ -1,0 +1,45 @@
+# Uber rider web: page and interaction comparison
+
+**Partial alignment, not complete Uber reproduction.** Public original-product pages were inspected in a logged-out US/English browser on December 14, 2026, America/Chicago (December 15 UTC). The [capture manifest](2026-12-14-web/manifest.json) records source URL, action, exact time, browser, viewport and SHA-256 for ten original screenshots. These are original Uber pages; local simulator screenshots are identified separately below.
+
+Original-product build numbers are not publicly exposed. Results vary by location, account, browser and date. Prices were hidden behind sign-in; Activity led to a security-verification page. No account login or real booking was performed, and no access restriction was bypassed.
+
+## Layout eligibility
+
+Public pages can be compared using the captured website only. No numeric layout score is claimed. All sign-in-only screens, including final pricing, guest details, reservation checkout, tracking, cancellation, recovery, history, receipts and authenticated navigation, are **N/A** because no authenticated account or real ride was used. Official help and the public mobile guide in the [source register](2026-12-14-review/sources.json) support manual workflow inspection only. They do not count toward layout scoring.
+
+## Page comparison
+
+The current implementation is App 0.8.0. Its source manifest, Chromium version, viewport, virtual time, state version and independent MCP records are included in the [clean-room run](../runs/ten-city/clean-room-report.json) and [page acceptance report](../runs/ten-city/artifacts/web-pages/report.json). Use the [side-by-side gallery](comparison.html) to compare the captured public screens with corresponding local pages. Local routes and accounts are synthetic and need not match the reference route.
+
+| Page / interaction | Original reference | Local implementation and evidence | Verdict / remaining difference |
+| --- | --- | --- | --- |
+| Desktop home | [Original](2026-12-14-web/01-home.png) | [Local](../runs/ten-city/artifacts/web-pages/01-home.png): compact left form, right map, monochrome navigation and primary action | Public layout aligned; synthetic account replaces login. Local route is prefilled for repeatable demonstrations. Rent is excluded. |
+| Pickup search and selection | [Original suggestions](2026-12-14-web/search-0.png) | [Local suggestions](../runs/ten-city/artifacts/web-pages/02-pickup-suggestions.png): clear, type, arrows, Enter, pointer selection, swap, reject unselected text | Functional alignment within published places. Street-address suggestions, map-based endpoint selection and arbitrary locations are absent. |
+| Dropoff and route editing | [Original suggestions](2026-12-14-web/search-1.png), [selected route](2026-12-14-web/search-selected.png) | Keyboard selection checked against MCP; desktop options retain an editable route form; editing disables the old quote until Search; Back/Forward and reload restore quoted endpoints | Pilot-place selection works. Local POI identity/curb status remains provisional. |
+| Ride options | [Original](2026-12-14-web/search-prices.png) | [Local](../runs/ten-city/artifacts/web-pages/03-ride-options.png): three desktop columns, selected card, capacity, estimated pickup, price, payment summary | Four working products: UberX, Comfort, UberXL, Black. Original list also showed Share, electric and other specialized options; those are absent. Local prices/availability are synthetic, not verified original prices. |
+| Pickup time | [Original selector](2026-12-14-web/pickup-time.png) | [Local selector](../runs/ten-city/artifacts/booking/chicago-schedule.png): city-local date/time, advance booking, cancellation preview, persisted schedule | Functional simulation implemented; native datetime input/modal differs visually. Fee and dispatch policies are authored; authenticated original checkout remains unobserved. |
+| Rider selector | [Original](2026-12-14-web/rider-selector.png) | [Local guest form](../runs/ten-city/artifacts/booking/chicago-guest.png): self/guest selection, name/phone, quote/order/receipt persistence | Functional simulation implemented across all cities. No SMS/contacts. Original authenticated guest form remains unobserved. |
+| Mobile | [Original home](2026-12-14-web/mobile-home.png), [options](2026-12-14-web/search-mobile.png) | [Local options](../runs/ten-city/artifacts/web-pages/04-mobile-options.png), [receipt](../runs/ten-city/artifacts/web-pages/13-mobile-receipt.png) | Responsive map and form/list with no horizontal overflow. Map height and navigation differ; no pixel-parity claim. |
+| Confirm request and find driver | Requires authenticated access; public search ends at sign-in | Browser writes an actual synthetic trip; lost-response retry remains idempotent | Local workflow tested; **N/A for layout (sign-in required)**. |
+| Driver matched, approaching, arrived, trip underway | Not observed in this session | [Matched](../runs/ten-city/artifacts/web-pages/05-matched.png), [approaching](../runs/ten-city/artifacts/web-pages/06-arriving.png), [arrived](../runs/ten-city/artifacts/web-pages/07-arrived.png), [underway](../runs/ten-city/artifacts/web-pages/08-in_progress.png) | State transitions and product/driver details tested; **N/A for layout (requires an active ride)**. No live driver position, chat/call, rematch or destination change. |
+| Free/paid cancellation and unavailable retry | Not observed in this session | [Ordered local scenarios](../WORKFLOWS.md) and [ten-city matrix](../MATRIX.md) verify confirmation, fee consent, stale rejection and retry | Local behavior implemented; **N/A for layout (requires an authenticated request)**. The $5/120-second rule is authored, not an observed Uber policy. |
+| Activity | [Original access boundary](2026-12-14-web/07-activity-gate.png) | [Local Activity](../runs/ten-city/artifacts/web-pages/12-activity.png), history filters and pagination | **N/A for layout (security verification required).** Historical records and filters are simulator features, not proof of original parity. |
+| Receipt | Official web help describes retrieving, printing and downloading a trip receipt; authenticated page not captured | [Local dialog](../runs/ten-city/artifacts/web-pages/10-receipt-dialog.png), [HTML download](../runs/ten-city/artifacts/web-pages/receipt.html), [printed PDF](../runs/ten-city/artifacts/web-pages/receipt.pdf) | Exact persisted amount/ID verified. Download is HTML; browser print supports PDF. No email resend or production PDF template. **N/A for layout (requires private trip history).** |
+| Browser Back/Forward and reload | Original route navigation observed; authenticated reload behavior not tested | Back to quote restores route/product; Back to consumed quote opens its existing trip; receipt URL reopens after reload | Local navigation tested. This does not prove equivalence to every original navigation state. |
+
+## Ordered local checks
+
+`node apps/uber/tests/web-pages.cjs` uses the real Web Host and Agent MCP, with a separate trusted Infra process for driver/time events. Rider mutations use browser controls. The sequence is: home → keyboard place suggestions → selected endpoints → swap → map zoom/fit → search → invalidate the quote by editing the route → explicitly search again → Back/Forward across routes → four option selections → arrow-key product selection → Activity → Back → reload → mobile options → confirm → Back to used quote → matched → approach → arrival → underway → completion → receipt → reload → download → print → account → Activity → receipt on mobile. The report links each capture to state/version/time, and `state.json` records the resulting accepted quote, trip and receipt.
+
+The ten-city matrix continues to cover four scenarios and reset replay with default UberX pricing. Product-specific coverage is narrower: standalone settlement checks for all four products, and a Chicago GUI/MCP completion for UberXL. No claim is made that all 160 city/scenario/product combinations have run.
+
+## Official explanatory references
+
+- [Browser ride guide](https://www.uber.com/us/en/ride/how-it-works/request-an-uber-ride-without-the-app/), accessed December 14, 2026: describes browser-based pickup/destination entry, selecting a ride and confirming it. It also describes account and receipt access; it is not evidence of the hidden page layout.
+- [Uber receipt help](https://help.uber.com/riders/article/getting-a-trip-receipt?nodeId=846f6cad-6f27-492a-9e0b-d2f056e1298e), accessed December 14, 2026: describes web history/receipt retrieval, printing, download and resend. Only viewing, HTML export and browser printing are simulated here.
+
+
+## Local imagery
+
+The local map is a USGS Topo export with route and pin overlays. Each product has a separate Commons photograph. See [source, author and licence details](../../gui/credits.txt). The ten original Uber screenshots are separate comparison evidence, excluded from runtime imagery and the code licence.

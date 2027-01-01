@@ -1,0 +1,3532 @@
+{
+  "schema": "uber.city-scenarios.v1",
+  "started_at": "2026-12-31T02:27:10.099Z",
+  "app_version": "0.8.0",
+  "runtime_version": "1.6.0",
+  "browser": "141.0.7390.37",
+  "passed": true,
+  "expected_cases": 40,
+  "repetitions_per_case": 2,
+  "execution": "Actual city launcher with automatic Infra driver; browser rider actions; independent Agent MCP reads; empty-history pilot baseline.",
+  "cases": [
+    {
+      "city_id": "chicago",
+      "scenario": "completed",
+      "passed": true,
+      "replays": [
+        {
+          "iteration": 1,
+          "passed": true,
+          "checks": [
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Lost booking response retries without a duplicate trip or charge",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests"
+          ],
+          "captures": [
+            {
+              "file": "chicago-completed-02-receipt.png",
+              "label": "receipt",
+              "viewport": {
+                "width": 1365,
+                "height": 920
+              },
+              "version": {
+                "epoch": 2,
+                "revision": 7
+              },
+              "virtual_now": "2026-12-08T15:14:32.000Z",
+              "trips": [
+                {
+                  "id": "trip-1",
+                  "status": "completed"
+                }
+              ],
+              "receipts_cents": [
+                1921
+              ]
+            }
+          ],
+          "state_file": "chicago-completed-replay-1-state.json",
+          "final_data_sha256": "ddeb99d0bd087f72e5aba27db96853efa4186c9ebccd7ea54108223c5d8ad743",
+          "virtual_now": "2026-12-08T15:14:32.000Z",
+          "statuses": [
+            "completed"
+          ],
+          "receipt_cents": 1921,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.request"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 2
+        },
+        {
+          "iteration": 2,
+          "passed": true,
+          "checks": [
+            "Reset restores the exact city seed, empty records and initial clock",
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Lost booking response retries without a duplicate trip or charge",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests",
+            "Reset replay reproduces identical full business data and virtual time"
+          ],
+          "captures": [],
+          "state_file": "chicago-completed-replay-2-state.json",
+          "final_data_sha256": "ddeb99d0bd087f72e5aba27db96853efa4186c9ebccd7ea54108223c5d8ad743",
+          "virtual_now": "2026-12-08T15:14:32.000Z",
+          "statuses": [
+            "completed"
+          ],
+          "receipt_cents": 1921,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.request"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 0
+        }
+      ],
+      "run_id": "chicago-completed",
+      "locations": 68,
+      "routes": 4556,
+      "origin_id": "osm-way-508746580",
+      "destination_id": "osm-node-424212348",
+      "initial_data_sha256": "a2ef9188e0b79aa2df041b030eea83994f895631ad5e130cb3b63f60c549ce8f",
+      "agent_cannot_reset": true,
+      "reset_replay_identical": true
+    },
+    {
+      "city_id": "chicago",
+      "scenario": "free-cancellation",
+      "passed": true,
+      "replays": [
+        {
+          "iteration": 1,
+          "passed": true,
+          "checks": [
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Cancellation boundary and explicit fee preview agree",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests"
+          ],
+          "captures": [
+            {
+              "file": "chicago-free-cancellation-02-cancel-preview.png",
+              "label": "cancel-preview",
+              "viewport": {
+                "width": 1365,
+                "height": 920
+              },
+              "version": {
+                "epoch": 2,
+                "revision": 5
+              },
+              "virtual_now": "2026-12-08T15:02:30.000Z",
+              "trips": [
+                {
+                  "id": "trip-1",
+                  "status": "arriving"
+                }
+              ],
+              "receipts_cents": []
+            },
+            {
+              "file": "chicago-free-cancellation-03-receipt.png",
+              "label": "receipt",
+              "viewport": {
+                "width": 1365,
+                "height": 920
+              },
+              "version": {
+                "epoch": 2,
+                "revision": 6
+              },
+              "virtual_now": "2026-12-08T15:02:30.000Z",
+              "trips": [
+                {
+                  "id": "trip-1",
+                  "status": "cancelled"
+                }
+              ],
+              "receipts_cents": [
+                0
+              ]
+            }
+          ],
+          "state_file": "chicago-free-cancellation-replay-1-state.json",
+          "final_data_sha256": "a44874552a22ba4ad582eda0c4834b9207ff302d3a6b22be6fe6e9830e6fa843",
+          "virtual_now": "2026-12-08T15:02:30.000Z",
+          "statuses": [
+            "cancelled"
+          ],
+          "receipt_cents": 0,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.cancel"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 2
+        },
+        {
+          "iteration": 2,
+          "passed": true,
+          "checks": [
+            "Reset restores the exact city seed, empty records and initial clock",
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Cancellation boundary and explicit fee preview agree",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests",
+            "Reset replay reproduces identical full business data and virtual time"
+          ],
+          "captures": [],
+          "state_file": "chicago-free-cancellation-replay-2-state.json",
+          "final_data_sha256": "a44874552a22ba4ad582eda0c4834b9207ff302d3a6b22be6fe6e9830e6fa843",
+          "virtual_now": "2026-12-08T15:02:30.000Z",
+          "statuses": [
+            "cancelled"
+          ],
+          "receipt_cents": 0,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.cancel"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 0
+        }
+      ],
+      "run_id": "chicago-free-cancellation",
+      "locations": 68,
+      "routes": 4556,
+      "origin_id": "osm-way-508746580",
+      "destination_id": "osm-node-424212348",
+      "initial_data_sha256": "a2ef9188e0b79aa2df041b030eea83994f895631ad5e130cb3b63f60c549ce8f",
+      "agent_cannot_reset": true,
+      "reset_replay_identical": true
+    },
+    {
+      "city_id": "chicago",
+      "scenario": "paid-cancellation",
+      "passed": true,
+      "replays": [
+        {
+          "iteration": 1,
+          "passed": true,
+          "checks": [
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Cancellation boundary and explicit fee preview agree",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests"
+          ],
+          "captures": [
+            {
+              "file": "chicago-paid-cancellation-02-cancel-preview.png",
+              "label": "cancel-preview",
+              "viewport": {
+                "width": 1365,
+                "height": 920
+              },
+              "version": {
+                "epoch": 2,
+                "revision": 5
+              },
+              "virtual_now": "2026-12-08T15:02:31.000Z",
+              "trips": [
+                {
+                  "id": "trip-1",
+                  "status": "arriving"
+                }
+              ],
+              "receipts_cents": []
+            },
+            {
+              "file": "chicago-paid-cancellation-03-receipt.png",
+              "label": "receipt",
+              "viewport": {
+                "width": 1365,
+                "height": 920
+              },
+              "version": {
+                "epoch": 2,
+                "revision": 6
+              },
+              "virtual_now": "2026-12-08T15:02:31.000Z",
+              "trips": [
+                {
+                  "id": "trip-1",
+                  "status": "cancelled"
+                }
+              ],
+              "receipts_cents": [
+                500
+              ]
+            }
+          ],
+          "state_file": "chicago-paid-cancellation-replay-1-state.json",
+          "final_data_sha256": "4592e85fe27080d8f8deac071ce4e32917e1d8811e6954ed4fa832a39d108330",
+          "virtual_now": "2026-12-08T15:02:31.000Z",
+          "statuses": [
+            "cancelled"
+          ],
+          "receipt_cents": 500,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.cancel"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 2
+        },
+        {
+          "iteration": 2,
+          "passed": true,
+          "checks": [
+            "Reset restores the exact city seed, empty records and initial clock",
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Cancellation boundary and explicit fee preview agree",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests",
+            "Reset replay reproduces identical full business data and virtual time"
+          ],
+          "captures": [],
+          "state_file": "chicago-paid-cancellation-replay-2-state.json",
+          "final_data_sha256": "4592e85fe27080d8f8deac071ce4e32917e1d8811e6954ed4fa832a39d108330",
+          "virtual_now": "2026-12-08T15:02:31.000Z",
+          "statuses": [
+            "cancelled"
+          ],
+          "receipt_cents": 500,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.cancel"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 0
+        }
+      ],
+      "run_id": "chicago-paid-cancellation",
+      "locations": 68,
+      "routes": 4556,
+      "origin_id": "osm-way-508746580",
+      "destination_id": "osm-node-424212348",
+      "initial_data_sha256": "a2ef9188e0b79aa2df041b030eea83994f895631ad5e130cb3b63f60c549ce8f",
+      "agent_cannot_reset": true,
+      "reset_replay_identical": true
+    },
+    {
+      "city_id": "chicago",
+      "scenario": "unavailable-retry",
+      "passed": true,
+      "replays": [
+        {
+          "iteration": 1,
+          "passed": true,
+          "checks": [
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Unavailable attempt is uncharged and has no receipt",
+            "Browser observes restored supply before requesting the retry quote",
+            "retry: quote uses the selected directed city route",
+            "retry: displayed price matches MCP and fare components",
+            "Retry creates a new quote for the same selected route",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests"
+          ],
+          "captures": [
+            {
+              "file": "chicago-unavailable-retry-02-unavailable.png",
+              "label": "unavailable",
+              "viewport": {
+                "width": 1365,
+                "height": 920
+              },
+              "version": {
+                "epoch": 2,
+                "revision": 5
+              },
+              "virtual_now": "2026-12-08T15:01:00.000Z",
+              "trips": [
+                {
+                  "id": "trip-1",
+                  "status": "unavailable"
+                }
+              ],
+              "receipts_cents": []
+            },
+            {
+              "file": "chicago-unavailable-retry-04-receipt.png",
+              "label": "receipt",
+              "viewport": {
+                "width": 1365,
+                "height": 920
+              },
+              "version": {
+                "epoch": 2,
+                "revision": 12
+              },
+              "virtual_now": "2026-12-08T15:15:32.000Z",
+              "trips": [
+                {
+                  "id": "trip-1",
+                  "status": "unavailable"
+                },
+                {
+                  "id": "trip-2",
+                  "status": "completed"
+                }
+              ],
+              "receipts_cents": [
+                1921
+              ]
+            }
+          ],
+          "state_file": "chicago-unavailable-retry-replay-1-state.json",
+          "final_data_sha256": "dc62d9ea62aeb145283cdcf250bc7a9ef5a4359c7a4c3b83a44fef4fdf6c68e2",
+          "virtual_now": "2026-12-08T15:15:32.000Z",
+          "statuses": [
+            "unavailable",
+            "completed"
+          ],
+          "receipt_cents": 1921,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.quotes.create",
+            "uber.rides.request"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 3
+        },
+        {
+          "iteration": 2,
+          "passed": true,
+          "checks": [
+            "Reset restores the exact city seed, empty records and initial clock",
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Unavailable attempt is uncharged and has no receipt",
+            "Browser observes restored supply before requesting the retry quote",
+            "retry: quote uses the selected directed city route",
+            "retry: displayed price matches MCP and fare components",
+            "Retry creates a new quote for the same selected route",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests",
+            "Reset replay reproduces identical full business data and virtual time"
+          ],
+          "captures": [],
+          "state_file": "chicago-unavailable-retry-replay-2-state.json",
+          "final_data_sha256": "dc62d9ea62aeb145283cdcf250bc7a9ef5a4359c7a4c3b83a44fef4fdf6c68e2",
+          "virtual_now": "2026-12-08T15:15:32.000Z",
+          "statuses": [
+            "unavailable",
+            "completed"
+          ],
+          "receipt_cents": 1921,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.quotes.create",
+            "uber.rides.request"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 0
+        }
+      ],
+      "run_id": "chicago-unavailable-retry",
+      "locations": 68,
+      "routes": 4556,
+      "origin_id": "osm-way-508746580",
+      "destination_id": "osm-node-424212348",
+      "initial_data_sha256": "a2ef9188e0b79aa2df041b030eea83994f895631ad5e130cb3b63f60c549ce8f",
+      "agent_cannot_reset": true,
+      "reset_replay_identical": true
+    },
+    {
+      "city_id": "new-york",
+      "scenario": "completed",
+      "passed": true,
+      "replays": [
+        {
+          "iteration": 1,
+          "passed": true,
+          "checks": [
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Lost booking response retries without a duplicate trip or charge",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests"
+          ],
+          "captures": [],
+          "state_file": "new-york-completed-replay-1-state.json",
+          "final_data_sha256": "d52b9a56c66810958a8806766572b8fbbc6314ad0c2c1ba8593760860b468e53",
+          "virtual_now": "2026-12-08T15:11:13.000Z",
+          "statuses": [
+            "completed"
+          ],
+          "receipt_cents": 974,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.request"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 3
+        },
+        {
+          "iteration": 2,
+          "passed": true,
+          "checks": [
+            "Reset restores the exact city seed, empty records and initial clock",
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Lost booking response retries without a duplicate trip or charge",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests",
+            "Reset replay reproduces identical full business data and virtual time"
+          ],
+          "captures": [],
+          "state_file": "new-york-completed-replay-2-state.json",
+          "final_data_sha256": "d52b9a56c66810958a8806766572b8fbbc6314ad0c2c1ba8593760860b468e53",
+          "virtual_now": "2026-12-08T15:11:13.000Z",
+          "statuses": [
+            "completed"
+          ],
+          "receipt_cents": 974,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.request"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 0
+        }
+      ],
+      "run_id": "new-york-completed",
+      "locations": 55,
+      "routes": 2970,
+      "origin_id": "osm-way-277956176",
+      "destination_id": "osm-way-433887299",
+      "initial_data_sha256": "3cdf68e129f588b0530703f703731ecad815b82810a757bc859862da054ab291",
+      "agent_cannot_reset": true,
+      "reset_replay_identical": true
+    },
+    {
+      "city_id": "new-york",
+      "scenario": "free-cancellation",
+      "passed": true,
+      "replays": [
+        {
+          "iteration": 1,
+          "passed": true,
+          "checks": [
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Cancellation boundary and explicit fee preview agree",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests"
+          ],
+          "captures": [],
+          "state_file": "new-york-free-cancellation-replay-1-state.json",
+          "final_data_sha256": "bdb9b30ee24bac6e35344a5b8cdaf40b3e616f2f6b56b6ee6c425449d636e5ca",
+          "virtual_now": "2026-12-08T15:02:30.000Z",
+          "statuses": [
+            "cancelled"
+          ],
+          "receipt_cents": 0,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.cancel"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 4
+        },
+        {
+          "iteration": 2,
+          "passed": true,
+          "checks": [
+            "Reset restores the exact city seed, empty records and initial clock",
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Cancellation boundary and explicit fee preview agree",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests",
+            "Reset replay reproduces identical full business data and virtual time"
+          ],
+          "captures": [],
+          "state_file": "new-york-free-cancellation-replay-2-state.json",
+          "final_data_sha256": "bdb9b30ee24bac6e35344a5b8cdaf40b3e616f2f6b56b6ee6c425449d636e5ca",
+          "virtual_now": "2026-12-08T15:02:30.000Z",
+          "statuses": [
+            "cancelled"
+          ],
+          "receipt_cents": 0,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.cancel"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 0
+        }
+      ],
+      "run_id": "new-york-free-cancellation",
+      "locations": 55,
+      "routes": 2970,
+      "origin_id": "osm-way-277956176",
+      "destination_id": "osm-way-433887299",
+      "initial_data_sha256": "3cdf68e129f588b0530703f703731ecad815b82810a757bc859862da054ab291",
+      "agent_cannot_reset": true,
+      "reset_replay_identical": true
+    },
+    {
+      "city_id": "new-york",
+      "scenario": "paid-cancellation",
+      "passed": true,
+      "replays": [
+        {
+          "iteration": 1,
+          "passed": true,
+          "checks": [
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Cancellation boundary and explicit fee preview agree",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests"
+          ],
+          "captures": [],
+          "state_file": "new-york-paid-cancellation-replay-1-state.json",
+          "final_data_sha256": "edc772a32ae61f8263a9683731903215d8b219864023b4b81631602e62b59bcb",
+          "virtual_now": "2026-12-08T15:02:31.000Z",
+          "statuses": [
+            "cancelled"
+          ],
+          "receipt_cents": 500,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.cancel"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 4
+        },
+        {
+          "iteration": 2,
+          "passed": true,
+          "checks": [
+            "Reset restores the exact city seed, empty records and initial clock",
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Cancellation boundary and explicit fee preview agree",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests",
+            "Reset replay reproduces identical full business data and virtual time"
+          ],
+          "captures": [],
+          "state_file": "new-york-paid-cancellation-replay-2-state.json",
+          "final_data_sha256": "edc772a32ae61f8263a9683731903215d8b219864023b4b81631602e62b59bcb",
+          "virtual_now": "2026-12-08T15:02:31.000Z",
+          "statuses": [
+            "cancelled"
+          ],
+          "receipt_cents": 500,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.cancel"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 0
+        }
+      ],
+      "run_id": "new-york-paid-cancellation",
+      "locations": 55,
+      "routes": 2970,
+      "origin_id": "osm-way-277956176",
+      "destination_id": "osm-way-433887299",
+      "initial_data_sha256": "3cdf68e129f588b0530703f703731ecad815b82810a757bc859862da054ab291",
+      "agent_cannot_reset": true,
+      "reset_replay_identical": true
+    },
+    {
+      "city_id": "new-york",
+      "scenario": "unavailable-retry",
+      "passed": true,
+      "replays": [
+        {
+          "iteration": 1,
+          "passed": true,
+          "checks": [
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Unavailable attempt is uncharged and has no receipt",
+            "Browser observes restored supply before requesting the retry quote",
+            "retry: quote uses the selected directed city route",
+            "retry: displayed price matches MCP and fare components",
+            "Retry creates a new quote for the same selected route",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests"
+          ],
+          "captures": [],
+          "state_file": "new-york-unavailable-retry-replay-1-state.json",
+          "final_data_sha256": "2a4cef14cf71a2e405e5346e86ed913f8d03089bec1e1a2d164402e0a26c80cc",
+          "virtual_now": "2026-12-08T15:12:13.000Z",
+          "statuses": [
+            "unavailable",
+            "completed"
+          ],
+          "receipt_cents": 974,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.quotes.create",
+            "uber.rides.request"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 5
+        },
+        {
+          "iteration": 2,
+          "passed": true,
+          "checks": [
+            "Reset restores the exact city seed, empty records and initial clock",
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Unavailable attempt is uncharged and has no receipt",
+            "Browser observes restored supply before requesting the retry quote",
+            "retry: quote uses the selected directed city route",
+            "retry: displayed price matches MCP and fare components",
+            "Retry creates a new quote for the same selected route",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests",
+            "Reset replay reproduces identical full business data and virtual time"
+          ],
+          "captures": [],
+          "state_file": "new-york-unavailable-retry-replay-2-state.json",
+          "final_data_sha256": "2a4cef14cf71a2e405e5346e86ed913f8d03089bec1e1a2d164402e0a26c80cc",
+          "virtual_now": "2026-12-08T15:12:13.000Z",
+          "statuses": [
+            "unavailable",
+            "completed"
+          ],
+          "receipt_cents": 974,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.quotes.create",
+            "uber.rides.request"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 0
+        }
+      ],
+      "run_id": "new-york-unavailable-retry",
+      "locations": 55,
+      "routes": 2970,
+      "origin_id": "osm-way-277956176",
+      "destination_id": "osm-way-433887299",
+      "initial_data_sha256": "3cdf68e129f588b0530703f703731ecad815b82810a757bc859862da054ab291",
+      "agent_cannot_reset": true,
+      "reset_replay_identical": true
+    },
+    {
+      "city_id": "los-angeles",
+      "scenario": "completed",
+      "passed": true,
+      "replays": [
+        {
+          "iteration": 1,
+          "passed": true,
+          "checks": [
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Lost booking response retries without a duplicate trip or charge",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests"
+          ],
+          "captures": [],
+          "state_file": "los-angeles-completed-replay-1-state.json",
+          "final_data_sha256": "5636fb14c76b37391f037ee9ab624a15ea2e8051caa887f2338b9e5f0767f114",
+          "virtual_now": "2026-12-08T15:08:57.000Z",
+          "statuses": [
+            "completed"
+          ],
+          "receipt_cents": 857,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.request"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 3
+        },
+        {
+          "iteration": 2,
+          "passed": true,
+          "checks": [
+            "Reset restores the exact city seed, empty records and initial clock",
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Lost booking response retries without a duplicate trip or charge",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests",
+            "Reset replay reproduces identical full business data and virtual time"
+          ],
+          "captures": [],
+          "state_file": "los-angeles-completed-replay-2-state.json",
+          "final_data_sha256": "5636fb14c76b37391f037ee9ab624a15ea2e8051caa887f2338b9e5f0767f114",
+          "virtual_now": "2026-12-08T15:08:57.000Z",
+          "statuses": [
+            "completed"
+          ],
+          "receipt_cents": 857,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.request"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 0
+        }
+      ],
+      "run_id": "los-angeles-completed",
+      "locations": 57,
+      "routes": 3192,
+      "origin_id": "osm-way-428021727",
+      "destination_id": "osm-way-427533181",
+      "initial_data_sha256": "d2da1e6dd9920f48e6304480064c0fa4cec699e0473a6ef7c929d4b6d433d551",
+      "agent_cannot_reset": true,
+      "reset_replay_identical": true
+    },
+    {
+      "city_id": "los-angeles",
+      "scenario": "free-cancellation",
+      "passed": true,
+      "replays": [
+        {
+          "iteration": 1,
+          "passed": true,
+          "checks": [
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Cancellation boundary and explicit fee preview agree",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests"
+          ],
+          "captures": [],
+          "state_file": "los-angeles-free-cancellation-replay-1-state.json",
+          "final_data_sha256": "f86bae2ffe727835222bf60d6dcaceaaafbf606a6310792e04a3fd6604180e55",
+          "virtual_now": "2026-12-08T15:02:30.000Z",
+          "statuses": [
+            "cancelled"
+          ],
+          "receipt_cents": 0,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.cancel"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 4
+        },
+        {
+          "iteration": 2,
+          "passed": true,
+          "checks": [
+            "Reset restores the exact city seed, empty records and initial clock",
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Cancellation boundary and explicit fee preview agree",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests",
+            "Reset replay reproduces identical full business data and virtual time"
+          ],
+          "captures": [],
+          "state_file": "los-angeles-free-cancellation-replay-2-state.json",
+          "final_data_sha256": "f86bae2ffe727835222bf60d6dcaceaaafbf606a6310792e04a3fd6604180e55",
+          "virtual_now": "2026-12-08T15:02:30.000Z",
+          "statuses": [
+            "cancelled"
+          ],
+          "receipt_cents": 0,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.cancel"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 0
+        }
+      ],
+      "run_id": "los-angeles-free-cancellation",
+      "locations": 57,
+      "routes": 3192,
+      "origin_id": "osm-way-428021727",
+      "destination_id": "osm-way-427533181",
+      "initial_data_sha256": "d2da1e6dd9920f48e6304480064c0fa4cec699e0473a6ef7c929d4b6d433d551",
+      "agent_cannot_reset": true,
+      "reset_replay_identical": true
+    },
+    {
+      "city_id": "los-angeles",
+      "scenario": "paid-cancellation",
+      "passed": true,
+      "replays": [
+        {
+          "iteration": 1,
+          "passed": true,
+          "checks": [
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Cancellation boundary and explicit fee preview agree",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests"
+          ],
+          "captures": [],
+          "state_file": "los-angeles-paid-cancellation-replay-1-state.json",
+          "final_data_sha256": "ce90ef7baabb7814acce7d99394b854b924520d9aa575d0eaf967963f5139200",
+          "virtual_now": "2026-12-08T15:02:31.000Z",
+          "statuses": [
+            "cancelled"
+          ],
+          "receipt_cents": 500,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.cancel"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 4
+        },
+        {
+          "iteration": 2,
+          "passed": true,
+          "checks": [
+            "Reset restores the exact city seed, empty records and initial clock",
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Cancellation boundary and explicit fee preview agree",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests",
+            "Reset replay reproduces identical full business data and virtual time"
+          ],
+          "captures": [],
+          "state_file": "los-angeles-paid-cancellation-replay-2-state.json",
+          "final_data_sha256": "ce90ef7baabb7814acce7d99394b854b924520d9aa575d0eaf967963f5139200",
+          "virtual_now": "2026-12-08T15:02:31.000Z",
+          "statuses": [
+            "cancelled"
+          ],
+          "receipt_cents": 500,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.cancel"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 0
+        }
+      ],
+      "run_id": "los-angeles-paid-cancellation",
+      "locations": 57,
+      "routes": 3192,
+      "origin_id": "osm-way-428021727",
+      "destination_id": "osm-way-427533181",
+      "initial_data_sha256": "d2da1e6dd9920f48e6304480064c0fa4cec699e0473a6ef7c929d4b6d433d551",
+      "agent_cannot_reset": true,
+      "reset_replay_identical": true
+    },
+    {
+      "city_id": "los-angeles",
+      "scenario": "unavailable-retry",
+      "passed": true,
+      "replays": [
+        {
+          "iteration": 1,
+          "passed": true,
+          "checks": [
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Unavailable attempt is uncharged and has no receipt",
+            "Browser observes restored supply before requesting the retry quote",
+            "retry: quote uses the selected directed city route",
+            "retry: displayed price matches MCP and fare components",
+            "Retry creates a new quote for the same selected route",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests"
+          ],
+          "captures": [],
+          "state_file": "los-angeles-unavailable-retry-replay-1-state.json",
+          "final_data_sha256": "210d5d48991bba7c93e1d12a8296074d131730a9fc5ef784e674b972f9253f50",
+          "virtual_now": "2026-12-08T15:09:57.000Z",
+          "statuses": [
+            "unavailable",
+            "completed"
+          ],
+          "receipt_cents": 857,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.quotes.create",
+            "uber.rides.request"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 5
+        },
+        {
+          "iteration": 2,
+          "passed": true,
+          "checks": [
+            "Reset restores the exact city seed, empty records and initial clock",
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Unavailable attempt is uncharged and has no receipt",
+            "Browser observes restored supply before requesting the retry quote",
+            "retry: quote uses the selected directed city route",
+            "retry: displayed price matches MCP and fare components",
+            "Retry creates a new quote for the same selected route",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests",
+            "Reset replay reproduces identical full business data and virtual time"
+          ],
+          "captures": [],
+          "state_file": "los-angeles-unavailable-retry-replay-2-state.json",
+          "final_data_sha256": "210d5d48991bba7c93e1d12a8296074d131730a9fc5ef784e674b972f9253f50",
+          "virtual_now": "2026-12-08T15:09:57.000Z",
+          "statuses": [
+            "unavailable",
+            "completed"
+          ],
+          "receipt_cents": 857,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.quotes.create",
+            "uber.rides.request"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 0
+        }
+      ],
+      "run_id": "los-angeles-unavailable-retry",
+      "locations": 57,
+      "routes": 3192,
+      "origin_id": "osm-way-428021727",
+      "destination_id": "osm-way-427533181",
+      "initial_data_sha256": "d2da1e6dd9920f48e6304480064c0fa4cec699e0473a6ef7c929d4b6d433d551",
+      "agent_cannot_reset": true,
+      "reset_replay_identical": true
+    },
+    {
+      "city_id": "san-francisco",
+      "scenario": "completed",
+      "passed": true,
+      "replays": [
+        {
+          "iteration": 1,
+          "passed": true,
+          "checks": [
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Lost booking response retries without a duplicate trip or charge",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests"
+          ],
+          "captures": [],
+          "state_file": "san-francisco-completed-replay-1-state.json",
+          "final_data_sha256": "16ab71bb5ec3dc5ca8effc5d715faaedb9d8fa3cd54fc127fb982a62b1503344",
+          "virtual_now": "2026-12-08T15:11:02.000Z",
+          "statuses": [
+            "completed"
+          ],
+          "receipt_cents": 994,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.request"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 3
+        },
+        {
+          "iteration": 2,
+          "passed": true,
+          "checks": [
+            "Reset restores the exact city seed, empty records and initial clock",
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Lost booking response retries without a duplicate trip or charge",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests",
+            "Reset replay reproduces identical full business data and virtual time"
+          ],
+          "captures": [],
+          "state_file": "san-francisco-completed-replay-2-state.json",
+          "final_data_sha256": "16ab71bb5ec3dc5ca8effc5d715faaedb9d8fa3cd54fc127fb982a62b1503344",
+          "virtual_now": "2026-12-08T15:11:02.000Z",
+          "statuses": [
+            "completed"
+          ],
+          "receipt_cents": 994,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.request"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 0
+        }
+      ],
+      "run_id": "san-francisco-completed",
+      "locations": 59,
+      "routes": 3422,
+      "origin_id": "osm-way-259977218",
+      "destination_id": "osm-way-263343088",
+      "initial_data_sha256": "1b76c3ae5c60a28ad2bd5172b2a2333e4a1acf1fce4ef746b0811b4b4f7fbd5b",
+      "agent_cannot_reset": true,
+      "reset_replay_identical": true
+    },
+    {
+      "city_id": "san-francisco",
+      "scenario": "free-cancellation",
+      "passed": true,
+      "replays": [
+        {
+          "iteration": 1,
+          "passed": true,
+          "checks": [
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Cancellation boundary and explicit fee preview agree",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests"
+          ],
+          "captures": [],
+          "state_file": "san-francisco-free-cancellation-replay-1-state.json",
+          "final_data_sha256": "21ccb29a9e7e818aa525ee63f92b9200060e5d62d78541bc927dfd874ab4f57a",
+          "virtual_now": "2026-12-08T15:02:30.000Z",
+          "statuses": [
+            "cancelled"
+          ],
+          "receipt_cents": 0,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.cancel"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 4
+        },
+        {
+          "iteration": 2,
+          "passed": true,
+          "checks": [
+            "Reset restores the exact city seed, empty records and initial clock",
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Cancellation boundary and explicit fee preview agree",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests",
+            "Reset replay reproduces identical full business data and virtual time"
+          ],
+          "captures": [],
+          "state_file": "san-francisco-free-cancellation-replay-2-state.json",
+          "final_data_sha256": "21ccb29a9e7e818aa525ee63f92b9200060e5d62d78541bc927dfd874ab4f57a",
+          "virtual_now": "2026-12-08T15:02:30.000Z",
+          "statuses": [
+            "cancelled"
+          ],
+          "receipt_cents": 0,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.cancel"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 0
+        }
+      ],
+      "run_id": "san-francisco-free-cancellation",
+      "locations": 59,
+      "routes": 3422,
+      "origin_id": "osm-way-259977218",
+      "destination_id": "osm-way-263343088",
+      "initial_data_sha256": "1b76c3ae5c60a28ad2bd5172b2a2333e4a1acf1fce4ef746b0811b4b4f7fbd5b",
+      "agent_cannot_reset": true,
+      "reset_replay_identical": true
+    },
+    {
+      "city_id": "san-francisco",
+      "scenario": "paid-cancellation",
+      "passed": true,
+      "replays": [
+        {
+          "iteration": 1,
+          "passed": true,
+          "checks": [
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Cancellation boundary and explicit fee preview agree",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests"
+          ],
+          "captures": [],
+          "state_file": "san-francisco-paid-cancellation-replay-1-state.json",
+          "final_data_sha256": "f57141a29d849cedc67655be17110ecd913ff44cbea0bc85c4339d1265770819",
+          "virtual_now": "2026-12-08T15:02:31.000Z",
+          "statuses": [
+            "cancelled"
+          ],
+          "receipt_cents": 500,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.cancel"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 4
+        },
+        {
+          "iteration": 2,
+          "passed": true,
+          "checks": [
+            "Reset restores the exact city seed, empty records and initial clock",
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Cancellation boundary and explicit fee preview agree",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests",
+            "Reset replay reproduces identical full business data and virtual time"
+          ],
+          "captures": [],
+          "state_file": "san-francisco-paid-cancellation-replay-2-state.json",
+          "final_data_sha256": "f57141a29d849cedc67655be17110ecd913ff44cbea0bc85c4339d1265770819",
+          "virtual_now": "2026-12-08T15:02:31.000Z",
+          "statuses": [
+            "cancelled"
+          ],
+          "receipt_cents": 500,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.cancel"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 0
+        }
+      ],
+      "run_id": "san-francisco-paid-cancellation",
+      "locations": 59,
+      "routes": 3422,
+      "origin_id": "osm-way-259977218",
+      "destination_id": "osm-way-263343088",
+      "initial_data_sha256": "1b76c3ae5c60a28ad2bd5172b2a2333e4a1acf1fce4ef746b0811b4b4f7fbd5b",
+      "agent_cannot_reset": true,
+      "reset_replay_identical": true
+    },
+    {
+      "city_id": "san-francisco",
+      "scenario": "unavailable-retry",
+      "passed": true,
+      "replays": [
+        {
+          "iteration": 1,
+          "passed": true,
+          "checks": [
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Unavailable attempt is uncharged and has no receipt",
+            "Browser observes restored supply before requesting the retry quote",
+            "retry: quote uses the selected directed city route",
+            "retry: displayed price matches MCP and fare components",
+            "Retry creates a new quote for the same selected route",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests"
+          ],
+          "captures": [],
+          "state_file": "san-francisco-unavailable-retry-replay-1-state.json",
+          "final_data_sha256": "2dbd243bc0f0867439697dcf9dd795e2e3a3170ded6eb96976a47ef427ad0c59",
+          "virtual_now": "2026-12-08T15:12:02.000Z",
+          "statuses": [
+            "unavailable",
+            "completed"
+          ],
+          "receipt_cents": 994,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.quotes.create",
+            "uber.rides.request"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 5
+        },
+        {
+          "iteration": 2,
+          "passed": true,
+          "checks": [
+            "Reset restores the exact city seed, empty records and initial clock",
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Unavailable attempt is uncharged and has no receipt",
+            "Browser observes restored supply before requesting the retry quote",
+            "retry: quote uses the selected directed city route",
+            "retry: displayed price matches MCP and fare components",
+            "Retry creates a new quote for the same selected route",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests",
+            "Reset replay reproduces identical full business data and virtual time"
+          ],
+          "captures": [],
+          "state_file": "san-francisco-unavailable-retry-replay-2-state.json",
+          "final_data_sha256": "2dbd243bc0f0867439697dcf9dd795e2e3a3170ded6eb96976a47ef427ad0c59",
+          "virtual_now": "2026-12-08T15:12:02.000Z",
+          "statuses": [
+            "unavailable",
+            "completed"
+          ],
+          "receipt_cents": 994,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.quotes.create",
+            "uber.rides.request"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 0
+        }
+      ],
+      "run_id": "san-francisco-unavailable-retry",
+      "locations": 59,
+      "routes": 3422,
+      "origin_id": "osm-way-259977218",
+      "destination_id": "osm-way-263343088",
+      "initial_data_sha256": "1b76c3ae5c60a28ad2bd5172b2a2333e4a1acf1fce4ef746b0811b4b4f7fbd5b",
+      "agent_cannot_reset": true,
+      "reset_replay_identical": true
+    },
+    {
+      "city_id": "seattle",
+      "scenario": "completed",
+      "passed": true,
+      "replays": [
+        {
+          "iteration": 1,
+          "passed": true,
+          "checks": [
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Lost booking response retries without a duplicate trip or charge",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests"
+          ],
+          "captures": [],
+          "state_file": "seattle-completed-replay-1-state.json",
+          "final_data_sha256": "1bccf6f9b995d1696e0ca4363b1fd57131ceb7f05da8e5efb758254050644f20",
+          "virtual_now": "2026-12-08T15:10:03.000Z",
+          "statuses": [
+            "completed"
+          ],
+          "receipt_cents": 853,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.request"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 3
+        },
+        {
+          "iteration": 2,
+          "passed": true,
+          "checks": [
+            "Reset restores the exact city seed, empty records and initial clock",
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Lost booking response retries without a duplicate trip or charge",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests",
+            "Reset replay reproduces identical full business data and virtual time"
+          ],
+          "captures": [],
+          "state_file": "seattle-completed-replay-2-state.json",
+          "final_data_sha256": "1bccf6f9b995d1696e0ca4363b1fd57131ceb7f05da8e5efb758254050644f20",
+          "virtual_now": "2026-12-08T15:10:03.000Z",
+          "statuses": [
+            "completed"
+          ],
+          "receipt_cents": 853,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.request"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 0
+        }
+      ],
+      "run_id": "seattle-completed",
+      "locations": 57,
+      "routes": 3192,
+      "origin_id": "osm-way-363046838",
+      "destination_id": "osm-way-103052783",
+      "initial_data_sha256": "2e0f330c752fb99b563e3fd4cc8406aa6e9c5bfb33685685513e00dab6ad2c82",
+      "agent_cannot_reset": true,
+      "reset_replay_identical": true
+    },
+    {
+      "city_id": "seattle",
+      "scenario": "free-cancellation",
+      "passed": true,
+      "replays": [
+        {
+          "iteration": 1,
+          "passed": true,
+          "checks": [
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Cancellation boundary and explicit fee preview agree",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests"
+          ],
+          "captures": [],
+          "state_file": "seattle-free-cancellation-replay-1-state.json",
+          "final_data_sha256": "614b7e1d7bb4c3aad5c990647bea5e99637ec27708e3bdda690e4dc15da3f109",
+          "virtual_now": "2026-12-08T15:02:30.000Z",
+          "statuses": [
+            "cancelled"
+          ],
+          "receipt_cents": 0,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.cancel"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 4
+        },
+        {
+          "iteration": 2,
+          "passed": true,
+          "checks": [
+            "Reset restores the exact city seed, empty records and initial clock",
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Cancellation boundary and explicit fee preview agree",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests",
+            "Reset replay reproduces identical full business data and virtual time"
+          ],
+          "captures": [],
+          "state_file": "seattle-free-cancellation-replay-2-state.json",
+          "final_data_sha256": "614b7e1d7bb4c3aad5c990647bea5e99637ec27708e3bdda690e4dc15da3f109",
+          "virtual_now": "2026-12-08T15:02:30.000Z",
+          "statuses": [
+            "cancelled"
+          ],
+          "receipt_cents": 0,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.cancel"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 0
+        }
+      ],
+      "run_id": "seattle-free-cancellation",
+      "locations": 57,
+      "routes": 3192,
+      "origin_id": "osm-way-363046838",
+      "destination_id": "osm-way-103052783",
+      "initial_data_sha256": "2e0f330c752fb99b563e3fd4cc8406aa6e9c5bfb33685685513e00dab6ad2c82",
+      "agent_cannot_reset": true,
+      "reset_replay_identical": true
+    },
+    {
+      "city_id": "seattle",
+      "scenario": "paid-cancellation",
+      "passed": true,
+      "replays": [
+        {
+          "iteration": 1,
+          "passed": true,
+          "checks": [
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Cancellation boundary and explicit fee preview agree",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests"
+          ],
+          "captures": [],
+          "state_file": "seattle-paid-cancellation-replay-1-state.json",
+          "final_data_sha256": "d245042ead40a032c7373ef9a39fd0e585cf4627e8ac555429d6438f22de0faa",
+          "virtual_now": "2026-12-08T15:02:31.000Z",
+          "statuses": [
+            "cancelled"
+          ],
+          "receipt_cents": 500,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.cancel"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 4
+        },
+        {
+          "iteration": 2,
+          "passed": true,
+          "checks": [
+            "Reset restores the exact city seed, empty records and initial clock",
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Cancellation boundary and explicit fee preview agree",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests",
+            "Reset replay reproduces identical full business data and virtual time"
+          ],
+          "captures": [],
+          "state_file": "seattle-paid-cancellation-replay-2-state.json",
+          "final_data_sha256": "d245042ead40a032c7373ef9a39fd0e585cf4627e8ac555429d6438f22de0faa",
+          "virtual_now": "2026-12-08T15:02:31.000Z",
+          "statuses": [
+            "cancelled"
+          ],
+          "receipt_cents": 500,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.cancel"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 0
+        }
+      ],
+      "run_id": "seattle-paid-cancellation",
+      "locations": 57,
+      "routes": 3192,
+      "origin_id": "osm-way-363046838",
+      "destination_id": "osm-way-103052783",
+      "initial_data_sha256": "2e0f330c752fb99b563e3fd4cc8406aa6e9c5bfb33685685513e00dab6ad2c82",
+      "agent_cannot_reset": true,
+      "reset_replay_identical": true
+    },
+    {
+      "city_id": "seattle",
+      "scenario": "unavailable-retry",
+      "passed": true,
+      "replays": [
+        {
+          "iteration": 1,
+          "passed": true,
+          "checks": [
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Unavailable attempt is uncharged and has no receipt",
+            "Browser observes restored supply before requesting the retry quote",
+            "retry: quote uses the selected directed city route",
+            "retry: displayed price matches MCP and fare components",
+            "Retry creates a new quote for the same selected route",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests"
+          ],
+          "captures": [],
+          "state_file": "seattle-unavailable-retry-replay-1-state.json",
+          "final_data_sha256": "e033e3c8aebfe42b3a5c5791004f37c11e311d6246cdde1f2163984c303fa40a",
+          "virtual_now": "2026-12-08T15:11:03.000Z",
+          "statuses": [
+            "unavailable",
+            "completed"
+          ],
+          "receipt_cents": 853,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.quotes.create",
+            "uber.rides.request"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 5
+        },
+        {
+          "iteration": 2,
+          "passed": true,
+          "checks": [
+            "Reset restores the exact city seed, empty records and initial clock",
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Unavailable attempt is uncharged and has no receipt",
+            "Browser observes restored supply before requesting the retry quote",
+            "retry: quote uses the selected directed city route",
+            "retry: displayed price matches MCP and fare components",
+            "Retry creates a new quote for the same selected route",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests",
+            "Reset replay reproduces identical full business data and virtual time"
+          ],
+          "captures": [],
+          "state_file": "seattle-unavailable-retry-replay-2-state.json",
+          "final_data_sha256": "e033e3c8aebfe42b3a5c5791004f37c11e311d6246cdde1f2163984c303fa40a",
+          "virtual_now": "2026-12-08T15:11:03.000Z",
+          "statuses": [
+            "unavailable",
+            "completed"
+          ],
+          "receipt_cents": 853,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.quotes.create",
+            "uber.rides.request"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 0
+        }
+      ],
+      "run_id": "seattle-unavailable-retry",
+      "locations": 57,
+      "routes": 3192,
+      "origin_id": "osm-way-363046838",
+      "destination_id": "osm-way-103052783",
+      "initial_data_sha256": "2e0f330c752fb99b563e3fd4cc8406aa6e9c5bfb33685685513e00dab6ad2c82",
+      "agent_cannot_reset": true,
+      "reset_replay_identical": true
+    },
+    {
+      "city_id": "boston",
+      "scenario": "completed",
+      "passed": true,
+      "replays": [
+        {
+          "iteration": 1,
+          "passed": true,
+          "checks": [
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Lost booking response retries without a duplicate trip or charge",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests"
+          ],
+          "captures": [],
+          "state_file": "boston-completed-replay-1-state.json",
+          "final_data_sha256": "79a59cbe7a0dad4ba7abd2781aa0761e5f1378975e43fdb7d1998d7e590db937",
+          "virtual_now": "2026-12-08T15:10:46.000Z",
+          "statuses": [
+            "completed"
+          ],
+          "receipt_cents": 998,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.request"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 3
+        },
+        {
+          "iteration": 2,
+          "passed": true,
+          "checks": [
+            "Reset restores the exact city seed, empty records and initial clock",
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Lost booking response retries without a duplicate trip or charge",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests",
+            "Reset replay reproduces identical full business data and virtual time"
+          ],
+          "captures": [],
+          "state_file": "boston-completed-replay-2-state.json",
+          "final_data_sha256": "79a59cbe7a0dad4ba7abd2781aa0761e5f1378975e43fdb7d1998d7e590db937",
+          "virtual_now": "2026-12-08T15:10:46.000Z",
+          "statuses": [
+            "completed"
+          ],
+          "receipt_cents": 998,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.request"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 0
+        }
+      ],
+      "run_id": "boston-completed",
+      "locations": 65,
+      "routes": 4160,
+      "origin_id": "osm-way-405911515",
+      "destination_id": "osm-way-812981271",
+      "initial_data_sha256": "4fc718c14ea15ca9e8d53228bb7ca586afc8c37df769a02955816e8b07145e5a",
+      "agent_cannot_reset": true,
+      "reset_replay_identical": true
+    },
+    {
+      "city_id": "boston",
+      "scenario": "free-cancellation",
+      "passed": true,
+      "replays": [
+        {
+          "iteration": 1,
+          "passed": true,
+          "checks": [
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Cancellation boundary and explicit fee preview agree",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests"
+          ],
+          "captures": [],
+          "state_file": "boston-free-cancellation-replay-1-state.json",
+          "final_data_sha256": "4e65d144d14dcab0e0a2269292b5b9b468e3190f19f301f34199e206b604d182",
+          "virtual_now": "2026-12-08T15:02:30.000Z",
+          "statuses": [
+            "cancelled"
+          ],
+          "receipt_cents": 0,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.cancel"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 4
+        },
+        {
+          "iteration": 2,
+          "passed": true,
+          "checks": [
+            "Reset restores the exact city seed, empty records and initial clock",
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Cancellation boundary and explicit fee preview agree",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests",
+            "Reset replay reproduces identical full business data and virtual time"
+          ],
+          "captures": [],
+          "state_file": "boston-free-cancellation-replay-2-state.json",
+          "final_data_sha256": "4e65d144d14dcab0e0a2269292b5b9b468e3190f19f301f34199e206b604d182",
+          "virtual_now": "2026-12-08T15:02:30.000Z",
+          "statuses": [
+            "cancelled"
+          ],
+          "receipt_cents": 0,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.cancel"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 0
+        }
+      ],
+      "run_id": "boston-free-cancellation",
+      "locations": 65,
+      "routes": 4160,
+      "origin_id": "osm-way-405911515",
+      "destination_id": "osm-way-812981271",
+      "initial_data_sha256": "4fc718c14ea15ca9e8d53228bb7ca586afc8c37df769a02955816e8b07145e5a",
+      "agent_cannot_reset": true,
+      "reset_replay_identical": true
+    },
+    {
+      "city_id": "boston",
+      "scenario": "paid-cancellation",
+      "passed": true,
+      "replays": [
+        {
+          "iteration": 1,
+          "passed": true,
+          "checks": [
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Cancellation boundary and explicit fee preview agree",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests"
+          ],
+          "captures": [],
+          "state_file": "boston-paid-cancellation-replay-1-state.json",
+          "final_data_sha256": "0b3b325f11805ca61876d691608cb56e896320ba936200a1c1e8b75f82f19a95",
+          "virtual_now": "2026-12-08T15:02:31.000Z",
+          "statuses": [
+            "cancelled"
+          ],
+          "receipt_cents": 500,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.cancel"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 4
+        },
+        {
+          "iteration": 2,
+          "passed": true,
+          "checks": [
+            "Reset restores the exact city seed, empty records and initial clock",
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Cancellation boundary and explicit fee preview agree",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests",
+            "Reset replay reproduces identical full business data and virtual time"
+          ],
+          "captures": [],
+          "state_file": "boston-paid-cancellation-replay-2-state.json",
+          "final_data_sha256": "0b3b325f11805ca61876d691608cb56e896320ba936200a1c1e8b75f82f19a95",
+          "virtual_now": "2026-12-08T15:02:31.000Z",
+          "statuses": [
+            "cancelled"
+          ],
+          "receipt_cents": 500,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.cancel"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 0
+        }
+      ],
+      "run_id": "boston-paid-cancellation",
+      "locations": 65,
+      "routes": 4160,
+      "origin_id": "osm-way-405911515",
+      "destination_id": "osm-way-812981271",
+      "initial_data_sha256": "4fc718c14ea15ca9e8d53228bb7ca586afc8c37df769a02955816e8b07145e5a",
+      "agent_cannot_reset": true,
+      "reset_replay_identical": true
+    },
+    {
+      "city_id": "boston",
+      "scenario": "unavailable-retry",
+      "passed": true,
+      "replays": [
+        {
+          "iteration": 1,
+          "passed": true,
+          "checks": [
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Unavailable attempt is uncharged and has no receipt",
+            "Browser observes restored supply before requesting the retry quote",
+            "retry: quote uses the selected directed city route",
+            "retry: displayed price matches MCP and fare components",
+            "Retry creates a new quote for the same selected route",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests"
+          ],
+          "captures": [],
+          "state_file": "boston-unavailable-retry-replay-1-state.json",
+          "final_data_sha256": "3223c36982bf9e6815433933b16b8a08a0a66f8e16816c5c05c1ade289ca9805",
+          "virtual_now": "2026-12-08T15:11:46.000Z",
+          "statuses": [
+            "unavailable",
+            "completed"
+          ],
+          "receipt_cents": 998,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.quotes.create",
+            "uber.rides.request"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 5
+        },
+        {
+          "iteration": 2,
+          "passed": true,
+          "checks": [
+            "Reset restores the exact city seed, empty records and initial clock",
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Unavailable attempt is uncharged and has no receipt",
+            "Browser observes restored supply before requesting the retry quote",
+            "retry: quote uses the selected directed city route",
+            "retry: displayed price matches MCP and fare components",
+            "Retry creates a new quote for the same selected route",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests",
+            "Reset replay reproduces identical full business data and virtual time"
+          ],
+          "captures": [],
+          "state_file": "boston-unavailable-retry-replay-2-state.json",
+          "final_data_sha256": "3223c36982bf9e6815433933b16b8a08a0a66f8e16816c5c05c1ade289ca9805",
+          "virtual_now": "2026-12-08T15:11:46.000Z",
+          "statuses": [
+            "unavailable",
+            "completed"
+          ],
+          "receipt_cents": 998,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.quotes.create",
+            "uber.rides.request"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 0
+        }
+      ],
+      "run_id": "boston-unavailable-retry",
+      "locations": 65,
+      "routes": 4160,
+      "origin_id": "osm-way-405911515",
+      "destination_id": "osm-way-812981271",
+      "initial_data_sha256": "4fc718c14ea15ca9e8d53228bb7ca586afc8c37df769a02955816e8b07145e5a",
+      "agent_cannot_reset": true,
+      "reset_replay_identical": true
+    },
+    {
+      "city_id": "washington-dc",
+      "scenario": "completed",
+      "passed": true,
+      "replays": [
+        {
+          "iteration": 1,
+          "passed": true,
+          "checks": [
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Lost booking response retries without a duplicate trip or charge",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests"
+          ],
+          "captures": [],
+          "state_file": "washington-dc-completed-replay-1-state.json",
+          "final_data_sha256": "04e6fbb5fa61b8006d33aee8a6c3b00aba0215477a87a4aae875cd75a8f5b473",
+          "virtual_now": "2026-12-08T15:08:58.000Z",
+          "statuses": [
+            "completed"
+          ],
+          "receipt_cents": 965,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.request"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 3
+        },
+        {
+          "iteration": 2,
+          "passed": true,
+          "checks": [
+            "Reset restores the exact city seed, empty records and initial clock",
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Lost booking response retries without a duplicate trip or charge",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests",
+            "Reset replay reproduces identical full business data and virtual time"
+          ],
+          "captures": [],
+          "state_file": "washington-dc-completed-replay-2-state.json",
+          "final_data_sha256": "04e6fbb5fa61b8006d33aee8a6c3b00aba0215477a87a4aae875cd75a8f5b473",
+          "virtual_now": "2026-12-08T15:08:58.000Z",
+          "statuses": [
+            "completed"
+          ],
+          "receipt_cents": 965,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.request"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 0
+        }
+      ],
+      "run_id": "washington-dc-completed",
+      "locations": 64,
+      "routes": 4032,
+      "origin_id": "osm-node-13900334801",
+      "destination_id": "osm-node-759603168",
+      "initial_data_sha256": "0879caab97285db9aef37f949ad7613a9f73480ad49ccbcd74d8b63991bb1cb9",
+      "agent_cannot_reset": true,
+      "reset_replay_identical": true
+    },
+    {
+      "city_id": "washington-dc",
+      "scenario": "free-cancellation",
+      "passed": true,
+      "replays": [
+        {
+          "iteration": 1,
+          "passed": true,
+          "checks": [
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Cancellation boundary and explicit fee preview agree",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests"
+          ],
+          "captures": [],
+          "state_file": "washington-dc-free-cancellation-replay-1-state.json",
+          "final_data_sha256": "4d814c0e6babe9ec0a8eeb79d425115a4904647697755abfbcd02b0ce26493ba",
+          "virtual_now": "2026-12-08T15:02:30.000Z",
+          "statuses": [
+            "cancelled"
+          ],
+          "receipt_cents": 0,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.cancel"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 4
+        },
+        {
+          "iteration": 2,
+          "passed": true,
+          "checks": [
+            "Reset restores the exact city seed, empty records and initial clock",
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Cancellation boundary and explicit fee preview agree",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests",
+            "Reset replay reproduces identical full business data and virtual time"
+          ],
+          "captures": [],
+          "state_file": "washington-dc-free-cancellation-replay-2-state.json",
+          "final_data_sha256": "4d814c0e6babe9ec0a8eeb79d425115a4904647697755abfbcd02b0ce26493ba",
+          "virtual_now": "2026-12-08T15:02:30.000Z",
+          "statuses": [
+            "cancelled"
+          ],
+          "receipt_cents": 0,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.cancel"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 0
+        }
+      ],
+      "run_id": "washington-dc-free-cancellation",
+      "locations": 64,
+      "routes": 4032,
+      "origin_id": "osm-node-13900334801",
+      "destination_id": "osm-node-759603168",
+      "initial_data_sha256": "0879caab97285db9aef37f949ad7613a9f73480ad49ccbcd74d8b63991bb1cb9",
+      "agent_cannot_reset": true,
+      "reset_replay_identical": true
+    },
+    {
+      "city_id": "washington-dc",
+      "scenario": "paid-cancellation",
+      "passed": true,
+      "replays": [
+        {
+          "iteration": 1,
+          "passed": true,
+          "checks": [
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Cancellation boundary and explicit fee preview agree",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests"
+          ],
+          "captures": [],
+          "state_file": "washington-dc-paid-cancellation-replay-1-state.json",
+          "final_data_sha256": "3134b18a66e94e66311aa3517e3dc772ce0d4e809f6d40096a3bc52e6e97d677",
+          "virtual_now": "2026-12-08T15:02:31.000Z",
+          "statuses": [
+            "cancelled"
+          ],
+          "receipt_cents": 500,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.cancel"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 4
+        },
+        {
+          "iteration": 2,
+          "passed": true,
+          "checks": [
+            "Reset restores the exact city seed, empty records and initial clock",
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Cancellation boundary and explicit fee preview agree",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests",
+            "Reset replay reproduces identical full business data and virtual time"
+          ],
+          "captures": [],
+          "state_file": "washington-dc-paid-cancellation-replay-2-state.json",
+          "final_data_sha256": "3134b18a66e94e66311aa3517e3dc772ce0d4e809f6d40096a3bc52e6e97d677",
+          "virtual_now": "2026-12-08T15:02:31.000Z",
+          "statuses": [
+            "cancelled"
+          ],
+          "receipt_cents": 500,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.cancel"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 0
+        }
+      ],
+      "run_id": "washington-dc-paid-cancellation",
+      "locations": 64,
+      "routes": 4032,
+      "origin_id": "osm-node-13900334801",
+      "destination_id": "osm-node-759603168",
+      "initial_data_sha256": "0879caab97285db9aef37f949ad7613a9f73480ad49ccbcd74d8b63991bb1cb9",
+      "agent_cannot_reset": true,
+      "reset_replay_identical": true
+    },
+    {
+      "city_id": "washington-dc",
+      "scenario": "unavailable-retry",
+      "passed": true,
+      "replays": [
+        {
+          "iteration": 1,
+          "passed": true,
+          "checks": [
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Unavailable attempt is uncharged and has no receipt",
+            "Browser observes restored supply before requesting the retry quote",
+            "retry: quote uses the selected directed city route",
+            "retry: displayed price matches MCP and fare components",
+            "Retry creates a new quote for the same selected route",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests"
+          ],
+          "captures": [],
+          "state_file": "washington-dc-unavailable-retry-replay-1-state.json",
+          "final_data_sha256": "0e533ada669cec06c5a243cb0ea7187e76f36e99cd9447ef8ca5f0ea055ce09e",
+          "virtual_now": "2026-12-08T15:09:58.000Z",
+          "statuses": [
+            "unavailable",
+            "completed"
+          ],
+          "receipt_cents": 965,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.quotes.create",
+            "uber.rides.request"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 5
+        },
+        {
+          "iteration": 2,
+          "passed": true,
+          "checks": [
+            "Reset restores the exact city seed, empty records and initial clock",
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Unavailable attempt is uncharged and has no receipt",
+            "Browser observes restored supply before requesting the retry quote",
+            "retry: quote uses the selected directed city route",
+            "retry: displayed price matches MCP and fare components",
+            "Retry creates a new quote for the same selected route",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests",
+            "Reset replay reproduces identical full business data and virtual time"
+          ],
+          "captures": [],
+          "state_file": "washington-dc-unavailable-retry-replay-2-state.json",
+          "final_data_sha256": "0e533ada669cec06c5a243cb0ea7187e76f36e99cd9447ef8ca5f0ea055ce09e",
+          "virtual_now": "2026-12-08T15:09:58.000Z",
+          "statuses": [
+            "unavailable",
+            "completed"
+          ],
+          "receipt_cents": 965,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.quotes.create",
+            "uber.rides.request"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 0
+        }
+      ],
+      "run_id": "washington-dc-unavailable-retry",
+      "locations": 64,
+      "routes": 4032,
+      "origin_id": "osm-node-13900334801",
+      "destination_id": "osm-node-759603168",
+      "initial_data_sha256": "0879caab97285db9aef37f949ad7613a9f73480ad49ccbcd74d8b63991bb1cb9",
+      "agent_cannot_reset": true,
+      "reset_replay_identical": true
+    },
+    {
+      "city_id": "miami",
+      "scenario": "completed",
+      "passed": true,
+      "replays": [
+        {
+          "iteration": 1,
+          "passed": true,
+          "checks": [
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Lost booking response retries without a duplicate trip or charge",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests"
+          ],
+          "captures": [],
+          "state_file": "miami-completed-replay-1-state.json",
+          "final_data_sha256": "2ccf4722829c0e4b7eb8ddd3a5d8a904c041c5bba116199f77cc0239b7cc0081",
+          "virtual_now": "2026-12-08T15:09:04.000Z",
+          "statuses": [
+            "completed"
+          ],
+          "receipt_cents": 1130,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.request"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 3
+        },
+        {
+          "iteration": 2,
+          "passed": true,
+          "checks": [
+            "Reset restores the exact city seed, empty records and initial clock",
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Lost booking response retries without a duplicate trip or charge",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests",
+            "Reset replay reproduces identical full business data and virtual time"
+          ],
+          "captures": [],
+          "state_file": "miami-completed-replay-2-state.json",
+          "final_data_sha256": "2ccf4722829c0e4b7eb8ddd3a5d8a904c041c5bba116199f77cc0239b7cc0081",
+          "virtual_now": "2026-12-08T15:09:04.000Z",
+          "statuses": [
+            "completed"
+          ],
+          "receipt_cents": 1130,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.request"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 0
+        }
+      ],
+      "run_id": "miami-completed",
+      "locations": 63,
+      "routes": 3906,
+      "origin_id": "osm-way-1198194462",
+      "destination_id": "osm-way-287377089",
+      "initial_data_sha256": "661aa6452868a16f9833758f7436a30ef951a133d7e21ea9485424c256a36896",
+      "agent_cannot_reset": true,
+      "reset_replay_identical": true
+    },
+    {
+      "city_id": "miami",
+      "scenario": "free-cancellation",
+      "passed": true,
+      "replays": [
+        {
+          "iteration": 1,
+          "passed": true,
+          "checks": [
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Cancellation boundary and explicit fee preview agree",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests"
+          ],
+          "captures": [],
+          "state_file": "miami-free-cancellation-replay-1-state.json",
+          "final_data_sha256": "1194837c592eeb687cf4548a785c7eb9a69b93749d25c7488c6bdf75dfcf5d1d",
+          "virtual_now": "2026-12-08T15:02:30.000Z",
+          "statuses": [
+            "cancelled"
+          ],
+          "receipt_cents": 0,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.cancel"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 4
+        },
+        {
+          "iteration": 2,
+          "passed": true,
+          "checks": [
+            "Reset restores the exact city seed, empty records and initial clock",
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Cancellation boundary and explicit fee preview agree",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests",
+            "Reset replay reproduces identical full business data and virtual time"
+          ],
+          "captures": [],
+          "state_file": "miami-free-cancellation-replay-2-state.json",
+          "final_data_sha256": "1194837c592eeb687cf4548a785c7eb9a69b93749d25c7488c6bdf75dfcf5d1d",
+          "virtual_now": "2026-12-08T15:02:30.000Z",
+          "statuses": [
+            "cancelled"
+          ],
+          "receipt_cents": 0,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.cancel"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 0
+        }
+      ],
+      "run_id": "miami-free-cancellation",
+      "locations": 63,
+      "routes": 3906,
+      "origin_id": "osm-way-1198194462",
+      "destination_id": "osm-way-287377089",
+      "initial_data_sha256": "661aa6452868a16f9833758f7436a30ef951a133d7e21ea9485424c256a36896",
+      "agent_cannot_reset": true,
+      "reset_replay_identical": true
+    },
+    {
+      "city_id": "miami",
+      "scenario": "paid-cancellation",
+      "passed": true,
+      "replays": [
+        {
+          "iteration": 1,
+          "passed": true,
+          "checks": [
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Cancellation boundary and explicit fee preview agree",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests"
+          ],
+          "captures": [],
+          "state_file": "miami-paid-cancellation-replay-1-state.json",
+          "final_data_sha256": "4ed4cb250a33f4ad9bd4aef224239ff94e4cae7fcc84843e7caa0b3821010614",
+          "virtual_now": "2026-12-08T15:02:31.000Z",
+          "statuses": [
+            "cancelled"
+          ],
+          "receipt_cents": 500,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.cancel"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 4
+        },
+        {
+          "iteration": 2,
+          "passed": true,
+          "checks": [
+            "Reset restores the exact city seed, empty records and initial clock",
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Cancellation boundary and explicit fee preview agree",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests",
+            "Reset replay reproduces identical full business data and virtual time"
+          ],
+          "captures": [],
+          "state_file": "miami-paid-cancellation-replay-2-state.json",
+          "final_data_sha256": "4ed4cb250a33f4ad9bd4aef224239ff94e4cae7fcc84843e7caa0b3821010614",
+          "virtual_now": "2026-12-08T15:02:31.000Z",
+          "statuses": [
+            "cancelled"
+          ],
+          "receipt_cents": 500,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.cancel"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 0
+        }
+      ],
+      "run_id": "miami-paid-cancellation",
+      "locations": 63,
+      "routes": 3906,
+      "origin_id": "osm-way-1198194462",
+      "destination_id": "osm-way-287377089",
+      "initial_data_sha256": "661aa6452868a16f9833758f7436a30ef951a133d7e21ea9485424c256a36896",
+      "agent_cannot_reset": true,
+      "reset_replay_identical": true
+    },
+    {
+      "city_id": "miami",
+      "scenario": "unavailable-retry",
+      "passed": true,
+      "replays": [
+        {
+          "iteration": 1,
+          "passed": true,
+          "checks": [
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Unavailable attempt is uncharged and has no receipt",
+            "Browser observes restored supply before requesting the retry quote",
+            "retry: quote uses the selected directed city route",
+            "retry: displayed price matches MCP and fare components",
+            "Retry creates a new quote for the same selected route",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests"
+          ],
+          "captures": [],
+          "state_file": "miami-unavailable-retry-replay-1-state.json",
+          "final_data_sha256": "e20b8e831923274bd229a986c004f6de7213d694e33b92cef899aa51a136a2ce",
+          "virtual_now": "2026-12-08T15:10:04.000Z",
+          "statuses": [
+            "unavailable",
+            "completed"
+          ],
+          "receipt_cents": 1130,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.quotes.create",
+            "uber.rides.request"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 5
+        },
+        {
+          "iteration": 2,
+          "passed": true,
+          "checks": [
+            "Reset restores the exact city seed, empty records and initial clock",
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Unavailable attempt is uncharged and has no receipt",
+            "Browser observes restored supply before requesting the retry quote",
+            "retry: quote uses the selected directed city route",
+            "retry: displayed price matches MCP and fare components",
+            "Retry creates a new quote for the same selected route",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests",
+            "Reset replay reproduces identical full business data and virtual time"
+          ],
+          "captures": [],
+          "state_file": "miami-unavailable-retry-replay-2-state.json",
+          "final_data_sha256": "e20b8e831923274bd229a986c004f6de7213d694e33b92cef899aa51a136a2ce",
+          "virtual_now": "2026-12-08T15:10:04.000Z",
+          "statuses": [
+            "unavailable",
+            "completed"
+          ],
+          "receipt_cents": 1130,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.quotes.create",
+            "uber.rides.request"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 0
+        }
+      ],
+      "run_id": "miami-unavailable-retry",
+      "locations": 63,
+      "routes": 3906,
+      "origin_id": "osm-way-1198194462",
+      "destination_id": "osm-way-287377089",
+      "initial_data_sha256": "661aa6452868a16f9833758f7436a30ef951a133d7e21ea9485424c256a36896",
+      "agent_cannot_reset": true,
+      "reset_replay_identical": true
+    },
+    {
+      "city_id": "dallas",
+      "scenario": "completed",
+      "passed": true,
+      "replays": [
+        {
+          "iteration": 1,
+          "passed": true,
+          "checks": [
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Lost booking response retries without a duplicate trip or charge",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests"
+          ],
+          "captures": [],
+          "state_file": "dallas-completed-replay-1-state.json",
+          "final_data_sha256": "98d4a6b5ee726e1533324918ec6961f5bbf346090800efc157b5224b4f450095",
+          "virtual_now": "2026-12-08T15:09:23.000Z",
+          "statuses": [
+            "completed"
+          ],
+          "receipt_cents": 1024,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.request"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 3
+        },
+        {
+          "iteration": 2,
+          "passed": true,
+          "checks": [
+            "Reset restores the exact city seed, empty records and initial clock",
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Lost booking response retries without a duplicate trip or charge",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests",
+            "Reset replay reproduces identical full business data and virtual time"
+          ],
+          "captures": [],
+          "state_file": "dallas-completed-replay-2-state.json",
+          "final_data_sha256": "98d4a6b5ee726e1533324918ec6961f5bbf346090800efc157b5224b4f450095",
+          "virtual_now": "2026-12-08T15:09:23.000Z",
+          "statuses": [
+            "completed"
+          ],
+          "receipt_cents": 1024,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.request"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 0
+        }
+      ],
+      "run_id": "dallas-completed",
+      "locations": 62,
+      "routes": 3782,
+      "origin_id": "osm-way-471658449",
+      "destination_id": "osm-way-28542710",
+      "initial_data_sha256": "759e48da0b0576db59c9af266cba06d811f43f4a9c018b3872df1eeff211dbe6",
+      "agent_cannot_reset": true,
+      "reset_replay_identical": true
+    },
+    {
+      "city_id": "dallas",
+      "scenario": "free-cancellation",
+      "passed": true,
+      "replays": [
+        {
+          "iteration": 1,
+          "passed": true,
+          "checks": [
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Cancellation boundary and explicit fee preview agree",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests"
+          ],
+          "captures": [],
+          "state_file": "dallas-free-cancellation-replay-1-state.json",
+          "final_data_sha256": "82cc6a9143e1520d984522939bf9879fba480102d9ca15e8585d1baaa6ec7564",
+          "virtual_now": "2026-12-08T15:02:30.000Z",
+          "statuses": [
+            "cancelled"
+          ],
+          "receipt_cents": 0,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.cancel"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 4
+        },
+        {
+          "iteration": 2,
+          "passed": true,
+          "checks": [
+            "Reset restores the exact city seed, empty records and initial clock",
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Cancellation boundary and explicit fee preview agree",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests",
+            "Reset replay reproduces identical full business data and virtual time"
+          ],
+          "captures": [],
+          "state_file": "dallas-free-cancellation-replay-2-state.json",
+          "final_data_sha256": "82cc6a9143e1520d984522939bf9879fba480102d9ca15e8585d1baaa6ec7564",
+          "virtual_now": "2026-12-08T15:02:30.000Z",
+          "statuses": [
+            "cancelled"
+          ],
+          "receipt_cents": 0,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.cancel"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 0
+        }
+      ],
+      "run_id": "dallas-free-cancellation",
+      "locations": 62,
+      "routes": 3782,
+      "origin_id": "osm-way-471658449",
+      "destination_id": "osm-way-28542710",
+      "initial_data_sha256": "759e48da0b0576db59c9af266cba06d811f43f4a9c018b3872df1eeff211dbe6",
+      "agent_cannot_reset": true,
+      "reset_replay_identical": true
+    },
+    {
+      "city_id": "dallas",
+      "scenario": "paid-cancellation",
+      "passed": true,
+      "replays": [
+        {
+          "iteration": 1,
+          "passed": true,
+          "checks": [
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Cancellation boundary and explicit fee preview agree",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests"
+          ],
+          "captures": [],
+          "state_file": "dallas-paid-cancellation-replay-1-state.json",
+          "final_data_sha256": "c875ad016bc8789e996eceac74a89ee260cd0dbae04af2a828b574565d871576",
+          "virtual_now": "2026-12-08T15:02:31.000Z",
+          "statuses": [
+            "cancelled"
+          ],
+          "receipt_cents": 500,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.cancel"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 4
+        },
+        {
+          "iteration": 2,
+          "passed": true,
+          "checks": [
+            "Reset restores the exact city seed, empty records and initial clock",
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Cancellation boundary and explicit fee preview agree",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests",
+            "Reset replay reproduces identical full business data and virtual time"
+          ],
+          "captures": [],
+          "state_file": "dallas-paid-cancellation-replay-2-state.json",
+          "final_data_sha256": "c875ad016bc8789e996eceac74a89ee260cd0dbae04af2a828b574565d871576",
+          "virtual_now": "2026-12-08T15:02:31.000Z",
+          "statuses": [
+            "cancelled"
+          ],
+          "receipt_cents": 500,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.cancel"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 0
+        }
+      ],
+      "run_id": "dallas-paid-cancellation",
+      "locations": 62,
+      "routes": 3782,
+      "origin_id": "osm-way-471658449",
+      "destination_id": "osm-way-28542710",
+      "initial_data_sha256": "759e48da0b0576db59c9af266cba06d811f43f4a9c018b3872df1eeff211dbe6",
+      "agent_cannot_reset": true,
+      "reset_replay_identical": true
+    },
+    {
+      "city_id": "dallas",
+      "scenario": "unavailable-retry",
+      "passed": true,
+      "replays": [
+        {
+          "iteration": 1,
+          "passed": true,
+          "checks": [
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Unavailable attempt is uncharged and has no receipt",
+            "Browser observes restored supply before requesting the retry quote",
+            "retry: quote uses the selected directed city route",
+            "retry: displayed price matches MCP and fare components",
+            "Retry creates a new quote for the same selected route",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests"
+          ],
+          "captures": [],
+          "state_file": "dallas-unavailable-retry-replay-1-state.json",
+          "final_data_sha256": "49a1ff1d028a75c12a1424df2205119d37a4d1b83b158f062fb687e54107e401",
+          "virtual_now": "2026-12-08T15:10:23.000Z",
+          "statuses": [
+            "unavailable",
+            "completed"
+          ],
+          "receipt_cents": 1024,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.quotes.create",
+            "uber.rides.request"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 5
+        },
+        {
+          "iteration": 2,
+          "passed": true,
+          "checks": [
+            "Reset restores the exact city seed, empty records and initial clock",
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Unavailable attempt is uncharged and has no receipt",
+            "Browser observes restored supply before requesting the retry quote",
+            "retry: quote uses the selected directed city route",
+            "retry: displayed price matches MCP and fare components",
+            "Retry creates a new quote for the same selected route",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests",
+            "Reset replay reproduces identical full business data and virtual time"
+          ],
+          "captures": [],
+          "state_file": "dallas-unavailable-retry-replay-2-state.json",
+          "final_data_sha256": "49a1ff1d028a75c12a1424df2205119d37a4d1b83b158f062fb687e54107e401",
+          "virtual_now": "2026-12-08T15:10:23.000Z",
+          "statuses": [
+            "unavailable",
+            "completed"
+          ],
+          "receipt_cents": 1024,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.quotes.create",
+            "uber.rides.request"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 0
+        }
+      ],
+      "run_id": "dallas-unavailable-retry",
+      "locations": 62,
+      "routes": 3782,
+      "origin_id": "osm-way-471658449",
+      "destination_id": "osm-way-28542710",
+      "initial_data_sha256": "759e48da0b0576db59c9af266cba06d811f43f4a9c018b3872df1eeff211dbe6",
+      "agent_cannot_reset": true,
+      "reset_replay_identical": true
+    },
+    {
+      "city_id": "atlanta",
+      "scenario": "completed",
+      "passed": true,
+      "replays": [
+        {
+          "iteration": 1,
+          "passed": true,
+          "checks": [
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Lost booking response retries without a duplicate trip or charge",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests"
+          ],
+          "captures": [],
+          "state_file": "atlanta-completed-replay-1-state.json",
+          "final_data_sha256": "bdaf363571b8f5576fe7a3ea0823e0cc69f6b2ad14499b39335726e4cf55e408",
+          "virtual_now": "2026-12-08T15:10:48.000Z",
+          "statuses": [
+            "completed"
+          ],
+          "receipt_cents": 1205,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.request"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 3
+        },
+        {
+          "iteration": 2,
+          "passed": true,
+          "checks": [
+            "Reset restores the exact city seed, empty records and initial clock",
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Lost booking response retries without a duplicate trip or charge",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests",
+            "Reset replay reproduces identical full business data and virtual time"
+          ],
+          "captures": [],
+          "state_file": "atlanta-completed-replay-2-state.json",
+          "final_data_sha256": "bdaf363571b8f5576fe7a3ea0823e0cc69f6b2ad14499b39335726e4cf55e408",
+          "virtual_now": "2026-12-08T15:10:48.000Z",
+          "statuses": [
+            "completed"
+          ],
+          "receipt_cents": 1205,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.request"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 0
+        }
+      ],
+      "run_id": "atlanta-completed",
+      "locations": 64,
+      "routes": 4032,
+      "origin_id": "osm-way-1300599069",
+      "destination_id": "osm-way-269639779",
+      "initial_data_sha256": "ee7a889f6d7c89bd87dec47c916e305f88fdf9cd424f024273dfe890010308c3",
+      "agent_cannot_reset": true,
+      "reset_replay_identical": true
+    },
+    {
+      "city_id": "atlanta",
+      "scenario": "free-cancellation",
+      "passed": true,
+      "replays": [
+        {
+          "iteration": 1,
+          "passed": true,
+          "checks": [
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Cancellation boundary and explicit fee preview agree",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests"
+          ],
+          "captures": [],
+          "state_file": "atlanta-free-cancellation-replay-1-state.json",
+          "final_data_sha256": "0020bc219dbd099982f850b1a5ee8b6e966a6ea1929da960424bf081dba9434c",
+          "virtual_now": "2026-12-08T15:02:30.000Z",
+          "statuses": [
+            "cancelled"
+          ],
+          "receipt_cents": 0,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.cancel"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 4
+        },
+        {
+          "iteration": 2,
+          "passed": true,
+          "checks": [
+            "Reset restores the exact city seed, empty records and initial clock",
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Cancellation boundary and explicit fee preview agree",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests",
+            "Reset replay reproduces identical full business data and virtual time"
+          ],
+          "captures": [],
+          "state_file": "atlanta-free-cancellation-replay-2-state.json",
+          "final_data_sha256": "0020bc219dbd099982f850b1a5ee8b6e966a6ea1929da960424bf081dba9434c",
+          "virtual_now": "2026-12-08T15:02:30.000Z",
+          "statuses": [
+            "cancelled"
+          ],
+          "receipt_cents": 0,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.cancel"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 0
+        }
+      ],
+      "run_id": "atlanta-free-cancellation",
+      "locations": 64,
+      "routes": 4032,
+      "origin_id": "osm-way-1300599069",
+      "destination_id": "osm-way-269639779",
+      "initial_data_sha256": "ee7a889f6d7c89bd87dec47c916e305f88fdf9cd424f024273dfe890010308c3",
+      "agent_cannot_reset": true,
+      "reset_replay_identical": true
+    },
+    {
+      "city_id": "atlanta",
+      "scenario": "paid-cancellation",
+      "passed": true,
+      "replays": [
+        {
+          "iteration": 1,
+          "passed": true,
+          "checks": [
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Cancellation boundary and explicit fee preview agree",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests"
+          ],
+          "captures": [],
+          "state_file": "atlanta-paid-cancellation-replay-1-state.json",
+          "final_data_sha256": "bffad7928a292db9e6deedc5e4f300605fe1d780e1c12d86d5ddadea7ff03582",
+          "virtual_now": "2026-12-08T15:02:31.000Z",
+          "statuses": [
+            "cancelled"
+          ],
+          "receipt_cents": 500,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.cancel"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 4
+        },
+        {
+          "iteration": 2,
+          "passed": true,
+          "checks": [
+            "Reset restores the exact city seed, empty records and initial clock",
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Cancellation boundary and explicit fee preview agree",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests",
+            "Reset replay reproduces identical full business data and virtual time"
+          ],
+          "captures": [],
+          "state_file": "atlanta-paid-cancellation-replay-2-state.json",
+          "final_data_sha256": "bffad7928a292db9e6deedc5e4f300605fe1d780e1c12d86d5ddadea7ff03582",
+          "virtual_now": "2026-12-08T15:02:31.000Z",
+          "statuses": [
+            "cancelled"
+          ],
+          "receipt_cents": 500,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.rides.cancel"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 0
+        }
+      ],
+      "run_id": "atlanta-paid-cancellation",
+      "locations": 64,
+      "routes": 4032,
+      "origin_id": "osm-way-1300599069",
+      "destination_id": "osm-way-269639779",
+      "initial_data_sha256": "ee7a889f6d7c89bd87dec47c916e305f88fdf9cd424f024273dfe890010308c3",
+      "agent_cannot_reset": true,
+      "reset_replay_identical": true
+    },
+    {
+      "city_id": "atlanta",
+      "scenario": "unavailable-retry",
+      "passed": true,
+      "replays": [
+        {
+          "iteration": 1,
+          "passed": true,
+          "checks": [
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Unavailable attempt is uncharged and has no receipt",
+            "Browser observes restored supply before requesting the retry quote",
+            "retry: quote uses the selected directed city route",
+            "retry: displayed price matches MCP and fare components",
+            "Retry creates a new quote for the same selected route",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests"
+          ],
+          "captures": [],
+          "state_file": "atlanta-unavailable-retry-replay-1-state.json",
+          "final_data_sha256": "f02417eaf111d7adff0aec7900570e0302c263e378524a6f73e7df7654dd2aba",
+          "virtual_now": "2026-12-08T15:11:48.000Z",
+          "statuses": [
+            "unavailable",
+            "completed"
+          ],
+          "receipt_cents": 1205,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.quotes.create",
+            "uber.rides.request"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 5
+        },
+        {
+          "iteration": 2,
+          "passed": true,
+          "checks": [
+            "Reset restores the exact city seed, empty records and initial clock",
+            "GUI and Agent MCP identify the selected city",
+            "first: quote uses the selected directed city route",
+            "first: displayed price matches MCP and fare components",
+            "Unavailable attempt is uncharged and has no receipt",
+            "Browser observes restored supply before requesting the retry quote",
+            "retry: quote uses the selected directed city route",
+            "retry: displayed price matches MCP and fare components",
+            "Retry creates a new quote for the same selected route",
+            "Automatic Infra driver produces the complete expected status sequence",
+            "Exactly one settlement; GUI receipt and independent MCP records agree",
+            "Correct city road graphics and route geometry loaded locally",
+            "Reload and Activity preserve every trip and reopen the same receipt",
+            "Mobile receipt has no horizontal overflow",
+            "No browser errors or nonlocal requests",
+            "Reset replay reproduces identical full business data and virtual time"
+          ],
+          "captures": [],
+          "state_file": "atlanta-unavailable-retry-replay-2-state.json",
+          "final_data_sha256": "f02417eaf111d7adff0aec7900570e0302c263e378524a6f73e7df7654dd2aba",
+          "virtual_now": "2026-12-08T15:11:48.000Z",
+          "statuses": [
+            "unavailable",
+            "completed"
+          ],
+          "receipt_cents": 1205,
+          "rider_writes": [
+            "uber.quotes.create",
+            "uber.rides.request",
+            "uber.quotes.create",
+            "uber.rides.request"
+          ],
+          "browser_errors": [],
+          "external_requests": [],
+          "omitted_capture_count": 0
+        }
+      ],
+      "run_id": "atlanta-unavailable-retry",
+      "locations": 64,
+      "routes": 4032,
+      "origin_id": "osm-way-1300599069",
+      "destination_id": "osm-way-269639779",
+      "initial_data_sha256": "ee7a889f6d7c89bd87dec47c916e305f88fdf9cd424f024273dfe890010308c3",
+      "agent_cannot_reset": true,
+      "reset_replay_identical": true
+    }
+  ],
+  "passed_cases": 40,
+  "passed_replays": 80,
+  "finished_at": "2026-12-31T02:29:26.555Z"
+}
