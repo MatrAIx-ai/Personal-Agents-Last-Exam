@@ -1,0 +1,554 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "creelpass",
+  "timezone": "America/Los_Angeles",
+  "product": "WDFW (WILD licensing and wdfw.wa.gov fishing pages)",
+  "seed_files": [
+    "data/evaluation/seed.json"
+  ],
+  "labels": "evidence/data/labels.json",
+  "kinds": [
+    {
+      "kind": "waters",
+      "path": "waters",
+      "id_field": "water_id",
+      "date_field": null,
+      "public": true,
+      "catalogue": true,
+      "filters": [
+        "kind"
+      ],
+      "distribution_fields": [
+        "kind",
+        "county"
+      ],
+      "picture_fields": [
+        "map",
+        "photo.file"
+      ],
+      "public_fields": [
+        "name",
+        "county",
+        "location.name",
+        "photo.title",
+        "photo.credit",
+        "photo.source_url"
+      ],
+      "identifying_fields": []
+    },
+    {
+      "kind": "editions",
+      "path": "editions",
+      "id_field": "edition",
+      "date_field": null,
+      "public": true,
+      "public_fields": [
+        "title",
+        "source_url"
+      ],
+      "identifying_fields": []
+    },
+    {
+      "kind": "pamphlet_rules",
+      "path": "pamphlet_rules",
+      "id_field": "rule_id",
+      "date_field": null,
+      "public": true,
+      "text_fields": [
+        "season_text",
+        "notes"
+      ],
+      "text_policy": "facts-only",
+      "public_fields": [
+        "season_text",
+        "notes"
+      ],
+      "identifying_fields": []
+    },
+    {
+      "kind": "emergency_rules",
+      "path": "emergency_rules",
+      "id_field": "rule_id",
+      "date_field": "published_at",
+      "public": true,
+      "time_sensitive": true,
+      "text_fields": [
+        "summary",
+        "reason"
+      ],
+      "text_policy": "facts-only",
+      "public_fields": [
+        "summary",
+        "reason",
+        "citation.url"
+      ],
+      "identifying_fields": []
+    },
+    {
+      "kind": "stocking",
+      "path": "stocking",
+      "id_field": "plant_id",
+      "date_field": "released_on",
+      "public": true,
+      "distribution_fields": [
+        "species",
+        "lifestage"
+      ],
+      "public_fields": [
+        "facility"
+      ],
+      "identifying_fields": []
+    },
+    {
+      "kind": "creel",
+      "path": "creel",
+      "id_field": "survey_id",
+      "date_field": "survey_date",
+      "public": true,
+      "distribution_fields": [
+        "crc_area"
+      ],
+      "public_fields": [
+        "site",
+        "fishery"
+      ],
+      "identifying_fields": []
+    },
+    {
+      "kind": "products",
+      "path": "products",
+      "id_field": "product_id",
+      "date_field": null,
+      "public": true,
+      "time_sensitive": true,
+      "catalogue": true,
+      "filters": [
+        "kind"
+      ],
+      "text_fields": [
+        "description"
+      ],
+      "text_policy": "rewritten",
+      "public_fields": [
+        "name"
+      ],
+      "identifying_fields": []
+    },
+    {
+      "kind": "fee_versions",
+      "path": "fee_versions",
+      "id_field": "fee_version_id",
+      "date_field": null,
+      "public": true,
+      "time_sensitive": true,
+      "text_fields": [
+        "note"
+      ],
+      "text_policy": "rewritten",
+      "public_fields": [
+        "label",
+        "source_url"
+      ],
+      "identifying_fields": []
+    },
+    {
+      "kind": "dealers",
+      "path": "dealers",
+      "id_field": "dealer_id",
+      "date_field": null,
+      "public": true,
+      "distribution_fields": [
+        "county"
+      ],
+      "public_fields": [
+        "name",
+        "city",
+        "county"
+      ],
+      "identifying_fields": []
+    },
+    {
+      "kind": "members",
+      "path": "members",
+      "id_field": "member_id",
+      "date_field": null,
+      "public": false,
+      "reason": "the invented household; WILD never publishes customers",
+      "people_fields": [
+        "first_name",
+        "last_name",
+        "date_of_birth",
+        "customer_no"
+      ],
+      "people": "invented"
+    },
+    {
+      "kind": "purchases",
+      "path": "purchases",
+      "id_field": "purchase_id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "the household's own orders, replayed through the App's handlers",
+      "people_fields": [
+        "lines"
+      ],
+      "people": "invented",
+      "public_references": {
+        "dealer_label": "dealers.name"
+      }
+    },
+    {
+      "kind": "privileges",
+      "path": "privileges",
+      "id_field": "privilege_id",
+      "date_field": "valid_from",
+      "public": false,
+      "reason": "the household's licenses and endorsements, issued by those orders"
+    },
+    {
+      "kind": "cards",
+      "path": "cards",
+      "id_field": "card_id",
+      "date_field": "valid_from",
+      "public": false,
+      "reason": "the household's catch record cards and their entries"
+    },
+    {
+      "kind": "trips",
+      "path": "trips",
+      "id_field": "trip_id",
+      "date_field": "date",
+      "public": false,
+      "reason": "the household's planned trips"
+    },
+    {
+      "kind": "alerts",
+      "path": "alerts",
+      "id_field": "subscription_id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "the household's rule-change subscriptions"
+    },
+    {
+      "kind": "notifications",
+      "path": "notifications",
+      "id_field": "notification_id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "the household's notifications, written by the App's event handlers"
+    },
+    {
+      "kind": "quotes",
+      "path": "quotes",
+      "id_field": "quote_id",
+      "date_field": null,
+      "public": false,
+      "reason": "checkout quotes; empty at the start of a run"
+    },
+    {
+      "kind": "previews",
+      "path": "previews",
+      "id_field": "preview_id",
+      "date_field": null,
+      "public": false,
+      "reason": "report previews; empty at the start of a run"
+    },
+    {
+      "kind": "activity",
+      "path": "activity",
+      "id_field": "seq",
+      "date_field": null,
+      "public": false,
+      "reason": "the App's activity log; empty at the start of a run"
+    }
+  ],
+  "selection": "Waters: the 85 lakes in King, Snohomish, Pierce and Kitsap counties that received the most legal-size trout plants in 2025-2026 (Lake Geneva, Lake Meridian and Lake Morton always kept) and that match one GNIS lake in the same county (Lake Sawyer chosen by hand: GNIS has two in King County and the name rule picked the mountain lake, not the Black Diamond reservoir WDFW stocks), Lake Washington and Lake Sammamish (creel catch areas), the 9 rivers with Puget Sound creel surveys, and marine areas 5-13. Stocking and creel: every collected row for those waters dated 2025-01-01 to 2026-12-31. Register: every emergency-rule item that names one of those waters or a marine area 5-13. Pamphlet: statewide lake, river and marine rules, salmon seasons for Marine Areas 5-13 and the 9 rivers by reach, and each kept lake's special rules in the 2024-25, 2025-26 and 2026-27 editions. Products: the fishing licenses, endorsements and cards a Puget Sound angler buys (razor clam, Columbia River and package licenses left out). Dealers: every dealer the WDFW dealer search lists in the four counties.",
+  "product_counts": [
+    {
+      "kind": "waters",
+      "query": "Lakes in King, Snohomish, Pierce and Kitsap counties stocked with trout or kokanee in 2025-2026 (data.wa.gov Fish Plants); the App holds 87 lakes, 9 rivers and 10 marine areas",
+      "count": 201,
+      "captured": "2026-12-28"
+    },
+    {
+      "kind": "products",
+      "query": "Fishing licenses, endorsements and catch record cards priced on the WDFW fee table in force (archived 2026-07-16)",
+      "count": 17,
+      "captured": "2026-12-28"
+    }
+  ],
+  "note": "Sources (URL, licence, collection.collected_at) are declared once, in data/evaluation/dataset.json; run the check with --dataset data/evaluation/dataset.json. local_collection, local_distributions and leak_scan are written by collect_stats.py from the raw folder, which stays on the contributor's machine.",
+  "clocks": {
+    "data/evaluation/seed.json": "2026-12-31T23:59:00-08:00"
+  },
+  "product_domains": [
+    "wdfw.wa.gov",
+    "fishhunt.dfw.wa.gov"
+  ],
+  "pictures": {
+    "policy": "Water maps are USGS Topo exports from The National Map, one per water. Photographs of 56 of the 106 waters (every water searched; evidence/data/photo-search.md) and 2 page photographs are Wikimedia Commons renditions under CC0, public domain, CC BY or CC BY-SA, each shown with its author, licence and source (gui/public/photos/credits.json). No WDFW, WILD or eRegulations images are shipped.",
+    "licence": "Maps: U.S. Public Domain (USGS), credit \"Map: U.S. Geological Survey, The National Map\". Photographs: per photo in gui/public/photos/credits.json."
+  },
+  "local_collection": [
+    {
+      "kind": "waters",
+      "records": 222,
+      "pages": 3,
+      "raw_files": 3,
+      "raw_bytes": 41971687,
+      "raw_list_sha256": "5fa86820b5556884556f4ebb89a7de2d6e21108bce4fcfd4d24ec1c52dab39fd",
+      "by_source": {
+        "wdfw-fish-plants": 201,
+        "usgs-gnis": 11,
+        "wa-pamphlet": 10
+      },
+      "by_month": {
+        "2026-12": 222
+      },
+      "dates": [
+        "2026-12-28"
+      ]
+    },
+    {
+      "kind": "editions",
+      "records": 3,
+      "pages": 3,
+      "raw_files": 3,
+      "raw_bytes": 97296226,
+      "raw_list_sha256": "420cc32b3d5adfa59e7b17134661705014d1ec966f5f93006f1eab6e78bb79d4",
+      "by_source": {
+        "wa-pamphlet": 3
+      },
+      "by_month": {
+        "2026-12": 3
+      },
+      "dates": [
+        "2026-12-28"
+      ]
+    },
+    {
+      "kind": "pamphlet_rules",
+      "records": 1694,
+      "pages": 3,
+      "raw_files": 3,
+      "raw_bytes": 97296226,
+      "raw_list_sha256": "420cc32b3d5adfa59e7b17134661705014d1ec966f5f93006f1eab6e78bb79d4",
+      "by_source": {
+        "wa-pamphlet": 1694
+      },
+      "by_month": {
+        "2026-12": 1694
+      },
+      "dates": [
+        "2026-12-28"
+      ]
+    },
+    {
+      "kind": "emergency_rules",
+      "records": 423,
+      "pages": 78,
+      "raw_files": 78,
+      "raw_bytes": 487164,
+      "raw_list_sha256": "7f7b98cf3d6ff8dbc401718d3b45b5fc9db1459f2f2727acdb9eedd406e1fd49",
+      "by_source": {
+        "wa-register": 423
+      },
+      "by_month": {
+        "2024-12": 9,
+        "2025-02": 15,
+        "2025-04": 26,
+        "2025-05": 10,
+        "2025-06": 74,
+        "2025-07": 53,
+        "2025-08": 56,
+        "2025-09": 5,
+        "2025-10": 9,
+        "2025-11": 4,
+        "2026-02": 6,
+        "2026-03": 3,
+        "2026-04": 7,
+        "2026-05": 29,
+        "2026-06": 16,
+        "2026-07": 22,
+        "2026-08": 29,
+        "2026-09": 27,
+        "2026-10": 11,
+        "2026-11": 12
+      },
+      "dates": [
+        "2026-12-28"
+      ]
+    },
+    {
+      "kind": "stocking",
+      "records": 6329,
+      "pages": 1,
+      "raw_files": 1,
+      "raw_bytes": 4174492,
+      "raw_list_sha256": "928221abd310767a0177c096254003ff5080edfcda9d898db7d37e9510a4ccf0",
+      "by_source": {
+        "wdfw-fish-plants": 6329
+      },
+      "by_month": {
+        "2025-01": 56,
+        "2025-02": 80,
+        "2025-03": 428,
+        "2025-04": 942,
+        "2025-05": 739,
+        "2025-06": 289,
+        "2025-07": 81,
+        "2025-08": 109,
+        "2025-09": 144,
+        "2025-10": 191,
+        "2025-11": 96,
+        "2025-12": 49,
+        "2026-01": 46,
+        "2026-02": 120,
+        "2026-03": 455,
+        "2026-04": 966,
+        "2026-05": 702,
+        "2026-06": 234,
+        "2026-07": 100,
+        "2026-08": 75,
+        "2026-09": 108,
+        "2026-10": 195,
+        "2026-11": 87,
+        "2026-12": 37
+      },
+      "dates": [
+        "2026-12-28"
+      ]
+    },
+    {
+      "kind": "creel",
+      "records": 2414,
+      "pages": 1,
+      "raw_files": 1,
+      "raw_bytes": 2176010,
+      "raw_list_sha256": "ece51570f86531b09973c87d2858963d31ca45fe692a65491f2745abd948fae9",
+      "by_source": {
+        "wdfw-creel": 2414
+      },
+      "by_month": {
+        "2025-01": 192,
+        "2025-02": 166,
+        "2025-03": 143,
+        "2025-04": 24,
+        "2025-05": 40,
+        "2025-06": 76,
+        "2025-07": 52,
+        "2025-08": 31,
+        "2025-09": 165,
+        "2025-10": 260,
+        "2025-11": 146,
+        "2025-12": 104,
+        "2026-01": 158,
+        "2026-02": 122,
+        "2026-03": 98,
+        "2026-04": 7,
+        "2026-05": 46,
+        "2026-06": 33,
+        "2026-07": 21,
+        "2026-08": 30,
+        "2026-09": 147,
+        "2026-10": 209,
+        "2026-11": 38,
+        "2026-12": 106
+      },
+      "dates": [
+        "2026-12-28"
+      ]
+    },
+    {
+      "kind": "products",
+      "records": 19,
+      "pages": 2,
+      "raw_files": 2,
+      "raw_bytes": 34307304,
+      "raw_list_sha256": "db1587536c90bee95552f275b78aca1b7f23a3740659bf2e5dbbf00e322c28be",
+      "by_source": {
+        "wdfw-fees": 17,
+        "wa-pamphlet": 2
+      },
+      "by_month": {
+        "2026-12": 19
+      },
+      "dates": [
+        "2026-12-28"
+      ]
+    },
+    {
+      "kind": "fee_versions",
+      "records": 3,
+      "pages": 3,
+      "raw_files": 3,
+      "raw_bytes": 140935,
+      "raw_list_sha256": "d3f8109379d0ca9a83be44e7732b85e3b0112591d07ef3a154539752961abbd4",
+      "by_source": {
+        "wdfw-fees": 3
+      },
+      "by_month": {
+        "2026-12": 3
+      },
+      "dates": [
+        "2026-12-28"
+      ]
+    },
+    {
+      "kind": "dealers",
+      "records": 127,
+      "pages": 9,
+      "raw_files": 9,
+      "raw_bytes": 434489,
+      "raw_list_sha256": "79c00e313b8b39a1126888ceb4d0324b7c52c1d2f7a90e3bc5dba37d218b9912",
+      "by_source": {
+        "wdfw-dealers": 127
+      },
+      "by_month": {
+        "2026-12": 127
+      },
+      "dates": [
+        "2026-12-28"
+      ]
+    }
+  ],
+  "local_distributions": {
+    "stocking": {
+      "species": {
+        "rainbow_trout": 3170,
+        "cutthroat_trout": 457,
+        "chinook": 736,
+        "chum": 195,
+        "coho": 660,
+        "steelhead": 294,
+        "sockeye": 198,
+        "kokanee": 203,
+        "brown_trout": 142,
+        "tiger_trout": 93,
+        "brook_trout": 95,
+        "Sturgeon White": 7,
+        "Tiger Muskie": 14,
+        "channel_catfish": 36,
+        "Golden Trout": 28,
+        "pink": 1
+      },
+      "lifestage": {
+        "Legals": 2722,
+        "Yearling": 714,
+        "Fry": 1526,
+        "Emergent fry": 293,
+        "Fingerling": 211,
+        "Smolt": 264,
+        "Fed fry": 124,
+        "Zero": 469,
+        "None": 6
+      }
+    }
+  },
+  "leak_scan": {
+    "run_at": "2026-12-29",
+    "terms": 0,
+    "hits": 0,
+    "covers": []
+  }
+}

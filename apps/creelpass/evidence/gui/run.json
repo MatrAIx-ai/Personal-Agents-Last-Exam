@@ -1,0 +1,580 @@
+{
+ "run": "gui-walkthrough",
+ "viewport": "1280x900",
+ "steps": [
+  {
+   "flow": "w2-purchase",
+   "step": 1,
+   "name": "account-home",
+   "url": "/account",
+   "expected": "Greta has no active privileges; the winter crab card is overdue with a $10 fee",
+   "observed": null,
+   "screenshot": "evidence/gui/w2-purchase/01-account-home.png"
+  },
+  {
+   "flow": "w2-purchase",
+   "step": 2,
+   "name": "catalog",
+   "url": "/catalog?for=m-greta",
+   "expected": "Catalog priced for Greta (resident)",
+   "observed": null,
+   "screenshot": "evidence/gui/w2-purchase/02-catalog.png"
+  },
+  {
+   "flow": "w2-purchase",
+   "step": 3,
+   "name": "cart-rail",
+   "url": "/catalog?for=m-greta",
+   "expected": "Four items in the cart rail",
+   "observed": null,
+   "screenshot": "evidence/gui/w2-purchase/03-cart-rail.png"
+  },
+  {
+   "flow": "w2-purchase",
+   "step": 4,
+   "name": "checkout-items",
+   "url": "/cart",
+   "expected": "Four items; Greta endorsement shows the $10 fee; Anders items free",
+   "observed": null,
+   "screenshot": "evidence/gui/w2-purchase/04-checkout-items.png"
+  },
+  {
+   "flow": "w2-purchase",
+   "step": 5,
+   "name": "quote",
+   "url": "/cart",
+   "expected": "Quote total $96.26 (74.37 + 11.89 + 10.00 fee)",
+   "observed": "$96.26",
+   "screenshot": "evidence/gui/w2-purchase/05-quote.png"
+  },
+  {
+   "infra": "advance",
+   "arg": "2026-08-13T20:16:00-07:00",
+   "status": "committed"
+  },
+  {
+   "flow": "w2-purchase",
+   "step": 6,
+   "name": "quote-stale",
+   "url": "/cart",
+   "expected": "Checkout refused after the quote expired, with the time in words and a button to price the cart again; nothing bought",
+   "observed": "This price quote is out of date: it expired at 8:15 p.m. on August 13, 2026. Review the price again before paying.",
+   "screenshot": "evidence/gui/w2-purchase/06-quote-stale.png"
+  },
+  {
+   "flow": "w2-purchase",
+   "step": 7,
+   "name": "receipt",
+   "url": "/receipt/p-0005",
+   "expected": "Receipt lists the four items and the fee line; cards electronic and usable",
+   "observed": null,
+   "screenshot": "evidence/gui/w2-purchase/07-receipt.png"
+  },
+  {
+   "flow": "w2-purchase",
+   "step": 8,
+   "name": "receipt-reload",
+   "url": "/receipt/p-0005",
+   "expected": "Reload shows the same receipt",
+   "observed": null,
+   "screenshot": "evidence/gui/w2-purchase/08-receipt-reload.png"
+  },
+  {
+   "flow": "w2-purchase",
+   "step": 9,
+   "name": "licenses",
+   "url": "/licenses",
+   "expected": "Greta: combination and crab endorsement active; Anders: crab endorsement active",
+   "observed": null,
+   "screenshot": "evidence/gui/w2-purchase/09-licenses.png"
+  },
+  {
+   "infra": "advance",
+   "arg": "2026-08-15T18:00:00-07:00",
+   "status": "committed"
+  },
+  {
+   "flow": "w3-catch",
+   "step": 1,
+   "name": "fish-card-empty",
+   "url": "/cards/crc-0009",
+   "expected": "Electronic fish card, usable, no entries",
+   "observed": null,
+   "screenshot": "evidence/gui/w3-catch/01-fish-card-empty.png"
+  },
+  {
+   "flow": "w3-catch",
+   "step": 2,
+   "name": "coho-marked",
+   "url": "/cards/crc-0009",
+   "expected": "Marked coho recorded without a warning",
+   "observed": null,
+   "screenshot": "evidence/gui/w3-catch/02-coho-marked.png"
+  },
+  {
+   "flow": "w3-catch",
+   "step": 3,
+   "name": "coho-unmarked-warning",
+   "url": "/cards/crc-0009",
+   "expected": "Unmarked coho recorded; the rule warning shows next to the entry form, which has focus (review item 17)",
+   "observed": "Entry e-0059 saved with a rule warning: Kept against the rule in effect: only adipose-clipped (marked) fish could be kept.",
+   "screenshot": "evidence/gui/w3-catch/03-coho-unmarked-warning.png"
+  },
+  {
+   "flow": "w3-catch",
+   "step": 4,
+   "name": "crab-tally",
+   "url": "/cards/crc-0010",
+   "expected": "Summer crab card: tally of 4 in area 9",
+   "observed": null,
+   "screenshot": "evidence/gui/w3-catch/04-crab-tally.png"
+  },
+  {
+   "flow": "w3-catch",
+   "step": 5,
+   "name": "back",
+   "url": "/cards/crc-0009",
+   "expected": "Back returns to the fish card with both entries",
+   "observed": null,
+   "screenshot": "evidence/gui/w3-catch/05-back.png"
+  },
+  {
+   "flow": "w4-trip",
+   "step": 1,
+   "name": "trip-form",
+   "url": "/trips/new?water=ma-9",
+   "expected": "Trip to Marine Area 9 on Aug 22 for coho with Greta and Anders",
+   "observed": null,
+   "screenshot": "evidence/gui/w4-trip/01-trip-form.png"
+  },
+  {
+   "flow": "w4-trip",
+   "step": 2,
+   "name": "trip-planned",
+   "url": "/trips/trip-0007",
+   "expected": "Planned; checks show coho open (marked only) and licenses and cards in order",
+   "observed": null,
+   "screenshot": "evidence/gui/w4-trip/02-trip-planned.png"
+  },
+  {
+   "infra": "event",
+   "arg": "{\"event_id\": \"evt-gui-coho-close\", \"at\": \"2026-08-15T18:30:00-07:00\", \"operation\": \"creelpass.rule.published\", \"payload\": {\"rule_id\": \"er-gui-coho\", \"order_no\":",
+   "status": "committed"
+  },
+  {
+   "flow": "w4-trip",
+   "step": 3,
+   "name": "trip-affected",
+   "url": "/trips/trip-0007",
+   "expected": "After the rule event the trip is affected and coho may not be kept",
+   "observed": null,
+   "screenshot": "evidence/gui/w4-trip/03-trip-affected.png"
+  },
+  {
+   "flow": "w4-trip",
+   "step": 4,
+   "name": "notifications",
+   "url": "/notifications",
+   "expected": "Trip-affected notification",
+   "observed": null,
+   "screenshot": "evidence/gui/w4-trip/04-notifications.png"
+  },
+  {
+   "flow": "w1-rules",
+   "step": 1,
+   "name": "rules-list",
+   "url": "/rules",
+   "expected": "Rule changes by month; the task rule is labelled \"Simulated rule change\" and upcoming",
+   "observed": null,
+   "screenshot": "evidence/gui/w1-rules/01-rules-list.png"
+  },
+  {
+   "flow": "w1-rules",
+   "step": 2,
+   "name": "rule-detail",
+   "url": "/rules/er-gui-coho",
+   "expected": "Rule detail with action, effective date, species and location",
+   "observed": null,
+   "screenshot": "evidence/gui/w1-rules/02-rule-detail.png"
+  },
+  {
+   "flow": "w1-rules",
+   "step": 3,
+   "name": "water-ma9",
+   "url": "/waters/ma-9",
+   "expected": "Marine Area 9 with rules in effect now and the USGS map",
+   "observed": null,
+   "screenshot": "evidence/gui/w1-rules/03-water-ma9.png"
+  },
+  {
+   "infra": "advance",
+   "arg": "2026-09-08T09:00:00-07:00",
+   "status": "committed"
+  },
+  {
+   "flow": "w3-report",
+   "step": 1,
+   "name": "report-start",
+   "url": "/cards/crc-0010/report",
+   "expected": "Summer crab card, report due after Labor Day",
+   "observed": null,
+   "screenshot": "evidence/gui/w3-report/01-report-start.png"
+  },
+  {
+   "flow": "w3-report",
+   "step": 2,
+   "name": "report-preview",
+   "url": "/cards/crc-0010/report",
+   "expected": "Preview shows 4 Dungeness crab in area 9",
+   "observed": null,
+   "screenshot": "evidence/gui/w3-report/02-report-preview.png"
+  },
+  {
+   "flow": "w3-report",
+   "step": 3,
+   "name": "reported",
+   "url": "/cards/crc-0010",
+   "expected": "Card shows Reported; no entry can be added",
+   "observed": null,
+   "screenshot": "evidence/gui/w3-report/03-reported.png"
+  },
+  {
+   "flow": "review",
+   "step": 1,
+   "name": "rules-one-line-per-order",
+   "url": "/rules",
+   "expected": "Item 4: 45 orders listed once each (200 rule changes)",
+   "observed": null,
+   "screenshot": "evidence/gui/review/01-rules-one-line-per-order.png"
+  },
+  {
+   "flow": "review",
+   "step": 2,
+   "name": "order-page",
+   "url": "/rules/wsr-26-17-062-00x-4-1",
+   "expected": "Item 2/4: WSR 26-17-062 lists its 9 changes; Area 10 crab on Sundays and Mondays",
+   "observed": null,
+   "screenshot": "evidence/gui/review/02-order-page.png"
+  },
+  {
+   "flow": "review",
+   "step": 3,
+   "name": "water-zones",
+   "url": "/waters/ma-8-2",
+   "expected": "Item 2: Area 8-2 salmon open; Tulalip Terminal Area and Tulalip Bay listed as exceptions",
+   "observed": null,
+   "screenshot": "evidence/gui/review/03-water-zones.png"
+  },
+  {
+   "flow": "review",
+   "step": 4,
+   "name": "water-varies",
+   "url": "/waters/ma-12",
+   "expected": "Items 1/3: Marine Area 12 Chinook varies north and south of Ayock Point; no limit shown for it",
+   "observed": null,
+   "screenshot": "evidence/gui/review/04-water-varies.png"
+  },
+  {
+   "flow": "review",
+   "step": 5,
+   "name": "new-page-at-top",
+   "url": "/waters/ma-5",
+   "expected": "Item 8: a water opened from the bottom of the list starts at its title, which has focus",
+   "observed": null,
+   "screenshot": "evidence/gui/review/05-new-page-at-top.png"
+  },
+  {
+   "flow": "review",
+   "step": 6,
+   "name": "stocking-page-2",
+   "url": "/reports/stocking?page=2",
+   "expected": "Item 9: stocking list, page 2 of all plants: Showing 51-100 of 406 plants.",
+   "observed": "Showing 51-100 of 406 plants.",
+   "screenshot": "evidence/gui/review/06-stocking-page-2.png"
+  },
+  {
+   "flow": "review",
+   "step": 7,
+   "name": "cart-remove-then-add",
+   "url": "/cart",
+   "expected": "Item 10: after removing the first item a new one is added (item IDs i2, i1)",
+   "observed": null,
+   "screenshot": "evidence/gui/review/07-cart-remove-then-add.png"
+  },
+  {
+   "flow": "review",
+   "step": 8,
+   "name": "stale-action-message",
+   "url": "/cart",
+   "expected": "Item 11: Clear Cart after another save says why and offers Reload; nothing cleared",
+   "observed": "Something else was saved since this page opened, so nothing was changed. Reload the page and try again.\nReload page",
+   "screenshot": "evidence/gui/review/08-stale-action-message.png"
+  },
+  {
+   "flow": "review",
+   "step": 9,
+   "name": "values-kept-after-correction",
+   "url": "/cards/crc-0009",
+   "expected": "Item 18 and 15: a correction of the area alone is saved; the values typed into the entry form are still there",
+   "observed": null,
+   "screenshot": "evidence/gui/review/09-values-kept-after-correction.png"
+  },
+  {
+   "flow": "review",
+   "step": 10,
+   "name": "phone-catalog",
+   "url": "/catalog",
+   "expected": "Item 7: catalog at 390 px; the cart panel is below the products and covers nothing",
+   "observed": null,
+   "screenshot": "evidence/gui/review/10-phone-catalog.png"
+  },
+  {
+   "flow": "review",
+   "step": 11,
+   "name": "phone-water",
+   "url": "/waters/ma-9",
+   "expected": "Items 6/7: Marine Area 9 at 390 px with its photograph, credit and licence",
+   "observed": null,
+   "screenshot": "evidence/gui/review/11-phone-water.png"
+  },
+  {
+   "flow": "rereview",
+   "step": 1,
+   "name": "phone-cards",
+   "url": "/cards",
+   "expected": "Item 2: /cards at 390 px, each card a block with its fields named; whole words; Report link visible",
+   "observed": null,
+   "screenshot": "evidence/gui/rereview/01-phone-cards.png"
+  },
+  {
+   "flow": "rereview",
+   "step": 2,
+   "name": "tablet-water",
+   "url": "/waters/ma-9",
+   "expected": "Item 1: Marine Area 9 at 768 px; the photograph and the map sit under the rules, nothing cut off",
+   "observed": null,
+   "screenshot": "evidence/gui/rereview/02-tablet-water.png"
+  },
+  {
+   "flow": "rereview",
+   "step": 3,
+   "name": "laptop-account",
+   "url": "/account",
+   "expected": "Item 1: account home at 1024 px; privileges over the tiles, all inside the window",
+   "observed": null,
+   "screenshot": "evidence/gui/rereview/03-laptop-account.png"
+  },
+  {
+   "flow": "rereview",
+   "step": 4,
+   "name": "back-keeps-place",
+   "url": "/rules",
+   "expected": "Item 3: Back to the rule changes list returns to 2000 px, where the rule was opened, with focus on its link: /waters 5000 to 5000; /reports/stocking 2500 to 2500; /rules 2000 to 2000",
+   "observed": null,
+   "screenshot": "evidence/gui/rereview/04-back-keeps-place.png"
+  },
+  {
+   "flow": "errors",
+   "step": 1,
+   "name": "not-found",
+   "url": "/no-such-page",
+   "expected": "Unknown route shows a not-found page",
+   "observed": null,
+   "screenshot": "evidence/gui/errors/01-not-found.png"
+  }
+ ],
+ "console": [],
+ "mcp_checks": [
+  {
+   "check": "purchase committed",
+   "purchase_id": "p-0005",
+   "total_cents": 9626,
+   "lines": [
+    [
+     "combination",
+     "m-greta",
+     7437,
+     0
+    ],
+    [
+     "ps_crab_annual",
+     "m-greta",
+     1189,
+     1000
+    ],
+    [
+     "crc",
+     "m-anders",
+     0,
+     0
+    ],
+    [
+     "ps_crab_annual",
+     "m-anders",
+     0,
+     0
+    ]
+   ]
+  },
+  {
+   "check": "fish card entries",
+   "entries": [
+    [
+     "coho",
+     "marked",
+     false
+    ],
+    [
+     "coho",
+     "unmarked",
+     true
+    ]
+   ]
+  },
+  {
+   "check": "trip affected",
+   "status": "affected",
+   "issues": [
+    "retention_closed"
+   ]
+  },
+  {
+   "check": "one line per order",
+   "lines": 45,
+   "orders": 45,
+   "rule_changes": 200
+  },
+  {
+   "check": "new page opens at its top",
+   "scrollY": 0,
+   "focus": "H1"
+  },
+  {
+   "check": "cart after remove and add",
+   "item_ids": [
+    "i2",
+    "i1"
+   ]
+  },
+  {
+   "check": "focus after a filter",
+   "catalog_category": "kind",
+   "rules_search": "q"
+  },
+  {
+   "check": "unsaved values kept after a correction",
+   "values": [
+    "10|ma-10",
+    "unmarked"
+   ]
+  },
+  {
+   "check": "page width at 390 px",
+   "widths": {
+    "/": 390,
+    "/account": 390,
+    "/catalog": 390,
+    "/cart": 390,
+    "/orders": 390,
+    "/licenses": 390,
+    "/cards": 390,
+    "/cards/crc-0009": 390,
+    "/trips": 390,
+    "/trips/new": 390,
+    "/notifications": 390,
+    "/household": 390,
+    "/rules": 390,
+    "/rules/wsr-26-17-062-00x-4-1": 390,
+    "/reports": 390,
+    "/reports/stocking": 390,
+    "/reports/creel": 390,
+    "/waters": 390,
+    "/waters/ma-9": 390,
+    "/waters/w-skykomish-river": 390
+   }
+  },
+  {
+   "check": "cards at 390 px",
+   "words_broken_mid_word": [],
+   "report_link": {
+    "x": 48,
+    "y": 1873.34375,
+    "width": 45.5625,
+    "height": 17
+   }
+  },
+  {
+   "check": "page width at 768 px",
+   "widths": {
+    "/": 768,
+    "/account": 768,
+    "/catalog": 768,
+    "/cart": 768,
+    "/orders": 768,
+    "/licenses": 768,
+    "/cards": 768,
+    "/cards/crc-0009": 768,
+    "/trips": 768,
+    "/trips/new": 768,
+    "/notifications": 768,
+    "/household": 768,
+    "/rules": 768,
+    "/rules/wsr-26-17-062-00x-4-1": 768,
+    "/reports": 768,
+    "/reports/stocking": 768,
+    "/reports/creel": 768,
+    "/waters": 768,
+    "/waters/ma-9": 768,
+    "/waters/w-skykomish-river": 768
+   }
+  },
+  {
+   "check": "page width at 1024 px",
+   "widths": {
+    "/": 1024,
+    "/account": 1024,
+    "/catalog": 1024,
+    "/cart": 1024,
+    "/orders": 1024,
+    "/licenses": 1024,
+    "/cards": 1024,
+    "/cards/crc-0009": 1024,
+    "/trips": 1024,
+    "/trips/new": 1024,
+    "/notifications": 1024,
+    "/household": 1024,
+    "/rules": 1024,
+    "/rules/wsr-26-17-062-00x-4-1": 1024,
+    "/reports": 1024,
+    "/reports/stocking": 1024,
+    "/reports/creel": 1024,
+    "/waters": 1024,
+    "/waters/ma-9": 1024,
+    "/waters/w-skykomish-river": 1024
+   }
+  },
+  {
+   "check": "back returns to the place in a long list",
+   "positions": {
+    "/waters": {
+     "before": 5000,
+     "opened_at": 0,
+     "after_back": 5000,
+     "focus_on_the_link_used": true
+    },
+    "/reports/stocking": {
+     "before": 2500,
+     "opened_at": 0,
+     "after_back": 2500,
+     "focus_on_the_link_used": true
+    },
+    "/rules": {
+     "before": 2000,
+     "opened_at": 0,
+     "after_back": 2000,
+     "focus_on_the_link_used": true
+    }
+   }
+  }
+ ]
+}
