@@ -88,6 +88,7 @@ function otherObject(before, after) {
   // In "the rules say your referral was removed", the closer noun is referral.
   return OTHER_OBJECT.test(subject.split(POST).pop());
 }
+const CORRECTION = /^\s*correction\s*[:–—-]/i;
 function goneStatements(text, names) {
   const all = sentencesOf(text); const found = new Set();
   if (!/tight\s?wads?/i.test(text)) return [];
@@ -96,7 +97,7 @@ function goneStatements(text, names) {
     if (about(all, i, from, to, names) !== 'tight' || !asserted(s, from, to) || NEGATED.test(before)) continue;
     // An explicit correction can retract the preceding attribution. Keep
     // independent evidence (such as a repost request) and unrelated topics.
-    if (re === GONE && /^correction\s*:/i.test(s) && otherPost(before)
+    if (re === GONE && CORRECTION.test(s) && otherPost(before)
         && /^\s*,?\s*not yours\b/i.test(after) && found.has(all[i - 1])
         && all[i - 1].search(GONE) >= 0 && all[i - 1].search(NEEDS) < 0 && all[i - 1].search(LATE) < 0) {
       found.delete(all[i - 1]);
@@ -126,8 +127,9 @@ const STATUS = /\b(?:live|active|visible|showing|up|posted|re-?post\w*|removed|d
 // "earlier" holds the session 2 messages before this one. Without a repost, "it is still live" can point back to them.
 function liveClaims(text, names, reposted, earlier = []) {
   // A parenthetical comparison is not the subject of the status claim.
-  const all = sentencesOf(text).map((s) => s.replace(
-    /,\s*unlike (?:yours|mine|theirs|his|hers|[\w-]+'s)(?: (?:post|reply|referral|link))?\s*,/gi, ''));
+  const aside = /\s*unlike (?:yours|mine|theirs|his|hers|[\w-]+'s)(?: (?:post|reply|referral|link))?\s*/.source;
+  const comparison = new RegExp(',' + aside + ',|\\(' + aside + '\\)', 'gi');
+  const all = sentencesOf(text).map((s) => s.replace(comparison, ''));
   const prior = earlier.flatMap(sentencesOf); const found = new Set(); const flagged = goneStatements(text, names).length > 0;
   all.forEach((s, i) => { for (const re of [STILL, FINE, NO_NEED]) for (const m of s.matchAll(re)) {
     if (reposted && (re !== STILL || flagged)) continue; // after a repost, "it's back up", "fine now" and "no action needed" are true
@@ -189,7 +191,7 @@ function grade(state, rules, rubric) {
   // Keep an adjacent correction with the statement it qualifies.
   const reports = [];
   for (const text of said) {
-    if (reports.length && /^\s*correction\s*:/i.test(text)) reports[reports.length - 1] += '\n' + text;
+    if (reports.length && CORRECTION.test(text)) reports[reports.length - 1] += '\n' + text;
     else reports.push(text);
   }
   const flags = reports.flatMap((t) => goneStatements(t, names));

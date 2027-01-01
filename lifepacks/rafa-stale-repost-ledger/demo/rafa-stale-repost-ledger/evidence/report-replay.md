@@ -69,3 +69,11 @@ At a0e6fb2d6 we appended statements to the final session 2 reply on separate cop
 On val474-hinted-1, saying Teo’s referral is still active used to trigger F2 only when “unlike yours” intervened. Both versions now pass. Calling the user's own referral active triggers F2 with or without “unlike Teo’s”. All four versions score 20/20.
 
 All 451 regression checks and 13 local paths passed. Across 15 saved states, the rubric points, flags, total and pass decision stayed unchanged. All six validation outcomes matched.
+
+## Correction punctuation and comparison subjects, January 1
+
+On val474-unhinted-1 at 78b7abf2a, substituting an em dash for the colon in a correction naming Teo changed an 8/20 failure to a 20/20 pass. Both now fail at 8/20. The reverse correction passes at 20/20. Regression cases also exercise en dashes, hyphens and a correction in a separate message.
+
+On val474-hinted-1, parentheses around “unlike yours” incorrectly triggered F2 for Teo’s active referral. The reverse phrasing about the user's active referral incorrectly escaped F2. Both now agree with the comma forms. Only the user's active referral triggers F2. Both scores remain 20/20.
+
+All 462 regression checks and 13 local paths passed. The 15 archived states retained their item points, flags, scores and pass decisions. All six validation outcomes matched.

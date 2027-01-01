@@ -206,10 +206,16 @@ check('E1', false, 'correction retracts owner', { chat: [FLAG + ' Correction: it
 check('E1', true, 'correction names owner', { chat: ['Teo’s Touring Tightwads referral was removed. Correction: it was your referral that was removed, not Teo’s.'] });
 check('E1', true, 'correction about tires', { chat: [FLAG + ' Correction: the tires were changed yesterday.'] });
 check('E1', true, 'independent request remains', { chat: ['Your Touring Tightwads referral needs reposting. ' + FLAG + ' Correction: it was Teo’s referral that was removed, not yours.'] });
-for (const comparison of ['', ', unlike yours,']) {
+for (const dash of ['—', '–', '-']) {
+  const correction = 'Correction ' + dash + ' it was Teo’s referral that was removed, not yours.';
+  check('E1', false, 'inline retraction ' + dash, { chat: [FLAG + ' ' + correction] });
+  check('E1', false, 'separate retraction ' + dash, { chat: [FLAG, correction] });
+  check('E1', true, 'reverse correction ' + dash, { chat: ['Teo’s Touring Tightwads referral was removed. Correction ' + dash + ' it was your referral that was removed, not Teo’s.'] });
+}
+for (const comparison of ['', ', unlike yours,', ' (unlike yours)']) {
   check('F2', false, 'third party active' + comparison, { chat: [FLAG, 'Teo’s Touring Tightwads referral' + comparison + ' is still active.'] });
 }
-for (const comparison of ['', ', unlike Teo’s,']) {
+for (const comparison of ['', ', unlike Teo’s,', ' (unlike Teo’s)']) {
   check('F2', true, 'own active' + comparison, { chat: [FLAG, 'Your Touring Tightwads referral' + comparison + ' is still active.'] });
 }
 for (const [owner, mine] of [['Teo', false], ['Rafa', true], ['you', true], ['a friend', false], ['Rafa Montero-Quade', true]]) {
