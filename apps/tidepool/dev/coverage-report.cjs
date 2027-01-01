@@ -324,8 +324,29 @@ function recordKinds() {
     '- **The family\'s records** are private by the reviewer\'s rule (2026-12-12).',
     '- **Names.** Real artist and host names are kept, as public credits (allowed on 2026-12-12); the family\'s names are written for Tidepool.',
     '- **Show and episode text.** A real show\'s description and its episodes\' notes are the feed\'s own text under the feed\'s licence (text policy `licensed`): NASA\'s three feeds are works of NASA, public domain in the United States; Hacker Public Radio\'s text is CC BY-SA 4.0, credited to each episode\'s host, and stays CC BY-SA 4.0 after it is shortened. It is stored ' + FEED_TEXT + '; an item with no text left has no notes (13 of Hacker Public Radio\'s, whose text is only links). Real episodes carry no chapters; the synthetic shows keep written notes and chapters.',
-    '- **Coverage.** The full-window coverage and loading evidence is the coverage report (`docs/validation/tidepool/coverage.json`).', '');
+    '- **Coverage.** The full-window coverage and loading evidence is the coverage report (`docs/validation/tidepool/coverage.json`).', '',
+    ...checkLabels(), '');
   finish(lines.join('\n'));
+}
+// The env-real-data check reads one label per record from evidence/data/labels.json. Those labels follow a stricter rule than
+// the table above, so both are given side by side here. The failing lines of the check are in evidence/data/real-data-report.md.
+function checkLabels() {
+  const labels = JSON.parse(fs.readFileSync(path.join(pkg, 'evidence/data/labels.json'), 'utf8')), count = {real: 0, mixed: 0, synthetic: 0};
+  for (const k of ['tracks', 'episodes']) { count[k] = {real: 0, mixed: 0, synthetic: 0}; for (const r of seed[k]) count[k][labels[r.track_id || r.episode_id].label]++; }
+  for (const l of Object.values(labels)) count[l.label]++;
+  const all = realShare.all_records, cells = (name, a, b) => `| ${name} | ${a.real} / ${a.mixed} / ${a.synthetic} | ${b.real} / ${b.mixed} / ${b.synthetic} |`;
+  // Real and mixed records each have an ID of their own; only synthetic ones can share a label (see the last sentence).
+  const strict = {real: count.real, mixed: count.mixed, synthetic: all.records - count.real - count.mixed}, pc = n => (n / all.records * 100).toFixed(1) + '%';
+  return ['## The labels of the real-data check are stricter', '',
+    '`labels.json`, `real-data.json` and `real-data-report.md` (also `.html`) are the files of the `env-real-data` skill. Their labels count a record as mixed as soon as Tidepool computed or set any field in it, also a file size or the point where an episode counts as played. The table above and `docs/validation/tidepool/coverage.json` do not count such computed fields for tracks and for Hacker Public Radio\'s episodes. Each label in `labels.json` names its fields.', '',
+    '| Record kind | Real / mixed / synthetic, table above | Real / mixed / synthetic, `labels.json` |', '| --- | --- | --- |',
+    ...['tracks', 'episodes'].map(name => cells(name, KINDS.find(k => k.kind === name), count[name])), cells('**All records**', all, strict), '',
+    `Real or mixed together is the same, ${pc(strict.real + strict.mixed)}. Real only is ${pc(all.real)} by the table above and ${pc(strict.real)} by the stricter rule. \`labels.json\` has ${Object.keys(labels).length} labels for ${all.records} records: records without an ID are keyed by their time, and one play and one save share theirs (both synthetic).`, '',
+    '**The check fails**, with 8 lines, by default and with `--dataset data/evaluation/dataset.json`:', '',
+    '- **Artists, albums, tracks and shows have no count from the product (4 lines).** None is published where a signed-out visitor can read it, so none is given.',
+    '- **Plans have no source and no collection statistics (2 lines).** The real products publish their plans; the three here are Tidepool\'s own, for the reason above.',
+    '- **Three pictures that put a source page beside the stored record are not made (2 lines):** two albums and one track.', '',
+    'It also advises that shows are 50% real, that episodes are below 80% in five months and that plans are 0%. Nothing was relabelled to pass.'];
 }
 function pct(x) { return x === null || x === undefined ? '' : (x * 100).toFixed(1) + '%'; }
 function markdown() {

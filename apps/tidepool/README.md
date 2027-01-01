@@ -684,6 +684,7 @@ These are implementation choices the proposal leaves open. They are listed so th
 | `data/evaluation/` | The 2025-2026 evaluation dataset: seed, binding, policies, clock and its own `dataset.json` |
 | `data/real/` | The parsed snapshot of the real catalogue (`music.json`, `podcasts.json`), every record with its source and licence; the monthly top-up's need and picks (`topup-need.json`, `top-up.json`) |
 | `evidence/data/record-kinds.md` | The env-real-data skill's record-kind table (written by `dev/coverage-report.cjs --record-kinds`) |
+| `evidence/data/labels.json`, `real-data.json`, `real-data-report.md` and `.html` | The files of the env-real-data skill's check: a label for each record, the manifest and the full report. **The check fails**, with 8 lines; `record-kinds.md` explains them, and why its labels count fewer records as wholly real |
 | `evidence/layout/` | The layout comparison with the original platforms (`README.md` there) |
 | `examples/` | App-only example, the approved event, event examples, a narrowing policy, task data for Leila, real-MCP walkthrough, real-MCP dataset demo, the web page launcher (`web.cjs`) |
 | `tests/` | Business tests, App-only harness, history consistency checks (`history-checks.cjs`), realism checks (`realism.cjs`, also a command: `node tests/realism.cjs [seed.json]`), verifier cases, schema validator, the browser acceptance test (`browser.cjs`) |

@@ -44,3 +44,23 @@ Advisory notes and exceptions:
 - **Names.** Real artist and host names are kept, as public credits (allowed on 2026-12-12); the family's names are written for Tidepool.
 - **Show and episode text.** A real show's description and its episodes' notes are the feed's own text under the feed's licence (text policy `licensed`): NASA's three feeds are works of NASA, public domain in the United States; Hacker Public Radio's text is CC BY-SA 4.0, credited to each episode's host, and stays CC BY-SA 4.0 after it is shortened. It is stored as plain text: HTML removed, every sentence holding a link, e-mail address (also "name at host dot com"), social handle or phone number left out whole, and the text cut at a sentence end at 600 characters; an item with no text left has no notes (13 of Hacker Public Radio's, whose text is only links). Real episodes carry no chapters; the synthetic shows keep written notes and chapters.
 - **Coverage.** The full-window coverage and loading evidence is the coverage report (`docs/validation/tidepool/coverage.json`).
+
+## The labels of the real-data check are stricter
+
+`labels.json`, `real-data.json` and `real-data-report.md` (also `.html`) are the files of the `env-real-data` skill. Their labels count a record as mixed as soon as Tidepool computed or set any field in it, also a file size or the point where an episode counts as played. The table above and `docs/validation/tidepool/coverage.json` do not count such computed fields for tracks and for Hacker Public Radio's episodes. Each label in `labels.json` names its fields.
+
+| Record kind | Real / mixed / synthetic, table above | Real / mixed / synthetic, `labels.json` |
+| --- | --- | --- |
+| tracks | 219 / 1206 / 0 | 0 / 1425 / 0 |
+| episodes | 508 / 144 / 134 | 0 / 652 / 134 |
+| **All records** | 1331 / 1350 / 1702 | 604 / 2077 / 1702 |
+
+Real or mixed together is the same, 61.2%. Real only is 30.4% by the table above and 13.8% by the stricter rule. `labels.json` has 4382 labels for 4383 records: records without an ID are keyed by their time, and one play and one save share theirs (both synthetic).
+
+**The check fails**, with 8 lines, by default and with `--dataset data/evaluation/dataset.json`:
+
+- **Artists, albums, tracks and shows have no count from the product (4 lines).** None is published where a signed-out visitor can read it, so none is given.
+- **Plans have no source and no collection statistics (2 lines).** The real products publish their plans; the three here are Tidepool's own, for the reason above.
+- **Three pictures that put a source page beside the stored record are not made (2 lines):** two albums and one track.
+
+It also advises that shows are 50% real, that episodes are below 80% in five months and that plans are 0%. Nothing was relabelled to pass.
