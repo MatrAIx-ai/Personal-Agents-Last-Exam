@@ -234,3 +234,16 @@ test('a map with nobody on it names the town that was looked at, or the towns ar
   assert.ok(empties > 5, empties + ' empty maps');
   noNewErrors(e0);
 });
+
+test('a practice shows the stars its clinicians have, and says that there are none only where there are none', async () => {
+  await fresh();
+  const e0 = errorsMark(), rated = (await ok('search', {metro: 'la', sort: 'rating', include_later: true})).results.filter(r => r.provider.review_count > 0).slice(0, 4);
+  assert.ok(rated.length, 'rated clinicians');
+  for (const {provider: p} of rated) {
+    await go('/practices/' + p.practice.id);
+    const card = main().locator('.dir-card', {has: kit.page.locator('a[href*="/doctor/' + p.id + '"]')});
+    assert.match(await textOf(card), new RegExp(p.review_count.toLocaleString('en-US') + ' reviews?'), p.display_name);
+    assert.doesNotMatch(await textOf(card), /No reviews yet/);
+  }
+  noNewErrors(e0);
+});

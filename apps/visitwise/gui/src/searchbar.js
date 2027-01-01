@@ -110,7 +110,7 @@ export function searchBar({variant = 'hero', values = {}, catalog = {}, househol
     const t = planChosen();
     planBtn.classList.toggle('is-empty', !t);
     // A long plan name is cut with an ellipsis; the whole name is the button's tooltip.
-    planBtn.replaceChildren(icon('card', 'icon'), h('span', {class: 'sb-plan-text'}, t || (compact ? 'Add insurance' : variant === 'hero' ? 'Your insurance' : 'Insurance carrier and plan')));
+    planBtn.replaceChildren(icon('card', 'icon'), h('span', {class: 'sb-plan-text'}, t || (compact ? 'Add insurance' : variant === 'hero' ? 'Choose a plan' : 'Insurance carrier and plan')));
     if (t) planBtn.title = t; else planBtn.removeAttribute('title');
   };
   drawPlan();

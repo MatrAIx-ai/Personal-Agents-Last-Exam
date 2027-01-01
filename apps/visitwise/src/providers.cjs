@@ -61,8 +61,7 @@ function practiceGet(ctx, data, args) {
     policy_versions: [...pr.policy_versions].sort((a, b) => a.version - b.version).map(catalog.policyView),
     intake_questions: pr.intake_questions.map(q => ({id: q.id, label: q.label, kind: q.kind, required: q.required,
       options: q.options ? [...q.options] : null, specialty_ids: q.specialty_ids ? [...q.specialty_ids] : null})),
-    provider_count: people.length, providers: people.slice(0, PRACTICE_CARDS).map(p => ({id: p.id, display_name: p.display_name, credential: p.credential ?? null,
-      photo: catalog.photoView(p), primary_specialty: catalog.specialtyRef(ix, p.primary_specialty_id)}))
+    provider_count: people.length, providers: people.slice(0, PRACTICE_CARDS).map(p => catalog.providerRow(ix, p, p.location_ids.find(id => pr.location_ids.includes(id))))
   };
 }
 

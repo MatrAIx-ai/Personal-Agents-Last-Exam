@@ -99,3 +99,13 @@ test('practices: a large practice shows its first 30 clinicians and how many it 
   assert.equal(f.call(T('providers.list'), {practice_id: practiceId, metro: 'la'}).total, 0, 'a named city wins');
   refuses(f, () => f.call(T('providers.list'), {practice_id: 'prac-none'}), 'not_found');
 });
+
+test('practices: each clinician of a practice comes with the score and the count that the profile has', () => {
+  const f = fixture({packaged: true}), rated = readCatalog(path.join(root, 'data', 'catalog')).metros.la.providers.filter(p => p.review_summary && p.review_summary.count > 0);
+  assert.ok(rated.length >= 20, rated.length + ' rated clinicians');
+  for (const p of rated) {
+    const row = f.call(T('practices.get'), {practice_id: p.practice_id}).providers.find(x => x.id === p.id), listed = f.call(T('providers.list'), {practice_id: p.practice_id}).providers.find(x => x.id === p.id);
+    assert.deepEqual([row.rating, row.review_count], [p.review_summary.overall, p.review_summary.count], p.display_name);
+    assert.deepEqual(row, listed, 'the same record in both lists');
+  }
+});

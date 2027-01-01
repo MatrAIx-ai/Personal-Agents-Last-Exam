@@ -24,7 +24,8 @@ export function starsLine(r, n, {reviewsHref, cls = ''} = {}) {
   return h('span', {class: 'stars ' + cls}, icon('star', 'icon-sm'), h('span', {class: 'rating-num'}, rating(r)),
     h('span', {class: 'dot-sep'}), reviewsHref ? link(reviewsHref, {class: 'ulink'}, count(n, 'review')) : h('span', {}, count(n, 'review')));
 }
-export const starsOf = (p, opts = {}) => starsLine(p.rating, p.review_count, opts);
+// "No reviews yet" is said only where the App's answer carries the count; a record without the field says nothing.
+export const starsOf = (p, opts = {}) => p.review_count === undefined ? '' : starsLine(p.rating, p.review_count, opts);
 
 // Five stars drawn for a score (whole and half stars).
 export function starRow(score, cls = 'star-row') {

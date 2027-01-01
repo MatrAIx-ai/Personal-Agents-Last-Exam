@@ -623,7 +623,7 @@ tool('practices.get', true,
     org_pac_id: nullable(str(10, 10))}), metro: metroRef, locations: arr(locationView, 200), policy: policyView,
     policy_versions: arr(policyView, 50), intake_questions: arr(obj({id, label: str(1, 300), kind: oneOfValues('text', 'yes_no', 'choice'),
       required: bool, options: nullable(arr(str(1, 120), 20)), specialty_ids: nullable(arr(id, 30))}), 40),
-    provider_count: int(0), providers: arr(obj({id, display_name: str(1, 200), credential: nullable(str(1, 40)), photo: photoView, primary_specialty: specialtyRef}), 30)},
+    provider_count: int(0), providers: arr(providerRow, 30)},
   ['practice_id']);
 tool('practices.list', true, 'Browse the practices of a city A to Z, 30 a page, with their cities, clinician count and most common specialties.',
   {metro: metroArg, letter, query: str(1, 100), city: cityArg, page},
