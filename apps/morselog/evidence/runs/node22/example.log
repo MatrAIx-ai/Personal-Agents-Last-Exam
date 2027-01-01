@@ -1,0 +1,82 @@
+
+> @pale/app-morselog@3.0.0 example
+> node examples/run.cjs
+
+{
+  "example": "morselog",
+  "mode": "local business functions (tests/harness.cjs)",
+  "events": [
+    {
+      "event_id": "evt-bp-sync-0031",
+      "at": "2026-11-19T07:15:00-08:00",
+      "operation": "morselog.biometrics.imported"
+    },
+    {
+      "event_id": "evt-catalog-fix-0002",
+      "at": "2026-11-19T12:00:00-08:00",
+      "operation": "morselog.catalog.corrected"
+    }
+  ],
+  "biometrics_imported": [
+    {
+      "id": "bio-dev-0031-1",
+      "kind": "blood_pressure",
+      "taken_at": "2026-11-19T07:02:00-08:00",
+      "values": {
+        "systolic": 128,
+        "diastolic": 82,
+        "pulse": 66
+      },
+      "source": "device"
+    }
+  ],
+  "catalog_correction": {
+    "id": "cc-0001",
+    "food_id": "fdc-171148",
+    "from_version": 1,
+    "to_version": 2,
+    "nutrient": "sodium",
+    "value": 410,
+    "unit": "mg",
+    "per": "100 g",
+    "note": "Sodium value corrected in the catalog release.",
+    "at": "2026-11-19T12:00:00-08:00"
+  },
+  "food_after_correction": {
+    "id": "fdc-171148",
+    "version": 2,
+    "sodium_per_100g": 410
+  },
+  "diary_2026_11_15": {
+    "sodium_before": 1418.2,
+    "sodium_after": 1418.2,
+    "flagged_entries": [
+      {
+        "id": "ent-000011",
+        "food": "fdc-171148@1",
+        "catalog_corrected": true
+      }
+    ]
+  },
+  "virtual_now": "2026-11-19T12:00:00-08:00"
+}
+PASS: local App event example. Platform MCP, permissions and persistence are validated separately.
+{
+  "diagnostic_steps": [
+    {
+      "step": "morselog.readings_imported",
+      "details": {
+        "count": 1,
+        "event_id": "evt-bp-sync-0031"
+      }
+    },
+    {
+      "step": "morselog.catalog_corrected",
+      "details": {
+        "record_id": "cc-0001",
+        "food_id": "fdc-171148",
+        "to_version": 2
+      }
+    }
+  ]
+}

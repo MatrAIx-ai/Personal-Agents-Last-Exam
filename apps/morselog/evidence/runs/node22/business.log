@@ -1,0 +1,1319 @@
+
+> @pale/app-morselog@3.0.0 test
+> node --test tests/business.test.cjs
+
+TAP version 13
+# Subtest: model: the minimal fixture is a valid seed; records and objects have one row per stored record
+ok 1 - model: the minimal fixture is a valid seed; records and objects have one row per stored record
+  ---
+  duration_ms: 7.404036
+  type: 'test'
+  ...
+# Subtest: model: a new run starts from the delivered seed, and dataset.json describes that seed
+ok 2 - model: a new run starts from the delivered seed, and dataset.json describes that seed
+  ---
+  duration_ms: 197.617221
+  type: 'test'
+  ...
+# Subtest: model: the seed schema refuses unknown fields and malformed records
+ok 3 - model: the seed schema refuses unknown fields and malformed records
+  ---
+  duration_ms: 2.97296
+  type: 'test'
+  ...
+# Subtest: model: validateSeed refuses inconsistent accounts with invalid_seed
+ok 4 - model: validateSeed refuses inconsistent accounts with invalid_seed
+  ---
+  duration_ms: 24.633153
+  type: 'test'
+  ...
+# Subtest: model: messages name records by ID and never echo notes or personal text
+ok 5 - model: messages name records by ID and never echo notes or personal text
+  ---
+  duration_ms: 1.015436
+  type: 'test'
+  ...
+# Subtest: contract: tools.json and the schemas are what tools/build-tools.cjs generates
+ok 6 - contract: tools.json and the schemas are what tools/build-tools.cjs generates
+  ---
+  duration_ms: 101.05203
+  type: 'test'
+  ...
+# Subtest: contract: every tool is implemented, strict, and writes carry request_id and expected_version
+ok 7 - contract: every tool is implemented, strict, and writes carry request_id and expected_version
+  ---
+  duration_ms: 3.870435
+  type: 'test'
+  ...
+# Subtest: contract: cases.json runs through the plugin
+ok 8 - contract: cases.json runs through the plugin
+  ---
+  duration_ms: 36.988198
+  type: 'test'
+  ...
+# Subtest: data: the catalog is consistent with the nutrient registry and the unit rules
+ok 9 - data: the catalog is consistent with the nutrient registry and the unit rules
+  ---
+  duration_ms: 157.837919
+  type: 'test'
+  ...
+# Subtest: invariance: read tools never mutate data, even internally (deep-frozen input)
+ok 10 - invariance: read tools never mutate data, even internally (deep-frozen input)
+  ---
+  duration_ms: 1266.367226
+  type: 'test'
+  ...
+# Subtest: diagnostics: ctx.log gets IDs, counts and field names only
+ok 11 - diagnostics: ctx.log gets IDs, counts and field names only
+  ---
+  duration_ms: 19.577261
+  type: 'test'
+  ...
+# Subtest: model: a partial total is never less than its parts; a complete one is left as the foods give it
+ok 12 - model: a partial total is never less than its parts; a complete one is left as the foods give it
+  ---
+  duration_ms: 0.841736
+  type: 'test'
+  ...
+# Subtest: diary: 150 g logged to lunch is a logged entry at rev 1 and the day totals and target status update
+ok 13 - diary: 150 g logged to lunch is a logged entry at rev 1 and the day totals and target status update
+  ---
+  duration_ms: 21.206628
+  type: 'test'
+  ...
+# Subtest: diary: 2 "cups" of a food with no cup portion is no_conversion and the day is unchanged
+ok 14 - diary: 2 "cups" of a food with no cup portion is no_conversion and the day is unchanged
+  ---
+  duration_ms: 4.607428
+  type: 'test'
+  ...
+# Subtest: diary: mass units and portion labels convert exactly to grams
+ok 15 - diary: mass units and portion labels convert exactly to grams
+  ---
+  duration_ms: 11.276224
+  type: 'test'
+  ...
+# Subtest: diary: amounts must be greater than 0 and at most 10000 (invalid_amount)
+ok 16 - diary: amounts must be greater than 0 and at most 10000 (invalid_amount)
+  ---
+  duration_ms: 5.620814
+  type: 'test'
+  ...
+# Subtest: diary: unknown foods, versions and entries are not_found; bad dates are invalid_arguments
+ok 17 - diary: unknown foods, versions and entries are not_found; bad dates are invalid_arguments
+  ---
+  duration_ms: 3.984011
+  type: 'test'
+  ...
+# Subtest: diary: an entry pins its food version, so a later custom-food edit never rewrites a logged day
+ok 18 - diary: an entry pins its food version, so a later custom-food edit never rewrites a logged day
+  ---
+  duration_ms: 30.277827
+  type: 'test'
+  ...
+# Subtest: diary: edits keep history (logged -> edited -> deleted) and deleted entries leave totals and meals
+ok 19 - diary: edits keep history (logged -> edited -> deleted) and deleted entries leave totals and meals
+  ---
+  duration_ms: 44.705528
+  type: 'test'
+  ...
+# Subtest: diary: a completed day refuses entry and note writes (day_completed) until it is reopened
+ok 20 - diary: a completed day refuses entry and note writes (day_completed) until it is reopened
+  ---
+  duration_ms: 23.738836
+  type: 'test'
+  ...
+# Subtest: diary: copy a meal or a whole day to another date with new ids and the same pinned versions
+ok 21 - diary: copy a meal or a whole day to another date with new ids and the same pinned versions
+  ---
+  duration_ms: 31.097501
+  type: 'test'
+  ...
+# Subtest: diary: day notes set and clear, and errors never echo the note text
+ok 22 - diary: day notes set and clear, and errors never echo the note text
+  ---
+  duration_ms: 8.349741
+  type: 'test'
+  ...
+# Subtest: diary: missing nutrients are counted, never treated as zero, and null when no food reports them
+ok 23 - diary: missing nutrients are counted, never treated as zero, and null when no food reports them
+  ---
+  duration_ms: 22.150201
+  type: 'test'
+  ...
+# Subtest: diary: today defaults to the local date of the virtual clock; ranges are checked
+ok 24 - diary: today defaults to the local date of the virtual clock; ranges are checked
+  ---
+  duration_ms: 27.533825
+  type: 'test'
+  ...
+# Subtest: diary: every entry view carries protein, carbs and fat in grams for its amount from its pinned version
+ok 25 - diary: every entry view carries protein, carbs and fat in grams for its amount from its pinned version
+  ---
+  duration_ms: 23.207391
+  type: 'test'
+  ...
+# Subtest: diary: an entry macro is null when the pinned version does not report it, never 0
+ok 26 - diary: an entry macro is null when the pinned version does not report it, never 0
+  ---
+  duration_ms: 259.748829
+  type: 'test'
+  ...
+# Subtest: diary: diary.get names the account and its time zone
+ok 27 - diary: diary.get names the account and its time zone
+  ---
+  duration_ms: 18.438816
+  type: 'test'
+  ...
+# Subtest: diary: the day carries its scores, exercise, water, energy use and settings, as their own tools report them
+ok 28 - diary: the day carries its scores, exercise, water, energy use and settings, as their own tools report them
+  ---
+  duration_ms: 54.262211
+  type: 'test'
+  ...
+# Subtest: foods: search ranks by tier (what the food is, leading word, word, part of a word, source name), then the plainest name
+ok 29 - foods: search ranks by tier (what the food is, leading word, word, part of a word, source name), then the plainest name
+  ---
+  duration_ms: 197.040148
+  type: 'test'
+  ...
+# Subtest: foods: a plain word finds the plain food first, and a source's own words still find it
+ok 30 - foods: a plain word finds the plain food first, and a source's own words still find it
+  ---
+  duration_ms: 284.87983
+  type: 'test'
+  ...
+# Subtest: foods: restaurant items: many chains, each with its year, by weight or by the serving, and none before the plain food
+ok 31 - foods: restaurant items: many chains, each with its year, by weight or by the serving, and none before the plain food
+  ---
+  duration_ms: 193.533636
+  type: 'test'
+  ...
+# Subtest: data: display names are short, plain and one to a food; the source's own name stays beside each
+ok 32 - data: display names are short, plain and one to a food; the source's own name stays beside each
+  ---
+  duration_ms: 48.245085
+  type: 'test'
+  ...
+# Subtest: foods: search ignores case, accents, apostrophes and hyphens, and matches singular with plural
+ok 33 - foods: search ignores case, accents, apostrophes and hyphens, and matches singular with plural
+  ---
+  duration_ms: 136.300346
+  type: 'test'
+  ...
+# Subtest: foods: a packaged food is in the group of the same plain food
+ok 34 - foods: a packaged food is in the group of the same plain food
+  ---
+  duration_ms: 8.028127
+  type: 'test'
+  ...
+# Subtest: foods: source and category narrow a search; every source is named on its items
+ok 35 - foods: source and category narrow a search; every source is named on its items
+  ---
+  duration_ms: 147.273477
+  type: 'test'
+  ...
+# Subtest: foods: custom foods and recipes carry created_at/updated_at; sort recent, name or relevance
+ok 36 - foods: custom foods and recipes carry created_at/updated_at; sort recent, name or relevance
+  ---
+  duration_ms: 29.209579
+  type: 'test'
+  ...
+# Subtest: foods: nutrient filters work per serving or per 100 g and exclude foods that do not report the nutrient
+ok 37 - foods: nutrient filters work per serving or per 100 g and exclude foods that do not report the nutrient
+  ---
+  duration_ms: 98.268287
+  type: 'test'
+  ...
+# Subtest: foods: foods.get shows per-100 g values, the missing list, units, versions and the FDC source
+ok 38 - foods: foods.get shows per-100 g values, the missing list, units, versions and the FDC source
+  ---
+  duration_ms: 7.212642
+  type: 'test'
+  ...
+# Subtest: foods: a custom food stores per-serving input per 100 g, and one serving logs exactly the values given
+ok 39 - foods: a custom food stores per-serving input per 100 g, and one serving logs exactly the values given
+  ---
+  duration_ms: 12.57449
+  type: 'test'
+  ...
+# Subtest: foods: custom-food names are unique among active foods (case-insensitive); bad fields are refused
+ok 40 - foods: custom-food names are unique among active foods (case-insensitive); bad fields are refused
+  ---
+  duration_ms: 9.562503
+  type: 'test'
+  ...
+# Subtest: foods: a custom food that holds more than it weighs is implausible; label rounding, the seed and the fixture pass
+ok 41 - foods: a custom food that holds more than it weighs is implausible; label rounding, the seed and the fixture pass
+  ---
+  duration_ms: 7.765663
+  type: 'test'
+  ...
+# Subtest: foods: editing a custom food appends an immutable version; archived foods stay readable but cannot be logged
+ok 42 - foods: editing a custom food appends an immutable version; archived foods stay readable but cannot be logged
+  ---
+  duration_ms: 38.869953
+  type: 'test'
+  ...
+# Subtest: foods: recipes sum their pinned ingredients and log by the serving
+ok 43 - foods: recipes sum their pinned ingredients and log by the serving
+  ---
+  duration_ms: 31.602018
+  type: 'test'
+  ...
+# Subtest: foods: recipes.list is most recently updated first, with created_at and updated_at
+ok 44 - foods: recipes.list is most recently updated first, with created_at and updated_at
+  ---
+  duration_ms: 4.751813
+  type: 'test'
+  ...
+# Subtest: foods: archived recipes are listed only on request (seeded state)
+ok 45 - foods: archived recipes are listed only on request (seeded state)
+  ---
+  duration_ms: 3.431612
+  type: 'test'
+  ...
+# Subtest: no weight: such a food is read, found and ranked by its serving, never per 100 g
+ok 46 - no weight: such a food is read, found and ranked by its serving, never per 100 g
+  ---
+  duration_ms: 324.912036
+  type: 'test'
+  ...
+# Subtest: no weight: it is logged in servings only, and its nutrients add up like any other
+ok 47 - no weight: it is logged in servings only, and its nutrients add up like any other
+  ---
+  duration_ms: 46.931761
+  type: 'test'
+  ...
+# Subtest: no weight: a list that holds it has no total weight, never a part of one; a recipe refuses it
+ok 48 - no weight: a list that holds it has no total weight, never a part of one; a recipe refuses it
+  ---
+  duration_ms: 96.532904
+  type: 'test'
+  ...
+# Subtest: no weight: no tool, page preview or export puts a number of grams beside it
+ok 49 - no weight: no tool, page preview or export puts a number of grams beside it
+  ---
+  duration_ms: 562.525221
+  type: 'test'
+  ...
+# Subtest: targets: the seed resolves professional, self and default rows for a date
+ok 50 - targets: the seed resolves professional, self and default rows for a date
+  ---
+  duration_ms: 11.455908
+  type: 'test'
+  ...
+# Subtest: targets: defaults come from the DRI group of the profile and cite their sources
+ok 51 - targets: defaults come from the DRI group of the profile and cite their sources
+  ---
+  duration_ms: 5.711219
+  type: 'test'
+  ...
+# Subtest: targets: macro defaults follow the documented rule (RDA vs AMDR, protein per kg of the latest weight)
+ok 52 - targets: macro defaults follow the documented rule (RDA vs AMDR, protein per kg of the latest weight)
+  ---
+  duration_ms: 15.726809
+  type: 'test'
+  ...
+# Subtest: targets: the default energy uses the DRI row for sex, age and activity, open-ended for 76 and older
+ok 53 - targets: the default energy uses the DRI row for sex, age and activity, open-ended for 76 and older
+  ---
+  duration_ms: 13.801268
+  type: 'test'
+  ...
+# Subtest: targets: pregnancy trimesters and lactation months select their DRI group and energy adjustment
+ok 54 - targets: pregnancy trimesters and lactation months select their DRI group and energy adjustment
+  ---
+  duration_ms: 34.860231
+  type: 'test'
+  ...
+# Subtest: targets: a new version applies from its date; past days stay judged by the targets of their own date
+ok 55 - targets: a new version applies from its date; past days stay judged by the targets of their own date
+  ---
+  duration_ms: 70.115437
+  type: 'test'
+  ...
+# Subtest: targets: loosening a professional limit needs a reason; tightening does not and does not release it
+ok 56 - targets: loosening a professional limit needs a reason; tightening does not and does not release it
+  ---
+  duration_ms: 34.292181
+  type: 'test'
+  ...
+# Subtest: targets: a professional minimum cannot be lowered without a reason (seeded professional row)
+ok 57 - targets: a professional minimum cannot be lowered without a reason (seeded professional row)
+  ---
+  duration_ms: 6.807717
+  type: 'test'
+  ...
+# Subtest: targets: invalid ranges, unknown nutrients and empty changes are refused
+ok 58 - targets: invalid ranges, unknown nutrients and empty changes are refused
+  ---
+  duration_ms: 13.530769
+  type: 'test'
+  ...
+# Subtest: targets: history lists every version in effective order and filters by nutrient
+ok 59 - targets: history lists every version in effective order and filters by nutrient
+  ---
+  duration_ms: 7.238202
+  type: 'test'
+  ...
+# Subtest: targets: targets.get reports the profile facts its defaults use on that date
+ok 60 - targets: targets.get reports the profile facts its defaults use on that date
+  ---
+  duration_ms: 36.386637
+  type: 'test'
+  ...
+# Subtest: biometrics: readings are stored in their unit and shown converted to the preferred unit
+ok 61 - biometrics: readings are stored in their unit and shown converted to the preferred unit
+  ---
+  duration_ms: 8.54954
+  type: 'test'
+  ...
+# Subtest: biometrics: list filters by local date and kind, sorted by time; diary.get shows the day readings
+ok 62 - biometrics: list filters by local date and kind, sorted by time; diary.get shows the day readings
+  ---
+  duration_ms: 29.770461
+  type: 'test'
+  ...
+# Subtest: biometrics: the approved cases, 132/84 mmHg stored and systolic 400 refused with nothing stored
+ok 63 - biometrics: the approved cases, 132/84 mmHg stored and systolic 400 refused with nothing stored
+  ---
+  duration_ms: 5.927425
+  type: 'test'
+  ...
+# Subtest: biometrics: a reading dated after the current time is implausible_value, on add, update and device import
+ok 64 - biometrics: a reading dated after the current time is implausible_value, on add, update and device import
+  ---
+  duration_ms: 4.101505
+  type: 'test'
+  ...
+# Subtest: biometrics: values outside the plausibility bounds are implausible_value, checked in the unit given
+ok 65 - biometrics: values outside the plausibility bounds are implausible_value, checked in the unit given
+  ---
+  duration_ms: 10.634094
+  type: 'test'
+  ...
+# Subtest: biometrics: readings need fields and units that fit their kind
+ok 66 - biometrics: readings need fields and units that fit their kind
+  ---
+  duration_ms: 5.573043
+  type: 'test'
+  ...
+# Subtest: biometrics: a refusal names the measure and its usual range in plain words
+ok 67 - biometrics: a refusal names the measure and its usual range in plain words
+  ---
+  duration_ms: 8.436149
+  type: 'test'
+  ...
+# Subtest: biometrics: update bumps rev and re-checks the reading; delete removes it
+ok 68 - biometrics: update bumps rev and re-checks the reading; delete removes it
+  ---
+  duration_ms: 19.525621
+  type: 'test'
+  ...
+# Subtest: events: a device batch adds readings with source device at the event time
+ok 69 - events: a device batch adds readings with source device at the event time
+  ---
+  duration_ms: 12.332972
+  type: 'test'
+  ...
+# Subtest: events: one implausible reading refuses the whole batch; malformed batches are invalid_event
+ok 70 - events: one implausible reading refuses the whole batch; malformed batches are invalid_event
+  ---
+  duration_ms: 10.048837
+  type: 'test'
+  ...
+# Subtest: events: a catalog correction appends a version, flags older entries and never changes logged totals
+ok 71 - events: a catalog correction appends a version, flags older entries and never changes logged totals
+  ---
+  duration_ms: 49.581146
+  type: 'test'
+  ...
+# Subtest: events: corrections of unknown foods, in the wrong unit, or of unknown nutrients are refused
+ok 72 - events: corrections of unknown foods, in the wrong unit, or of unknown nutrients are refused
+  ---
+  duration_ms: 5.406293
+  type: 'test'
+  ...
+# Subtest: activity: met.json holds all 1,111 activities under 22 headings and passes its own check
+ok 73 - activity: met.json holds all 1,111 activities under 22 headings and passes its own check
+  ---
+  duration_ms: 54.770054
+  type: 'test'
+  ...
+# Subtest: exercise: search by words, word endings and heading, with the weight in effect on the date
+ok 74 - exercise: search by words, word endings and heading, with the weight in effect on the date
+  ---
+  duration_ms: 21.112577
+  type: 'test'
+  ...
+# Subtest: exercise: 40 minutes of cycling burn MET x the weight in effect that day x hours
+ok 75 - exercise: 40 minutes of cycling burn MET x the weight in effect that day x hours
+  ---
+  duration_ms: 8.478068
+  type: 'test'
+  ...
+# Subtest: exercise: an entered burn, a custom exercise, and changes to both
+ok 76 - exercise: an entered burn, a custom exercise, and changes to both
+  ---
+  duration_ms: 15.525016
+  type: 'test'
+  ...
+# Subtest: exercise: what is refused, with nothing stored
+ok 77 - exercise: what is refused, with nothing stored
+  ---
+  duration_ms: 14.812217
+  type: 'test'
+  ...
+# Subtest: water: add, remove by size, by amount and by entry, with the settings of the card
+ok 78 - water: add, remove by size, by amount and by entry, with the settings of the card
+  ---
+  duration_ms: 26.471519
+  type: 'test'
+  ...
+# Subtest: fasting: start, run against the virtual clock, end, statistics
+ok 79 - fasting: start, run against the virtual clock, end, statistics
+  ---
+  duration_ms: 7.599591
+  type: 'test'
+  ...
+# Subtest: fasting: the average covers the last seven fasts only; the list is newest first
+ok 80 - fasting: the average covers the last seven fasts only; the list is newest first
+  ---
+  duration_ms: 3.086567
+  type: 'test'
+  ...
+# Subtest: fasting: schedule, correct and delete
+ok 81 - fasting: schedule, correct and delete
+  ---
+  duration_ms: 16.584641
+  type: 'test'
+  ...
+# Subtest: fasting: goals, start times and presets that are refused
+ok 82 - fasting: goals, start times and presets that are refused
+  ---
+  duration_ms: 6.982907
+  type: 'test'
+  ...
+# Subtest: activity: onDate returns the day the diary shows; a fast touches every local date it covers
+ok 83 - activity: onDate returns the day the diary shows; a fast touches every local date it covers
+  ---
+  duration_ms: 13.806207
+  type: 'test'
+  ...
+# Subtest: activity: a seed with an impossible activity record is refused
+ok 84 - activity: a seed with an impossible activity record is refused
+  ---
+  duration_ms: 25.039855
+  type: 'test'
+  ...
+# Subtest: fasting: the day summary marks the days a fast touches: across midnight, a running one up to today, and no other day
+ok 85 - fasting: the day summary marks the days a fast touches: across midnight, a running one up to today, and no other day
+  ---
+  duration_ms: 22.407034
+  type: 'test'
+  ...
+# Subtest: profile: body facts and energy use follow the published formulas
+ok 86 - profile: body facts and energy use follow the published formulas
+  ---
+  duration_ms: 6.241616
+  type: 'test'
+  ...
+# Subtest: profile: expenditure() counts exercise, digestion, each activity level and an entered BMR
+ok 87 - profile: expenditure() counts exercise, digestion, each activity level and an entered BMR
+  ---
+  duration_ms: 6.285467
+  type: 'test'
+  ...
+# Subtest: profile: update changes only what is given and the default targets follow
+ok 88 - profile: update changes only what is given and the default targets follow
+  ---
+  duration_ms: 21.152276
+  type: 'test'
+  ...
+# Subtest: profile: refuses ages, time zones and periods that make no sense
+ok 89 - profile: refuses ages, time zones and periods that make no sense
+  ---
+  duration_ms: 5.242977
+  type: 'test'
+  ...
+# Subtest: profile: body fat is the entered number, else the latest reading, else the estimate
+ok 90 - profile: body fat is the entered number, else the latest reading, else the estimate
+  ---
+  duration_ms: 12.503962
+  type: 'test'
+  ...
+# Subtest: settings: any part can change, and nutrient and group maps keep only what differs from the default
+ok 91 - settings: any part can change, and nutrient and group maps keep only what differs from the default
+  ---
+  duration_ms: 24.303153
+  type: 'test'
+  ...
+# Subtest: settings: net carbs leave out what the account chooses, fiber and sugar alcohol unless it says otherwise
+ok 92 - settings: net carbs leave out what the account chooses, fiber and sugar alcohol unless it says otherwise
+  ---
+  duration_ms: 65.62766
+  type: 'test'
+  ...
+# Subtest: stone: a third unit of body weight, in readings, goals and reports; every other measure stays metric
+ok 93 - stone: a third unit of body weight, in readings, goals and reports; every other measure stays metric
+  ---
+  duration_ms: 47.441004
+  type: 'test'
+  ...
+# Subtest: goals: a goal sets the energy target through a target version, in kg or lb
+ok 94 - goals: a goal sets the energy target through a target version, in kg or lb
+  ---
+  duration_ms: 16.749106
+  type: 'test'
+  ...
+# Subtest: goals: keeping the present weight needs no rate; progress is reached at the goal
+ok 95 - goals: keeping the present weight needs no rate; progress is reached at the goal
+  ---
+  duration_ms: 23.331042
+  type: 'test'
+  ...
+# Subtest: goals: refuses rates above 1 kg a week and targets below the BMR, and changes nothing then
+ok 96 - goals: refuses rates above 1 kg a week and targets below the BMR, and changes nothing then
+  ---
+  duration_ms: 8.990231
+  type: 'test'
+  ...
+# Subtest: goals: ending keeps the energy target or goes back to maintenance
+ok 97 - goals: ending keeps the energy target or goes back to maintenance
+  ---
+  duration_ms: 14.378182
+  type: 'test'
+  ...
+# Subtest: goals: the weekly check-in keeps the goal and sets the energy from the present weight or from what the diary shows
+ok 98 - goals: the weekly check-in keeps the goal and sets the energy from the present weight or from what the diary shows
+  ---
+  duration_ms: 115.253622
+  type: 'test'
+  ...
+# Subtest: measures: every built-in measure is listed with its units and range, and stores a reading
+ok 99 - measures: every built-in measure is listed with its units and range, and stores a reading
+  ---
+  duration_ms: 106.547193
+  type: 'test'
+  ...
+# Subtest: measures: units convert exactly and the range is checked in the unit given
+ok 100 - measures: units convert exactly and the range is checked in the unit given
+  ---
+  duration_ms: 20.326705
+  type: 'test'
+  ...
+# Subtest: measures: a custom measure takes readings within its range until it is archived
+ok 101 - measures: a custom measure takes readings within its range until it is archived
+  ---
+  duration_ms: 21.277182
+  type: 'test'
+  ...
+# Subtest: measures: a device import takes any measure and refuses a bad batch whole
+ok 102 - measures: a device import takes any measure and refuses a bad batch whole
+  ---
+  duration_ms: 6.067418
+  type: 'test'
+  ...
+# Subtest: macros: the day target goes before the schedule, and the schedule before the dated targets
+ok 103 - macros: the day target goes before the schedule, and the schedule before the dated targets
+  ---
+  duration_ms: 39.871942
+  type: 'test'
+  ...
+# Subtest: macros: a professional limit or target is never loosened by a template
+ok 104 - macros: a professional limit or target is never loosened by a template
+  ---
+  duration_ms: 37.23867
+  type: 'test'
+  ...
+# Subtest: macros: changing a template keeps past days; archiving waits until nothing uses it
+ok 105 - macros: changing a template keeps past days; archiving waits until nothing uses it
+  ---
+  duration_ms: 54.52719
+  type: 'test'
+  ...
+# Subtest: macros: templates and schedules are checked
+ok 106 - macros: templates and schedules are checked
+  ---
+  duration_ms: 8.360594
+  type: 'test'
+  ...
+# Subtest: targets.overview is the other reads in one
+ok 107 - targets.overview is the other reads in one
+  ---
+  duration_ms: 12.414985
+  type: 'test'
+  ...
+# Subtest: body: a seed with inconsistent body records is refused
+ok 108 - body: a seed with inconsistent body records is refused
+  ---
+  duration_ms: 26.08223
+  type: 'test'
+  ...
+# Subtest: meals: a new recipe pins its ingredients, adds them up and logs by its named serving
+ok 109 - meals: a new recipe pins its ingredients, adds them up and logs by its named serving
+  ---
+  duration_ms: 20.229869
+  type: 'test'
+  ...
+# Subtest: meals: editing a recipe appends a version; logged days keep theirs; order, name, servings and note change
+ok 110 - meals: editing a recipe appends a version; logged days keep theirs; order, name, servings and note change
+  ---
+  duration_ms: 26.802965
+  type: 'test'
+  ...
+# Subtest: meals: other serving sizes of a recipe are units to log it by; they carry over until they are replaced
+ok 111 - meals: other serving sizes of a recipe are units to log it by; they carry over until they are replaced
+  ---
+  duration_ms: 18.217246
+  type: 'test'
+  ...
+# Subtest: meals: a recipe may use recipes, but one that reaches itself is recipe_cycle
+ok 112 - meals: a recipe may use recipes, but one that reaches itself is recipe_cycle
+  ---
+  duration_ms: 20.531854
+  type: 'test'
+  ...
+# Subtest: meals: recipe fields are checked, and an archived recipe or food cannot be added
+ok 113 - meals: recipe fields are checked, and an archived recipe or food cannot be added
+  ---
+  duration_ms: 30.043846
+  type: 'test'
+  ...
+# Subtest: meals: recipes.import reads a pasted recipe, converts amounts through the food’s own portions and says what it could not match
+ok 114 - meals: recipes.import reads a pasted recipe, converts amounts through the food’s own portions and says what it could not match
+  ---
+  duration_ms: 95.759284
+  type: 'test'
+  ...
+# Subtest: meals: import tells cooking steps from ingredients without a heading, and hands them back
+ok 115 - meals: import tells cooking steps from ingredients without a heading, and hands them back
+  ---
+  duration_ms: 121.117529
+  type: 'test'
+  ...
+# Subtest: meals: import finds the food that a common ingredient line means, with an amount
+ok 116 - meals: import finds the food that a common ingredient line means, with an amount
+  ---
+  duration_ms: 413.963179
+  type: 'test'
+  ...
+# 88 of 88 lines
+# Subtest: meals: import on the third list: what is left has the right food and no portion for the amount, or a near one
+ok 117 - meals: import on the third list: what is left has the right food and no portion for the amount, or a near one
+  ---
+  duration_ms: 219.728459
+  type: 'test'
+  ...
+# 36 of 40 lines
+# Subtest: meals: import and Search Foods agree on the first plain match
+ok 118 - meals: import and Search Foods agree on the first plain match
+  ---
+  duration_ms: 225.684371
+  type: 'test'
+  ...
+# Subtest: meals: import reads the usual ways to write an amount
+ok 119 - meals: import reads the usual ways to write an amount
+  ---
+  duration_ms: 1.047729
+  type: 'test'
+  ...
+# Subtest: meals: a saved meal comes from items or from a diary meal, logs each food, and scales with times
+ok 120 - meals: a saved meal comes from items or from a diary meal, logs each food, and scales with times
+  ---
+  duration_ms: 32.223193
+  type: 'test'
+  ...
+# Subtest: meals: changing or archiving a saved meal leaves the diary alone; refusals change nothing
+ok 121 - meals: changing or archiving a saved meal leaves the diary alone; refusals change nothing
+  ---
+  duration_ms: 31.648956
+  type: 'test'
+  ...
+# Subtest: meals: a repeating item is due on its weekdays, logs once, and shows as due again when its entry is deleted
+ok 122 - meals: a repeating item is due on its weekdays, logs once, and shows as due again when its entry is deleted
+  ---
+  duration_ms: 18.119642
+  type: 'test'
+  ...
+# Subtest: meals: repeating items can be changed and stopped; bad fields are refused
+ok 123 - meals: repeating items can be changed and stopped; bad fields are refused
+  ---
+  duration_ms: 19.345278
+  type: 'test'
+  ...
+# Subtest: meals: favourites are marked once, listed latest first, and removed again
+ok 124 - meals: favourites are marked once, listed latest first, and removed again
+  ---
+  duration_ms: 51.852635
+  type: 'test'
+  ...
+# Subtest: meals: suggestions close unmet minimums and never pass a maximum or the energy left
+ok 125 - meals: suggestions close unmet minimums and never pass a maximum or the energy left
+  ---
+  duration_ms: 638.5374
+  type: 'test'
+  ...
+# Subtest: meals: the cooked weight of a recipe sets its values per 100 g and its serving; tags are kept once each
+ok 126 - meals: the cooked weight of a recipe sets its values per 100 g and its serving; tags are kept once each
+  ---
+  duration_ms: 42.078918
+  type: 'test'
+  ...
+# Subtest: meals: foods.rank orders by one nutrient per 100 g, serving or 100 kcal
+ok 127 - meals: foods.rank orders by one nutrient per 100 g, serving or 100 kcal
+  ---
+  duration_ms: 123.475548
+  type: 'test'
+  ...
+# Subtest: meals: search, ranking, suggestions and import stay fast over the whole catalog
+ok 128 - meals: search, ranking, suggestions and import stay fast over the whole catalog
+  ---
+  duration_ms: 560.401137
+  type: 'test'
+  ...
+# foods.search {"query":"a"} 64 ms
+# foods.search {} 26 ms
+# foods.search {"query":"chicken","filters":[{"nutrient":"sodium","op":"lt","value":140,"per":"serving"}]} 30 ms
+# foods.rank {"nutrient":"iron","per":"100kcal"} 52 ms
+# foods.suggest {"date":"2026-11-16"} 38 ms
+# recipes.import {"text":"1 cup rice\\n2 eggs\\n1 tbsp olive oil"} 16 ms
+# Subtest: meals: a seed with inconsistent meals, repeating items or favourites is refused
+ok 129 - meals: a seed with inconsistent meals, repeating items or favourites is refused
+  ---
+  duration_ms: 18.839086
+  type: 'test'
+  ...
+# Subtest: reports.summary: averages, days over and under, by the target in effect on each day
+ok 130 - reports.summary: averages, days over and under, by the target in effect on each day
+  ---
+  duration_ms: 627.36822
+  type: 'test'
+  ...
+# Subtest: reports.summary: agrees with diary.range on every nutrient over or under
+ok 131 - reports.summary: agrees with diary.range on every nutrient over or under
+  ---
+  duration_ms: 134.938432
+  type: 'test'
+  ...
+# Subtest: reports.summary: ranges, defaults and refusals
+ok 132 - reports.summary: ranges, defaults and refusals
+  ---
+  duration_ms: 429.528573
+  type: 'test'
+  ...
+# Subtest: reports.summary: completed days only, missing values and partial days
+ok 133 - reports.summary: completed days only, missing values and partial days
+  ---
+  duration_ms: 22.705007
+  type: 'test'
+  ...
+# Subtest: reports.summary: body measures, exercise and water
+ok 134 - reports.summary: body measures, exercise and water
+  ---
+  duration_ms: 9.395994
+  type: 'test'
+  ...
+# Subtest: reports.scores: balances and scores of a day worked out apart, and the same as scoresFor
+ok 135 - reports.scores: balances and scores of a day worked out apart, and the same as scoresFor
+  ---
+  duration_ms: 15.013169
+  type: 'test'
+  ...
+# Subtest: dashboard.get: streaks, counts, energy history, weight trend and last week
+ok 136 - dashboard.get: streaks, counts, energy history, weight trend and last week
+  ---
+  duration_ms: 35.525442
+  type: 'test'
+  ...
+# Subtest: dashboard.get: a weight goal with its forecast, a fast and sleep
+ok 137 - dashboard.get: a weight goal with its forecast, a fast and sleep
+  ---
+  duration_ms: 56.709216
+  type: 'test'
+  ...
+# Subtest: reports.export: every kind reads back as the records
+ok 138 - reports.export: every kind reads back as the records
+  ---
+  duration_ms: 81.072893
+  type: 'test'
+  ...
+# Subtest: reports.export: formulas, quotes and line breaks in text are made safe
+ok 139 - reports.export: formulas, quotes and line breaks in text are made safe
+  ---
+  duration_ms: 6.771772
+  type: 'test'
+  ...
+# Subtest: reports.export: refusals
+ok 140 - reports.export: refusals
+  ---
+  duration_ms: 607.542285
+  type: 'test'
+  ...
+# Subtest: reports: a year of the default account is summarized without a long wait
+ok 141 - reports: a year of the default account is summarized without a long wait
+  ---
+  duration_ms: 381.487248
+  type: 'test'
+  ...
+# reports.summary(92 d, 94 nutrients)=165ms dashboard.get=114ms reports.export(diary)=52ms
+# Subtest: sharing: an invitation is accepted, changed by version and ended, with one notice per change
+ok 142 - sharing: an invitation is accepted, changed by version and ended, with one notice per change
+  ---
+  duration_ms: 25.911442
+  type: 'test'
+  ...
+# Subtest: sharing: expiry is worked out from the clock when read, after the last day of access
+ok 143 - sharing: expiry is worked out from the clock when read, after the last day of access
+  ---
+  duration_ms: 17.926314
+  type: 'test'
+  ...
+# Subtest: sharing: a second open share, a late answer and bad terms are refused without a notice
+ok 144 - sharing: a second open share, a late answer and bad terms are refused without a notice
+  ---
+  duration_ms: 28.996024
+  type: 'test'
+  ...
+# Subtest: sharing: an invitation can be withdrawn, and answering it afterwards changes nothing
+ok 145 - sharing: an invitation can be withdrawn, and answering it afterwards changes nothing
+  ---
+  duration_ms: 10.009433
+  type: 'test'
+  ...
+# Subtest: sharing: adding biometrics later must name the kinds; removing and adding again does not bring kinds back
+ok 146 - sharing: adding biometrics later must name the kinds; removing and adding again does not bring kinds back
+  ---
+  duration_ms: 21.360055
+  type: 'test'
+  ...
+# Subtest: preview: shows the diary, targets and the shared kinds of the latest day, and only those
+ok 147 - preview: shows the diary, targets and the shared kinds of the latest day, and only those
+  ---
+  duration_ms: 40.514405
+  type: 'test'
+  ...
+# Subtest: preview: an override of a professional limit is shown, its reason is not
+ok 148 - preview: an override of a professional limit is shown, its reason is not
+  ---
+  duration_ms: 22.697586
+  type: 'test'
+  ...
+# Subtest: preview privacy: with weight left out, nothing it could be worked out from is shown
+ok 149 - preview privacy: with weight left out, nothing it could be worked out from is shown
+  ---
+  duration_ms: 41.332216
+  type: 'test'
+  ...
+# Subtest: preview privacy: each scope alone returns that scope alone
+ok 150 - preview privacy: each scope alone returns that scope alone
+  ---
+  duration_ms: 58.893868
+  type: 'test'
+  ...
+# Subtest: preview privacy: totals and the energy target carry no exercise, water or note, and no deleted entry
+ok 151 - preview privacy: totals and the energy target carry no exercise, water or note, and no deleted entry
+  ---
+  duration_ms: 58.471868
+  type: 'test'
+  ...
+# Subtest: preview privacy: no day outside the dates shared, and none after today
+ok 152 - preview privacy: no day outside the dates shared, and none after today
+  ---
+  duration_ms: 45.241597
+  type: 'test'
+  ...
+# Subtest: preview privacy: altering everything outside the share changes nothing the professional sees
+ok 153 - preview privacy: altering everything outside the share changes nothing the professional sees
+  ---
+  duration_ms: 47.855549
+  type: 'test'
+  ...
+# Subtest: notices: a message names only what the share covers now
+ok 154 - notices: a message names only what the share covers now
+  ---
+  duration_ms: 23.728719
+  type: 'test'
+  ...
+# Subtest: proposals: one waits as pending until it is accepted, which makes the professional's target version
+ok 155 - proposals: one waits as pending until it is accepted, which makes the professional's target version
+  ---
+  duration_ms: 35.443277
+  type: 'test'
+  ...
+# Subtest: proposals: declining changes no target; one accepted late starts today
+ok 156 - proposals: declining changes no target; one accepted late starts today
+  ---
+  duration_ms: 29.900475
+  type: 'test'
+  ...
+# Subtest: proposals: refused without an active share, a limit, the right unit or a free ID
+ok 157 - proposals: refused without an active share, a limit, the right unit or a free ID
+  ---
+  duration_ms: 30.935144
+  type: 'test'
+  ...
+# Subtest: sharing: seeds with inconsistent shares, proposals or notices are refused
+ok 158 - sharing: seeds with inconsistent shares, proposals or notices are refused
+  ---
+  duration_ms: 48.130183
+  type: 'test'
+  ...
+# Subtest: sharing: the example events (examples/share-events.json) run as written after two invitations
+ok 159 - sharing: the example events (examples/share-events.json) run as written after two invitations
+  ---
+  duration_ms: 20.504214
+  type: 'test'
+  ...
+# Subtest: account: the account reports its units, record counts, devices and version
+ok 160 - account: the account reports its units, record counts, devices and version
+  ---
+  duration_ms: 7.663856
+  type: 'test'
+  ...
+# Subtest: about pages: the figures and releases they name match the package data
+ok 161 - about pages: the figures and releases they name match the package data
+  ---
+  duration_ms: 162.158539
+  type: 'test'
+  ...
+# Subtest: sharing: the read tools leave deep-frozen data alone
+ok 162 - sharing: the read tools leave deep-frozen data alone
+  ---
+  duration_ms: 25.641455
+  type: 'test'
+  ...
+# Subtest: cycle: off until turned on; the phases follow the recorded periods and the entered lengths
+ok 163 - cycle: off until turned on; the phases follow the recorded periods and the entered lengths
+  ---
+  duration_ms: 47.455338
+  type: 'test'
+  ...
+# Subtest: cycle: the person’s own lengths replace the entered ones; a period still going on uses the usual length
+ok 164 - cycle: the person’s own lengths replace the entered ones; a period still going on uses the usual length
+  ---
+  duration_ms: 13.610048
+  type: 'test'
+  ...
+# Subtest: cycle: impossible dates and lengths change nothing
+ok 165 - cycle: impossible dates and lengths change nothing
+  ---
+  duration_ms: 6.611319
+  type: 'test'
+  ...
+# Subtest: tags of a custom food: kept once each, found by a search, replaced or taken off; the lists sort from Z to A too
+ok 166 - tags of a custom food: kept once each, found by a search, replaced or taken off; the lists sort from Z to A too
+  ---
+  duration_ms: 24.265867
+  type: 'test'
+  ...
+# Subtest: reading group: a reading can stand in a diary group, and goes back under Biometrics
+ok 167 - reading group: a reading can stand in a diary group, and goes back under Biometrics
+  ---
+  duration_ms: 21.153734
+  type: 'test'
+  ...
+# Subtest: entry time: kept when given, changed, taken off, copied, and remembered in the history
+ok 168 - entry time: kept when given, changed, taken off, copied, and remembered in the history
+  ---
+  duration_ms: 12.053854
+  type: 'test'
+  ...
+# Subtest: walk 1: a logged recipe counts what its ingredients report, as its own page does
+ok 169 - walk 1: a logged recipe counts what its ingredients report, as its own page does
+  ---
+  duration_ms: 171.673406
+  type: 'test'
+  ...
+# Subtest: walk 1: recipes, entries and days are the sum of every food in them, for every nutrient
+ok 170 - walk 1: recipes, entries and days are the sum of every food in them, for every nutrient
+  ---
+  duration_ms: 301.804387
+  type: 'test'
+  ...
+# Subtest: walk 1: a gap inside a recipe marks the day as the same gap in a food does
+ok 171 - walk 1: a gap inside a recipe marks the day as the same gap in a food does
+  ---
+  duration_ms: 66.749119
+  type: 'test'
+  ...
+# Subtest: walk 2: a keto split is the target in the report, the charts and Suggest Food, as it is in the diary
+ok 172 - walk 2: a keto split is the target in the report, the charts and Suggest Food, as it is in the diary
+  ---
+  duration_ms: 412.184827
+  type: 'test'
+  ...
+# Subtest: walk 2: the diary, the report, the scores and the calendar judge every day by the same targets
+ok 173 - walk 2: the diary, the report, the scores and the calendar judge every day by the same targets
+  ---
+  duration_ms: 352.781643
+  type: 'test'
+  ...
+# 2 people, 30 targets of a macro split
+# Subtest: walk 2: a professional's limit still holds under a split, and the energy target of a report has the exercise eaten back
+ok 174 - walk 2: a professional's limit still holds under a split, and the energy target of a report has the exercise eaten back
+  ---
+  duration_ms: 61.09381
+  type: 'test'
+  ...
+# Subtest: walk 3: a line that is exactly a food's name takes that food, and a cooked food never becomes a raw one
+ok 175 - walk 3: a line that is exactly a food's name takes that food, and a cooked food never becomes a raw one
+  ---
+  duration_ms: 238.013654
+  type: 'test'
+  ...
+# Subtest: walk 3: recipes go through the text that Sharing writes and come back the same
+ok 176 - walk 3: recipes go through the text that Sharing writes and come back the same
+  ---
+  duration_ms: 463.918406
+  type: 'test'
+  ...
+# 2 people, 28 recipes, 140 lines
+# Subtest: walk 4, 5: omega-6 is 9 kcal a gram over all the energy, of one day as of a month
+ok 177 - walk 4, 5: omega-6 is 9 kcal a gram over all the energy, of one day as of a month
+  ---
+  duration_ms: 179.327454
+  type: 'test'
+  ...
+# Subtest: walk 9: the parts of a day's energy add up to its total, and the rest has a name
+ok 178 - walk 9: the parts of a day's energy add up to its total, and the rest has a name
+  ---
+  duration_ms: 186.418143
+  type: 'test'
+  ...
+# Subtest: walk 7: the serving offered first is a usual one, and what is in the diary does not change with it
+ok 179 - walk 7: the serving offered first is a usual one, and what is in the diary does not change with it
+  ---
+  duration_ms: 336.074488
+  type: 'test'
+  ...
+# Subtest: walk 8: a short name keeps the word that tells the food apart
+ok 180 - walk 8: a short name keeps the word that tells the food apart
+  ---
+  duration_ms: 33.144907
+  type: 'test'
+  ...
+# Subtest: walk 8: plain foods come before drinks and products that only share the word, and a cola is found by its everyday names
+ok 181 - walk 8: plain foods come before drinks and products that only share the word, and a cola is found by its everyday names
+  ---
+  duration_ms: 226.30168
+  type: 'test'
+  ...
+# Subtest: walk 32: names are spelled right, and the source's own description stays as published
+ok 182 - walk 32: names are spelled right, and the source's own description stays as published
+  ---
+  duration_ms: 41.584874
+  type: 'test'
+  ...
+# Subtest: walk 15: a custom food with values no food can have is refused, and a rounded label is not
+ok 183 - walk 15: a custom food with values no food can have is refused, and a rounded label is not
+  ---
+  duration_ms: 158.362285
+  type: 'test'
+  ...
+# Subtest: walk 18: a reading without a time is taken now, and the reads that fill the form say what now is
+ok 184 - walk 18: a reading without a time is taken now, and the reads that fill the form say what now is
+  ---
+  duration_ms: 9.915049
+  type: 'test'
+  ...
+# Subtest: walk 19: a scheduled weekday can go back to the usual targets for one day
+ok 185 - walk 19: a scheduled weekday can go back to the usual targets for one day
+  ---
+  duration_ms: 103.639654
+  type: 'test'
+  ...
+# Subtest: walk 20: an archived recipe is listed and can be restored
+ok 186 - walk 20: an archived recipe is listed and can be restored
+  ---
+  duration_ms: 15.297701
+  type: 'test'
+  ...
+# Subtest: walk 22: the account, the dashboard and the targets name the same devices
+ok 187 - walk 22: the account, the dashboard and the targets name the same devices
+  ---
+  duration_ms: 181.294939
+  type: 'test'
+  ...
+# Subtest: walk 25: a cooked weight above or below the ingredients changes only the water
+ok 188 - walk 25: a cooked weight above or below the ingredients changes only the water
+  ---
+  duration_ms: 24.264087
+  type: 'test'
+  ...
+# Subtest: walk 16: one reason goes with a change, and it is asked for where it loosens what a professional set
+ok 189 - walk 16: one reason goes with a change, and it is asked for where it loosens what a professional set
+  ---
+  duration_ms: 16.815853
+  type: 'test'
+  ...
+# Subtest: walk 17: the profile holds the one activity level, and the energy used and the default target both read it
+ok 190 - walk 17: the profile holds the one activity level, and the energy used and the default target both read it
+  ---
+  duration_ms: 37.050264
+  type: 'test'
+  ...
+# Subtest: walk 26: what the App says when it refuses names no field, tool or id
+ok 191 - walk 26: what the App says when it refuses names no field, tool or id
+  ---
+  duration_ms: 14.48242
+  type: 'test'
+  ...
+# Subtest: walk N1: a bare word in a recipe means the usual raw food, and a cooking word on the line is followed
+ok 192 - walk N1: a bare word in a recipe means the usual raw food, and a cooking word on the line is followed
+  ---
+  duration_ms: 143.577574
+  type: 'test'
+  ...
+# Subtest: walk N2: a recipe being written and a saved one come to the same, and a dish cannot boil away what is not water
+ok 193 - walk N2: a recipe being written and a saved one come to the same, and a dish cannot boil away what is not water
+  ---
+  duration_ms: 20.993911
+  type: 'test'
+  ...
+# Subtest: walk N3: net carbs are a series for everyone, with a target only where a split gives one
+ok 194 - walk N3: net carbs are a series for everyone, with a target only where a split gives one
+  ---
+  duration_ms: 100.285566
+  type: 'test'
+  ...
+# Subtest: walk N6: archived foods and meals are listed and come back
+ok 195 - walk N6: archived foods and meals are listed and come back
+  ---
+  duration_ms: 34.786536
+  type: 'test'
+  ...
+# Subtest: walk N8: each sum says how much of the energy comes from foods that lack the value
+ok 196 - walk N8: each sum says how much of the energy comes from foods that lack the value
+  ---
+  duration_ms: 123.225747
+  type: 'test'
+  ...
+# Subtest: walk N9: a weight far from the last one is saved only after it is confirmed
+ok 197 - walk N9: a weight far from the last one is saved only after it is confirmed
+  ---
+  duration_ms: 18.635276
+  type: 'test'
+  ...
+# Subtest: walk, second list: a notice writes HbA1c and LDL as they are written
+ok 198 - walk, second list: a notice writes HbA1c and LDL as they are written
+  ---
+  duration_ms: 5.20036
+  type: 'test'
+  ...
+# Subtest: walk N7: plain words find the plain food first
+ok 199 - walk N7: plain words find the plain food first
+  ---
+  duration_ms: 128.409208
+  type: 'test'
+  ...
+# Subtest: walk, second list: no short name is cut off in the middle of a phrase
+ok 200 - walk, second list: no short name is cut off in the middle of a phrase
+  ---
+  duration_ms: 13.680472
+  type: 'test'
+  ...
+# Subtest: walk N10: a count word after the food is its measure, whatever follows it, and the three ways to write it are one line
+ok 201 - walk N10: a count word after the food is its measure, whatever follows it, and the three ways to write it are one line
+  ---
+  duration_ms: 392.875049
+  type: 'test'
+  ...
+# Subtest: walk N10: a can or a tin holds the canned food where there is one
+ok 202 - walk N10: a can or a tin holds the canned food where there is one
+  ---
+  duration_ms: 44.794862
+  type: 'test'
+  ...
+# Subtest: walk N11: the week on the Dashboard lists what the report of the same days has above and below
+ok 203 - walk N11: the week on the Dashboard lists what the report of the same days has above and below
+  ---
+  duration_ms: 418.651133
+  type: 'test'
+  ...
+# 4 people with food in the week, 5 nutrients above, 78 below
+# Subtest: walk N11: a limit of nothing is above its maximum with the first gram
+ok 204 - walk N11: a limit of nothing is above its maximum with the first gram
+  ---
+  duration_ms: 392.884288
+  type: 'test'
+  ...
+# Subtest: walk 8: cherry and plum tomatoes are raw tomatoes, by the cherry and by the plum tomato
+ok 205 - walk 8: cherry and plum tomatoes are raw tomatoes, by the cherry and by the plum tomato
+  ---
+  duration_ms: 59.404622
+  type: 'test'
+  ...
+# Subtest: perf: an ~8,500-entry account fits the load cap, validates and reads quickly
+ok 206 - perf: an ~8,500-entry account fits the load cap, validates and reads quickly
+  ---
+  duration_ms: 439.712248
+  type: 'test'
+  ...
+# entries=8531 bytes=1515696 bytes_per_1000_entries=177095
+# schema=89.0ms validateSeed=19.9ms diary.get=3.3ms diary.range(92d)=41.1ms foods.search=19.9ms targets.get=0.4ms
+# entries.add incl. seed validation=113.1ms
+# Subtest: coverage: a restaurant food (rst-) counts as a catalog food of its own release, never as a recipe
+ok 207 - coverage: a restaurant food (rst-) counts as a catalog food of its own release, never as a recipe
+  ---
+  duration_ms: 9.02166
+  type: 'test'
+  ...
+# Subtest: coverage: an id that is no food stops the count instead of passing as a recipe
+ok 208 - coverage: an id that is no food stops the count instead of passing as a recipe
+  ---
+  duration_ms: 1.209863
+  type: 'test'
+  ...
+# Subtest: users: the index lists a hundred people, ten in each of ten cities, one of them with a full diary
+ok 209 - users: the index lists a hundred people, ten in each of ten cities, one of them with a full diary
+  ---
+  duration_ms: 1.123357
+  type: 'test'
+  ...
+# Subtest: users: every line of the index describes its file
+ok 210 - users: every line of the index describes its file
+  ---
+  duration_ms: 419.695256
+  type: 'test'
+  ...
+# Subtest: users: no food name is written into a seed; the food table of the generator still fits the catalog
+ok 211 - users: no food name is written into a seed; the food table of the generator still fits the catalog
+  ---
+  duration_ms: 19.527017
+  type: 'test'
+  ...
+# Subtest: users: a person is built again to the same bytes
+ok 212 - users: a person is built again to the same bytes
+  ---
+  duration_ms: 361.405872
+  type: 'test'
+  ...
+# Subtest: users: each diary is believable: its own clock, diet, gaps, intake, readings and notes
+ok 213 - users: each diary is believable: its own clock, diet, gaps, intake, readings and notes
+  ---
+  duration_ms: 0.189874
+  type: 'test'
+  ...
+# Subtest: users: no two people are copies of each other
+ok 214 - users: no two people are copies of each other
+  ---
+  duration_ms: 10.101869
+  type: 'test'
+  ...
+# Subtest: users: the checks notice a copied person, a broken diet, a food twice in one meal and one logged after the clock
+ok 215 - users: the checks notice a copied person, a broken diet, a food twice in one meal and one logged after the clock
+  ---
+  duration_ms: 24.999319
+  type: 'test'
+  ...
+1..215
+# tests 215
+# suites 0
+# pass 215
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 19786.381789

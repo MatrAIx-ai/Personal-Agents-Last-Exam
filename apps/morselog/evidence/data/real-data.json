@@ -1,0 +1,1068 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "morselog",
+  "timezone": "America/Los_Angeles",
+  "product": "Cronometer",
+  "seed_files": [
+    "evidence/data/dataset-export.json"
+  ],
+  "labels": "evidence/data/labels.json",
+  "kinds": [
+    {
+      "kind": "catalog_foods",
+      "id_field": "id",
+      "date_field": null,
+      "public": true,
+      "catalogue": true,
+      "time_sensitive": false,
+      "filters": [
+        "release",
+        "category"
+      ],
+      "distribution_fields": [
+        "release",
+        "category"
+      ],
+      "text_fields": [],
+      "text_policy": "facts-only",
+      "picture_fields": [],
+      "public_fields": [
+        "source_name"
+      ],
+      "identifying_fields": [],
+      "path": "catalog_foods",
+      "loaded_from": "data/catalog.json (package data, read by the App at run time; not part of env.load_seed)"
+    },
+    {
+      "kind": "activities",
+      "id_field": "code",
+      "date_field": null,
+      "public": true,
+      "catalogue": true,
+      "time_sensitive": false,
+      "filters": [
+        "category"
+      ],
+      "distribution_fields": [
+        "category"
+      ],
+      "text_fields": [],
+      "text_policy": "facts-only",
+      "picture_fields": [],
+      "public_fields": [
+        "name"
+      ],
+      "identifying_fields": [],
+      "path": "activities",
+      "loaded_from": "data/met.json (package data, read by the App at run time; not part of env.load_seed)"
+    },
+    {
+      "kind": "profile",
+      "id_field": "id",
+      "date_field": null,
+      "public": false,
+      "reason": "the account holder, their settings and the names of the people they share with; an account's own records, which no source publishes: generated for invented people by tools/generate-seeds.cjs",
+      "public_fields": [],
+      "identifying_fields": [],
+      "people_fields": [
+        "display_name",
+        "people"
+      ],
+      "people": "invented",
+      "path": "profile"
+    },
+    {
+      "kind": "days",
+      "id_field": "id",
+      "date_field": "date",
+      "public": false,
+      "reason": "day notes, completed and reopened days; an account's own records, which no source publishes: generated for invented people by tools/generate-seeds.cjs",
+      "public_fields": [],
+      "identifying_fields": [],
+      "path": "days"
+    },
+    {
+      "kind": "entries",
+      "id_field": "id",
+      "date_field": "date",
+      "public": false,
+      "reason": "what a person ate, with edits and deletions. Each points at a real catalog food, a food of theirs or a recipe of theirs, and copies no nutrient value; an account's own records, which no source publishes: generated for invented people by tools/generate-seeds.cjs",
+      "public_fields": [],
+      "identifying_fields": [],
+      "path": "entries"
+    },
+    {
+      "kind": "custom_foods",
+      "id_field": "id",
+      "date_field": null,
+      "public": false,
+      "reason": "foods a person typed in from labels and estimates, with their revisions; an account's own records, which no source publishes: generated for invented people by tools/generate-seeds.cjs",
+      "public_fields": [],
+      "identifying_fields": [],
+      "path": "custom_foods"
+    },
+    {
+      "kind": "recipes",
+      "id_field": "id",
+      "date_field": null,
+      "public": false,
+      "reason": "a person's recipes. Mixed in the proposal's sense: the ingredients are real foods; names, amounts and servings are generated; an account's own records, which no source publishes: generated for invented people by tools/generate-seeds.cjs",
+      "public_fields": [],
+      "identifying_fields": [],
+      "path": "recipes"
+    },
+    {
+      "kind": "target_versions",
+      "id_field": "id",
+      "date_field": "date",
+      "public": false,
+      "reason": "a person's targets over time, with the limits a clinician set; an account's own records, which no source publishes: generated for invented people by tools/generate-seeds.cjs",
+      "public_fields": [],
+      "identifying_fields": [],
+      "path": "target_versions"
+    },
+    {
+      "kind": "biometrics",
+      "id_field": "id",
+      "date_field": "date",
+      "public": false,
+      "reason": "weight, blood pressure, glucose, sleep, laboratory and other readings; an account's own records, which no source publishes: generated for invented people by tools/generate-seeds.cjs",
+      "public_fields": [],
+      "identifying_fields": [],
+      "path": "biometrics"
+    },
+    {
+      "kind": "exercise",
+      "id_field": "id",
+      "date_field": "date",
+      "public": false,
+      "reason": "what a person did and for how long. The activity codes and MET values are the Compendium's; an account's own records, which no source publishes: generated for invented people by tools/generate-seeds.cjs",
+      "public_fields": [],
+      "identifying_fields": [],
+      "path": "exercise"
+    },
+    {
+      "kind": "water",
+      "id_field": "id",
+      "date_field": "date",
+      "public": false,
+      "reason": "the water a person logged; an account's own records, which no source publishes: generated for invented people by tools/generate-seeds.cjs",
+      "public_fields": [],
+      "identifying_fields": [],
+      "path": "water"
+    },
+    {
+      "kind": "fasts",
+      "id_field": "id",
+      "date_field": "date",
+      "public": false,
+      "reason": "a person's fasts; an account's own records, which no source publishes: generated for invented people by tools/generate-seeds.cjs",
+      "public_fields": [],
+      "identifying_fields": [],
+      "path": "fasts"
+    },
+    {
+      "kind": "periods",
+      "id_field": "id",
+      "date_field": "date",
+      "public": false,
+      "reason": "menstrual periods, for the people who track them; an account's own records, which no source publishes: generated for invented people by tools/generate-seeds.cjs",
+      "public_fields": [],
+      "identifying_fields": [],
+      "path": "periods"
+    },
+    {
+      "kind": "weight_goals",
+      "id_field": "id",
+      "date_field": "date",
+      "public": false,
+      "reason": "a person's weight goals; an account's own records, which no source publishes: generated for invented people by tools/generate-seeds.cjs",
+      "public_fields": [],
+      "identifying_fields": [],
+      "path": "weight_goals"
+    },
+    {
+      "kind": "custom_measures",
+      "id_field": "id",
+      "date_field": null,
+      "public": false,
+      "reason": "measures a person defined; an account's own records, which no source publishes: generated for invented people by tools/generate-seeds.cjs",
+      "public_fields": [],
+      "identifying_fields": [],
+      "path": "custom_measures"
+    },
+    {
+      "kind": "macro_templates",
+      "id_field": "id",
+      "date_field": "date",
+      "public": false,
+      "reason": "named macro plans; an account's own records, which no source publishes: generated for invented people by tools/generate-seeds.cjs",
+      "public_fields": [],
+      "identifying_fields": [],
+      "path": "macro_templates"
+    },
+    {
+      "kind": "macro_schedules",
+      "id_field": "id",
+      "date_field": "date",
+      "public": false,
+      "reason": "the weekday plan of those templates; an account's own records, which no source publishes: generated for invented people by tools/generate-seeds.cjs",
+      "public_fields": [],
+      "identifying_fields": [],
+      "path": "macro_schedules"
+    },
+    {
+      "kind": "day_targets",
+      "id_field": "id",
+      "date_field": "date",
+      "public": false,
+      "reason": "targets for single days; an account's own records, which no source publishes: generated for invented people by tools/generate-seeds.cjs",
+      "public_fields": [],
+      "identifying_fields": [],
+      "path": "day_targets"
+    },
+    {
+      "kind": "saved_meals",
+      "id_field": "id",
+      "date_field": "date",
+      "public": false,
+      "reason": "groups of foods a person saved; an account's own records, which no source publishes: generated for invented people by tools/generate-seeds.cjs",
+      "public_fields": [],
+      "identifying_fields": [],
+      "path": "saved_meals"
+    },
+    {
+      "kind": "repeat_items",
+      "id_field": "id",
+      "date_field": "date",
+      "public": false,
+      "reason": "items added every week; an account's own records, which no source publishes: generated for invented people by tools/generate-seeds.cjs",
+      "public_fields": [],
+      "identifying_fields": [],
+      "path": "repeat_items"
+    },
+    {
+      "kind": "favorites",
+      "id_field": "id",
+      "date_field": "date",
+      "public": false,
+      "reason": "the foods a person starred; an account's own records, which no source publishes: generated for invented people by tools/generate-seeds.cjs",
+      "public_fields": [],
+      "identifying_fields": [],
+      "path": "favorites"
+    },
+    {
+      "kind": "grants",
+      "id_field": "id",
+      "date_field": "date",
+      "public": false,
+      "reason": "what a person shares with a coach, a dietitian, a clinician or a friend, all invented; an account's own records, which no source publishes: generated for invented people by tools/generate-seeds.cjs",
+      "public_fields": [],
+      "identifying_fields": [],
+      "path": "grants"
+    },
+    {
+      "kind": "proposals",
+      "id_field": "id",
+      "date_field": "date",
+      "public": false,
+      "reason": "target changes an invented professional proposed; an account's own records, which no source publishes: generated for invented people by tools/generate-seeds.cjs",
+      "public_fields": [],
+      "identifying_fields": [],
+      "path": "proposals"
+    },
+    {
+      "kind": "notices",
+      "id_field": "id",
+      "date_field": "date",
+      "public": false,
+      "reason": "the messages about shares and proposals; an account's own records, which no source publishes: generated for invented people by tools/generate-seeds.cjs",
+      "public_fields": [],
+      "identifying_fields": [],
+      "path": "notices"
+    },
+    {
+      "kind": "catalog_corrections",
+      "id_field": "id",
+      "date_field": null,
+      "public": false,
+      "reason": "corrections that arrive only as the morselog.catalog.corrected Infra event; none in the seeds; an account's own records, which no source publishes: generated for invented people by tools/generate-seeds.cjs",
+      "public_fields": [],
+      "identifying_fields": [],
+      "path": "catalog_corrections"
+    }
+  ],
+  "record_counts": {
+    "catalog_foods": {
+      "real_usda": 18873,
+      "real_menustat": 12924,
+      "real_compendium": 0,
+      "collected_from_cronometer": 0,
+      "synthetic": 0
+    },
+    "activities": {
+      "real_usda": 0,
+      "real_menustat": 0,
+      "real_compendium": 1111,
+      "collected_from_cronometer": 0,
+      "synthetic": 0
+    },
+    "profile": {
+      "real_usda": 0,
+      "real_menustat": 0,
+      "real_compendium": 0,
+      "collected_from_cronometer": 0,
+      "synthetic": 100
+    },
+    "days": {
+      "real_usda": 0,
+      "real_menustat": 0,
+      "real_compendium": 0,
+      "collected_from_cronometer": 0,
+      "synthetic": 5920
+    },
+    "entries": {
+      "real_usda": 0,
+      "real_menustat": 0,
+      "real_compendium": 0,
+      "collected_from_cronometer": 0,
+      "synthetic": 162368
+    },
+    "custom_foods": {
+      "real_usda": 0,
+      "real_menustat": 0,
+      "real_compendium": 0,
+      "collected_from_cronometer": 0,
+      "synthetic": 726
+    },
+    "recipes": {
+      "real_usda": 0,
+      "real_menustat": 0,
+      "real_compendium": 0,
+      "collected_from_cronometer": 0,
+      "synthetic": 75
+    },
+    "target_versions": {
+      "real_usda": 0,
+      "real_menustat": 0,
+      "real_compendium": 0,
+      "collected_from_cronometer": 0,
+      "synthetic": 258
+    },
+    "biometrics": {
+      "real_usda": 0,
+      "real_menustat": 0,
+      "real_compendium": 0,
+      "collected_from_cronometer": 0,
+      "synthetic": 21069
+    },
+    "exercise": {
+      "real_usda": 0,
+      "real_menustat": 0,
+      "real_compendium": 0,
+      "collected_from_cronometer": 0,
+      "synthetic": 7864
+    },
+    "water": {
+      "real_usda": 0,
+      "real_menustat": 0,
+      "real_compendium": 0,
+      "collected_from_cronometer": 0,
+      "synthetic": 1865
+    },
+    "fasts": {
+      "real_usda": 0,
+      "real_menustat": 0,
+      "real_compendium": 0,
+      "collected_from_cronometer": 0,
+      "synthetic": 295
+    },
+    "periods": {
+      "real_usda": 0,
+      "real_menustat": 0,
+      "real_compendium": 0,
+      "collected_from_cronometer": 0,
+      "synthetic": 85
+    },
+    "weight_goals": {
+      "real_usda": 0,
+      "real_menustat": 0,
+      "real_compendium": 0,
+      "collected_from_cronometer": 0,
+      "synthetic": 38
+    },
+    "custom_measures": {
+      "real_usda": 0,
+      "real_menustat": 0,
+      "real_compendium": 0,
+      "collected_from_cronometer": 0,
+      "synthetic": 35
+    },
+    "macro_templates": {
+      "real_usda": 0,
+      "real_menustat": 0,
+      "real_compendium": 0,
+      "collected_from_cronometer": 0,
+      "synthetic": 16
+    },
+    "macro_schedules": {
+      "real_usda": 0,
+      "real_menustat": 0,
+      "real_compendium": 0,
+      "collected_from_cronometer": 0,
+      "synthetic": 10
+    },
+    "day_targets": {
+      "real_usda": 0,
+      "real_menustat": 0,
+      "real_compendium": 0,
+      "collected_from_cronometer": 0,
+      "synthetic": 8
+    },
+    "saved_meals": {
+      "real_usda": 0,
+      "real_menustat": 0,
+      "real_compendium": 0,
+      "collected_from_cronometer": 0,
+      "synthetic": 59
+    },
+    "repeat_items": {
+      "real_usda": 0,
+      "real_menustat": 0,
+      "real_compendium": 0,
+      "collected_from_cronometer": 0,
+      "synthetic": 32
+    },
+    "favorites": {
+      "real_usda": 0,
+      "real_menustat": 0,
+      "real_compendium": 0,
+      "collected_from_cronometer": 0,
+      "synthetic": 538
+    },
+    "grants": {
+      "real_usda": 0,
+      "real_menustat": 0,
+      "real_compendium": 0,
+      "collected_from_cronometer": 0,
+      "synthetic": 81
+    },
+    "proposals": {
+      "real_usda": 0,
+      "real_menustat": 0,
+      "real_compendium": 0,
+      "collected_from_cronometer": 0,
+      "synthetic": 44
+    },
+    "notices": {
+      "real_usda": 0,
+      "real_menustat": 0,
+      "real_compendium": 0,
+      "collected_from_cronometer": 0,
+      "synthetic": 134
+    },
+    "catalog_corrections": {
+      "real_usda": 0,
+      "real_menustat": 0,
+      "real_compendium": 0,
+      "collected_from_cronometer": 0,
+      "synthetic": 0
+    }
+  },
+  "accounts": {
+    "index": "seeds/index.json",
+    "seed_files": 100,
+    "cities": 10,
+    "records": 201520,
+    "bytes": 35279392
+  },
+  "local_collection": [
+    {
+      "kind": "catalog_foods",
+      "records": 2089080,
+      "pages": 6,
+      "raw_files": 6,
+      "raw_bytes": 487953109,
+      "raw_list_sha256": "452fb24a71f1c127c670815ad84255fb721e3a54904cd52719e889b023f59e33",
+      "by_source": {
+        "fdc-foundation-2026-10": 424,
+        "fdc-sr-legacy-2018-04": 7793,
+        "fdc-survey-2024-10": 5432,
+        "fdc-branded-2026-10": 2010212,
+        "menustat-2018": 30120,
+        "menustat-2017": 35099
+      },
+      "by_month": {
+        "2026-12": 2089080
+      },
+      "dates": [
+        "2026-12-18",
+        "2026-12-22",
+        "2026-12-31"
+      ]
+    },
+    {
+      "kind": "activities",
+      "records": 1111,
+      "pages": 22,
+      "raw_files": 22,
+      "raw_bytes": 1556363,
+      "raw_list_sha256": "9003a78f4c3977d66d22dfe60edcf655fad00459e4f83a699b792320b3566949",
+      "by_source": {
+        "compendium-2024": 1111
+      },
+      "by_month": {
+        "2026-12": 1111
+      },
+      "dates": [
+        "2026-12-23"
+      ]
+    }
+  ],
+  "selection": "Collected: the four FoodData Central releases in full, 2,023,861 foods; New York City's MenuStat table in full, 65,219 rows (30,120 of January 2018, 35,099 of January 2017); and the 1,111 activities of the 2024 Adult Compendium. Nothing in the App's food or exercise data comes from Cronometer. Generic foods: every Foundation, SR Legacy and Survey food that passes the rules, 12,775 of 13,649. Left out: baby food, formula and human milk; \"industrial\" items; foods without a food group; foods without energy, protein, fat or carbohydrate, or with a negative value; and, of foods with the same name, all but the one with household portions or more nutrients. Packaged foods: 6,098 of 180,856 usable products (sold in the United States, label data from 2021-01-01 or later, a serving with a household measure, one record per barcode). First the 366 widely sold products of tools/known-products.txt that have a usable record; then a sample with a quota for each of FDC's 191 branded categories, in proportion to the square root of its size, one product of each brand in turn; then the 103 dishes and products of tools/added-products.txt that the lookup had missed. No random numbers. One gap of the sample is a slip of ours: the rule that leaves out pet food finds \"dog\" in the aisle \"Sausages, Hotdogs & Brats\" and in its frozen sister, so their 19,903 labels were never drawn. 21 well-known ones are taken by id; most of the App's sausages and hot dogs are generic foods and restaurant items. Restaurant items: 12,924 of 36,445 items with energy, fat, carbohydrate and protein, from all 96 chains of the table. One version of each item first (the middle size, the usual crust or milk), then the others in turn, up to 140 dishes, 20 drinks and 10 sides and sauces for a chain (more where a menu is mostly drinks or parts); 11,837 items are over that limit. Left out before it: extras and build-your-own rows, combos, drinks of other makers, and values that cannot be true. 4,312 have a published weight or volume; 8,612 have none and are kept per serving, with no weight guessed. Why the shares differ from the collection: 96.2% of what was collected is label records of packaged foods, which report about 14 nutrients each. The generic foods report about 53 and are what people log for food cooked at home, so all of them are taken and packaged foods are sampled. Restaurant items are mostly dishes, so \"meals and side dishes\" has a larger share in the App than in the collection. Activities: all 1,111, unchanged. Accounts: 100 invented people, all generated and all delivered. They use 904 different catalog foods (37 Foundation Foods; 185 SR Legacy; 527 Survey (FNDDS); 20 Branded Foods; 133 MenuStat (New York City), January 2018; 2 MenuStat (New York City), January 2017) and 68 activities, chosen by each person's written menus and habits.",
+  "product_counts": [
+    {
+      "kind": "catalog_foods",
+      "count": 2089080,
+      "captured": "2026-12-31",
+      "query": "everything the six releases list: Foundation Foods 424, SR Legacy 7,793, Survey (FNDDS) 5,432, Branded Foods 2,010,212, MenuStat (New York City), January 2018 30,120, MenuStat (New York City), January 2017 35,099. For \"apple\" in Foundation and SR Legacy the API of FoodData Central returns 95 foods (2026-12-18); the App holds 63 of those two releases with the word in the source's name, and 320 over all six. Cronometer's database was not read or counted"
+    },
+    {
+      "kind": "activities",
+      "count": 1111,
+      "captured": "2026-12-23",
+      "query": "the activities on the 22 heading pages of the 2024 Adult Compendium of Physical Activities (https://pacompendium.com/adult-compendium/)"
+    }
+  ],
+  "leak_scan": {
+    "run_at": "2027-01-01",
+    "terms": 0,
+    "hits": 0,
+    "covers": []
+  },
+  "note": "Sources are declared once, in contribution/dataset.json. record_counts says, per record kind, how many are real and from which source, collected from Cronometer, and synthetic. public_fields are the published facts of a public kind; identifying_fields is empty for every kind, because no collected page holds a private value. local_collection, local_distributions and leak_scan are written by collect_stats.py from the raw folder, which stays outside the repository. The seed file named here is an export (tools/real-data.cjs): the foods, the activities, and the ID, date and text of all records of the 100 seed files in seeds/index.json. evidence/coverage/ counts the records Core loads.",
+  "clocks": {
+    "evidence/data/dataset-export.json": "2026-11-18T09:00:00-08:00"
+  },
+  "product_domains": [
+    "cronometer.com"
+  ],
+  "export": {
+    "file": "evidence/data/dataset-export.json",
+    "tool": "tools/real-data.cjs",
+    "inputs": {
+      "data/catalog.json": {
+        "bytes": 11716528,
+        "sha256": "9b8d594712689f47b637f0ea5e7b6b3a71e33b42c95a58569b384c297c758507",
+        "kinds": [
+          "catalog_foods"
+        ]
+      },
+      "data/met.json": {
+        "bytes": 131113,
+        "sha256": "2d8bfba55f2144ad566c98bd7926ebf85f2665d6686ce44af5225e468efac574",
+        "kinds": [
+          "activities"
+        ]
+      },
+      "seeds/index.json": {
+        "bytes": 87183,
+        "sha256": "da11bd001ae3e05f7bf6b783e7825b1716ae500cc33a838876b3fa81ee48f40e",
+        "kinds": [
+          "profile",
+          "days",
+          "entries",
+          "custom_foods",
+          "recipes",
+          "target_versions",
+          "biometrics",
+          "exercise",
+          "water",
+          "fasts",
+          "periods",
+          "weight_goals",
+          "custom_measures",
+          "macro_templates",
+          "macro_schedules",
+          "day_targets",
+          "saved_meals",
+          "repeat_items",
+          "favorites",
+          "grants",
+          "proposals",
+          "notices",
+          "catalog_corrections"
+        ],
+        "accounts": 100
+      }
+    },
+    "seed_files": {
+      "seeds/users/new-york-city/miriam-adler.json": {
+        "bytes": 1737903,
+        "sha256": "1f26bc0b2fba5dfaa37aaccde7b2d7dcad46f9193025ef423b13afd1ac20e16b"
+      },
+      "seeds/users/new-york-city/delroy-campbell.json": {
+        "bytes": 293644,
+        "sha256": "f68ba6f33eacd288df684f0be532d03fee1ee27684a8f66ec761c2d3bd679ee1"
+      },
+      "seeds/users/new-york-city/yesenia-peralta.json": {
+        "bytes": 287021,
+        "sha256": "c519bf0b5ace3e7b64104986403413685021bb7baa573e375b95c1feab53ac10"
+      },
+      "seeds/users/new-york-city/kevin-hsu.json": {
+        "bytes": 363156,
+        "sha256": "152bb3b3855498b8da85fab5bffd044c2256c01293f212d4971a630a12076923"
+      },
+      "seeds/users/new-york-city/fatoumata-diallo.json": {
+        "bytes": 237411,
+        "sha256": "ec86b095ac6d56002d8fdfd2919642d3b6936673f8f2bdc74d9cd2eb446ad981"
+      },
+      "seeds/users/new-york-city/sal-esposito.json": {
+        "bytes": 257554,
+        "sha256": "2f633cfed6d43baebc27a039dd8e044a530ffc7a9cdd4d43a387c7a64a8edded"
+      },
+      "seeds/users/new-york-city/nina-volkova.json": {
+        "bytes": 260301,
+        "sha256": "1fb0be4ca0cd0977a2a1e929c9ab65bbf51b10a4f3ed826ebbe0410f7954f78d"
+      },
+      "seeds/users/new-york-city/jordan-blake.json": {
+        "bytes": 264556,
+        "sha256": "01b1c5c24b28f7304297a60d75fc247457cbb4104a9b0c00a9642d21cb0804e0"
+      },
+      "seeds/users/new-york-city/imani-brooks.json": {
+        "bytes": 275105,
+        "sha256": "b463288827c501e2e8c2f28005767e3e974b9961b32922f213d32086d1e8cc02"
+      },
+      "seeds/users/new-york-city/rafael-ortiz.json": {
+        "bytes": 249436,
+        "sha256": "134811b7f6839ff2700758a368feb436deeb1216470ac95d2547ff7eb82b804e"
+      },
+      "seeds/default.json": {
+        "bytes": 1846702,
+        "sha256": "73a51c439a051a19e15e6f5eafbe54dc208624742825e04333e3dcccc225962f"
+      },
+      "seeds/users/los-angeles/hector-villalobos.json": {
+        "bytes": 271232,
+        "sha256": "18f5958275f40859ec73bd01607cec5731c6b8cfb9d396cb62f940f70ea7f893"
+      },
+      "seeds/users/los-angeles/ji-woo-park.json": {
+        "bytes": 181668,
+        "sha256": "4c8aa66282b0f8ab57b04ae2e9c05286690afff69f5b635ffc19f72f2245eb5c"
+      },
+      "seeds/users/los-angeles/anahit-sarkisyan.json": {
+        "bytes": 273563,
+        "sha256": "7f4dcbcfc5cf653a5272478792786f06cb76b740cd766d543eb9921c97dc2a62"
+      },
+      "seeds/users/los-angeles/marcus-dupree.json": {
+        "bytes": 186243,
+        "sha256": "635a10c1c11361a8e2ef0fb6c0c14b4d49f6b4770e6a33e934c3b91e53f1ce76"
+      },
+      "seeds/users/los-angeles/camila-reyes.json": {
+        "bytes": 184821,
+        "sha256": "b5aa5d6b6fb57d815a46abd9c85e1cef76a8a8710499e13467f26d67dc20113b"
+      },
+      "seeds/users/los-angeles/darius-farahani.json": {
+        "bytes": 265660,
+        "sha256": "7e15f5ca6efc474f6383c6fdafb37c0bac3b57be09cda2ebdf41f3bfdc12ca7f"
+      },
+      "seeds/users/los-angeles/sloane-whitaker.json": {
+        "bytes": 248184,
+        "sha256": "2e9791aeb5b95c220a6ab8f5a427155181f6e937effdbf6a64d298238ae89609"
+      },
+      "seeds/users/los-angeles/teodoro-bautista.json": {
+        "bytes": 332390,
+        "sha256": "5ba078e13cc3ae76545cd0292367950acbf5d5c43f8443f6ba17a120467befda"
+      },
+      "seeds/users/los-angeles/brooke-lindgren.json": {
+        "bytes": 188018,
+        "sha256": "f779f1986eb9d72185f4b300c5b25e09083236fe7cba7db29f2c0647416515bd"
+      },
+      "seeds/users/chicago/stan-kowalczyk.json": {
+        "bytes": 1279429,
+        "sha256": "b69acc4a91e9581db8a13ef8feb7258dc89a5f6f8e033bbe07939033a392a129"
+      },
+      "seeds/users/chicago/lupita-mendoza.json": {
+        "bytes": 172720,
+        "sha256": "a6ac9284bca51e9558b78cbaa74da2c14357dff1ca07e4caf89a82d0f054aac7"
+      },
+      "seeds/users/chicago/deshawn-harris.json": {
+        "bytes": 193259,
+        "sha256": "eeade721c0695ab40c91c72735e3e4e6f43b1b3dfb3badc153749fc9eee21662"
+      },
+      "seeds/users/chicago/siobhan-keane.json": {
+        "bytes": 280167,
+        "sha256": "f7b1bebd34ea1eec87abb6ea4a6e65e1bdff3d4260d7d73ab357e8795d9ac63c"
+      },
+      "seeds/users/chicago/aisha-siddiqui.json": {
+        "bytes": 226346,
+        "sha256": "3efafb5dc54725ada44017b05446ba3fed76d08c9af2a1b7bc219a5f510f641f"
+      },
+      "seeds/users/chicago/greta-lindholm.json": {
+        "bytes": 247208,
+        "sha256": "d56a441b44f9682dacc22d11d9dc5bd89597e076e195041a7483b1f56bdb6f9d"
+      },
+      "seeds/users/chicago/nick-pappas.json": {
+        "bytes": 151409,
+        "sha256": "150dd70e7b5c22c7e5939107e2754d988e0631f6c7cb8d46986b98ec7e744c67"
+      },
+      "seeds/users/chicago/mei-fong-lau.json": {
+        "bytes": 274702,
+        "sha256": "e5a38701ce13e2792470f13fe62be5c1ba291a90bdfa29edeab7d2c16a795184"
+      },
+      "seeds/users/chicago/tyler-novak.json": {
+        "bytes": 148824,
+        "sha256": "64053a74dfe0d134f62d7081c06a9bd2c840ffa1fedf6a402ade55c3ed2afcad"
+      },
+      "seeds/users/chicago/renee-baptiste.json": {
+        "bytes": 264611,
+        "sha256": "eca4bbd5da8b1459c388ffbe1054b0c541f9c58aa8fb77cddd5f8beaca509643"
+      },
+      "seeds/users/houston/linh-tran.json": {
+        "bytes": 1113236,
+        "sha256": "d020276f1b71eb89277ba5753cf112d7b52c96a383a3e9d86500c9bdb4852e54"
+      },
+      "seeds/users/houston/earl-broussard.json": {
+        "bytes": 228218,
+        "sha256": "b6966d6406192230008c22bd662fd8b0b452885f61c3d76a3745c0a3b779a3c6"
+      },
+      "seeds/users/houston/adaeze-nwosu.json": {
+        "bytes": 159827,
+        "sha256": "d91dd10177064dd048bef63da3abcbc72fedf1bed06014bf4e7c72571c89e549"
+      },
+      "seeds/users/houston/cody-ramsey.json": {
+        "bytes": 174542,
+        "sha256": "adb212fc289ebf943ddda92558cdbb949a6d1cbc5062558ebf1b67729bb7fcf9"
+      },
+      "seeds/users/houston/marisol-garza.json": {
+        "bytes": 326979,
+        "sha256": "f55837dd0a0a8180765ad40c3366f4491eaa79ebedfa1ce5a383ca3390d005db"
+      },
+      "seeds/users/houston/hamza-qureshi.json": {
+        "bytes": 186069,
+        "sha256": "5adad6fb80f5ec69677283d50d8ae2520546f0f8008927914856ecc01339dbeb"
+      },
+      "seeds/users/houston/gloria-jean-pruitt.json": {
+        "bytes": 329994,
+        "sha256": "3c406181ba74408bc15ba515eef280a9ade570dd7973b65bf028db6ba6fcc6ff"
+      },
+      "seeds/users/houston/javier-montoya.json": {
+        "bytes": 257487,
+        "sha256": "0ac427c62f4618a1b7fb9b695bfe43e7fccc52dccd3ea5da3f940f5c3de647ab"
+      },
+      "seeds/users/houston/corinne-kwan.json": {
+        "bytes": 186451,
+        "sha256": "c92f128bb6af5a5f8e8357883e57383d6d0df5b1dc52fbf0a287db771bbe9586"
+      },
+      "seeds/users/houston/bill-hutchins.json": {
+        "bytes": 147673,
+        "sha256": "d1cf0043568e517565815f29a4699de60cee3ae5226cdc8ee949fbd188fb4b03"
+      },
+      "seeds/users/phoenix/walt-jorgensen.json": {
+        "bytes": 1779682,
+        "sha256": "9696cb9ace60f8eab13c6eec36f80a4318fb26df74acc45b7a679c2f8eab4c36"
+      },
+      "seeds/users/phoenix/darlene-yazzie.json": {
+        "bytes": 294866,
+        "sha256": "30caa869bd918f6dc2f088d72a45fdf76a64b347c285f1db9c63a3fb35ee29cd"
+      },
+      "seeds/users/phoenix/jesus-chuy-acosta.json": {
+        "bytes": 109410,
+        "sha256": "13dc4eb274a2bb087633a37cbe4917542802fda372c8b61112ec7438ae4156b1"
+      },
+      "seeds/users/phoenix/kayla-simmons.json": {
+        "bytes": 219781,
+        "sha256": "b0144806980f69d92fb7fe8adc87fbbd4faa5f8f3755a0bd3ed0f721ea3ebf2d"
+      },
+      "seeds/users/phoenix/linda-petrosky.json": {
+        "bytes": 230185,
+        "sha256": "dcfcb04945be54160165554c1406037d2655156be803b1c7019a8222b764277d"
+      },
+      "seeds/users/phoenix/samir-haddad.json": {
+        "bytes": 201256,
+        "sha256": "211d75adf30a701f99697d67d6228fee1f500fd6eca07d7cc6e4c8d1ffa2a217"
+      },
+      "seeds/users/phoenix/amber-delgado.json": {
+        "bytes": 42433,
+        "sha256": "b362a7d3940809afb1e9922738891630b8acd96460bc8df231a04fb0c4ec7806"
+      },
+      "seeds/users/phoenix/vern-toomey.json": {
+        "bytes": 233046,
+        "sha256": "4e9ada50bf67bd21fdaf1806d5b392aaefc849f654d92e1e498a7ca38d32e66b"
+      },
+      "seeds/users/phoenix/shreya-kulkarni.json": {
+        "bytes": 193279,
+        "sha256": "8ac0ab1996c48cec141fe89aa860147a9611d52d47127d9ee2b06d139975ce4d"
+      },
+      "seeds/users/phoenix/mateo-quintero.json": {
+        "bytes": 250287,
+        "sha256": "a5e1773935c52b2b3a336c9837ed1fdb3e2715beaa42fb83a73c4c0a7b77f74b"
+      },
+      "seeds/users/philadelphia/tasha-whitfield.json": {
+        "bytes": 814920,
+        "sha256": "ba06e82439b8752c0b398f968038f8080825902d2c80b3c2d186b13db5dcf4b2"
+      },
+      "seeds/users/philadelphia/frank-dinardo.json": {
+        "bytes": 369801,
+        "sha256": "4c68b66c85ca5f5646d6bbcac39ad5a3d9c4a7ddadb06a3fdb13550dff466530"
+      },
+      "seeds/users/philadelphia/shira-goldfarb.json": {
+        "bytes": 296669,
+        "sha256": "da3b4b605152626042f33e723b9b084ad8cc1c9748b03842b8bb00c5043f4cae"
+      },
+      "seeds/users/philadelphia/malik-jennings.json": {
+        "bytes": 150687,
+        "sha256": "7b4b6126c7aa72fa385ba915e7945a67e761596ee8bdf99fd8d675948bc9fdf8"
+      },
+      "seeds/users/philadelphia/oksana-bondarenko.json": {
+        "bytes": 258613,
+        "sha256": "b7cbb4eeb562b22d40e5dab8b5694990b844f551353211404d5e2d986b1bfb81"
+      },
+      "seeds/users/philadelphia/sokha-chea.json": {
+        "bytes": 184884,
+        "sha256": "3531508df5775784c17e1c1c4c2989e07664134d9d755f192eedeb177ef13841"
+      },
+      "seeds/users/philadelphia/caitlin-rourke.json": {
+        "bytes": 401067,
+        "sha256": "b7819de113d413c011027622866b3e2da0fda98c8e8a7380735740c3d228011a"
+      },
+      "seeds/users/philadelphia/ellis-monroe.json": {
+        "bytes": 189247,
+        "sha256": "4605d58cb5e4ceb03a4da09cd5e30309ef237ee587488f4b00892823dfe4851c"
+      },
+      "seeds/users/philadelphia/abby-stoltzfus.json": {
+        "bytes": 241201,
+        "sha256": "e29354ace99734079302bb4027e2a266f00a71546c649002620b296e8efc1d2f"
+      },
+      "seeds/users/philadelphia/luis-figueroa.json": {
+        "bytes": 270196,
+        "sha256": "7daa169f3f4dbd5520818626f9c0c5c2b5c2be4453a07e68812a3c5cc570a17b"
+      },
+      "seeds/users/san-antonio/beto-cantu.json": {
+        "bytes": 1088697,
+        "sha256": "22530d40333cb509fc51ce732504ef08a7af8203a6db784a67f05c196b54e885"
+      },
+      "seeds/users/san-antonio/alyssa-trujillo.json": {
+        "bytes": 193175,
+        "sha256": "bd01cd3423e96a3140f82b66a3c8c19816163ef8763ad1ca97f352e42981570a"
+      },
+      "seeds/users/san-antonio/carmen-villarreal.json": {
+        "bytes": 183072,
+        "sha256": "ae004f3db48bbdad91513cf536dd215d4ac14981175f949e9566f07807f22149"
+      },
+      "seeds/users/san-antonio/kyle-masterson.json": {
+        "bytes": 241989,
+        "sha256": "25c903b88169d89a611aa2dcc0968c391e404803d410d29381d67688357c5b97"
+      },
+      "seeds/users/san-antonio/yvette-salinas.json": {
+        "bytes": 219277,
+        "sha256": "f239ba57ec5f8a3e6219fdeadd024614b3b4c58ff4f0dc87b917d904584427c7"
+      },
+      "seeds/users/san-antonio/roy-esparza.json": {
+        "bytes": 182992,
+        "sha256": "dd6b89cd810ad281d49fd8d2b777c977df9d9bd0e63e28a563e68699684b03a3"
+      },
+      "seeds/users/san-antonio/destiny-marroquin.json": {
+        "bytes": 43435,
+        "sha256": "2bee74b89561149d4a37fc40172aabd51e92f91a2f3ed46464b1255db7893424"
+      },
+      "seeds/users/san-antonio/trish-hollis.json": {
+        "bytes": 168793,
+        "sha256": "f98b205e4400498c031d74112775c1d9e5cf466fe7adaca05efdf261fa332dfa"
+      },
+      "seeds/users/san-antonio/omar-nasser.json": {
+        "bytes": 217528,
+        "sha256": "3114c4d31a0fa96f3b75eddc8d1305e0e3a77839c81a3323ee5a53000223e93c"
+      },
+      "seeds/users/san-antonio/gabriela-ochoa.json": {
+        "bytes": 304910,
+        "sha256": "40cb4356b056234a0bc8bfeb2e76e36af617200294a0b80d249f34334e6ccf70"
+      },
+      "seeds/users/san-diego/kelsey-brandt.json": {
+        "bytes": 1352867,
+        "sha256": "4f90d1f32472c071141d02b9bfcd848c9cbeb4f14a86172bac8dc2504146d2b2"
+      },
+      "seeds/users/san-diego/arnel-dela-cruz.json": {
+        "bytes": 219892,
+        "sha256": "c8331d9397618c6b992460097b54e94c78a6ccc6c59d6483061a764ae0f76317"
+      },
+      "seeds/users/san-diego/xochitl-rivas.json": {
+        "bytes": 123351,
+        "sha256": "0928f4d284918e48fd96875f499f842da898de232f20bf150a15330f0eed31b5"
+      },
+      "seeds/users/san-diego/dylan-shaw.json": {
+        "bytes": 114727,
+        "sha256": "960bb99e534fb3cb5d9a19aa7d6780c91760584dc2c26f11e4e941c622b071b6"
+      },
+      "seeds/users/san-diego/bridget-calloway.json": {
+        "bytes": 304765,
+        "sha256": "1b6b8e740ab5370b1dc8736a83eb9fafbe33b06941376bb21f41cd7453cb4e29"
+      },
+      "seeds/users/san-diego/fernando-cota.json": {
+        "bytes": 173994,
+        "sha256": "bf568687e5b70c169d40437dbc3aadec270cbb8156fa45c3aca9e4a8ef66c608"
+      },
+      "seeds/users/san-diego/zahra-warsame.json": {
+        "bytes": 176340,
+        "sha256": "fac32fd872228bac51031161f112f7728d796098378e2cb36153a3abe6de4ea7"
+      },
+      "seeds/users/san-diego/ian-prescott.json": {
+        "bytes": 442055,
+        "sha256": "ba02753cb9cac9b9c85b5e184f6cc35fa70e77d1cb33d77175b7e1ed39c2f98e"
+      },
+      "seeds/users/san-diego/mia-tanaka-lopez.json": {
+        "bytes": 95804,
+        "sha256": "f0ccda8f7ca40c1195d2b4cbb0fb065cd638c103396ed5cd53b48e6333484f29"
+      },
+      "seeds/users/san-diego/ruth-abernathy.json": {
+        "bytes": 316387,
+        "sha256": "db5ce26d5eb64ef8aae9578f004f5e68d0747b6b550d30a273e4ac2c8b452c16"
+      },
+      "seeds/users/dallas/priya-raghunathan.json": {
+        "bytes": 1181131,
+        "sha256": "813e70326b4a3fb3407a9c1e04cf1b938ed5cceac942cde95d6851c15a200bd7"
+      },
+      "seeds/users/dallas/jamal-whitlock.json": {
+        "bytes": 261207,
+        "sha256": "661bc08f3f9b3eda1686124092179b845c0858d684d1d7678e6992dfce2c5cfc"
+      },
+      "seeds/users/dallas/selam-tesfaye.json": {
+        "bytes": 200619,
+        "sha256": "a827287dfed1fdf843ac16d8a603ddb3dad48fe04303e846e078cea658900ea9"
+      },
+      "seeds/users/dallas/brandon-keller.json": {
+        "bytes": 265615,
+        "sha256": "64a3f049fc90db5e0aadb038f5b53226c002d3612b1a30c669365a927d814da0"
+      },
+      "seeds/users/dallas/eun-ji-cho.json": {
+        "bytes": 218298,
+        "sha256": "4ac112633f81c560c4392f71b025a15c5aee8702a039dc8bef2311691029cc27"
+      },
+      "seeds/users/dallas/dolores-zamora.json": {
+        "bytes": 336442,
+        "sha256": "54da2a5475caa644124c7b0ff30bc8677039ea541cfedd5a8760bf4ae0cb4a96"
+      },
+      "seeds/users/dallas/cooper-hayes.json": {
+        "bytes": 241122,
+        "sha256": "00244e3e359a8570f10b2f621631e096f9ab5291b4f78e0610f4643bc51c1735"
+      },
+      "seeds/users/dallas/meredith-vance.json": {
+        "bytes": 254252,
+        "sha256": "2d2136a6eb3ff86790c39f2b30cb506c02949ba7b375290227832ebaf91a5496"
+      },
+      "seeds/users/dallas/nilesh-shah.json": {
+        "bytes": 355343,
+        "sha256": "b8c29d239be5afcb686ce9c1ce147629056ae3e18cd33082ed6f42c00cb042e8"
+      },
+      "seeds/users/dallas/tonya-fields.json": {
+        "bytes": 257633,
+        "sha256": "81bca420ac7a8309c956162406e33937b81264f80cb18c5be8434cc3af02660e"
+      },
+      "seeds/users/san-jose/harold-nakamura.json": {
+        "bytes": 1800332,
+        "sha256": "24fd444824ef502c2740dd3dffd5cc8002476932f8e3fd9259cbbfb94cb71a08"
+      },
+      "seeds/users/san-jose/thuy-anh-nguyen.json": {
+        "bytes": 153331,
+        "sha256": "e91fdfc194c82bc6ee942895e1068c5ef7f97661cf0b9f62a4c59d9d396bdf87"
+      },
+      "seeds/users/san-jose/ricardo-salcedo.json": {
+        "bytes": 276380,
+        "sha256": "aa00cde6b35752a33ac21534f7966feb2ae37a05e13c61f789914fdcf2fab9c4"
+      },
+      "seeds/users/san-jose/ananya-banerjee.json": {
+        "bytes": 281264,
+        "sha256": "15d6e791896d4379616288adfb30d099235c382a57694ba0f6cf804119a136ac"
+      },
+      "seeds/users/san-jose/gurpreet-sandhu.json": {
+        "bytes": 344771,
+        "sha256": "54233b89c59bc81b0bfe476d6e3dd9ab441420fc222f8d3fef36a72092f1e9d0"
+      },
+      "seeds/users/san-jose/winnie-cheung.json": {
+        "bytes": 312219,
+        "sha256": "18bdc91a285b3e77c6a265edc3a03a2177ee4ed16190c7ff1b790044601e0b10"
+      },
+      "seeds/users/san-jose/alex-petrov.json": {
+        "bytes": 325936,
+        "sha256": "0a16aaeee47e3ffcd87361635bac2b3244025baa87edb97fe35415307fc018df"
+      },
+      "seeds/users/san-jose/teresa-machado.json": {
+        "bytes": 260811,
+        "sha256": "69fe721ab0475e72439c9394348215a2749099c84684a84b6a2ea23229e1c1c2"
+      },
+      "seeds/users/san-jose/jaylen-moore.json": {
+        "bytes": 214424,
+        "sha256": "ed55d2119d708c03a9bb56fac188f7d8735d07ff849963d2b2ddfc758bc822ad"
+      },
+      "seeds/users/san-jose/farida-karimi.json": {
+        "bytes": 288983,
+        "sha256": "e9a17e9cfdedf016abf4a6e063466ee599952d51edf1a64d49ae1c17cac7c97a"
+      }
+    },
+    "raw_pages": {
+      "fdc/branded-2026-10-29/FoodData_Central_branded_food_csv_2026-10-29.zip": "8083c1ee3d64d34b2ce5339bfca691b5c46cc675e51a938a64cb7c7eb9eab5e5",
+      "fdc/sr-legacy-2018-04/FoodData_Central_sr_legacy_food_csv_2018-04.zip": "b80817294b8850530aaedf2e515c02593b1824f763a0ff356e5c2081643e6fd0",
+      "menustat/nyc-qgc5-ecnb/rows-0.csv + rows-1.csv": "d0b448cf624f5935174055ddcbac34b6b827f487efd0574bc6961d6b0c80a363",
+      "fdc/survey-2024-10-31/FoodData_Central_survey_food_csv_2024-10-31.zip": "5ccc25ec2777a8982fbb61378a42f415316173eb11e48c9a8ba4cb19f5a4f29c",
+      "fdc/foundation-2026-10-29/FoodData_Central_foundation_food_csv_2026-10-29.zip": "c3158a5d1b758f56ef20ec76d93603d2bf872e739d51f5f3079e3ef46181351a",
+      "compendium/act-bicycling.html": "9352660a96356c5821c1923e2519bf6a7be4b1b2057ef67d93010bb31c502be4",
+      "compendium/act-conditioning-exercise.html": "6a74446cecef2d4cdd55374c9886ce3af3d53244f7cf96046d07ac962fa87c11",
+      "compendium/act-dancing.html": "16950127f7db2f00195f45580b65b99b601b7acdeb19ef87d9db804d670af476",
+      "compendium/act-fishing-hunting.html": "d08e78ff0c005ea278f41e39fdf2dd99e308a9c15b1878d90baed9c6e03c71f4",
+      "compendium/act-home-activities.html": "ce3d310f82d73c96d6c79d8b0a67dda3acb24b262247d60d805346e26d93fe10",
+      "compendium/act-home-repair.html": "86d5956c4d54b55a924d850b3ddebe2356cecfe7c5ad58fc76a3e050e84004e8",
+      "compendium/act-inactivity.html": "07d49f159c22f955b5365a5b51ced1eb3bef43c9c1c4f83fe46d60495f062b69",
+      "compendium/act-lawn-garden.html": "7c316839b401e95bd3acc7ad1634cb3f7cbcee2a4eab28e3a8e5088c3fc5fa13",
+      "compendium/act-miscellaneous.html": "51d780f3270fb4808381f83c12d0c18019d9ce687e420739204c99867505b820",
+      "compendium/act-music-playing.html": "2b303d76997f1f172249ec65058e9392fcd044820b2156d4663982fda8240105",
+      "compendium/act-occupation.html": "9c17ca5fa293c97dcf0977e4c410573dee1c5eebcd4bb15144f7018d019a7fdc",
+      "compendium/act-running.html": "5866b01b934bfd61c4611b5fee48ceb6e2fb88221feeaa2f90dcf020f142dfb7",
+      "compendium/act-self-care.html": "6d834dbeba3350c59d8c33fb470f3d1a63282bba90835a488b924b437a3427b8",
+      "compendium/act-sexual-activity.html": "c64aab067b1a82e9f2ce1faf3b1557b5fbb98c9a7b7a29e672b1a7e7139236a2",
+      "compendium/act-sports.html": "f889c6aec24e702574031095061dee67b31e8220ead2701341f26d8c355db962",
+      "compendium/act-transportation.html": "0aec3d4dee273e331495a25b5f2acf73be889c154df8f6f3d18cf16b02c36f37",
+      "compendium/act-walking.html": "889b296f82ca11304ea01958bdcd53901eabad8105bc15d8a3f2d39270f849df",
+      "compendium/act-water-activities.html": "f7845f4633f28c9750c7c1a1a61c52e9d810aee16b337d283e893c8b76b85c8e",
+      "compendium/act-winter-activities.html": "cd63775cffb98e5eb3804620a47b17be7df2c9a7b299b6d20e8b22d4af511aae",
+      "compendium/act-religious-activities.html": "3fabd256ed79046c9f3d566eae1ad4539c9413cdc4820643952477b733bfae44",
+      "compendium/act-volunteer-activities.html": "7617bddc01decf7b4b866ed075ed5b386be1ab262588992a7afc59cbb9567065",
+      "compendium/act-video-games.html": "5d77fbe6cbbe8135e6187279445c2a8663338272276feb2ba9d123bb602757b6"
+    }
+  },
+  "local_distributions": {
+    "catalog_foods": {
+      "release": {
+        "fdc-foundation-2026-10": 424,
+        "fdc-sr-legacy-2018-04": 7793,
+        "fdc-survey-2024-10": 5432,
+        "fdc-branded-2026-10": 2010212,
+        "menustat-2018": 30120,
+        "menustat-2017": 35099
+      },
+      "category": {
+        "legumes": 24803,
+        "vegetables": 140765,
+        "sausages-deli": 32291,
+        "nuts-seeds": 109972,
+        "dairy-eggs": 175328,
+        "fruits": 29392,
+        "spices-herbs": 43840,
+        "fats-oils": 19922,
+        "poultry": 31543,
+        "soups-sauces": 184662,
+        "baked-goods": 225342,
+        "fish-seafood": 36489,
+        "meals-sides": 192751,
+        "beef": 14356,
+        "sweets": 279406,
+        "pork": 382,
+        "grains-pasta": 52496,
+        "beverages": 228274,
+        "lamb-veal-game": 491,
+        "snacks": 180504,
+        "native-foods": 165,
+        "none (left out: baby food, formula, supplement, non-food or no food group)": 35234,
+        "cereals": 50672
+      }
+    }
+  }
+}
