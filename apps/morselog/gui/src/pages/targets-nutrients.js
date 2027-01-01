@@ -36,17 +36,20 @@ export function nutrientsCard({o, date, form, refresh, query, setQuery}) {
       return h('tr', {dataset: {nutrient: 'energy'}}, h('td', {}, 'Energy'), amount(kcal, 'kcal'), h('td', {class: 'num'}, '–'), h('td', {class: 'units'}, 'kcal'),
         h('td', {class: 'who'}, setByBadge(t.energy.set_by)), h('td', {class: 'act'}, linkButton('EDIT', () => openEnergyTarget({t, date, refresh}), 'Edit energy target')), visible('energy', 'Energy'));
     }
-    const row = rows.get(spec.id);
+    const row = rows.get(spec.id), net = row.nutrient === 'net_carbs';
+    // A macro of the split is held to one amount. Limits that somebody set besides it stay in their columns.
+    const split = row.target === null ? null : h('span', {class: 'from-split'}, grouped(row.target, 1) + ' ' + row.unit + ' from the macro targets');
     return h('tr', {dataset: {nutrient: row.nutrient}}, h('td', {class: spec.indent ? 'indent-' + spec.indent : ''}, row.name,
-      row.set_by === 'self' || row.set_by === 'professional' ? h('span', {class: 'name-by'}, setByBadge(row.set_by, row.override)) : null), amount(row.minimum, row.unit), amount(row.maximum, row.unit),
-      h('td', {class: 'units'}, row.unit), h('td', {class: 'who'}, setByBadge(row.set_by, row.override)),
-      h('td', {class: 'act'}, linkButton('EDIT', () => openNutrientTarget({row, date, refresh}), 'Edit ' + row.name + ' target')), visible(row.nutrient, row.name));
+      row.set_by === 'self' || row.set_by === 'professional' ? h('span', {class: 'name-by'}, setByBadge(row.set_by, row.override)) : null, split && (row.minimum !== null || row.maximum !== null) ? split : null),
+    split && row.minimum === null && row.maximum === null ? h('td', {class: 'num', colspan: '2'}, split) : [amount(row.minimum, row.unit), amount(row.maximum, row.unit)],
+    h('td', {class: 'units'}, row.unit), h('td', {class: 'who'}, setByBadge(row.set_by, row.override)),
+    h('td', {class: 'act'}, linkButton('EDIT', () => (net ? openEnergyTarget({t, date, refresh}) : openNutrientTarget({row, date, refresh})), 'Edit ' + row.name + ' target')), net ? h('td', {class: 'vis'}) : visible(row.nutrient, row.name));
   }
   const tabs = h('div', {class: 'tabs', role: 'tablist', 'aria-label': 'Nutrient groups'}, TAB_ORDER.map(id => h('button', {type: 'button', role: 'tab', class: 'tab', dataset: {tab: id},
     onclick: () => { setQuery({tab: id}); draw(id); }}, NUTRIENT_GROUPS.find(g => g.id === id).name)));
   function draw(id) {
     for (const b of tabs.children) b.setAttribute('aria-selected', String(b.dataset.tab === id));
-    tbody.replaceChildren(...NUTRIENT_GROUPS.find(g => g.id === id).rows.filter(r => !r.derived).map(line));
+    tbody.replaceChildren(...NUTRIENT_GROUPS.find(g => g.id === id).rows.filter(r => r.id === 'energy' || rows.has(r.id)).map(line));
   }
   draw(TAB_ORDER.includes(query.tab) ? query.tab : 'general');
   const sources = [...new Map(t.defaults_source.sources.map(s => [s.title + s.url, s])).values()];

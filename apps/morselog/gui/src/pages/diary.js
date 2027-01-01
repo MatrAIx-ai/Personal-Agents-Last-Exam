@@ -1,10 +1,10 @@
 // The diary page (/diary/YYYY-MM-DD): toolbar, meal groups with per-meal summaries, biometric and note rows,
 // the date card with its check mark (day complete) and calendar on the right, the energy summary with rings and macro bars, and the nutrient
 // targets with highlighted nutrients and the six nutrient tables. Everything comes from morselog.diary.get.
-import {h, icon, link, clear} from '../dom.js';
+import {h, icon, link, clear, plainClick} from '../dom.js';
 import {read, writeForm} from '../bridge.js';
 import {ring, bar} from '../charts.js';
-import {MEALS, nameMeals, setNetCarbs, netCarbs, NUTRIENT, NUTRIENT_GROUPS, foodIcon, nutrientName, nutrientUnit, errorText} from '../meta.js';
+import {MEALS, nameMeals, setNetCarbs, netCarbs, netFromFiber, NUTRIENT, NUTRIENT_GROUPS, foodIcon, nutrientName, nutrientUnit, errorText} from '../meta.js';
 import {dateMedium, dateNoYear, dateShort, dateDay, addDays, num, grouped, pct, foodName, unitText, time, clockText, localParts, monthBounds, addMonths, parseDate, monthYear, weekday, weekdayShort} from '../format.js';
 import {toast, confirm} from '../dialog.js';
 import {openAddFood} from '../dialogs/add-food.js';
@@ -20,9 +20,13 @@ import {cycleCard, PHASES} from '../dialogs/cycle.js';
 import {openDayTarget} from '../dialogs/day-target.js';
 import {goldCard} from '../dialogs/answer.js';
 import {lastFood} from '../last-food.js';
+import {view as kept, keepView} from '../view-state.js';
 
-// How the page is shown, kept while it stays open and across days: the folded groups and the two switches of the energy card.
-const shown = {folded: new Set(), energyNumbers: false, macrosLeft: false};
+// How the page is shown, on every day and after a reload: the folded groups, the two switches of the energy card, and the day whose
+// reminder was put away.
+const shown = {folded: new Set(), energyNumbers: false, macrosLeft: false, repeatHidden: null, ...kept.diary};
+shown.folded = new Set(shown.folded);
+const keepShown = () => keepView({diary: {...shown, folded: [...shown.folded]}});
 
 const round0 = x => Math.round(x || 0);
 // Energy totals are whole kcal with a thousands separator, everywhere on the page; one food's energy keeps its decimals below 1,000.
@@ -43,10 +47,8 @@ export function mealSummary(entries) {
   return {text: parts.join(' • '), title: gaps.length ? 'Sums count only the foods that report each value: ' + gaps.join('; ') + '.' : null};
 }
 
-function rowTarget(row) {
-  if (!row) return null;
-  return row.minimum !== null && row.minimum !== undefined ? row.minimum : row.maximum;
-}
+// What a row is measured against: the grams of the macro split, else the minimum, or the maximum when only that is set.
+const rowTarget = row => (row ? row.target ?? row.minimum ?? row.maximum : null);
 // Grey below the target, green once it is met (red is for a row above its maximum, barClass).
 const barColor = (value, target) => (target && value !== null && value !== undefined && value >= target ? 'fill-green' : 'fill-grey');
 function barClass(row, value) {
@@ -56,19 +58,12 @@ function barClass(row, value) {
   return 'fill-grey';
 }
 
-// What a row's percent is measured against. Protein, carbs and fat use the macro split's grams when one is set, the
-// same basis as the bars of the energy card, so the two never show different percents for one nutrient. Every
-// other row uses its minimum, or its maximum when only a maximum is set.
-const isShown = (view, id) => view.settings.visible_nutrients[id] ?? NUTRIENT.get(id)?.visible ?? false;
-// With net carbs, the macro target belongs to the Net Carbs row, and Carbs keeps its own minimum.
-function rowBasis(spec, view, row) {
-  const key = {protein: 'protein', fat: 'fat', [view.macros.carbs_as === 'net' ? 'net_carbs' : 'carbs']: 'carbs'}[spec.id];
-  const macro = key ? view.macros[key].target : null;
-  if (typeof macro === 'number' && macro > 0) return {target: macro, text: 'of the macro target, ' + num(macro, 1) + ' g'};
+const isShown = (view, id) => id === 'net_carbs' || (view.settings.visible_nutrients[id] ?? NUTRIENT.get(id)?.visible ?? false);
+// The target of a row and, for its percent, where it comes from. The bars of the energy card use the same.
+function rowBasis(row) {
   const target = rowTarget(row);
   if (!target) return {target: null, text: ''};
-  const side = row.minimum !== null && row.minimum !== undefined ? 'minimum' : 'maximum';
-  return {target, text: 'of the ' + side + ', ' + grouped(target, 1) + ' ' + nutrientUnit(spec.id)};
+  return {target, text: 'of the ' + (row.target !== null ? 'macro target' : row.minimum !== null ? 'minimum' : 'maximum') + ', ' + grouped(target, 1) + ' ' + row.unit};
 }
 
 // One nutrient table row: name, amount, % bar, percent (4 cells, like the reference).
@@ -78,18 +73,15 @@ function nutrientRow(spec, view, rows) {
   if (spec.id === 'energy') {
     value = view.energy.consumed; target = view.energy.target; color = barColor(value, target);
     basis = target ? 'of the energy target, ' + grouped(target) + ' kcal' : '';
-  } else if (spec.id === 'net_carbs') {
-    value = netCarbs(id => total[id]);
-    ({target, text: basis} = rowBasis(spec, view, null)); color = barColor(value, target);
   } else {
-    row = rows.get(spec.id) || null; value = total[spec.id]; color = barClass(row, value);
-    ({target, text: basis} = rowBasis(spec, view, row));
+    row = rows.get(spec.id) || null; value = spec.id === 'net_carbs' ? netCarbs(id => total[id]) : total[spec.id]; color = barClass(row, value);
+    ({target, text: basis} = rowBasis(row));
   }
-  const absent = spec.id === 'net_carbs' ? Math.max(missing.carbs || 0, missing.fiber || 0) : (missing[spec.id] || 0);
+  const net = spec.id === 'net_carbs', absent = (net ? netFromFiber() && missing.fiber : missing[spec.id]) || 0;
   const name = h('td', {class: 'n-name' + (spec.indent ? ' indent-' + spec.indent : '')}, h('span', {class: 'n-label'}, nutrientName(spec.id)));
   if (row && row.set_by === 'professional') name.append(icon('professional', 'icon tiny-icon', 'Set by a professional'));
   if (row && row.override) name.append(h('span', {class: 'badge badge-override'}, 'override'));
-  if (absent && view.totals.entries) name.append(h('span', {class: 'na', title: 'Not reported for ' + absent + ' of ' + view.totals.entries + ' foods'}, absent + ' n/a'));
+  if (absent && view.totals.entries) name.append(h('span', {class: 'na', title: absent + ' of ' + view.totals.entries + ' foods do not report ' + (net ? 'their fiber, so this is the most it can be' : 'it, or only in part, so this is the least it can be')}, absent + ' n/a'));
   const amount = h('td', {class: 'n-amount'}, value === null || value === undefined ? 'n/a' : (spec.id === 'energy' ? grouped(value) : num(value, 1, 1)) + ' ' + nutrientUnit(spec.id));
   // No food reports it: there is no total to measure, so no percent either (never 0%).
   const p = target && value !== null && value !== undefined ? pct(value, target) : null;
@@ -112,10 +104,10 @@ function highlights(view) {
   const rows = new Map(view.targets.rows.map(r => [r.nutrient, r]));
   return h('div', {class: 'highlights'}, view.settings.highlighted.map(id => {
     const label = nutrientName(id).replace(/^Vitamin /, 'Vit. ').replace(/ \(.*\)$/, '');
-    const row = rows.get(id), value = view.totals.nutrients[id], target = rowTarget(row), p = target ? pct(value || 0, target) : null;
+    const row = rows.get(id), value = view.totals.nutrients[id], target = rowTarget(row), p = target && (value !== null || !view.totals.entries) ? pct(value || 0, target) : null;
     const color = !row || p === null ? 'ring-grey' : row.status === 'over' ? 'ring-red' : row.status === 'within' ? 'ring-green' : 'ring-amber';
     return ring({size: 72, stroke: 6, fraction: p === null ? 0 : p / 100, color, value: p === null ? '–' : p + '%', label,
-      title: nutrientName(id) + ': ' + (p === null ? 'no target' : p + '% of target')});
+      title: nutrientName(id) + ': ' + (p !== null ? p + '% of target' : target ? 'not reported by the foods of this day' : 'no target')});
   }));
 }
 
@@ -138,7 +130,7 @@ function nutritionScore(view) {
   return h('div', {class: 'score-row'},
     h('div', {class: 'score-all', title: about}, ring({size: 78, stroke: 5, fraction: p === null ? 0 : p / 100, color: 'ring-score', value: p === null ? '–' : p + '%', label: 'All targets', title: about}),
       h('p', {class: 'score-count'}, judged.length ? met + ' of ' + judged.length + ' met' : 'No targets')),
-    goldCard({white: true, picture: 'gold-scores', title: 'More with Morselog Gold', text: 'Gold scores each area of your diet, such as bone health and electrolytes. Your account can already see these scores below.'}));
+    goldCard({white: true, picture: 'gold-scores', title: 'Talk to a coach with Gold', text: 'In Gold you ask the coach in your own words, and it answers. Here it answers five set questions about your diary.'}));
 }
 
 // The three rings: what was eaten (split by macro), what is burned (split by source), and what is left of the target or
@@ -153,7 +145,7 @@ function groupScores(view) {
 }
 function balances(view) {
   return h('div', {class: 'balances'}, view.analysis.balances.map(b => h('div', {class: 'balance', dataset: {balance: b.id}, title: b.note},
-    h('div', {class: 'balance-line'}, h('span', {}, b.name), h('strong', {}, b.value === null ? 'n/a' : num(b.value, 1) + (b.unit ? (b.unit === '%' ? '' : ' ') + b.unit : ''))),
+    h('div', {class: 'balance-line'}, h('span', {}, b.name), h('strong', {title: b.missing ? b.missing + ' of ' + b.foods + ' foods do not report all of it' : null}, b.value === null ? 'n/a' : (b.lower_bound ? '≥ ' : '') + num(b.value, 1) + (b.unit ? (b.unit === '%' ? '' : ' ') + b.unit : ''))),
     b.value === null ? h('span', {class: 'balance-track'}) : scale(b))));
 }
 // Where a value sits between the ends of its scale, with the usual range marked.
@@ -167,10 +159,11 @@ function scale(b) {
 
 function energyCard(view) {
   const e = view.energy, x = view.expenditure, m = view.macros, target = e.target;
-  const kcal = {protein: m.protein.consumed * 4, carbs: m.carbs.consumed * 4, fat: m.fat.consumed * 9};
-  const sum = kcal.protein + kcal.carbs + kcal.fat;
   const carbsName = m.carbs_as === 'net' ? 'Net Carbs' : 'Carbs';
-  const parts = [['Protein', kcal.protein, 'ring-protein'], [carbsName, kcal.carbs, 'ring-carbs'], ['Fat', kcal.fat, 'ring-fat']];
+  // What the energy comes from, in whole kcal that add up to it. The last part can be below 0; a ring cannot show that.
+  const PART = {protein: 'ring-protein', carbs: 'ring-carbs', net_carbs: 'ring-carbs', fat: 'ring-fat', alcohol: 'ring-alcohol'};
+  const parts = e.parts.map(p => ({label: p.id === 'other' ? 'Other' : p.name, kcal: p.kcal, color: PART[p.id] || 'ring-rest', note: p.id === 'other' ? 'What the foods’ own energy values differ by from the usual energy of a gram of protein, carbs and fat' : null}));
+  const drawn = parts.filter(p => p.kcal > 0), sum = drawn.reduce((a, p) => a + p.kcal, 0);
   const burned = [['Resting (BMR)', x.bmr, 'ring-bmr'], ['Baseline activity', x.baseline, 'ring-baseline'], ['Exercise', x.exercise, 'ring-exercise'], ['Digestion (TEF)', x.tef, 'ring-tef']]
     .filter(([, v]) => v);
   const balance = view.settings.energy.third_ring === 'balance', left = balance ? e.balance : e.remaining;
@@ -178,22 +171,22 @@ function energyCard(view) {
     color: left !== null && left < 0 ? 'ring-red' : 'ring-green', value: left === null ? '–' : grouped(Math.abs(left)), unit: left === null ? '' : 'kcal',
     label: left === null ? (balance ? 'Balance' : 'Remaining') : balance ? (left < 0 ? 'Surplus' : 'Deficit') : left < 0 ? 'Over target' : 'Remaining'});
   const rings = h('div', {class: 'energy-rings'},
-    ring({fraction: e.consumed > 0 ? 1 : 0, segments: sum ? parts.map(([, v, color]) => ({fraction: v / sum, color})) : [], color: 'ring-energy', value: grouped(e.consumed), unit: 'kcal', label: 'Consumed'}),
+    ring({fraction: e.consumed > 0 ? 1 : 0, segments: drawn.map(p => ({fraction: p.kcal / sum, color: p.color})), color: 'ring-energy', value: grouped(e.consumed), unit: 'kcal', label: 'Consumed'}),
     ring({fraction: x.total ? 1 : 0, segments: x.total ? burned.map(([, v, color]) => ({fraction: v / x.total, color})) : [], color: 'ring-bmr',
       value: x.total === null ? '–' : grouped(x.total), unit: x.total === null ? '' : 'kcal', label: 'Expenditure'}),
     third);
   // A macro without a split has the nutrient's own target, as in the tables below.
-  const rows = new Map(view.targets.rows.map(r => [r.nutrient, r])), basis = key => { const id = key === 'carbs' && m.carbs_as === 'net' ? 'net_carbs' : key; return rowBasis({id}, view, rows.get(id) || null); };
-  const line = (label, value, share) => h('div', {class: 'energy-line'}, h('span', {}, label), h('strong', {}, value), h('span', {class: 'muted'}, share === null ? '' : share + '%'));
+  const rows = new Map(view.targets.rows.map(r => [r.nutrient, r])), basis = key => rowBasis(rows.get(key === 'carbs' && m.carbs_as === 'net' ? 'net_carbs' : key) || null);
+  const line = (label, value, share, note = null) => h('div', {class: 'energy-line', title: note}, h('span', {}, label), h('strong', {}, value), h('span', {class: 'muted'}, share === null ? '' : share + '%'));
   const list = h('div', {class: 'energy-list', hidden: true},
-    h('div', {}, h('h3', {class: 'mini-title'}, 'Consumed'), parts.map(([label, v]) => line(label, grouped(v) + ' kcal', sum ? pct(v, sum) : null)), line('Total', grouped(e.consumed) + ' kcal', null)),
+    h('div', {}, h('h3', {class: 'mini-title'}, 'Consumed'), parts.map(p => line(p.label, (p.kcal < 0 ? '−' : '') + grouped(Math.abs(p.kcal)) + ' kcal', p.kcal > 0 && sum ? pct(p.kcal, Math.round(e.consumed)) : null, p.note)), line('Total', grouped(e.consumed) + ' kcal', null)),
     h('div', {}, h('h3', {class: 'mini-title'}, 'Expenditure'), burned.length ? burned.map(([label, v]) => line(label, grouped(v) + ' kcal', pct(v, x.total)))
       : h('p', {class: 'muted'}, 'Add a weight to work out what you burn.'), x.total === null ? null : line('Total', grouped(x.total) + ' kcal', null)),
     h('div', {}, h('h3', {class: 'mini-title'}, 'Target'), line('Energy target', target === null ? 'Not set' : grouped(target) + ' kcal', null),
       e.remaining === null ? null : line(e.remaining < 0 ? 'Over by' : 'Remaining', grouped(Math.abs(e.remaining)) + ' kcal', null),
       e.balance === null ? null : line(e.balance < 0 ? 'Above expenditure' : 'Below expenditure', grouped(Math.abs(e.balance)) + ' kcal', null)));
   const swap = h('button', {type: 'button', class: 'link-btn swap-btn', 'aria-label': 'RINGS, show the numbers', title: 'Show the numbers', onclick: () => {
-    const numbers = list.hidden; list.hidden = !numbers; rings.hidden = numbers; shown.energyNumbers = numbers;
+    const numbers = list.hidden; list.hidden = !numbers; rings.hidden = numbers; shown.energyNumbers = numbers; keepShown();
     swap.title = numbers ? 'Show the rings' : 'Show the numbers'; swap.firstChild.textContent = numbers ? 'NUMBERS' : 'RINGS'; swap.setAttribute('aria-label', numbers ? 'NUMBERS, show the rings' : 'RINGS, show the numbers');
   }}, h('span', {}, 'RINGS'), icon('swap'));
   if (shown.energyNumbers) swap.click();
@@ -217,10 +210,10 @@ function energyCard(view) {
     leftBtn.firstChild.textContent = shown.macrosLeft ? 'REMAINING' : 'CONSUMED';
     leftBtn.title = shown.macrosLeft ? 'Show what you ate' : 'Show what is left'; leftBtn.setAttribute('aria-label', shown.macrosLeft ? 'REMAINING, show what you ate' : 'CONSUMED, show what is left');
   };
-  const leftBtn = h('button', {type: 'button', class: 'link-btn swap-btn', onclick: () => { shown.macrosLeft = !shown.macrosLeft; draw(); }}, h('span', {}), icon('swap'));
+  const leftBtn = h('button', {type: 'button', class: 'link-btn swap-btn', onclick: () => { shown.macrosLeft = !shown.macrosLeft; keepShown(); draw(); }}, h('span', {}), icon('swap'));
   draw();
   return h('section', {class: 'card energy-card'},
-    h('div', {class: 'energy-left'}, h('div', {class: 'card-head'}, h('h2', {class: 'card-title'}, 'Day’s Energy'), swap), rings, list),
+    h('div', {class: 'energy-left'}, h('div', {class: 'card-head'}, h('h2', {class: 'card-title'}, 'Energy Summary'), swap), rings, list),
     h('div', {class: 'energy-right'}, h('div', {class: 'card-head'}, h('h2', {class: 'card-title'}, 'Targets'), leftBtn), bars));
 }
 
@@ -295,6 +288,12 @@ export async function diaryPage(ctx) {
   ctx.setToday(today);
   const completed = view.day.status === 'completed';
   const go = d => ctx.navigate('/diary/' + d);
+  // One day back or on from the day in the address, which two quick presses may already have moved past the one on the page.
+  const turn = by => ev => {
+    if (!plainClick(ev)) return;
+    ev.preventDefault();
+    go(addDays(/^\/diary\/(\d{4}-\d{2}-\d{2})$/.exec(location.pathname)?.[1] || date, by));
+  };
   const refresh = () => ctx.refresh();
   // Completing and reopening the day are one small write form, opened with this page's read.
   const dayForm = writeForm();
@@ -361,7 +360,7 @@ export async function diaryPage(ctx) {
   const setFold = (el, folded) => {
     const b = el.querySelector('.meal-fold'), name = el.querySelector('.meal-name').textContent;
     el.classList.toggle('is-folded', folded);
-    shown.folded[folded ? 'add' : 'delete'](el.dataset.meal);
+    if (folded !== shown.folded.has(el.dataset.meal)) { shown.folded[folded ? 'add' : 'delete'](el.dataset.meal); keepShown(); }
     b.setAttribute('aria-expanded', String(!folded)); b.title = (folded ? 'Open ' : 'Fold ') + name; b.setAttribute('aria-label', b.title);
     nameFoldAll();
   };
@@ -444,7 +443,7 @@ export async function diaryPage(ctx) {
       try { const r = await repeatForm.submit('repeats.log', {date}); toast(r.entries.length === 1 ? '1 item logged' : r.entries.length + ' items logged'); await refresh(); }
       catch (e) { toast(errorText(e)); await refresh(); }
     }}, due.length === 1 ? 'Log item' : 'Log items'),
-    h('button', {type: 'button', class: 'icon-btn', 'aria-label': 'Hide this reminder', title: 'Hide this reminder', onclick: () => { shown.repeatHidden = date; repeatBanner.remove(); }}, icon('close'))) : null;
+    h('button', {type: 'button', class: 'icon-btn', 'aria-label': 'Hide this reminder', title: 'Hide this reminder', onclick: () => { shown.repeatHidden = date; keepShown(); repeatBanner.remove(); }}, icon('close'))) : null;
 
   const diaryCard = h('section', {class: 'card diary-card', 'aria-label': 'Food diary'}, toolbar, banner, repeatBanner,
     h('div', {class: 'diary-cols', 'aria-hidden': 'true'}, h('span', {class: 'c-desc'}, 'Description'), h('span', {class: 'c-amount'}, 'Amount'),
@@ -457,14 +456,14 @@ export async function diaryPage(ctx) {
     h('div', {class: 'card-head'}, h('h2', {class: 'card-title card-title-lg'}, 'Nutrient Targets'),
       h('div', {class: 'card-links'}, link('/foods/suggest?date=' + date, {class: 'link-btn'}, icon('nav-suggest', 'icon inline-icon'), 'SUGGEST FOOD'),
         link('/targets', {class: 'link-btn'}, icon('edit', 'icon inline-icon'), 'EDIT TARGETS'))),
-    h('h3', {class: 'sub-title'}, 'Target Scores'), nutritionScore(view),
+    h('h3', {class: 'sub-title'}, 'Nutrition Scores'), nutritionScore(view),
     h('h3', {class: 'sub-title'}, 'Scores by Area'), groupScores(view),
-    h('h3', {class: 'sub-title'}, 'Key Nutrients'), highlights(view),
+    h('h3', {class: 'sub-title'}, 'Highlighted Nutrients'), highlights(view),
     nutrientTables(view),
     h('h3', {class: 'sub-title'}, 'Nutrient Balances'), balances(view),
-    h('p', {class: 'footnote'}, 'n/a: how many of the day’s foods do not report that nutrient; totals count only the foods that do. ',
+    h('p', {class: 'footnote'}, 'n/a: how many of the day’s foods do not report that nutrient, or only for a part of a recipe; totals count what is reported. ',
       'Bars show the day’s total against the minimum target, or against the maximum when only a maximum is set. ',
-      'The three macronutrient rows are measured against the macro split instead, as in the energy card above. Point at a percent to see its basis.'));
+      'With a macro split, protein, carbs and fat are measured against its grams, as in the energy card above. Point at a percent to see its basis.'));
 
   // ---- right column ----
   const cal = calendar(date, today, go, view.settings.diary.start_week_on === 'mon' ? 1 : 0, !!view.cycle);
@@ -480,9 +479,9 @@ export async function diaryPage(ctx) {
   const side = h('div', {class: 'diary-side'},
     h('div', {class: 'side-card date-card'},
       h('div', {class: 'date-row'},
-        link('/diary/' + addDays(date, -1), {class: 'icon-btn', 'aria-label': 'Previous day', title: 'Previous day'}, icon('chevron-left')),
+        link('/diary/' + addDays(date, -1), {onclick: turn(-1), class: 'icon-btn', 'aria-label': 'Previous day', title: 'Previous day'}, icon('chevron-left')),
         dateBtn,
-        link('/diary/' + addDays(date, 1), {class: 'icon-btn', 'aria-label': 'Next day', title: 'Next day'}, icon('chevron-right')),
+        link('/diary/' + addDays(date, 1), {onclick: turn(1), class: 'icon-btn', 'aria-label': 'Next day', title: 'Next day'}, icon('chevron-right')),
         h('span', {class: 'spacer'}), completed ? h('strong', {class: 'day-done'}, 'Completed') : null,
         h('button', {type: 'button', class: 'icon-btn day-check', 'aria-pressed': String(completed), 'aria-label': checkText, title: checkText, onclick: () => (completed ? reopen() : dayWrite('days.complete', 'Day marked complete'))},
           icon(completed ? 'check-circle-on' : 'check-circle')),

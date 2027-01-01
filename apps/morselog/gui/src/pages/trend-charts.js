@@ -6,7 +6,7 @@ import {timeChart} from '../charts.js';
 import {select, toast} from '../dialog.js';
 import {NUTRIENTS, NUTRIENT, NUTRIENT_GROUPS} from '../meta.js';
 import {dateMedium, grouped} from '../format.js';
-import {periodOf, address, readSummary, filterBar, errorCard, rangeText, limitLines, figure, reading, plural, fluid, signed} from './report-parts.js';
+import {periodOf, PERIOD_KEYS, address, readSummary, filterBar, errorCard, rangeText, limitLines, figure, boundOf, reading, plural, fluid, signed} from './report-parts.js';
 import {helpMark} from '../dialogs/answer.js';
 import {lastFood, fourWeeksTo} from '../last-food.js';
 
@@ -22,8 +22,8 @@ function definition(id, s) {
     const n = s.nutrients.find(x => x.nutrient === id), days = s.counts.counted;
     if (!n) return null;
     const judged = [n.days_over ? plural(n.days_over, 'day') + ' over' : null, n.days_under ? plural(n.days_under, 'day') + ' under' : null].filter(Boolean);
-    return {title: n.name, detail: n.average === null ? (days ? 'No food you logged reports it' : 'No food logged') : 'Average ' + figure(n.average) + ' ' + n.unit + ' a day' + (judged.length ? ' · ' + judged.join(', ') + ' target' : ''),
-      warn: n.days_low_coverage ? 'On ' + plural(n.days_low_coverage, 'day') + ' most foods do not report it, so those days may be higher.' : null,
+    return {title: n.name, detail: n.average === null ? (days ? 'No food you logged reports it' : 'No food logged') : 'Average ' + boundOf(id, n.days_partial) + figure(n.average) + ' ' + n.unit + ' a day' + (judged.length ? ' · ' + judged.join(', ') + ' target' : ''),
+      warn: n.average !== null && n.days_partial ? 'On ' + plural(n.days_partial, 'day') + (n.days_low_coverage ? ' some foods do not report it, and on ' + grouped(n.days_low_coverage) + ' of them most do not' : ' some foods do not report it') + ', so those days may be higher.' : null,
       chart: {...range, unit: n.unit, limits: limitLines(n), label: n.name + ' per day', series: [{name: n.name, color: 1, points: s.days.map(d => ({date: d.date, value: d.counted ? d.values[id] ?? null : null}))}]}};
   }
   const activity = ACTIVITY.find(a => a[0] === id);
@@ -48,9 +48,12 @@ export async function chartsPage(ctx) {
   const p = periodOf(ctx.query), asked = (ctx.query.get('charts') || '').split(',').filter(Boolean), chosen = [...new Set(asked.length ? asked : STANDARD)].slice(0, MOST);
   const wanted = chosen.filter(id => NUTRIENT.has(id));
   const {s, error} = await readSummary(ctx, {...p.args, nutrients: wanted.length ? wanted : ['energy']});
-  const open = (params, list = chosen) => ctx.navigate(address('/trends/charts', {...params, ...(list.join() === STANDARD.join() ? {} : {charts: list.join(',')})}));
+  // The charts as the address has them now, which may be more than this page was drawn with.
+  const now = () => { const list = (ctx.asked('/trends/charts').get('charts') || '').split(',').filter(Boolean); return list.length ? list : STANDARD; };
+  const open = (params, list) => ctx.change('/trends/charts', {...PERIOD_KEYS, ...params, charts: list.join() === STANDARD.join() ? '' : list.join(',')});
+  const set = list => open(periodOf(ctx.asked('/trends/charts')).params, list);
   const head = h('div', {class: 'page-head'}, h('div', {}, h('h1', {class: 'page-title'}, 'Charts', helpMark('charts', 'charts')), h('p', {class: 'page-desc'}, 'Follow any nutrient, body measure or activity over time.')));
-  const go = params => open(params);
+  const go = params => open(params, now());
   if (!s) return {title: 'Charts', node: h('div', {class: 'charts-page'}, head, filterBar({p, s, go}), errorCard(error))};
 
   const shown = chosen.map(id => ({id, d: definition(id, s)})).filter(x => x.d), ids = shown.map(x => x.id);
@@ -61,17 +64,18 @@ export async function chartsPage(ctx) {
     NUTRIENT_GROUPS.map(g => group(g.name, left(NUTRIENTS.filter(n => n.group === g.id).map(n => [n.id, n.name])))));
   add.addEventListener('change', () => {
     if (!add.value) return;
-    if (ids.length >= MOST) { toast('A page holds ' + MOST + ' charts. Remove one first.'); add.value = ''; return; }
+    if (now().length >= MOST) { toast('A page holds ' + MOST + ' charts. Remove one first.'); add.value = ''; return; }
     toast('Added ' + add.selectedOptions[0].textContent);
-    open(p.params, [add.value, ...ids]);
+    const list = now().filter(id => id !== 'none');
+    set([add.value, ...list.filter(id => id !== add.value)]);
   });
   const cards = shown.map(({id, d}) => h('section', {class: 'card chart-card', dataset: {chart: id}},
     h('div', {class: 'chart-head'}, h('div', {}, h('h2', {class: 'card-title'}, d.title), h('p', {class: 'chart-detail'}, d.detail)),
-      h('button', {type: 'button', class: 'icon-btn', 'aria-label': 'Remove the ' + d.title + ' chart', title: 'Remove', onclick: () => { toast('Removed ' + d.title); open(p.params, ids.filter(x => x !== id).length ? ids.filter(x => x !== id) : ['none']); }}, icon('close'))),
+      h('button', {type: 'button', class: 'icon-btn', 'aria-label': 'Remove the ' + d.title + ' chart', title: 'Remove', onclick: () => { toast('Removed ' + d.title); const rest = now().filter(x => x !== id); set(rest.length ? rest : ['none']); }}, icon('close'))),
     timeChart(d.chart), d.warn ? h('p', {class: 'chart-note'}, d.warn) : null));
   const node = h('div', {class: 'charts-page'}, head,
     filterBar({p, s, go, extra: [h('label', {class: 'field'}, h('span', {class: 'field-label'}, 'Add a chart'), add),
-      asked.length ? h('button', {type: 'button', class: 'link-btn filter-reset', onclick: () => open(p.params, STANDARD)}, 'STANDARD CHARTS') : null]}),
+      asked.length ? h('button', {type: 'button', class: 'link-btn filter-reset', onclick: () => set(STANDARD)}, 'STANDARD CHARTS') : null]}),
     h('p', {class: 'report-range'}, rangeText(s) + ' · ' + (p.basis === 'completed' ? plural(s.counts.counted, 'completed day') + ' counted' : plural(s.counts.logged, 'day') + ' with food')),
     s.counts.logged ? null : lastFood(s.from, day => ['The last day with food is ' + dateMedium(day) + '. ', link(address('/trends/charts', {...fourWeeksTo(day), charts: ids.join(',') || 'none'}), {}, 'Show the four weeks before it')], 'report-range'),
     cards.length ? h('div', {class: 'chart-grid-2'}, cards) : h('section', {class: 'card report-empty'}, h('h2', {class: 'card-title'}, 'No charts here'), h('p', {class: 'card-desc'}, 'Add one above, or go back to the standard set.')),

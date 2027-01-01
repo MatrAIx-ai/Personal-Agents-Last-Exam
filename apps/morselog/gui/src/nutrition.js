@@ -1,8 +1,8 @@
 // How the nutrients of a food, a recipe or a saved meal are shown: the label, the full tables and the energy split.
 // `amounts` is what they read: get(id) -> {value, partial, missing}. A partial value is the sum of the foods that report
-// the nutrient when others do not; it is drawn as "≥ 3.2 mg" and never as a complete total.
+// the nutrient when others do not, or only in part; it is drawn as "≥ 3.2 mg" and never as a complete total.
 import {h, s} from './dom.js';
-import {NUTRIENTS, NUTRIENT_GROUPS, netCarbs, nutrientName, nutrientUnit} from './meta.js';
+import {NUTRIENTS, NUTRIENT_GROUPS, netCarbs, netFromFiber, nutrientName, nutrientUnit} from './meta.js';
 import {grouped} from './format.js';
 
 // U.S. Daily Values for adults and children from 4 years: 21 CFR 101.9(c)(8)(iv) and (c)(9), based on 2,000 kcal a day.
@@ -14,18 +14,22 @@ const known = v => v !== null && v !== undefined;
 
 // Values of an amount of one food version: `held` is what measureOf (food-search.js) makes of it, or null. A food's own values
 // are for 100 g, or for one serving where no weight is known, and `held.factor` says how many times the amount holds them.
-export const ofFood = (food, held) => ({of: 'food', get: id => ({value: food.nutrients[id] === undefined || held === null ? null : food.nutrients[id] * held.factor, missing: 0})});
+// A recipe names in `partial` how many of its ingredients do not report a nutrient.
+export const ofFood = (food, held) => ({of: 'ingredients', count: food.ingredient_count, get: id => ({value: food.nutrients[id] === undefined || held === null ? null : food.nutrients[id] * held.factor,
+  missing: food.partial?.[id] || 0, partial: !!food.partial?.[id]})});
 // Values of several foods: `sums` over those that report each nutrient, `missing` how many do not, times `share` of the whole.
-export const ofSums = (sums, missing, count, share = 1) => ({of: 'foods', count,
+export const ofSums = (sums, missing, count, share = 1, of = 'foods') => ({of, count,
   get: id => ({value: known(sums[id]) ? sums[id] * share : null, missing: missing[id] || 0, partial: !!missing[id] && known(sums[id])})});
 
 function withNet(amounts, id) {
   if (id !== 'net_carbs') return amounts.get(id);
-  const value = netCarbs(x => amounts.get(x).value);
-  return {value, missing: 0, partial: value !== null && (amounts.get('carbs').partial || amounts.get('fiber').partial)};
+  const value = netCarbs(x => amounts.get(x).value), fiber = amounts.get('fiber');
+  return {value, missing: fiber.missing, most: value !== null && netFromFiber() && (!known(fiber.value) || fiber.partial)};
 }
-const written = (a, id, digits) => (known(a.value) ? (a.partial ? '≥ ' : '') + grouped(a.value, id === 'energy' ? 1 : a.value >= 1000 ? 0 : a.value >= 100 ? 1 : digits) + ' ' + nutrientUnit(id) : 'n/a');
-const gap = (a, amounts) => (a.partial ? a.missing + ' of ' + amounts.count + ' foods do not report this nutrient' : null);
+// A lower bound, or the most it can be (net carbs without all of the fiber).
+const bound = a => (a.partial ? '≥ ' : a.most ? '≤ ' : '');
+const written = (a, id, digits) => (known(a.value) ? bound(a) + grouped(a.value, id === 'energy' ? 1 : a.value >= 1000 ? 0 : a.value >= 100 ? 1 : digits) + ' ' + nutrientUnit(id) : 'n/a');
+const gap = (a, amounts) => (a.most ? 'Not all of the fiber is reported, so this is the most it can be' : a.partial ? a.missing + ' of ' + amounts.count + ' ' + amounts.of + ' do not report this nutrient, or only in part' : null);
 const percent = (a, id, of = DAILY_VALUE) => (known(a.value) && of[id] ? Math.round(a.value / of[id] * 100) + '%' : '');
 // The U.S. label before the 2016 rule: its Daily Values, energy from fat, and only the percentages of four vitamins and
 // minerals. It counts vitamin A in international units: 0.3 µg of retinol, 0.6 µg of beta-carotene or 1.2 µg of the other
@@ -90,8 +94,8 @@ export function factsLabel({title, serving, amounts, style = 'current', grams = 
   return h('section', {class: 'card facts-card', 'aria-label': 'Nutrition facts'},
     h('h2', {class: 'facts-title'}, title),
     h('p', {class: 'facts-serving'}, noWeight ? [h('strong', {}, 'Per ' + serving), h('span', {class: 'facts-aside'}, 'Weight not listed')] : [h('span', {}, 'Serving size '), h('strong', {}, serving)]),
-    h('div', {class: 'facts-energy'}, h('span', {}, 'Energy'), h('strong', {}, known(energy.value) ? grouped(energy.value) + ' kcal' : 'n/a')),
-    older ? h('p', {class: 'facts-fromfat'}, 'Energy from fat ', h('strong', {}, known(fat.value) ? grouped(fat.value * 9) + ' kcal' : 'n/a')) : null,
+    h('div', {class: 'facts-energy'}, h('span', {}, 'Calories'), h('strong', {}, known(energy.value) ? grouped(energy.value) : 'n/a')),
+    older ? h('p', {class: 'facts-fromfat'}, 'Calories from fat ', h('strong', {}, known(fat.value) ? grouped(fat.value * 9) : 'n/a')) : null,
     h('p', {class: 'facts-dvhead'}, '% DV'),
     line('fat', 'Total Fat', 'facts-major'), line('saturated', 'Saturated Fat', 'facts-sub'), line('trans', 'Trans Fat', 'facts-sub'),
     line('cholesterol', null, 'facts-major'), line('sodium', null, 'facts-major'),
@@ -99,7 +103,7 @@ export function factsLabel({title, serving, amounts, style = 'current', grams = 
     older ? null : line('added_sugars', 'Added Sugars', 'facts-sub2'), line('protein', null, 'facts-major'),
     older ? [share('vitamin_a_iu', 'Vitamin A', vitaminAIU(amounts)), share('vitamin_c'), share('calcium'), share('iron')] : [line('vitamin_d'), line('calcium'), line('iron'), line('potassium')],
     h('p', {class: 'facts-note'}, '% DV compares one serving with the ' + (older ? 'reference amounts of the U.S. label before 2016' : 'U.S. label reference amounts') + ', not with your own targets.' +
-      (gaps ? ' ' + gaps + ' of ' + NUTRIENTS.length + ' nutrients are not reported and show as n/a.' : '') + (partial ? ' ≥ marks a sum in which some foods do not report the nutrient.' : '')));
+      (gaps ? ' ' + gaps + ' of ' + NUTRIENTS.length + ' nutrients are not reported and show as n/a.' : '') + (partial ? ' ≥ marks a sum to which some ' + amounts.of + ' add nothing, because they do not report the nutrient.' : '')));
 }
 
 // A label as plain HTML, to put on a web page of one's own: its rows as a table, without any style or link.
