@@ -68,3 +68,5 @@ export function stackable(table) {
   for (const tr of table.querySelectorAll('tbody tr:not(.group-row)')) [...tr.children].forEach((td, i) => { if (i && !td.hasAttribute('colspan')) td.dataset.label = names[i]; });
   return table;
 }
+// A click that opens a link here, not in another tab or window.
+export const plainClick = ev => !(ev.button || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey);

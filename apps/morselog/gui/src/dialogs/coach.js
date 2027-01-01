@@ -50,10 +50,10 @@ async function cheer() {
 async function today() {
   const v = await read('diary.get', {}), e = v.energy, m = v.macros;
   if (!v.totals.entries) return {say: ['Nothing is logged today yet' + (e.target === null ? '.' : ', and the target is ' + grouped(e.target) + ' kcal.')], go: [['OPEN THE DIARY', '/diary']]};
-  const share = r => r.value / r.minimum, under = v.targets.rows.filter(r => r.status === 'under' && r.nutrient !== 'water' && r.nutrient !== 'energy').sort((a, b) => share(a) - share(b)), over = v.targets.rows.filter(r => r.status === 'over');
+  const aim = r => r.target ?? r.minimum, share = r => r.value / aim(r), under = v.targets.rows.filter(r => r.status === 'under' && r.nutrient !== 'water' && r.nutrient !== 'energy').sort((a, b) => share(a) - share(b)), over = v.targets.rows.filter(r => r.status === 'over');
   return {say: [v.totals.entries + (v.totals.entries === 1 ? ' food' : ' foods') + ' so far, ' + grouped(e.consumed) + ' kcal' + (e.target === null ? '.' : ' of ' + grouped(e.target) + ': ' + (e.remaining >= 0 ? grouped(e.remaining) + ' left.' : grouped(-e.remaining) + ' over.')),
     ['protein', 'carbs', 'fat'].map(id => nutrientName(id) + ': ' + grouped(m[id].consumed) + ' g' + (m[id].target === null ? '' : ' of ' + grouped(m[id].target) + ' g')),
-    under.length ? 'Furthest below their minimum: ' + list(under.slice(0, 3).map(r => r.name + ' (' + amount(r.nutrient, r.value) + ' of ' + amount(r.nutrient, r.minimum) + ')')) + '.' : 'Every minimum that can be judged is met.',
+    under.length ? 'Furthest below their target: ' + list(under.slice(0, 3).map(r => r.name + ' (' + amount(r.nutrient, r.value) + ' of ' + amount(r.nutrient, aim(r)) + ')')) + '.' : 'Every minimum that can be judged is met.',
     over.length ? 'Above the maximum: ' + list(over.slice(0, 3).map(r => r.name + ' (' + amount(r.nutrient, r.value) + ')')) + '.' : null,
     'Water: ' + waterText(v.water.ml, v.water.unit) + ' of ' + waterText(v.water.goal_ml, v.water.unit) + '.'], go: [['OPEN THE DIARY', '/diary']]};
 }
@@ -72,7 +72,7 @@ const ASK = [['habits', 'How well do I keep my diary?', habits], ['meal', 'What 
 
 export function openCoach({refresh}) {
   if (document.querySelector('dialog.modal-coach')) return null;
-  const m = modal({title: 'Coach', cls: 'modal-coach', subtitle: 'Answers from your own diary. No medical advice.'});
+  const m = modal({title: 'Coach', cls: 'modal-coach', light: true, subtitle: 'Answers from your own diary. No medical advice.'});
   const log = h('div', {class: 'coach-log', role: 'log', 'aria-label': 'Conversation'}), input = h('input', {type: 'text', class: 'text-input', maxlength: '500', 'aria-label': 'Ask something else', placeholder: 'Ask something else…'});
   const chips = h('div', {class: 'coach-asks'}, ASK.map(([id, text, run]) => h('button', {type: 'button', class: 'coach-ask', dataset: {ask: id}, onclick: () => ask(text, () => run({refresh}))}, text)));
   const leave = href => { m.close(); return navigate(href); };
@@ -94,7 +94,7 @@ export function openCoach({refresh}) {
     const text = input.value.trim();
     if (!text) { input.focus(); return; }
     input.value = '';
-    ask(text, async () => ({say: ['I can answer the questions below. A free conversation needs an online service, and this copy of Morselog runs without the internet.'], go: [['SUPPORT', '/support']]}));
+    ask(text, async () => ({say: ['A free conversation is not available here. I can answer the questions below.'], go: [['SUPPORT', '/support']]}));
   }}, input, h('button', {type: 'submit', class: 'btn'}, 'SEND'));
   start();
   m.body.append(log, chips, typed);

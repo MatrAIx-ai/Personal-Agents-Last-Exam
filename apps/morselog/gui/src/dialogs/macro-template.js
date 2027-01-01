@@ -33,11 +33,11 @@ export function openMacroTemplate({template: t, presets, done}) {
   async function save() {
     const v = values(), needed = !name.value.trim() ? [name, 'Give the template a name.'] : mode.value !== 'none' && Object.values(v).includes(null) ? [inputs[MACROS.find(([id]) => v[id] === null)[0]], 'Enter all three macros.']
       : mode.value === 'none' && kcal.value === '' ? [kcal, 'Enter an energy target, macros, or both.'] : null;
-    if (needed) { m.error({code: 'required', message: needed[1] + ' Nothing was sent.'}); needed[0].focus(); return; }
+    if (needed) { m.error({code: 'required', message: needed[1]}); needed[0].focus(); return; }
     await w.submit('macros.save_template', {...(t ? {template_id: t.id} : {}), name: name.value.trim(), kcal: kcal.value === '' ? null : Number(kcal.value), macros: mode.value === 'none' ? null : {mode: mode.value, ...v}},
       async r => { m.close(); toast('Template “' + r.template.name + '” saved'); await done(r.template); });
   }
-  m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.close()}, 'CANCEL'), h('button', {type: 'button', class: 'btn btn-primary', onclick: save}, 'SAVE TEMPLATE'));
+  m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.leave()}, 'CANCEL'), h('button', {type: 'button', class: 'btn btn-primary', onclick: save}, 'SAVE TEMPLATE'));
   name.focus();
   return m;
 }

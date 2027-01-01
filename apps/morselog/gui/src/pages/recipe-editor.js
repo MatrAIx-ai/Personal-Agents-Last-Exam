@@ -12,7 +12,7 @@ import {foodList, toRow, fromPick, toItem, rowOk} from '../food-list.js';
 import {factsLabel, labelHtml, LABEL_STYLES, nutrientTables, energySplit, ofSums} from '../nutrition.js';
 import {openPickFood} from '../dialogs/add-food.js';
 import {openImport} from '../dialogs/import-recipe.js';
-import {draftOf, keepDraft, dropDraft} from '../drafts.js';
+import {draftOf, keepDraft, dropDraft, showEditor} from '../drafts.js';
 import {goldCard, openAnswer} from '../dialogs/answer.js';
 
 const FEWEST = 0.1, MOST = 1000, HEAVIEST = 10000, MOST_COOKED = 100000;      // servings of a recipe, grams of a serving size (src/recipes.cjs)
@@ -26,6 +26,7 @@ export async function recipeEditorPage(ctx) {
   try { if (id) recipe = (await read('recipes.get', {recipe_id: id})).recipe; }
   catch (e) { if (e.code === 'not_found') return missingRecipe(ctx); throw e; }
   if (recipe && recipe.status === 'archived') return recipePage(ctx);
+  showEditor(address);
   const kept = draftOf(address), draft = kept || (recipe ? fromRecipe(recipe) : blank());
   for (const [k, v] of [['sizes', []], ['cooked', ''], ['tags', '']]) draft[k] ??= v;   // a draft from an import has none
   const touch = () => { keepDraft(address, draft); state.hidden = false; changed(node); };
@@ -101,7 +102,7 @@ export async function recipeEditorPage(ctx) {
     sizeNote.textContent = !total() ? 'The weight of a serving follows from the ingredients.' : wrong ? wrong
       : draft.basis === 'count' ? 'One ' + unitName() + ' weighs ' + weightText(total() / n) + '.' : 'The recipe makes ' + num(n, 2) + ' × ' + weightText(Number(draft.weight)) + '.';
     if (!totals) { for (const box of [labelBox, panel]) clear(box, h('p', {class: 'detail-empty'}, draft.rows.length ? 'Working out the nutrition…' : 'The nutrition appears here once there is an ingredient.')); return; }
-    const amounts = ofSums(totals.nutrients, totals.missing, totals.items.length, whole || !ok ? 1 : 1 / n);
+    const amounts = ofSums(totals.nutrients, totals.missing, totals.items.length, whole || !ok ? 1 : 1 / n, 'ingredients');
     const pick = (v, t) => h('button', {type: 'button', class: 'seg', 'aria-pressed': String(whole === v), disabled: !v && !ok, onclick: () => { whole = v; sync(); }}, t);
     const serving = whole || !ok ? 'whole recipe (' + weightText(total()) + ')' : '1 ' + unitName() + ' (' + weightText(total() / n) + ')';
     clear(labelBox, factsLabel({title: 'Nutrition Facts', serving, amounts, style, grams: whole || !ok ? total() : total() / n}));

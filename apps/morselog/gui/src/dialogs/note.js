@@ -22,7 +22,7 @@ export function openNote({view, refresh}) {
   m.foot.append(view.day.note ? h('button', {type: 'button', class: 'btn btn-danger-ghost', onclick: async () => {
     if (await confirm({title: 'Delete the note?', text: 'The note for ' + dateMedium(view.date) + ' will be cleared.', yes: 'Delete', danger: true})) save('');
   }}, 'DELETE NOTE') : null, h('span', {class: 'spacer'}),
-  h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.close()}, 'CANCEL'),
+  h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.leave()}, 'CANCEL'),
   h('button', {type: 'button', class: 'btn btn-primary', onclick: () => save(text.value)}, 'SAVE NOTE'));
   text.focus();
   return m;

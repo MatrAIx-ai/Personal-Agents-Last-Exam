@@ -11,7 +11,15 @@ function syncShade() {
   document.documentElement.classList.toggle('has-modal', !!document.querySelector('dialog.modal[open]'));
 }
 
-export function modal({title, cls = '', subtitle}) {
+// The dialogs that are open, the topmost last, and what the router does when the first one opens and the last one closes: an open
+// dialog is one step of the history, so Back closes it.
+const stack = [];
+export const topDialog = () => stack[stack.length - 1] || null;
+export const dialogSteps = {opened() {}, closed() {}};
+window.addEventListener('beforeunload', ev => { if (stack.some(m => m.unsaved())) ev.preventDefault(); });
+
+// `light` is for a dialog whose fields are only a search or a quick choice: it closes without a question.
+export function modal({title, cls = '', subtitle, light = false}) {
   const errorBox = h('div', {class: 'form-error', role: 'alert', hidden: true});
   const conflictBox = h('div', {class: 'conflict', role: 'alert', hidden: true});
   const body = h('div', {class: 'modal-body'});
@@ -32,10 +40,25 @@ export function modal({title, cls = '', subtitle}) {
     close() {
       if (!api.open) return;
       api.open = false;
+      stack.splice(stack.indexOf(api), 1);
       if (dlg.open) dlg.close();
       dlg.remove();
       syncShade();
       if (api.onclose) api.onclose();
+      if (!stack.length) dialogSteps.closed();
+    },
+    // Whether closing would lose work: a text that was typed, or more than one field.
+    unsaved() {
+      if (light) return false;
+      const typed = [...first].filter(([el, was]) => el.isConnected && el.value !== was && el.value.trim() !== '').map(([el]) => el);
+      return typed.length > 1 || typed.some(el => el.tagName === 'TEXTAREA' || el.type === 'text');
+    },
+    // Closes, after a question when that would lose work. Resolves to whether it closed.
+    async leave() {
+      if (dlg.hasAttribute('data-busy')) return false;
+      if (api.unsaved() && !await confirm({title: 'Discard what you typed?', text: 'It has not been saved.', yes: 'Discard', no: 'Keep writing', danger: true})) return false;
+      api.close();
+      return true;
     },
     clearError() { errorBox.hidden = true; errorBox.replaceChildren(); delete errorBox.dataset.code; },
     // Show an App error (its code stays in data-code) or a lost reply with a Retry that resends the same request.
@@ -65,10 +88,17 @@ export function modal({title, cls = '', subtitle}) {
   };
   // Correcting a field answers the message about it (a lost reply keeps its Retry).
   body.addEventListener('input', () => { if (!errorBox.hidden && errorBox.dataset.code !== 'transport') api.clearError(); });
-  closeBtn.addEventListener('click', () => api.close());
-  dlg.addEventListener('cancel', ev => { ev.preventDefault(); if (!dlg.hasAttribute('data-busy')) api.close(); });
+  // What each field held before it was touched; a search box and a password hold no work.
+  const first = new Map();
+  body.addEventListener('focusin', ({target: el}) => { if (el.matches('textarea, input:not([type="search"], [type="password"], [type="radio"], [type="checkbox"])') && !first.has(el)) first.set(el, el.value); });
+  closeBtn.addEventListener('click', () => api.leave());
+  dlg.addEventListener('cancel', ev => { ev.preventDefault(); api.leave(); });
+  // A browser may close a dialog on a second Escape without asking the page; then it is shown again, and the page asks.
+  dlg.addEventListener('close', () => { if (api.open && dlg.isConnected) { dlg.showModal(); syncShade(); api.leave(); } });
   dlg.showModal();
   syncShade();
+  stack.push(api);
+  if (stack.length === 1) dialogSteps.opened();
   return api;
 }
 
@@ -111,7 +141,7 @@ export function writer(m, {reload, explain}) {
 // A yes/no confirmation in its own small modal.
 export function confirm({title, text, yes = 'Confirm', no = 'Cancel', danger = false}) {
   return new Promise(resolve => {
-    const m = modal({title, cls: 'modal-confirm'});
+    const m = modal({title, cls: 'modal-confirm', light: true});
     let answered = false;
     m.body.append(h('p', {class: 'confirm-text'}, text));
     const finish = v => { answered = true; m.close(); resolve(v); };

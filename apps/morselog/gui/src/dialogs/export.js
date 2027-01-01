@@ -13,7 +13,7 @@ const KINDS = [['diary', 'Foods in the diary', 'One row for each food, with its 
 export const EXPORT_KINDS = KINDS.map(([id]) => id);
 
 export function openExport({from, to, kind = 'diary'}) {
-  const m = modal({title: 'Export Your Records', cls: 'modal-small modal-export', subtitle: 'A CSV file that spreadsheets open'});
+  const m = modal({title: 'Export Your Records', cls: 'modal-small modal-export', light: true, subtitle: 'A CSV file that spreadsheets open'});
   const about = h('p', {class: 'form-note'});
   const what = select(KINDS.map(([id, name]) => [id, name]), kind);
   const first = h('input', {type: 'date', value: from}), last = h('input', {type: 'date', value: to});

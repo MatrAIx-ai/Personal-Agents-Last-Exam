@@ -20,6 +20,8 @@ export function periodOf(query, standard = '28') {
   return {period, basis, from: custom ? from : null, to: custom ? to : null, args: {...(custom ? {from, to} : {last_days: Number(period)}), days: basis},
     params: {...(custom ? {from, to} : {period}), ...(basis === 'completed' ? {days: basis} : {})}};
 }
+// The keys of a period, emptied: a page that changes its period puts the new ones over them.
+export const PERIOD_KEYS = {period: '', from: '', to: '', days: ''};
 export const address = (path, params) => path + '?' + new URLSearchParams(params);
 
 // The summary of a page's period. A range the App refuses comes back as {error}, so the page keeps its period picker.
@@ -70,21 +72,24 @@ export const fluid = (ml, unit) => (unit === 'ml' ? ml : ml / FL_OZ);
 export const figure = x => (x === null || x === undefined ? '—' : Number(x).toLocaleString('en-US', {maximumFractionDigits: Math.abs(x) >= 100 ? 0 : Math.abs(x) >= 1 ? 1 : 2}));
 // A value of a body measure: a weight keeps its decimal above 100 too, because in pounds that is where the change shows.
 export const reading = (x, unit) => (unit === 'kg' || unit === 'lb' ? grouped(x, 1) : unit === 'st' ? grouped(x, 2) : figure(x));
+// How an amount is written that is a lower bound, or for net carbs the most it can be.
+export const boundOf = (id, partial) => (!partial ? '' : id === 'net_carbs' ? '≤ ' : '≥ ');
 export const signed = (x, unit = '') => (x === null ? '—' : (x > 0 ? '+' : x < 0 ? '−' : '') + figure(Math.abs(x)) + (unit ? ' ' + unit : ''));
 
-// The target of a summarized nutrient, and how its average compares: the diary's rule (the minimum counts, or the maximum alone).
+// The target of a summarized nutrient, and how its average compares with the targets of the same days (`percent`).
 export function targetText(n) {
   if (n.nutrient === 'energy') return n.minimum === null ? 'Not set' : grouped(n.minimum) + ' kcal';
   if (n.minimum === null && n.maximum === null) return 'Not set';
+  if (n.minimum === n.maximum) return figure(n.minimum) + ' ' + n.unit;      // the grams of a macro split
   if (n.maximum === null) return 'at least ' + figure(n.minimum) + ' ' + n.unit;
   if (n.minimum === null) return 'at most ' + figure(n.maximum) + ' ' + n.unit;
   return figure(n.minimum) + ' to ' + figure(n.maximum) + ' ' + n.unit;
 }
 export function comparison(n) {
-  const base = n.minimum ?? n.maximum;
-  if (n.average === null || !base) return {percent: null, color: 'fill-grey'};
-  const color = n.nutrient === 'energy' ? 'fill-energy' : n.maximum !== null && n.average > n.maximum ? 'fill-red' : n.minimum === null || n.average >= n.minimum ? 'fill-green' : 'fill-grey';
-  return {percent: Math.round(n.average / base * 100), color};
+  if (n.percent === null) return {percent: null, color: 'fill-grey'};
+  // One amount instead of a range, such as a macro split: within 10% of it is met.
+  const one = n.minimum !== null && n.minimum === n.maximum, over = one ? n.percent > 110 : n.maximum !== null && n.average > n.maximum, met = one ? n.percent >= 90 : n.minimum === null || n.average >= n.minimum;
+  return {percent: Math.round(n.percent), color: n.nutrient === 'energy' ? 'fill-energy' : over ? 'fill-red' : met ? 'fill-green' : 'fill-grey'};
 }
 export const comparisonBar = n => { const c = comparison(n); return c.percent === null ? null : bar(c.percent / 100, c.color); };
 
@@ -98,7 +103,7 @@ export function balanceList(balances) {
     const lo = at(b.low ?? b.scale_min), hi = at(b.high ?? b.scale_max);
     good.style.left = lo + '%'; good.style.width = hi - lo + '%';
     if (mark) mark.style.left = at(b.value) + '%';
-    return h('div', {class: 'balance', dataset: {balance: b.id}}, h('p', {class: 'balance-line'}, h('strong', {}, b.name), h('span', {}, b.value === null ? 'Not enough data' : figure(b.value) + (b.unit ? (b.unit === '%' ? '' : ' ') + b.unit : ''))),
+    return h('div', {class: 'balance', dataset: {balance: b.id}}, h('p', {class: 'balance-line'}, h('strong', {}, b.name), h('span', {title: b.missing ? grouped(b.missing) + ' of ' + grouped(b.foods) + ' foods do not report all of it' : null}, b.value === null ? 'Too few foods report it' : (b.lower_bound ? '≥ ' : '') + figure(b.value) + (b.unit ? (b.unit === '%' ? '' : ' ') + b.unit : ''))),
       h('span', {class: 'balance-track', role: 'presentation'}, good, mark), h('p', {class: 'balance-note'}, b.note));
   }));
 }
@@ -108,5 +113,5 @@ export function limitLines(n) {
     const points = n.targets.flatMap(t => { const out = []; for (let d = t.from; d <= t.to; d = addDays(d, 1)) out.push({date: d, value: t[key]}); return out; });
     return points.some(p => p.value !== null) ? {name, points} : null;
   };
-  return (n.nutrient === 'energy' ? [side('minimum', 'Target')] : [side('minimum', 'Minimum'), side('maximum', 'Maximum')]).filter(Boolean);
+  return (n.nutrient === 'energy' || n.targets.every(t => t.minimum === t.maximum) ? [side('minimum', 'Target')] : [side('minimum', 'Minimum'), side('maximum', 'Maximum')]).filter(Boolean);
 }

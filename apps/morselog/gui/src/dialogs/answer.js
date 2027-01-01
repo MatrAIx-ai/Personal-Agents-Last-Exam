@@ -1,30 +1,32 @@
 // Entry points for what this App cannot do: each one opens and says plainly what is missing and what works instead.
 import {h, icon, link} from '../dom.js';
-import {modal} from '../dialog.js';
+import {modal, topDialog} from '../dialog.js';
 import {navigate} from '../router.js';
 
-// {title, lines, go: [address, button text]}
-const APP = ['Morselog has no app for phones. It runs in a browser, and this page fits a phone’s screen.', 'The diary is the same everywhere: open it in the phone’s browser.'];
-const SOCIAL = name => ({title: 'Morselog on ' + name, lines: ['This copy of Morselog runs without the internet, so ' + name + ' cannot be opened from here.', 'Questions about the App are answered under Support.'], go: ['/support', 'OPEN SUPPORT']});
+// {title, lines, go: [address, button text], act: [button text, what it does]}
+const APP = ['An app for phones is not available here. Morselog runs in the browser, and its pages fit a phone’s screen.', 'The diary is the same everywhere: open it in the phone’s browser.'];
+const SOCIAL = name => ({title: 'Morselog on ' + name, lines: ['Morselog on ' + name + ' is not available here.', 'Questions about Morselog are answered under Support.'], go: ['/support', 'OPEN SUPPORT']});
 const ANSWERS = {
   appstore: {title: 'Morselog for iPhone', lines: APP}, playstore: {title: 'Morselog for Android', lines: APP},
   x: SOCIAL('X'), facebook: SOCIAL('Facebook'), instagram: SOCIAL('Instagram'), youtube: SOCIAL('YouTube'),
+  friend: {title: 'Add a friend', lines: ['Connecting with a friend’s diary is not available here.', 'You can still pass a recipe on: share it as text, and your friend pastes it under Import Recipe.']},
   cookies: {title: 'Cookies', lines: ['Morselog sets one cookie: it keeps you signed in until the browser closes. There are no advertising or tracking cookies, so there is nothing to switch off.'], go: ['/about/privacy', 'READ PRIVACY']},
   gold: {title: 'Pay for Gold', lines: ['Paying is not available here, and no card details are asked for.', 'You lose nothing by it: everything Morselog has from Gold already works in your account.'], go: ['/plans', 'SEE THE PLANS']},
   pro: {title: 'Morselog Pro', lines: ['Accounts for professionals are not available here.', 'A dietitian or a clinician can still see your diary: share it with them, and choose what they see.'], go: ['/more/sharing', 'OPEN SHARING']},
-  barcode: {title: 'Barcodes', lines: ['Nothing here can carry a barcode: reading one takes a phone’s camera, and Morselog has no app for phones.', 'A packaged product is found by its brand and name, under the Branded tab of the search.'], go: ['/foods/search?scope=branded', 'SEARCH PRODUCTS']},
+  barcode: {title: 'Barcodes', lines: ['Reading a barcode is not available here.', 'A packaged product is found by its brand and name, under the Brands tab of the search.'], go: ['/foods/search?scope=branded', 'SEARCH PRODUCTS']},
   translation: {title: 'Languages', lines: ['Morselog is in English only, and so are its foods. A food or a recipe of yours keeps the one name you give it, in any language you like.']},
-  deleteaccount: {title: 'Delete the account', lines: ['Deleting is not available here: this diary is the only one in this copy of Morselog, and whoever runs it for you can start it afresh.', 'You can take a copy of your records on Your Account, delete single entries where they stand, or log out.'], go: ['/more/account', 'YOUR ACCOUNT']}
+  deleteaccount: {title: 'Delete the account', lines: ['Deleting the account is not available here.', 'You can take a copy of your records on Your Account, delete single entries where they stand, or log out.'], go: ['/more/account', 'YOUR ACCOUNT']}
 };
 
 // Leaves every open dialog and goes to a page.
-const leaveTo = href => { for (const d of document.querySelectorAll('dialog.modal')) d.dispatchEvent(new Event('cancel')); return navigate(href); };
-export function openAnswer(id) { return openPlain(ANSWERS[id]); }
-export function openPlain({title, lines, go}) {
+const leaveTo = href => { while (topDialog()) topDialog().close(); return navigate(href); };
+export function openAnswer(id, more = {}) { return openPlain({...ANSWERS[id], ...more}); }
+export function openPlain({title, lines, go, act}) {
   if (document.querySelector('dialog.modal-answer')) return null;
-  const m = modal({title, cls: 'modal-small modal-answer'});
+  const m = modal({title, cls: 'modal-small modal-answer', light: true});
   m.body.append(lines.map(t => h('p', {class: 'answer-text'}, t)));
   m.foot.append(go && location.pathname !== go[0] ? h('button', {type: 'button', class: 'btn', onclick: () => leaveTo(go[0])}, go[1]) : null,
+    act ? h('button', {type: 'button', class: 'btn', onclick: () => { m.close(); act[1](); }}, act[0]) : null,
     h('button', {type: 'button', class: 'btn btn-primary', onclick: () => m.close()}, 'OK'));
   return m;
 }

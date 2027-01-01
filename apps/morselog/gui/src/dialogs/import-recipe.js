@@ -19,12 +19,12 @@ export function openImport({navigate}) {
 
   // Reading a web page needs the internet: the field is there, and says so.
   const address = h('input', {type: 'text', class: 'text-input', inputmode: 'url', 'aria-label': 'Address of the recipe’s page', placeholder: 'https://…'}), answer = h('p', {class: 'banner banner-info import-answer', role: 'status', hidden: true});
-  const fromWeb = h('form', {class: 'import-web', onsubmit: ev => { ev.preventDefault(); answer.hidden = false; answer.textContent = address.value.trim() ? 'Morselog runs without the internet, so it cannot open this page. Open it in another tab, copy the recipe’s text and paste it below.' : 'Morselog runs without the internet, so it cannot open web pages. Paste the recipe’s text below instead.'; text.focus(); }},
+  const fromWeb = h('form', {class: 'import-web', onsubmit: ev => { ev.preventDefault(); answer.hidden = false; answer.textContent = address.value.trim() ? 'Reading a web page is not available here. Open it in another tab, copy the recipe’s text and paste it below.' : 'Reading a web page is not available here. Paste the recipe’s text below instead.'; text.focus(); }},
     field('From a web page', address), h('button', {type: 'submit', class: 'btn'}, 'GET RECIPE'));
 
   function askText() {
     clear(m.body, fromWeb, answer, field('Recipe text', text), h('p', {class: 'form-note'}, 'One ingredient to a line, with its amount first: “2 cups cooked rice”.'));
-    m.foot.replaceChildren(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.close()}, 'CANCEL'), h('button', {type: 'button', class: 'btn btn-primary', onclick: run}, 'FIND THE FOODS'));
+    m.foot.replaceChildren(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.leave()}, 'CANCEL'), h('button', {type: 'button', class: 'btn btn-primary', onclick: run}, 'FIND THE FOODS'));
     text.focus();
   }
   async function run() {
@@ -93,7 +93,7 @@ export function openImport({navigate}) {
     clear(m.body, h('div', {class: 'import-head'}, h('strong', {}, found.name || 'No name found'), h('span', {class: 'muted'}, found.servings ? num(found.servings, 2) + (found.servings === 1 ? ' serving' : ' servings') : 'No number of servings found; you can enter it next.')),
       count, h('ol', {class: 'import-lines'}, lines.map(item)),
       found.left_out.length ? h('details', {class: 'import-left'}, h('summary', {}, found.left_out.length + (found.left_out.length === 1 ? ' line' : ' lines') + ' left out as cooking steps or notes'), h('ul', {}, found.left_out.map(l => h('li', {}, l)))) : null);
-    m.foot.replaceChildren(h('button', {type: 'button', class: 'btn btn-ghost', onclick: askText}, 'BACK'), h('span', {class: 'spacer'}), h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.close()}, 'CANCEL'), use);
+    m.foot.replaceChildren(h('button', {type: 'button', class: 'btn btn-ghost', onclick: askText}, 'BACK'), h('span', {class: 'spacer'}), h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.leave()}, 'CANCEL'), use);
     sync();
   }
   function finish() {

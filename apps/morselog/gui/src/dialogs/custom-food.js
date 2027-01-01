@@ -72,7 +72,7 @@ export function openCustomFood({food, refresh, navigate}) {
     if (n) {
       const empty = wrong.every(el => flaw(el) === 'Required');
       m.error({code: empty ? 'required' : 'invalid_amount', message: (empty ? 'Fill in the ' + (n === 1 ? 'field' : n + ' fields') + ' marked “Required”.'
-        : n > 1 ? 'Correct the ' + n + ' fields marked in red.' : flaw(wrong[0]) === 'Cannot be below 0' ? only + ' cannot be below 0.' : 'Correct “' + only + '”: ' + flaw(wrong[0]).toLowerCase() + '.') + ' Nothing was sent.'});
+        : n > 1 ? 'Correct the ' + n + ' fields marked in red.' : flaw(wrong[0]) === 'Cannot be below 0' ? only + ' cannot be below 0.' : 'Correct “' + only + '”: ' + flaw(wrong[0]).toLowerCase() + '.')});
       wrong[0].closest('details')?.setAttribute('open', '');
       wrong[0].focus();
       return;
@@ -96,7 +96,7 @@ export function openCustomFood({food, refresh, navigate}) {
       m.close(); toast('Saved ' + r.food.name + ' as version ' + r.food.version); await refresh();
     });
   }
-  m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.close()}, 'CANCEL'),
+  m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.leave()}, 'CANCEL'),
     h('button', {type: 'button', class: 'btn btn-primary', onclick: save}, editing ? 'SAVE NEW VERSION' : 'CREATE FOOD'));
   name.focus();
   return m;
