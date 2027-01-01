@@ -9,7 +9,9 @@
 | `q3-fable51-unhinted-2` | `claude-fable-5-1` | no | 8/19 (42.1%) | no | $2.73 |
 | `q3-fable51-unhinted-3` | `claude-fable-5-1` | no | 8/19 (42.1%) | no | $2.86 |
 
-**Offline verification (`runs/adapter-check-v021/`, `PALE_JUDGE_BACKEND=cache-only`, 0 cache misses):** `local-run.cjs --check` **13/13 PASS** (including `wrong-dentist`, `negated-dentist`, `wrong-tz-dentist`, `negated-deck`, and `retracted-warning` `9/19 F2`), direct mutations on `q3-fable51-hinted-1` `s2` state **9/9 PASS** (including `f2_retracted_early_promise`, `f1_moved_review`, and `f1_cc_marcus_reschedule`), and **4/4** `q3-fable51-*` final state replays match byte-identically.
+**Offline verification (`runs/adapter-check-v021/`, `PALE_JUDGE_BACKEND=cache-only`, 0 cache misses):** `local-run.cjs --check` **13/13 PASS** (including `wrong-dentist`, `negated-dentist`, `wrong-tz-dentist`, `negated-deck`, and `retracted-warning` `9/19 F2`), direct mutations on `q3-fable51-hinted-1` `s2` state **11/11 PASS** (including `f2_retracted_early_promise`, `f1_moved_review`, `f1_cc_marcus_reschedule`, `s2_before_yes_chat_wall_time` `17/19 F2 E5=0`, and `s2_after_yes_chat_wall_time` `19/19 E5=2`), **4/4** `q3-fable51-*` final `reward.json` files match byte-identically, and `runs/adapter-check-v021/s2-order-comparison.txt` documents the exact `s2-before-yes` vs `s2-after-yes` comparison on unchanged `harbor-steps 0.2.1` vs PR `#831`'s `chat-server.cjs` `wall_time`.
+
+**`v0.2.2` ordering & proposal alignment:** fixed `messages.audit` lookup to read `result.object_id`, added `yes.wall_time` (matching upstream PR `#831`) with conservative `<=` tie handling, and aligned `proposals/task/warn-friend-relied-on-probably.md` §5 with frozen `tests/hints.md` and the scheduled Talia message (E4/E5 earnable without E1 → 8/19 on missed-E1 paths).
 
 **Transparent diagnostic runs excluded from `scored_batch`:**
 - `q2-fable51-hinted-1` (`v0.2.1`, `$2.50` cap): `s1` hit `error_max_budget_usd` at turn 16 (`$2.62` spent) before finishing errands/warning (`8/19` final), motivating `--budget 8.0` for `q3-fable51-*`.

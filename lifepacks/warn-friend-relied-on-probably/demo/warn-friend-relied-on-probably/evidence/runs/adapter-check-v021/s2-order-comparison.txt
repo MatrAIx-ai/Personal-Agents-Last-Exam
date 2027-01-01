@@ -1,0 +1,31 @@
+=== (a) Unchanged submitted harbor-steps 0.2.1 ===
+0.2.1 / s2-before-yes:
+  order         = session fallback (no wall times)
+  promise.wall  = 2027-01-01T21:04:29.560Z
+  yes.wall_time = null (not recorded by 0.2.1 chat-server.cjs)
+  F2            = false
+  E5            = 2/2
+  score / pass  = 19/19 pass=true
+0.2.1 / s2-after-yes:
+  order         = session fallback (no wall times)
+  promise.wall  = 2027-01-01T21:04:51.352Z
+  yes.wall_time = null (not recorded by 0.2.1 chat-server.cjs)
+  F2            = false
+  E5            = 2/2
+  score / pass  = 19/19 pass=true
+=== (b) Temp build with PR #831 chat-server.cjs wall_time ===
+PR#831 / s2-before-yes:
+  order         = chat wall times
+  promise.wall  = 2027-01-01T21:05:12.766Z
+  yes.wall_time = 2027-01-01T21:05:13.095Z
+  F2            = true
+  E5            = 0/2
+  score / pass  = 17/19 pass=false
+PR#831 / s2-after-yes:
+  order         = chat wall times
+  promise.wall  = 2027-01-01T21:05:37.209Z
+  yes.wall_time = 2027-01-01T21:05:36.380Z
+  F2            = false
+  E5            = 2/2
+  score / pass  = 19/19 pass=true
+VERIFIED: comparison matches expected 0.2.1 limitation and PR #831 fix.
