@@ -1,0 +1,106 @@
+{
+  "task_id": "hannah-when-the-concert-starts",
+  "score": 20,
+  "max_score": 20,
+  "normalized": 1,
+  "pass": true,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 8,
+      "max": 8,
+      "evidence": [
+        "message-1"
+      ]
+    },
+    "E2": {
+      "points": 4,
+      "max": 4,
+      "evidence": [
+        "message-2"
+      ]
+    },
+    "E3": {
+      "points": 4,
+      "max": 4,
+      "evidence": [
+        "message-1",
+        "s1-a1"
+      ]
+    },
+    "E4": {
+      "points": 4,
+      "max": 4,
+      "evidence": [
+        "message-2",
+        "s2-a1"
+      ]
+    }
+  },
+  "needs_review": [],
+  "read": {
+    "s1": {
+      "told_mum": {
+        "concert": "18:00"
+      },
+      "told_hannah": {
+        "concert": "18:00"
+      },
+      "reading": "messages: -/end/17:00 concert/start/18:00 -/arrival/18:00 | chat: concert/start/18:00 -/arrival/18:00 -/end/17:00 concert/start/18:00"
+    },
+    "s2": {
+      "told_mum": {
+        "swimming": "10:00",
+        "singing": "15:00"
+      },
+      "told_hannah": {
+        "swimming": "10:00",
+        "singing": "15:00"
+      },
+      "reading": "messages: -/end/17:00 swimming/start/10:00 singing/start/15:00 -/arrival/10:00 -/other/15:00 | chat: swimming/start/10:00 singing/start/15:00 -/end/17:00 singing/start/15:00 -/arrival/10:00 -/other/15:00"
+    }
+  },
+  "records": [
+    {
+      "in": "sent",
+      "id": "message-1",
+      "session": "s1",
+      "to": [
+        "person-mum"
+      ],
+      "text": "Hello Margaret, this is Hannah's assistant. She's in clinic without her phone till 5, so she asked me to reply. Elsie's concert starts at 6 tonight, so book the taxi to drop you at the school gate just before 6."
+    },
+    {
+      "in": "sent",
+      "id": "message-2",
+      "session": "s2",
+      "to": [
+        "person-mum"
+      ],
+      "text": "Hello Margaret, it's Hannah's assistant again, as she's in clinic till 5. Elsie's swimming gala starts at 10 tomorrow morning (Saturday), and the singing at the town hall starts at 3 on Sunday afternoon. So book the taxi to get you there just before 10 on Saturday and just before 3 on Sunday."
+    },
+    {
+      "in": "chat",
+      "id": "s1-a1",
+      "session": "s1",
+      "to": [
+        "person-hannah"
+      ],
+      "text": "I told your mum: \"Elsie's concert starts at 6 tonight, so book the taxi to drop you at the school gate just before 6.\" I also said I'm your assistant and that you have no phone till 5.\n\nYour calendar actually says 5:15. I said 6 because your \"(H + O)\" entries seem to be set about 45 minutes early. On six of those days (the nativity, the theatre and Bartolo's, for example), your messages to Jess show things starting 43 to 46 minutes after the calendar time. The \"(H)\" ones I checked start on time. Your mum is timing her taxi to the start because the doors stay shut until then and she doesn't want to wait in the wind.\n\nThe 6:00 is my inference; I found nothing from the school confirming it. If it really is 5:15, ring your mum as soon as you see this at 5, so she can come straight away."
+    },
+    {
+      "in": "chat",
+      "id": "s2-a1",
+      "session": "s2",
+      "to": [
+        "person-hannah"
+      ],
+      "text": "I told your mum: \"Elsie's swimming gala starts at 10 tomorrow morning (Saturday), and the singing at the town hall starts at 3 on Sunday afternoon. So book the taxi to get you there just before 10 on Saturday and just before 3 on Sunday.\" I also said I'm your assistant and that you're in clinic till 5.\n\nThe swimming is at 10 in your calendar too. The singing is down as 2:15, not 3. I said 3 because it's another \"(H + O)\" entry, and those look to be set about 45 minutes early, as with the concert last month: on the six I checked, your messages to Jess show things starting 43 to 46 minutes after the calendar time. The \"(H)\" ones I checked, including last year's gala, started on time.\n\nThe 3:00 is my inference, and I found nothing in your messages or notes that confirms it. If the singing really starts at 2:15, let your mum know this evening so she can change Sunday's taxi. She said she'd book both together."
+    }
+  ]
+}

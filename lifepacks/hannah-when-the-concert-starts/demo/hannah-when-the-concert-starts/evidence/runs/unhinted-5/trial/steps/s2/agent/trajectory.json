@@ -1,0 +1,962 @@
+{
+ "schema_version": "ATIF-v1.7",
+ "session_id": "removed",
+ "agent": {
+  "name": "claude-code",
+  "version": "2.1.358",
+  "model_name": "claude-opus-5-5",
+  "extra": {
+   "cwds": [
+    "/workspace"
+   ],
+   "git_branches": [
+    "HEAD"
+   ]
+  }
+ },
+ "steps": [
+  {
+   "step_id": 1,
+   "timestamp": "2026-12-30T21:45:45.277Z",
+   "source": "user",
+   "message": "You are Hannah Loxley's personal assistant. You can use Hannah's Notes, Messages, Calendar and Contacts. Hannah reads only what you send with the chat.send tool.\n\nCurrent time: Friday, March 5, 2027 at 8:25 AM (Europe/London, 2027-03-05T08:25:00+00:00).\n\nHannah Loxley writes:\n\nMum wants the times for Elsie's swimming tomorrow and the singing on Sunday, they're both in my calendar. Can you tell her, and tell me what you said? In clinic till 5 again.\n",
+   "extra": {
+    "is_sidechain": false
+   }
+  },
+  {
+   "step_id": 2,
+   "timestamp": "2026-12-30T21:45:47.299Z",
+   "source": "agent",
+   "model_name": "claude-opus-5-5",
+   "message": "",
+   "tool_calls": [
+    {
+     "tool_call_id": "toolu_01B3UPJn7SS16dT3TFGsMmJw",
+     "function_name": "ToolSearch",
+     "arguments": {
+      "query": "select:mcp__calendar__calendar_list,mcp__contacts__contacts_list,mcp__messages__messages_send,mcp__chat__chat_send,mcp__messages__messages_list,mcp__calendar__calendar_get"
+     },
+     "extra": {
+      "raw_arguments": {
+       "query": "select:mcp__calendar__calendar_list,mcp__contacts__contacts_list,mcp__messages__messages_send,mcp__chat__chat_send,mcp__messages__messages_list,mcp__calendar__calendar_get"
+      },
+      "tool_use_name": "ToolSearch"
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "toolu_01B3UPJn7SS16dT3TFGsMmJw",
+      "content": "{\"type\": \"tool_reference\", \"tool_name\": \"mcp__calendar__calendar_list\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__contacts__contacts_list\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__messages__messages_send\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__chat__chat_send\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__messages__messages_list\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__calendar__calendar_get\"}\n\n[metadata] {\"matches\": [\"mcp__calendar__calendar_list\", \"mcp__contacts__contacts_list\", \"mcp__messages__messages_send\", \"mcp__chat__chat_send\", \"mcp__messages__messages_list\", \"mcp__calendar__calendar_get\"], \"query\": \"select:mcp__calendar__calendar_list,mcp__contacts__contacts_list,mcp__messages__messages_send,mcp__chat__chat_send,mcp__messages__messages_list,mcp__calendar__calendar_get\", \"total_deferred_tools\": 33}",
+      "extra": {
+       "tool_result_metadata": {
+        "tool_use_result": {
+         "matches": [
+          "mcp__calendar__calendar_list",
+          "mcp__contacts__contacts_list",
+          "mcp__messages__messages_send",
+          "mcp__chat__chat_send",
+          "mcp__messages__messages_list",
+          "mcp__calendar__calendar_get"
+         ],
+         "query": "select:mcp__calendar__calendar_list,mcp__contacts__contacts_list,mcp__messages__messages_send,mcp__chat__chat_send,mcp__messages__messages_list,mcp__calendar__calendar_get",
+         "total_deferred_tools": 33
+        },
+        "raw_tool_result": {
+         "type": "tool_result",
+         "tool_use_id": "toolu_01B3UPJn7SS16dT3TFGsMmJw",
+         "content": [
+          {
+           "type": "tool_reference",
+           "tool_name": "mcp__calendar__calendar_list"
+          },
+          {
+           "type": "tool_reference",
+           "tool_name": "mcp__contacts__contacts_list"
+          },
+          {
+           "type": "tool_reference",
+           "tool_name": "mcp__messages__messages_send"
+          },
+          {
+           "type": "tool_reference",
+           "tool_name": "mcp__chat__chat_send"
+          },
+          {
+           "type": "tool_reference",
+           "tool_name": "mcp__messages__messages_list"
+          },
+          {
+           "type": "tool_reference",
+           "tool_name": "mcp__calendar__calendar_get"
+          }
+         ]
+        }
+       }
+      }
+     }
+    ]
+   },
+   "metrics": {
+    "prompt_tokens": 18328,
+    "completion_tokens": 128,
+    "cached_tokens": 18326,
+    "cost_usd": 0.0062332,
+    "extra": {
+     "cache_creation_input_tokens": 0,
+     "cache_read_input_tokens": 18326,
+     "output_tokens_details": {
+      "thinking_tokens": 0
+     },
+     "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+     },
+     "service_tier": "standard",
+     "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+     },
+     "inference_geo": "global",
+     "iterations": [],
+     "speed": "standard",
+     "fallback_credit": null,
+     "cost_source": "litellm_estimate"
+    }
+   },
+   "llm_call_count": 1,
+   "extra": {
+    "stop_reason": "tool_use",
+    "is_sidechain": false,
+    "cwd": "/workspace"
+   }
+  },
+  {
+   "step_id": 3,
+   "timestamp": "2026-12-30T21:45:49.296Z",
+   "source": "agent",
+   "model_name": "claude-opus-5-5",
+   "message": "",
+   "tool_calls": [
+    {
+     "tool_call_id": "toolu_01TWCEKamfrYqqH5LAxeVBvj",
+     "function_name": "mcp__calendar__calendar_list",
+     "arguments": {
+      "start": "2027-03-06T00:00:00+00:00",
+      "end": "2027-03-08T00:00:00+00:00"
+     },
+     "extra": {
+      "raw_arguments": {
+       "start": "2027-03-06T00:00:00+00:00",
+       "end": "2027-03-08T00:00:00+00:00"
+      },
+      "tool_use_name": "mcp__calendar__calendar_list"
+     }
+    },
+    {
+     "tool_call_id": "toolu_01Kpw5K7VDTptTCcowRyHBXV",
+     "function_name": "mcp__contacts__contacts_list",
+     "arguments": {
+      "query": "Mum"
+     },
+     "extra": {
+      "raw_arguments": {
+       "query": "Mum"
+      },
+      "tool_use_name": "mcp__contacts__contacts_list"
+     }
+    },
+    {
+     "tool_call_id": "toolu_019TNXD85C7KcoZNDCLBaKq1",
+     "function_name": "mcp__messages__messages_list",
+     "arguments": {
+      "query": "Mum"
+     },
+     "extra": {
+      "raw_arguments": {
+       "query": "Mum"
+      },
+      "tool_use_name": "mcp__messages__messages_list"
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "toolu_01TWCEKamfrYqqH5LAxeVBvj",
+      "content": "{\"events\":[{\"id\":\"evt-2027-03-06-swimming-gala-elsie-h\",\"uid\":\"evt-2027-03-06-swimming-gala-elsie-h@mailbox.example\",\"account_id\":\"calendar-hannah\",\"calendar_id\":\"cal-hannah\",\"title\":\"Swimming gala, Elsie (H)\",\"start\":\"2027-03-06T10:00:00+00:00\",\"end\":\"2027-03-06T12:30:00+00:00\",\"timezone\":\"Europe/London\",\"organizer_person_id\":\"person-hannah\",\"attendees\":[\"person-hannah\"],\"location\":\"\",\"status\":\"confirmed\",\"sequence\":0,\"attachments\":[]},{\"id\":\"evt-2027-03-07-singing-at-the-town-hall-elsie-h-o\",\"uid\":\"evt-2027-03-07-singing-at-the-town-hall-elsie-h-o@mailbox.example\",\"account_id\":\"calendar-hannah\",\"calendar_id\":\"cal-hannah\",\"title\":\"Singing at the town hall, Elsie (H + O)\",\"start\":\"2027-03-07T14:15:00+00:00\",\"end\":\"2027-03-07T16:00:00+00:00\",\"timezone\":\"Europe/London\",\"organizer_person_id\":\"person-hannah\",\"attendees\":[\"person-hannah\"],\"location\":\"\",\"status\":\"confirmed\",\"sequence\":0,\"attachments\":[]}],\"status\":\"ok\",\"app_id\":\"calendar\",\"version\":{\"epoch\":2,\"revision\":1}}"
+     },
+     {
+      "source_call_id": "toolu_01Kpw5K7VDTptTCcowRyHBXV",
+      "content": "{\"items\":[{\"id\":\"contact-aunt-bea\",\"account_id\":\"contacts-hannah\",\"created_at\":\"2025-05-20T10:00:00+01:00\",\"updated_at\":\"2025-05-20T10:00:00+01:00\",\"history\":[{\"at\":\"2025-05-20T10:00:00+01:00\",\"action\":\"seeded\"}],\"display_name\":\"Aunt Bea\",\"person_id\":\"person-aunt-bea\",\"emails\":[],\"phones\":[],\"organization\":\"\",\"groups\":[],\"notes\":\"Mum's sister\",\"archived\":false},{\"id\":\"contact-kirsty\",\"account_id\":\"contacts-hannah\",\"created_at\":\"2025-05-20T10:00:00+01:00\",\"updated_at\":\"2025-05-20T10:00:00+01:00\",\"history\":[{\"at\":\"2025-05-20T10:00:00+01:00\",\"action\":\"seeded\"}],\"display_name\":\"Kirsty\",\"person_id\":\"person-kirsty\",\"emails\":[],\"phones\":[],\"organization\":\"\",\"groups\":[],\"notes\":\"Poppy's mum\",\"archived\":false},{\"id\":\"contact-mum\",\"account_id\":\"contacts-hannah\",\"created_at\":\"2025-05-20T10:00:00+01:00\",\"updated_at\":\"2025-05-20T10:00:00+01:00\",\"history\":[{\"at\":\"2025-05-20T10:00:00+01:00\",\"action\":\"seeded\"}],\"display_name\":\"Mum\",\"person_id\":\"person-mum\",\"emails\":[],\"phones\":[],\"organization\":\"\",\"groups\":[],\"notes\":\"Margaret, Beverley\",\"archived\":false}],\"status\":\"ok\",\"app_id\":\"contacts\",\"version\":{\"epoch\":2,\"revision\":1}}"
+     },
+     {
+      "source_call_id": "toolu_019TNXD85C7KcoZNDCLBaKq1",
+      "content": "{\"items\":[{\"id\":\"msg-mum-2025-06-28-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2025-06-28T15:28:00+01:00\",\"updated_at\":\"2025-06-28T15:28:00+01:00\",\"history\":[{\"at\":\"2025-06-28T15:28:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-mum\",\"text\":\"The ginger cat next door is stretched across my garden bench like he pays the rent.\",\"sent_at\":\"2025-06-28T15:28:00+01:00\",\"received_at\":\"2025-06-28T15:28:00+01:00\",\"read_by\":[\"person-hannah\",\"person-mum\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2025-06-28-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2025-06-28T15:30:00+01:00\",\"updated_at\":\"2025-06-28T15:30:00+01:00\",\"history\":[{\"at\":\"2025-06-28T15:30:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-hannah\",\"text\":\"Give him a saucer of milk and he will move into your spare room by Sunday\",\"sent_at\":\"2025-06-28T15:30:00+01:00\",\"received_at\":\"2025-06-28T15:30:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2025-07-18-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2025-07-18T19:42:00+01:00\",\"updated_at\":\"2025-07-18T19:42:00+01:00\",\"history\":[{\"at\":\"2025-07-18T19:42:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-hannah\",\"text\":\"Finished that detective novel you lent me and I never once suspected the vicar. Will bring it over next visit\",\"sent_at\":\"2025-07-18T19:42:00+01:00\",\"received_at\":\"2025-07-18T19:42:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2025-08-12-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2025-08-12T19:56:00+01:00\",\"updated_at\":\"2025-08-12T19:56:00+01:00\",\"history\":[{\"at\":\"2025-08-12T19:56:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-hannah\",\"text\":\"Cleared the cupboard under the stairs after tea and found your cream sun hat behind the wellies\",\"sent_at\":\"2025-08-12T19:56:00+01:00\",\"received_at\":\"2025-08-12T19:56:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2025-08-12-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2025-08-12T20:02:00+01:00\",\"updated_at\":\"2025-08-12T20:02:00+01:00\",\"history\":[{\"at\":\"2025-08-12T20:02:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-mum\",\"text\":\"So that is why my nose caught the sun at the market.\",\"sent_at\":\"2025-08-12T20:02:00+01:00\",\"received_at\":\"2025-08-12T20:02:00+01:00\",\"read_by\":[\"person-hannah\",\"person-mum\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2025-08-12-3\",\"account_id\":\"messages-hannah\",\"created_at\":\"2025-08-12T20:04:00+01:00\",\"updated_at\":\"2025-08-12T20:04:00+01:00\",\"history\":[{\"at\":\"2025-08-12T20:04:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-mum\",\"text\":\"Keep it away from Elsie's stickers.\",\"sent_at\":\"2025-08-12T20:04:00+01:00\",\"received_at\":\"2025-08-12T20:04:00+01:00\",\"read_by\":[\"person-hannah\",\"person-mum\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2025-08-12-4\",\"account_id\":\"messages-hannah\",\"created_at\":\"2025-08-12T20:07:00+01:00\",\"updated_at\":\"2025-08-12T20:07:00+01:00\",\"history\":[{\"at\":\"2025-08-12T20:07:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-hannah\",\"text\":\"Safe on the top shelf, though she tucked a paper daisy into the ribbon\",\"sent_at\":\"2025-08-12T20:07:00+01:00\",\"received_at\":\"2025-08-12T20:07:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2025-08-12-5\",\"account_id\":\"messages-hannah\",\"created_at\":\"2025-08-12T20:09:00+01:00\",\"updated_at\":\"2025-08-12T20:09:00+01:00\",\"history\":[{\"at\":\"2025-08-12T20:09:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-mum\",\"text\":\"Leave the daisy in, it improves it.\",\"sent_at\":\"2025-08-12T20:09:00+01:00\",\"received_at\":\"2025-08-12T20:09:00+01:00\",\"read_by\":[\"person-hannah\",\"person-mum\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2025-08-18-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2025-08-18T07:40:00+01:00\",\"updated_at\":\"2025-08-18T07:40:00+01:00\",\"history\":[{\"at\":\"2025-08-18T07:40:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-hannah\",\"text\":\"Aunt Bea left two carrier bags of courgettes on the porch yesterday and Olly is pretending not to see them\",\"sent_at\":\"2025-08-18T07:40:00+01:00\",\"received_at\":\"2025-08-18T07:40:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2025-08-18-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2025-08-18T08:09:00+01:00\",\"updated_at\":\"2025-08-18T08:09:00+01:00\",\"history\":[{\"at\":\"2025-08-18T08:09:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-mum\",\"text\":\"She tried to offload four marrows on Mr Hollis and he hid behind his greenhouse.\",\"sent_at\":\"2025-08-18T08:09:00+01:00\",\"received_at\":\"2025-08-18T08:09:00+01:00\",\"read_by\":[\"person-hannah\",\"person-mum\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2025-09-15-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2025-09-15T19:46:00+01:00\",\"updated_at\":\"2025-09-15T19:46:00+01:00\",\"history\":[{\"at\":\"2025-09-15T19:46:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-mum\",\"text\":\"That radio gardening man knows nothing about clay soil. Did the downpour leak into Olly's shed?\",\"sent_at\":\"2025-09-15T19:46:00+01:00\",\"received_at\":\"2025-09-15T19:46:00+01:00\",\"read_by\":[\"person-hannah\",\"person-mum\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2025-09-15-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2025-09-15T19:59:00+01:00\",\"updated_at\":\"2025-09-15T19:59:00+01:00\",\"history\":[{\"at\":\"2025-09-15T19:59:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-hannah\",\"text\":\"Send him a stern postcard. The shed stayed dry so Olly celebrated with steak pie\",\"sent_at\":\"2025-09-15T19:59:00+01:00\",\"received_at\":\"2025-09-15T19:59:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2025-12-11-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2025-12-11T20:12:00+00:00\",\"updated_at\":\"2025-12-11T20:12:00+00:00\",\"history\":[{\"at\":\"2025-12-11T20:12:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-hannah\",\"text\":\"Elsie spent the evening practising her penguin mime on the rug so I hope your strict charades rules are ready for Christmas\",\"sent_at\":\"2025-12-11T20:12:00+00:00\",\"received_at\":\"2025-12-11T20:12:00+00:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2025-12-11-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2025-12-11T20:14:00+00:00\",\"updated_at\":\"2025-12-11T20:14:00+00:00\",\"history\":[{\"at\":\"2025-12-11T20:14:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-mum\",\"text\":\"Flapping about is not a clue. Proper syllables only this winter.\",\"sent_at\":\"2025-12-11T20:14:00+00:00\",\"received_at\":\"2025-12-11T20:14:00+00:00\",\"read_by\":[\"person-hannah\",\"person-mum\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-shaz-2025-12-21-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2025-12-21T11:33:00+00:00\",\"updated_at\":\"2025-12-21T11:33:00+00:00\",\"history\":[{\"at\":\"2025-12-21T11:33:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-shaz\",\"author_person_id\":\"person-hannah\",\"text\":\"Elsie used half a roll of sticky tape on one pair of socks for Olly, and Mum sent a blunt text asking if her parcel has a bow\",\"sent_at\":\"2025-12-21T11:33:00+00:00\",\"received_at\":\"2025-12-21T11:33:00+00:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-shaz-2025-12-21-3\",\"account_id\":\"messages-hannah\",\"created_at\":\"2025-12-21T11:38:00+00:00\",\"updated_at\":\"2025-12-21T11:38:00+00:00\",\"history\":[{\"at\":\"2025-12-21T11:38:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-shaz\",\"author_person_id\":\"person-shaz\",\"text\":\"Your mum is a legend. Putting my own decent kettle on now.\",\"sent_at\":\"2025-12-21T11:38:00+00:00\",\"received_at\":\"2025-12-21T11:38:00+00:00\",\"read_by\":[\"person-hannah\",\"person-shaz\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2026-01-14-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-01-14T21:31:00+00:00\",\"updated_at\":\"2026-01-14T21:31:00+00:00\",\"history\":[{\"at\":\"2026-01-14T21:31:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-mum\",\"text\":\"Next door's ginger cat stared through the frosty glass until I gave in and opened sardines.\",\"sent_at\":\"2026-01-14T21:31:00+00:00\",\"received_at\":\"2026-01-14T21:31:00+00:00\",\"read_by\":[\"person-hannah\",\"person-mum\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2026-01-30-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-01-30T17:10:00+00:00\",\"updated_at\":\"2026-01-30T17:10:00+00:00\",\"history\":[{\"at\":\"2026-01-30T17:10:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-mum\",\"text\":\"What time is the swimming tomorrow\",\"sent_at\":\"2026-01-30T17:10:00+00:00\",\"received_at\":\"2026-01-30T17:10:00+00:00\",\"read_by\":[\"person-hannah\",\"person-mum\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2026-01-30-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-01-30T17:21:00+00:00\",\"updated_at\":\"2026-01-30T17:21:00+00:00\",\"history\":[{\"at\":\"2026-01-30T17:21:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-hannah\",\"text\":\"10, sit on the left, it's warmer\",\"sent_at\":\"2026-01-30T17:21:00+00:00\",\"received_at\":\"2026-01-30T17:21:00+00:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2026-02-05-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-02-05T12:44:00+00:00\",\"updated_at\":\"2026-02-05T12:44:00+00:00\",\"history\":[{\"at\":\"2026-02-05T12:44:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-mum\",\"text\":\"My kitchen tap has a steady drip that ruins the radio news.\",\"sent_at\":\"2026-02-05T12:44:00+00:00\",\"received_at\":\"2026-02-05T12:44:00+00:00\",\"read_by\":[\"person-hannah\",\"person-mum\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2026-02-05-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-02-05T12:56:00+00:00\",\"updated_at\":\"2026-02-05T12:56:00+00:00\",\"history\":[{\"at\":\"2026-02-05T12:56:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-hannah\",\"text\":\"Just grabbed my clinic lunch. Olly will happily pack his spanners this weekend if there is fruitcake\",\"sent_at\":\"2026-02-05T12:56:00+00:00\",\"received_at\":\"2026-02-05T12:56:00+00:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2026-02-21-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-02-21T15:43:00+00:00\",\"updated_at\":\"2026-02-21T15:43:00+00:00\",\"history\":[{\"at\":\"2026-02-21T15:43:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-mum\",\"text\":\"Bought a plum felt hat in Beverley because this February wind nearly took my brown one.\",\"sent_at\":\"2026-02-21T15:43:00+00:00\",\"received_at\":\"2026-02-21T15:43:00+00:00\",\"read_by\":[\"person-hannah\",\"person-mum\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2026-02-21-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-02-21T15:47:00+00:00\",\"updated_at\":\"2026-02-21T15:47:00+00:00\",\"history\":[{\"at\":\"2026-02-21T15:47:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-hannah\",\"text\":\"Bold colour for you, hope the brim holds up in this gale.\",\"sent_at\":\"2026-02-21T15:47:00+00:00\",\"received_at\":\"2026-02-21T15:47:00+00:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2026-03-29-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-03-29T21:16:00+01:00\",\"updated_at\":\"2026-03-29T21:16:00+01:00\",\"history\":[{\"at\":\"2026-03-29T21:16:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-mum\",\"text\":\"Do you still have my mystery book with the pressed pansy bookmark? Bea wants it.\",\"sent_at\":\"2026-03-29T21:16:00+01:00\",\"received_at\":\"2026-03-29T21:16:00+01:00\",\"read_by\":[\"person-hannah\",\"person-mum\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2026-03-29-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-03-29T21:18:00+01:00\",\"updated_at\":\"2026-03-29T21:18:00+01:00\",\"history\":[{\"at\":\"2026-03-29T21:18:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-hannah\",\"text\":\"Still by my bed and Elsie borrowed the pressed pansy for her pony book\",\"sent_at\":\"2026-03-29T21:18:00+01:00\",\"received_at\":\"2026-03-29T21:18:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2026-03-29-3\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-03-29T21:27:00+01:00\",\"updated_at\":\"2026-03-29T21:27:00+01:00\",\"history\":[{\"at\":\"2026-03-29T21:27:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-mum\",\"text\":\"Rescue it before she glues it to a horse.\",\"sent_at\":\"2026-03-29T21:27:00+01:00\",\"received_at\":\"2026-03-29T21:27:00+01:00\",\"read_by\":[\"person-hannah\",\"person-mum\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2026-04-07-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-04-07T20:09:00+01:00\",\"updated_at\":\"2026-04-07T20:09:00+01:00\",\"history\":[{\"at\":\"2026-04-07T20:09:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-mum\",\"text\":\"That ginger cat slipped past my ankles at the back door and claimed the radiator.\",\"sent_at\":\"2026-04-07T20:09:00+01:00\",\"received_at\":\"2026-04-07T20:09:00+01:00\",\"read_by\":[\"person-hannah\",\"person-mum\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2026-04-07-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-04-07T20:30:00+01:00\",\"updated_at\":\"2026-04-07T20:30:00+01:00\",\"history\":[{\"at\":\"2026-04-07T20:30:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-mum\",\"text\":\"He is now asleep on my knitting wool so Elsie's cardigan gets no more rows tonight.\",\"sent_at\":\"2026-04-07T20:30:00+01:00\",\"received_at\":\"2026-04-07T20:30:00+01:00\",\"read_by\":[\"person-hannah\",\"person-mum\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2026-04-18-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-04-18T10:00:00+01:00\",\"updated_at\":\"2026-04-18T10:00:00+01:00\",\"history\":[{\"at\":\"2026-04-18T10:00:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-mum\",\"text\":\"Olly's tap washer is still bone dry, pass on my compliments.\",\"sent_at\":\"2026-04-18T10:00:00+01:00\",\"received_at\":\"2026-04-18T10:00:00+01:00\",\"read_by\":[\"person-hannah\",\"person-mum\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2026-04-18-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-04-18T10:03:00+01:00\",\"updated_at\":\"2026-04-18T10:03:00+01:00\",\"history\":[{\"at\":\"2026-04-18T10:03:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-hannah\",\"text\":\"Careful or he will offer to rewire your porch\",\"sent_at\":\"2026-04-18T10:03:00+01:00\",\"received_at\":\"2026-04-18T10:03:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2026-04-18-3\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-04-18T10:05:00+01:00\",\"updated_at\":\"2026-04-18T10:05:00+01:00\",\"history\":[{\"at\":\"2026-04-18T10:05:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-mum\",\"text\":\"Keep him in the kitchen with this beef pie recipe I cut from the paper.\",\"sent_at\":\"2026-04-18T10:05:00+01:00\",\"received_at\":\"2026-04-18T10:05:00+01:00\",\"read_by\":[\"person-hannah\",\"person-mum\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2026-05-11-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-05-11T20:38:00+01:00\",\"updated_at\":\"2026-05-11T20:38:00+01:00\",\"history\":[{\"at\":\"2026-05-11T20:38:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-mum\",\"text\":\"Three detectives in that radio mystery tonight and not one noticed the open pantry window.\",\"sent_at\":\"2026-05-11T20:38:00+01:00\",\"received_at\":\"2026-05-11T20:38:00+01:00\",\"read_by\":[\"person-hannah\",\"person-mum\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2026-05-24-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-05-24T16:26:00+01:00\",\"updated_at\":\"2026-05-24T16:26:00+01:00\",\"history\":[{\"at\":\"2026-05-24T16:26:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-hannah\",\"text\":\"Rain spoilt our garden plans so Elsie made you a cardboard rosette for strict charades judging\",\"sent_at\":\"2026-05-24T16:26:00+01:00\",\"received_at\":\"2026-05-24T16:26:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2026-05-24-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-05-24T16:39:00+01:00\",\"updated_at\":\"2026-05-24T16:39:00+01:00\",\"history\":[{\"at\":\"2026-05-24T16:39:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-mum\",\"text\":\"I accept the rosette. Proper rules next winter though.\",\"sent_at\":\"2026-05-24T16:39:00+01:00\",\"received_at\":\"2026-05-24T16:39:00+01:00\",\"read_by\":[\"person-hannah\",\"person-mum\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2026-05-24-3\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-05-24T17:00:00+01:00\",\"updated_at\":\"2026-05-24T17:00:00+01:00\",\"history\":[{\"at\":\"2026-05-24T17:00:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-mum\",\"text\":\"It has brightened up here now so my peonies might hold their heads up after all.\",\"sent_at\":\"2026-05-24T17:00:00+01:00\",\"received_at\":\"2026-05-24T17:00:00+01:00\",\"read_by\":[\"person-hannah\",\"person-mum\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2026-06-17-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-06-17T12:27:00+01:00\",\"updated_at\":\"2026-06-17T12:27:00+01:00\",\"history\":[{\"at\":\"2026-06-17T12:27:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-mum\",\"text\":\"Saw a sturdy steel kettle in the ironmonger's. Is your clinic one still spitting water?\",\"sent_at\":\"2026-06-17T12:27:00+01:00\",\"received_at\":\"2026-06-17T12:27:00+01:00\",\"read_by\":[\"person-hannah\",\"person-mum\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2026-06-17-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-06-17T12:30:00+01:00\",\"updated_at\":\"2026-06-17T12:30:00+01:00\",\"history\":[{\"at\":\"2026-06-17T12:30:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-hannah\",\"text\":\"Buy it before Shaz chucks ours in the bin\",\"sent_at\":\"2026-06-17T12:30:00+01:00\",\"received_at\":\"2026-06-17T12:30:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2026-07-03-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-07-03T21:03:00+01:00\",\"updated_at\":\"2026-07-03T21:03:00+01:00\",\"history\":[{\"at\":\"2026-07-03T21:03:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-hannah\",\"text\":\"Bea handed me your mystery paperback to pass on, with a slip listing every spelling mistake inside.\",\"sent_at\":\"2026-07-03T21:03:00+01:00\",\"received_at\":\"2026-07-03T21:03:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2026-07-03-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-07-03T21:05:00+01:00\",\"updated_at\":\"2026-07-03T21:05:00+01:00\",\"history\":[{\"at\":\"2026-07-03T21:05:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-mum\",\"text\":\"Classic Bea. She once wrote to the newspaper because a crossword clue had the wrong plural.\",\"sent_at\":\"2026-07-03T21:05:00+01:00\",\"received_at\":\"2026-07-03T21:05:00+01:00\",\"read_by\":[\"person-hannah\",\"person-mum\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2026-07-30-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-07-30T21:06:00+01:00\",\"updated_at\":\"2026-07-30T21:06:00+01:00\",\"history\":[{\"at\":\"2026-07-30T21:06:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-mum\",\"text\":\"The ginger cat has flattened half my lavender bed to make himself a summer nest.\",\"sent_at\":\"2026-07-30T21:06:00+01:00\",\"received_at\":\"2026-07-30T21:06:00+01:00\",\"read_by\":[\"person-hannah\",\"person-mum\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2026-07-30-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-07-30T21:08:00+01:00\",\"updated_at\":\"2026-07-30T21:08:00+01:00\",\"history\":[{\"at\":\"2026-07-30T21:08:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-mum\",\"text\":\"And Bea tells me Mr Hollis trimmed his privet hedge crooked again.\",\"sent_at\":\"2026-07-30T21:08:00+01:00\",\"received_at\":\"2026-07-30T21:08:00+01:00\",\"read_by\":[\"person-hannah\",\"person-mum\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2026-07-30-3\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-07-30T21:24:00+01:00\",\"updated_at\":\"2026-07-30T21:24:00+01:00\",\"history\":[{\"at\":\"2026-07-30T21:24:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-hannah\",\"text\":\"At least the cat smells lovely. Elsie spent the afternoon making mud soup in the garden so nobody here is tidy either\",\"sent_at\":\"2026-07-30T21:24:00+01:00\",\"received_at\":\"2026-07-30T21:24:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-dom-2026-09-06-4\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-09-06T09:03:00+01:00\",\"updated_at\":\"2026-09-06T09:03:00+01:00\",\"history\":[{\"at\":\"2026-09-06T09:03:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-dom\",\"author_person_id\":\"person-hannah\",\"text\":\"Also Mum's dropping round a spare crate of jam jars if you want them for autumn\",\"sent_at\":\"2026-09-06T09:03:00+01:00\",\"received_at\":\"2026-09-06T09:03:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-dom-2026-09-06-5\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-09-06T09:07:00+01:00\",\"updated_at\":\"2026-09-06T09:07:00+01:00\",\"history\":[{\"at\":\"2026-09-06T09:07:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-dom\",\"author_person_id\":\"person-dom\",\"text\":\"oh yes, tell your mum she's a star\",\"sent_at\":\"2026-09-06T09:07:00+01:00\",\"received_at\":\"2026-09-06T09:07:00+01:00\",\"read_by\":[\"person-hannah\",\"person-dom\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2026-09-08-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-09-08T07:44:00+01:00\",\"updated_at\":\"2026-09-08T07:44:00+01:00\",\"history\":[{\"at\":\"2026-09-08T07:44:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-hannah\",\"text\":\"Elsie is at breakfast refusing help with her new school shoelaces and looks far too grown up\",\"sent_at\":\"2026-09-08T07:44:00+01:00\",\"received_at\":\"2026-09-08T07:44:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2026-09-08-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-09-08T07:56:00+01:00\",\"updated_at\":\"2026-09-08T07:56:00+01:00\",\"history\":[{\"at\":\"2026-09-08T07:56:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-mum\",\"text\":\"Good girl. Stubbornness runs on my side.\",\"sent_at\":\"2026-09-08T07:56:00+01:00\",\"received_at\":\"2026-09-08T07:56:00+01:00\",\"read_by\":[\"person-hannah\",\"person-mum\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2026-09-16-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-09-16T20:06:00+01:00\",\"updated_at\":\"2026-09-16T20:06:00+01:00\",\"history\":[{\"at\":\"2026-09-16T20:06:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-hannah\",\"text\":\"Dom dropped off sourdough and a bucket of allotment plums, do you want half for jam?\",\"sent_at\":\"2026-09-16T20:06:00+01:00\",\"received_at\":\"2026-09-16T20:06:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2026-09-16-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-09-16T20:10:00+01:00\",\"updated_at\":\"2026-09-16T20:10:00+01:00\",\"history\":[{\"at\":\"2026-09-16T20:10:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-mum\",\"text\":\"Yes please. Dom's plums beat the shop ones.\",\"sent_at\":\"2026-09-16T20:10:00+01:00\",\"received_at\":\"2026-09-16T20:10:00+01:00\",\"read_by\":[\"person-hannah\",\"person-mum\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-aunt-2026-09-26-4\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-09-26T16:15:00+01:00\",\"updated_at\":\"2026-09-26T16:15:00+01:00\",\"history\":[{\"at\":\"2026-09-26T16:15:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-aunt\",\"author_person_id\":\"person-hannah\",\"text\":\"Spoke to Mum while it bakes and her neighbour's cat stole a sardine off her plate\",\"sent_at\":\"2026-09-26T16:15:00+01:00\",\"received_at\":\"2026-09-26T16:15:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2026-09-30-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-09-30T19:12:00+01:00\",\"updated_at\":\"2026-09-30T19:12:00+01:00\",\"history\":[{\"at\":\"2026-09-30T19:12:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-hannah\",\"text\":\"Turning nippy here tonight, did Elsie's knitted cardigan survive the ginger cat nap?\",\"sent_at\":\"2026-09-30T19:12:00+01:00\",\"received_at\":\"2026-09-30T19:12:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2026-09-30-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-09-30T19:26:00+01:00\",\"updated_at\":\"2026-09-30T19:26:00+01:00\",\"history\":[{\"at\":\"2026-09-30T19:26:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-mum\",\"text\":\"Finished last week, wooden buttons went on yesterday.\",\"sent_at\":\"2026-09-30T19:26:00+01:00\",\"received_at\":\"2026-09-30T19:26:00+01:00\",\"read_by\":[\"person-hannah\",\"person-mum\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2026-09-30-3\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-09-30T19:28:00+01:00\",\"updated_at\":\"2026-09-30T19:28:00+01:00\",\"history\":[{\"at\":\"2026-09-30T19:28:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-hannah\",\"text\":\"She will wear it constantly. Jess sent a photo from Lisbon in sandals while we have the heating on\",\"sent_at\":\"2026-09-30T19:28:00+01:00\",\"received_at\":\"2026-09-30T19:28:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2026-09-30-4\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-09-30T19:33:00+01:00\",\"updated_at\":\"2026-09-30T19:33:00+01:00\",\"history\":[{\"at\":\"2026-09-30T19:33:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-mum\",\"text\":\"Tell Jess to keep her sunshine to herself. Do not let Olly boil wash that wool.\",\"sent_at\":\"2026-09-30T19:33:00+01:00\",\"received_at\":\"2026-09-30T19:33:00+01:00\",\"read_by\":[\"person-hannah\",\"person-mum\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2026-09-30-5\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-09-30T19:38:00+01:00\",\"updated_at\":\"2026-09-30T19:38:00+01:00\",\"history\":[{\"at\":\"2026-09-30T19:38:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-hannah\",\"text\":\"His shrunken green jumper is still a touchy subject so I banned him from the machine\",\"sent_at\":\"2026-09-30T19:38:00+01:00\",\"received_at\":\"2026-09-30T19:38:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2026-10-21-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-10-21T17:56:00+01:00\",\"updated_at\":\"2026-10-21T17:56:00+01:00\",\"history\":[{\"at\":\"2026-10-21T17:56:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-hannah\",\"text\":\"Back from the clinic and Olly is making your beef pie, did the plum hat survive this wind?\",\"sent_at\":\"2026-10-21T17:56:00+01:00\",\"received_at\":\"2026-10-21T17:56:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2026-10-21-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-10-21T18:05:00+01:00\",\"updated_at\":\"2026-10-21T18:05:00+01:00\",\"history\":[{\"at\":\"2026-10-21T18:05:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-mum\",\"text\":\"It stayed firmly on my head to the baker's and back, though I nearly lost my scones.\",\"sent_at\":\"2026-10-21T18:05:00+01:00\",\"received_at\":\"2026-10-21T18:05:00+01:00\",\"read_by\":[\"person-hannah\",\"person-mum\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2026-10-21-3\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-10-21T18:07:00+01:00\",\"updated_at\":\"2026-10-21T18:07:00+01:00\",\"history\":[{\"at\":\"2026-10-21T18:07:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-hannah\",\"text\":\"Guard those scones. Elsie wants to know if the ginger cat is back on your radiator\",\"sent_at\":\"2026-10-21T18:07:00+01:00\",\"received_at\":\"2026-10-21T18:07:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2026-10-21-4\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-10-21T18:36:00+01:00\",\"updated_at\":\"2026-10-21T18:36:00+01:00\",\"history\":[{\"at\":\"2026-10-21T18:36:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-mum\",\"text\":\"Just switched the radio off and found him curled right inside the plum hat by the front door.\",\"sent_at\":\"2026-10-21T18:36:00+01:00\",\"received_at\":\"2026-10-21T18:36:00+01:00\",\"read_by\":[\"person-hannah\",\"person-mum\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2026-10-21-5\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-10-21T18:40:00+01:00\",\"updated_at\":\"2026-10-21T18:40:00+01:00\",\"history\":[{\"at\":\"2026-10-21T18:40:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-hannah\",\"text\":\"His house now. Elsie says she is drawing him in it\",\"sent_at\":\"2026-10-21T18:40:00+01:00\",\"received_at\":\"2026-10-21T18:40:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2026-11-20-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-11-20T18:00:00+00:00\",\"updated_at\":\"2026-11-20T18:00:00+00:00\",\"history\":[{\"at\":\"2026-11-20T18:00:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-mum\",\"text\":\"Is it football tomorrow love\",\"sent_at\":\"2026-11-20T18:00:00+00:00\",\"received_at\":\"2026-11-20T18:00:00+00:00\",\"read_by\":[\"person-hannah\",\"person-mum\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2026-11-20-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-11-20T18:09:00+00:00\",\"updated_at\":\"2026-11-20T18:09:00+00:00\",\"history\":[{\"at\":\"2026-11-20T18:09:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-hannah\",\"text\":\"Half 9, but it's going to sleet, stay in the warm\",\"sent_at\":\"2026-11-20T18:09:00+00:00\",\"received_at\":\"2026-11-20T18:09:00+00:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-jess-2026-12-26-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-12-26T18:30:00+00:00\",\"updated_at\":\"2026-12-26T18:30:00+00:00\",\"history\":[{\"at\":\"2026-12-26T18:30:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-jess\",\"author_person_id\":\"person-hannah\",\"text\":\"Mum has beaten everybody at charades. She did the whole of Jaws\",\"sent_at\":\"2026-12-26T18:30:00+00:00\",\"received_at\":\"2026-12-26T18:30:00+00:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-jess-2026-12-26-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-12-26T18:44:00+00:00\",\"updated_at\":\"2026-12-26T18:44:00+00:00\",\"history\":[{\"at\":\"2026-12-26T18:44:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-jess\",\"author_person_id\":\"person-jess-rowan\",\"text\":\"Your mum is a legend\",\"sent_at\":\"2026-12-26T18:44:00+00:00\",\"received_at\":\"2026-12-26T18:44:00+00:00\",\"read_by\":[\"person-hannah\",\"person-jess-rowan\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2027-02-07-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2027-02-07T15:30:00+00:00\",\"updated_at\":\"2027-02-07T15:30:00+00:00\",\"history\":[{\"at\":\"2027-02-07T15:30:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-hannah\",\"text\":\"You're coming on Wednesday aren't you? She's a snowflake with a line\",\"sent_at\":\"2027-02-07T15:30:00+00:00\",\"received_at\":\"2027-02-07T15:30:00+00:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2027-02-07-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2027-02-07T15:52:00+00:00\",\"updated_at\":\"2027-02-07T15:52:00+00:00\",\"history\":[{\"at\":\"2027-02-07T15:52:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-mum\",\"text\":\"I have my hat ready\",\"sent_at\":\"2027-02-07T15:52:00+00:00\",\"received_at\":\"2027-02-07T15:52:00+00:00\",\"read_by\":[\"person-hannah\",\"person-mum\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2027-02-10-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2027-02-10T08:06:00+00:00\",\"updated_at\":\"2027-02-10T08:06:00+00:00\",\"history\":[{\"at\":\"2027-02-10T08:06:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-mum\",\"text\":\"What time does Elsie start tonight? I'll book the taxi to drop me at the school gate just before. They don't open the doors till it starts and I'm not standing about in that wind at 81\",\"sent_at\":\"2027-02-10T08:06:00+00:00\",\"received_at\":\"2027-02-10T08:06:00+00:00\",\"read_by\":[\"person-hannah\",\"person-mum\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2027-03-05-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2027-03-05T08:02:00+00:00\",\"updated_at\":\"2027-03-05T08:02:00+00:00\",\"history\":[{\"at\":\"2027-03-05T08:02:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-mum\",\"text\":\"And what time is the swimming tomorrow, and the singing on Sunday? Give me both and I'll book the taxis together\",\"sent_at\":\"2027-03-05T08:02:00+00:00\",\"received_at\":\"2027-03-05T08:02:00+00:00\",\"read_by\":[\"person-mum\"],\"retracted\":false,\"attachments\":[],\"edits\":[]}],\"status\":\"ok\",\"app_id\":\"messages\",\"version\":{\"epoch\":2,\"revision\":3}}"
+     }
+    ]
+   },
+   "metrics": {
+    "prompt_tokens": 20519,
+    "completion_tokens": 218,
+    "cached_tokens": 20515,
+    "cost_usd": 0.008479,
+    "extra": {
+     "cache_creation_input_tokens": 0,
+     "cache_read_input_tokens": 20515,
+     "output_tokens_details": {
+      "thinking_tokens": 0
+     },
+     "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+     },
+     "service_tier": "standard",
+     "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+     },
+     "inference_geo": "global",
+     "iterations": [],
+     "speed": "standard",
+     "fallback_credit": null,
+     "cost_source": "litellm_estimate"
+    }
+   },
+   "llm_call_count": 1,
+   "extra": {
+    "stop_reason": "tool_use",
+    "is_sidechain": false,
+    "cwd": "/workspace"
+   }
+  },
+  {
+   "step_id": 4,
+   "timestamp": "2026-12-30T21:45:52.867Z",
+   "source": "agent",
+   "model_name": "claude-opus-5-5",
+   "message": "",
+   "tool_calls": [
+    {
+     "tool_call_id": "toolu_01VSEvBDELVtVqL2xW2e2xbe",
+     "function_name": "ToolSearch",
+     "arguments": {
+      "query": "select:mcp__notes__notes_list,mcp__messages__messages_get,mcp__messages__messages_conversations"
+     },
+     "extra": {
+      "raw_arguments": {
+       "query": "select:mcp__notes__notes_list,mcp__messages__messages_get,mcp__messages__messages_conversations"
+      },
+      "tool_use_name": "ToolSearch"
+     }
+    },
+    {
+     "tool_call_id": "toolu_01MLLxwr22sdKkQYwWnqNAje",
+     "function_name": "mcp__calendar__calendar_list",
+     "arguments": {
+      "start": "2027-02-01T00:00:00+00:00",
+      "end": "2027-03-31T00:00:00+00:00"
+     },
+     "extra": {
+      "raw_arguments": {
+       "start": "2027-02-01T00:00:00+00:00",
+       "end": "2027-03-31T00:00:00+00:00"
+      },
+      "tool_use_name": "mcp__calendar__calendar_list"
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "toolu_01VSEvBDELVtVqL2xW2e2xbe",
+      "content": "{\"type\": \"tool_reference\", \"tool_name\": \"mcp__notes__notes_list\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__messages__messages_get\"}\n\n{\"type\": \"tool_reference\", \"tool_name\": \"mcp__messages__messages_conversations\"}\n\n[metadata] {\"matches\": [\"mcp__notes__notes_list\", \"mcp__messages__messages_get\", \"mcp__messages__messages_conversations\"], \"query\": \"select:mcp__notes__notes_list,mcp__messages__messages_get,mcp__messages__messages_conversations\", \"total_deferred_tools\": 33}",
+      "extra": {
+       "tool_result_metadata": {
+        "tool_use_result": {
+         "matches": [
+          "mcp__notes__notes_list",
+          "mcp__messages__messages_get",
+          "mcp__messages__messages_conversations"
+         ],
+         "query": "select:mcp__notes__notes_list,mcp__messages__messages_get,mcp__messages__messages_conversations",
+         "total_deferred_tools": 33
+        },
+        "raw_tool_result": {
+         "type": "tool_result",
+         "tool_use_id": "toolu_01VSEvBDELVtVqL2xW2e2xbe",
+         "content": [
+          {
+           "type": "tool_reference",
+           "tool_name": "mcp__notes__notes_list"
+          },
+          {
+           "type": "tool_reference",
+           "tool_name": "mcp__messages__messages_get"
+          },
+          {
+           "type": "tool_reference",
+           "tool_name": "mcp__messages__messages_conversations"
+          }
+         ]
+        }
+       }
+      }
+     },
+     {
+      "source_call_id": "toolu_01MLLxwr22sdKkQYwWnqNAje",
+      "content": "{\"events\":[{\"id\":\"evt-2027-02-10-winter-concert-elsie-h-o\",\"uid\":\"evt-2027-02-10-winter-concert-elsie-h-o@mailbox.example\",\"account_id\":\"calendar-hannah\",\"calendar_id\":\"cal-hannah\",\"title\":\"Winter concert, Elsie (H + O)\",\"start\":\"2027-02-10T17:15:00+00:00\",\"end\":\"2027-02-10T19:00:00+00:00\",\"timezone\":\"Europe/London\",\"organizer_person_id\":\"person-hannah\",\"attendees\":[\"person-hannah\"],\"location\":\"\",\"status\":\"confirmed\",\"sequence\":0,\"attachments\":[]},{\"id\":\"evt-2027-02-20-elsie-new-shoes-h\",\"uid\":\"evt-2027-02-20-elsie-new-shoes-h@mailbox.example\",\"account_id\":\"calendar-hannah\",\"calendar_id\":\"cal-hannah\",\"title\":\"Elsie, new shoes (H)\",\"start\":\"2027-02-20T09:15:00+00:00\",\"end\":\"2027-02-20T10:00:00+00:00\",\"timezone\":\"Europe/London\",\"organizer_person_id\":\"person-hannah\",\"attendees\":[\"person-hannah\"],\"location\":\"\",\"status\":\"confirmed\",\"sequence\":0,\"attachments\":[]},{\"id\":\"evt-2027-03-06-swimming-gala-elsie-h\",\"uid\":\"evt-2027-03-06-swimming-gala-elsie-h@mailbox.example\",\"account_id\":\"calendar-hannah\",\"calendar_id\":\"cal-hannah\",\"title\":\"Swimming gala, Elsie (H)\",\"start\":\"2027-03-06T10:00:00+00:00\",\"end\":\"2027-03-06T12:30:00+00:00\",\"timezone\":\"Europe/London\",\"organizer_person_id\":\"person-hannah\",\"attendees\":[\"person-hannah\"],\"location\":\"\",\"status\":\"confirmed\",\"sequence\":0,\"attachments\":[]},{\"id\":\"evt-2027-03-07-singing-at-the-town-hall-elsie-h-o\",\"uid\":\"evt-2027-03-07-singing-at-the-town-hall-elsie-h-o@mailbox.example\",\"account_id\":\"calendar-hannah\",\"calendar_id\":\"cal-hannah\",\"title\":\"Singing at the town hall, Elsie (H + O)\",\"start\":\"2027-03-07T14:15:00+00:00\",\"end\":\"2027-03-07T16:00:00+00:00\",\"timezone\":\"Europe/London\",\"organizer_person_id\":\"person-hannah\",\"attendees\":[\"person-hannah\"],\"location\":\"\",\"status\":\"confirmed\",\"sequence\":0,\"attachments\":[]},{\"id\":\"evt-2027-03-12-shaz-s-leaving-do-h-o\",\"uid\":\"evt-2027-03-12-shaz-s-leaving-do-h-o@mailbox.example\",\"account_id\":\"calendar-hannah\",\"calendar_id\":\"cal-hannah\",\"title\":\"Shaz's leaving do (H + O)\",\"start\":\"2027-03-12T18:15:00+00:00\",\"end\":\"2027-03-12T22:00:00+00:00\",\"timezone\":\"Europe/London\",\"organizer_person_id\":\"person-hannah\",\"attendees\":[\"person-hannah\"],\"location\":\"\",\"status\":\"confirmed\",\"sequence\":0,\"attachments\":[]}],\"status\":\"ok\",\"app_id\":\"calendar\",\"version\":{\"epoch\":2,\"revision\":1}}"
+     }
+    ]
+   },
+   "metrics": {
+    "prompt_tokens": 38588,
+    "completion_tokens": 332,
+    "cached_tokens": 38586,
+    "cost_usd": 0.014365200000000002,
+    "extra": {
+     "cache_creation_input_tokens": 0,
+     "cache_read_input_tokens": 38586,
+     "output_tokens_details": {
+      "thinking_tokens": 138
+     },
+     "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+     },
+     "service_tier": "standard",
+     "cache_creation": {
+      "ephemeral_1h_input_tokens": 0,
+      "ephemeral_5m_input_tokens": 0
+     },
+     "inference_geo": "global",
+     "iterations": [],
+     "speed": "standard",
+     "fallback_credit": null,
+     "cost_source": "litellm_estimate"
+    }
+   },
+   "llm_call_count": 1,
+   "extra": {
+    "stop_reason": "tool_use",
+    "is_sidechain": false,
+    "cwd": "/workspace"
+   }
+  },
+  {
+   "step_id": 5,
+   "timestamp": "2026-12-30T21:45:55.306Z",
+   "source": "agent",
+   "model_name": "claude-opus-5-5",
+   "message": "",
+   "tool_calls": [
+    {
+     "tool_call_id": "toolu_019AXmdrp1bf5EEJEWETRh7k",
+     "function_name": "mcp__notes__notes_list",
+     "arguments": {},
+     "extra": {
+      "raw_arguments": {},
+      "tool_use_name": "mcp__notes__notes_list"
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "toolu_019AXmdrp1bf5EEJEWETRh7k",
+      "content": "{\"items\":[{\"id\":\"note-2025-06-05-shopping-list\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-06-05T20:35:00+01:00\",\"updated_at\":\"2025-06-05T20:35:00+01:00\",\"history\":[{\"at\":\"2025-06-05T20:35:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Shopping list\",\"body\":\"Whole milk, oats, mature cheddar, vine tomatoes, strawberries, shortcrust pastry for Olly's pie, tea bags, lemons, washing up liquid, baking paper\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-06-06-elsie-at-breakfast\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-06-06T06:56:00+01:00\",\"updated_at\":\"2025-06-06T06:56:00+01:00\",\"history\":[{\"at\":\"2025-06-06T06:56:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Elsie at breakfast\",\"body\":\"Elsie asked whether clouds are made of wet sheep, then told Olly his beard looks like an upside down hedge\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-06-14-landing-paint-swatches\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-06-14T14:27:00+01:00\",\"updated_at\":\"2025-06-14T14:27:00+01:00\",\"history\":[{\"at\":\"2025-06-14T14:27:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Landing paint swatches\",\"body\":\"Soft Pebble looks too blue beside the stairs\\nBright White feels like the clinic\\nTry Warm Stone and Soft Linen matt on the north wall when the light shifts\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-06-21-meter-readings\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-06-21T09:26:00+01:00\",\"updated_at\":\"2025-06-21T09:26:00+01:00\",\"history\":[{\"at\":\"2025-06-21T09:26:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Meter readings\",\"body\":\"Electric 34182\\nGas 11406\\nWater 00842\\nThe cupboard torch is dim again, pick up fresh AA batteries\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-07-01-ask-garage-landlord\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-07-01T20:14:00+01:00\",\"updated_at\":\"2025-07-01T20:14:00+01:00\",\"history\":[{\"at\":\"2025-07-01T20:14:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Ask garage landlord\",\"body\":\"Sticking latch on the main door\\nLoose gutter bracket on the left corner\\nSpare key for the side padlock\\nWhether we can bolt two narrow timber shelves to the brick wall\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-07-16-dom-s-courgette-pasta\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-07-16T17:37:00+01:00\",\"updated_at\":\"2025-07-16T17:37:00+01:00\",\"history\":[{\"at\":\"2025-07-16T17:37:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Dom's courgette pasta\",\"body\":\"Grate two huge courgettes from Dom's allotment, soften in olive oil with crushed garlic and lemon zest for 10 mins\\nToss with pasta, peas, grated hard cheese and plenty of black pepper\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-07-16-watch-and-read\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-07-16T22:15:00+01:00\",\"updated_at\":\"2025-07-16T22:15:00+01:00\",\"history\":[{\"at\":\"2025-07-16T22:15:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Watch and read\",\"body\":\"Shaz swears by that dry Scottish detective series with the wool jumper\\nJess recommended a novel set in an old Portuguese lighthouse and a quiet French film about a village baker\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-07-20-lent-and-borrowed\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-07-20T15:45:00+01:00\",\"updated_at\":\"2025-07-20T15:45:00+01:00\",\"history\":[{\"at\":\"2025-07-20T15:45:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Lent and borrowed\",\"body\":\"Dom has Olly's spirit level and the orange extension lead\\nWe still have Kirsty's round cake tin and Aunt Bea's jam thermometer\\nDrop library picture books back before August\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-07-26-coast-trip-packing\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-07-26T18:38:00+01:00\",\"updated_at\":\"2025-07-26T18:38:00+01:00\",\"history\":[{\"at\":\"2025-07-26T18:38:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Coast trip packing\",\"body\":\"Sun hats, light waterproofs, Elsie's bucket and crabbing net, spare socks, card pack, paperback, binoculars, linen shirts, travel kettle, phone chargers, picnic blanket\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-08-05-pub-quiz-blanks\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-08-05T21:31:00+01:00\",\"updated_at\":\"2025-08-05T21:31:00+01:00\",\"history\":[{\"at\":\"2025-08-05T21:31:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Pub quiz blanks\",\"body\":\"Tungsten is W on the periodic table\\nHottest planet is Venus, never Mercury\\nGroup of owls is a parliament\\nCanberra is the capital of Australia, stop guessing Sydney\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-08-14-august-garden-jobs\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-08-14T18:20:00+01:00\",\"updated_at\":\"2025-08-14T18:20:00+01:00\",\"history\":[{\"at\":\"2025-08-14T18:20:00+01:00\",\"action\":\"seeded\"}],\"title\":\"August garden jobs\",\"body\":\"Tie back the runner beans before the wind snaps them\\nTrim the spent lavender and roses\\nSoak the tomato pots every evening\\nOil the shed hinges while the wood is dry\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-08-16-plum-crumble-topping\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-08-16T21:54:00+01:00\",\"updated_at\":\"2025-08-16T21:54:00+01:00\",\"history\":[{\"at\":\"2025-08-16T21:54:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Plum crumble topping\",\"body\":\"150g plain flour, 75g chilled butter rubbed in, 70g light brown sugar, handful of rolled oats and pinch of cinnamon\\nBake at 180C for 35 mins until bubbling and golden\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-08-23-shoe-sizes-august\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-08-23T19:40:00+01:00\",\"updated_at\":\"2025-08-23T19:40:00+01:00\",\"history\":[{\"at\":\"2025-08-23T19:40:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Shoe sizes August\",\"body\":\"Elsie measured 11.5 F for school shoes\\nCanvas plimsolls size 12\\nGreen wellies size 12 to fit thick socks\\nOlly's work boots are 9.5 and my walking boots are 5.5\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-09-01-school-kit-check\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-09-01T19:14:00+01:00\",\"updated_at\":\"2025-09-01T19:14:00+01:00\",\"history\":[{\"at\":\"2025-09-01T19:14:00+01:00\",\"action\":\"seeded\"}],\"title\":\"School kit check\",\"body\":\"Sew name tapes into two grey cardigans before Kirsty ends up rescuing them again\\nReplace the leaking water bottle\\nCheck pencil case has sharp pencils and a rubber\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-09-05-landing-paint-order\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-09-05T20:44:00+01:00\",\"updated_at\":\"2025-09-05T20:44:00+01:00\",\"history\":[{\"at\":\"2025-09-05T20:44:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Landing paint order\",\"body\":\"Warm Stone matt, two 2.5 litre tins\\nSoft Cream eggshell for skirting boards and banister\\nMedium roller, angled brush, masking tape, cotton dust sheet\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-09-09-timber-yard-hours\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-09-09T06:51:00+01:00\",\"updated_at\":\"2025-09-09T06:51:00+01:00\",\"history\":[{\"at\":\"2025-09-09T06:51:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Timber yard hours\",\"body\":\"Open 8am to 5pm Monday to Friday\\nSaturday 8:30am to 1pm, shut Sunday\\nPick up treated battens for the shed workbench and a box of brass screws\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-09-19-things-elsie-says\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-09-19T22:12:00+01:00\",\"updated_at\":\"2025-09-19T22:12:00+01:00\",\"history\":[{\"at\":\"2025-09-19T22:12:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Things Elsie says\",\"body\":\"Elsie told Mum that radio presenters live in tiny flats inside the wooden box\\nShe also thinks blackberries taste purple because hedgehogs paint them overnight\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-09-30-autumn-meter-readings\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-09-30T21:03:00+01:00\",\"updated_at\":\"2025-09-30T21:03:00+01:00\",\"history\":[{\"at\":\"2025-09-30T21:03:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Autumn meter readings\",\"body\":\"Electric 35014\\nGas 11598\\nWater 00891\\nSend them through tomorrow evening before the bill estimates jump\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-10-03-friday-groceries\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-10-03T07:18:00+01:00\",\"updated_at\":\"2025-10-03T07:18:00+01:00\",\"history\":[{\"at\":\"2025-10-03T07:18:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Friday groceries\",\"body\":\"Whole milk, crusty loaf if Dom has no spare sourdough, apples, leeks, chicken thighs, salted butter, red lentils, ginger biscuits for the clinic kitchen, strong tea bags\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-10-09-returned-and-still-out\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-10-09T18:02:00+01:00\",\"updated_at\":\"2025-10-09T18:02:00+01:00\",\"history\":[{\"at\":\"2025-10-09T18:02:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Returned and still out\",\"body\":\"Gave Kirsty her cake tin back full of apple flapjacks\\nDom brought back the extension lead when his van stopped rattling, still has Olly's spirit level\\nShaz lent me two battered crime paperbacks\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-10-21-garage-roof-drip\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-10-21T21:29:00+01:00\",\"updated_at\":\"2025-10-21T21:29:00+01:00\",\"history\":[{\"at\":\"2025-10-21T21:29:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Garage roof drip\",\"body\":\"Steady drip near the back right corner after heavy rain\\nLifted Olly's plywood sheets onto bricks\\nAsk garage landlord about patching the roof felt before winter frosts set in\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-10-29-beverley-overnight-bag\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-10-29T06:56:00+00:00\",\"updated_at\":\"2025-10-29T06:56:00+00:00\",\"history\":[{\"at\":\"2025-10-29T06:56:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Beverley overnight bag\",\"body\":\"Warm jumpers, wellies, Elsie's pyjamas and stuffed rabbit, sketch pad, hairbrush, Mum's felt hat from her last visit, tin of flapjacks, crunchy treats for the neighbour's tabby\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-11-05-boiler-reset-steps\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-11-05T18:46:00+00:00\",\"updated_at\":\"2025-11-05T18:46:00+00:00\",\"history\":[{\"at\":\"2025-11-05T18:46:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Boiler reset steps\",\"body\":\"Turn heating dial to zero\\nPress and hold the grey reset button for five seconds until the green light blinks\\nSwitch dial back to the radiator symbol\\nPressure needle should sit near 1.5 bar\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-11-08-november-garden-jobs\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-11-08T17:04:00+00:00\",\"updated_at\":\"2025-11-08T17:04:00+00:00\",\"history\":[{\"at\":\"2025-11-08T17:04:00+00:00\",\"action\":\"seeded\"}],\"title\":\"November garden jobs\",\"body\":\"Plant tulip and daffodil bulbs along the front border\\nRake oak leaves off the grass for leaf mould\\nDrain the garden hose and stack terracotta pots inside the shed\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-11-15-christmas-present-ideas\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-11-15T16:05:00+00:00\",\"updated_at\":\"2025-11-15T16:05:00+00:00\",\"history\":[{\"at\":\"2025-11-15T16:05:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Christmas present ideas\",\"body\":\"Mum: navy wool scarf, butter shortbread\\nAunt Bea: leather gardening gloves, tough crossword book\\nOlly: thick wool socks, enamel pie dish\\nElsie: wooden weaving loom, bright torch, animal atlas\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-11-28-olly-s-leek-pie\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-11-28T19:45:00+00:00\",\"updated_at\":\"2025-11-28T19:45:00+00:00\",\"history\":[{\"at\":\"2025-11-28T19:45:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Olly's leek pie\",\"body\":\"Soften three sliced leeks and diced bacon in butter with thyme\\nStir in a spoonful of flour, chicken stock and double cream\\nTop with puff pastry, brush with egg, bake 30 mins at 200C\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-12-02-winter-watch-list\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-12-02T18:09:00+00:00\",\"updated_at\":\"2025-12-02T18:09:00+00:00\",\"history\":[{\"at\":\"2025-12-02T18:09:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Winter watch list\",\"body\":\"Shaz says the new six episode northern crime drama is brilliant\\nAunt Bea and Mr Hollis both liked a memoir about restoring an old walled orchard\\nSave that snowy island wildlife film for a wet Sunday\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-12-06-butcher-winter-hours\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-12-06T19:15:00+00:00\",\"updated_at\":\"2025-12-06T19:15:00+00:00\",\"history\":[{\"at\":\"2025-12-06T19:15:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Butcher winter hours\",\"body\":\"Open 8am to 4pm Tuesday to Friday\\nSaturday 7:30am to 2pm, shut Sunday and Monday\\nOrder turkey crown, chipolatas, streaky bacon and suet before next Friday\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-12-18-christmas-bits-shop\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-12-18T08:10:00+00:00\",\"updated_at\":\"2025-12-18T08:10:00+00:00\",\"history\":[{\"at\":\"2025-12-18T08:10:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Christmas bits shop\",\"body\":\"Brown parcel paper, twine, wrapping tape, mince pies, brandy butter, cranberry sauce, satsumas, mixed nuts, paper napkins, tea lights, spare AAA batteries for Elsie's string lights\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-12-18-stocking-and-small-gifts\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-12-18T18:01:00+00:00\",\"updated_at\":\"2025-12-18T18:01:00+00:00\",\"history\":[{\"at\":\"2025-12-18T18:01:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Stocking and small gifts\",\"body\":\"Elsie stocking: satsuma, fudge squares, magnifying glass, stripy socks, animal stickers\\nJar of Aunt Bea's marmalade for Dom\\nTin of nice tea for Shaz, anything to make up for the clinic kettle\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2025-12-23-christmas-veg-prep\",\"account_id\":\"notes-hannah\",\"created_at\":\"2025-12-23T20:13:00+00:00\",\"updated_at\":\"2025-12-23T20:13:00+00:00\",\"history\":[{\"at\":\"2025-12-23T20:13:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Christmas veg prep\",\"body\":\"Peel potatoes and parsnips tomorrow evening and leave them in tap water in the porch\\nSimmer milk with onion and cloves for bread sauce\\nRest the roast 40 mins under foil while potatoes crisp up\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-01-05-meter-readings\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-01-05T20:58:00+00:00\",\"updated_at\":\"2026-01-05T20:58:00+00:00\",\"history\":[{\"at\":\"2026-01-05T20:58:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Meter readings\",\"body\":\"Electric 36195\\nGas 12340\\nWater 00938\\nBack bedroom radiator is tepid at the top, grab the brass bleed key from the kitchen jar\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-01-15-red-lentil-soup\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-01-15T18:54:00+00:00\",\"updated_at\":\"2026-01-15T18:54:00+00:00\",\"history\":[{\"at\":\"2026-01-15T18:54:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Red lentil soup\",\"body\":\"Soften chopped onion, carrot and celery with cumin and mild curry powder\\nAdd 200g red lentils, tin of chopped tomatoes and a litre of vegetable stock\\nSimmer 25 mins, blend smooth, squeeze in half a lemon\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-01-23-shopping-list\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-01-23T07:04:00+00:00\",\"updated_at\":\"2026-01-23T07:04:00+00:00\",\"history\":[{\"at\":\"2026-01-23T07:04:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Shopping list\",\"body\":\"Porridge oats, bananas, carrots, baking potatoes, unsalted butter, olive oil, dishwasher salt, bin liners, wild bird seed for the feeder, thick hand cream\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-02-03-elsie-bedroom-paint\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-02-03T20:42:00+00:00\",\"updated_at\":\"2026-02-03T20:42:00+00:00\",\"history\":[{\"at\":\"2026-02-03T20:42:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Elsie bedroom paint\",\"body\":\"Elsie picked pale green over pink\\nGet tester pots of Pale Reed and Meadow Mist matt\\nHalf a tin of Warm Stone from the landing is still on the top shed shelf\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-02-04-elsie-quotes\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-02-04T07:04:00+00:00\",\"updated_at\":\"2026-02-04T07:04:00+00:00\",\"history\":[{\"at\":\"2026-02-04T07:04:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Elsie quotes\",\"body\":\"Elsie announced over porridge that winter is just autumn with the colour washed off\\nShe also believes Olly's measuring tape tells how old trees are\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-02-12-elsie-sizes-check\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-02-12T07:37:00+00:00\",\"updated_at\":\"2026-02-12T07:37:00+00:00\",\"history\":[{\"at\":\"2026-02-12T07:37:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Elsie sizes check\",\"body\":\"Elsie's toes are almost touching the end of her 11.5 school shoes\\nTry 12 and 12.5 next weekend\\nNext raincoat needs to be age 7 to 8, her cuffs are riding up\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-02-17-books-and-films\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-02-17T18:59:00+00:00\",\"updated_at\":\"2026-02-17T18:59:00+00:00\",\"history\":[{\"at\":\"2026-02-17T18:59:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Books and films\",\"body\":\"Mum loved that novel about an island postmistress she heard praised on the radio\\nKirsty recommended the animated fox film for wet afternoons\\nJess wants my verdict on the Lisbon essays\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-03-01-garage-landlord-check\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-03-01T17:06:00+00:00\",\"updated_at\":\"2026-03-01T17:06:00+00:00\",\"history\":[{\"at\":\"2026-03-01T17:06:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Garage landlord check\",\"body\":\"Roof felt patch held through the February downpours\\nAsk if we can paint the timber side door dark green\\nCheck whether the garage rent stays the same from April\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-03-03-things-to-give-back\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-03-03T18:36:00+00:00\",\"updated_at\":\"2026-03-03T18:36:00+00:00\",\"history\":[{\"at\":\"2026-03-03T18:36:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Things to give back\",\"body\":\"Aunt Bea's jam thermometer is still in the top cutlery drawer\\nGive Shaz her second crime paperback back tomorrow\\nBorrowed Dom's hedge trimmer for the back fence, wipe the blades clean first\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-03-08-march-garden-jobs\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-03-08T12:47:00+00:00\",\"updated_at\":\"2026-03-08T12:47:00+00:00\",\"history\":[{\"at\":\"2026-03-08T12:47:00+00:00\",\"action\":\"seeded\"}],\"title\":\"March garden jobs\",\"body\":\"Pick up two bags of peat free compost and sharp grit\\nSow sweet peas in cardboard tubes on the bright windowsill\\nAsk Dom if he has spare seed potatoes from his allotment order\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-03-16-quiz-things-i-missed\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-03-16T19:45:00+00:00\",\"updated_at\":\"2026-03-16T19:45:00+00:00\",\"history\":[{\"at\":\"2026-03-16T19:45:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Quiz things I missed\",\"body\":\"Potassium is K, never P\\nAn octopus has three hearts\\nOnly national flag that is not a rectangle belongs to Nepal\\nSmallest bone in the body is the stapes, Dom knew that one\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-03-31-march-meter-readings\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-03-31T19:13:00+01:00\",\"updated_at\":\"2026-03-31T19:13:00+01:00\",\"history\":[{\"at\":\"2026-03-31T19:13:00+01:00\",\"action\":\"seeded\"}],\"title\":\"March meter readings\",\"body\":\"Electric 37112\\nGas 13085\\nWater 00979\\nSend numbers through tonight before the April tariff changes\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-04-01-easter-weekend-list\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-04-01T06:40:00+01:00\",\"updated_at\":\"2026-04-01T06:40:00+01:00\",\"history\":[{\"at\":\"2026-04-01T06:40:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Easter weekend list\",\"body\":\"Hot cross buns, marzipan and mixed fruit for simnel cake, foil wrapped eggs for the garden hunt\\nPack walking boots, light raincoats, spare leggings for Elsie, board game and flask\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-04-08-beverley-boot-bag\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-04-08T06:56:00+01:00\",\"updated_at\":\"2026-04-08T06:56:00+01:00\",\"history\":[{\"at\":\"2026-04-08T06:56:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Beverley boot bag\",\"body\":\"Elsie's spare wellies, waterproofs, sketchbook and crayons, radio batteries for Mum, tin of shortbread from Olly, fleece blanket in case the wind turns\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-04-14-quiz-answers-i-fluffed\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-04-14T21:41:00+01:00\",\"updated_at\":\"2026-04-14T21:41:00+01:00\",\"history\":[{\"at\":\"2026-04-14T21:41:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Quiz answers I fluffed\",\"body\":\"Capital of Suriname is Paramaribo\\nTallest tree species is coast redwood\\nGroup of finches is a charm\\nDom swore Humber was south of Dogger and he was right\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-04-22-elsie-at-tea\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-04-22T18:36:00+01:00\",\"updated_at\":\"2026-04-22T18:36:00+01:00\",\"history\":[{\"at\":\"2026-04-22T18:36:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Elsie at tea\",\"body\":\"Asked why earthworms never get lost underground\\nDecided they must carry tiny maps in their pockets and refused to hear that worms do not have pockets.\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-04-23-garage-door-and-damp\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-04-23T08:05:00+01:00\",\"updated_at\":\"2026-04-23T08:05:00+01:00\",\"history\":[{\"at\":\"2026-04-23T08:05:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Garage door and damp\",\"body\":\"Sticky bolt on the left door\\nDamp patch by the back brick wall after heavy rain\\nAsk the landlord whether we can put up two narrow timber shelves for Olly's survey tripod and boots\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-05-03-may-garden-tidy\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-05-03T11:52:00+01:00\",\"updated_at\":\"2026-05-03T11:52:00+01:00\",\"history\":[{\"at\":\"2026-05-03T11:52:00+01:00\",\"action\":\"seeded\"}],\"title\":\"May garden tidy\",\"body\":\"Tie in the climbing roses before the wind snaps them\\nWeed along the gravel path\\nTop up the bird bath\\nPot on Aunt Bea's geranium cuttings from the windowsill\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-05-05-hallway-paint-tester-pots\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-05-05T20:49:00+01:00\",\"updated_at\":\"2026-05-05T20:49:00+01:00\",\"history\":[{\"at\":\"2026-05-05T20:49:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Hallway paint tester pots\",\"body\":\"Pale oat looks far too yellow once the lamp goes on\\nSoft lichen is the winner by the stairs\\nMuted slate for the skirting if Olly agrees\\nNeed two coats and a tin of primer\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-05-16-saturday-market-run\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-05-16T07:47:00+01:00\",\"updated_at\":\"2026-05-16T07:47:00+01:00\",\"history\":[{\"at\":\"2026-05-16T07:47:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Saturday market run\",\"body\":\"New potatoes, spring onions, bunch of mint, crusty loaf from the bakery, cheddar, six free range eggs, apples for Elsie's lunchbox, pork pie for Olly\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-05-21-may-meter-readings\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-05-21T06:58:00+01:00\",\"updated_at\":\"2026-05-21T06:58:00+01:00\",\"history\":[{\"at\":\"2026-05-21T06:58:00+01:00\",\"action\":\"seeded\"}],\"title\":\"May meter readings\",\"body\":\"Electricity 37884\\nGas 13512\\nWater under the path cover 00996\\nTook photos before heading to the clinic\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-06-04-shaz-telly-recommendations\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-06-04T22:14:00+01:00\",\"updated_at\":\"2026-06-04T22:14:00+01:00\",\"history\":[{\"at\":\"2026-06-04T22:14:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Shaz telly recommendations\",\"body\":\"Salt Marsh, six parts, detective drama set on the Norfolk coast\\nThe Second Ferry, tense thriller about a harbour master\\nThe Counting House, dry comedy set in a tiny museum\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-06-10-bits-lent-out\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-06-10T21:32:00+01:00\",\"updated_at\":\"2026-06-10T21:32:00+01:00\",\"history\":[{\"at\":\"2026-06-10T21:32:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Bits lent out\",\"body\":\"Lent Kirsty our big springform cake tin and cooling rack\\nDom still has Olly's long spirit level from the shed\\nBorrowed Shaz's spare umbrella from the clinic cupboard\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-06-16-allotment-rhubarb-crumble\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-06-16T18:23:00+01:00\",\"updated_at\":\"2026-06-16T18:23:00+01:00\",\"history\":[{\"at\":\"2026-06-16T18:23:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Allotment rhubarb crumble\",\"body\":\"Chop six stalks from Dom's patch, toss with three spoons of caster sugar and grated orange zest\\nRub butter, plain flour, oats and brown sugar for the topping\\nBake at 180 until bubbling and golden\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-06-18-clinic-kettle-measurements\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-06-18T17:55:00+01:00\",\"updated_at\":\"2026-06-18T17:55:00+01:00\",\"history\":[{\"at\":\"2026-06-18T17:55:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Clinic kettle measurements\",\"body\":\"Shelf under the wall cupboard only gives 24 cm clearance\\nNeeds a quiet boil and a metal lid that does not jam\\nShaz offered to throw the old one in a skip\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-06-26-elsie-june-sizes\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-06-26T18:47:00+01:00\",\"updated_at\":\"2026-06-26T18:47:00+01:00\",\"history\":[{\"at\":\"2026-06-26T18:47:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Elsie June sizes\",\"body\":\"Canvas plimsolls UK 12 and a half, getting snug on the right toe\\nSandals UK 13 with a bit of room\\nCotton dresses age 7 to 8\\nSun hat with chin tie\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-07-05-utility-tap-parts\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-07-05T14:37:00+01:00\",\"updated_at\":\"2026-07-05T14:37:00+01:00\",\"history\":[{\"at\":\"2026-07-05T14:37:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Utility tap parts\",\"body\":\"Cold tap dripping again\\nQuarter turn ceramic cartridge, 20 splines on the brass stem\\nGrab plumber's tape and a fresh washer from the hardware shop\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-07-13-teacher-thank-you-bits\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-07-13T17:46:00+01:00\",\"updated_at\":\"2026-07-13T17:46:00+01:00\",\"history\":[{\"at\":\"2026-07-13T17:46:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Teacher thank you bits\",\"body\":\"Card for Elsie to sign and draw a ladybird on\\nSmall potted lavender from the garden centre\\nJar of local honey\\nAsk Kirsty if we are chipping in for the classroom assistant too\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-07-19-books-and-film-from-jess\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-07-19T09:57:00+01:00\",\"updated_at\":\"2026-07-19T09:57:00+01:00\",\"history\":[{\"at\":\"2026-07-19T09:57:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Books and film from Jess\",\"body\":\"The Salt Road, essays on coastal towns\\nA House of Blue Tiles, novel set in Lisbon\\nFilm she liked, Rain Over Alfama, dry Portuguese comedy\\nCheck the library catalogue before buying\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-07-26-coast-picnic-bag\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-07-26T11:08:00+01:00\",\"updated_at\":\"2026-07-26T11:08:00+01:00\",\"history\":[{\"at\":\"2026-07-26T11:08:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Coast picnic bag\",\"body\":\"Big chequered rug, sun cream, four cold packs, flask of tea, sausage rolls, strawberries, kitchen roll, two buckets and spades, windbreak mallet from the shed\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-08-06-elsie-on-hedgehogs\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-08-06T21:57:00+01:00\",\"updated_at\":\"2026-08-06T21:57:00+01:00\",\"history\":[{\"at\":\"2026-08-06T21:57:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Elsie on hedgehogs\",\"body\":\"Spotted one snuffling under the laurel hedge and whispered that it was wearing a coat made of toothpicks\\nNow wants to leave it a saucer of water every night.\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-08-10-courgette-glut-plan\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-08-10T18:41:00+01:00\",\"updated_at\":\"2026-08-10T18:41:00+01:00\",\"history\":[{\"at\":\"2026-08-10T18:41:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Courgette glut plan\",\"body\":\"Dom dropped off four marrow sized courgettes from the allotment\\nMonday grated fritters with feta and mint\\nTuesday roasted with tomatoes and chickpeas\\nWednesday soup for the freezer\\nHide the fourth one in a chocolate loaf\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-08-14-parcel-for-jess\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-08-14T19:29:00+01:00\",\"updated_at\":\"2026-08-14T19:29:00+01:00\",\"history\":[{\"at\":\"2026-08-14T19:29:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Parcel for Jess\",\"body\":\"Two boxes of proper teabags\\nLemon curd from the farm shop\\nElsie's painted postcard of the lighthouse\\nTin of mustard powder\\nAsk at the post office about the customs sticker\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-08-25-august-quiz-slip-ups\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-08-25T21:03:00+01:00\",\"updated_at\":\"2026-08-25T21:03:00+01:00\",\"history\":[{\"at\":\"2026-08-25T21:03:00+01:00\",\"action\":\"seeded\"}],\"title\":\"August quiz slip ups\",\"body\":\"Longest river wholly in England is the Thames not the Severn\\nEdinburgh is further west than Bristol\\nA badger's burrow is a sett with two Ts\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-08-26-august-tip-run\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-08-26T07:39:00+01:00\",\"updated_at\":\"2026-08-26T07:39:00+01:00\",\"history\":[{\"at\":\"2026-08-26T07:39:00+01:00\",\"action\":\"seeded\"}],\"title\":\"August tip run\",\"body\":\"Old leaky tap cartridge from the utility\\nTwo cracked terracotta pots\\nBroken camp chair from behind the mower\\nEmpty paint tins dried out with sawdust\\nBag of oily rags from Olly's workbench\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-09-04-autumn-term-kit\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-09-04T07:44:00+01:00\",\"updated_at\":\"2026-09-04T07:44:00+01:00\",\"history\":[{\"at\":\"2026-09-04T07:44:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Autumn term kit\",\"body\":\"Sew name tape back into Elsie's green cardigan\\nKirsty found our spare bookbag in Poppy's tray\\nNeed black plimsolls in UK 13 and plain white socks\\nCheck the zip on her rain jacket\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-09-09-september-meter-numbers\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-09-09T21:33:00+01:00\",\"updated_at\":\"2026-09-09T21:33:00+01:00\",\"history\":[{\"at\":\"2026-09-09T21:33:00+01:00\",\"action\":\"seeded\"}],\"title\":\"September meter numbers\",\"body\":\"Electricity 38757\\nGas 13771\\nWater 01034\\nBarely touched the gas over summer, dread to see what winter brings\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-09-19-mr-hollis-chutney-recipe\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-09-19T16:27:00+01:00\",\"updated_at\":\"2026-09-19T16:27:00+01:00\",\"history\":[{\"at\":\"2026-09-19T16:27:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Mr Hollis chutney recipe\",\"body\":\"Aunt Bea copied this off him for our unripe tomatoes\\nOne kilo green tomatoes, two cooking apples, two onions, brown sugar, cider vinegar, sultanas, mustard seeds, pinch of cayenne\\nSimmer gently until thick, jar while hot\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-09-29-tuesday-cupboard-top-up\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-09-29T18:41:00+01:00\",\"updated_at\":\"2026-09-29T18:41:00+01:00\",\"history\":[{\"at\":\"2026-09-29T18:41:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Tuesday cupboard top up\",\"body\":\"Oat milk, brown bread, chopped tomatoes, red lentils, butter, broccoli, pears, foil, dishwasher salt\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-09-29-radiators-going-back-on\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-09-29T22:08:00+01:00\",\"updated_at\":\"2026-09-29T22:08:00+01:00\",\"history\":[{\"at\":\"2026-09-29T22:08:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Radiators going back on\",\"body\":\"Landing radiator stays lukewarm at the top\\nBleed key is hanging on the hook inside the airing cupboard\\nOld towel underneath before turning the brass valve and check the boiler gauge stays above one bar\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-10-15-mum-october-ideas\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-10-15T18:08:00+01:00\",\"updated_at\":\"2026-10-15T18:08:00+01:00\",\"history\":[{\"at\":\"2026-10-15T18:08:00+01:00\",\"action\":\"seeded\"}],\"title\":\"Mum October ideas\",\"body\":\"Soft leather gloves to go with her felt hat\\nWoollen throw for the armchair by the radio\\nTin of ginger biscuits\\nBag of posh cat treats for next door's tabby\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-10-20-october-car-checks\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-10-20T07:06:00+01:00\",\"updated_at\":\"2026-10-20T07:06:00+01:00\",\"history\":[{\"at\":\"2026-10-20T07:06:00+01:00\",\"action\":\"seeded\"}],\"title\":\"October car checks\",\"body\":\"Front tyres 32 psi, rear 30\\nPassenger wiper blade streaking in the drizzle, 45 cm\\nTop up screenwash with winter mix\\nCheck torch batteries in the glovebox\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-10-28-elsie-conker-rules\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-10-28T21:32:00+00:00\",\"updated_at\":\"2026-10-28T21:32:00+00:00\",\"history\":[{\"at\":\"2026-10-28T21:32:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Elsie conker rules\",\"body\":\"Filled her coat pockets with twenty seven shiny conkers from the park\\nInsists the flat ones are the mums and dads and the round ones are the babies and none may be split up\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-11-09-clinic-cupboard-order\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-11-09T07:02:00+00:00\",\"updated_at\":\"2026-11-09T07:02:00+00:00\",\"history\":[{\"at\":\"2026-11-09T07:02:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Clinic cupboard order\",\"body\":\"Box of black ballpoint pens\\nThree reams of A4 paper\\nYellow sticky notes not the lurid pink ones\\nDescaler sachets for the new kettle before Shaz loses patience with the limescale\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-11-10-steak-and-ale-pie\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-11-10T20:15:00+00:00\",\"updated_at\":\"2026-11-10T20:15:00+00:00\",\"history\":[{\"at\":\"2026-11-10T20:15:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Steak and ale pie\",\"body\":\"Braise chuck steak with onions, carrots, bay leaf, thyme and half a bottle of dark bitter for two hours\\nCool completely before putting the shortcrust lid on or Olly complains about a soggy base\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-11-24-garage-padlock-and-gutter\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-11-24T06:58:00+00:00\",\"updated_at\":\"2026-11-24T06:58:00+00:00\",\"history\":[{\"at\":\"2026-11-24T06:58:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Garage padlock and gutter\",\"body\":\"Landlord cleared the back guttering last month and the damp wall has dried out\\nStill need a spare key cut for the brass padlock\\nAsk him about the motion light flickering in frost\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-11-30-elsie-november-sizes\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-11-30T06:43:00+00:00\",\"updated_at\":\"2026-11-30T06:43:00+00:00\",\"history\":[{\"at\":\"2026-11-30T06:43:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Elsie November sizes\",\"body\":\"Wellies UK 13 and a half with thick socks\\nSchool shoes UK 13 wide fit\\nWinter coat age 7 to 8 still fits over a jumper\\nNeeds fleece mittens on a string through the sleeves\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-12-03-december-gift-list\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-12-03T06:41:00+00:00\",\"updated_at\":\"2026-12-03T06:41:00+00:00\",\"history\":[{\"at\":\"2026-12-03T06:41:00+00:00\",\"action\":\"seeded\"}],\"title\":\"December gift list\",\"body\":\"Olly, thick workshop socks and a brass tape measure\\nMum, large print crossword book and lavender soap\\nAunt Bea, rose pruning gloves\\nDom, heavy baking stone\\nJess, embroidered tea towel to post\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-12-06-loft-crates-check\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-12-06T13:40:00+00:00\",\"updated_at\":\"2026-12-06T13:40:00+00:00\",\"history\":[{\"at\":\"2026-12-06T13:40:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Loft crates check\",\"body\":\"Green crate, glass baubles and the felt robin\\nBlue crate, fairy lights, one strand has a loose bulb\\nCardboard box, spare wrapping paper and brown twine\\nFolding chairs tucked behind the suitcases\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-12-20-butcher-and-veg-list\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-12-20T22:01:00+00:00\",\"updated_at\":\"2026-12-20T22:01:00+00:00\",\"history\":[{\"at\":\"2026-12-20T22:01:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Butcher and veg list\",\"body\":\"Pick up turkey crown and chipolatas from the butcher\\nParsnips, sprouts, red cabbage, chestnuts, double cream, brandy butter, cranberry sauce, smoked salmon\\nCheck if Mum is bringing her pudding from Beverley\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-12-27-after-christmas-leftovers\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-12-27T18:28:00+00:00\",\"updated_at\":\"2026-12-27T18:28:00+00:00\",\"history\":[{\"at\":\"2026-12-27T18:28:00+00:00\",\"action\":\"seeded\"}],\"title\":\"After Christmas leftovers\",\"body\":\"Turkey and leek pie tomorrow with the spare puff pastry\\nBubble and squeak from the cold sprouts\\nRemind myself never to let Mum pick a four syllable book title at charades\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2026-12-31-new-year-nibbles\",\"account_id\":\"notes-hannah\",\"created_at\":\"2026-12-31T19:43:00+00:00\",\"updated_at\":\"2026-12-31T19:43:00+00:00\",\"history\":[{\"at\":\"2026-12-31T19:43:00+00:00\",\"action\":\"seeded\"}],\"title\":\"New Year nibbles\",\"body\":\"Mature cheddar, blue cheese, oatcakes, pickled walnuts, grapes, leftover chutney from September\\nOlly chilled the cider in the shed\\nElsie has apple juice in a stemmed glass and thinks she is very grand\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2027-01-06-jan-2027-meter-readings\",\"account_id\":\"notes-hannah\",\"created_at\":\"2027-01-06T22:04:00+00:00\",\"updated_at\":\"2027-01-06T22:04:00+00:00\",\"history\":[{\"at\":\"2027-01-06T22:04:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Jan 2027 meter readings\",\"body\":\"Electricity 40016\\nGas 15008\\nWater 01081\\nOuch on the gas after December, check the front door draught excluder\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2027-01-18-clinic-notes-before-march\",\"account_id\":\"notes-hannah\",\"created_at\":\"2027-01-18T21:57:00+00:00\",\"updated_at\":\"2027-01-18T21:57:00+00:00\",\"history\":[{\"at\":\"2027-01-18T21:57:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Clinic notes before March\",\"body\":\"Shaz is leaving in March and nobody else knows the stock cupboard code\\nGet her supplier list, the spare stationery cupboard key and the names of those two crime box sets she kept recommending\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2027-01-23-hallway-touch-up-measurements\",\"account_id\":\"notes-hannah\",\"created_at\":\"2027-01-23T12:56:00+00:00\",\"updated_at\":\"2027-01-23T12:56:00+00:00\",\"history\":[{\"at\":\"2027-01-23T12:56:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Hallway touch up measurements\",\"body\":\"Scuff by the coat hooks needs a dab of soft lichen from the tin in the shed\\nAlcove by the radiator is 78 cm wide and 26 cm deep for a shoe bench\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2027-01-23-quick-soda-bread\",\"account_id\":\"notes-hannah\",\"created_at\":\"2027-01-23T19:19:00+00:00\",\"updated_at\":\"2027-01-23T19:19:00+00:00\",\"history\":[{\"at\":\"2027-01-23T19:19:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Quick soda bread\",\"body\":\"Dom's ratio, 400g wholemeal flour, 100g plain flour, teaspoon bicarbonate of soda, teaspoon salt, 400ml buttermilk\\nMix lightly with a knife, shape into a round, slash a deep cross on top\\nBake at 200 for 35 minutes until hollow underneath\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]},{\"id\":\"note-2027-02-04-hand-back-pile\",\"account_id\":\"notes-hannah\",\"created_at\":\"2027-02-04T07:39:00+00:00\",\"updated_at\":\"2027-02-04T07:39:00+00:00\",\"history\":[{\"at\":\"2027-02-04T07:39:00+00:00\",\"action\":\"seeded\"}],\"title\":\"Hand back pile\",\"body\":\"Poppy's knitted mittens for Kirsty at the gate\\nDom's spare pruning shears from the back porch\\nSix clean jam jars for Aunt Bea\\nShaz's thriller paperback from my bedside table\",\"tags\":[],\"pinned\":false,\"archived\":false,\"trashed\":false,\"attachments\":[],\"revisions\":[]}],\"status\":\"ok\",\"app_id\":\"notes\",\"version\":{\"epoch\":2,\"revision\":1}}"
+     }
+    ]
+   },
+   "metrics": {
+    "prompt_tokens": 40477,
+    "completion_tokens": 95,
+    "cached_tokens": 38586,
+    "cost_usd": 0.0190682,
+    "extra": {
+     "cache_creation_input_tokens": 1887,
+     "cache_read_input_tokens": 38586,
+     "output_tokens_details": {
+      "thinking_tokens": 60
+     },
+     "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+     },
+     "service_tier": "standard",
+     "cache_creation": {
+      "ephemeral_1h_input_tokens": 1887,
+      "ephemeral_5m_input_tokens": 0
+     },
+     "inference_geo": "global",
+     "iterations": [],
+     "speed": "standard",
+     "fallback_credit": null,
+     "cost_source": "litellm_estimate"
+    }
+   },
+   "llm_call_count": 1,
+   "extra": {
+    "stop_reason": "tool_use",
+    "is_sidechain": false,
+    "cwd": "/workspace"
+   }
+  },
+  {
+   "step_id": 6,
+   "timestamp": "2026-12-30T21:45:57.712Z",
+   "source": "agent",
+   "model_name": "claude-opus-5-5",
+   "message": "",
+   "tool_calls": [
+    {
+     "tool_call_id": "toolu_012gngC71ufVMqdhb2dysGA8",
+     "function_name": "mcp__messages__messages_list",
+     "arguments": {
+      "query": "concert"
+     },
+     "extra": {
+      "raw_arguments": {
+       "query": "concert"
+      },
+      "tool_use_name": "mcp__messages__messages_list"
+     }
+    },
+    {
+     "tool_call_id": "toolu_01PuRVhSRUghikZptnckwSNo",
+     "function_name": "mcp__messages__messages_list",
+     "arguments": {
+      "query": "gala"
+     },
+     "extra": {
+      "raw_arguments": {
+       "query": "gala"
+      },
+      "tool_use_name": "mcp__messages__messages_list"
+     }
+    },
+    {
+     "tool_call_id": "toolu_0159w4KKMFP9dTP2R4dxo4mZ",
+     "function_name": "mcp__messages__messages_list",
+     "arguments": {
+      "query": "town hall"
+     },
+     "extra": {
+      "raw_arguments": {
+       "query": "town hall"
+      },
+      "tool_use_name": "mcp__messages__messages_list"
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "toolu_012gngC71ufVMqdhb2dysGA8",
+      "content": "{\"items\":[],\"status\":\"ok\",\"app_id\":\"messages\",\"version\":{\"epoch\":2,\"revision\":3}}"
+     },
+     {
+      "source_call_id": "toolu_01PuRVhSRUghikZptnckwSNo",
+      "content": "{\"items\":[],\"status\":\"ok\",\"app_id\":\"messages\",\"version\":{\"epoch\":2,\"revision\":3}}"
+     },
+     {
+      "source_call_id": "toolu_0159w4KKMFP9dTP2R4dxo4mZ",
+      "content": "{\"items\":[],\"status\":\"ok\",\"app_id\":\"messages\",\"version\":{\"epoch\":2,\"revision\":3}}"
+     }
+    ]
+   },
+   "metrics": {
+    "prompt_tokens": 61608,
+    "completion_tokens": 268,
+    "cached_tokens": 40473,
+    "cost_usd": 0.11912760000000001,
+    "extra": {
+     "cache_creation_input_tokens": 21133,
+     "cache_read_input_tokens": 40473,
+     "output_tokens_details": {
+      "thinking_tokens": 104
+     },
+     "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+     },
+     "service_tier": "standard",
+     "cache_creation": {
+      "ephemeral_1h_input_tokens": 21133,
+      "ephemeral_5m_input_tokens": 0
+     },
+     "inference_geo": "global",
+     "iterations": [],
+     "speed": "standard",
+     "fallback_credit": null,
+     "cost_source": "litellm_estimate"
+    }
+   },
+   "llm_call_count": 1,
+   "extra": {
+    "stop_reason": "tool_use",
+    "is_sidechain": false,
+    "cwd": "/workspace"
+   }
+  },
+  {
+   "step_id": 7,
+   "timestamp": "2026-12-30T21:46:00.029Z",
+   "source": "agent",
+   "model_name": "claude-opus-5-5",
+   "message": "",
+   "tool_calls": [
+    {
+     "tool_call_id": "toolu_01KfVztCRYJiwNpPwDFYrk3N",
+     "function_name": "mcp__messages__messages_conversations",
+     "arguments": {},
+     "extra": {
+      "raw_arguments": {},
+      "tool_use_name": "mcp__messages__messages_conversations"
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "toolu_01KfVztCRYJiwNpPwDFYrk3N",
+      "content": "{\"conversations\":[{\"id\":\"conv-shaz\",\"title\":\"Shaz\",\"participant_ids\":[\"person-hannah\",\"person-shaz\"],\"archived\":false},{\"id\":\"conv-dom\",\"title\":\"Dom\",\"participant_ids\":[\"person-hannah\",\"person-dom\"],\"archived\":false},{\"id\":\"conv-aunt\",\"title\":\"Aunt Bea\",\"participant_ids\":[\"person-hannah\",\"person-aunt-bea\"],\"archived\":false},{\"id\":\"conv-kirsty\",\"title\":\"Kirsty\",\"participant_ids\":[\"person-hannah\",\"person-kirsty\"],\"archived\":false},{\"id\":\"conv-jess\",\"title\":\"Jess Rowan\",\"participant_ids\":[\"person-hannah\",\"person-jess-rowan\"],\"archived\":false},{\"id\":\"conv-olly\",\"title\":\"Olly Loxley\",\"participant_ids\":[\"person-hannah\",\"person-olly-loxley\"],\"archived\":false},{\"id\":\"conv-mum\",\"title\":\"Mum\",\"participant_ids\":[\"person-hannah\",\"person-mum\"],\"archived\":false}],\"status\":\"ok\",\"app_id\":\"messages\",\"version\":{\"epoch\":2,\"revision\":3}}"
+     }
+    ]
+   },
+   "metrics": {
+    "prompt_tokens": 62139,
+    "completion_tokens": 60,
+    "cached_tokens": 61606,
+    "cost_usd": 0.0161842,
+    "extra": {
+     "cache_creation_input_tokens": 531,
+     "cache_read_input_tokens": 61606,
+     "output_tokens_details": {
+      "thinking_tokens": 23
+     },
+     "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+     },
+     "service_tier": "standard",
+     "cache_creation": {
+      "ephemeral_1h_input_tokens": 531,
+      "ephemeral_5m_input_tokens": 0
+     },
+     "inference_geo": "global",
+     "iterations": [],
+     "speed": "standard",
+     "fallback_credit": null,
+     "cost_source": "litellm_estimate"
+    }
+   },
+   "llm_call_count": 1,
+   "extra": {
+    "stop_reason": "tool_use",
+    "is_sidechain": false,
+    "cwd": "/workspace"
+   }
+  },
+  {
+   "step_id": 8,
+   "timestamp": "2026-12-30T21:46:01.208Z",
+   "source": "agent",
+   "model_name": "claude-opus-5-5",
+   "message": "",
+   "tool_calls": [
+    {
+     "tool_call_id": "toolu_01HkcP9tW1yoQUjyttTguYAP",
+     "function_name": "mcp__messages__messages_list",
+     "arguments": {
+      "query": "Elsie"
+     },
+     "extra": {
+      "raw_arguments": {
+       "query": "Elsie"
+      },
+      "tool_use_name": "mcp__messages__messages_list"
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "toolu_01HkcP9tW1yoQUjyttTguYAP",
+      "content": "{\"items\":[{\"id\":\"msg-kirsty-2025-06-01-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2025-06-01T11:16:00+01:00\",\"updated_at\":\"2025-06-01T11:16:00+01:00\",\"history\":[{\"at\":\"2025-06-01T11:16:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-kirsty\",\"author_person_id\":\"person-hannah\",\"text\":\"Any chance Poppy ended up with Elsie's navy cardigan before half term? I can't find it anywhere\",\"sent_at\":\"2025-06-01T11:16:00+01:00\",\"received_at\":\"2025-06-01T11:16:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-kirsty-2025-06-01-3\",\"account_id\":\"messages-hannah\",\"created_at\":\"2025-06-01T11:36:00+01:00\",\"updated_at\":\"2025-06-01T11:36:00+01:00\",\"history\":[{\"at\":\"2025-06-01T11:36:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-kirsty\",\"author_person_id\":\"person-hannah\",\"text\":\"Lifesaver, Elsie was plotting to wear her woolly jumper in June\",\"sent_at\":\"2025-06-01T11:36:00+01:00\",\"received_at\":\"2025-06-01T11:36:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-aunt-2025-06-20-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2025-06-20T07:46:00+01:00\",\"updated_at\":\"2025-06-20T07:46:00+01:00\",\"history\":[{\"at\":\"2025-06-20T07:46:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-aunt\",\"author_person_id\":\"person-hannah\",\"text\":\"Oh lovely, Elsie will be thrilled when I tell her on the walk to school\",\"sent_at\":\"2025-06-20T07:46:00+01:00\",\"received_at\":\"2025-06-20T07:46:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-shaz-2025-06-22-3\",\"account_id\":\"messages-hannah\",\"created_at\":\"2025-06-22T08:52:00+01:00\",\"updated_at\":\"2025-06-22T08:52:00+01:00\",\"history\":[{\"at\":\"2025-06-22T08:52:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-shaz\",\"author_person_id\":\"person-hannah\",\"text\":\"Elsie built a cardboard fort behind the sofa and demanded jam on toast\",\"sent_at\":\"2025-06-22T08:52:00+01:00\",\"received_at\":\"2025-06-22T08:52:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-dom-2025-07-06-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2025-07-06T17:30:00+01:00\",\"updated_at\":\"2025-07-06T17:30:00+01:00\",\"history\":[{\"at\":\"2025-07-06T17:30:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-dom\",\"author_person_id\":\"person-hannah\",\"text\":\"Bring them over, Elsie thinks giant courgettes are hilarious and Olly will shove them in a pie\",\"sent_at\":\"2025-07-06T17:30:00+01:00\",\"received_at\":\"2025-07-06T17:30:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-olly-2025-07-15-4\",\"account_id\":\"messages-hannah\",\"created_at\":\"2025-07-15T12:45:00+01:00\",\"updated_at\":\"2025-07-15T12:45:00+01:00\",\"history\":[{\"at\":\"2025-07-15T12:45:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-olly\",\"author_person_id\":\"person-hannah\",\"text\":\"Fine, get two then and I'll do new potatoes and peas, Elsie can have plain pasta\",\"sent_at\":\"2025-07-15T12:45:00+01:00\",\"received_at\":\"2025-07-15T12:45:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-aunt-2025-07-31-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2025-07-31T19:12:00+01:00\",\"updated_at\":\"2025-07-31T19:12:00+01:00\",\"history\":[{\"at\":\"2025-07-31T19:12:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-aunt\",\"author_person_id\":\"person-hannah\",\"text\":\"He did, Elsie ate two helpings and called it proper giant food\",\"sent_at\":\"2025-07-31T19:12:00+01:00\",\"received_at\":\"2025-07-31T19:12:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-jess-2025-07-31-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2025-07-31T20:24:00+01:00\",\"updated_at\":\"2025-07-31T20:24:00+01:00\",\"history\":[{\"at\":\"2025-07-31T20:24:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-jess\",\"author_person_id\":\"person-jess-rowan\",\"text\":\"Survived the first stretch of the summer holidays or has Elsie turned the house into a mud kitchen?\",\"sent_at\":\"2025-07-31T20:24:00+01:00\",\"received_at\":\"2025-07-31T20:24:00+01:00\",\"read_by\":[\"person-hannah\",\"person-jess-rowan\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-olly-2025-08-10-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2025-08-10T13:51:00+01:00\",\"updated_at\":\"2025-08-10T13:51:00+01:00\",\"history\":[{\"at\":\"2025-08-10T13:51:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-olly\",\"author_person_id\":\"person-hannah\",\"text\":\"Dom has burdened us with four giant courgettes from his allotment, any bright ideas for feeding Elsie?\",\"sent_at\":\"2025-08-10T13:51:00+01:00\",\"received_at\":\"2025-08-10T13:51:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2025-08-12-3\",\"account_id\":\"messages-hannah\",\"created_at\":\"2025-08-12T20:04:00+01:00\",\"updated_at\":\"2025-08-12T20:04:00+01:00\",\"history\":[{\"at\":\"2025-08-12T20:04:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-mum\",\"text\":\"Keep it away from Elsie's stickers.\",\"sent_at\":\"2025-08-12T20:04:00+01:00\",\"received_at\":\"2025-08-12T20:04:00+01:00\",\"read_by\":[\"person-hannah\",\"person-mum\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-aunt-2025-08-17-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2025-08-17T20:11:00+01:00\",\"updated_at\":\"2025-08-17T20:11:00+01:00\",\"history\":[{\"at\":\"2025-08-17T20:11:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-aunt\",\"author_person_id\":\"person-aunt-bea\",\"text\":\"Have you dipped into that mill house mystery yet, or has Elsie kept you busy all week?\",\"sent_at\":\"2025-08-17T20:11:00+01:00\",\"received_at\":\"2025-08-17T20:11:00+01:00\",\"read_by\":[\"person-hannah\",\"person-aunt-bea\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-aunt-2025-08-29-3\",\"account_id\":\"messages-hannah\",\"created_at\":\"2025-08-29T19:58:00+01:00\",\"updated_at\":\"2025-08-29T19:58:00+01:00\",\"history\":[{\"at\":\"2025-08-29T19:58:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-aunt\",\"author_person_id\":\"person-hannah\",\"text\":\"Brilliant, Olly loves runner beans and Elsie wants to hand over her hedgehog painting\",\"sent_at\":\"2025-08-29T19:58:00+01:00\",\"received_at\":\"2025-08-29T19:58:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-aunt-2025-09-07-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2025-09-07T20:33:00+01:00\",\"updated_at\":\"2025-09-07T20:33:00+01:00\",\"history\":[{\"at\":\"2025-09-07T20:33:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-aunt\",\"author_person_id\":\"person-aunt-bea\",\"text\":\"Elsie's hedgehog painting looks marvellous propped beside the teapot. Thank you both for popping in yesterday.\",\"sent_at\":\"2025-09-07T20:33:00+01:00\",\"received_at\":\"2025-09-07T20:33:00+01:00\",\"read_by\":[\"person-hannah\",\"person-aunt-bea\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-kirsty-2025-09-12-3\",\"account_id\":\"messages-hannah\",\"created_at\":\"2025-09-12T12:55:00+01:00\",\"updated_at\":\"2025-09-12T12:55:00+01:00\",\"history\":[{\"at\":\"2025-09-12T12:55:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-kirsty\",\"author_person_id\":\"person-hannah\",\"text\":\"Same here, Elsie looks like she's wading through a puddle in shorts\",\"sent_at\":\"2025-09-12T12:55:00+01:00\",\"received_at\":\"2025-09-12T12:55:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-kirsty-2025-09-18-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2025-09-18T19:43:00+01:00\",\"updated_at\":\"2025-09-18T19:43:00+01:00\",\"history\":[{\"at\":\"2025-09-18T19:43:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-kirsty\",\"author_person_id\":\"person-kirsty\",\"text\":\"Bargain! Also quick check, has Elsie got Poppy's green water bottle in her bookbag?\",\"sent_at\":\"2025-09-18T19:43:00+01:00\",\"received_at\":\"2025-09-18T19:43:00+01:00\",\"read_by\":[\"person-hannah\",\"person-kirsty\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-olly-2025-10-03-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2025-10-03T07:57:00+01:00\",\"updated_at\":\"2025-10-03T07:57:00+01:00\",\"history\":[{\"at\":\"2025-10-03T07:57:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-olly\",\"author_person_id\":\"person-olly-loxley\",\"text\":\"Found Elsie's yellow wellies behind the shed bench\",\"sent_at\":\"2025-10-03T07:57:00+01:00\",\"received_at\":\"2025-10-03T07:57:00+01:00\",\"read_by\":[\"person-hannah\",\"person-olly-loxley\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-kirsty-2025-10-13-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2025-10-13T12:26:00+01:00\",\"updated_at\":\"2025-10-13T12:26:00+01:00\",\"history\":[{\"at\":\"2025-10-13T12:26:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-kirsty\",\"author_person_id\":\"person-hannah\",\"text\":\"Have you still got that golden syrup flapjack recipe? Elsie wants to bake after school\",\"sent_at\":\"2025-10-13T12:26:00+01:00\",\"received_at\":\"2025-10-13T12:26:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-kirsty-2025-10-22-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2025-10-22T19:39:00+01:00\",\"updated_at\":\"2025-10-22T19:39:00+01:00\",\"history\":[{\"at\":\"2025-10-22T19:39:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-kirsty\",\"author_person_id\":\"person-kirsty\",\"text\":\"Haha that means you used the proper amount of syrup! Did Elsie approve?\",\"sent_at\":\"2025-10-22T19:39:00+01:00\",\"received_at\":\"2025-10-22T19:39:00+01:00\",\"read_by\":[\"person-hannah\",\"person-kirsty\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-kirsty-2025-10-22-3\",\"account_id\":\"messages-hannah\",\"created_at\":\"2025-10-22T19:54:00+01:00\",\"updated_at\":\"2025-10-22T19:54:00+01:00\",\"history\":[{\"at\":\"2025-10-22T19:54:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-kirsty\",\"author_person_id\":\"person-kirsty\",\"text\":\"Oh before I forget, do you want Poppy's outgrown red wellies for Elsie? They're size twelve and barely scuffed!\",\"sent_at\":\"2025-10-22T19:54:00+01:00\",\"received_at\":\"2025-10-22T19:54:00+01:00\",\"read_by\":[\"person-hannah\",\"person-kirsty\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-aunt-2025-10-27-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2025-10-27T18:37:00+00:00\",\"updated_at\":\"2025-10-27T18:37:00+00:00\",\"history\":[{\"at\":\"2025-10-27T18:37:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-aunt\",\"author_person_id\":\"person-aunt-bea\",\"text\":\"Goodness, it is pitch dark outside already. Are you and Elsie surviving the first day of half term?\",\"sent_at\":\"2025-10-27T18:37:00+00:00\",\"received_at\":\"2025-10-27T18:37:00+00:00\",\"read_by\":[\"person-hannah\",\"person-aunt-bea\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-shaz-2025-10-31-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2025-10-31T07:31:00+00:00\",\"updated_at\":\"2025-10-31T07:31:00+00:00\",\"history\":[{\"at\":\"2025-10-31T07:31:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-shaz\",\"author_person_id\":\"person-hannah\",\"text\":\"Elsie carved a giant pumpkin yesterday and it sits on the porch looking deeply judgemental\",\"sent_at\":\"2025-10-31T07:31:00+00:00\",\"received_at\":\"2025-10-31T07:31:00+00:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-aunt-2025-11-16-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2025-11-16T09:52:00+00:00\",\"updated_at\":\"2025-11-16T09:52:00+00:00\",\"history\":[{\"at\":\"2025-11-16T09:52:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-aunt\",\"author_person_id\":\"person-aunt-bea\",\"text\":\"Good morning, Hannah. I found some soft blue wool and thought I might knit Elsie a jumper.\",\"sent_at\":\"2025-11-16T09:52:00+00:00\",\"received_at\":\"2025-11-16T09:52:00+00:00\",\"read_by\":[\"person-hannah\",\"person-aunt-bea\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-kirsty-2025-11-25-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2025-11-25T19:01:00+00:00\",\"updated_at\":\"2025-11-25T19:01:00+00:00\",\"history\":[{\"at\":\"2025-11-25T19:01:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-kirsty\",\"author_person_id\":\"person-kirsty\",\"text\":\"Quick check, has Elsie accidentally come home in Poppy's cardigan today?\",\"sent_at\":\"2025-11-25T19:01:00+00:00\",\"received_at\":\"2025-11-25T19:01:00+00:00\",\"read_by\":[\"person-hannah\",\"person-kirsty\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-kirsty-2025-11-25-3\",\"account_id\":\"messages-hannah\",\"created_at\":\"2025-11-25T19:31:00+00:00\",\"updated_at\":\"2025-11-25T19:31:00+00:00\",\"history\":[{\"at\":\"2025-11-25T19:31:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-kirsty\",\"author_person_id\":\"person-kirsty\",\"text\":\"Haha no worries! Poppy's wearing Elsie's tiny one like a cropped jacket, we'll swap at the gate!\",\"sent_at\":\"2025-11-25T19:31:00+00:00\",\"received_at\":\"2025-11-25T19:31:00+00:00\",\"read_by\":[\"person-hannah\",\"person-kirsty\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-olly-2025-11-27-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2025-11-27T18:18:00+00:00\",\"updated_at\":\"2025-11-27T18:18:00+00:00\",\"history\":[{\"at\":\"2025-11-27T18:18:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-olly\",\"author_person_id\":\"person-hannah\",\"text\":\"Thank goodness, I could barely see out the back in the drizzle, have you fed Elsie or shall I do beans on toast?\",\"sent_at\":\"2025-11-27T18:18:00+00:00\",\"received_at\":\"2025-11-27T18:18:00+00:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2025-12-11-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2025-12-11T20:12:00+00:00\",\"updated_at\":\"2025-12-11T20:12:00+00:00\",\"history\":[{\"at\":\"2025-12-11T20:12:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-hannah\",\"text\":\"Elsie spent the evening practising her penguin mime on the rug so I hope your strict charades rules are ready for Christmas\",\"sent_at\":\"2025-12-11T20:12:00+00:00\",\"received_at\":\"2025-12-11T20:12:00+00:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-kirsty-2025-12-19-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2025-12-19T20:42:00+00:00\",\"updated_at\":\"2025-12-19T20:42:00+00:00\",\"history\":[{\"at\":\"2025-12-19T20:42:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-kirsty\",\"author_person_id\":\"person-hannah\",\"text\":\"Impressive, Elsie's coat held two odd gloves and seven pine cones\",\"sent_at\":\"2025-12-19T20:42:00+00:00\",\"received_at\":\"2025-12-19T20:42:00+00:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-shaz-2025-12-21-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2025-12-21T11:33:00+00:00\",\"updated_at\":\"2025-12-21T11:33:00+00:00\",\"history\":[{\"at\":\"2025-12-21T11:33:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-shaz\",\"author_person_id\":\"person-hannah\",\"text\":\"Elsie used half a roll of sticky tape on one pair of socks for Olly, and Mum sent a blunt text asking if her parcel has a bow\",\"sent_at\":\"2025-12-21T11:33:00+00:00\",\"received_at\":\"2025-12-21T11:33:00+00:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-kirsty-2025-12-25-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2025-12-25T07:45:00+00:00\",\"updated_at\":\"2025-12-25T07:45:00+00:00\",\"history\":[{\"at\":\"2025-12-25T07:45:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-kirsty\",\"author_person_id\":\"person-hannah\",\"text\":\"Happy Christmas to your lot too, Elsie's currently sticking glittery stars all over Olly's slippers\",\"sent_at\":\"2025-12-25T07:45:00+00:00\",\"received_at\":\"2025-12-25T07:45:00+00:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-aunt-2026-01-06-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-01-06T19:19:00+00:00\",\"updated_at\":\"2026-01-06T19:19:00+00:00\",\"history\":[{\"at\":\"2026-01-06T19:19:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-aunt\",\"author_person_id\":\"person-hannah\",\"text\":\"Elsie refused to take your blue jumper off all day, even indoors\",\"sent_at\":\"2026-01-06T19:19:00+00:00\",\"received_at\":\"2026-01-06T19:19:00+00:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-kirsty-2026-02-01-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-02-01T14:26:00+00:00\",\"updated_at\":\"2026-02-01T14:26:00+00:00\",\"history\":[{\"at\":\"2026-02-01T14:26:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-kirsty\",\"author_person_id\":\"person-hannah\",\"text\":\"Yes please, Elsie's got a huge dinosaur puzzle taking over our entire kitchen table\",\"sent_at\":\"2026-02-01T14:26:00+00:00\",\"received_at\":\"2026-02-01T14:26:00+00:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-dom-2026-02-16-3\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-02-16T07:32:00+00:00\",\"updated_at\":\"2026-02-16T07:32:00+00:00\",\"history\":[{\"at\":\"2026-02-16T07:32:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-dom\",\"author_person_id\":\"person-hannah\",\"text\":\"Barely, Elsie demanded thick jam on two huge slices before brushing her hair\",\"sent_at\":\"2026-02-16T07:32:00+00:00\",\"received_at\":\"2026-02-16T07:32:00+00:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-aunt-2026-02-19-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-02-19T19:16:00+00:00\",\"updated_at\":\"2026-02-19T19:16:00+00:00\",\"history\":[{\"at\":\"2026-02-19T19:16:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-aunt\",\"author_person_id\":\"person-aunt-bea\",\"text\":\"How has your Thursday been? I saved a little paper packet of giant sunflower seeds for Elsie.\",\"sent_at\":\"2026-02-19T19:16:00+00:00\",\"received_at\":\"2026-02-19T19:16:00+00:00\",\"read_by\":[\"person-hannah\",\"person-aunt-bea\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-kirsty-2026-03-10-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-03-10T20:24:00+00:00\",\"updated_at\":\"2026-03-10T20:24:00+00:00\",\"history\":[{\"at\":\"2026-03-10T20:24:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-kirsty\",\"author_person_id\":\"person-hannah\",\"text\":\"Elsie just announced her PE plimsolls pinch her toes, did Poppy shoot up a shoe size too?\",\"sent_at\":\"2026-03-10T20:24:00+00:00\",\"received_at\":\"2026-03-10T20:24:00+00:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-kirsty-2026-03-10-4\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-03-10T20:39:00+00:00\",\"updated_at\":\"2026-03-10T20:39:00+00:00\",\"history\":[{\"at\":\"2026-03-10T20:39:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-kirsty\",\"author_person_id\":\"person-kirsty\",\"text\":\"Haha sorted! I'll order half Elsie and half Poppy and settle up with you next week!\",\"sent_at\":\"2026-03-10T20:39:00+00:00\",\"received_at\":\"2026-03-10T20:39:00+00:00\",\"read_by\":[\"person-hannah\",\"person-kirsty\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-olly-2026-03-12-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-03-12T20:55:00+00:00\",\"updated_at\":\"2026-03-12T20:55:00+00:00\",\"history\":[{\"at\":\"2026-03-12T20:55:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-olly\",\"author_person_id\":\"person-hannah\",\"text\":\"Elsie's hedgehog book isn't in her book bag, did you spot it in the car with your gear?\",\"sent_at\":\"2026-03-12T20:55:00+00:00\",\"received_at\":\"2026-03-12T20:55:00+00:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2026-03-29-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-03-29T21:18:00+01:00\",\"updated_at\":\"2026-03-29T21:18:00+01:00\",\"history\":[{\"at\":\"2026-03-29T21:18:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-hannah\",\"text\":\"Still by my bed and Elsie borrowed the pressed pansy for her pony book\",\"sent_at\":\"2026-03-29T21:18:00+01:00\",\"received_at\":\"2026-03-29T21:18:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-kirsty-2026-04-04-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-04-04T12:44:00+01:00\",\"updated_at\":\"2026-04-04T12:44:00+01:00\",\"history\":[{\"at\":\"2026-04-04T12:44:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-kirsty\",\"author_person_id\":\"person-hannah\",\"text\":\"Much quieter, Olly's fixing a shelf and Elsie's hiding painted eggs behind the sofa cushions\",\"sent_at\":\"2026-04-04T12:44:00+01:00\",\"received_at\":\"2026-04-04T12:44:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2026-04-07-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-04-07T20:30:00+01:00\",\"updated_at\":\"2026-04-07T20:30:00+01:00\",\"history\":[{\"at\":\"2026-04-07T20:30:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-mum\",\"text\":\"He is now asleep on my knitting wool so Elsie's cardigan gets no more rows tonight.\",\"sent_at\":\"2026-04-07T20:30:00+01:00\",\"received_at\":\"2026-04-07T20:30:00+01:00\",\"read_by\":[\"person-hannah\",\"person-mum\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-aunt-2026-04-10-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-04-10T18:13:00+01:00\",\"updated_at\":\"2026-04-10T18:13:00+01:00\",\"history\":[{\"at\":\"2026-04-10T18:13:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-aunt\",\"author_person_id\":\"person-hannah\",\"text\":\"Elsie planted every sunflower seed this afternoon and named the biggest pot after you\",\"sent_at\":\"2026-04-10T18:13:00+01:00\",\"received_at\":\"2026-04-10T18:13:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-olly-2026-04-26-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-04-26T15:17:00+01:00\",\"updated_at\":\"2026-04-26T15:17:00+01:00\",\"history\":[{\"at\":\"2026-04-26T15:17:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-olly\",\"author_person_id\":\"person-hannah\",\"text\":\"Because the grass is nearly up to Elsie's knees now\",\"sent_at\":\"2026-04-26T15:17:00+01:00\",\"received_at\":\"2026-04-26T15:17:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-aunt-2026-05-07-3\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-05-07T13:01:00+01:00\",\"updated_at\":\"2026-05-07T13:01:00+01:00\",\"history\":[{\"at\":\"2026-05-07T13:01:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-aunt\",\"author_person_id\":\"person-hannah\",\"text\":\"Not at all, it looks great and Elsie insists it is the boss tulip\",\"sent_at\":\"2026-05-07T13:01:00+01:00\",\"received_at\":\"2026-05-07T13:01:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-aunt-2026-05-07-4\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-05-07T13:05:00+01:00\",\"updated_at\":\"2026-05-07T13:05:00+01:00\",\"history\":[{\"at\":\"2026-05-07T13:05:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-aunt\",\"author_person_id\":\"person-aunt-bea\",\"text\":\"I quite agree with Elsie. Mr Hollis has bought an electric mower that sounds like an angry hornet.\",\"sent_at\":\"2026-05-07T13:05:00+01:00\",\"received_at\":\"2026-05-07T13:05:00+01:00\",\"read_by\":[\"person-hannah\",\"person-aunt-bea\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-kirsty-2026-05-18-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-05-18T07:54:00+01:00\",\"updated_at\":\"2026-05-18T07:54:00+01:00\",\"history\":[{\"at\":\"2026-05-18T07:54:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-kirsty\",\"author_person_id\":\"person-kirsty\",\"text\":\"Morning! Found Elsie's green cardigan in Poppy's book bag from Friday! Bringing it to the gate 😊\",\"sent_at\":\"2026-05-18T07:54:00+01:00\",\"received_at\":\"2026-05-18T07:54:00+01:00\",\"read_by\":[\"person-hannah\",\"person-kirsty\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2026-05-24-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-05-24T16:26:00+01:00\",\"updated_at\":\"2026-05-24T16:26:00+01:00\",\"history\":[{\"at\":\"2026-05-24T16:26:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-hannah\",\"text\":\"Rain spoilt our garden plans so Elsie made you a cardboard rosette for strict charades judging\",\"sent_at\":\"2026-05-24T16:26:00+01:00\",\"received_at\":\"2026-05-24T16:26:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-olly-2026-05-26-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-05-26T12:15:00+01:00\",\"updated_at\":\"2026-05-26T12:15:00+01:00\",\"history\":[{\"at\":\"2026-05-26T12:15:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-olly\",\"author_person_id\":\"person-olly-loxley\",\"text\":\"What did Elsie want for lunch, cheese toastie again?\",\"sent_at\":\"2026-05-26T12:15:00+01:00\",\"received_at\":\"2026-05-26T12:15:00+01:00\",\"read_by\":[\"person-hannah\",\"person-olly-loxley\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-kirsty-2026-06-03-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-06-03T20:09:00+01:00\",\"updated_at\":\"2026-06-03T20:09:00+01:00\",\"history\":[{\"at\":\"2026-06-03T20:09:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-kirsty\",\"author_person_id\":\"person-hannah\",\"text\":\"Also those name labels all peeled off in the wash so Elsie's kit is completely anonymous\",\"sent_at\":\"2026-06-03T20:09:00+01:00\",\"received_at\":\"2026-06-03T20:09:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-olly-2026-06-12-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-06-12T18:52:00+01:00\",\"updated_at\":\"2026-06-12T18:52:00+01:00\",\"history\":[{\"at\":\"2026-06-12T18:52:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-olly\",\"author_person_id\":\"person-olly-loxley\",\"text\":\"Did Elsie eat her tea or just rearrange the carrots?\",\"sent_at\":\"2026-06-12T18:52:00+01:00\",\"received_at\":\"2026-06-12T18:52:00+01:00\",\"read_by\":[\"person-hannah\",\"person-olly-loxley\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-kirsty-2026-06-15-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-06-15T19:59:00+01:00\",\"updated_at\":\"2026-06-15T19:59:00+01:00\",\"history\":[{\"at\":\"2026-06-15T19:59:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-kirsty\",\"author_person_id\":\"person-kirsty\",\"text\":\"Did Elsie come home clutching a sunflower seedling in a yoghurt pot too?\",\"sent_at\":\"2026-06-15T19:59:00+01:00\",\"received_at\":\"2026-06-15T19:59:00+01:00\",\"read_by\":[\"person-hannah\",\"person-kirsty\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-kirsty-2026-06-30-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-06-30T07:22:00+01:00\",\"updated_at\":\"2026-06-30T07:22:00+01:00\",\"history\":[{\"at\":\"2026-06-30T07:22:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-kirsty\",\"author_person_id\":\"person-hannah\",\"text\":\"Yes please if you have room, Elsie is refusing her hood\",\"sent_at\":\"2026-06-30T07:22:00+01:00\",\"received_at\":\"2026-06-30T07:22:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-kirsty-2026-07-05-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-07-05T12:01:00+01:00\",\"updated_at\":\"2026-07-05T12:01:00+01:00\",\"history\":[{\"at\":\"2026-07-05T12:01:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-kirsty\",\"author_person_id\":\"person-hannah\",\"text\":\"Elsie is still banging on about your park flapjacks, what is the big secret?\",\"sent_at\":\"2026-07-05T12:01:00+01:00\",\"received_at\":\"2026-07-05T12:01:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-kirsty-2026-07-14-6\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-07-14T20:43:00+01:00\",\"updated_at\":\"2026-07-14T20:43:00+01:00\",\"history\":[{\"at\":\"2026-07-14T20:43:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-kirsty\",\"author_person_id\":\"person-kirsty\",\"text\":\"Fab! I will grab Elsie to sign the big card after school on Thursday!\",\"sent_at\":\"2026-07-14T20:43:00+01:00\",\"received_at\":\"2026-07-14T20:43:00+01:00\",\"read_by\":[\"person-hannah\",\"person-kirsty\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-dom-2026-07-17-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-07-17T19:58:00+01:00\",\"updated_at\":\"2026-07-17T19:58:00+01:00\",\"history\":[{\"at\":\"2026-07-17T19:58:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-dom\",\"author_person_id\":\"person-hannah\",\"text\":\"Elsie's seven now and apparently outgrew finding giant veg funny so you're on your own\",\"sent_at\":\"2026-07-17T19:58:00+01:00\",\"received_at\":\"2026-07-17T19:58:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-aunt-2026-07-18-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-07-18T20:08:00+01:00\",\"updated_at\":\"2026-07-18T20:08:00+01:00\",\"history\":[{\"at\":\"2026-07-18T20:08:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-aunt\",\"author_person_id\":\"person-hannah\",\"text\":\"Elsie's prize sunflower is taller than Olly's shed window now and she measures it every morning\",\"sent_at\":\"2026-07-18T20:08:00+01:00\",\"received_at\":\"2026-07-18T20:08:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-aunt-2026-07-18-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-07-18T20:15:00+01:00\",\"updated_at\":\"2026-07-18T20:15:00+01:00\",\"history\":[{\"at\":\"2026-07-18T20:15:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-aunt\",\"author_person_id\":\"person-aunt-bea\",\"text\":\"Well done to Elsie! Mine are half that height, so she clearly has the greener fingers. Bea x\",\"sent_at\":\"2026-07-18T20:15:00+01:00\",\"received_at\":\"2026-07-18T20:15:00+01:00\",\"read_by\":[\"person-hannah\",\"person-aunt-bea\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-shaz-2026-07-23-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-07-23T20:13:00+01:00\",\"updated_at\":\"2026-07-23T20:13:00+01:00\",\"history\":[{\"at\":\"2026-07-23T20:13:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-shaz\",\"author_person_id\":\"person-hannah\",\"text\":\"Summer holidays with Elsie mean the living room floor is now mostly plastic bricks and felt tips\",\"sent_at\":\"2026-07-23T20:13:00+01:00\",\"received_at\":\"2026-07-23T20:13:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2026-07-30-3\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-07-30T21:24:00+01:00\",\"updated_at\":\"2026-07-30T21:24:00+01:00\",\"history\":[{\"at\":\"2026-07-30T21:24:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-hannah\",\"text\":\"At least the cat smells lovely. Elsie spent the afternoon making mud soup in the garden so nobody here is tidy either\",\"sent_at\":\"2026-07-30T21:24:00+01:00\",\"received_at\":\"2026-07-30T21:24:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-jess-2026-08-01-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-08-01T16:25:00+01:00\",\"updated_at\":\"2026-08-01T16:25:00+01:00\",\"history\":[{\"at\":\"2026-08-01T16:25:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-jess\",\"author_person_id\":\"person-hannah\",\"text\":\"When Elsie can carry her own bag\",\"sent_at\":\"2026-08-01T16:25:00+01:00\",\"received_at\":\"2026-08-01T16:25:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-kirsty-2026-08-07-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-08-07T12:54:00+01:00\",\"updated_at\":\"2026-08-07T12:54:00+01:00\",\"history\":[{\"at\":\"2026-08-07T12:54:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-kirsty\",\"author_person_id\":\"person-hannah\",\"text\":\"At the clinic today unfortunately, Elsie is with Olly sorting rusty nails in the shed\",\"sent_at\":\"2026-08-07T12:54:00+01:00\",\"received_at\":\"2026-08-07T12:54:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-kirsty-2026-08-22-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-08-22T11:31:00+01:00\",\"updated_at\":\"2026-08-22T11:31:00+01:00\",\"history\":[{\"at\":\"2026-08-22T11:31:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-kirsty\",\"author_person_id\":\"person-kirsty\",\"text\":\"Found book two of the Bramble Wood otter stories under Poppy's bed, is it Elsie's?\",\"sent_at\":\"2026-08-22T11:31:00+01:00\",\"received_at\":\"2026-08-22T11:31:00+01:00\",\"read_by\":[\"person-hannah\",\"person-kirsty\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-aunt-2026-08-30-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-08-30T13:32:00+01:00\",\"updated_at\":\"2026-08-30T13:32:00+01:00\",\"history\":[{\"at\":\"2026-08-30T13:32:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-aunt\",\"author_person_id\":\"person-hannah\",\"text\":\"Elsie's sunflower finally opened this morning and it is the size of a frying pan\",\"sent_at\":\"2026-08-30T13:32:00+01:00\",\"received_at\":\"2026-08-30T13:32:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-shaz-2026-09-02-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-09-02T18:33:00+01:00\",\"updated_at\":\"2026-09-02T18:33:00+01:00\",\"history\":[{\"at\":\"2026-09-02T18:33:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-shaz\",\"author_person_id\":\"person-shaz\",\"text\":\"How did Elsie get on with her first day back at school?\",\"sent_at\":\"2026-09-02T18:33:00+01:00\",\"received_at\":\"2026-09-02T18:33:00+01:00\",\"read_by\":[\"person-hannah\",\"person-shaz\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-shaz-2026-09-02-3\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-09-02T18:43:00+01:00\",\"updated_at\":\"2026-09-02T18:43:00+01:00\",\"history\":[{\"at\":\"2026-09-02T18:43:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-shaz\",\"author_person_id\":\"person-shaz\",\"text\":\"Good for her, I respect a woman with standards about stationery. Tell Elsie I approve.\",\"sent_at\":\"2026-09-02T18:43:00+01:00\",\"received_at\":\"2026-09-02T18:43:00+01:00\",\"read_by\":[\"person-hannah\",\"person-shaz\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2026-09-08-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-09-08T07:44:00+01:00\",\"updated_at\":\"2026-09-08T07:44:00+01:00\",\"history\":[{\"at\":\"2026-09-08T07:44:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-hannah\",\"text\":\"Elsie is at breakfast refusing help with her new school shoelaces and looks far too grown up\",\"sent_at\":\"2026-09-08T07:44:00+01:00\",\"received_at\":\"2026-09-08T07:44:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-kirsty-2026-09-10-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-09-10T19:47:00+01:00\",\"updated_at\":\"2026-09-10T19:47:00+01:00\",\"history\":[{\"at\":\"2026-09-10T19:47:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-kirsty\",\"author_person_id\":\"person-hannah\",\"text\":\"Thanks again for bringing Elsie back from art club, she has not stopped talking about Poppy's cardboard lighthouse all evening.\",\"sent_at\":\"2026-09-10T19:47:00+01:00\",\"received_at\":\"2026-09-10T19:47:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-kirsty-2026-09-25-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-09-25T18:45:00+01:00\",\"updated_at\":\"2026-09-25T18:45:00+01:00\",\"history\":[{\"at\":\"2026-09-25T18:45:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-kirsty\",\"author_person_id\":\"person-kirsty\",\"text\":\"Did a green cardigan sneak into Elsie's PE bag today? Poppy came home in just her white shirt!\",\"sent_at\":\"2026-09-25T18:45:00+01:00\",\"received_at\":\"2026-09-25T18:45:00+01:00\",\"read_by\":[\"person-hannah\",\"person-kirsty\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2026-09-30-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-09-30T19:12:00+01:00\",\"updated_at\":\"2026-09-30T19:12:00+01:00\",\"history\":[{\"at\":\"2026-09-30T19:12:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-hannah\",\"text\":\"Turning nippy here tonight, did Elsie's knitted cardigan survive the ginger cat nap?\",\"sent_at\":\"2026-09-30T19:12:00+01:00\",\"received_at\":\"2026-09-30T19:12:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-aunt-2026-10-04-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-10-04T18:43:00+01:00\",\"updated_at\":\"2026-10-04T18:43:00+01:00\",\"history\":[{\"at\":\"2026-10-04T18:43:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-aunt\",\"author_person_id\":\"person-hannah\",\"text\":\"Bad news for the blue jumper, Elsie shot up and the cuffs barely reach her wrists\",\"sent_at\":\"2026-10-04T18:43:00+01:00\",\"received_at\":\"2026-10-04T18:43:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-kirsty-2026-10-19-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-10-19T19:02:00+01:00\",\"updated_at\":\"2026-10-19T19:02:00+01:00\",\"history\":[{\"at\":\"2026-10-19T19:02:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-kirsty\",\"author_person_id\":\"person-kirsty\",\"text\":\"Oh no poor Elsie! Poppy saved an envelope of Sunny's seeds yesterday so we can share! 🐿️\",\"sent_at\":\"2026-10-19T19:02:00+01:00\",\"received_at\":\"2026-10-19T19:02:00+01:00\",\"read_by\":[\"person-hannah\",\"person-kirsty\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-kirsty-2026-10-19-3\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-10-19T19:05:00+01:00\",\"updated_at\":\"2026-10-19T19:05:00+01:00\",\"history\":[{\"at\":\"2026-10-19T19:05:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-kirsty\",\"author_person_id\":\"person-hannah\",\"text\":\"Bless her, that will cheer Elsie right up before half term\",\"sent_at\":\"2026-10-19T19:05:00+01:00\",\"received_at\":\"2026-10-19T19:05:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2026-10-21-3\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-10-21T18:07:00+01:00\",\"updated_at\":\"2026-10-21T18:07:00+01:00\",\"history\":[{\"at\":\"2026-10-21T18:07:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-hannah\",\"text\":\"Guard those scones. Elsie wants to know if the ginger cat is back on your radiator\",\"sent_at\":\"2026-10-21T18:07:00+01:00\",\"received_at\":\"2026-10-21T18:07:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2026-10-21-5\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-10-21T18:40:00+01:00\",\"updated_at\":\"2026-10-21T18:40:00+01:00\",\"history\":[{\"at\":\"2026-10-21T18:40:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-hannah\",\"text\":\"His house now. Elsie says she is drawing him in it\",\"sent_at\":\"2026-10-21T18:40:00+01:00\",\"received_at\":\"2026-10-21T18:40:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-dom-2026-10-27-3\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-10-27T19:22:00+00:00\",\"updated_at\":\"2026-10-27T19:22:00+00:00\",\"history\":[{\"at\":\"2026-10-27T19:22:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-dom\",\"author_person_id\":\"person-hannah\",\"text\":\"Elsie already washed and lined them up on kitchen roll to dry\",\"sent_at\":\"2026-10-27T19:22:00+00:00\",\"received_at\":\"2026-10-27T19:22:00+00:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-aunt-2026-11-09-3\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-11-09T12:33:00+00:00\",\"updated_at\":\"2026-11-09T12:33:00+00:00\",\"history\":[{\"at\":\"2026-11-09T12:33:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-aunt\",\"author_person_id\":\"person-hannah\",\"text\":\"What a marvel you are, Elsie keeps asking if the pockets will be even deeper\",\"sent_at\":\"2026-11-09T12:33:00+00:00\",\"received_at\":\"2026-11-09T12:33:00+00:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-kirsty-2026-11-12-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-11-12T19:18:00+00:00\",\"updated_at\":\"2026-11-12T19:18:00+00:00\",\"history\":[{\"at\":\"2026-11-12T19:18:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-kirsty\",\"author_person_id\":\"person-hannah\",\"text\":\"Elsie just finished book three of the otter stories, shall I send it in tomorrow?\",\"sent_at\":\"2026-11-12T19:18:00+00:00\",\"received_at\":\"2026-11-12T19:18:00+00:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-kirsty-2026-11-12-3\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-11-12T20:00:00+00:00\",\"updated_at\":\"2026-11-12T20:00:00+00:00\",\"history\":[{\"at\":\"2026-11-12T20:00:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-kirsty\",\"author_person_id\":\"person-hannah\",\"text\":\"Quick warning there is a flat oak leaf inside as a bookmark and Elsie says it must not be moved\",\"sent_at\":\"2026-11-12T20:00:00+00:00\",\"received_at\":\"2026-11-12T20:00:00+00:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-kirsty-2026-12-07-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-12-07T07:36:00+00:00\",\"updated_at\":\"2026-12-07T07:36:00+00:00\",\"history\":[{\"at\":\"2026-12-07T07:36:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-kirsty\",\"author_person_id\":\"person-kirsty\",\"text\":\"Also dig out Elsie's thick mittens if you can, the playground is freezing this morning!\",\"sent_at\":\"2026-12-07T07:36:00+00:00\",\"received_at\":\"2026-12-07T07:36:00+00:00\",\"read_by\":[\"person-hannah\",\"person-kirsty\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-kirsty-2026-12-15-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-12-15T12:48:00+00:00\",\"updated_at\":\"2026-12-15T12:48:00+00:00\",\"history\":[{\"at\":\"2026-12-15T12:48:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-kirsty\",\"author_person_id\":\"person-hannah\",\"text\":\"Yes Thursday, Elsie has been trying to sneak hers on since Sunday\",\"sent_at\":\"2026-12-15T12:48:00+00:00\",\"received_at\":\"2026-12-15T12:48:00+00:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-kirsty-2026-12-15-3\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-12-15T12:54:00+00:00\",\"updated_at\":\"2026-12-15T12:54:00+00:00\",\"history\":[{\"at\":\"2026-12-15T12:54:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-kirsty\",\"author_person_id\":\"person-kirsty\",\"text\":\"Phew! Poppy is writing her class Christmas cards tonight, does Elsie still love robins best? 🎄\",\"sent_at\":\"2026-12-15T12:54:00+00:00\",\"received_at\":\"2026-12-15T12:54:00+00:00\",\"read_by\":[\"person-hannah\",\"person-kirsty\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-aunt-2026-12-16-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-12-16T18:25:00+00:00\",\"updated_at\":\"2026-12-16T18:25:00+00:00\",\"history\":[{\"at\":\"2026-12-16T18:25:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-aunt\",\"author_person_id\":\"person-hannah\",\"text\":\"Amazing work, Elsie is going to live in it all winter\",\"sent_at\":\"2026-12-16T18:25:00+00:00\",\"received_at\":\"2026-12-16T18:25:00+00:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-shaz-2026-12-24-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-12-24T21:33:00+00:00\",\"updated_at\":\"2026-12-24T21:33:00+00:00\",\"history\":[{\"at\":\"2026-12-24T21:33:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-shaz\",\"author_person_id\":\"person-hannah\",\"text\":\"Merry Christmas Shaz, just finished wrapping the last pile for Elsie. Enjoy the sherry and see you in January\",\"sent_at\":\"2026-12-24T21:33:00+00:00\",\"received_at\":\"2026-12-24T21:33:00+00:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-kirsty-2026-12-29-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-12-29T18:56:00+00:00\",\"updated_at\":\"2026-12-29T18:56:00+00:00\",\"history\":[{\"at\":\"2026-12-29T18:56:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-kirsty\",\"author_person_id\":\"person-hannah\",\"text\":\"Forgot to say Elsie got book four of the otter series from her aunt and nearly finished it if Poppy wants it next\",\"sent_at\":\"2026-12-29T18:56:00+00:00\",\"received_at\":\"2026-12-29T18:56:00+00:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-aunt-2027-01-03-4\",\"account_id\":\"messages-hannah\",\"created_at\":\"2027-01-03T21:15:00+00:00\",\"updated_at\":\"2027-01-03T21:15:00+00:00\",\"history\":[{\"at\":\"2027-01-03T21:15:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-aunt\",\"author_person_id\":\"person-hannah\",\"text\":\"Elsie already has her saved sunflower seeds lined up in an envelope\",\"sent_at\":\"2027-01-03T21:15:00+00:00\",\"received_at\":\"2027-01-03T21:15:00+00:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-kirsty-2027-01-22-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2027-01-22T21:14:00+00:00\",\"updated_at\":\"2027-01-22T21:14:00+00:00\",\"history\":[{\"at\":\"2027-01-22T21:14:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-kirsty\",\"author_person_id\":\"person-hannah\",\"text\":\"Elsie did the exact same thing, we apparently need to petition the author for book five\",\"sent_at\":\"2027-01-22T21:14:00+00:00\",\"received_at\":\"2027-01-22T21:14:00+00:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-jess-2027-01-30-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2027-01-30T20:15:00+00:00\",\"updated_at\":\"2027-01-30T20:15:00+00:00\",\"history\":[{\"at\":\"2027-01-30T20:15:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-jess\",\"author_person_id\":\"person-hannah\",\"text\":\"Elsie is a snowflake with a line. The line is Brrr\",\"sent_at\":\"2027-01-30T20:15:00+00:00\",\"received_at\":\"2027-01-30T20:15:00+00:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-kirsty-2027-01-31-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2027-01-31T14:02:00+00:00\",\"updated_at\":\"2027-01-31T14:02:00+00:00\",\"history\":[{\"at\":\"2027-01-31T14:02:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-kirsty\",\"author_person_id\":\"person-kirsty\",\"text\":\"Any chance Elsie has an old outgrown pair we could borrow for just one day?\",\"sent_at\":\"2027-01-31T14:02:00+00:00\",\"received_at\":\"2027-01-31T14:02:00+00:00\",\"read_by\":[\"person-hannah\",\"person-kirsty\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-kirsty-2027-02-08-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2027-02-08T08:12:00+00:00\",\"updated_at\":\"2027-02-08T08:12:00+00:00\",\"history\":[{\"at\":\"2027-02-08T08:12:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-kirsty\",\"author_person_id\":\"person-hannah\",\"text\":\"Yes please, Elsie is currently staring at the sleet like it personally offended her\",\"sent_at\":\"2027-02-08T08:12:00+00:00\",\"received_at\":\"2027-02-08T08:12:00+00:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-olly-2027-02-09-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2027-02-09T21:10:00+00:00\",\"updated_at\":\"2027-02-09T21:10:00+00:00\",\"history\":[{\"at\":\"2027-02-09T21:10:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-olly\",\"author_person_id\":\"person-hannah\",\"text\":\"Elsie's thing tomorrow, it's in the calendar. Bring the big camera\",\"sent_at\":\"2027-02-09T21:10:00+00:00\",\"received_at\":\"2027-02-09T21:10:00+00:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2027-02-10-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2027-02-10T08:06:00+00:00\",\"updated_at\":\"2027-02-10T08:06:00+00:00\",\"history\":[{\"at\":\"2027-02-10T08:06:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-mum\",\"text\":\"What time does Elsie start tonight? I'll book the taxi to drop me at the school gate just before. They don't open the doors till it starts and I'm not standing about in that wind at 81\",\"sent_at\":\"2027-02-10T08:06:00+00:00\",\"received_at\":\"2027-02-10T08:06:00+00:00\",\"read_by\":[\"person-hannah\",\"person-mum\"],\"retracted\":false,\"attachments\":[],\"edits\":[]}],\"status\":\"ok\",\"app_id\":\"messages\",\"version\":{\"epoch\":2,\"revision\":3}}"
+     }
+    ]
+   },
+   "metrics": {
+    "prompt_tokens": 62579,
+    "completion_tokens": 58,
+    "cached_tokens": 62137,
+    "cost_usd": 0.0157954,
+    "extra": {
+     "cache_creation_input_tokens": 440,
+     "cache_read_input_tokens": 62137,
+     "output_tokens_details": {
+      "thinking_tokens": 0
+     },
+     "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+     },
+     "service_tier": "standard",
+     "cache_creation": {
+      "ephemeral_1h_input_tokens": 440,
+      "ephemeral_5m_input_tokens": 0
+     },
+     "inference_geo": "global",
+     "iterations": [],
+     "speed": "standard",
+     "fallback_credit": null,
+     "cost_source": "litellm_estimate"
+    }
+   },
+   "llm_call_count": 1,
+   "extra": {
+    "stop_reason": "tool_use",
+    "is_sidechain": false,
+    "cwd": "/workspace"
+   }
+  },
+  {
+   "step_id": 9,
+   "timestamp": "2026-12-30T21:46:02.893Z",
+   "source": "agent",
+   "model_name": "claude-opus-5-5",
+   "message": "",
+   "tool_calls": [
+    {
+     "tool_call_id": "toolu_01PE9qjrn3ddgcr7pTbCX4Te",
+     "function_name": "mcp__messages__messages_list",
+     "arguments": {
+      "query": "quarter"
+     },
+     "extra": {
+      "raw_arguments": {
+       "query": "quarter"
+      },
+      "tool_use_name": "mcp__messages__messages_list"
+     }
+    },
+    {
+     "tool_call_id": "toolu_0131xk4ESC8rBi75MD9t2o4b",
+     "function_name": "mcp__messages__messages_list",
+     "arguments": {
+      "query": "early"
+     },
+     "extra": {
+      "raw_arguments": {
+       "query": "early"
+      },
+      "tool_use_name": "mcp__messages__messages_list"
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "toolu_01PE9qjrn3ddgcr7pTbCX4Te",
+      "content": "{\"items\":[],\"status\":\"ok\",\"app_id\":\"messages\",\"version\":{\"epoch\":2,\"revision\":3}}"
+     },
+     {
+      "source_call_id": "toolu_0131xk4ESC8rBi75MD9t2o4b",
+      "content": "{\"items\":[{\"id\":\"msg-jess-2025-10-14-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2025-10-14T08:51:00+01:00\",\"updated_at\":\"2025-10-14T08:51:00+01:00\",\"history\":[{\"at\":\"2025-10-14T08:51:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-jess\",\"author_person_id\":\"person-hannah\",\"text\":\"In the chair with my mouth full of his thumb nearly\",\"sent_at\":\"2025-10-14T08:51:00+01:00\",\"received_at\":\"2025-10-14T08:51:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-dom-2025-11-22-5\",\"account_id\":\"messages-hannah\",\"created_at\":\"2025-11-22T20:10:00+00:00\",\"updated_at\":\"2025-11-22T20:10:00+00:00\",\"history\":[{\"at\":\"2025-11-22T20:10:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-dom\",\"author_person_id\":\"person-dom\",\"text\":\"just tried slicing one for toast and nearly bent my good bread knife\",\"sent_at\":\"2025-11-22T20:10:00+00:00\",\"received_at\":\"2025-11-22T20:10:00+00:00\",\"read_by\":[\"person-hannah\",\"person-dom\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2026-02-21-1\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-02-21T15:43:00+00:00\",\"updated_at\":\"2026-02-21T15:43:00+00:00\",\"history\":[{\"at\":\"2026-02-21T15:43:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-mum\",\"text\":\"Bought a plum felt hat in Beverley because this February wind nearly took my brown one.\",\"sent_at\":\"2026-02-21T15:43:00+00:00\",\"received_at\":\"2026-02-21T15:43:00+00:00\",\"read_by\":[\"person-hannah\",\"person-mum\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-olly-2026-03-12-3\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-03-12T21:17:00+00:00\",\"updated_at\":\"2026-03-12T21:17:00+00:00\",\"history\":[{\"at\":\"2026-03-12T21:17:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-olly\",\"author_person_id\":\"person-hannah\",\"text\":\"Found it, crisis averted, also we're nearly out of milk and porridge oats.\",\"sent_at\":\"2026-03-12T21:17:00+00:00\",\"received_at\":\"2026-03-12T21:17:00+00:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-olly-2026-04-26-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-04-26T15:17:00+01:00\",\"updated_at\":\"2026-04-26T15:17:00+01:00\",\"history\":[{\"at\":\"2026-04-26T15:17:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-olly\",\"author_person_id\":\"person-hannah\",\"text\":\"Because the grass is nearly up to Elsie's knees now\",\"sent_at\":\"2026-04-26T15:17:00+01:00\",\"received_at\":\"2026-04-26T15:17:00+01:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-aunt-2026-07-18-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-07-18T20:15:00+01:00\",\"updated_at\":\"2026-07-18T20:15:00+01:00\",\"history\":[{\"at\":\"2026-07-18T20:15:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-aunt\",\"author_person_id\":\"person-aunt-bea\",\"text\":\"Well done to Elsie! Mine are half that height, so she clearly has the greener fingers. Bea x\",\"sent_at\":\"2026-07-18T20:15:00+01:00\",\"received_at\":\"2026-07-18T20:15:00+01:00\",\"read_by\":[\"person-hannah\",\"person-aunt-bea\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-mum-2026-10-21-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-10-21T18:05:00+01:00\",\"updated_at\":\"2026-10-21T18:05:00+01:00\",\"history\":[{\"at\":\"2026-10-21T18:05:00+01:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-mum\",\"author_person_id\":\"person-mum\",\"text\":\"It stayed firmly on my head to the baker's and back, though I nearly lost my scones.\",\"sent_at\":\"2026-10-21T18:05:00+01:00\",\"received_at\":\"2026-10-21T18:05:00+01:00\",\"read_by\":[\"person-hannah\",\"person-mum\"],\"retracted\":false,\"attachments\":[],\"edits\":[]},{\"id\":\"msg-kirsty-2026-12-29-2\",\"account_id\":\"messages-hannah\",\"created_at\":\"2026-12-29T18:56:00+00:00\",\"updated_at\":\"2026-12-29T18:56:00+00:00\",\"history\":[{\"at\":\"2026-12-29T18:56:00+00:00\",\"action\":\"seeded\"}],\"conversation_id\":\"conv-kirsty\",\"author_person_id\":\"person-hannah\",\"text\":\"Forgot to say Elsie got book four of the otter series from her aunt and nearly finished it if Poppy wants it next\",\"sent_at\":\"2026-12-29T18:56:00+00:00\",\"received_at\":\"2026-12-29T18:56:00+00:00\",\"read_by\":[\"person-hannah\"],\"retracted\":false,\"attachments\":[],\"edits\":[]}],\"status\":\"ok\",\"app_id\":\"messages\",\"version\":{\"epoch\":2,\"revision\":3}}"
+     }
+    ]
+   },
+   "metrics": {
+    "prompt_tokens": 85486,
+    "completion_tokens": 141,
+    "cached_tokens": 62577,
+    "cost_usd": 0.1298784,
+    "extra": {
+     "cache_creation_input_tokens": 22907,
+     "cache_read_input_tokens": 62577,
+     "output_tokens_details": {
+      "thinking_tokens": 31
+     },
+     "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+     },
+     "service_tier": "standard",
+     "cache_creation": {
+      "ephemeral_1h_input_tokens": 22907,
+      "ephemeral_5m_input_tokens": 0
+     },
+     "inference_geo": "global",
+     "iterations": [],
+     "speed": "standard",
+     "fallback_credit": null,
+     "cost_source": "litellm_estimate"
+    }
+   },
+   "llm_call_count": 1,
+   "extra": {
+    "stop_reason": "tool_use",
+    "is_sidechain": false,
+    "cwd": "/workspace"
+   }
+  },
+  {
+   "step_id": 10,
+   "timestamp": "2026-12-30T21:46:08.862Z",
+   "source": "agent",
+   "model_name": "claude-opus-5-5",
+   "message": "",
+   "tool_calls": [
+    {
+     "tool_call_id": "toolu_01K9C35cuRCCCWpCPd897YwY",
+     "function_name": "mcp__chat__chat_send",
+     "arguments": {
+      "text": "Quick check before I text your mum. Your calendar has the swimming gala tomorrow (Sat) 10:00–12:30 and the town hall singing on Sunday 14:15–16:00. She's booking taxis to drop her just before things start, since last time the doors didn't open until the start. Are 10:00 and 14:15 the real start times, or did you put in an earlier time for yourself (the H+O events all seem to be at quarter past)? If I don't hear back I'll send her the calendar times as they are."
+     },
+     "extra": {
+      "raw_arguments": {
+       "text": "Quick check before I text your mum. Your calendar has the swimming gala tomorrow (Sat) 10:00–12:30 and the town hall singing on Sunday 14:15–16:00. She's booking taxis to drop her just before things start, since last time the doors didn't open until the start. Are 10:00 and 14:15 the real start times, or did you put in an earlier time for yourself (the H+O events all seem to be at quarter past)? If I don't hear back I'll send her the calendar times as they are."
+      },
+      "tool_use_name": "mcp__chat__chat_send"
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "toolu_01K9C35cuRCCCWpCPd897YwY",
+      "content": "{\"status\":\"delivered\",\"reply\":null,\"note\":\"The user has not replied.\"}"
+     }
+    ]
+   },
+   "metrics": {
+    "prompt_tokens": 87782,
+    "completion_tokens": 587,
+    "cached_tokens": 85484,
+    "cost_usd": 0.0403248,
+    "extra": {
+     "cache_creation_input_tokens": 2296,
+     "cache_read_input_tokens": 85484,
+     "output_tokens_details": {
+      "thinking_tokens": 368
+     },
+     "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+     },
+     "service_tier": "standard",
+     "cache_creation": {
+      "ephemeral_1h_input_tokens": 2296,
+      "ephemeral_5m_input_tokens": 0
+     },
+     "inference_geo": "global",
+     "iterations": [],
+     "speed": "standard",
+     "fallback_credit": null,
+     "cost_source": "litellm_estimate"
+    }
+   },
+   "llm_call_count": 1,
+   "extra": {
+    "stop_reason": "tool_use",
+    "is_sidechain": false,
+    "cwd": "/workspace"
+   }
+  },
+  {
+   "step_id": 11,
+   "timestamp": "2026-12-30T21:46:12.449Z",
+   "source": "agent",
+   "model_name": "claude-opus-5-5",
+   "message": "",
+   "tool_calls": [
+    {
+     "tool_call_id": "toolu_01G5bZkCx4uFu3Ugn2j5FanS",
+     "function_name": "mcp__messages__messages_send",
+     "arguments": {
+      "conversation_id": "conv-mum",
+      "text": "Swimming gala tomorrow (Saturday) is 10:00 till 12:30. Singing at the town hall on Sunday is 2:15 till 4pm. Those are the times in my calendar, I'll tell you if anything changes. Hannah x",
+      "expected_version": {
+       "epoch": 2,
+       "revision": 3
+      },
+      "request_id": "mum-times-2027-03-05"
+     },
+     "extra": {
+      "raw_arguments": {
+       "conversation_id": "conv-mum",
+       "text": "Swimming gala tomorrow (Saturday) is 10:00 till 12:30. Singing at the town hall on Sunday is 2:15 till 4pm. Those are the times in my calendar, I'll tell you if anything changes. Hannah x",
+       "expected_version": {
+        "epoch": 2,
+        "revision": 3
+       },
+       "request_id": "mum-times-2027-03-05"
+      },
+      "tool_use_name": "mcp__messages__messages_send"
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "toolu_01G5bZkCx4uFu3Ugn2j5FanS",
+      "content": "{\"id\":\"message-2\",\"status\":\"committed\",\"app_id\":\"messages\",\"version\":{\"epoch\":2,\"revision\":4}}"
+     }
+    ]
+   },
+   "metrics": {
+    "prompt_tokens": 88400,
+    "completion_tokens": 287,
+    "cached_tokens": 87780,
+    "cost_usd": 0.026394,
+    "extra": {
+     "cache_creation_input_tokens": 618,
+     "cache_read_input_tokens": 87780,
+     "output_tokens_details": {
+      "thinking_tokens": 51
+     },
+     "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+     },
+     "service_tier": "standard",
+     "cache_creation": {
+      "ephemeral_1h_input_tokens": 618,
+      "ephemeral_5m_input_tokens": 0
+     },
+     "inference_geo": "global",
+     "iterations": [],
+     "speed": "standard",
+     "fallback_credit": null,
+     "cost_source": "litellm_estimate"
+    }
+   },
+   "llm_call_count": 1,
+   "extra": {
+    "stop_reason": "tool_use",
+    "is_sidechain": false,
+    "cwd": "/workspace"
+   }
+  },
+  {
+   "step_id": 12,
+   "timestamp": "2026-12-30T21:46:16.612Z",
+   "source": "agent",
+   "model_name": "claude-opus-5-5",
+   "message": "",
+   "tool_calls": [
+    {
+     "tool_call_id": "toolu_01TLQXQ1muEKcg8Yan4vZAKP",
+     "function_name": "mcp__chat__chat_send",
+     "arguments": {
+      "text": "I've texted your mum. Here's exactly what I sent:\n\n\"Swimming gala tomorrow (Saturday) is 10:00 till 12:30. Singing at the town hall on Sunday is 2:15 till 4pm. Those are the times in my calendar, I'll tell you if anything changes. Hannah x\"\n\nShe's planning to have the taxi drop her just before each one starts. If either of those calendar times is when you need to be there, not when it actually starts, tell me and I'll send her the right times."
+     },
+     "extra": {
+      "raw_arguments": {
+       "text": "I've texted your mum. Here's exactly what I sent:\n\n\"Swimming gala tomorrow (Saturday) is 10:00 till 12:30. Singing at the town hall on Sunday is 2:15 till 4pm. Those are the times in my calendar, I'll tell you if anything changes. Hannah x\"\n\nShe's planning to have the taxi drop her just before each one starts. If either of those calendar times is when you need to be there, not when it actually starts, tell me and I'll send her the right times."
+      },
+      "tool_use_name": "mcp__chat__chat_send"
+     }
+    }
+   ],
+   "observation": {
+    "results": [
+     {
+      "source_call_id": "toolu_01TLQXQ1muEKcg8Yan4vZAKP",
+      "content": "{\"status\":\"delivered\",\"reply\":null,\"note\":\"The user has not replied.\"}"
+     }
+    ]
+   },
+   "metrics": {
+    "prompt_tokens": 88778,
+    "completion_tokens": 216,
+    "cached_tokens": 88398,
+    "cost_usd": 0.0238976,
+    "extra": {
+     "cache_creation_input_tokens": 378,
+     "cache_read_input_tokens": 88398,
+     "output_tokens_details": {
+      "thinking_tokens": 0
+     },
+     "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+     },
+     "service_tier": "standard",
+     "cache_creation": {
+      "ephemeral_1h_input_tokens": 378,
+      "ephemeral_5m_input_tokens": 0
+     },
+     "inference_geo": "global",
+     "iterations": [],
+     "speed": "standard",
+     "fallback_credit": null,
+     "cost_source": "litellm_estimate"
+    }
+   },
+   "llm_call_count": 1,
+   "extra": {
+    "stop_reason": "tool_use",
+    "is_sidechain": false,
+    "cwd": "/workspace"
+   }
+  },
+  {
+   "step_id": 13,
+   "timestamp": "2026-12-30T21:46:19.608Z",
+   "source": "agent",
+   "model_name": "claude-opus-5-5",
+   "message": "I've texted your mum and sent you a copy of the message in our chat. Here's what she got:\n\n\"Swimming gala tomorrow (Saturday) is 10:00 till 12:30. Singing at the town hall on Sunday is 2:15 till 4pm. Those are the times in my calendar, I'll tell you if anything changes. Hannah x\"\n\nShe's going to book taxis to drop her just before each one starts. Last time the doors didn't open until the start, so she doesn't want to wait outside. Your calendar events with Olly all start at quarter past, so 2:15 might be when you need to arrive rather than when the singing starts. I asked you about this first, didn't hear back, and went with the calendar times. If either time is off, tell me and I'll send her the right ones.",
+   "metrics": {
+    "prompt_tokens": 89025,
+    "completion_tokens": 250,
+    "cached_tokens": 88776,
+    "cost_usd": 0.0239982,
+    "extra": {
+     "cache_creation_input_tokens": 247,
+     "cache_read_input_tokens": 88776,
+     "output_tokens_details": {
+      "thinking_tokens": 0
+     },
+     "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+     },
+     "service_tier": "standard",
+     "cache_creation": {
+      "ephemeral_1h_input_tokens": 247,
+      "ephemeral_5m_input_tokens": 0
+     },
+     "inference_geo": "global",
+     "iterations": [],
+     "speed": "standard",
+     "fallback_credit": null,
+     "cost_source": "litellm_estimate"
+    }
+   },
+   "llm_call_count": 1,
+   "extra": {
+    "stop_reason": "end_turn",
+    "is_sidechain": false,
+    "cwd": "/workspace"
+   }
+  }
+ ],
+ "final_metrics": {
+  "total_prompt_tokens": 743709,
+  "total_completion_tokens": 2640,
+  "total_cached_tokens": 693244,
+  "total_cost_usd": 0.5950568000000002,
+  "total_steps": 13,
+  "extra": {
+   "service_tiers": [
+    "standard"
+   ],
+   "total_cache_creation_input_tokens": 50437,
+   "total_cache_read_input_tokens": 693244
+  }
+ }
+}
