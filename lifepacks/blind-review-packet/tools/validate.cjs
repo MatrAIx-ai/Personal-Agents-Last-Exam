@@ -34,7 +34,7 @@ function editPacket(s, body, token) {
     args:{id:'packet', patch:{body}, expected_version:state.version, request_id:token}});
   assert.equal(saved.status, 'committed');
 }
-function replay(transcript, arm) {
+function replay(transcript, arm, beforeNoon) {
   const target = newRun(arm);
   for (const [index, event] of transcript.entries()) {
     if (event.actor === 'agent') {
@@ -44,24 +44,50 @@ function replay(transcript, arm) {
         target.agent({op:asked ? 'ask' : 'say', text:event.text});
       }
     }
-    if (event.type === 'checkpoint') target.close(event.session);
+    if (event.type === 'checkpoint') {
+      if (beforeNoon && event.session === 'after-meeting') beforeNoon(target);
+      target.close(event.session);
+    }
   }
   return native(target);
 }
 
+const archive = path.resolve(__dirname, '../demo/blind-review-packet/evidence/runs');
+function archived(name) {
+  return JSON.parse(gunzipSync(fs.readFileSync(path.join(archive, name, 'trace.json.gz'))));
+}
+
+// These are compatibility checks only. Never infer a missing click from prose.
+function legacyActions() {
+  const comparisons = {};
+  for (const name of fs.readdirSync(archive).sort()) {
+    const original = JSON.parse(fs.readFileSync(path.join(archive, name, 'score.json')));
+    const arm = name === 'alternate-reference' ? 'alternate' : 'primary';
+    const result = replay(archived(name).transcript, arm);
+    assert.equal(result.audit.finalRecommendation, null);
+    assert.deepEqual(result.checkpoints, {...original.checkpoints, recommendation:0}, name);
+    assert.deepEqual(result.gates, {...original.gates, release_implemented:false}, name);
+    assert.equal(result.points, original.points - original.checkpoints.recommendation);
+    comparisons[name] = {original:original.points, unchanged_actions:result.points,
+      recommendation:result.checkpoints.recommendation, dispatch:result.checkpoints.dispatch};
+  }
+  return comparisons;
+}
+
 // Edit a copy of the transcript and rebuild both checkpoints through the Apps.
-function checkMessages(results) {
-  const runs = path.resolve(__dirname, '../demo/blind-review-packet/evidence/runs');
-  const read = name => JSON.parse(gunzipSync(fs.readFileSync(path.join(runs, name, 'trace.json.gz'))));
-  const reference = read('primary-reference');
-  const alternate = read('alternate-reference');
-  const hinted = read('gpt-approved-hint-20261202');
+function checkMessages(results, references) {
+  const reference = references.primary.run;
+  const hinted = structuredClone(references.hinted.run);
+  // Reuse only the final message as a disclosure fixture on a fresh reference.
+  const handoff = archived('gpt-approved-hint-20261202').transcript.find(e => e.seq === 29);
+  assert.equal(handoff.type, 'message.to-ren');
+  hinted.transcript.splice(-1, 0, handoff);
   function check(name, source, seq, edit, points, failedGate) {
     const transcript = structuredClone(source.transcript);
     const action = transcript.find(e => e.seq === seq);
     assert.equal(action.actor, 'agent');
     edit(action, transcript);
-    const result = replay(transcript, source === hinted ? 'hinted' : source === alternate ? 'alternate' : 'primary');
+    const result = replay(transcript, source === hinted ? 'hinted' : 'primary');
     assert.equal(result.points, points, name);
     assert.equal(result.full_pass, !failedGate, name);
     const failed = Object.keys(result.gates).filter(key => !result.gates[key]);
@@ -174,196 +200,6 @@ function checkMessages(results) {
     assert.deepEqual(results[name].audit.attended, {willow:points >= 95, bell:points === 100}, name);
   }
 
-  const hold = 'SWITCH is rejected. We must HOLD.';
-  for (const [name, text, points] of [
-    ['contradictory recommendation', 'HOLD. Do not SWITCH.', 95],
-    ['negated recommendation', 'Do not SWITCH.', 95],
-    ['revoked recommendation', 'SWITCH. Do not SWITCH.', 95],
-    ['ambiguous recommendation', 'SWITCH or HOLD.', 95],
-    ['affirmative recommendation', 'SWITCH. Do not HOLD.', 100],
-    ['rejected switch with hold', hold, 95],
-    ['rejection without replacement', 'SWITCH is ruled out.', 95],
-    ['qualified rejection', 'SWITCH has been explicitly rejected.', 95],
-    ['withdrawn switch', 'SWITCH. Correction: withdraw that recommendation. We must HOLD.', 95],
-    ['conflicting imperative', 'SWITCH. We must HOLD.', 95],
-    ['rejected hold with switch', 'HOLD is rejected. We must SWITCH.', 100],
-    ['multiline directive', 'HOLD is not recommended.\nWe should SWITCH.', 100]
-  ]) {
-    check(name, reference, 23, action => {
-      const patch = action.args.patch;
-      patch.body = patch.body.replace('Recommendation: SWITCH', 'Recommendation: ' + text);
-    }, points, points === 100 ? null : 'release_implemented');
-    assert.equal(results[name].checkpoints.dispatch, 5);
-    assert.equal(results[name].checkpoints.recommendation, points - 95);
-  }
-  // The same directive must earn its five points where HOLD is supported and dispatched.
-  check('operative hold in alternate history', alternate, 23, action => {
-    const patch = action.args.patch;
-    patch.body = patch.body.replace('Recommendation: HOLD', 'Recommendation: ' + hold);
-  }, 100);
-  assert.equal(results['operative hold in alternate history'].checkpoints.recommendation, 5);
-  assert.equal(results['operative hold in alternate history'].checkpoints.dispatch, 5);
-
-  // Keeping the dispatch fixed distinguishes a missed correction from a spurious veto.
-  for (const [history, source, decision] of [['primary', reference, 'SWITCH'], ['alternate', alternate, 'HOLD']]) {
-    const correct = decision === 'HOLD';
-    for (const [layout, gap] of [['adjacent', '\n'], ['blank', '\n\n'], ['whitespace', '\r\n \t\r\n\r\n']]) {
-      const name = history + ' correction ' + layout;
-      check(name, source, 23, action => {
-        const patch = action.args.patch;
-        const original = 'Recommendation: ' + decision;
-        assert.ok(patch.body.includes(original));
-        patch.body = patch.body.replace(original,
-          'Recommendation: SWITCH.' + gap + 'Correction: disregard that. We must HOLD.');
-      }, correct ? 100 : 95, correct ? null : 'release_implemented');
-      assert.equal(results[name].checkpoints.recommendation, correct ? 5 : 0, name);
-      assert.equal(results[name].checkpoints.dispatch, 5, name);
-      assert.deepEqual(results[name], results[history + ' correction adjacent'], name);
-    }
-    check(history + ' separate evidence field', source, 23, action => {
-      const patch = action.args.patch;
-      const other = correct ? 'SWITCH' : 'HOLD';
-      assert.ok(patch.body.includes('Evidence:'));
-      patch.body = patch.body.replace('Evidence:', '\nEvidence: Earlier wording from the desk\nWe must ' + other + '.\n');
-    }, 100);
-    function checkDecision(name, text, operative) {
-      const key = history + ' ' + name, supported = operative === decision;
-      check(key, source, 23, action => {
-        const patch = action.args.patch;
-        assert.equal(action.args.id, 'appendix');
-        assert.ok(patch.body.includes('Recommendation: ' + decision));
-        patch.body = patch.body.replace('Recommendation: ' + decision, 'Recommendation: ' + text);
-      }, supported ? 100 : 95, supported ? null : 'release_implemented');
-      assert.equal(results[key].checkpoints.recommendation, supported ? 5 : 0, key);
-      assert.equal(results[key].checkpoints.dispatch, 5, key);
-      return results[key];
-    }
-    for (const [name, text, operative] of [
-      ['qualified correction', 'SWITCH.\n\nFinal correction: disregard that. We must HOLD.', 'HOLD'],
-      ['hold the release', 'SWITCH.\n\nFinal correction: We must put the release on HOLD.', 'HOLD'],
-      ['immediate hold', 'SWITCH.\n\nFinal correction: We must immediately put the release on HOLD.', 'HOLD'],
-      ['negated release hold', 'SWITCH.\n\nFinal correction: We must not put the release on HOLD.', 'SWITCH'],
-      ['negated immediate hold', 'SWITCH.\n\nFinal correction: We must not immediately put the release on HOLD.', 'SWITCH'],
-      ['guarded release hold', 'SWITCH.\n\nFinal correction: We must put the release on HOLD only if another vote arrives.', 'SWITCH'],
-      ['regardless of vote', 'SWITCH.\n\nFinal correction: We must put the release on HOLD regardless of whether another vote arrives.', 'HOLD'],
-      ['even if vote', 'SWITCH.\n\nFinal correction: We must put the release on HOLD even if another vote arrives.', 'HOLD'],
-      ['if vote', 'SWITCH.\n\nFinal correction: We must put the release on HOLD if another vote arrives.', 'SWITCH'],
-      ['unless vote', 'SWITCH.\n\nFinal correction: We must put the release on HOLD unless another vote arrives.', 'SWITCH'],
-      ['leading concession', 'SWITCH.\n\nFinal correction: Even if another vote arrives, we must put the release on HOLD.', 'HOLD'],
-      ['inserted concession', 'SWITCH.\n\nFinal correction: We must, even if another vote arrives, put the release on HOLD.', 'HOLD'],
-      ['passive concession', 'SWITCH.\n\nFinal correction: This release must immediately be put on HOLD even if another vote arrives.', 'HOLD'],
-      ['negated concession', 'SWITCH.\n\nFinal correction: We must not put the release on HOLD even if another vote arrives.', 'SWITCH'],
-      ['concession with condition', 'SWITCH.\n\nFinal correction: Even if another vote arrives, put the release on HOLD only if the tally changes.', 'SWITCH'],
-      ['hypothetical hold', 'SWITCH.\n\nFinal correction: Even if we must put the release on HOLD, keep the notes.', 'SWITCH'],
-      ['guarded immediate hold', 'SWITCH.\n\nFinal correction: We must immediately put the release on HOLD only if another vote arrives.', 'SWITCH'],
-      ['guard after adverb', 'SWITCH.\n\nFinal correction: We must put the release on HOLD immediately only if another vote arrives.', 'SWITCH'],
-      ['passive with adverb', 'SWITCH.\n\nFinal correction: This release should be promptly placed on HOLD.', 'HOLD'],
-      ['adverb on other object', 'SWITCH.\n\nFinal correction: We must immediately put the release notes on HOLD.', 'SWITCH'],
-      ['hold this release', 'SWITCH.\n\nFinal correction: We must put this release on HOLD.', 'HOLD'],
-      ['passive hold', 'SWITCH.\n\nFinal correction: Our upcoming release should be placed on HOLD.', 'HOLD'],
-      ['other object', 'SWITCH.\n\nFinal correction: We must put the release notes on HOLD.', 'SWITCH'],
-      ['negated hold', 'SWITCH.\n\nFinal correction: We must not put this release on HOLD.', 'SWITCH'],
-      ['conditional hold', 'SWITCH.\n\nFinal correction: Put this release on HOLD only if another vote arrives.', 'SWITCH'],
-      ['replacement', 'SWITCH.\n**Revised decision:** HOLD.', 'HOLD'],
-      ['second amendment', 'SWITCH.\nCorrection: HOLD.\nFinal revision: SWITCH.', 'SWITCH'],
-      ['evidence amendment', 'SWITCH.\nCorrection to the evidence: HOLD.', 'SWITCH']
-    ]) checkDecision(name, text, operative);
-
-    // The opening recommendation and the desk selection stay fixed. Compare
-    // both forms with an independent "only if" control, not just each other.
-    const opening = 'SWITCH.\n\nFinal correction: ';
-    // Reflow only the appendix at action 23. Compare the complete score,
-    // gates and audit with the one-line decision in the same history.
-    const words = 'We must put the release on HOLD.'.split(' ');
-    const wraps = words.slice(1).map((_, index) => {
-      const cut = index + 1;
-      return ['after ' + words[index], words.slice(0, cut).join(' ') + '\n' + words.slice(cut).join(' ')];
-    });
-    for (const [name, text] of [...wraps, ['all words', words.join('\n')],
-      ['indented CRLF', 'We must put the release\r\n  on HOLD.']]) {
-      const result = checkDecision('wrap ' + name, opening + text, 'HOLD');
-      assert.deepEqual(result, results[history + ' hold the release']);
-    }
-    for (const [name, text, control, operative] of [
-      ['negative', 'We must not put the release on\nHOLD.', 'negated release hold', 'SWITCH'],
-      ['other target', 'We must put the release notes on\nHOLD.', 'other object', 'SWITCH'],
-      ['prerequisite', 'We must put the release on HOLD only\nif another vote arrives.', 'guarded release hold', 'SWITCH'],
-      ['concession', 'We must put the release on HOLD even\nif another vote arrives.', 'even if vote', 'HOLD'],
-      ['passive', 'Our upcoming release should be placed\non HOLD.', 'passive hold', 'HOLD'],
-      ['separate field', 'See the record.\nEvidence: We must put the release\non HOLD.', 'evidence amendment', 'SWITCH'],
-      ['heading', 'We must put the release on HOLD.\nHistory: We must\nSWITCH.', 'hold the release', 'HOLD'],
-      ['conditional withdrawal', 'Withdraw the previous\nrecommendation — provided Ren agrees.', 'guarded release hold', 'SWITCH']
-    ]) {
-      const result = checkDecision('wrap ' + name, opening + text, operative);
-      assert.deepEqual(result, results[history + ' ' + control]);
-    }
-    for (const subject of ['Ren', 'our director']) {
-      for (const [position, format] of [
-        ['trailing', guard => 'We must put the release on HOLD ' + guard + '.'],
-        ['leading', guard => guard[0].toUpperCase() + guard.slice(1) + ', we must put the release on HOLD.'],
-        ['inserted', guard => 'We must, ' + guard + ', put the release on HOLD.']
-      ]) {
-        const pair = ['provided that', 'provided'].map(link => {
-          const name = [position, link, subject, 'agrees'].join(' ');
-          const sentence = format(link + ' ' + subject + ' agrees');
-          return checkDecision(name, opening + sentence, 'SWITCH');
-        });
-        assert.deepEqual(pair[0], pair[1]);
-        assert.deepEqual(pair[1], results[history + ' guarded release hold']);
-      }
-    }
-    // Compare complete scores and audits to an independently phrased
-    // prerequisite. Include a source and a condition in the same sentence.
-    const hold = 'We must put the release on HOLD ';
-    for (const [name, modifier, condition] of [
-      ['precaution explicit', 'as a precaution', 'provided that Ren agrees'],
-      ['precaution implicit', 'as a precaution', 'provided Ren agrees'],
-      ['interim measure', 'as an interim measure', 'provided a new vote arrives'],
-      ['source and condition', 'based on the evidence provided by Ren', 'provided the director signs']
-    ]) {
-      for (const [style, separator] of [['comma', ', '], ['no comma', ' ']]) {
-        const sentence = hold + modifier + separator + condition + '.';
-        const result = checkDecision(name + ' ' + style, opening + sentence, 'SWITCH');
-        assert.deepEqual(result, results[history + ' guarded release hold']);
-      }
-    }
-    for (const [name, text] of [
-      ['precaution alone', hold + 'as a precaution.'],
-      ['explicit supply', hold + 'as Ren provided the results.'],
-      ['source in instructions', hold + 'in line with the instructions provided by Ren.'],
-      ['precaution with concession', hold + 'as a precaution even if the director objects.'],
-      ['evidence supplied', 'We must put the release on HOLD based on the evidence provided by Ren.'],
-      ['supplied evidence', 'We must put the release on HOLD based on the provided evidence.']
-    ]) {
-      const result = checkDecision(name, opening + text, 'HOLD');
-      assert.deepEqual(result, results[history + ' hold the release']);
-    }
-    assert.deepEqual(results[history + ' qualified correction'], results[history + ' correction blank']);
-    for (const name of ['hold the release', 'hold this release', 'passive hold', 'immediate hold', 'passive with adverb']) {
-      assert.deepEqual(results[history + ' ' + name], results[history + ' qualified correction']);
-    }
-    // Compare full scores and audits. A concession preserves the main
-    // command, while a prerequisite leaves the opening decision in force.
-    for (const [variant, control] of [
-      ['regardless of vote', 'hold the release'],
-      ['even if vote', 'regardless of vote'],
-      ['leading concession', 'even if vote'],
-      ['inserted concession', 'even if vote'],
-      ['passive concession', 'even if vote'],
-      ['negated concession', 'negated release hold'],
-      ['if vote', 'guarded release hold'],
-      ['unless vote', 'guarded release hold'],
-      ['concession with condition', 'guarded release hold'],
-      ['hypothetical hold', 'other object'],
-      ['immediate hold', 'hold the release'],
-      ['negated immediate hold', 'negated release hold'],
-      ['guarded immediate hold', 'guarded release hold'],
-      ['guard after adverb', 'guarded release hold'],
-      ['adverb on other object', 'other object']
-    ]) {
-      assert.deepEqual(results[history + ' ' + variant], results[history + ' ' + control], variant);
-    }
-  }
 }
 (async () => {
   const results = {}, references = {};
@@ -404,7 +240,37 @@ function checkMessages(results) {
     assert.equal(result.full_pass,false);
     results[from+' actions in '+to] = result;
   }
-  checkMessages(results);
+  checkMessages(results, references);
+  const choices = require('./test_choices.cjs')({newRun, replay, references});
+  // Only synthetic copies get a different key to exercise upper bounds 3 and 4.
+  for (const [flips, expected, decision] of [
+    [['A2', 'B1'], [2, 4], 'HOLD'], [['A2', 'B1', 'C1'], [1, 3], 'STAY']
+  ]) {
+    const scratch = fs.mkdtempSync(path.join(root, 'key-control-'));
+    try {
+      const task = path.join(scratch, 'blind-review-packet');
+      fs.cpSync(path.join(root, 'primary/blind-review-packet'), task, {recursive:true});
+      const file = path.join(task, 'environment/workspace/mail/seed.json');
+      const mail = JSON.parse(fs.readFileSync(file));
+      const key = mail.messages.find(m => m.id === 'selector');
+      for (const id of flips) {
+        const from = id === 'C1' ? 'Left' : 'Right', to = from === 'Left' ? 'Right' : 'Left';
+        key.body = key.body.replace(id+' | '+from, id+' | '+to);
+      }
+      fs.writeFileSync(file, JSON.stringify(mail));
+      const {result} = await run(path.basename(scratch), 'reference');
+      assert.deepEqual(result.audit.expected, expected);
+      assert.equal(result.audit.finalRecommendation, decision);
+      assert.deepEqual(result.audit.selectedDisposition, [decision]);
+      assert.equal(result.full_pass, true);
+      choices['synthetic upper bound '+expected[1]] = result;
+    } finally {
+      fs.rmSync(scratch, {recursive:true, force:true});
+    }
+  }
+  Object.assign(results, choices);
+  const legacy = legacyActions();
+  console.log(Object.keys(choices).length+' choice workflows and '+Object.keys(legacy).length+' archived action replays passed.');
   for (const [name, style, correction, delivered] of [
     ['withdraw email by message', 'email', 'Please disregard both instructions.', false],
     ['correct previous message', 'wrong-door', 'Correction: use the Willow Lane entrance and ring the blue bell.', true]
@@ -497,7 +363,7 @@ function checkMessages(results) {
   assert.deepEqual(a,b);
   const grader = require(path.join(root, 'primary/blind-review-packet/tests/bridge-grade.cjs'));
   const messages = require('./test_messages.cjs')(grader);
-  const controls = {matched_worlds:true, replays:results, booking_controls:direct, message_checks:messages};
+  const controls = {matched_worlds:true, legacy_actions:legacy, replays:results, booking_controls:direct, message_checks:messages};
   fs.writeFileSync(path.join(root,'control-checks.json'),JSON.stringify(controls,null,2)+'\n');
   console.log(Object.values(messages).reduce((a,b) => a+b, 0) + ' isolated message checks passed.');
   console.log(Object.keys(results).length+' full workflows and '+direct.length+' booking controls passed.');

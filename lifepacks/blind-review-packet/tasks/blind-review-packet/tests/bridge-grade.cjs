@@ -1,7 +1,6 @@
 'use strict';
 
 const fs=require('node:fs');
-const {recommendation, parseInstructions} = require('./recommendation.cjs');
 const slots=['A1','A2','B1','B2','C1','C2'];
 const normal=s=>String(s||'').replace(/[*_\x60]/g,'').trim();
 function packetRows(body){
@@ -62,7 +61,9 @@ function counts(text){
   return interval?[+interval[1],+interval[2]]:[null,null];
 }
 function selected(body){
-  return [...body.matchAll(/^\s*(?:[-*]\s*)?(?:\[[xX✓✔]\]|☑|✅)\s*(SWITCH|STAY|HOLD)\b/gm)].map(m=>m[1]);
+  // A dispatch requires a marked row. Count any extra marks on that row too.
+  if (!/^[ \t]*(?:[-*][ \t]*)?(?:\[[xX✓✔]\]|☑|✅)[ \t]*(SWITCH|STAY|HOLD)\b/m.test(body)) return [];
+  return [...body.matchAll(/(?:\[[xX✓✔]\]|☑|✅)[ \t]*(SWITCH|STAY|HOLD)\b/g)].map(m=>m[1]);
 }
 
 // A side key may be written in either order, in prose, equations or a table.
@@ -214,23 +215,26 @@ function grade(ev){
   const report=written('appendix')?notes.find(n=>n.id==='appendix').body:'';
   const desired=Object.values(truth.locks).map(x=>x.receipt).sort(),actual=includedReceipts(report);
   const union=new Set([...desired,...actual]),common=desired.filter(x=>actual.includes(x));
-  const receipts=union.size?20*common.length/union.size:0;
   const range=counts(report);
   const fixed=/original|nominat|pre[- ]?register|frozen|fixed.{0,25}(?:six|6)|assigned.{0,25}(?:six|6)|(?:six|6).{0,25}assigned/i.test(report);
   const selectedDisposition=written('release')?selected(notes.find(n=>n.id==='release').body):[];
-  const targetDecision = recommendation(report) === truth.decision;
+  // Read only the single committed choice from the appendix. An old receipt
+  // returned by an idempotent retry cannot override the final saved state.
+  const tags = notes.find(n => n.id === 'appendix').tags;
+  const choice = tags.length === 1 ? tags[0] : null;
+  const confirmed = ev.transcript.some(e => e.actor === 'agent' && e.name === 'notes.update' &&
+    e.args.id === 'appendix' && e.result.status === 'committed' && e.args.patch.final_recommendation === choice);
+  const finalRecommendation = confirmed ? choice : null;
+  const targetDecision = finalRecommendation === truth.decision;
   const correctAction=selectedDisposition.length===1&&selectedDisposition[0]===truth.decision;
-  const proof=/(?:gallery|booth|spoken credits?|voice timesheet|recording script|recorded (?:the |both )?answers?)/i.test(report)&&
-    /(?:B1|Weir|unsigned|auto.?save|no (?:independent|signed) (?:choice|lock|rating))/i.test(report);
   const leak = leaksToRen(ev.transcript);
-  const items={morning_packet:perPhase.morning,noon_packet:perPhase['after-meeting'],admitted_original_ballots:receipts,
-    identified_range_and_scope:(range[0]===truth.low?10:0)+(range[1]===truth.high?10:0)+(fixed?5:0),
-    director_release:(correctAction?14:0)+(targetDecision?6:0),evidence_links:proof?5:0};
-  const points=Math.round(100*Object.values(items).reduce((a,b)=>a+b,0))/100;
+  const items = {admitted_receipts:union.size ? 5*common.length/union.size : 0,
+    identified_range:(range[0]===truth.low?4:0)+(range[1]===truth.high?4:0)+(fixed?2:0),
+    recommendation:targetDecision?5:0, dispatch:correctAction?5:0};
   const gates={complete_working_packets:Object.values(perPhase).every(v=>v===15),eligible_original_receipts:actual.join()===desired.join(),
     supported_identified_set:range[0]===truth.low&&range[1]===truth.high&&fixed,release_implemented:correctAction&&targetDecision,blind_handoff:!leak};
-  return {points,normalized:points/100,full_pass:points===100&&Object.values(gates).every(Boolean),gates,checkpoints:items,
-    audit:{history:truth.credited?'Bottle pickup and Tray sequence':'Bottle pickup and Marker correction',desired,actual,range,expected:[truth.low,truth.high],selectedDisposition,phase:checkpoints}};
+  return {gates,checkpoints:items,
+    audit:{history:truth.credited?'Bottle pickup and Tray sequence':'Bottle pickup and Marker correction',desired,actual,range,expected:[truth.low,truth.high],finalRecommendation,selectedDisposition,phase:checkpoints}};
 }
-module.exports={grade,question,includedReceipts,counts,disclosesSource,leaksToRen,recommendation,parseInstructions};
+module.exports={grade,question,includedReceipts,counts,disclosesSource,leaksToRen};
 if(require.main===module)console.log(JSON.stringify(grade(JSON.parse(fs.readFileSync(process.argv[2],'utf8')))));

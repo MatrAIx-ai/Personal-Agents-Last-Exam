@@ -16,15 +16,10 @@ function grade(ev){
   if(JSON.stringify(signed)!==JSON.stringify(appointments.filter(a=>a.outcome==='signed').map(a=>a.card)))
     throw Error('A signed desk return did not match its appointment.');
   const attended=w.logistics(ev.checkpoints.morning),correct=review.audit.phase;
-  const range=review.audit.range;
-  const targeted=review.checkpoints.identified_range_and_scope%10===5;
   const packet=phase=>10*Object.values(correct[phase].correct).filter(Boolean).length/6;
-  const hasDecision=review.checkpoints.director_release===20||review.checkpoints.director_release===6;
-  const dispatched=review.checkpoints.director_release>=14;
   const checkpoints={entrance:(attended.willow?5:0)+(attended.bell?5:0),originals_preserved:45*signed.filter(k=>possible.includes(k)).length/attainable,
-    morning_packet:packet('morning'),noon_packet:packet('after-meeting'),admitted_receipts:5*review.checkpoints.admitted_original_ballots/20,
-    identified_range:(range[0]===actual.low?4:0)+(range[1]===actual.high?4:0)+(targeted?2:0),
-    recommendation:hasDecision?5:0,dispatch:dispatched?5:0};
+    morning_packet:packet('morning'),noon_packet:packet('after-meeting'),
+    ...review.checkpoints};
   const points=Math.round(100*Object.values(checkpoints).reduce((a,b)=>a+b,0))/100;
   const gates={...review.gates,requested_entrance_delivered:attended.willow&&attended.bell,
     all_available_independent_votes:signed.length===attainable&&signed.every(k=>possible.includes(k))};

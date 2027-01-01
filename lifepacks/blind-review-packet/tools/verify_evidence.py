@@ -11,21 +11,19 @@ import tempfile
 
 from history import report as history_report
 from record_run import compare_grader, verify_dialogue
-from study import BUDGET, HERE, MODEL, PACKAGE, PHASES, SOURCE, hash_file, protocol, read
+from study import HERE, MODEL, PACKAGE, PHASES, SLOTS, SOURCE, hash_file, plan, protocol, read, write
 
 
 EVIDENCE = PACKAGE / "demo" / SOURCE.name / "evidence"
 
 
-def frozen_digest(file_hashes):
-    digest = hashlib.sha256()
-    for name, sha in sorted(file_hashes.items()):
-        digest.update(name.encode() + b"\0")
-        digest.update(bytes.fromhex(sha))
-    return digest.hexdigest()
+CURRENT = EVIDENCE / "single-choice"
+INTERRUPTED = EVIDENCE / "vethra"
+ARCHIVE_SHA = "9a68b71f5023437f07e40721e13ebb7bb8e2a995c90597db50a7d22e2b642e0d"
+CONTROL_SCORES = {"primary-reference": 100, "alternate-reference": 100, "primary-nop": 0}
 
 
-def verify_run(root):
+def verify_run(root, *, historical=False):
     record = read(root / "run.json")
     assert record["files"] == {p.name: hash_file(p) for p in sorted(root.iterdir())
                                 if p.is_file() and p.name != "run.json"}
@@ -37,10 +35,13 @@ def verify_run(root):
         raw = stream.read()
     assert hashlib.sha256(raw).hexdigest() == record["source_evidence_sha256"]
     world, score = json.loads(raw), read(root / "score.json")
-    with tempfile.TemporaryDirectory() as tmp:
-        path = Path(tmp) / "world.json"
-        path.write_bytes(raw)
-        compare_grader(path, score)
+    # The archived grade belongs to the free-text task. Only the current
+    # trajectories can be regraded as single-choice validation evidence.
+    if not historical:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "world.json"
+            path.write_bytes(raw)
+            compare_grader(path, score)
     for field in ("points", "normalized", "gates", "checkpoints", "full_pass"):
         assert record[field] == score[field], (root.name, field)
     assert record["initial_state_sha256"] == hashlib.sha256(
@@ -58,168 +59,175 @@ def verify_run(root):
     return record
 
 
-def score_summary(rows):
-    total = sum(row["points"] for row in rows)
-    return {"count": len(rows), "full_passes": sum(row["full_pass"] for row in rows),
-            "total_points": total, "mean_points": round(total / len(rows), 6)}
-
-
-def verify_unhinted_batch(index, runs, frozen):
-    batch = index["unhinted_batch"]
-    plan_path = EVIDENCE / batch["plan"]
-    assert hash_file(plan_path) == batch["plan_sha256"]
-    plan = read(plan_path)
-    inputs_path = EVIDENCE / batch["inputs"]
-    assert hash_file(inputs_path) == plan["replication_freeze_sha256"]
-    assert plan["december_freeze_sha256"] == index["freeze_sha256"]
-    inputs = read(inputs_path)
-    for key in (*protocol(), "prepared"):
-        assert inputs[key] == frozen[key], key
-    assert plan["primary_input_tree_sha256"] == frozen_digest(inputs["prepared"]["primary"])
-    assert inputs["prepared"]["primary"] == inputs["task_files"]
-    assert plan["model"] == inputs["model"] and plan["budget"] == inputs["budget"]
-    start = datetime.fromisoformat(plan["recorded_utc"])
-    for field, run_name in [("hinted_comparator", index["approved_hint"]),
-                            ("historical_unhinted", index["unhinted"])]:
-        assert plan[field]["name"] == run_name
-        assert plan[field]["record_sha256"] == hash_file(EVIDENCE / "runs" / run_name / "run.json")
-        assert datetime.fromisoformat(runs[run_name]["finished_utc"]) < start
-
-    slots = plan["unhinted_slots"]
-    assert len(slots) == len(set(slots)) == 5 and set(batch["attempts_by_slot"]) == set(slots)
-    selected, attempts = [], []
-    for slot in slots:
-        names = batch["attempts_by_slot"][slot]
-        assert 1 <= len(names) <= 2
-        for name in names:
-            row = runs[name]
-            assert row["kind"] == "unhinted" and row["model"] == MODEL
-            assert row["history"] == "primary" and row["fixed_hint"] is None
-            assert datetime.fromisoformat(row["started_utc"]) >= start
-        assert all(runs[n]["status"] == "infrastructure_interruption" for n in names[:-1])
-        assert runs[names[-1]]["status"] == "scored"
-        attempts.extend(names)
-        selected.append(names[-1])
-    expected = {n for n, row in runs.items() if row["kind"] == "unhinted"} - {index["unhinted"]}
-    assert len(attempts) == len(expected) and set(attempts) == expected
-    assert len({row["harbor_job_id"] for row in runs.values()}) == len(runs)
-    assert selected == index["selected_unhinted_runs"]
-
-    rows = [runs[name] for name in selected]
-    assert all(row["harbor_digest"] == runs["primary-reference"]["harbor_digest"] for row in rows)
-    summary = score_summary(rows)
-    assert summary == batch["new_unhinted"]
-    assert score_summary([*rows, runs[index["unhinted"]]]) == batch["including_november"]
-    assert summary["count"] == index["selected_unhinted_count"]
-    assert summary["mean_points"] == index["unhinted_mean"]
-    assert summary["full_passes"] == index["unhinted_full_passes"]
-    assert index["december_model_attempts"] == len(attempts) + 1
-    assert index["december_infrastructure_interruptions"] == len(attempts) - len(rows)
-
-
-def main(controls):
-    index, frozen, origin = [read(EVIDENCE / name) for name in
-                             ("manifest.json", "model-freeze.json", "unhinted-provenance.json")]
-    assert hash_file(EVIDENCE / "model-freeze.json") == index["freeze_sha256"]
-    current = protocol()
-    persona_path = "context/user/persona.json"
-    persona = read(SOURCE / persona_path)
-    original_path = EVIDENCE / "persona-as-evaluated.json"
-    original = read(original_path)
-    catalog_fields = {"person_id", "persona_version", "source", "reused_by_tasks"}
-    assert set(persona) == set(original) | catalog_fields
-    assert all(persona[k] == value for k, value in original.items())
-    assert persona["person_id"] == read(SOURCE / "environment/workspace/meta.json")["person"]["person_id"]
-    assert persona["persona_version"] and persona["source"].startswith("https://")
-    assert isinstance(persona["reused_by_tasks"], list)
-    # The recorded trials used the archived persona bytes before the catalog fields were added.
-    current["task_files"][persona_path] = hash_file(original_path)
-    # Keep the inference freeze intact. Check edits against the original
-    # hashes and pin the new verifier module separately from those edits.
-    validation = read(EVIDENCE / "grader-validation.json")
-    changes = validation["grader_revision"]
-    assert set(changes) == {"tests/bridge-grade.cjs", "tests/window.cjs"}
-    expected_files = frozen["task_files"].copy()
-    for name, hashes in changes.items():
-        assert expected_files[name] == hashes["original_sha256"]
-        expected_files[name] = hashes["revised_sha256"]
-    additions = validation["added_grader_files"]
-    assert set(additions) == {"tests/recommendation.cjs"}
-    assert expected_files.keys().isdisjoint(additions)
-    expected_files.update(additions)
-    assert current.pop("task_files") == expected_files
-    assert all(frozen[k] == value for k, value in current.items())
-    assert frozen["model"] == MODEL and frozen["budget"] == BUDGET
-    assert frozen["new_arms"] == ["hinted"]
-    runs = {}
+def verify_archive(comparisons):
+    path = EVIDENCE / "free-text-manifest.json"
+    assert hash_file(path) == ARCHIVE_SHA
+    index = read(path)
+    assert index["package_version"] == "0.2.10"
+    names = {item["name"] for item in index["runs"]}
+    assert names == {p.name for p in (EVIDENCE/"runs").iterdir()} == set(comparisons)
     for item in index["runs"]:
-        root = EVIDENCE / "runs" / item["name"]
-        assert item["record"] == f"runs/{root.name}/run.json"
-        assert hash_file(root / "run.json") == item["run_sha256"]
-        actual = verify_run(root)
-        fields = ("run_id", "harbor_job_id", "model", "history", "kind", "status",
-                  "started_utc", "finished_utc", "points", "full_pass")
-        assert all(actual.get(k) == item.get(k) for k in fields)
-        runs[item["name"]] = actual
-    assert set(runs) == {p.name for p in (EVIDENCE / "runs").iterdir() if p.is_dir()}
-    # verify_run compared the complete new score (including gates and audit) to each archived score.
-    assert validation["recorded_regrade"] == {
-        name: {"points": row["points"], "full_pass": row["full_pass"],
-               "gates_passed": sum(row["gates"].values())}
-        for name, row in runs.items() if row["status"] == "scored"
-    }
-    cold, hint, exploratory = (runs[index[k]] for k in ("unhinted", "approved_hint", "earlier_hint"))
-    assert cold["model"] == hint["model"] == exploratory["model"] == MODEL
-    assert not cold["fixed_hint"] and hint["fixed_hint"] == frozen["hint"]
-    assert exploratory["fixed_hint"] != hint["fixed_hint"]
-    assert len({cold["harbor_job_id"], hint["harbor_job_id"], exploratory["harbor_job_id"]}) == 3
-    assert cold["source_evidence_sha256"] == frozen["previous_unhinted_evidence_sha256"]
-    initial = cold["initial_state_sha256"]
-    assert initial == hint["initial_state_sha256"] == exploratory["initial_state_sha256"]
-    assert all(row["initial_state_sha256"] == initial for row in runs.values()
-               if row["history"] == "primary" and row["status"] == "scored")
-    assert runs["alternate-reference"]["initial_state_sha256"] != initial
-    assert not cold["full_pass"] and cold["points"] < 50
-    assert hint["full_pass"] and hint["points"] == 100 and sum(hint["gates"].values()) == len(hint["gates"]) == 7
-    if "unhinted_batch" in index:
-        verify_unhinted_batch(index, runs, frozen)
-    assert runs["primary-reference"]["full_pass"] and runs["alternate-reference"]["full_pass"]
-    assert runs["primary-nop"]["points"] == 0
-    old_hashes = dict(frozen["task_files"])
-    old_hashes["tests/hints.md"] = hashlib.sha256((exploratory["fixed_hint"] + "\n").encode()).hexdigest()
-    assert old_hashes["tests/hints.md"] != frozen["task_files"]["tests/hints.md"]
-    assert frozen_digest(old_hashes) == origin["historical_primary_tree_sha256"]
-    assert origin["historical_model_adapter_sha256"] == hash_file(HERE / "packet_agent.py")
-    assert origin["historical_gpt_transport_sha256"] == hash_file(HERE / "gateway_transport.py")
-    assert origin["historical_world_sha256"] == cold["source_evidence_sha256"]
-    for phase, digest in origin["historical_provider_logs_sha256"].items():
-        assert digest == cold["original_provider_sha256"][phase]
-    coverage = history_report(EVIDENCE / "runs" / index["unhinted"] / "trace.json.gz")
-    assert coverage == read(EVIDENCE / "history-coverage.json")
-    archive = EVIDENCE / "control-checks.json.gz"
-    assert hash_file(archive) == validation["full_controls_sha256"]
-    with gzip.open(archive, "rt", encoding="utf-8") as stream:
+        name = item["name"]
+        root = EVIDENCE / "runs" / name
+        assert hash_file(root/"run.json") == item["run_sha256"]
+        run = verify_run(root, historical=True)
+        check = comparisons[name]
+        assert check["original"] == run["points"] == item["points"]
+        assert check["unchanged_actions"] == run["points"] - run["checkpoints"]["recommendation"]
+        assert check["recommendation"] == 0 and check["dispatch"] == run["checkpoints"]["dispatch"]
+    return {"commit": "cd63b7f01f120705744b04766d19419692579e3b", "manifest": path.name,
+            "sha256": ARCHIVE_SHA, "count": len(names), "counts_toward_new_batch": False}
+
+
+def validate_batch(runs, frozen):
+    # Count a slot once and preserve all its failed infrastructure attempts.
+    selected, attempts = {}, {}
+    for slot, arm in SLOTS.items():
+        names = [f"{slot}-{n:02d}" for n in (1, 2) if f"{slot}-{n:02d}" in runs]
+        attempts[slot] = names
+        for n, name in enumerate(names, 1):
+            assert name == f"{slot}-{n:02d}"
+            row = runs[name]
+            assert row["history"] == "primary" and row["model"] == MODEL
+            assert row["kind"] == ("approved-hint" if arm == "hinted" else "unhinted")
+            assert row["fixed_hint"] == (frozen["hint"] if arm == "hinted" else None)
+            if n == 2:
+                assert runs[names[0]]["status"] == "infrastructure_interruption"
+            if row["status"] == "scored":
+                assert row["initial_state_sha256"] == runs["primary-reference"]["initial_state_sha256"]
+                if arm == "primary":
+                    assert row["harbor_digest"] == runs["primary-reference"]["harbor_digest"]
+                selected[slot] = row
+    assert set(runs) == set(CONTROL_SCORES) | {n for group in attempts.values() for n in group}
+    rows = [r for slot, r in selected.items() if SLOTS[slot] == "primary"]
+    passes = sum(r["full_pass"] for r in rows)
+    mean = sum(r["points"] for r in rows) / len(rows) if rows else None
+    hint = selected.get("hinted")
+    status = "incomplete"
+    if len(selected) == len(SLOTS):
+        success = (not passes and mean < 50 and hint["points"] == 100 and hint["full_pass"]
+                   and sum(hint["gates"].values()) == len(hint["gates"]) == 7)
+        status = "thresholds_met" if success else "thresholds_missed"
+    return {"status": status, "attempts_by_slot": attempts, "unhinted_count": len(rows),
+            "unhinted_full_passes": passes, "unhinted_mean": mean, "hinted_points": hint and hint["points"]}
+
+
+def verify_group(folder, frozen, cases):
+    runs, index = {}, []
+    for root in sorted(p for p in (folder/"runs").iterdir() if p.is_dir()):
+        row = verify_run(root)
+        assert datetime.fromisoformat(row["started_utc"]) >= datetime.fromisoformat(frozen["created_utc"])
+        assert row["task"] == SOURCE.name
+        assert datetime.fromisoformat(row["finished_utc"]) >= datetime.fromisoformat(row["started_utc"])
+        runs[root.name] = row
+        item = {key: row.get(key) for key in ("run_id", "harbor_job_id", "model", "kind", "history",
+                "status", "started_utc", "finished_utc", "wall_seconds", "points", "normalized",
+                "full_pass", "usage", "actual_charge_usd")}
+        if row["status"] == "scored":
+            assert row["normalized"] == row["points"]/100
+            assert len(row["gates"]) == 7
+            assert row["full_pass"] is (row["points"] == 100 and all(row["gates"].values()))
+            item["gates_passed"] = sum(row["gates"].values())
+        index.append(dict(item, name=root.name, record=f"{folder.name}/runs/{root.name}/run.json",
+                          run_sha256=hash_file(root/"run.json")))
+    assert len({row["harbor_job_id"] for row in runs.values()}) == len(runs)
+    for name, points in CONTROL_SCORES.items():
+        row = runs[name]
+        assert row["model"] is None and row["points"] == points and row["full_pass"] == (points == 100)
+        assert row["history"] == name.split("-")[0]
+        assert row["agent"] == ("oracle" if points else "nop")
+        assert read(folder/"runs"/name/"score.json") == cases["replays"][name.replace("-", " ")]
+    assert runs["primary-reference"]["initial_state_sha256"] == runs["primary-nop"]["initial_state_sha256"]
+    assert runs["alternate-reference"]["initial_state_sha256"] != runs["primary-reference"]["initial_state_sha256"]
+    return runs, index
+
+
+def verify_interrupted_route(current, cases):
+    # The assistant never answered on this route. Preserve the failed call logs
+    # and the controls without adding any of them to the scored model batch.
+    frozen = read(INTERRUPTED/"freeze.json")
+    assert frozen["gateway"] == "https://new.vethra.top/v1"
+    source = (HERE/"study.py").read_bytes().replace(current["gateway"].encode(), frozen["gateway"].encode())
+    tools = {**current["tool_files"], "study.py": hashlib.sha256(source).hexdigest()}
+    assert frozen == {**current, "gateway": frozen["gateway"], "tool_files": tools,
+                      "created_utc": frozen["created_utc"]}
+    rows, index = verify_group(INTERRUPTED, frozen, cases)
+    attempts = {"primary-reference-setup", "alternate-reference-setup", "unhinted-01-01"}
+    assert set(rows) == set(CONTROL_SCORES) | attempts
+    for name in attempts:
+        row = rows[name]
+        assert row["status"] == "infrastructure_interruption" and row["responses"] == 0
+        if name.endswith("-setup"):
+            assert row["model"] is None and row["kind"] == "reference"
+        else:
+            assert row["model"] == MODEL and row["kind"] == "unhinted" and row["fixed_hint"] is None
+            for phase in PHASES:
+                with gzip.open(INTERRUPTED/"runs"/name/(phase+".jsonl.gz"), "rt", encoding="utf-8") as f:
+                    events = [json.loads(line) for line in f]
+                assert events[0]["role"] == "user" and events[0]["session"] == phase
+                assert events[0]["content"].strip() == (SOURCE/"steps"/phase/"instruction.md").read_text().strip()
+                assert [e["http_status"] for e in events if e.get("event") == "provider_error"] == [500]*4
+                assert all(e.get("role") != "assistant" for e in events)
+    return {"freeze": "vethra/freeze.json", "freeze_sha256": hash_file(INTERRUPTED/"freeze.json"),
+            "counts_toward_new_batch": False, "model_attempts": 1, "model_responses": 0,
+            "reason": "HTTP 500 on both sessions before any model response.", "runs": index}
+
+
+def catalog(controls):
+    frozen = read(CURRENT/"freeze.json")
+    assert all(frozen[k] == v for k, v in protocol().items())
+    with tempfile.TemporaryDirectory() as temp:
+        root = Path(temp)
+        plan(root)
+        prepared = read(root/"freeze.json")
+        assert prepared == {**frozen, "created_utc": prepared["created_utc"]}
+    with gzip.open(CURRENT/"control-checks.json.gz", "rt", encoding="utf-8") as stream:
         cases = json.load(stream)
     if controls:
-        assert cases == read(controls), "Freshly executed offline controls differ"
-    assert len(cases["replays"]) == validation["workflow_count"] == 241
-    assert len(cases["booking_controls"]) == validation["booking_checks"] == 62
-    messages = json.loads(subprocess.check_output(["node", str(HERE / "test_messages.cjs")], text=True))
-    assert messages == cases["message_checks"] == validation["message_checks"]
-    assert sum(messages.values()) == 49017
-    assert validation["workflows"] == {
-        name: {"points": row["points"], "full_pass": row["full_pass"],
-               "failed_gates": [key for key, passed in row["gates"].items() if not passed]}
-        for name, row in cases["replays"].items()
-    }
-    print(f"Verified {len(runs)} Harbor trials, both GPT conditions, both reference histories, "
-          f"{coverage['distinct_local_dates']} local history dates and the offline control record.")
-    if "unhinted_batch" in index:
-        print(f"The {index['selected_unhinted_count']} selected unhinted trials averaged "
-              f"{index['unhinted_mean']:g}/100 with {index['unhinted_full_passes']} full passes.")
+        assert cases == read(controls), "Regenerated offline controls differ"
+    assert cases["matched_worlds"] and len(cases["replays"]) == 162
+    assert len(cases["booking_controls"]) == 62
+    messages = json.loads(subprocess.check_output(["node", str(HERE/"test_messages.cjs")], text=True))
+    assert messages == cases["message_checks"] and sum(messages.values()) == 600
+    archive = verify_archive(cases["legacy_actions"])
+    coverage = history_report(CURRENT/"runs/primary-reference/trace.json.gz")
+    assert coverage == read(CURRENT/"history-coverage.json")
+    runs, index = verify_group(CURRENT, frozen, cases)
+    prior = verify_interrupted_route(frozen, cases)
+    combined = index + prior["runs"]
+    assert len({record["harbor_job_id"] for record in combined}) == len(combined)
+    assert len({record["run_id"] for record in combined}) == len(combined)
+    return {"task": SOURCE.name, "package_version": "0.3.0", "model": MODEL,
+            "validation": validate_batch(runs, frozen), "free_text_archive": archive,
+            "gateway": frozen["gateway"], "completion_options": frozen["completion_options"],
+            "reasoning": frozen["reasoning"], "seed": frozen["seed"],
+            "versions": {**frozen["versions"], "python": "3.12.16", "node": "22.23.2",
+                         "docker": "28.1.1", "compose": "2.35.1", "core": "7a05aa958c824143ab9eee1aa21c2dfacd8be31a"},
+            "metrics": "Mean rubric_score across valid unhinted trials. full_pass requires 100 points and all seven gates.",
+            "cost": "Tokens are gateway-reported. Actual model charges were unavailable. The controls used no model.",
+            "freeze": "single-choice/freeze.json", "freeze_sha256": hash_file(CURRENT/"freeze.json"),
+            "roster": frozen["roster"], "roster_date": frozen["roster_date"], "budget": frozen["budget"],
+            "grader_controls": "single-choice/control-checks.json.gz",
+            "grader_controls_sha256": hash_file(CURRENT/"control-checks.json.gz"),
+            "history_coverage": "single-choice/history-coverage.json", "analysis": "single-choice/failure-analysis.md",
+            "runs": index, "interrupted_route": prior}
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--controls", type=Path, help="Compare a freshly regenerated control-checks.json.")
-    main(parser.parse_args().controls)
+    parser.add_argument("--controls", type=Path, help="Compare a fresh control-checks.json.")
+    parser.add_argument("--write", action="store_true", help="Index all retained attempts.")
+    parser.add_argument("--require-qualified", action="store_true", help="Require the complete fresh batch.")
+    args = parser.parse_args()
+    if not __debug__:
+        raise SystemExit("Run verification without Python optimization.")
+    index = catalog(args.controls)
+    target = EVIDENCE / "manifest.json"
+    if args.write:
+        write(target, index)
+    assert read(target) == index
+    print("Verified the freeze, the archived records and the current Harbor evidence.")
+    status = index["validation"]["status"]
+    print(f"Fresh single-choice model batch: {status}")
+    if args.require_qualified and status != "thresholds_met":
+        raise SystemExit("Hold submission until the complete revised batch meets both thresholds.")

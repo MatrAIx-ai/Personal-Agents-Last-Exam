@@ -7,6 +7,7 @@ const crypto = require('node:crypto');
 const load = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 const copy = structuredClone;
 const apps = ['mail', 'notes', 'messages', 'files', 'tasks'];
+const appendix = require('./appendix.cjs');
 
 class Scenario {
   constructor(task, core, saved) {
@@ -101,7 +102,7 @@ class Scenario {
     if (!s) throw Error('Both sessions are complete');
     if (request.op === 'status') return this.status();
     if (request.op === 'tools') return apps.flatMap(app => this.core.definitions(this.run.apps[app], 'agent')
-      .map(({name, description, inputSchema}) => ({name, description, inputSchema})));
+      .map(({name, description, inputSchema}) => appendix.describe({name, description, inputSchema})));
     if (request.op !== 'call' && !['say','ask'].includes(request.op)) throw Error('Unknown agent operation');
     if (this.run.clock === s.start) this.advance(s.work_time);
     if (request.op !== 'call') {
@@ -116,7 +117,10 @@ class Scenario {
     if (!apps.includes(app)) throw Error('Unknown App');
     const editingPacket=this.run.session===0&&name==='notes.update'&&args.id==='packet';
     const previousPacket=editingPacket&&this.run.apps.notes.data.notes.find(n=>n.id==='packet').body;
-    const {state, result} = this.core.execute(this.run.apps[app], 'agent', name, args);
+    const execute = input => this.core.execute(this.run.apps[app], 'agent', name, input);
+    const {state, result} = app === 'notes'
+      ? appendix.execute(this.run.apps.notes, execute, name, args)
+      : execute(args);
     this.run.apps[app] = state;
     if(name==='files.read'&&result.file?.mime_type==='text/plain')result.text_preview=Buffer.from(result.file.base64,'base64').toString('utf8');
     if(editingPacket&&result.status==='committed'){

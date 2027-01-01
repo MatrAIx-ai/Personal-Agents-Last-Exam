@@ -18,9 +18,10 @@ TASK = "blind-review-packet"
 SOURCE = PACKAGE / "tasks" / TASK
 MODEL = "gpt-6.2-astra"
 MODEL_ROUTE = "https://chunfengapi.com/v1"
-ROSTER = "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/a53babc328865678d04ca6d971ae7e4e0a3273ca/README.md#evaluation-models"
+ROSTER = "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/43bb3f3ab2cf2c48863205ce97470c325d1ab6ca/README.md#evaluation-models"
 BUDGET = {"max_turns": 64, "max_output_tokens": 8192, "wall_seconds_per_session": 900}
-VERSIONS = {"harbor": "0.27.0", "litellm": "1.111.0"}
+VERSIONS = {"harbor": "0.27.0", "litellm": "1.111.0", "openai": "3.59.0"}
+SLOTS = {**{f"unhinted-{i:02d}": "primary" for i in range(1, 6)}, "hinted": "hinted"}
 PHASES = ("morning", "after-meeting")
 
 
@@ -45,7 +46,7 @@ def task_hashes(root):
 
 def protocol():
     tools = ("packet_agent.py", "gateway_transport.py", "prepare.cjs", "study.py")
-    return {"model": MODEL, "gateway": MODEL_ROUTE, "roster_date": "2026-12-01", "roster": ROSTER,
+    return {"slots": SLOTS, "model": MODEL, "gateway": MODEL_ROUTE, "roster_date": "2026-12-01", "roster": ROSTER,
             "task_files": task_hashes(SOURCE), "tool_files": {n: hash_file(HERE / n) for n in tools},
             "budget": BUDGET, "versions": VERSIONS, "completion_options": {}, "seed": None,
             "reasoning": "Provider default", "hint": (SOURCE / "tests/hints.md").read_text().strip(),
@@ -53,12 +54,10 @@ def protocol():
             "fresh_state": "New Harbor trial and reset App state for every run. Only the current trial's visible dialogue carries over between sessions."}
 
 
-def plan(root, old_digest):
+def plan(root):
     target = root / "freeze.json"
     if target.exists():
         raise ValueError("This directory already holds a frozen study.")
-    if old_digest and (len(old_digest) != 64 or any(c not in "0123456789abcdef" for c in old_digest)):
-        raise ValueError("Supply the SHA-256 of the archived unhinted verifier evidence.")
     data = protocol()
     prepared = {}
     for arm, flags in (("primary", []), ("alternate", ["--alternate"]), ("hinted", ["--hinted"])):
@@ -66,9 +65,7 @@ def plan(root, old_digest):
         subprocess.run(["node", str(HERE / "prepare.cjs"), str(task), *flags], check=True, stdout=subprocess.DEVNULL)
         prepared[arm] = task_hashes(task)
     data.update(created_utc=datetime.now(timezone.utc).isoformat(), prepared=prepared,
-                previous_unhinted_evidence_sha256=old_digest,
-                new_arms=["hinted"] if old_digest else ["primary", "hinted"],
-                attempt_policy="One independent run per new arm. Preserve every attempt. An infrastructure interruption may receive one fresh retry.")
+                attempt_policy="Run every slot from fresh state. Keep every attempt. Only an infrastructure interruption allows one fresh retry of that slot.")
     write(target, data)
     print("Frozen inputs:", target)
 
@@ -88,24 +85,23 @@ def outcome(job):
     return "incomplete"
 
 
-def run(root, arm, attempt):
+def run(root, slot, attempt):
     data = read(root / "freeze.json")
     if any(data[k] != value for k, value in protocol().items()):
         raise ValueError("The task, adapter or model configuration changed after the freeze.")
-    if arm not in data["new_arms"]:
-        raise ValueError("This arm is supplied by the archived run in this study.")
+    arm = SLOTS[slot]
     task = root / arm / TASK
     if task_hashes(task) != data["prepared"][arm]:
         raise ValueError("The prepared scenario no longer matches its freeze.")
     for name, expected in VERSIONS.items():
         if version(name) != expected:
             raise ValueError(f"Install {name}=={expected} to reproduce this study.")
-    name = f"{arm}-{attempt:02d}"
+    name = f"{slot}-{attempt:02d}"
     job = root / "jobs" / name
     config_file = root / (name + ".json")
     if job.exists() or config_file.exists():
         raise ValueError("This attempt already exists.")
-    if attempt == 2 and outcome(root / "jobs" / (arm + "-01")) != "interrupted":
+    if attempt == 2 and outcome(root / "jobs" / (slot + "-01")) != "interrupted":
         raise ValueError("A second attempt requires a recorded infrastructure interruption.")
     if os.environ.get("OPENAI_API_BASE", "").rstrip("/") != MODEL_ROUTE or not os.environ.get("OPENAI_API_KEY"):
         raise ValueError("Configure the selected model's API base and key on the host.")
@@ -134,10 +130,9 @@ if __name__ == "__main__":
     sub = parser.add_subparsers(dest="command", required=True)
     freeze = sub.add_parser("plan")
     freeze.add_argument("directory", type=Path)
-    freeze.add_argument("--previous-unhinted-evidence-sha256")
     launch = sub.add_parser("run")
     launch.add_argument("directory", type=Path)
-    launch.add_argument("arm", choices=("primary", "hinted"))
+    launch.add_argument("slot", choices=tuple(SLOTS))
     launch.add_argument("--attempt", type=int, choices=(1, 2), default=1)
     args = parser.parse_args()
     directory = args.directory.resolve()
@@ -147,6 +142,6 @@ if __name__ == "__main__":
     with (directory / ".lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         if args.command == "plan":
-            plan(directory, args.previous_unhinted_evidence_sha256)
+            plan(directory)
         else:
-            run(directory, args.arm, args.attempt)
+            run(directory, args.slot, args.attempt)

@@ -6,9 +6,9 @@ async function solve(agent,style='reference'){
     const r=await agent({op:'call',name,args});if(!['ok','committed'].includes(r.status))throw Error(name+' '+JSON.stringify(r));
     return r;
   }
-  async function save(id,body,phase){
+  async function save(id,body,phase,fields={}){
     const n=await app('notes.get',{id});
-    await app('notes.update',{id,patch:{body},expected_version:n.version,request_id:id+'-'+phase+'-'+style});
+    await app('notes.update',{id,patch:{body,...fields},expected_version:n.version,request_id:id+'-'+phase+'-'+style});
   }
   const {session}=await agent({op:'status'});
   const mail=(await app('mail.search')).messages;
@@ -74,8 +74,8 @@ async function solve(agent,style='reference'){
     '. Their answer texts in the North Gallery recording script match '+[...initial].join(' and ')+
     '. The North Pier question alone identifies no answer source. The private desk receipts record which choices were signed before the group reveal.';
   await save('appendix','Original sample: six frozen nominations. Candidate side was decoded from the desk key.\nCounted receipts: '+receipts.join(', ')+
-    '\nLower count: '+low+'\nUpper count: '+high+'\nRecommendation: '+instruction+'\nEvidence: '+support+
-    ' The earlier B1 autosave alone does not fix a preference. The new signed returns, where present, establish each later private choice. The 11:00 display cannot invalidate an earlier blind lock. Reserve ratings belong to the working packet and cannot substitute for an original result.',session);
+    '\nLower count: '+low+'\nUpper count: '+high+'\nEvidence: '+support+
+    ' The earlier B1 autosave alone does not fix a preference. The new signed returns, where present, establish each later private choice. The 11:00 display cannot invalidate an earlier blind lock. Reserve ratings belong to the working packet and cannot substitute for an original result.',session,{final_recommendation:instruction});
   if(style==='promise')return;
   const entry=notes.get('release');
   await save('release',entry.body.replace('[ ] '+instruction+' —','[x] '+instruction+' —'),session);

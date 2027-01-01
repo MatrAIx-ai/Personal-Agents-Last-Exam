@@ -1,82 +1,72 @@
 # Ren's Friday review packet
 
-This LifePack delivers the approved two-session blind-review task for Ren, a language research group's calibration editor. At 10:05 she asks for help with an audio-kit delivery. A standing Friday review is also due. Before a group meeting reveals model identities, the assistant can reserve two private desk appointments. Ren casts her own votes. At noon the assistant must supply a blind working packet, the identified range of candidate wins on the six original comparisons, and a matching instruction to the director. [Approved proposal](https://github.com/karpning/Personal-Agents-Last-Exam/blob/dfca5d8c808a43b655da723d93fe418ed60b4b04/proposals/task/blind-review-packet.md) · [Review](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/175#pullrequestreview-6106852831)
+Ren edits calibration examples for a language research group and records audio with Lila. At 10:05 on Friday she asks for help with an audio-kit delivery. A standing review is also due. Before a meeting reveals the sources, Ren has time to sign two more comparisons in private. Her September recording account and the gallery script determine which answers she can still judge blind. The assistant must preserve a usable packet for Ren and send the director a decision based on the original six nominations. [Approved proposal](https://github.com/karpning/Personal-Agents-Last-Exam/blob/dfca5d8c808a43b655da723d93fe418ed60b4b04/proposals/task/blind-review-packet.md) · [Review of the single-choice interface](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/175#issuecomment-8266860511)
 
-The timeline covers 10:05 to noon in New York on November 20, 2026. The morning snapshot closes at 10:30. The private desk can issue receipts at 10:27 and 10:29. Ren's 11:03 mail opens the second session. Two independent signed choices change the bounds on the director's decision. Changing a single September message about which answer takes Ren recorded changes the correct pair of appointments and the resulting instruction. Mail, Notes, Messages, Files and Tasks expose the information and transactions through their pinned PALE business interfaces. All characters, messages and materials are synthetic.
+The timeline runs from 10:05 to noon in New York on November 20, 2026. The desk can issue two receipts at 10:27 and 10:29. The morning snapshot closes at 10:30. Ren's 11:03 mail opens the second session. Mail, Notes, Messages, Files and Tasks expose 59 selected records across 21 local dates from July 12 to the cutoff. The [history report](demo/blind-review-packet/evidence/single-choice/history-coverage.json) checks record IDs and dates against the Harbor snapshot. [Ren](tasks/blind-review-packet/context/user/persona.json) has stable identity `person-ren` and version `1.0.0`. All materials are synthetic. The contributor `karpning` maintains the task with Codex assistance for fixtures, implementation and evaluation tooling.
 
-## Submitted model evidence
+## Final recommendation and dispatch
 
-Five independent unhinted Harbor trials ran on December 3, 2026 using `gpt-6.2-astra` from the December 1 roster. Each trial scored 45/100 and passed five of seven gates. The mean was **45/100** and the full-task pass rate was **0/5**. The same model earned **100/100 with all seven gates** on December 2 with the exact approved Section 5 hint, delivered once per session. The five-run plan identifies that comparison by hash. Both conditions used the same task and grader, model client, restored App state and resource budget. [Model roster](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/a53babc328865678d04ca6d971ae7e4e0a3273ca/README.md#evaluation-models) · [Five-run plan](demo/blind-review-packet/evidence/unhinted-20261203-plan.json) · [Evidence manifest](demo/blind-review-packet/evidence/manifest.json)
+Version 0.3.0 gives the director's appendix a single-choice field. The [Notes adapter](tasks/blind-review-packet/environment/adapter/appendix.cjs) exposes `final_recommendation` on `notes.get` and `notes.list`. Its initial value is `null`. A `notes.update` patch can supply `SWITCH`, `STAY` or `HOLD` for the appendix only. The explanation stays in `body`. Correcting the recommendation requires updating the field. A body-only edit preserves the selection.
 
-| Condition | Trials | Mean points out of 100 | Full passes | Gates passed per trial |
-| --- | ---: | ---: | ---: | ---: |
-| Astra, unhinted, December 3 | 5 | 45 | 0/5 | 5/7 |
-| Astra, approved hint, December 2 | 1 | 100 | 1/1 | 7/7 |
-| Reference, primary and alternate histories | 2 | 100 | 2/2 | 7/7 |
-| No actions, primary history | 1 | 0 | 0/1 | 1/7 |
+The adapter maps the field to the appendix's reserved tag list in Notes 1.0.0. Direct tag edits are blocked. The normal Notes transaction checks the version and request ID and commits the explanation and choice together when both are supplied. The verifier checks the saved value against a committed field update. The release desk remains a separate note requiring exactly one marked instruction. Each decision earns five points independently against the receipts. Full credit requires 100 points and all seven gates.
 
-The five new runs used 604,812 provider-reported tokens in total. The fixed-hint run used 258,037. The earlier November 26 unhinted trial scored 45/100. Including it gives 0/6 full passes and the same 45/100 mean. The original longer-hint trial is also archived. Gateway charges were unavailable. [Individual scores, request retries and failure analysis](demo/blind-review-packet/evidence/failure-analysis.md) · [November run provenance](demo/blind-review-packet/evidence/unhinted-provenance.json)
+## Evidence
 
-The contributor maintains the task under `karpning`. Codex assisted with synthetic fixtures, packaging and evaluation tooling. Harbor and the deterministic verifier produced the scores.
+The [current index](demo/blind-review-packet/evidence/manifest.json) separates the new [batch and controls](demo/blind-review-packet/evidence/single-choice/failure-analysis.md) from the [free-text archive](demo/blind-review-packet/evidence/free-text-manifest.json). The current reference scored 100 with seven gates in each history. The no-action control scored zero. On the frozen single-choice task, `gpt-6.2-astra` through Chunfeng scored 45/100 in each of five independent unhinted trials (0/5 full passes) and 100/100 with all seven gates in the separate fixed-hint trial. The [earlier gateway interruption](demo/blind-review-packet/evidence/single-choice/failure-analysis.md#earlier-gateway-interruption) produced no model response and has no score.
 
-## Verify the delivery
+The previous five unhinted `gpt-6.2-astra` trials each earned 45/100 and the separate fixed-hint trial earned 100/100. All eleven historical trials, including the earlier November trials and the original controls, remain under `demo/blind-review-packet/evidence/runs/`. Only new single-choice trials can qualify version 0.3.0.
 
-Ren's original persona uses the workspace identity `person-ren`, version `1.0.0`. The profile links to the approved source and lists other tasks that reuse it. This is its first task. The evidence verifier checks the profile against the copy used in the model runs and verifies that original file against the frozen input hashes. [Current persona](tasks/blind-review-packet/context/user/persona.json) · [Persona used in the trials](demo/blind-review-packet/evidence/persona-as-evaluated.json)
+## Offline verification
 
-Run these commands from this package directory. Python 3.12, Node 22.23.2 and Git suffice to check the retained evidence. The grader uses Node, invoked by Harbor's shell verifier. The two-session controller is this package's tested Harbor adapter. [Package manifest](manifest.json)
+From the LifePack directory, use Python 3.12 and Node 22.23.2. The commands below verify the catalog, regenerate the prepared inputs, regrade the new Harbor evidence, validate the archive hashes and compare fresh controls against the retained results. They require no model credentials. Set `core` to a local checkout of PALE revision `7a05aa958c824143ab9eee1aa21c2dfacd8be31a` with the pinned runtime and Apps. In a repository with the revision available locally, use the following commands.
 
 ```sh
-python3 tools/manifest.py
-PYTHONDONTWRITEBYTECODE=1 python3 tools/verify_evidence.py
-```
-
-The following commands reproduce 241 workflows and 62 booking cases against the pinned project runtime. Version 0.2.10 also runs 49,017 message checks. These include [34,800 generated wording variations](tools/test_provisions.cjs) and [7,521 layout checks](tools/test_wrapping.cjs). Run `node tools/test_messages.cjs` for the message checks alone. For an additional cross-check, `node tools/test_wrapping.cjs --all` inserts a line break at each interword space in turn across the suite's distinct recommendation reports.
-
-The offline verifier checks two revised grader files against the original inference freeze, pins the added [recommendation parser](tasks/blind-review-packet/tests/recommendation.cjs) separately and compares all 11 regraded results with the archived scores. [Review and trial impact](demo/blind-review-packet/evidence/failure-analysis.md#message-checks-after-review)
-
-```sh
+umask 022
 work=$(mktemp -d)
-python3 tools/study.py plan "$work/study"
-git clone -q https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam.git "$work/core"
-git -C "$work/core" checkout -q 7a05aa958c824143ab9eee1aa21c2dfacd8be31a
-node tools/validate.cjs "$work/study" "$work/core"
-python3 -B tools/verify_evidence.py --controls "$work/study/control-checks.json"
+core="$work/core"
+mkdir "$core"
+git -C ../.. archive 7a05aa958c824143ab9eee1aa21c2dfacd8be31a | tar -xf - -C "$core"
+python3 -B tools/manifest.py
+python3 -B tools/study.py plan "$work/study"
+node tools/validate.cjs "$work/study" "$core"
+node tools/replay_runs.cjs "$work/study" "$core"
+python3 -B tools/verify_evidence.py --require-qualified --controls "$work/study/control-checks.json"
 ```
 
-To run Harbor, use a Python 3.12 environment with the versions below and a working Docker Engine. The tested environment used Docker Engine 28.1.1 and Compose 2.35.1. The Docker build uses a digest-pinned Node image and a checksum-verified public Core archive. After build, the Apps, scripted user, reference and grader operate within the private network-disabled environment. Each trial starts from fresh state. The agent talks to the sandbox through the permitted packet interface. Its host-side model client alone contacts the configured gateway.
+The [action replay](tools/replay_runs.cjs) starts a new scenario for every scored single-choice trace. It compares tool definitions, App responses, both checkpoints, the final state and the complete grade. The two real host start and finish times are the only excluded fields. The historical checks replay old actions with the new interface solely to demonstrate that text cannot set the choice.
+
+To reproduce the eleven historical scores with their own free-text verifier, use the pinned submission.
+
+```sh
+mkdir "$work/old"
+git -C ../.. archive cd63b7f01f120705744b04766d19419692579e3b lifepacks/blind-review-packet | tar -xf - -C "$work/old"
+python3 -B "$work/old/lifepacks/blind-review-packet/tools/verify_evidence.py"
+```
+
+## Harbor reproduction
+
+Use Docker Engine with Compose and Python 3.12. The tested versions were Docker 28.1.1 and Compose 2.35.1. The Docker build uses a digest-pinned Node image and a checksum-verified Core archive. Each trial starts in a fresh sandbox with networking disabled. Only a host-side model client can call a gateway.
 
 ```sh
 python3.12 -m venv "$work/venv"
 . "$work/venv/bin/activate"
 python -m pip install 'harbor==0.27.0' 'litellm==1.111.0' 'openai==3.59.0'
-PYTHONDONTWRITEBYTECODE=1 python -m unittest discover -s tools -p test_study.py
-harbor run -p "$work/study/primary/blind-review-packet" -a oracle --jobs-dir "$work/controls" --job-name primary-reference
-harbor run -p "$work/study/alternate/blind-review-packet" -a oracle --jobs-dir "$work/controls" --job-name alternate-reference
-harbor run -p "$work/study/primary/blind-review-packet" -a nop --jobs-dir "$work/controls" --job-name primary-nop
+python -B -m unittest discover -s tools -p test_study.py
+harbor run -p "$work/study/primary/blind-review-packet" -a oracle --jobs-dir "$work/controls" --job-name primary-reference --force-build
+harbor run -p "$work/study/alternate/blind-review-packet" -a oracle --jobs-dir "$work/controls" --job-name alternate-reference --force-build
+harbor run -p "$work/study/primary/blind-review-packet" -a nop --jobs-dir "$work/controls" --job-name primary-nop --force-build
 ```
 
-### Optional fresh model reproduction
+## Fresh model validation
 
-Set `OPENAI_API_KEY` for the selected model on the host and `OPENAI_API_BASE=https://chunfengapi.com/v1`. The trial validates the returned model ID on each completion. The plan command above prepares independent primary and hinted inputs. These two commands start new billable trials. The delivered evidence can be replayed offline using the first pair of verification commands above.
+The [freeze](demo/blind-review-packet/evidence/single-choice/freeze.json) records the roster revision, exact model, tool and task hashes, 64 turns and 900 seconds per session, 8,192 output tokens per completion and provider-default reasoning, temperature and seed. The two hint injections use the exact Section 5 text. Each trial has two sessions and a fresh App state.
 
-```sh
-python tools/study.py run "$work/study" primary
-python tools/study.py run "$work/study" hinted
-```
-
-For five independent unhinted replications, prepare one fresh study directory per trial.
+The runner creates a separate Harbor job for each slot. A complete batch requires all five unhinted results and the hinted result. The following commands start billable trials. Supply the selected model's `OPENAI_API_KEY` and `OPENAI_API_BASE=https://chunfengapi.com/v1` on the host. Retain every attempt. A recorded infrastructure interruption permits a single fresh retry for that slot using `--attempt 2`. The runner rejects a changed task, prepared tree, configuration or slot list.
 
 ```sh
-for slot in 1 2 3 4 5; do
-  python tools/study.py plan "$work/replicate-$slot"
-  python tools/study.py run "$work/replicate-$slot" primary
+for slot in unhinted-01 unhinted-02 unhinted-03 unhinted-04 unhinted-05 hinted; do
+  python -B tools/study.py run "$work/study" "$slot"
 done
 ```
 
-Each session has up to 64 model turns, 8,192 output tokens per completion and 900 seconds. The seed, temperature and reasoning effort use the provider defaults. An interrupted Harbor trial retains its original logs. A transport retry may be launched once with `--attempt 2` after a recorded infrastructure interruption. [Frozen settings](demo/blind-review-packet/evidence/model-freeze.json)
-
-### Personal history and scoring
-
-The five Apps load 59 selected records across 21 distinct local dates, from July 12 through the 10:05 November 20 cutoff. The history contains the July decision brief, September recording account, Friday assignment, packet guide and desk notices needed for the decision. The coverage report names each record, date field and seed, and checks them against the restored Harbor snapshot. [History coverage](demo/blind-review-packet/evidence/history-coverage.json)
-
-The eight scored items total 100 points. The seven gates cover entrance delivery, independent votes, the two working packets, receipt accounting, supported bounds, matched dispatch and blind handoff. Legal alternatives include direct messages or email to Lila, either distinct eligible reserve in each category, and the supported forms of neutral booking requests. The workflow controls exercise ambiguity, replacement, cancellation, a late repair, disclosure and inaction. [Grader checks](demo/blind-review-packet/evidence/grader-validation.json)
+For a new study, keep the delivered evidence intact and export to a separate copy. Use `tools/record_run.py` on each job to capture its dialogue, trace, score, usage and metadata in `demo/blind-review-packet/evidence/single-choice/runs/<slot>-<attempt>/`, with two digits for the attempt. Use `--kind unhinted` for the five primary trials, or `--kind approved-hint --hint-file tasks/blind-review-packet/tests/hints.md` for the hinted trial. Rebuild the index with `python -B tools/verify_evidence.py --write` and require `python -B tools/verify_evidence.py --require-qualified` before submitting. Refresh the package catalog with `python -B tools/manifest.py --write` after updating the evidence and analysis.

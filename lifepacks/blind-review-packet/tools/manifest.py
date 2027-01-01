@@ -32,11 +32,11 @@ def catalog():
            "source": UPSTREAM+"/tree/"+REV+"/apps/"+app} for app in ("messages", "files", "tasks")],
         {"id":"openai-python", "kind":"model-client-dependency", "version":"3.59.0",
          "source":"https://pypi.org/project/openai/3.59.0/"},
-        {"id":"packet-controller", "kind":"session-adapter", "version":"0.1.0", "source":TASK+"/environment/adapter"},
+        {"id":"packet-controller", "kind":"session-adapter", "version":"0.2.0", "source":TASK+"/environment/adapter"},
         {"id":"packet-chat", "kind":"agent-adapter", "version":"0.1.0", "source":"tools/packet_agent.py"},
     ]
     return {"format":"lifepack", "format_version":"1.0", "package_id":"blind-review-packet",
-            "package_version":"0.2.10", "tasks":[{"id":"blind-review-packet", "path":TASK,
+            "package_version":"0.3.0", "tasks":[{"id":"blind-review-packet", "path":TASK,
             "proposal_url":UPSTREAM+"/pull/175", "primary_domain":"Learning & research", "secondary_domains":[],
             "dependencies":[d["id"] for d in deps]}], "dependencies":deps, "files":files}
 
