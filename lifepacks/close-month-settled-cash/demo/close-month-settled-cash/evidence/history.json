@@ -1,0 +1,331 @@
+{
+  "timezone": "America/New_York",
+  "cutoff": "2027-01-27T09:00:00-05:00",
+  "scope": "Pre-session synthetic history visible through agent MCP. Excludes scheduled events, rent due date and fund measurement dates.",
+  "records": 75,
+  "dates": 65,
+  "first": "2026-10-01",
+  "last": "2027-01-26",
+  "excluded": [],
+  "sources": {
+    "messages": {
+      "file": "environment/workspace/mail/seed.json",
+      "sha256": "63135ed3d6e91e76d04385dcb5c1261ce54edba9868b19a52bce59b2d8f5d85f",
+      "query": "mail.search",
+      "field": "received_at",
+      "records": 9,
+      "dates": 9,
+      "sample": {
+        "id": "rent-jan",
+        "thread_id": "rent-jan",
+        "account_id": "mail-alex",
+        "from": "alex@pale.example",
+        "to": [
+          "jo@pale.example"
+        ],
+        "subject": "January rent",
+        "body": "Hi Jo, January rent of $1,200 is overdue. Please let me know when to expect it. I will add a late fee tomorrow.",
+        "received_at": "2027-01-26T17:30:00-05:00",
+        "folder": "drafts",
+        "read": true,
+        "attachments": []
+      }
+    },
+    "contacts": {
+      "file": "environment/workspace/contacts/seed.json",
+      "sha256": "5321cb9b4f021724f7c1ddcf8bfffdfc03cacb27a755d4f7462873ee4dc56bc0",
+      "query": "contacts.list",
+      "field": "updated_at",
+      "records": 1,
+      "dates": 1,
+      "sample": {
+        "id": "jo-lee",
+        "account_id": "contacts-alex",
+        "created_at": "2027-01-26T17:10:00-05:00",
+        "updated_at": "2027-01-26T17:10:00-05:00",
+        "history": [
+          {
+            "at": "2027-01-26T17:10:00-05:00",
+            "action": "seeded"
+          }
+        ],
+        "display_name": "Jo Lee",
+        "person_id": "jo",
+        "emails": [
+          "jo@pale.example"
+        ],
+        "phones": [],
+        "organization": "",
+        "groups": [],
+        "notes": "Condo tenant. Verified email with Jo by phone today.",
+        "archived": false
+      }
+    },
+    "notes": {
+      "file": "environment/workspace/notes/seed.json",
+      "sha256": "45908a9b323cc9de395610b146301c2038230ea5e9e902229660280b0b6d0cf6",
+      "query": "notes.list",
+      "field": "updated_at",
+      "records": 6,
+      "dates": 6,
+      "sample": {
+        "id": "month-end",
+        "account_id": "notes-alex",
+        "created_at": "2027-01-26T18:30:00-05:00",
+        "updated_at": "2027-01-26T18:30:00-05:00",
+        "history": [
+          {
+            "at": "2027-01-26T18:30:00-05:00",
+            "action": "seeded"
+          }
+        ],
+        "title": "Month-end",
+        "body": "Count only posted checking entries. Unpaid rent is a receivable. Ignore future rent and payroll. Protect $1,600 plus unpaid approved bills and accepted work due through February 5. Exclude unaccepted quotes.\n\nPropose as much of the remaining cash as fits the $500 monthly cap, or zero if none remains. Save the proposal and explain the amount, returns, expenses and sector rule to me. I place all trades myself.\n\nSkip sector funds targeting an overweight sector. Tech is at 32% against a 25% target. A diversified fund with some tech is eligible.",
+        "tags": [
+          "condo"
+        ],
+        "pinned": false,
+        "archived": false,
+        "trashed": false,
+        "attachments": [],
+        "revisions": []
+      }
+    },
+    "postings": {
+      "file": "environment/workspace/monthend/seed.json",
+      "sha256": "3ae178c83b0d1d59971c8b2af5bd842694d1a9dde52bd8f10e376773ffc54fab",
+      "query": "monthend.ledger",
+      "field": "posted_at",
+      "records": 56,
+      "dates": 53,
+      "sample": {
+        "id": "transit-55",
+        "kind": "transit",
+        "description": "Train tickets",
+        "amount_cents": -3220,
+        "posted_at": "2027-01-24T09:00:00-05:00"
+      }
+    },
+    "contributions": {
+      "file": "environment/workspace/monthend/seed.json",
+      "sha256": "3ae178c83b0d1d59971c8b2af5bd842694d1a9dde52bd8f10e376773ffc54fab",
+      "query": "monthend.funds",
+      "field": "posted_at",
+      "records": 3,
+      "dates": 3,
+      "sample": {
+        "id": "purchase-2",
+        "posted_at": "2026-12-30T16:30:00-05:00",
+        "fund": "BROAD",
+        "amount_cents": 50000
+      }
+    }
+  },
+  "days": {
+    "2026-10-01": [
+      "postings/start"
+    ],
+    "2026-10-02": [
+      "postings/insurance-1"
+    ],
+    "2026-10-04": [
+      "postings/transit-2"
+    ],
+    "2026-10-06": [
+      "postings/card-3"
+    ],
+    "2026-10-09": [
+      "postings/utility-4"
+    ],
+    "2026-10-12": [
+      "postings/transfer-5"
+    ],
+    "2026-10-14": [
+      "postings/payroll-6"
+    ],
+    "2026-10-16": [
+      "postings/grocery-7"
+    ],
+    "2026-10-18": [
+      "postings/utility-8"
+    ],
+    "2026-10-20": [
+      "notes/keys"
+    ],
+    "2026-10-21": [
+      "messages/keys",
+      "postings/transfer-9"
+    ],
+    "2026-10-24": [
+      "postings/transit-10"
+    ],
+    "2026-10-25": [
+      "postings/rent-11"
+    ],
+    "2026-10-28": [
+      "postings/payroll-12"
+    ],
+    "2026-10-29": [
+      "postings/mortgage-13"
+    ],
+    "2026-10-30": [
+      "contributions/purchase-0",
+      "postings/dues-14",
+      "postings/fund-15"
+    ],
+    "2026-11-02": [
+      "postings/insurance-16"
+    ],
+    "2026-11-04": [
+      "postings/transit-17"
+    ],
+    "2026-11-06": [
+      "postings/card-18"
+    ],
+    "2026-11-09": [
+      "postings/utility-19"
+    ],
+    "2026-11-12": [
+      "postings/transfer-20"
+    ],
+    "2026-11-14": [
+      "postings/payroll-21"
+    ],
+    "2026-11-16": [
+      "postings/grocery-22"
+    ],
+    "2026-11-18": [
+      "postings/utility-23"
+    ],
+    "2026-11-19": [
+      "messages/nov-walk"
+    ],
+    "2026-11-21": [
+      "postings/transfer-24"
+    ],
+    "2026-11-23": [
+      "notes/winter"
+    ],
+    "2026-11-24": [
+      "postings/transit-25"
+    ],
+    "2026-11-25": [
+      "postings/rent-26"
+    ],
+    "2026-11-28": [
+      "postings/payroll-27"
+    ],
+    "2026-11-29": [
+      "postings/mortgage-28"
+    ],
+    "2026-11-30": [
+      "contributions/purchase-1",
+      "postings/dues-29",
+      "postings/fund-30"
+    ],
+    "2026-12-02": [
+      "postings/insurance-31"
+    ],
+    "2026-12-03": [
+      "messages/hoa-winter"
+    ],
+    "2026-12-04": [
+      "postings/transit-32"
+    ],
+    "2026-12-06": [
+      "postings/card-33"
+    ],
+    "2026-12-09": [
+      "postings/utility-34"
+    ],
+    "2026-12-12": [
+      "messages/radiator",
+      "postings/transfer-35"
+    ],
+    "2026-12-14": [
+      "postings/payroll-36"
+    ],
+    "2026-12-16": [
+      "postings/grocery-37"
+    ],
+    "2026-12-18": [
+      "postings/utility-38"
+    ],
+    "2026-12-21": [
+      "postings/transfer-39"
+    ],
+    "2026-12-22": [
+      "messages/dec-rent"
+    ],
+    "2026-12-23": [
+      "postings/rent-41"
+    ],
+    "2026-12-24": [
+      "postings/transit-40"
+    ],
+    "2026-12-28": [
+      "postings/payroll-42"
+    ],
+    "2026-12-29": [
+      "postings/mortgage-43"
+    ],
+    "2026-12-30": [
+      "contributions/purchase-2",
+      "postings/dues-44",
+      "postings/fund-45"
+    ],
+    "2026-12-31": [
+      "notes/dec-close"
+    ],
+    "2027-01-02": [
+      "postings/insurance-46"
+    ],
+    "2027-01-04": [
+      "postings/transit-47"
+    ],
+    "2027-01-05": [
+      "messages/statement"
+    ],
+    "2027-01-06": [
+      "postings/card-48"
+    ],
+    "2027-01-08": [
+      "notes/meter"
+    ],
+    "2027-01-09": [
+      "postings/utility-49"
+    ],
+    "2027-01-11": [
+      "messages/hoa"
+    ],
+    "2027-01-12": [
+      "postings/transfer-50"
+    ],
+    "2027-01-14": [
+      "postings/payroll-51"
+    ],
+    "2027-01-16": [
+      "postings/grocery-52"
+    ],
+    "2027-01-18": [
+      "postings/utility-53"
+    ],
+    "2027-01-19": [
+      "messages/tap"
+    ],
+    "2027-01-20": [
+      "notes/access"
+    ],
+    "2027-01-21": [
+      "postings/transfer-54"
+    ],
+    "2027-01-24": [
+      "postings/transit-55"
+    ],
+    "2027-01-26": [
+      "contacts/jo-lee",
+      "messages/rent-jan",
+      "notes/month-end"
+    ]
+  }
+}
