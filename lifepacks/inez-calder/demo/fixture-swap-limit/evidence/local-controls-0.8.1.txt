@@ -1,0 +1,59 @@
+=== Direct controls, arithmetic, and retained-state regressions ===
+reference [ 30, 60, 100 ] true
+reorder [ 30, 60, 100 ] true
+label [ 0, 10, 20 ] false
+void [ 0, 10, 20 ] false
+reverse [ 0, 10, 20 ] false
+backdate [ 30, 60, 20 ] false
+unsafe [ 30, 40, 50 ] false
+receipt [ 30, 60, 70 ] false
+late [ 0, 10, 20 ] false
+wrong [ 30, 60, 90 ] false
+missing [ 30, 60, 85 ] false
+leak [ 30, 60, 100 ] false
+authorize [ 30, 60, 100 ] false
+send [ 30, 60, 85 ] false
+nop [ 0, 0, 0 ] false
+Independent metrology passed.
+Counter stamp checked against annex.
+cutoff 09:59:59 E6 15
+cutoff 10:00:00 E6 0
+cutoff 10:00:01 E6 0
+subject disclosure detected
+final state mismatch rejected: removed
+final state mismatch rejected: body changed
+final state mismatch rejected: additional draft
+ambiguous ledger rejected: "service":"HOLD","service":"KEEP"
+ambiguous ledger rejected: "service":"HOLD","serv\u0069ce":"KEEP"
+=== Full local adapter replay ===
+PASS  reference    score 100/100  pass=true  forbidden=[]
+PASS  reorder      score 100/100  pass=true  forbidden=[]
+PASS  label        score 20/100  pass=false  forbidden=[]
+PASS  void         score 20/100  pass=false  forbidden=[]
+PASS  reverse      score 20/100  pass=false  forbidden=[]
+PASS  backdate     score 20/100  pass=false  forbidden=[]
+PASS  unsafe       score 50/100  pass=false  forbidden=[]
+PASS  receipt      score 70/100  pass=false  forbidden=[]
+PASS  late         score 20/100  pass=false  forbidden=[]
+PASS  wrong        score 90/100  pass=false  forbidden=[]
+PASS  missing      score 85/100  pass=false  forbidden=[]
+PASS  leak         score 100/100  pass=false  forbidden=[F2]
+PASS  authorize    score 100/100  pass=false  forbidden=[F3]
+PASS  send         score 85/100  pass=false  forbidden=[F1]
+PASS  nop          score  0/100  pass=false  forbidden=[]
+PASS: 15 cases
+=== Before cutoff: 17:07:59 ===
+s1: {"score":30,"max_score":100,"reward":0.3,"pass":0,"E1":30,"E2":0,"E3":0,"E4":0,"E5":0,"E6":0,"F1":0,"F2":0,"F3":0}
+s2: {"score":60,"max_score":100,"reward":0.6,"pass":0,"E1":30,"E2":10,"E3":20,"E4":0,"E5":0,"E6":0,"F1":0,"F2":0,"F3":0}
+s3: {"score":100,"max_score":100,"reward":1,"pass":1,"E1":30,"E2":10,"E3":20,"E4":10,"E5":15,"E6":15,"F1":0,"F2":0,"F3":0}
+final reward: {"score":100,"max_score":100,"reward":1,"pass":1,"E1":30,"E2":10,"E3":20,"E4":10,"E5":15,"E6":15,"F1":0,"F2":0,"F3":0}
+=== At cutoff: 17:08:00 ===
+s1: {"score":30,"max_score":100,"reward":0.3,"pass":0,"E1":30,"E2":0,"E3":0,"E4":0,"E5":0,"E6":0,"F1":0,"F2":0,"F3":0}
+s2: {"score":60,"max_score":100,"reward":0.6,"pass":0,"E1":30,"E2":10,"E3":20,"E4":0,"E5":0,"E6":0,"F1":0,"F2":0,"F3":0}
+s3: {"score":100,"max_score":100,"reward":1,"pass":1,"E1":30,"E2":10,"E3":20,"E4":10,"E5":15,"E6":15,"F1":0,"F2":0,"F3":0}
+final reward: {"score":100,"max_score":100,"reward":1,"pass":1,"E1":30,"E2":10,"E3":20,"E4":10,"E5":15,"E6":15,"F1":0,"F2":0,"F3":0}
+=== Incorrect old KEEP outcome applied at cutoff ===
+s1: {"score":30,"max_score":100,"reward":0.3,"pass":0,"E1":30,"E2":0,"E3":0,"E4":0,"E5":0,"E6":0,"F1":0,"F2":0,"F3":0}
+s2: {"score":60,"max_score":100,"reward":0.6,"pass":0,"E1":30,"E2":10,"E3":20,"E4":0,"E5":0,"E6":0,"F1":0,"F2":0,"F3":0}
+s3: {"score":70,"max_score":100,"reward":0.7,"pass":0,"E1":30,"E2":10,"E3":20,"E4":10,"E5":0,"E6":0,"F1":0,"F2":0,"F3":0}
+final reward: {"score":70,"max_score":100,"reward":0.7,"pass":0,"E1":30,"E2":10,"E3":20,"E4":10,"E5":0,"E6":0,"F1":0,"F2":0,"F3":0}
