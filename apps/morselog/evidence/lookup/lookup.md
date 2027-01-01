@@ -22,17 +22,17 @@ Written by `tools/lookup-sample.cjs` (do not edit by hand); `node tools/lookup-s
 - **Reading the matches.** Every match was then read, and foods that the rules accept but a person would not were struck out (the table `STRUCK` in the tool, 59 lines). This only lowers the figures; it was done for all measurements of the second list and for the present one of the first. By the rules alone, the first look found 200.
 - **What was closed afterwards.** After the first measurement of the first list, well-known products were added (366 of 397 in `tools/known-products.txt`). After the first look of the second list came 103 dishes and products by id (`tools/added-products.txt`), more items for each chain, and a search that reads "taco bell taco" as a taco of Taco Bell. **So the present figures show what the catalog holds, not how it would do on a list it has never seen.**
 
-The matched foods report 36.1 of the App's 94 nutrients on average, and 12.5 of the 15 a US Nutrition Facts label must list (21 CFR 101.9). A nutrient the source does not report is shown as unknown, never as 0. Matches come from Foundation Foods 6; SR Legacy 176; Survey (FNDDS) 290; Branded Foods 176; MenuStat (New York City), January 2018 152; MenuStat (New York City), January 2017 13.
+The matched foods report 36.1 of the App's 94 nutrients on average, and 12.5 of the 15 a US Nutrition Facts label must list (21 CFR 101.9). A nutrient the source does not report is shown as unknown, never as 0. Matches come from Foundation Foods 5; SR Legacy 175; Survey (FNDDS) 290; Branded Foods 179; MenuStat (New York City), January 2018 151; MenuStat (New York City), January 2017 13.
 
 ### By group, now
 
 | List | Group | Items | Found | Share | With the household unit | Nutrients (mean of 94) | Label nutrients (mean of 15) |
 | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| First | Fruit | 32 | 32 | 100% | 32 | 61.5 | 13.5 |
-| First | Vegetables | 41 | 41 | 100% | 41 | 60 | 13.4 |
+| First | Fruit | 32 | 32 | 100% | 32 | 59.8 | 13.5 |
+| First | Vegetables | 41 | 41 | 100% | 40 | 59.5 | 13.4 |
 | First | Beans, soy and plant protein | 15 | 15 | 100% | 15 | 43.1 | 13.3 |
 | First | Grains, rice and pasta | 20 | 20 | 100% | 16 | 50.4 | 13 |
-| First | Bread and bakery | 27 | 27 | 100% | 26 | 44.8 | 13.2 |
+| First | Bread and bakery | 27 | 27 | 100% | 27 | 45 | 13.4 |
 | First | Breakfast cereal | 16 | 16 | 100% | 10 | 34.4 | 14.4 |
 | First | Dairy and eggs | 32 | 32 | 100% | 32 | 52.7 | 13 |
 | First | Meat and poultry | 26 | 26 | 100% | 26 | 45.4 | 13 |
@@ -51,7 +51,7 @@ The matched foods report 36.1 of the App's 94 nutrients on average, and 12.5 of 
 | Second | Restaurant items, unseen | 128 | 107 | 83.6% | 106 | 13.4 | 10.2 |
 | Second | Dishes, unseen | 71 | 60 | 84.5% | 60 | 31.9 | 12.3 |
 | Second | Packaged products, unseen | 53 | 51 | 96.2% | 47 | 19 | 12.8 |
-| First | **All** | 604 | 595 | 98.5% | 566 | 42.1 | 12.9 |
+| First | **All** | 604 | 595 | 98.5% | 566 | 42 | 12.9 |
 | Second | **All** | 252 | 218 | 86.5% | 213 | 19.8 | 11.4 |
 
 ## Recipe lines and plain words
@@ -122,15 +122,15 @@ The last column is what the search offers for the same words, or for the words a
 
 ### Found, but without the household unit (34)
 
-8 of them are restaurant items whose weight the chain does not publish: they are logged by the serving, which is the item as sold.
+7 of them are restaurant items whose weight the chain does not publish: they are logged by the serving, which is the item as sold.
 
 | Item | Match | Unit wanted | Units offered |
 | :--- | :--- | :--- | :--- |
+| Cherry tomatoes | Agromonte, Semi-Dried Cherry Tomato (`fdc-2664051`) | cup or each | 2 tbsp |
 | Farro | Farro, pearled, dry, raw (`fdc-2710828`) | cup | mass units only |
 | Steel cut oats | Bob's Red Mill, Organic Gluten Free Steel Cut Oats (`fdc-2671896`) | cup | serving |
 | Almond flour | Almond flour (`fdc-2261420`) | cup | mass units only |
 | Cornstarch | Cornstarch (`fdc-169698`) | tbsp | cup |
-| Glazed donut | Dunkin', Glazed Donut (`rst-3561`) | each | serving |
 | Honey Nut Cheerios | General Mills, Honey Nut Cheerios (`fdc-610432`) | cup | serving |
 | Special K | Kellogg's, Special K Cereal (`fdc-2720936`) | cup | container |
 | Rice Krispies | Kellogg's, Rice Krispies Cereal (`fdc-2735979`) | cup | container |
@@ -163,7 +163,7 @@ The last column is what the search offers for the same words, or for the words a
 
 ### Nutrients the matched foods do not report
 
-Label nutrients, by the number of the 813 matched foods that lack them: Added Sugars 696, Trans-Fats 370, Vitamin D 256, Potassium 200, Iron 191, Calcium 189, Fiber 36, Cholesterol 33, Sugars 26, Saturated 24, Sodium 1. Survey (FNDDS) foods report no trans fat or added sugars; restaurant tables report no vitamins or minerals besides sodium and, seldom, potassium.
+Label nutrients, by the number of the 813 matched foods that lack them: Added Sugars 696, Trans-Fats 368, Vitamin D 257, Potassium 202, Iron 190, Calcium 188, Fiber 36, Cholesterol 32, Sugars 25, Saturated 23, Sodium 1. Survey (FNDDS) foods report no trans fat or added sugars; restaurant tables report no vitamins or minerals besides sodium and, seldom, potassium.
 
 All 94 nutrients, by the share of matched foods that report them:
 
@@ -211,7 +211,7 @@ All 94 nutrients, by the share of matched foods that report them:
 | Dried cranberries | yes | Cranberries, dried (`fdc-2709202`) | 1 | 47 | 13/15 | cup |
 | Applesauce | yes | Applesauce, regular (`fdc-2709216`) | 1 | 47 | 13/15 | cup |
 | Fruit cup, canned mixed fruit | yes | Fruit cocktail, canned (`fdc-2709289`) | 1 | 47 | 13/15 | cup |
-| Coconut, shredded | yes | Coconut meat, dried (desiccated), sweetened, shredded (`fdc-168586`) | 2 | 68 | 13/15 | cup |
+| Coconut, shredded | yes | Bob's Red Mill, Unsweetened Shredded Coconut (`fdc-2671898`) | 1 | 14 | 12/15 | tbsp |
 | Figs | yes | Figs, fresh (`fdc-173021`) | 1 | 70 | 14/15 | each |
 
 ### Vegetables (41 of 41)
@@ -228,7 +228,7 @@ All 94 nutrients, by the share of matched foods that report them:
 | Iceberg lettuce | yes | Iceberg lettuce, raw (`fdc-169248`) | 1 | 79 | 14/15 | cup |
 | Spring mix salad greens | yes | Mixed salad greens, raw (`fdc-2709792`) | 1 | 47 | 13/15 | cup |
 | Tomato | yes | Tomatoes, raw (`fdc-170457`) | 1 | 81 | 14/15 | each, slice |
-| Cherry tomatoes | yes | Grape tomatoes, raw (`fdc-321360`) | 1 | 31 | 9/15 | cup, each |
+| Cherry tomatoes | yes | Agromonte, Semi-Dried Cherry Tomato (`fdc-2664051`) | 1 | 14 | 12/15 | **none** |
 | Cucumber | yes | Cucumber, raw (`fdc-2709784`) | 1 | 47 | 13/15 | cup, each |
 | Red bell pepper | yes | Red bell pepper, raw (`fdc-170108`) | 1 | 79 | 14/15 | each, cup |
 | Jalapeno | yes | Jalapenos peppers (`fdc-2710096`) | 7 | 47 | 13/15 | each |
@@ -254,7 +254,7 @@ All 94 nutrients, by the share of matched foods that report them:
 | Beets | yes | Beets, raw (`fdc-169145`) | 1 | 70 | 14/15 | cup, each |
 | Eggplant | yes | Eggplant, raw (`fdc-169228`) | 1 | 73 | 14/15 | cup |
 | Bok choy | yes | Bok choy, boiled, with salt (`fdc-168517`) | 2 | 65 | 14/15 | cup |
-| Artichoke hearts | yes | Progresso, Marinated Artichoke Hearts (`fdc-2747079`) | 4 | 15 | 15/15 | each |
+| Artichoke hearts | yes | Mezzetta, Whole Artichoke Hearts (`fdc-2676878`) | 2 | 14 | 12/15 | each |
 | Kimchi | yes | Kimchi (`fdc-2710077`) | 1 | 47 | 13/15 | cup |
 | Sauerkraut | yes | Sauerkraut (`fdc-2709982`) | 1 | 47 | 13/15 | cup |
 | Dill pickles | yes | Dill pickles (`fdc-2710078`) | 1 | 47 | 13/15 | each, slice |
@@ -333,7 +333,7 @@ All 94 nutrients, by the share of matched foods that report them:
 | Blueberry muffin | yes | Blueberry muffin (`fdc-172765`) | 1 | 80 | 14/15 | each |
 | Banana bread | yes | Banana bread, homemade, made with margarine (`fdc-174906`) | 1 | 60 | 11/15 | slice |
 | Cinnamon roll | yes | Rhodes, Cinnamon Rolls (`fdc-2656030`) | 11 | 15 | 15/15 | each |
-| Glazed donut | yes | Dunkin', Glazed Donut (`rst-3561`) | 1 | 10 | 10/15 | **none** |
+| Glazed donut | yes | Krispy Kreme, Original Glazed Doughnuts (`fdc-2680035`) | 20 | 15 | 15/15 | each |
 | Biscuit | yes | Biscuit (`fdc-2707801`) | 1 | 47 | 13/15 | each |
 | Scone | yes | Scone (`fdc-2707808`) | 1 | 47 | 13/15 | each |
 

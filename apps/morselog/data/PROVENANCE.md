@@ -161,7 +161,9 @@ with Node built-ins only and no random numbers, so the same bytes always give th
 6. Branded names are the brand and the product name in title case, with the brand said once and a flavour repeated at
    the end removed.
 7. Categories: 22 Morselog categories mapped from FDC food groups, Survey (WWEIA) categories, branded categories and
-   MenuStat's. Each icon key equals its category ID.
+   MenuStat's. Each icon key equals its category ID. A branded category goes where USDA files the same plain foods: pickles with
+   vegetables, flour with grains, popcorn with snacks. Meat is filed by what the product's name says it is. 167 foods of mixed
+   categories are set by ID (`tools/food-groups.txt`). A product that its own source files oddly stays where the source has it.
 8. **Restaurant items** (`tools/restaurant-foods.cjs`). A row needs energy, fat, carbohydrate and protein as plain numbers that
    can be true together. An item in both years is taken from January 2018; an item only in January 2017 when the 2018 table
    has none of its name. Left out are parts and extras, build-your-own rows, combos, rows that give the filling only, and
@@ -351,27 +353,27 @@ Catalog by category:
 | Category | Foundation Foods | SR Legacy | Survey (FNDDS) | Branded Foods | MenuStat (New York City), January 2018 | MenuStat (New York City), January 2017 | Total |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | American Indian and Alaska Native Foods (`native-foods`) | 0 | 165 | 0 | 0 | 0 | 0 | 165 |
-| Baked Goods (`baked-goods`) | 6 | 516 | 528 | 620 | 660 | 110 | 2,440 |
-| Beef (`beef`) | 7 | 954 | 39 | 67 | 0 | 0 | 1,067 |
-| Beverages (`beverages`) | 3 | 366 | 487 | 752 | 1,326 | 255 | 3,189 |
+| Baked Goods (`baked-goods`) | 6 | 516 | 528 | 649 | 660 | 110 | 2,469 |
+| Beef (`beef`) | 7 | 954 | 41 | 49 | 0 | 0 | 1,051 |
+| Beverages (`beverages`) | 3 | 366 | 484 | 709 | 1,326 | 255 | 3,143 |
 | Breakfast Cereals (`cereals`) | 0 | 195 | 89 | 128 | 0 | 0 | 412 |
-| Dairy and Eggs (`dairy-eggs`) | 27 | 286 | 319 | 442 | 0 | 0 | 1,074 |
-| Fats and Oils (`fats-oils`) | 1 | 182 | 77 | 52 | 0 | 0 | 312 |
-| Fish and Seafood (`fish-seafood`) | 21 | 264 | 150 | 150 | 0 | 0 | 585 |
-| Fruits (`fruits`) | 33 | 355 | 114 | 75 | 0 | 0 | 577 |
-| Grains and Pasta (`grains-pasta`) | 71 | 169 | 47 | 140 | 0 | 0 | 427 |
-| Lamb, Veal and Game (`lamb-veal-game`) | 0 | 464 | 31 | 1 | 0 | 0 | 496 |
-| Legumes (`legumes`) | 22 | 290 | 115 | 95 | 0 | 0 | 522 |
-| Meals and Side Dishes (`meals-sides`) | 2 | 500 | 1,498 | 831 | 7,747 | 1,141 | 11,719 |
-| Nuts and Seeds (`nuts-seeds`) | 14 | 137 | 78 | 208 | 0 | 0 | 437 |
-| Pork (`pork`) | 5 | 336 | 26 | 62 | 0 | 0 | 429 |
-| Poultry (`poultry`) | 6 | 382 | 221 | 102 | 0 | 0 | 711 |
-| Sausages and Deli Meats (`sausages-deli`) | 9 | 165 | 80 | 232 | 0 | 0 | 486 |
-| Snacks (`snacks`) | 0 | 176 | 232 | 499 | 0 | 0 | 907 |
-| Soups and Sauces (`soups-sauces`) | 0 | 254 | 191 | 648 | 663 | 90 | 1,846 |
-| Spices and Herbs (`spices-herbs`) | 0 | 63 | 0 | 58 | 0 | 0 | 121 |
-| Sweets (`sweets`) | 0 | 358 | 199 | 653 | 825 | 107 | 2,142 |
-| Vegetables (`vegetables`) | 55 | 812 | 583 | 283 | 0 | 0 | 1,733 |
+| Dairy and Eggs (`dairy-eggs`) | 27 | 286 | 322 | 437 | 0 | 0 | 1,072 |
+| Fats and Oils (`fats-oils`) | 1 | 182 | 77 | 59 | 0 | 0 | 319 |
+| Fish and Seafood (`fish-seafood`) | 21 | 264 | 150 | 147 | 0 | 0 | 582 |
+| Fruits (`fruits`) | 33 | 355 | 114 | 130 | 0 | 0 | 632 |
+| Grains and Pasta (`grains-pasta`) | 71 | 169 | 47 | 194 | 0 | 0 | 481 |
+| Lamb, Veal and Game (`lamb-veal-game`) | 0 | 464 | 24 | 3 | 0 | 0 | 491 |
+| Legumes (`legumes`) | 22 | 290 | 115 | 107 | 0 | 0 | 534 |
+| Meals and Side Dishes (`meals-sides`) | 2 | 500 | 1,498 | 804 | 7,747 | 1,141 | 11,692 |
+| Nuts and Seeds (`nuts-seeds`) | 14 | 137 | 78 | 186 | 0 | 0 | 415 |
+| Pork (`pork`) | 5 | 336 | 28 | 46 | 0 | 0 | 415 |
+| Poultry (`poultry`) | 6 | 382 | 223 | 90 | 0 | 0 | 701 |
+| Sausages and Deli Meats (`sausages-deli`) | 9 | 165 | 81 | 169 | 0 | 0 | 424 |
+| Snacks (`snacks`) | 0 | 176 | 232 | 444 | 0 | 0 | 852 |
+| Soups and Sauces (`soups-sauces`) | 0 | 254 | 191 | 569 | 663 | 90 | 1,767 |
+| Spices and Herbs (`spices-herbs`) | 0 | 63 | 0 | 113 | 0 | 0 | 176 |
+| Sweets (`sweets`) | 0 | 358 | 199 | 700 | 825 | 107 | 2,189 |
+| Vegetables (`vegetables`) | 55 | 812 | 583 | 365 | 0 | 0 | 1,815 |
 
 Widely sold products (`tools/known-products.txt`): 366 of 397 have a usable label record and are in the catalog. Not found: honey nut cheerios | honey nut; post | grape nuts; ezekiel | sprouted bread; orville redenbacher | popcorn; fig newtons | fig; fairlife | core power; almond breeze | unsweetened vanilla; laughing cow | swiss; a.1. | steak sauce; nissin | top ramen; chef boyardee | ravioli; gogo squeez | applesauce; wild planet | sardines; oscar mayer | wieners; hebrew national | beef franks; johnsonville | brats; tofurky | sausage; stouffer's | macaroni cheese; evol | bowl; trader joe's | cauliflower gnocchi; trader joe's | orange chicken; kirkland | rotisserie chicken; uncrustables | peanut butter grape; coke zero | zero sugar; vitamin water | water beverage; starbucks | frappuccino; starbucks | doubleshot; naked | juice smoothie; crisco | shortening; pam | cooking spray; eagle brand | condensed milk.
 
@@ -479,7 +481,7 @@ Folate left absent (added folic acid or label data without a DFE value, so total
 Portions: 44,850 on 30,434 foods; dropped 5,394 (not a household measure), 3,330 (mass unit (always available)), 11 (duplicate label), 16 (amount missing or 0).
 Values given per 100 ml: 1,630 label products and restaurant drinks; their servings are exact, and a weight typed in grams or ounces counts 1 ml as 1 g.
 Values given per serving, without a weight: 8,612 restaurant items; they are logged in servings only.
-`catalog.json`: 11,716,653 bytes, SHA-256 `202691d37df2a3cbe3df3236dfadfabd74f16551a9665c9e5021329beb255f39`.
+`catalog.json`: 11,716,528 bytes, SHA-256 `9b8d594712689f47b637f0ea5e7b6b3a71e33b42c95a58569b384c297c758507`.
 <!-- catalog-stats:end -->
 
 ### Must-include foods

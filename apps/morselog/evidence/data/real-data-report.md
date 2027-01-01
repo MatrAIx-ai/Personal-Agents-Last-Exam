@@ -40,7 +40,7 @@ Collected sources (dataset.json): fdc-foundation-2026-10 (2026-12-17), fdc-sr-le
 ## Distributions, local collection against the seed
 
 - catalog_foods.release (distance 77%): fdc-branded-2026-10 96%→19%, menustat-2017 2%→5%, menustat-2018 1%→35%, fdc-sr-legacy-2018-04 0%→23%, fdc-survey-2024-10 0%→16%, fdc-foundation-2026-10 0%→1%
-- catalog_foods.category (distance 36%): sweets 13%→7%, beverages 11%→10%, soups-sauces 11%→6%, snacks 10%→3%, meals-sides 10%→37%, baked-goods 9%→8%, dairy-eggs 8%→3%, nuts-seeds 5%→1%
+- catalog_foods.category (distance 35%): sweets 13%→7%, beverages 11%→10%, baked-goods 11%→8%, meals-sides 9%→37%, soups-sauces 9%→6%, snacks 9%→3%, dairy-eggs 8%→3%, vegetables 7%→6%
 
 ## Seed clocks
 
@@ -54,7 +54,7 @@ Collected sources (dataset.json): fdc-foundation-2026-10 (2026-12-17), fdc-sr-le
 
 - catalog_foods.release: the seed's distribution is 77% away from the local collection; the selection rule should say why
 
-- catalog_foods.category: the seed's distribution is 36% away from the local collection; the selection rule should say why
+- catalog_foods.category: the seed's distribution is 35% away from the local collection; the selection rule should say why
 
 - catalog_foods: 31797 in the seed against 2089080 on the product (everything the six releases list: Foundation Foods 424, SR Legacy 7,793, Survey (FNDDS) 5,432, Branded Foods 2,010,212, MenuStat (New York City), January 2018 30,120, MenuStat (New York City), January 2017 35,099. For "apple" in Foundation and SR Legacy the API of FoodData Central returns 95 foods (2026-12-18); the App holds 63 of those two releases with the word in the source's name, and 320 over all six. Cronometer's database was not read or counted)
 

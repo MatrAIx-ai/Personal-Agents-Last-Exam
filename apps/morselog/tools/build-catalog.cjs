@@ -48,6 +48,9 @@ const KNOWN = fs.readFileSync(path.join(__dirname, 'known-products.txt'), 'utf8'
 // Label records taken by id, with their display names: [fdc id, category or '', name] per line of tools/added-products.txt.
 const ADDED = fs.readFileSync(path.join(__dirname, 'added-products.txt'), 'utf8').split('\n').filter(l => l && !l.startsWith('#'))
   .map(line => { const [id, category, name] = line.split('|').map(x => x.trim()); return {id: Number(id), category, name}; });
+// Foods whose group is set by id: fdc id -> category. What it is for stands at the top of tools/food-groups.txt.
+const GROUP_BY_ID = new Map(fs.readFileSync(path.join(__dirname, 'food-groups.txt'), 'utf8').split('\n').filter(l => l && !l.startsWith('#'))
+  .map(line => { const [id, category] = line.split('|').map(x => x.trim()); return [Number(id), category]; }));
 const SIZE_LIMIT = 12 * 1024 * 1024;
 const RETRIEVED = '2026-12-18', RETRIEVED_2 = '2026-12-22';
 const PARSED_KIND = 'catalog_foods';
@@ -216,7 +219,7 @@ const EXCLUDED_GROUPS = new Set(['Baby Foods', 'Branded Food Products Database',
 
 // Survey foods carry a WWEIA category number instead of a food group: [from, to, category]. 9002 to 9602 (baby
 // foods, formula, human milk) and 9999 (not in a category) are left out.
-const WWEIA = [[1002, 1822, 'dairy-eggs'], [1902, 1904, 'beverages'], [2002, 2004, 'beef'], [2006, 2006, 'pork'],
+const WWEIA = [[1002, 1822, 'dairy-eggs'], [1902, 1902, 'beverages'], [1904, 1904, 'dairy-eggs'], [2002, 2004, 'beef'], [2006, 2006, 'pork'],
   [2008, 2010, 'lamb-veal-game'], [2202, 2206, 'poultry'], [2402, 2404, 'fish-seafood'], [2502, 2502, 'dairy-eggs'],
   [2602, 2608, 'sausages-deli'], [2802, 2802, 'legumes'], [2804, 2804, 'nuts-seeds'], [2806, 2806, 'legumes'],
   [3002, 3006, 'meals-sides'], [3102, 3102, 'legumes'], [3104, 3744, 'meals-sides'], [3804, 3808, 'soups-sauces'],
@@ -226,6 +229,24 @@ const WWEIA = [[1002, 1822, 'dairy-eggs'], [1902, 1904, 'beverages'], [2002, 200
   [8402, 8406, 'soups-sauces'], [8408, 8408, 'vegetables'], [8410, 8412, 'soups-sauces'], [8802, 8806, 'sweets'],
   [9802, 9802, 'beverages']];
 const wweiaCategory = code => (WWEIA.find(([a, b]) => code >= a && code <= b) || [])[2];
+
+// Label categories that the words below would misread ("Frozen Fruit & Fruit Juice Concentrates" is fruit, "Flours & Corn Meal" no
+// meal), each with the category in which USDA files the same plain foods. What a label owner files oddly stays where it is filed.
+const LABEL_GROUP = new Map(Object.entries({
+  'vegetables': ['Pickles, Olives, Peppers & Relishes', 'Pickles/Relishes/Chutneys/Olives', 'Pickles, Relishes and Vinegar'],
+  'fruits': ['Frozen Fruit & Fruit Juice Concentrates', 'Fruits/Vegetables/Nuts/Seeds Variety Packs'],
+  'nuts-seeds': ['Fruit/Nuts/Seeds Combination'],
+  'grains-pasta': ['Flours & Corn Meal', 'Grains/Flour', 'Flour - Cereal/Pulse (Shelf Stable)'],
+  'baked-goods': ['Cakes, Cupcakes, Snack Cakes', 'Biscuits Chocolate'],
+  'soups-sauces': ['Prepared Pasta & Pizza Sauces', 'Oriental, Mexican & Ethnic Sauces'],
+  'spices-herbs': ['Seasoning Mixes, Salts, Marinades & Tenderizers'],
+  'sweets': ['Desserts/Dessert Sauces/Toppings', 'Pastry Shells & Fillings', 'Chocolate and Chocolate/Sugar Candy Combinations - Confectionery', 'Ice-Cream Take Home', 'Ice-Cream/Ice-Block Multi Pack', 'Ice-Cream/Block Single'],
+  'meals-sides': ['Other Deli', 'Deli Salads', 'Food/Beverage/Tobacco Variety Packs'],
+  'legumes': ['Fish Substitutes']
+}).flatMap(([id, list]) => list.map(x => [x, id])));
+// A few records have the definition of their category instead of its name. Its first words say what it is; the rest names other things.
+const DEFINITIONS = [[/curd of milk/, 'dairy-eggs'], [/fine powder derived from grains/, 'grains-pasta'], [/liquid food made from the stock|can be heated and combined with other ingredients/, 'soups-sauces'], [/pre-mixed dough/, 'baked-goods'],
+  [/alternative to meat/, 'legumes'], [/last course of a meal/, 'sweets'], [/cereal combining/, 'cereals'], [/made from ground (pork|turkey)/, 'sausages-deli'], [/domestic pig.*Specifically excludes/, 'pork'], [/genus Bos.*Specifically excludes/, 'beef'], [/Gallus.*Specifically excludes/, 'poultry']];
 
 // Branded categories (free text on the label record) -> Morselog categories, first match wins. null = left out.
 const BRANDED_CATEGORY = [
@@ -251,7 +272,16 @@ const BRANDED_CATEGORY = [
   [/fruit|berr|apple|banana/i, 'fruits'],
   [/meat/i, 'beef']
 ];
-const brandedCategory = text => { const m = BRANDED_CATEGORY.find(([re]) => re.test(text)); return m ? m[1] : undefined; };
+const brandedCategory = text => LABEL_GROUP.get(text) ?? ((/^Includes any|^Includes products/.test(text) && DEFINITIONS.find(([re]) => re.test(text))) || BRANDED_CATEGORY.find(([re]) => re.test(text)) || [])[1];
+// Mixed meat aisles ("Other Meats", "Frozen Poultry, Chicken & Turkey") are filed by what the product says it is, not by what comes with it:
+// chicken breast "with rib meat" is no pork, and a pork loin "with bacon" no bacon.
+const MEATS = [[/\b(plant[- ]based|plant|vegan|veggie|meatless|seitan|tofu)\b/i, 'legumes'], [/\b(bacon|sausages?|hot dogs?|franks|pepperoni|salami|luncheon|potted|spam|vienna)\b/i, 'sausages-deli'],
+  [/\b(pork|pig|ribs?|ham)\b/i, 'pork'], [/\b(chicken|turkey|duck)\b/i, 'poultry'], [/\b(beef|steaks?|angus)\b/i, 'beef'], [/\b(lamb|veal|bison|venison|goat)\b/i, 'lamb-veal-game']];
+function meatCategory(category, name) {
+  if (!/^(poultry|beef|pork)$/.test(category)) return category;
+  const says = text => (MEATS.find(([re]) => re.test(text)) || [])[1];
+  return says(name.replace(/\b(with|w\/)\s.*/i, '').replace(/\bbeef and plant-based\b/i, 'beef')) || says(name.replace(/\brib meat\b/gi, '')) || category;
+}
 
 // Foods the seed and the Cronometer comparison need (closest FDC equivalents of what was logged there).
 const MUST_INCLUDE = [
@@ -652,9 +682,7 @@ async function pickBranded(raw, rel, names, log) {
       const name = brandedName(r.brand, r.description);
       if (!name || name.length > 160) { bump('no usable product name'); continue; }
       if (names.has(nameKey(name))) { bump('duplicate name'); continue; }
-      // Mixed meat aisles ("Other Meats", "Frozen Poultry, Chicken & Turkey") are filed by what the product says it is.
-      const meat = /poultry|beef|pork/.test(r.category) ? (/\bpork|\bribs?\b|\bham\b/i.test(name) ? 'pork' : /\b(chicken|turkey|duck)\b/i.test(name) ? 'poultry' : /\b(beef|steak|angus)\b/i.test(name) ? 'beef' : /\b(lamb|veal|bison|venison)\b/i.test(name) ? 'lamb-veal-game' : r.category) : r.category;
-      const {built, why} = labelFood(r, name, meat, x.cat);
+      const {built, why} = labelFood(r, name, meatCategory(r.category, name), x.cat);
       if (why) { bump(why); continue; }
       names.set(nameKey(name), built.food.id); picked.push(built); taken++;
     }
@@ -782,6 +810,11 @@ async function build(raw, log) {
   if (unitProblems.length) throw new Error('nutrient ids do not match nutrient.csv:\n  ' + unitProblems.join('\n  '));
   const missingMust = MUST_INCLUDE.filter(m => !metaById.has('fdc-' + m.fdc));
   if (missingMust.length) throw new Error('must-include foods not selected (excluded or duplicate): ' + missingMust.map(m => m.key + ' ' + m.fdc).join(', '));
+
+  // A group set by id. A line for a food that is not here, or that has the group already, is an error in the list.
+  const byId = new Map(selected.map(f => [f.fdc_id, f])), idle = [...GROUP_BY_ID].filter(([id, c]) => !byId.has(id) || byId.get(id).category === c || !CATEGORIES.some(x => x.id === c));
+  if (idle.length) throw new Error('tools/food-groups.txt: not in the catalog, or in this group without the line: ' + idle.map(([id, c]) => id + ' ' + c).join(', '));
+  for (const [id, category] of GROUP_BY_ID) byId.get(id).category = category;
 
   // The names above decide which foods are kept; from here on a food goes by its short name.
   const before = new Map(selected.map(f => [f.id, f.name]));
@@ -942,9 +975,9 @@ async function writeCollection(raw, fd, log) {
       let H = null;
       await streamCsv(openRelease(raw, rel).entry(rel.root + 'branded_food.csv'), (f, header) => {
         H = H || Object.fromEntries(header.map((h, i) => [h, i]));
-        add(f[H.fdc_id], f[H.branded_food_category] && brandedCategory(f[H.branded_food_category]));
+        add(f[H.fdc_id], GROUP_BY_ID.get(Number(f[H.fdc_id])) || (f[H.branded_food_category] && brandedCategory(f[H.branded_food_category])));
       });
-    } else for (const f of loadRelease(raw, rel, () => {}).foods.values()) add(f.fdc_id, screen(f) === 'baby food, formula or human milk' ? null : f.category);
+    } else for (const f of loadRelease(raw, rel, () => {}).foods.values()) add(f.fdc_id, screen(f) === 'baby food, formula or human milk' ? null : GROUP_BY_ID.get(Number(f.fdc_id)) || f.category);
     flush();
     counts[rel.id] = n;
     log(`${rel.id}: ${n} foods collected`);

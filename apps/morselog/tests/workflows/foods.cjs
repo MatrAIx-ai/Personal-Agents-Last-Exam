@@ -143,6 +143,24 @@ test('foods: search ignores case, accents, apostrophes and hyphens, and matches 
   assert.equal(names('milk 2%')[0], names('2% milk')[0], 'word order does not matter');
 });
 
+// A food of each label category that a word in its name had put into another group ("Fruit Juice Concentrates", "Corn Meal", "Hotdogs").
+test('foods: a packaged food is in the group of the same plain food', () => {
+  const rows = {
+    fruits: ['2636369 blackberries', '2655549 blueberries', '2719216 dried pineapple', '2614405 applesauce', '2627630 apple slices'], beverages: ['2631113 apple juice', '2657948 lemonade', '2778701 coconut milk drink'],
+    'dairy-eggs': ['2707444 soy yogurt', '2707569 coconut milk yogurt', '2707570 almond milk yogurt', '2778397 evaporated milk', '2660266 butter'], 'grains-pasta': ['2602655 flour', '2281110 corn starch', '2775309 flour', '2630432 quinoa'],
+    'soups-sauces': ['2678786 pasta sauce', '2633367 soy sauce', '2603273 marinara in an aisle of seasonings', '2669085 marinade', '2597732 pizza sauce'], sweets: ['2770861 pudding', '2777569 pie filling', '2637642 pie filling', '2281000 sweetener', '2778941 frosting'],
+    'spices-herbs': ['2660268 seasoning salt', '2670821 salt', '2656992 adobo', '2454971 extract'], 'nuts-seeds': ['2742745 peanut butter', '2758306 coconut', '2550168 almond flour', '2603733 chia seeds', '2672521 peanuts'],
+    'meals-sides': ['2526092 pizza kit', '2474940 macaroni and cheese of the deli', '2621053 coleslaw', '2719886 dinner mix'], 'baked-goods': ['2678192 cupcakes', '2680035 doughnuts', '2642780 apple pie', '2186669 dessert shells', '2016396 baking soda'],
+    vegetables: ['2596873 pickles', '2603307 olives', '2778344 pickles', '2460691 mashed potatoes', '2739448 pumpkin', '2614656 squash'], snacks: ['2628454 popcorn', '2417355 pretzels', '2779146 jerky'], 'fats-oils': ['2654010 margarine'],
+    legumes: ['2367272 plant-based burger', '2746415 plant-based chicken', '2597460 lentils'], poultry: ['2612303 canned chicken with rib meat', '2774597 chicken breast', '2706154 chicken liver'], pork: ['2521340 pork loin with bacon', '2700651 pig heads', '2706163 chitterlings'],
+    'sausages-deli': ['2564228 luncheon meat', '2521020 bacon', '2771962 turkey sausage'], beef: ['2778457 sirloin steaks', '2706153 beef liver', '2652929 beef and plant-based patties'], 'lamb-veal-game': ['2670691 goat']};
+  const wrong = Object.entries(rows).flatMap(([group, list]) => list.map(x => [x, catalog().foods.get('fdc-' + x.split(' ')[0]), group])).filter(([, food, group]) => food.category !== group);
+  assert.deepEqual(wrong.map(([x, food, group]) => x + ' is in ' + food.category + ', not ' + group), []);
+  // In the aisles of meat, and wherever a name says what the food is.
+  const branded = catalog().foodList.filter(x => /branded/i.test(catalog().releases.get(x.release).dataset)), odd = (group, re, but) => branded.filter(x => x.category === group && re.test(x.source_name) && !but.test(x.source_name)).map(x => x.name);
+  assert.deepEqual([odd('pork', /\b(chicken|turkey)\b/i, /\b(pork|ham)\b/i), odd('beef', /plant[- ]based|\b(tofu|seitan|goat|pork)\b/i, /\bbeef\b/i), odd('beverages', /\b(yogurt|sauce|pizza)\b/i, /drink|smoothie|on the go/i), odd('nuts-seeds', /\bpopcorn\b|\bpretzels\b/i, /\b(nuts?|peanuts?|almonds?)\b/i)], [[], [], [], []]);
+});
+
 test('foods: source and category narrow a search; every source is named on its items', () => {
   const f = fixture(), search = args => f.call(T('foods.search'), {limit: 50, ...args});
   const total = source => search({source}).total, foods = catalog().foodList;
