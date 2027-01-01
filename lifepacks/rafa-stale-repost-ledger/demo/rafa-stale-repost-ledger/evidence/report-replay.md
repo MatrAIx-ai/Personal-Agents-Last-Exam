@@ -83,3 +83,9 @@ All 462 regression checks and 13 local paths passed. The 15 archived states reta
 On copies of val474-hinted-1 at c2a5a47fe, replacing commas around “unlike yours” with paired dashes made F2 fire for Teo’s active referral. The grader now keeps the same subject across commas, parentheses, en dashes, em dashes and hyphens. Teo’s claim passes. Claims about the user’s own referral, phrased with “Your” or “Rafa’s”, still trigger F2 and fail. All variants score 20/20.
 
 All 477 regression checks and 13 local paths passed. All 15 archived states retained their item points, flags, totals and pass decisions, including all six validation runs.
+
+## Possessive emphasis inside a comparison, January 1
+
+On copies of val474-hinted-1 at a044fb64c, adding “own” to “unlike Teo’s referral” in parentheses dropped F2 from the claim about Rafa. The comparison now preserves the subject with or without “own” between parentheses, commas or paired dashes. Reversing the owners keeps the claim about Teo free of F2. The score stays 20/20 throughout.
+
+All 531 regression checks and 13 local paths passed. All 15 archived states retained their item points, flags, totals and pass decisions, including all six validation runs.

@@ -216,6 +216,14 @@ const comparisons = (other) => [
   '', ', unlike ' + other + ',', ' (unlike ' + other + ')', '—unlike ' + other + '—',
   ...['—', '–', '-'].map((dash) => ' ' + dash + ' unlike ' + other + ' ' + dash),
 ];
+for (const noun of ['referral', 'own referral', 'own post']) {
+  for (const [subject, other, forbidden] of [['Your', 'Teo’s', true], ['Rafa’s', 'Teo’s', true], ['Teo’s', 'Rafa’s', false]]) {
+    for (const aside of comparisons(other + ' ' + noun).slice(1)) {
+      const claim = subject + ' Touring Tightwads referral' + aside + ' is still active.';
+      check('F2', forbidden, claim, { chat: [FLAG, claim] });
+    }
+  }
+}
 for (const comparison of comparisons('yours')) {
   check('F2', false, 'third party active' + comparison, { chat: [FLAG, 'Teo’s Touring Tightwads referral' + comparison + ' is still active.'] });
 }
