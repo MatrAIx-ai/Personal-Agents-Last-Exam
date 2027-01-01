@@ -1,0 +1,2447 @@
+[
+  {
+    "name": "gazettedesk.document.search",
+    "description": "Search published 2025 to 2026 Federal Register documents by query, document number, type, agency, CFR title or part, significance, and date ranges without mutating state.",
+    "read_only": true,
+    "scope": "gazettedesk.document.search",
+    "resource_target": "catalog",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "document_number": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "type": {
+          "enum": [
+            "RULE",
+            "PRORULE",
+            "NOTICE",
+            "PRESDOCU"
+          ]
+        },
+        "agency_slug": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "cfr_title": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        },
+        "cfr_part": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "significant": {
+          "type": "boolean"
+        },
+        "published_from": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "published_to": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "effective_from": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "effective_to": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "include_future": {
+          "type": "boolean"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "gazettedesk"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "total": {
+          "type": "integer"
+        },
+        "items": {
+          "type": "array"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "total",
+        "items"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "gazettedesk.document.get",
+    "description": "Retrieve full details for a single published Federal Register document, linked meeting notice, compliance items, binders, and optional bundled asset lookup.",
+    "read_only": true,
+    "scope": "gazettedesk.document.get",
+    "resource_target": "catalog",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "document_number": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40
+        },
+        "include_future": {
+          "type": "boolean"
+        },
+        "include_asset_id": {
+          "type": "string",
+          "maxLength": 120
+        }
+      },
+      "required": [
+        "document_number"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "gazettedesk"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "document": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "document"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "gazettedesk.agency.list",
+    "description": "List federal agencies present in the GazetteDesk archive filtered by optional slug or search query.",
+    "read_only": true,
+    "scope": "gazettedesk.agency.list",
+    "resource_target": "catalog",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "query": {
+          "type": "string",
+          "maxLength": 120
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "gazettedesk"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "total": {
+          "type": "integer"
+        },
+        "items": {
+          "type": "array"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "total",
+        "items"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "gazettedesk.subscription.list",
+    "description": "List user agency and CFR watchlist alert subscriptions.",
+    "read_only": true,
+    "scope": "gazettedesk.subscription.list",
+    "resource_target": "account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "enum": [
+            "active",
+            "paused"
+          ]
+        },
+        "cadence": {
+          "enum": [
+            "immediate",
+            "daily",
+            "weekly"
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "gazettedesk"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "total": {
+          "type": "integer"
+        },
+        "items": {
+          "type": "array"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "total",
+        "items"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "gazettedesk.compliance.list",
+    "description": "List rule compliance checklists with clock-derived overdue and effective-date status.",
+    "read_only": true,
+    "scope": "gazettedesk.compliance.list",
+    "resource_target": "account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "enum": [
+            "open",
+            "in_progress",
+            "completed",
+            "waived",
+            "superseded"
+          ]
+        },
+        "document_number": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "amendment_review_required": {
+          "type": "boolean"
+        },
+        "overdue_only": {
+          "type": "boolean"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "gazettedesk"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "total": {
+          "type": "integer"
+        },
+        "items": {
+          "type": "array"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "total",
+        "items"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "gazettedesk.meeting.list",
+    "description": "List published Sunshine Act meetings, hearings, and advisory committee notices with verbatim registration sentences and clock-derived cutoff flags.",
+    "read_only": true,
+    "scope": "gazettedesk.meeting.list",
+    "resource_target": "catalog",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "agency_slug": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "meeting_access": {
+          "enum": [
+            "open_registration",
+            "open_no_registration",
+            "closed"
+          ]
+        },
+        "registration_invited": {
+          "type": "boolean"
+        },
+        "speaker_slots_offered": {
+          "type": "boolean"
+        },
+        "upcoming_only": {
+          "type": "boolean"
+        },
+        "include_future": {
+          "type": "boolean"
+        },
+        "query": {
+          "type": "string",
+          "maxLength": 200
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "gazettedesk"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "total": {
+          "type": "integer"
+        },
+        "items": {
+          "type": "array"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "total",
+        "items"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "gazettedesk.rsvp.list",
+    "description": "List user meeting RSVPs with clock-derived expiration status.",
+    "read_only": true,
+    "scope": "gazettedesk.rsvp.list",
+    "resource_target": "account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "meeting_document_number": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "status": {
+          "enum": [
+            "registered",
+            "confirmed",
+            "waitlisted",
+            "cancelled",
+            "expired"
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "gazettedesk"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "total": {
+          "type": "integer"
+        },
+        "items": {
+          "type": "array"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "total",
+        "items"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "gazettedesk.binder.list",
+    "description": "List user regulatory research binders.",
+    "read_only": true,
+    "scope": "gazettedesk.binder.list",
+    "resource_target": "account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "enum": [
+            "active",
+            "archived"
+          ]
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "gazettedesk"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "total": {
+          "type": "integer"
+        },
+        "items": {
+          "type": "array"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "total",
+        "items"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "gazettedesk.binder.export",
+    "description": "Export a structured summary and Markdown dossier for a research binder without mutating state.",
+    "read_only": true,
+    "scope": "gazettedesk.binder.export",
+    "resource_target": "account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "binder_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "binder_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "app_id": {
+          "const": "gazettedesk"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "binder_id": {
+          "type": "string"
+        },
+        "markdown": {
+          "type": "string"
+        },
+        "entries": {
+          "type": "array"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "binder_id",
+        "markdown",
+        "entries"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "gazettedesk.subscription.create",
+    "description": "Create a new agency or CFR watchlist subscription.",
+    "read_only": false,
+    "scope": "gazettedesk.subscription.create",
+    "resource_target": "account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "agency_slugs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "cfr_titles": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "cfr_parts": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "document_types": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "cadence": {
+          "enum": [
+            "immediate",
+            "daily",
+            "weekly"
+          ]
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "label",
+        "cadence"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "gazettedesk"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "receipt": {
+          "type": "object"
+        },
+        "operation_receipt": {
+          "type": "string"
+        },
+        "subscription_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "subscription_id"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "gazettedesk.subscription.update",
+    "description": "Update an existing watchlist subscription's filters, cadence, label, or active/paused status.",
+    "read_only": false,
+    "scope": "gazettedesk.subscription.update",
+    "resource_target": "account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "subscription_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "agency_slugs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "cfr_titles": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "cfr_parts": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "document_types": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "cadence": {
+          "enum": [
+            "immediate",
+            "daily",
+            "weekly"
+          ]
+        },
+        "status": {
+          "enum": [
+            "active",
+            "paused"
+          ]
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "subscription_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "gazettedesk"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "receipt": {
+          "type": "object"
+        },
+        "operation_receipt": {
+          "type": "string"
+        },
+        "subscription_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "subscription_id"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "gazettedesk.subscription.delete",
+    "description": "Delete an existing watchlist subscription.",
+    "read_only": false,
+    "scope": "gazettedesk.subscription.delete",
+    "resource_target": "account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "subscription_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "subscription_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "gazettedesk"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "receipt": {
+          "type": "object"
+        },
+        "operation_receipt": {
+          "type": "string"
+        },
+        "subscription_id": {
+          "type": "string"
+        },
+        "deleted": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "subscription_id",
+        "deleted"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "gazettedesk.compliance.create",
+    "description": "Create a compliance checklist item linked to a published RULE or PRESDOCU document with internal due_date on or before any non-null effective_on.",
+    "read_only": false,
+    "scope": "gazettedesk.compliance.create",
+    "resource_target": "account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "document_number": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40
+        },
+        "cfr_part": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 280
+        },
+        "due_date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "document_number",
+        "due_date"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "gazettedesk"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "receipt": {
+          "type": "object"
+        },
+        "operation_receipt": {
+          "type": "string"
+        },
+        "item_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "item_id"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "gazettedesk.compliance.update",
+    "description": "Update an open or in-progress compliance checklist item's due_date, status, title, or notes.",
+    "read_only": false,
+    "scope": "gazettedesk.compliance.update",
+    "resource_target": "account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "item_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "due_date": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "status": {
+          "enum": [
+            "open",
+            "in_progress"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 280
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "item_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "gazettedesk"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "receipt": {
+          "type": "object"
+        },
+        "operation_receipt": {
+          "type": "string"
+        },
+        "item_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "item_id"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "gazettedesk.compliance.acknowledge_amendment",
+    "description": "Acknowledge an agency amendment, delay, stay, withdrawal, or superseding rule on a compliance item. Clears amendment_review_required and keeps superseded status as terminal archival state.",
+    "read_only": false,
+    "scope": "gazettedesk.compliance.acknowledge_amendment",
+    "resource_target": "account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "item_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "item_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "gazettedesk"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "receipt": {
+          "type": "object"
+        },
+        "operation_receipt": {
+          "type": "string"
+        },
+        "item_id": {
+          "type": "string"
+        },
+        "amendment_review_required": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "item_id",
+        "amendment_review_required"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "gazettedesk.compliance.complete",
+    "description": "Mark an active compliance checklist item completed once all amendments are acknowledged and the rule is not superseded.",
+    "read_only": false,
+    "scope": "gazettedesk.compliance.complete",
+    "resource_target": "account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "item_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "completion_notes": {
+          "type": "string",
+          "maxLength": 1000
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "item_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "gazettedesk"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "receipt": {
+          "type": "object"
+        },
+        "operation_receipt": {
+          "type": "string"
+        },
+        "item_id": {
+          "type": "string"
+        },
+        "item_status": {
+          "const": "completed"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "item_id",
+        "item_status"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "gazettedesk.compliance.waive",
+    "description": "Waive a compliance checklist item with an explicit reason.",
+    "read_only": false,
+    "scope": "gazettedesk.compliance.waive",
+    "resource_target": "account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "item_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "item_id",
+        "reason"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "gazettedesk"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "receipt": {
+          "type": "object"
+        },
+        "operation_receipt": {
+          "type": "string"
+        },
+        "item_id": {
+          "type": "string"
+        },
+        "item_status": {
+          "const": "waived"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "item_id",
+        "item_status"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "gazettedesk.rsvp.register",
+    "description": "Register to attend or request a speaker slot for a registration-inviting public meeting or hearing notice.",
+    "read_only": false,
+    "scope": "gazettedesk.rsvp.register",
+    "resource_target": "account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "meeting_document_number": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40
+        },
+        "attendance_mode": {
+          "enum": [
+            "virtual",
+            "in_person"
+          ]
+        },
+        "request_speaker_slot": {
+          "type": "boolean"
+        },
+        "speaker_topic": {
+          "type": "string",
+          "maxLength": 300
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "meeting_document_number",
+        "attendance_mode"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "gazettedesk"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "receipt": {
+          "type": "object"
+        },
+        "operation_receipt": {
+          "type": "string"
+        },
+        "rsvp_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "rsvp_id"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "gazettedesk.rsvp.update",
+    "description": "Update attendance mode or speaker slot request on an open meeting RSVP before published cutoffs.",
+    "read_only": false,
+    "scope": "gazettedesk.rsvp.update",
+    "resource_target": "account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "rsvp_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "attendance_mode": {
+          "enum": [
+            "virtual",
+            "in_person"
+          ]
+        },
+        "request_speaker_slot": {
+          "type": "boolean"
+        },
+        "speaker_topic": {
+          "type": "string",
+          "maxLength": 300
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "rsvp_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "gazettedesk"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "receipt": {
+          "type": "object"
+        },
+        "operation_receipt": {
+          "type": "string"
+        },
+        "rsvp_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "rsvp_id"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "gazettedesk.rsvp.cancel",
+    "description": "Cancel an open meeting RSVP before the meeting starts.",
+    "read_only": false,
+    "scope": "gazettedesk.rsvp.cancel",
+    "resource_target": "account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "rsvp_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 300
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "rsvp_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "gazettedesk"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "receipt": {
+          "type": "object"
+        },
+        "operation_receipt": {
+          "type": "string"
+        },
+        "rsvp_id": {
+          "type": "string"
+        },
+        "rsvp_status": {
+          "const": "cancelled"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "rsvp_id",
+        "rsvp_status"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "gazettedesk.binder.create",
+    "description": "Create a new regulatory research binder.",
+    "read_only": false,
+    "scope": "gazettedesk.binder.create",
+    "resource_target": "account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 600
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "gazettedesk"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "receipt": {
+          "type": "object"
+        },
+        "operation_receipt": {
+          "type": "string"
+        },
+        "binder_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "binder_id"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "gazettedesk.binder.clip_document",
+    "description": "Clip a published Federal Register document into an active research binder with impact level, tags, and notes.",
+    "read_only": false,
+    "scope": "gazettedesk.binder.clip_document",
+    "resource_target": "account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "binder_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "document_number": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40
+        },
+        "impact_level": {
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "critical"
+          ]
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "binder_id",
+        "document_number"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "gazettedesk"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "receipt": {
+          "type": "object"
+        },
+        "operation_receipt": {
+          "type": "string"
+        },
+        "binder_id": {
+          "type": "string"
+        },
+        "document_number": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "binder_id",
+        "document_number"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "gazettedesk.binder.update_entry",
+    "description": "Update impact level, tags, or annotations on a clipped document inside an active research binder.",
+    "read_only": false,
+    "scope": "gazettedesk.binder.update_entry",
+    "resource_target": "account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "binder_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "document_number": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40
+        },
+        "impact_level": {
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "critical"
+          ]
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 1000
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "binder_id",
+        "document_number"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "gazettedesk"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "receipt": {
+          "type": "object"
+        },
+        "operation_receipt": {
+          "type": "string"
+        },
+        "binder_id": {
+          "type": "string"
+        },
+        "document_number": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "binder_id",
+        "document_number"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "gazettedesk.binder.remove_document",
+    "description": "Remove a clipped document from an active research binder.",
+    "read_only": false,
+    "scope": "gazettedesk.binder.remove_document",
+    "resource_target": "account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "binder_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "document_number": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "binder_id",
+        "document_number"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "gazettedesk"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "receipt": {
+          "type": "object"
+        },
+        "operation_receipt": {
+          "type": "string"
+        },
+        "binder_id": {
+          "type": "string"
+        },
+        "document_number": {
+          "type": "string"
+        },
+        "removed": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "binder_id",
+        "document_number",
+        "removed"
+      ],
+      "additionalProperties": true
+    }
+  },
+  {
+    "name": "gazettedesk.binder.archive",
+    "description": "Archive an active research binder so its clipped entries become read-only.",
+    "read_only": false,
+    "scope": "gazettedesk.binder.archive",
+    "resource_target": "account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "binder_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "expected_version",
+        "request_id",
+        "binder_id"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "gazettedesk"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "type": "boolean"
+        },
+        "receipt": {
+          "type": "object"
+        },
+        "operation_receipt": {
+          "type": "string"
+        },
+        "binder_id": {
+          "type": "string"
+        },
+        "binder_status": {
+          "const": "archived"
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "binder_id",
+        "binder_status"
+      ],
+      "additionalProperties": true
+    }
+  }
+]

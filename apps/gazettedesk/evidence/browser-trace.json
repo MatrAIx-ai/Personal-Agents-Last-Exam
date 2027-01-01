@@ -1,0 +1,75 @@
+{
+  "app_id": "gazettedesk",
+  "steps": [
+    {
+      "step": "desktop_home",
+      "health": {
+        "imgCount": 2,
+        "broken": [],
+        "overflow": 0,
+        "hasFooter": true
+      },
+      "screenshot": "01-documents-desktop.png"
+    },
+    {
+      "step": "create_compliance_via_ui",
+      "status": "Created compliance checklist cmp-115 for 2026-22213.",
+      "screenshot": "02-document-detail-compliance.png"
+    },
+    {
+      "step": "register_rsvp_2026_23787",
+      "status": "Registered RSVP rsvp-103 for 2026-23787.",
+      "screenshot": "03-meetings-rsvp-registered.png"
+    },
+    {
+      "step": "infra_rsvp_confirmed_after_reload",
+      "screenshot": "04-meetings-rsvp-confirmed-after-reload.png"
+    },
+    {
+      "step": "compliance_ack_and_complete",
+      "status": "Marked cmp-115 completed.",
+      "screenshot": "06-compliance-completed.png"
+    }
+  ],
+  "checks": {
+    "pagination_search_back_validation": {
+      "badDateRes": {
+        "feedback": "Invalid calendar date: 2026-02-31. Enter a real YYYY-MM-DD date.",
+        "keptValue": "2026-02-31"
+      },
+      "keptSubLabel": "Test CFR99 Watchlist",
+      "historyBackPassed": true
+    },
+    "double_click_guard": {
+      "initially_disabled": true,
+      "unlocked_after_delay": true
+    },
+    "infra_reset_http_status": 403,
+    "mcp_snapshot_parity": {
+      "cmp115": "completed",
+      "rsvp23787": "confirmed",
+      "bnd102": "archived"
+    },
+    "desktop_health": {
+      "imgCount": 2,
+      "broken": [],
+      "overflow": 0,
+      "hasFooter": true
+    },
+    "mobile_documents_health": {
+      "imgCount": 2,
+      "broken": [],
+      "overflow": 0,
+      "hasFooter": true
+    },
+    "mobile_meetings_health": {
+      "imgCount": 1,
+      "broken": [],
+      "overflow": 0,
+      "hasFooter": true
+    },
+    "page_errors": 0
+  },
+  "browser": "Chrome/159.0.8154.6",
+  "passed": true
+}

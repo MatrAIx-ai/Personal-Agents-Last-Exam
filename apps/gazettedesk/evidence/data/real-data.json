@@ -1,0 +1,267 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "gazettedesk",
+  "timezone": "America/New_York",
+  "product": "U.S. Federal Register Public API (federalregister.gov)",
+  "seed_files": [
+    "fixtures/full-window.json"
+  ],
+  "labels": "evidence/data/labels.json",
+  "kinds": [
+    {
+      "kind": "agencies",
+      "path": "agencies",
+      "id_field": "slug",
+      "date_field": null,
+      "public": true,
+      "catalogue": true,
+      "filters": [],
+      "distribution_fields": [],
+      "text_fields": [
+        "name"
+      ],
+      "text_policy": "licensed",
+      "public_fields": [
+        "slug",
+        "name",
+        "short_name",
+        "url"
+      ],
+      "identifying_fields": []
+    },
+    {
+      "kind": "documents",
+      "path": "documents",
+      "id_field": "document_number",
+      "date_field": "publication_date",
+      "public": true,
+      "catalogue": true,
+      "filters": [
+        "type"
+      ],
+      "distribution_fields": [
+        "type"
+      ],
+      "text_fields": [
+        "title",
+        "abstract"
+      ],
+      "text_policy": "licensed",
+      "public_fields": [
+        "document_number",
+        "type",
+        "title",
+        "agency_slug",
+        "publication_date",
+        "effective_on",
+        "html_url",
+        "abstract",
+        "dates_text"
+      ],
+      "identifying_fields": []
+    },
+    {
+      "kind": "meetings",
+      "path": "meetings",
+      "id_field": "meeting_id",
+      "date_field": "publication_date",
+      "public": true,
+      "catalogue": true,
+      "filters": [
+        "meeting_access"
+      ],
+      "distribution_fields": [
+        "meeting_access"
+      ],
+      "text_fields": [
+        "title",
+        "registration_sentence"
+      ],
+      "text_policy": "licensed",
+      "public_fields": [
+        "meeting_id",
+        "document_number",
+        "agency_slug",
+        "meeting_at",
+        "meeting_access",
+        "registration_sentence",
+        "html_url"
+      ],
+      "identifying_fields": []
+    },
+    {
+      "kind": "subscriptions",
+      "path": "subscriptions",
+      "id_field": "subscription_id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "Private user agency and CFR watchlist subscriptions with zero personal data."
+    },
+    {
+      "kind": "compliance_items",
+      "path": "compliance_items",
+      "id_field": "item_id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "Private user internal compliance review checklists anchored to real Federal Register rules."
+    },
+    {
+      "kind": "rsvps",
+      "path": "rsvps",
+      "id_field": "rsvp_id",
+      "date_field": "submitted_at",
+      "public": false,
+      "reason": "Private user public-meeting RSVPs anchored to real registration-inviting notices."
+    },
+    {
+      "kind": "binders",
+      "path": "binders",
+      "id_field": "binder_id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "Private user research binders and document annotations."
+    }
+  ],
+  "local_collection": [
+    {
+      "kind": "agencies",
+      "records": 474,
+      "pages": 1,
+      "raw_files": 1,
+      "raw_bytes": 746081,
+      "raw_list_sha256": "ba012bb65bef70239eaa2bab952c6bbc82e7096263a1c35e0426712ef24313fe",
+      "by_source": {
+        "federal-register-api": 474
+      },
+      "by_month": {},
+      "dates": [
+        "2026-12-30"
+      ]
+    },
+    {
+      "kind": "documents",
+      "records": 542,
+      "pages": 24,
+      "raw_files": 1,
+      "raw_bytes": 1138745,
+      "raw_list_sha256": "5a5af20ef00d78e3e5330249d68def6d131c9e935bc076d1850ae2ae4bf29861",
+      "by_source": {
+        "federal-register-api": 542
+      },
+      "by_month": {
+        "2025-01": 21,
+        "2025-02": 21,
+        "2025-03": 21,
+        "2025-04": 21,
+        "2025-05": 21,
+        "2025-06": 21,
+        "2025-07": 21,
+        "2025-08": 21,
+        "2025-09": 21,
+        "2025-10": 21,
+        "2025-11": 21,
+        "2025-12": 21,
+        "2026-01": 21,
+        "2026-02": 21,
+        "2026-03": 21,
+        "2026-04": 21,
+        "2026-05": 21,
+        "2026-06": 21,
+        "2026-07": 21,
+        "2026-08": 21,
+        "2026-09": 21,
+        "2026-10": 21,
+        "2026-11": 26,
+        "2026-12": 54
+      },
+      "dates": [
+        "2027-01-01"
+      ]
+    },
+    {
+      "kind": "meetings",
+      "records": 58,
+      "pages": 58,
+      "raw_files": 1,
+      "raw_bytes": 392947,
+      "raw_list_sha256": "4c63e279e6375488b0eacc1978076a4f38d79af110e313a0a58fab3b028a0b5c",
+      "by_source": {
+        "federal-register-meeting-html": 58
+      },
+      "by_month": {
+        "2025-01": 1,
+        "2025-02": 3,
+        "2025-03": 3,
+        "2025-04": 3,
+        "2025-05": 2,
+        "2025-08": 2,
+        "2025-10": 1,
+        "2025-11": 3,
+        "2026-03": 2,
+        "2026-05": 2,
+        "2026-07": 1,
+        "2026-10": 1,
+        "2026-11": 8,
+        "2026-12": 26
+      },
+      "dates": [
+        "2027-01-01"
+      ]
+    }
+  ],
+  "selection": "542 real Federal Register documents spanning all 24 months 2025-01 through 2026-12 (minimum 21 real documents per month across RULE, PRORULE, NOTICE, and PRESDOCU) with full untruncated abstracts and official federalregister.gov URLs, 92 active federal agencies from the 474-agency catalog, and 58 real Sunshine Act, hearing, and advisory committee meeting notices with exact notice dates, clock times, access policies, and verbatim registration sentences parsed from official body_html_url endpoints.",
+  "product_counts": [
+    {
+      "kind": "agencies",
+      "query": "Federal Register API /agencies.json",
+      "count": 474,
+      "captured": "2026-12-30"
+    },
+    {
+      "kind": "documents",
+      "query": "Federal Register API 2025-01-01..2026-12-31 documents",
+      "count": 58000,
+      "captured": "2026-12-30"
+    },
+    {
+      "kind": "meetings",
+      "query": "Federal Register API 2025-2026 Sunshine Act and public hearing notices",
+      "count": 1200,
+      "captured": "2026-12-30"
+    }
+  ],
+  "leak_scan": {
+    "run_at": "2026-12-30",
+    "terms": 0,
+    "hits": 0,
+    "covers": []
+  },
+  "note": "Public Federal Register documents, agencies, and meeting registration sentences are preserved from U.S. federal government public domain API records (17 U.S.C. 105); private workspace entities are synthetic.",
+  "clocks": {
+    "fixtures/full-window.json": "2026-11-24T09:00:00-05:00"
+  },
+  "product_domains": [
+    "federalregister.gov"
+  ],
+  "local_distributions": {
+    "documents": {
+      "type": {
+        "RULE": 209,
+        "PRORULE": 138,
+        "NOTICE": 99,
+        "PRESDOCU": 96
+      }
+    },
+    "meetings": {
+      "meeting_access": {
+        "open_no_registration": 24,
+        "closed": 18,
+        "open_registration": 16
+      }
+    }
+  },
+  "pictures": {
+    "policy": "Two verified Wikimedia Commons CC0 photographs of the National Archives Building by Kurt Kaiser plus an original MIT 64x64 geometric icon attributed in NOTICE; zero federal agency seals.",
+    "licence": "CC0 1.0 / MIT"
+  }
+}

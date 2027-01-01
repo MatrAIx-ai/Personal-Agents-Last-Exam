@@ -1,0 +1,777 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:pale:gazettedesk:seed:1",
+  "type": "object",
+  "properties": {
+    "account_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+    },
+    "owner_person_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+    },
+    "account": {
+      "type": "object",
+      "properties": {
+        "account_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "owner_person_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "display_name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3
+        },
+        "organization": {
+          "type": "string"
+        },
+        "timezone": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "account_id",
+        "owner_person_id",
+        "display_name",
+        "email"
+      ],
+      "additionalProperties": true
+    },
+    "agencies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "short_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "provenance": {
+            "enum": [
+              "real",
+              "mixed",
+              "filled",
+              "synthetic"
+            ]
+          }
+        },
+        "required": [
+          "slug",
+          "name"
+        ],
+        "additionalProperties": true
+      }
+    },
+    "documents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "document_number": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 40
+          },
+          "type": {
+            "enum": [
+              "RULE",
+              "PRORULE",
+              "NOTICE",
+              "PRESDOCU"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          },
+          "agency_slug": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "agency_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "publication_date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "effective_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "effective_status": {
+            "enum": [
+              "scheduled",
+              "none",
+              "stayed_indefinitely",
+              "withdrawn",
+              "superseded",
+              "amended"
+            ]
+          },
+          "comments_close_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "significant": {
+            "type": "boolean"
+          },
+          "citation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cfr_references": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 50
+                },
+                "part": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": [
+                "title",
+                "part"
+              ],
+              "additionalProperties": true
+            }
+          },
+          "abstract": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dates_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "html_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "amendments": {
+            "type": "array"
+          },
+          "superseding_document_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "provenance": {
+            "enum": [
+              "real",
+              "mixed",
+              "filled",
+              "synthetic"
+            ]
+          }
+        },
+        "required": [
+          "document_number",
+          "type",
+          "title",
+          "agency_slug",
+          "publication_date",
+          "significant",
+          "cfr_references"
+        ],
+        "additionalProperties": true
+      }
+    },
+    "meetings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "meeting_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "document_number": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 40
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 600
+          },
+          "agency_slug": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "agency_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "publication_date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "meeting_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "location": {
+            "type": "string"
+          },
+          "meeting_access": {
+            "enum": [
+              "open_registration",
+              "open_no_registration",
+              "closed"
+            ]
+          },
+          "registration_invited": {
+            "type": "boolean"
+          },
+          "speaker_slots_offered": {
+            "type": "boolean"
+          },
+          "rsvp_cutoff": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "speaker_cutoff": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cutoff_source": {
+            "enum": [
+              "notice_text",
+              "app_rule_fallback"
+            ]
+          },
+          "registration_sentence": {
+            "type": "string",
+            "minLength": 1
+          },
+          "html_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "provenance": {
+            "enum": [
+              "real",
+              "mixed",
+              "filled",
+              "synthetic"
+            ]
+          }
+        },
+        "required": [
+          "meeting_id",
+          "document_number",
+          "title",
+          "agency_slug",
+          "publication_date",
+          "meeting_at",
+          "meeting_access",
+          "registration_invited",
+          "speaker_slots_offered",
+          "registration_sentence"
+        ],
+        "additionalProperties": true
+      }
+    },
+    "subscriptions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "subscription_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "agency_slugs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cfr_titles": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          },
+          "cfr_parts": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "document_types": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "RULE",
+                "PRORULE",
+                "NOTICE",
+                "PRESDOCU"
+              ]
+            }
+          },
+          "cadence": {
+            "enum": [
+              "immediate",
+              "daily",
+              "weekly"
+            ]
+          },
+          "status": {
+            "enum": [
+              "active",
+              "paused"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "last_digest_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "subscription_id",
+          "label",
+          "agency_slugs",
+          "cfr_titles",
+          "cfr_parts",
+          "document_types",
+          "cadence",
+          "status",
+          "created_at",
+          "updated_at"
+        ],
+        "additionalProperties": true
+      }
+    },
+    "compliance_items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "item_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "document_number": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 40
+          },
+          "cfr_part": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "effective_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "effective_status": {
+            "enum": [
+              "scheduled",
+              "none",
+              "stayed_indefinitely",
+              "withdrawn",
+              "superseded",
+              "amended"
+            ]
+          },
+          "due_date": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "in_progress",
+              "completed",
+              "waived",
+              "superseded"
+            ]
+          },
+          "amendment_review_required": {
+            "type": "boolean"
+          },
+          "last_amendment_document": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "superseding_document_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "acknowledged_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notes": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "item_id",
+          "document_number",
+          "title",
+          "due_date",
+          "status",
+          "amendment_review_required",
+          "created_at",
+          "updated_at"
+        ],
+        "additionalProperties": true
+      }
+    },
+    "rsvps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "rsvp_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "meeting_document_number": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 40
+          },
+          "attendance_mode": {
+            "enum": [
+              "virtual",
+              "in_person"
+            ]
+          },
+          "request_speaker_slot": {
+            "type": "boolean"
+          },
+          "speaker_topic": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "registered",
+              "confirmed",
+              "waitlisted",
+              "cancelled"
+            ]
+          },
+          "speaker_slot": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "decision_note": {
+            "type": "string"
+          },
+          "submitted_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "rsvp_id",
+          "meeting_document_number",
+          "attendance_mode",
+          "request_speaker_slot",
+          "status",
+          "submitted_at",
+          "updated_at"
+        ],
+        "additionalProperties": true
+      }
+    },
+    "binders": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "binder_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "description": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "archived"
+            ]
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "document_number": {
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 40
+                },
+                "impact_level": {
+                  "enum": [
+                    "low",
+                    "medium",
+                    "high",
+                    "critical"
+                  ]
+                },
+                "tags": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "notes": {
+                  "type": "string"
+                },
+                "clipped_at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "document_number",
+                "impact_level",
+                "tags",
+                "clipped_at"
+              ],
+              "additionalProperties": true
+            }
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "binder_id",
+          "name",
+          "status",
+          "entries",
+          "created_at",
+          "updated_at"
+        ],
+        "additionalProperties": true
+      }
+    },
+    "digest_logs": {
+      "type": "array"
+    },
+    "event_outcomes": {
+      "type": "array"
+    },
+    "idempotency": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "account_id",
+    "owner_person_id",
+    "account",
+    "agencies",
+    "documents",
+    "meetings",
+    "subscriptions",
+    "compliance_items",
+    "rsvps",
+    "binders"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,340 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:pale:gazettedesk:events:1",
+  "anyOf": [
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "gazettedesk.document.published"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "document_number": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 40
+            },
+            "type": {
+              "enum": [
+                "RULE",
+                "PRORULE",
+                "NOTICE",
+                "PRESDOCU"
+              ]
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 600
+            },
+            "agency_slug": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "agency_name": {
+              "type": "string",
+              "maxLength": 240
+            },
+            "publication_date": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+            },
+            "effective_on": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "comments_close_on": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "significant": {
+              "type": "boolean"
+            },
+            "citation": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "cfr_references": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 50
+                  },
+                  "part": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "title",
+                  "part"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "abstract": {
+              "type": "string"
+            },
+            "dates_text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "document_number",
+            "type",
+            "title",
+            "agency_slug",
+            "publication_date"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "gazettedesk.subscription.digest_due"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "cadence": {
+              "enum": [
+                "daily",
+                "weekly"
+              ]
+            },
+            "window_start": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "window_end": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "cadence",
+            "window_start",
+            "window_end"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "gazettedesk.document.amended"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "target_document_number": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 40
+            },
+            "amendment_document_number": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 40
+            },
+            "action": {
+              "enum": [
+                "delay_effective_date",
+                "stay",
+                "correction",
+                "withdrawn",
+                "superseded"
+              ]
+            },
+            "new_effective_on": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "superseding_document_number": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "summary": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            }
+          },
+          "required": [
+            "target_document_number",
+            "amendment_document_number",
+            "action",
+            "summary"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "gazettedesk.meeting.rsvp_decided"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "rsvp_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "match_by": {
+              "type": "object",
+              "properties": {
+                "meeting_document_number": {
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 40
+                },
+                "attendance_mode": {
+                  "enum": [
+                    "virtual",
+                    "in_person"
+                  ]
+                },
+                "request_speaker_slot": {
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false
+            },
+            "decision": {
+              "enum": [
+                "confirmed",
+                "waitlisted",
+                "cancelled"
+              ]
+            },
+            "speaker_slot": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 120
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "note": {
+              "type": "string",
+              "maxLength": 400
+            }
+          },
+          "required": [
+            "decision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}

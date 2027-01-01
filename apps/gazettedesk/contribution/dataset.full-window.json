@@ -1,0 +1,107 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "gazettedesk-full-window",
+  "version": "1.0.0",
+  "description": "24-month 2025 to 2026 Federal Register dataset containing 92 real federal agencies, 542 real published documents across all 24 months, and 58 real public meeting notices with full-text registration terms from the U.S. Federal Register Public API, plus 21 synthetic private account records covering subscriptions, compliance checklists, meeting RSVPs, and research binders.",
+  "record_source_ids": [
+    "federal-register-api",
+    "federal-register-meeting-html",
+    "authored"
+  ],
+  "sources": [
+    {
+      "source_id": "federal-register-api",
+      "kind": "collected",
+      "description": "Real 2025 to 2026 Federal Register Final Rules, Proposed Rules, Notices, Presidential Documents, CFR references, publication dates, effective_on dates, and agency metadata collected from the official U.S. Federal Register Public REST API.",
+      "uri": "https://www.federalregister.gov/api/v1/documents.json",
+      "license": "Public Domain (17 U.S.C. 105, U.S. federal government work)",
+      "usage": "permitted",
+      "collection": {
+        "method": "Official Federal Register Public REST API JSON queries across 2025-01 through 2026-12",
+        "collected_at": "2026-12-30T07:04:00+00:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "federal-register-meeting-html",
+      "kind": "collected",
+      "description": "Real full HTML body texts of 58 Federal Register Sunshine Act, hearing, and advisory committee meeting notices fetched from API body_html_url endpoints to preserve exact verbatim registration sentences, notice dates and clock times, and published cutoffs.",
+      "uri": "https://www.federalregister.gov/api/v1/documents.json",
+      "license": "Public Domain (17 U.S.C. 105, U.S. federal government work)",
+      "usage": "permitted",
+      "collection": {
+        "method": "Official Federal Register API body_html_url full-text downloads",
+        "collected_at": "2026-12-30T07:04:30+00:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "wikimedia-commons",
+      "kind": "collected",
+      "description": "Two verified CC0 photographs of the National Archives Building by Kurt Kaiser downloaded from Wikimedia Commons.",
+      "uri": "https://commons.wikimedia.org/wiki/File:National_Archives_Building_2.jpg",
+      "license": "CC0 1.0 Universal Public Domain Dedication",
+      "usage": "permitted",
+      "collection": {
+        "method": "Wikimedia Commons MediaWiki API imageinfo download",
+        "collected_at": "2026-12-30T07:05:00+00:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "ui-generated",
+      "kind": "synthetic",
+      "description": "Original 64x64 GazetteDesk geometric companion icon PNG authored under MIT license.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted",
+        "tool": "GazetteDesk icon generator",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {
+          "width": 64,
+          "height": 64
+        }
+      }
+    },
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Private synthetic user records in fixtures/full-window.json including agency/CFR subscriptions, rule compliance checklists, meeting RSVPs, and research binders with zero personal data.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted",
+        "tool": "GazetteDesk fixture builder",
+        "tool_version": "1.0.0",
+        "seed": 20261124,
+        "parameters": {
+          "timezone": "America/New_York",
+          "window": "2025-01-01..2026-12-31"
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Preserved each Federal Register document's own published effective_on field including under-30-day and null values, parsed verbatim registration sentences from official body_html_url meeting texts, and kept private workspace records separated from public records."
+  ],
+  "expected_counts": {
+    "records": 713,
+    "assets": 4
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Full-window 2025 to 2026 corpus loaded by default in app.json. Compact smoke fixture in fixtures/minimal.json."
+  }
+}
