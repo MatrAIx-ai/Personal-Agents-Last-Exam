@@ -9,7 +9,7 @@ Workflow `header-and-footer`, written by `apps/visitwise/tests/browser/gui.test.
 
 | # | Screenshot | Action | MCP call | Arguments | Record | Receipt | Readback |
 |---|---|---|---|---|---|---|---|
-| 1 | [01-browse.webp](01-browse.webp) | Browse: specialties at the left, the nine directories at the right | No App call |  |  |  |  |
+| 1 | [01-browse.webp](01-browse.webp) | Browse: the nine directories at the left, then the specialties | No App call |  |  |  |  |
 | 2 | [02-not-here.webp](02-not-here.webp) | “Care assistant”: a sentence that says it is not available here | No App call |  |  |  |  |
 
-Links opened: 52. Entry points that say they are not here, on the home page: Care assistant; QR code for the phone app; Get it from the App Store; Get it from Google Play; an AI phone assistant; Partner with Visitwise; Try our AI phone assistantNew; Become an EHR partner; Access Visitwise for developers; Learn about Visitwise for health systems; Get it from the App Store; Get it from Google Play; Posts; Pictures; Community; Company page; Videos.
+Links opened: 53. Entry points that say they are not here, on the home page: Care assistant; QR code for the phone app; Get it from the App Store; Get it from Google Play; an AI phone assistant; Partner with Visitwise; Try our AI phone assistantNew; Become an EHR partner; Access Visitwise for developers; Learn about Visitwise for health systems; Get it from the App Store; Get it from Google Play; Posts; Pictures; Community; Company page; Videos.

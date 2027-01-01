@@ -6,83 +6,83 @@ TAP version 13
 # Subtest: mcp: Agent sees only business tools and is denied every env.* operation, even guessed ones
 ok 1 - mcp: Agent sees only business tools and is denied every env.* operation, even guessed ones
   ---
-  duration_ms: 2593.853047
+  duration_ms: 2588.828053
   ...
 # Subtest: mcp: hold and book with idempotency, stale versions and coded refusals; reset to the loaded seed
 ok 2 - mcp: hold and book with idempotency, stale versions and coded refusals; reset to the loaded seed
   ---
-  duration_ms: 1709.571996
+  duration_ms: 1731.841064
   ...
 # Subtest: mcp: events apply at their own time; holds expire at read time; refused events and backwards time change nothing
 ok 3 - mcp: events apply at their own time; holds expire at read time; refused events and backwards time change nothing
   ---
-  duration_ms: 1433.528488
+  duration_ms: 1450.553097
   ...
 # Subtest: mcp: holds.get and household.get are Agent reads (no version change) that follow a hold through expiry, release and booking
 ok 4 - mcp: holds.get and household.get are Agent reads (no version change) that follow a hold through expiry, release and booking
   ---
-  duration_ms: 1549.466323
+  duration_ms: 1869.041728
   ...
 # Subtest: mcp: change a visit through Core: reschedule once per request, cancel with a fee, insurance and family writes
 ok 5 - mcp: change a visit through Core: reschedule once per request, cancel with a fee, insurance and family writes
   ---
-  duration_ms: 1260.677722
+  duration_ms: 1231.566811
   ...
 # Subtest: mcp: practice-side events through Core: every example event commits once, in order
 ok 6 - mcp: practice-side events through Core: every example event commits once, in order
   ---
-  duration_ms: 2154.467272
+  duration_ms: 2203.478663
   ...
 # Subtest: mcp: a simulated review of an invented clinician, on a copy of the package with the test catalog, leaves the published totals alone
 ok 7 - mcp: a simulated review of an invented clinician, on a copy of the package with the test catalog, leaves the published totals alone
   ---
-  duration_ms: 1357.53974
+  duration_ms: 1281.629624
   ...
-# timings (real Core over MCP, 14 days, whole city, first call reads the city's file): phoenix 128 ms, phoenix 62 ms, phoenix 54 ms, la 111 ms, la 66 ms, la 56 ms
+# timings (real Core over MCP, 14 days, whole city, first call reads the city's file): phoenix 133 ms, phoenix 63 ms, phoenix 55 ms, la 118 ms, la 67 ms, la 56 ms
 # Subtest: mcp: an account at home in another city loads, and a 14-day search over a whole city stays fast
 ok 8 - mcp: an account at home in another city loads, and a 14-day search over a whole city stays fast
   ---
-  duration_ms: 1822.731968
+  duration_ms: 1835.643232
   ...
 # Subtest: contract: every outbound message validates against Mail 1.3.0 and the runtime notification schema
 ok 9 - contract: every outbound message validates against Mail 1.3.0 and the runtime notification schema
   ---
-  duration_ms: 140.121752
+  duration_ms: 151.090771
   ...
 # Subtest: core: Visitwise needs Mail 1.3.0 in the registry (absent or another version is refused)
 ok 10 - core: Visitwise needs Mail 1.3.0 in the registry (absent or another version is refused)
   ---
-  duration_ms: 619.77446
+  duration_ms: 515.877223
   ...
 # Subtest: mail: a booking for Mia is delivered once to the guardian's mailbox; retries are deduplicated
 ok 11 - mail: a booking for Mia is delivered once to the guardian's mailbox; retries are deduplicated
   ---
-  duration_ms: 2648.853113
+  duration_ms: 2582.240063
   ...
 # Subtest: mail: a plan drop delivers one plan_changed notice to the guardian's mailbox, without the visit reason
 ok 12 - mail: a plan drop delivers one plan_changed notice to the guardian's mailbox, without the visit reason
   ---
-  duration_ms: 2602.773625
+  duration_ms: 2612.511054
   ...
 # Subtest: mail: no_grant is refused with recipient_not_authorized; Mail is unchanged and the booking stands
 ok 13 - mail: no_grant is refused with recipient_not_authorized; Mail is unchanged and the booking stands
   ---
-  duration_ms: 2572.265544
+  duration_ms: 2810.96238
   ...
 # Subtest: mail: mail_absent is refused with recipient_unavailable; Mail is unchanged and the booking stands
 ok 14 - mail: mail_absent is refused with recipient_unavailable; Mail is unchanged and the booking stands
   ---
-  duration_ms: 1940.82602
+  duration_ms: 2007.926544
   ...
 # Subtest: mail: incompatible_contract is refused with incompatible_contract; Mail is unchanged and the booking stands
 ok 15 - mail: incompatible_contract is refused with incompatible_contract; Mail is unchanged and the booking stands
   ---
-  duration_ms: 3053.69848
+  duration_ms: 2929.611443
   ...
 # Subtest: mail: a lost receiver acknowledgement is reported as unknown and halts the run
 ok 16 - mail: a lost receiver acknowledgement is reported as unknown and halts the run
   ---
-  duration_ms: 2512.902521
+  duration_ms: 2500.850994
   ...
 1..16
 # tests 16
@@ -92,4 +92,4 @@ ok 16 - mail: a lost receiver acknowledgement is reported as unknown and halts t
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 16203.352545
+# duration_ms 16226.291328

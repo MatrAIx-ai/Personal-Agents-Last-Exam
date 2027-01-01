@@ -17,7 +17,9 @@ Workflow `search`, written by `apps/visitwise/tests/browser/gui.test.cjs` agains
 |  |  |  | `visitwise.search` | `{"specialty_id":"family-physicians","sort":"rating","metro":"la"}` | 42 results, page 1 of 5: prv-z601686, prv-z601676, prv-z780936, prv-z601708, prv-z601672, prv-z601687, prv-z601671, prv-z462768, prv-z601695, prv-1023293016 | ok (read), version 3.0 |  |
 |  |  |  | `visitwise.search` | `{"specialty_id":"internists","sort":"rating","metro":"la"}` | 86 results, page 1 of 9: prv-z860566, prv-z492234, prv-1003173949, prv-1003914227, prv-1023293016, prv-1023707973, prv-1033150933, prv-1043770225, prv-1083645550, prv-1083652283 | ok (read), version 3.0 |  |
 |  |  |  | `visitwise.search` | `{"specialty_id":"dentists","sort":"soonest","zip":"90034"}` | 15 results, page 1 of 2: prv-1124543574, prv-1477380228, prv-1528155819, prv-1821250796, prv-1700181880, prv-1780545533, prv-1396964086, prv-1164988846, prv-1851210322, prv-1760906465 | ok (read), version 3.0 |  |
+|  |  |  | `visitwise.appointments.list` | `{"when":"past","status":"completed"}` | 62 appointments (past) | ok (read), version 3.0 |  |
 |  |  |  | `visitwise.appointments.list` | `{"when":"upcoming"}` | 5 appointments (upcoming) | ok (read), version 3.0 |  |
+|  |  |  | `visitwise.care_team.get` | `{}` |  | ok (read), version 3.0 |  |
 |  |  |  | `visitwise.hospitals.list` | `{}` |  | ok (read), version 3.0 |  |
 | 2 | [02-suggest.webp](02-suggest.webp) | Type “Pediatric”: specialties, conditions and names are suggested | `—` |  |  |  |  |
 | 3 | [03-plan-picker.webp](03-plan-picker.webp) | Pick Pediatrician, type ZIP 90034, open Insurance: the plans on file and every carrier | `—` |  |  |  |  |

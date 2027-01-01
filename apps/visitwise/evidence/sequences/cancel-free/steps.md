@@ -12,5 +12,5 @@ Workflow `cancel-free`, written by `apps/visitwise/tests/browser/gui.test.cjs` a
 | 1 | [01-ask.webp](01-ask.webp) | Cancel visit: free until 2026-12-25T08:30:00-08:00; a reason and a note | `visitwise.household.get` | `{}` |  | ok (read), version 21.2 |  |
 |  |  |  | `visitwise.appointments.get` | `{"appointment_id":"appt-0078"}` | appointment appt-0078 (booked) | ok (read), version 21.2 |  |
 |  |  |  | 4 more reads, not listed |  |  |  |  |
-| 2 | [02-canceled.webp](02-canceled.webp) | Cancel this visit: canceled, no fee | `visitwise.appointments.cancel` | `{"appointment_id":"appt-0078","reason_code":"booked_by_mistake","note":"Sorry, wrong week."}` | appointment appt-0078 (cancelled_by_patient), notice ntc-0216 | committed, version 21.3, request_id vw-web-fd825105-4223-47ea-b6a2-aea2526aaa8f | appointments.get: cancelled_by_patient, fee none |
+| 2 | [02-canceled.webp](02-canceled.webp) | Cancel this visit: canceled, no fee | `visitwise.appointments.cancel` | `{"appointment_id":"appt-0078","reason_code":"booked_by_mistake","note":"Sorry, wrong week."}` | appointment appt-0078 (cancelled_by_patient), notice ntc-0216 | committed, version 21.3, request_id vw-web-f1cb6c03-2dfd-483f-9ce6-c9498fe0ae6f | appointments.get: cancelled_by_patient, fee none |
 |  |  |  | 4 more reads, not listed |  |  |  |  |

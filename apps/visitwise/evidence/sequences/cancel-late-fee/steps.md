@@ -11,7 +11,7 @@ Workflow `cancel-late-fee`, written by `apps/visitwise/tests/browser/gui.test.cj
 |---|---|---|---|---|---|---|---|
 | 1 | [01-fee-named.webp](01-fee-named.webp) | Cancel one hour before the visit: the page names the $50 late fee | `visitwise.household.get` | `{}` |  | ok (read), version 22.3 |  |
 |  |  |  | `visitwise.appointments.get` | `{"appointment_id":"appt-0078"}` | appointment appt-0078 (booked) | ok (read), version 22.3 |  |
-| 2 | [02-canceled.webp](02-canceled.webp) | Cancel and accept: canceled, the fee noted on the visit | `visitwise.appointments.cancel` | `{"appointment_id":"appt-0078"}` | appointment appt-0078 (cancelled_by_patient), notice ntc-0216 | committed, version 22.4, request_id vw-web-f0f58f90-7468-4113-9381-bf3be3d9c914 | fees.list: 5 fees |
+| 2 | [02-canceled.webp](02-canceled.webp) | Cancel and accept: canceled, the fee noted on the visit | `visitwise.appointments.cancel` | `{"appointment_id":"appt-0078"}` | appointment appt-0078 (cancelled_by_patient), notice ntc-0216 | committed, version 22.4, request_id vw-web-c5885d12-0961-44e2-8747-dab404684b7b | fees.list: 5 fees |
 |  |  |  | 4 more reads, not listed |  |  |  |  |
-| 3 | [03-fees.webp](03-fees.webp) | Your account, Fees: the fee with its visit | `visitwise.appointments.cancel` | `{"appointment_id":"appt-0078"}` | appointment appt-0078 (cancelled_by_patient), notice ntc-0216 | committed, version 22.4, request_id vw-web-f0f58f90-7468-4113-9381-bf3be3d9c914 |  |
+| 3 | [03-fees.webp](03-fees.webp) | Your account, Fees: the fee with its visit | `visitwise.appointments.cancel` | `{"appointment_id":"appt-0078"}` | appointment appt-0078 (cancelled_by_patient), notice ntc-0216 | committed, version 22.4, request_id vw-web-c5885d12-0961-44e2-8747-dab404684b7b |  |
 |  |  |  | 6 more reads, not listed |  |  |  |  |

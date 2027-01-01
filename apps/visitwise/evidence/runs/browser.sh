@@ -17,6 +17,6 @@ lane() { # NAME PORT CASES [SKIP]
   echo "lane $1 exit=$?"
 }
 lane a 4311 site,walk,walk2,walk3,whole "$LONG" &
-lane b 4331 search,booking,visits,account,whole "$LONG" &
+lane b 4331 search,booking,visits,account,signed-in,whole "$LONG" &
 lane c 4351 whole &
 wait

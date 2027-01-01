@@ -12,6 +12,6 @@ Workflow `review`, written by `apps/visitwise/tests/browser/gui.test.cjs` agains
 | 1 | [01-write.webp](01-write.webp) | Past visits, Leave a review: three ratings and a few words | `visitwise.household.get` | `{}` |  | ok (read), version 24.0 |  |
 |  |  |  | `visitwise.appointments.get` | `{"appointment_id":"appt-0072"}` | appointment appt-0072 (completed) | ok (read), version 24.0 |  |
 |  |  |  | 5 more reads, not listed |  |  |  |  |
-| 2 | [02-posted.webp](02-posted.webp) | Post your review: it is listed under Reviews | `visitwise.reviews.submit` | `{"appointment_id":"appt-0072","ratings":{"overall":5,"bedside":4,"wait":3},"text":"Listened and explained everything."}` | appointment appt-0072 | committed, version 24.1, request_id vw-web-95ddd0f1-1665-433a-97db-df11a6801c2e |  |
+| 2 | [02-posted.webp](02-posted.webp) | Post your review: it is listed under Reviews | `visitwise.reviews.submit` | `{"appointment_id":"appt-0072","ratings":{"overall":5,"bedside":4,"wait":3},"text":"Listened and explained everything."}` | appointment appt-0072 | committed, version 24.1, request_id vw-web-a8c4ad0f-5415-4cad-bd9d-24004f5a2c11 |  |
 |  |  |  | 2 more reads, not listed |  |  |  |  |
 | 3 | [03-profile.webp](03-profile.webp) | The clinician’s profile: “Your review” above the published ones; the rating is unchanged | `—` |  |  |  |  |

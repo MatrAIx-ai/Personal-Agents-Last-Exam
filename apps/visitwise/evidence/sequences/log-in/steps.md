@@ -1,4 +1,4 @@
-# Log out, an account page that asks to log in, and back in
+# Sign out, an account page that asks to log in, and back in
 
 Workflow `log-in`, written by `apps/visitwise/tests/browser/gui.test.cjs` against the PALE Web Host. The run was loaded from `apps/visitwise/seeds/default.json` through Infra `env.load_seed`; the virtual clock starts at 2026-12-19T09:00:00-08:00 (America/Los_Angeles); the viewport is 1600×1000.
 
@@ -9,8 +9,8 @@ Workflow `log-in`, written by `apps/visitwise/tests/browser/gui.test.cjs` agains
 
 | # | Screenshot | Action | MCP call | Arguments | Record | Receipt | Readback |
 |---|---|---|---|---|---|---|---|
-| 1 | [01-logged-out.webp](01-logged-out.webp) | Log out: the public home page | `visitwise.session.sign_out` | `{}` |  | committed, version 30.1, request_id vw-web-ea135eb2-9af8-42fb-ae95-334b715bbc19 |  |
+| 1 | [01-logged-out.webp](01-logged-out.webp) | Sign out: the public home page | `visitwise.session.sign_out` | `{}` |  | committed, version 30.1, request_id vw-web-95572fcd-1986-4ed3-820b-2e17d22965dd |  |
 |  |  |  | 12 more reads, not listed |  |  |  |  |
 | 2 | [02-wall.webp](02-wall.webp) | An account page asks to log in | `—` |  |  |  |  |
-| 3 | [03-logged-in.webp](03-logged-in.webp) | Log in: the care team page opens | `visitwise.session.sign_in` | `{"email":"hui.lin@example.com"}` |  | committed, version 30.2, request_id vw-web-958739bb-a0c0-4858-8ea2-d0724af2e45a |  |
+| 3 | [03-logged-in.webp](03-logged-in.webp) | Log in: the care team page opens | `visitwise.session.sign_in` | `{"email":"hui.lin@example.com"}` |  | committed, version 30.2, request_id vw-web-cb5b71a9-9ed6-4115-bb38-c32b7f0f6022 |  |
 |  |  |  | 2 more reads, not listed |  |  |  |  |

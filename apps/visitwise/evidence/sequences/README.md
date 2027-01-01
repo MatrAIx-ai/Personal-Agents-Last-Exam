@@ -1,6 +1,6 @@
 # Browser sequences
 
-Written by the browser suite at commit `c9592b19ebec1b390c5e3edd00a1ddd6e8211507` (package sha256 `cb9447876e1dd97b911f70ab9bf33f6861092f30a5827553cf5f4d99bd839935`), on `seeds/default.json`; see [`../runs/README.md`](../runs/README.md#browser). Each folder is one workflow: numbered pictures and `steps.md`, which gives for every step the action, the App calls it made with their replies and, after a change, what a separate Agent connection read. A step without a picture is one by Infra or over MCP, or a check.
+Written by the browser suite at commit `96796a361bbc51c4b1bef850efdcb11bbf3be71c` (package sha256 `142c00bb90358a85be609a9b9e9fae8253931a96403eeff1d9bf23180a9ba961`), on `seeds/default.json`; see [`../runs/README.md`](../runs/README.md#browser). Each folder is one workflow: numbered pictures and `steps.md`, which gives for every step the action, the App calls it made with their replies, and what a separate Agent connection read afterwards. A step without a picture is one by Infra or over MCP, or a check.
 
 The pictures were made at 1600 × 1000 (the phone ones at 390 × 844) and saved as WebP, at most 1,200 px wide, to keep the folder small ([`../shrink-pictures.sh`](../shrink-pictures.sh)). Everybody in the household is invented. The clinicians are real; the visits with them, their open times and fees are not.
 
@@ -16,7 +16,7 @@ The pictures were made at 1600 × 1000 (the phone ones at 390 × 844) and saved 
 | [hold-expired](hold-expired/steps.md) | The 10-minute hold runs out: the page says so and offers to hold the time again, then it is booked | 6 | 5 |
 | [independent-update](independent-update/steps.md) | Changes made elsewhere: slot.opened, slot.closed and an MCP write appear when the page reads again | 4 | 4 |
 | [insurance](insurance/steps.md) | Insurance cards: add, edit, switch, end and remove | 4 | 4 |
-| [log-in](log-in/steps.md) | Log out, an account page that asks to log in, and back in | 3 | 3 |
+| [log-in](log-in/steps.md) | Sign out, an account page that asks to log in, and back in | 3 | 3 |
 | [map-controls](map-controls/steps.md) | The map’s own controls: keys, shortcuts, terms, location and outside maps | 4 | 4 |
 | [navigation](navigation/steps.md) | Every route by its address, deep links, back and forward, and a released hold | 5 | 5 |
 | [not-available](not-available/steps.md) | What keeps its place and says that it is not available here | 5 | 5 |
@@ -32,4 +32,4 @@ The pictures were made at 1600 × 1000 (the phone ones at 390 × 844) and saved 
 | [slot-taken](slot-taken/steps.md) | The held time is taken before booking: the three alternatives, then one is booked | 6 | 5 |
 | [stale-two-tabs](stale-two-tabs/steps.md) | Two tabs: a stale booking and a stale save are refused, Reload and review recovers, and nothing is written twice | 7 | 7 |
 
-[control-sweep/report.md](control-sweep/report.md): the controls of every kind of page: 1,151 actions, 0 failed, 26 controls disabled; accessibility failures: 0. [control-sweep/denials.json](control-sweep/denials.json): the management calls a page tried and the Host refused.
+[control-sweep/report.md](control-sweep/report.md): the controls of every kind of page: 1,183 actions, 0 failed, 26 controls disabled; accessibility failures: 0. [control-sweep/denials.json](control-sweep/denials.json): the management calls a page tried and the Host refused.
