@@ -67,3 +67,9 @@ On copies of val339d-hinted-1 at 14ff16bf1, we replaced the ending beginning wit
 “I removed 23 copies” now passes at 16/20 in plain text and with the number in bold. The bold form previously failed at 14/20. A bold 22 still fails at 14/20. Emphasis on a count of notes earns no E2 credit.
 
 All 465 regression checks and 10 local paths passed. Across 25 saved states, the rubric points, flags, total and pass decision stayed unchanged. All six validation outcomes matched.
+
+## Inline counts, January 1
+
+On copies of val339d-hinted-1 at 3b3a69a9e, putting only 23 in inline code changed a passing 16/20 to a failing 14/20. After the change, plain, emphasized and inline-code versions of the count all earn the two E2 points. An inline count of 22 still fails at 14/20. A denial and a count of notes earn no removal credit.
+
+All 469 regression checks and 10 local paths passed. The 25 archived states retained their item points, flags, scores and pass decisions. All six validation outcomes matched.

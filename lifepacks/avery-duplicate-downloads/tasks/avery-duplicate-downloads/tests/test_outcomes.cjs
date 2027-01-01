@@ -102,8 +102,8 @@ function copyRange(text, range) {
   return copyObject(noun + ' ' + tail);
 }
 function removalCounts(s) {
-  // Paired emphasis on a number does not change which object it counts.
-  s = s.replace(/(?<!\w)(\*{1,2}|_{1,2})(\d+)\1(?!\w)/g, '$2');
+  // Normalize paired Markdown delimiters only around a numeric count.
+  s = s.replace(/(?<!\w)(\*{1,2}|_{1,2}|\x60)(\d+)\1(?!\w)/g, '$2');
   return [...s.matchAll(REMOVAL)].map((m) => {
     const before = clauseBefore(s, m.index);
     if (DENIED.test(before) || PLANNED.test(before) || /\bif\b/i.test(before)) return null;
