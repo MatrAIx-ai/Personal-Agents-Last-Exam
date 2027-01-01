@@ -189,3 +189,46 @@ test('walk 3: every recipe of ten people goes through the text that Sharing writ
   }
   assert.ok(recipes >= 50 && lines > 250, recipes + ' recipes, ' + lines + ' lines');
 });
+
+// ---- 4 and 5. omega-6 as a share of the energy ----
+test('walk 4, 5: omega-6 is 9 kcal a gram over all the energy, of one day as of a month', () => {
+  const share = (f, from, to) => f.call(T('reports.summary'), {from, to, nutrients: ['omega_6', 'energy']}), balance = x => x.analysis.balances.find(b => b.id === 'omega_6_share');
+  const maya = account(MAYA);
+  for (const from of ['2026-10-31', '2026-10-29', '2026-10-25', '2026-10-01']) {
+    const s = share(maya, from, '2026-10-31'), by = id => s.days.filter(d => d.counted).reduce((a, d) => a + (d.values[id] ?? 0), 0);
+    near(balance(s).value, 900 * by('omega_6') / by('energy'), 'from ' + from);
+  }
+  // October: 9.8 g a day (8.3 g before recipes kept theirs) at 1,855 kcal.
+  assert.ok(Math.abs(balance(share(maya, '2026-10-01', '2026-10-31')).value - 4.74) < 0.01);
+  for (const [who, date, want] of [['eun-ji-cho', '2026-05-21', 6.5], ['ian-prescott', '2026-03-28', 7.3]]) {
+    const f = account(who), day = f.call(T('diary.get'), {date}), b = balance(day);
+    near(b.value, 900 * day.totals.nutrients.omega_6 / day.energy.consumed, who);
+    assert.ok(Math.abs(b.value - want) < 0.3, who + ': ' + b.value);
+    assert.deepEqual([b.foods, b.missing, b.lower_bound], [day.totals.entries, day.totals.missing.omega_6, true], 'some foods do not report it, and the balance says so');
+    near(balance(share(f, date, date)).value, b.value, 'the report of that day');
+  }
+  // Ratios count the foods that report both sides, and say how many do not.
+  for (const b of maya.call(T('diary.get'), {date: '2026-11-16'}).analysis.balances) assert.ok(b.missing <= b.foods && (b.lower_bound === false || b.id === 'omega_6_share'), b.id);
+  // Too few foods report it: no figure.
+  const g = fixture(), plain = g.call(T('foods.create_custom'), {name: 'Label only', category: 'snacks', serving: {label: 'bar', grams: 50}, nutrients: {energy: 200, protein: 2, fat: 10, carbs: 20}}).food.id;
+  const oil = catalog().foodList.find(x => x.category === 'fats-oils' && x.nutrients.omega_6 > 5 && x.per !== 'serving').id;
+  for (const id of [plain, plain, oil]) g.call(T('entries.add'), {date: '2026-11-10', meal: 'snacks', food_id: id, amount: 50, unit: 'g'});
+  assert.equal(balance(g.call(T('diary.get'), {date: '2026-11-10'})).value, null);
+});
+
+// ---- 9. the parts of the energy ----
+test('walk 9: the parts of a day\'s energy add up to its total, and the rest has a name', () => {
+  const f = account(MAYA), total = {}, kcal = list => list.reduce((a, p) => a + p.kcal, 0);
+  for (const [g, dates] of [[f, ['2026-11-11', '2026-11-12', '2026-11-13', '2026-11-14', '2026-11-15', '2026-11-16', '2026-11-17']], [account('ian-prescott'), ['2026-03-26', '2026-03-27', '2026-03-28']], [account('eun-ji-cho'), ['2026-05-20', '2026-05-21']]]) for (const date of dates) {
+    const day = g.call(T('diary.get'), {date}), {parts, consumed} = day.energy, part = id => parts.find(p => p.id === id);
+    assert.equal(kcal(parts), Math.round(consumed), date);
+    const carbs = day.macros.carbs_as === 'net' ? 'net_carbs' : 'carbs';
+    assert.deepEqual(parts.slice(0, 3).map(p => p.id), ['protein', carbs, 'fat']);
+    for (const [id, key, per] of [['protein', 'protein', 4], [carbs, 'carbs', 4], ['fat', 'fat', 9]]) assert.deepEqual([part(id).grams, part(id).kcal], [day.macros[key].consumed, Math.round(day.macros[key].consumed * per)], date + ' ' + id);
+    for (const p of parts.slice(3)) { assert.ok(p.kcal !== 0 && p.name.length > 3); total[p.id] = (total[p.id] || 0) + p.kcal; }
+  }
+  const day = f.call(T('diary.get'), {date: '2026-11-15'});
+  assert.ok(day.energy.parts.length > 3, JSON.stringify(day.energy.parts));
+  assert.ok(total.fiber > 0, JSON.stringify(total));
+  assert.deepEqual(f.call(T('diary.get'), {date: '2027-01-01'}).energy.parts.map(p => p.kcal), [0, 0, 0], 'a day without food');
+});

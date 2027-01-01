@@ -86,7 +86,7 @@ function diaryGet(ctx, state, args) {
     water: activity.water,
     totals: {...totals, entries: live.length},
     targets: {version_id: t.version_id, effective_from: t.effective_from, plan: t.plan || null, rows},
-    energy: {consumed, target, remaining: target === null ? null : round(target - consumed), exercise: activity.exercise_kcal,
+    energy: {consumed, parts: energyParts(all, consumed, settings), target, remaining: target === null ? null : round(target - consumed), exercise: activity.exercise_kcal,
       balance: expenditure.total === null ? null : round(expenditure.total - consumed)},
     expenditure,
     macros: {mode: t.macros ? t.macros.mode : null, carbs_as: settings.carbs, protein: macro('protein'), carbs: macro('carbs'), fat: macro('fat')},
@@ -94,6 +94,17 @@ function diaryGet(ctx, state, args) {
     analysis: require('./reports.cjs').scoresFor(state, date),
     settings: profile.settingsView(settings)
   };
+}
+// Where the energy of a day comes from, in whole kcal that add up to its total: the macros at 4, 4 and 9 kcal a gram, then what
+// these leave out (the energy of alcohol, and of fiber and the like when carbs are net carbs), and what the foods' own energy
+// values differ from all that by: a source measures a food or uses factors of its own.
+const KCAL = {protein: 4, carbs: 4, net_carbs: 4, fat: 9, alcohol: 7, fiber: 2, sugar_alcohol: 2.4, allulose: 0.4, fructose: 4};
+function energyParts(all, consumed, settings) {
+  const carbs = settings.carbs === 'net' ? 'net_carbs' : 'carbs';
+  const part = id => { const grams = nutrients.amountOf(all, id, settings).value ?? 0; return {id, name: nutrients.describe(id).name, grams, kcal: Math.round(grams * KCAL[id])}; };
+  const parts = [...['protein', carbs, 'fat'].map(part), ...['alcohol', ...(carbs === 'net_carbs' ? nutrients.netWithout(settings) : [])].map(part).filter(p => p.kcal)];
+  const rest = Math.round(consumed) - parts.reduce((sum, p) => sum + p.kcal, 0);
+  return rest ? [...parts, {id: 'other', name: 'Other energy in the food data', grams: null, kcal: rest}] : parts;
 }
 // The energy of each logged day from `from` to `to`, in no order; days without food are left out.
 function energyByDay(state, from, to) {

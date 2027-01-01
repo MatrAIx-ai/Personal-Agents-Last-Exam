@@ -7,7 +7,8 @@ module.exports = ({P, tool}) => {
   // A day's target scores and nutrient balances (src/reports.cjs scoresFor), also shown in diary.get as `analysis`.
   const score = obj({id, name: str(1, 60), score: {...nullable(num), description: '0 to 100, or null when fewer than half of its nutrients can be judged.'},
     nutrients: arr(nutrientId, 40, 1)});
-  const balance = obj({id, name: str(1, 60), value: nullable(num), unit: nullable(str(1, 20)), scale_min: num, scale_max: num,
+  const balance = obj({id, name: str(1, 60), value: nullable(num), foods: {...int(0), description: 'Foods eaten.'}, missing: {...int(0), description: 'Foods that do not report, or only in part, every nutrient of the balance.'},
+    lower_bound: {...bool, description: 'The true value may be higher: a share of the energy to which some foods may add.'}, unit: nullable(str(1, 20)), scale_min: num, scale_max: num,
     low: nullable(num), high: nullable(num), note: str(1, 400)});
   const analysisView = obj({scores: arr(score, 7), balances: arr(balance, 10)});
 
@@ -64,7 +65,7 @@ module.exports = ({P, tool}) => {
   // ---- scores ----
   tool('reports.scores', true,
     'Read the target scores and nutrient balances of one day (default: today) with the figures behind them. A score is the average share of target its nutrients reached, 0 to 100: below a minimum, the part reached; above a maximum, the maximum\'s part of the amount; otherwise 100. ' +
-    'A balance is a ratio, or for PRAL a sum in mEq, over the foods that report all of its nutrients; it is null when fewer than half of the day\'s foods do. low and high mark the usual range, for orientation only. `sources` cites where the groups, ranges and the PRAL formula come from.',
+    'A balance is a ratio, or for PRAL a sum in mEq, over the foods that report all of its nutrients; omega_6_share is what the omega-6 reported gives of all the energy eaten, at 9 kcal a gram. It is null when fewer than half of the day\'s foods report them. low and high mark the usual range, for orientation only. `sources` cites where the groups, ranges and the PRAL formula come from.',
     {date}, {date, entries: int(0), ...analysisView.properties,
       nutrients: arr(obj({nutrient: nutrientId, name: str(1, 100), unit: str(1, 20), value: nullable(num), target: nullable(num), ...limits, percent: nullable(num), missing: int(0)}), NUTRIENTS.length),
       sources: arr(obj({title: str(1, 300), url: str(1, 500)}), 10)}, []);

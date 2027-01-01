@@ -48,8 +48,7 @@ const BALANCES = [
     note: 'Recommended amounts, 1,000 to 1,200 mg of calcium with 310 to 420 mg of magnesium, are 2.4 to 3.8 to 1.'},
   {id: 'calcium_oxalate', name: 'Calcium : Oxalate', ...ratio('calcium', 'oxalate'), scale: [0, 10], low: null, high: null,
     note: 'Calcium eaten with oxalate binds it in the gut. No public guideline gives a ratio, and few foods report oxalate.'},
-  {id: 'omega_6_share', name: 'Omega-6, Share of Energy', needs: ['omega_6', 'energy'], unit: '%', scale: [0, 20], low: 5, high: 10,
-    of: sum => (sum.energy > 0 ? 900 * sum.omega_6 / sum.energy : null),
+  {id: 'omega_6_share', name: 'Omega-6, Share of Energy', needs: ['omega_6'], ofEnergy: 9, unit: '%', scale: [0, 20], low: 5, high: 10,
     note: 'The Dietary Reference Intakes give 5 to 10 percent of the energy as linoleic acid, the main omega-6, at 9 kcal a gram.'},
   {id: 'pral', name: 'Acid Load (PRAL)', needs: Object.keys(PRAL), unit: 'mEq', scale: [-30, 30], low: null, high: 0,
     of: sum => Object.entries(PRAL).reduce((a, [id, k]) => a + k * sum[id], 0),
@@ -76,16 +75,21 @@ function met({target, low, high}, value, gap, entries) {
 }
 
 // A balance counts the foods that report every nutrient in it, and needs at least half of the day's foods to. Recipes are
-// opened: an ingredient with one of two nutrients says nothing about their ratio.
-function balanceOf(b, items) {
-  const known = items.flatMap(i => leaves(i)).filter(i => b.needs.every(id => i.food.nutrients[id] !== undefined));
-  if (!known.length || nutrients.mostlyMissing(items.length - sum(known.map(i => i.share)), items.length)) return null;
-  return round(b.of(Object.fromEntries(b.needs.map(id => [id, sum(known.map(i => i.factor * i.food.nutrients[id]))]))));
+// opened: an ingredient with one of two nutrients says nothing about their ratio. `days` holds the totals of the days that the
+// foods are from: over several days a ratio or a share stays what it is, and the acid load, a sum, is given per day.
+function balanceOf(b, opened, days) {
+  const known = opened.flat().filter(i => b.needs.every(id => i.food.nutrients[id] !== undefined)), foods = opened.length;
+  const missing = opened.filter(list => list.some(i => b.needs.some(id => i.food.nutrients[id] === undefined))).length, out = value => ({value: round(value), foods, missing, lower_bound: !!b.ofEnergy && value !== null && missing > 0});
+  if (!known.length || nutrients.mostlyMissing(foods - sum(known.map(i => i.share)), foods)) return out(null);
+  // A share of the energy is of all the energy, and its grams are those of the day's total.
+  if (b.ofEnergy) { const all = id => sum(days.map(d => d.nutrients[id] ?? 0)); return out(all('energy') > 0 ? 100 * b.ofEnergy * all(b.needs[0]) / all('energy') : null); }
+  const value = b.of(Object.fromEntries(b.needs.map(id => [id, sum(known.map(i => i.factor * i.food.nutrients[id]))])));
+  return out(b.unit === 'mEq' ? value / days.length : value);
 }
-// Over several days a ratio stays a ratio; the acid load is a sum, so it is given per day.
-const perDay = (b, value, days) => (b.unit === null || value === null ? value : round(value / days));
-const balancesOf = (items, days = 1) => BALANCES.map(b => ({id: b.id, name: b.name, value: perDay(b, balanceOf(b, items), days), unit: b.unit, scale_min: b.scale[0],
-  scale_max: b.scale[1], low: b.low, high: b.high, note: b.note}));
+function balancesOf(items, days) {
+  const opened = items.map(i => leaves(i));
+  return BALANCES.map(b => ({id: b.id, name: b.name, ...balanceOf(b, opened, days), unit: b.unit, scale_min: b.scale[0], scale_max: b.scale[1], low: b.low, high: b.high, note: b.note}));
+}
 // `goals`: nutrient id -> what the day is measured against (src/targets.cjs).
 function scoresOf(goals, totals, entries) {
   const share = new Map([...new Set(SCORES.flatMap(([, , list]) => list))].map(id => [id, met(goals.get(id), totals.nutrients[id], totals.gaps[id], entries)]));
@@ -98,7 +102,7 @@ function scoresOf(goals, totals, entries) {
 function analyse(state, date) {
   const {isLive} = diary(), items = measured(resolver(state), state.entries.filter(e => e.date === date && isLive(e)));
   const totals = nutrients.totals(items), {rows, internal} = targets.forDate(state, date), {scores, share} = scoresOf(internal.goals, totals, items.length);
-  return {entries: items.length, totals, rows, share, analysis: {scores, balances: balancesOf(items)}};
+  return {entries: items.length, totals, rows, share, analysis: {scores, balances: balancesOf(items, [totals])}};
 }
 // The target scores and nutrient balances of one day (also in diary.get as `analysis`).
 const scoresFor = (state, date) => analyse(state, date).analysis;
@@ -228,7 +232,7 @@ function summary(ctx, state, args) {
   const minutes = new Map();
   for (const e of state.exercise) minutes.set(e.date, [...(minutes.get(e.date) || []), e.minutes]);
 
-  const series = new Map(ids.map(id => [id, {days: [], plans: []}])), scores = [], items = [], rows = [];
+  const series = new Map(ids.map(id => [id, {days: [], plans: []}])), scores = [], items = [], dayTotalsOf = [], rows = [];
   for (const date of datesIn(from, to)) {
     const list = entries.get(date) || [], record = records.get(date), status = record ? record.status : 'open';
     const counted = list.length > 0 && (basis === 'logged' || status === 'completed');
@@ -249,6 +253,7 @@ function summary(ctx, state, args) {
       if (counted) {
         scores.push(scoresOf(goals, totals, list.length).scores);
         items.push(...measured(r, list));
+        dayTotalsOf.push(totals);
       }
     }
     if (listFoods) {
@@ -267,7 +272,7 @@ function summary(ctx, state, args) {
       counted: rows.filter(d => d.counted).length},
     nutrients: ids.map(id => ({...nutrientSummary(id, series.get(id).days, series.get(id).plans), shown: shownIn(state, id)})),
     analysis: {scores: SCORES.map(([id, name, list], i) => ({id, name, score: known(i).length ? Math.round(mean(known(i))) : null, nutrients: [...list]})),
-      balances: balancesOf(items, scores.length)},
+      balances: balancesOf(items, dayTotalsOf)},
     exercise: {days: active.length, entries: sum(active.map(d => minutes.get(d.date).length)), minutes: round(sum(active.map(d => d.exercise_minutes))),
       kcal: round(sum(rows.map(d => d.exercise_kcal)))},
     water: {days: wet.length, ml: round(ml), average_ml: wet.length ? round(ml / wet.length) : null, goal_ml: state.settings.water.goal_ml, unit: state.settings.water.unit},

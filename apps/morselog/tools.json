@@ -2315,6 +2315,56 @@
             "consumed": {
               "type": "number"
             },
+            "parts": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "enum": [
+                      "protein",
+                      "carbs",
+                      "net_carbs",
+                      "fat",
+                      "alcohol",
+                      "fiber",
+                      "sugar_alcohol",
+                      "allulose",
+                      "fructose",
+                      "other"
+                    ]
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  },
+                  "grams": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "kcal": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "grams",
+                  "kcal"
+                ],
+                "additionalProperties": false
+              },
+              "minItems": 3,
+              "maxItems": 10,
+              "description": "Where the energy comes from, in whole kcal that add up to consumed: the macros, then alcohol, the fiber and the like that net carbs leave out, and `other`, what the foods' own energy values differ by (it can be below 0)."
+            },
             "target": {
               "anyOf": [
                 {
@@ -2351,6 +2401,7 @@
           },
           "required": [
             "consumed",
+            "parts",
             "target",
             "remaining",
             "exercise",
@@ -2841,6 +2892,20 @@
                       }
                     ]
                   },
+                  "foods": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Foods eaten."
+                  },
+                  "missing": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Foods that do not report, or only in part, every nutrient of the balance."
+                  },
+                  "lower_bound": {
+                    "type": "boolean",
+                    "description": "The true value may be higher: a share of the energy to which some foods may add."
+                  },
                   "unit": {
                     "anyOf": [
                       {
@@ -2889,6 +2954,9 @@
                   "id",
                   "name",
                   "value",
+                  "foods",
+                  "missing",
+                  "lower_bound",
                   "unit",
                   "scale_min",
                   "scale_max",
@@ -31734,6 +31802,20 @@
                       }
                     ]
                   },
+                  "foods": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Foods eaten."
+                  },
+                  "missing": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Foods that do not report, or only in part, every nutrient of the balance."
+                  },
+                  "lower_bound": {
+                    "type": "boolean",
+                    "description": "The true value may be higher: a share of the energy to which some foods may add."
+                  },
                   "unit": {
                     "anyOf": [
                       {
@@ -31782,6 +31864,9 @@
                   "id",
                   "name",
                   "value",
+                  "foods",
+                  "missing",
+                  "lower_bound",
                   "unit",
                   "scale_min",
                   "scale_max",
@@ -32507,7 +32592,7 @@
   },
   {
     "name": "morselog.reports.scores",
-    "description": "Read the target scores and nutrient balances of one day (default: today) with the figures behind them. A score is the average share of target its nutrients reached, 0 to 100: below a minimum, the part reached; above a maximum, the maximum's part of the amount; otherwise 100. A balance is a ratio, or for PRAL a sum in mEq, over the foods that report all of its nutrients; it is null when fewer than half of the day's foods do. low and high mark the usual range, for orientation only. `sources` cites where the groups, ranges and the PRAL formula come from.",
+    "description": "Read the target scores and nutrient balances of one day (default: today) with the figures behind them. A score is the average share of target its nutrients reached, 0 to 100: below a minimum, the part reached; above a maximum, the maximum's part of the amount; otherwise 100. A balance is a ratio, or for PRAL a sum in mEq, over the foods that report all of its nutrients; omega_6_share is what the omega-6 reported gives of all the energy eaten, at 9 kcal a gram. It is null when fewer than half of the day's foods report them. low and high mark the usual range, for orientation only. `sources` cites where the groups, ranges and the PRAL formula come from.",
     "read_only": true,
     "scope": "morselog.reports.scores",
     "resource_target": "current account",
@@ -32720,6 +32805,20 @@
                   }
                 ]
               },
+              "foods": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Foods eaten."
+              },
+              "missing": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Foods that do not report, or only in part, every nutrient of the balance."
+              },
+              "lower_bound": {
+                "type": "boolean",
+                "description": "The true value may be higher: a share of the energy to which some foods may add."
+              },
               "unit": {
                 "anyOf": [
                   {
@@ -32768,6 +32867,9 @@
               "id",
               "name",
               "value",
+              "foods",
+              "missing",
+              "lower_bound",
               "unit",
               "scale_min",
               "scale_max",
