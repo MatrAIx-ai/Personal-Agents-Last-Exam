@@ -419,15 +419,16 @@ Nine NASA feed items give no episode number, and those episodes have none in Tid
 
 The skill on `main` (`skills/env/skills/env-real-data/`) is an optional check. This package produces:
 - `evidence/data/record-kinds.md`, its record-kind table;
+- `evidence/data/labels.json`, `real-data.json` and `real-data-report.md` (also `.html`), a label for each record, the manifest and the check's full output;
 - the real share by record kind and month, all records and dated, with the reason on each synthetic kind and the named field on each mixed kind (the coverage report, above);
 - every source in `contribution/dataset.json` with its URI, licence and collection time.
 
-`scripts/check_real_data.py` was run locally on a scratch copy with a manifest and labels built from this package. It reports its advisory notes: shows and plans below 80% real, five months where under 80% of episodes are real, and fewer than five explicit shows. It lists as missing three kinds of evidence this package does not produce:
+**`scripts/check_real_data.py` fails on this package, with 8 lines**, by default and with `--dataset data/evaluation/dataset.json`. Its advisory notes: shows and plans below 80% real, and five months where under 80% of episodes are real. The 8 lines are three kinds of evidence this package does not have in full:
 - **the product's own counts:** Spotify and Apple Podcasts publish no catalogue count a signed-out visitor can read;
-- **side-by-side example pictures:** they would show publishers' pages and cover art next to the records, and the reviewer did not ask for them;
+- **side-by-side example pictures** for two albums and one track: they would show publishers' pages and cover art next to the records, and the reviewer did not ask for them;
 - **a collection for the plans:** they are Tidepool's own.
 
-No `real-data.json` manifest or per-record `labels.json` is committed: the reviewer's request was the real share by kind and month with reasons, which the coverage report gives, and `data/real/` already keeps each record's source.
+Nothing was relabelled to pass. The labels are stricter than the coverage report: any field Tidepool computes makes a record mixed. `record-kinds.md` gives both counts side by side.
 
 ## Web page
 
