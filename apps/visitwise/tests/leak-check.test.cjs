@@ -40,3 +40,9 @@ test('leak check: an unknown option, a missing target or a missing raw folder fa
     assert.doesNotMatch(r.stdout, /hits: 0/);
   }
 });
+test('leak check: works under a user number without an account, as in a container', () => {
+  const none = 'data:text/javascript,' + encodeURIComponent("import os from 'node:os'; const no = () => { throw Object.assign(new Error('no account'), {code: 'ERR_SYSTEM_ERROR'}); }; os.userInfo = no; os.homedir = no;");
+  const r = spawnSync(process.execPath, ['--import', none, path.join(__dirname, '..', 'tools', 'leak-check.cjs'), '--raw', path.join(__dirname, 'no-such-raw')], {encoding: 'utf8'});
+  assert.equal(r.status, 2, r.stdout + r.stderr);
+  assert.match(r.stderr, /The check could not run/);
+});

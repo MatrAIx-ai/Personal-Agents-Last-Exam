@@ -122,9 +122,11 @@ function sessionTerms(raw, pages) {
     for (const k of html.match(/AIza[0-9A-Za-z_-]{35}/g) || []) add(k, 'API key');
   }
   // The local machine.
-  const me = os.userInfo().username;
-  if (me && me.length >= 3) terms.set(me, 'local account name');
-  for (const d of [os.homedir(), path.resolve(raw), path.resolve(APP_DIR, '..', '..')]) if (d && d.length > 1) terms.set(d, 'local path');
+  // A container may run under a number that has no account; then there is no account name to find, and a home folder only if HOME names one.
+  const local = get => { try { return get(); } catch (e) { if (e.code === 'ERR_SYSTEM_ERROR') return ''; throw e; } };
+  const me = local(() => os.userInfo().username) || process.env.USER || '';
+  if (me.length >= 3) terms.set(me, 'local account name');
+  for (const d of [local(() => os.homedir()), path.resolve(raw), path.resolve(APP_DIR, '..', '..')]) if (d && d.length > 1) terms.set(d, 'local path');
   const extra = path.join(raw, 'visitwise-work', 'session-terms.json');
   if (fs.existsSync(extra)) for (const t of JSON.parse(fs.readFileSync(extra, 'utf8')).terms || []) if (String(t).length >= 3) terms.set(String(t), 'local session term');
   return {terms, files};
