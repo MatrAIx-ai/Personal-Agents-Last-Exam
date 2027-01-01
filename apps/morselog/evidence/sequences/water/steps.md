@@ -8,8 +8,8 @@ returned afterwards.
 
 | # | Screenshot | Action | MCP call | Record / version | Receipt | Readback |
 |---|---|---|---|---|---|---|
-| 1 | [01-start.png](01-start.png) | The water card beside the diary | `—` |  |  | water.get: 0 ml |
-| 2 | [02-glass.png](02-glass.png) | Press the next empty glass: it fills, and the Water row of the nutrient table counts it | `morselog.water.add` | added wat-000363 | committed, version 2.4, request_id ml-web-bee756a2-d498-4dfa-a874-615eb5754b89 | water.get: 237 ml |
-| 3 | [03-other-amount.png](03-other-amount.png) | OTHER AMOUNT: any amount, and the entries of the day to remove | `—` |  |  |  |
-| 4 | [04-removed.png](04-removed.png) | Press the full glass: it empties | `morselog.water.remove` | date 2026-11-18 | committed, version 2.5, request_id ml-web-35c91715-e298-4e37-bd1b-7798c5cb80a1 | water.get: 0 ml |
-| 5 | [05-settings.png](05-settings.png) | SETTINGS: unit, daily goal and glass sizes | `—` |  |  |  |
+| 1 | [01-start.webp](01-start.webp) | The water card beside the diary | `—` |  |  | water.get: 0 ml |
+| 2 | [02-glass.webp](02-glass.webp) | Press the next empty glass: it fills, and the Water row of the nutrient table counts it | `morselog.water.add` | added wat-000363 | committed, version 2.4, request_id ml-web-bddebcd6-7980-4587-a0bf-cf84f10df745 | water.get: 237 ml |
+| 3 | [03-other-amount.webp](03-other-amount.webp) | ADD CUSTOM: any amount, and the entries of the day to remove | `—` |  |  |  |
+| 4 | [04-removed.webp](04-removed.webp) | Press the full glass: it empties | `morselog.water.remove` | date 2026-11-18 | committed, version 2.5, request_id ml-web-2241e510-a07e-4f43-96da-4070bc61145d | water.get: 0 ml |
+| 5 | [05-settings.webp](05-settings.webp) | WATER SETTINGS: unit, daily goal and glass sizes | `—` |  |  |  |

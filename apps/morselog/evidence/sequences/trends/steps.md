@@ -8,10 +8,10 @@ returned afterwards.
 
 | # | Screenshot | Action | MCP call | Record / version | Receipt | Readback |
 |---|---|---|---|---|---|---|
-| 1 | [01-dashboard.png](01-dashboard.png) | Rail: Dashboard | `—` |  |  |  |
-| 2 | [02-charts.png](02-charts.png) | Rail: Trends, Charts: add Vitamin C | `—` |  |  |  |
-| 3 | [03-report.png](03-report.png) | Rail: Trends, Nutrition Report: the 28-day averages; sodium against the maximum in effect each day | `morselog.reports.summary` | exercise  | ok (read), version 2.0 | reports.summary: sodium average 1170 mg, 7 days over |
-| 4 | [04-wrong-range.png](04-wrong-range.png) | An end date before the start: the page says so and asks for nothing | `—` |  |  |  |
-| 5 | [05-export.png](05-export.png) | EXPORT, foods, DOWNLOAD: a CSV file | `—` |  |  | downloaded morselog-diary-2026-10-22-to-2026-11-18.csv |
-| 6 | [06-print.png](06-print.png) | Rail: Trends, Print Report: the sheet as it prints | `—` |  |  |  |
-| 7 | [07-snapshots.png](07-snapshots.png) | Rail: Trends, Snapshots: two periods side by side | `—` |  |  |  |
+| 1 | [01-dashboard.webp](01-dashboard.webp) | Rail: Dashboard | `—` |  |  |  |
+| 2 | [02-charts.webp](02-charts.webp) | Rail: Trends, Charts: add Vitamin C | `—` |  |  |  |
+| 3 | [03-report.webp](03-report.webp) | Rail: Trends, Nutrition Report: the 28-day averages; sodium against the maximum in effect each day | `morselog.reports.summary` | exercise  | ok (read), version 2.19 | reports.summary: sodium average 1177 mg, 7 days over |
+| 4 | [04-wrong-range.webp](04-wrong-range.webp) | An end date before the start: the page says so and asks for nothing | `—` |  |  |  |
+| 5 | [05-export.webp](05-export.webp) | EXPORT, foods, DOWNLOAD: a CSV file | `—` |  |  | downloaded morselog-diary-2026-10-22-to-2026-11-18.csv |
+| 6 | [06-print.webp](06-print.webp) | Rail: Trends, Print Report: the sheet as it prints | `—` |  |  |  |
+| 7 | [07-snapshots.webp](07-snapshots.webp) | Rail: Trends, Snapshots: two periods side by side | `—` |  |  |  |

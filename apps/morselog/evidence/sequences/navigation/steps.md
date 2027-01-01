@@ -8,11 +8,11 @@ returned afterwards.
 
 | # | Screenshot | Action | MCP call | Record / version | Receipt | Readback |
 |---|---|---|---|---|---|---|
-| 1 | [01-direct-dialog.png](01-direct-dialog.png) | Direct visit /diary/2026-11-16?add=food&q=apple | `—` |  |  |  |
-| 2 | [02-reloaded-dialog.png](02-reloaded-dialog.png) | Reload: the same dialog and results | `—` |  |  |  |
-| 3 | [03-direct-picker.png](03-direct-picker.png) | Direct visit /diary/2026-11-16?add=biometric&tab=all&q=glu, then reload: the picker on All measures, filtered by “glu” | `—` |  |  |  |
-| 4 | [04-back.png](04-back.png) | EDIT TARGETS, Minerals tab, then Back: the Nov 16 diary | `—` |  |  |  |
-| 5 | [05-forward.png](05-forward.png) | Forward: Targets with the Minerals tab still selected | `—` |  |  |  |
-| 6 | [06-direct-detail.png](06-direct-detail.png) | Direct visit /foods/custom/cf-0002 (Homemade Granola) | `—` |  |  |  |
-| 7 | [07-unknown-recipe.png](07-unknown-recipe.png) | Direct visit /foods/recipes/rcp-9999: “Recipe not found”, with Back to Custom Recipes | `—` |  |  |  |
-| 8 | [08-not-found.png](08-not-found.png) | Unknown address: Page not found, with a link to the diary | `—` |  |  |  |
+| 1 | [01-direct-dialog.webp](01-direct-dialog.webp) | Direct visit /diary/2026-11-16?add=food&q=apple | `—` |  |  |  |
+| 2 | [02-reloaded-dialog.webp](02-reloaded-dialog.webp) | Reload: the same dialog and results | `—` |  |  |  |
+| 3 | [03-direct-picker.webp](03-direct-picker.webp) | Direct visit /diary/2026-11-16?add=biometric&tab=all&q=glu, then reload: the picker on BROWSE ALL, filtered by “glu” | `—` |  |  |  |
+| 4 | [04-back.webp](04-back.webp) | EDIT TARGETS, Minerals tab, then Back: the Nov 16 diary | `—` |  |  |  |
+| 5 | [05-forward.webp](05-forward.webp) | Forward: Targets with the Minerals tab still selected | `—` |  |  |  |
+| 6 | [06-direct-detail.webp](06-direct-detail.webp) | Direct visit /foods/custom/cf-0002 (Homemade Granola) | `—` |  |  |  |
+| 7 | [07-unknown-recipe.webp](07-unknown-recipe.webp) | Direct visit /foods/recipes/rcp-9999: “Recipe not found”, with Back to Custom Recipes | `—` |  |  |  |
+| 8 | [08-not-found.webp](08-not-found.webp) | Unknown address: Page not found, with a link to the diary | `—` |  |  |  |

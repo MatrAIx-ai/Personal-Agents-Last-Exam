@@ -8,15 +8,17 @@ returned afterwards.
 
 | # | Screenshot | Action | MCP call | Record / version | Receipt | Readback |
 |---|---|---|---|---|---|---|
-| 1 | [01-list.png](01-list.png) | Rail: Foods, Custom Foods: every food, last changed first, in a scrolling list | `morselog.foods.search` |  | ok (read), version 2.0 | foods.search custom sort recent: 37 custom foods active and listed, newest Protein Smoothie, Veggie Wrap, Homemade Granola |
-| 2 | [02-sorted-name.png](02-sorted-name.png) | Choose “Name, A to Z” | `morselog.foods.search` |  | ok (read), version 2.0 | foods.search custom sort name: first Avocado Toast (cafe) |
-| 3 | [03-searched.png](03-searched.png) | Back to “Last changed first”, then search “granola” | `morselog.foods.search` |  | ok (read), version 2.0 |  |
-|  |  |  | `morselog.foods.search` |  | ok (read), version 2.0 |  |
-| 4 | [04-required-marked.png](04-required-marked.png) | CREATE FOOD with Protein empty: the field is marked “Required” and nothing is sent | `—` |  |  |  |
-| 5 | [05-create-form.png](05-create-form.png) | Type the protein (the mark goes) and sodium: name, category, serving 1/4 cup = 30 g, label values per serving | `—` |  |  |  |
-| 6 | [06-created.png](06-created.png) | CREATE FOOD opens the new food | `morselog.foods.create_custom` | food cf-0041 v1 | committed, version 2.1, request_id ml-web-22a3d5b5-5059-4363-aba0-c68d8b644681 | foods.get cf-0041 v1, 500 kcal per 100 g |
-| 7 | [07-duplicate-name.png](07-duplicate-name.png) | Create another food with the same name: duplicate_name | `morselog.foods.create_custom` |  | duplicate_name, request_id ml-web-36c9585d-7c47-44f6-b9a5-065d63e3274c, nothing applied |  |
-| 8 | [08-new-version.png](08-new-version.png) | Edit: rename and change protein, SAVE NEW VERSION | `morselog.foods.update_custom` | food cf-0041 v2 | committed, version 2.2, request_id ml-web-e7fe6d03-a739-44d1-a444-931deb80af95 | foods.get: version 2, 2 versions |
-| 9 | [09-archived.png](09-archived.png) | Archive and confirm: the food can no longer be edited or logged | `morselog.foods.archive_custom` | food cf-0041 v2 | committed, version 2.3, request_id ml-web-e8625c60-ebb2-43c6-b47a-1c31f88acb47 | foods.get: status archived |
-| 10 | [10-log-from-detail.png](10-log-from-detail.png) | Open Homemade Granola, Log this food: the Add Food dialog opens on Custom with it found | `morselog.diary.get` | exercise  | ok (read), version 2.3 |  |
-|  |  |  | `morselog.foods.search` |  | ok (read), version 2.3 |  |
+| 1 | [01-list.webp](01-list.webp) | Rail: Foods, Custom Foods: every food, last changed first, in a scrolling list | `morselog.foods.search` |  | ok (read), version 2.31 | foods.search custom sort recent: 37 custom foods active and listed, newest Protein Smoothie, Veggie Wrap, Homemade Granola |
+|  |  |  | `morselog.foods.search` |  | ok (read), version 2.31 |  |
+| 2 | [02-sorted-name.webp](02-sorted-name.webp) | Choose “Name, A to Z” | `morselog.foods.search` |  | ok (read), version 2.31 | foods.search custom sort name: first Avocado Toast (cafe) |
+|  |  |  | `morselog.foods.search` |  | ok (read), version 2.31 |  |
+| 3 | [03-searched.webp](03-searched.webp) | Back to “Last changed first”, then search “granola” | `morselog.foods.search` |  | ok (read), version 2.31 |  |
+|  |  |  | `morselog.foods.search` |  | ok (read), version 2.31 |  |
+| 4 | [04-required-marked.webp](04-required-marked.webp) | CREATE FOOD with Protein empty: the field is marked “Required” and nothing is sent | `—` |  |  |  |
+| 5 | [05-create-form.webp](05-create-form.webp) | Type the protein (the mark goes) and sodium: name, category, serving 1/4 cup = 30 g, label values per serving | `—` |  |  |  |
+| 6 | [06-created.webp](06-created.webp) | CREATE FOOD opens the new food | `morselog.foods.create_custom` | food cf-0041 v1 | committed, version 2.32, request_id ml-web-3962f844-eae9-4300-b954-4b918065c352 | foods.get cf-0041 v1, 500 kcal per 100 g |
+| 7 | [07-duplicate-name.webp](07-duplicate-name.webp) | Create another food with the same name: duplicate_name | `morselog.foods.create_custom` |  | duplicate_name, request_id ml-web-c4562d3d-abf7-492c-babe-31284f1fe914, nothing applied |  |
+| 8 | [08-new-version.webp](08-new-version.webp) | Edit: rename and change protein, SAVE NEW VERSION | `morselog.foods.update_custom` | food cf-0041 v2 | committed, version 2.33, request_id ml-web-e3a408ef-ba4b-4f77-a0a5-051eb4694f1a | foods.get: version 2, 2 versions |
+| 9 | [09-archived.webp](09-archived.webp) | Archive and confirm: the food can no longer be edited or logged | `morselog.foods.archive_custom` | food cf-0041 v2 | committed, version 2.34, request_id ml-web-eda61a6d-e4e0-4a0f-bbb6-a5d8e0fc30ee | foods.get: status archived |
+| 10 | [10-log-from-detail.webp](10-log-from-detail.webp) | Open Homemade Granola, Log this food: the Add Food dialog opens on Custom with it found | `morselog.diary.get` | exercise  | ok (read), version 2.34 |  |
+|  |  |  | `morselog.foods.search` |  | ok (read), version 2.34 |  |

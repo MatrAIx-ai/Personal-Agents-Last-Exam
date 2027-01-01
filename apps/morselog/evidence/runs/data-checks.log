@@ -1,0 +1,253 @@
+== node tools/build-catalog.cjs --check --raw <raw>/fdc
+fdc-foundation-2026-10: 424 foods listed in foundation_food.csv, 424 found in food.csv
+fdc-sr-legacy-2018-04: 7793 foods listed in sr_legacy_food.csv, 7793 found in food.csv
+fdc-survey-2024-10: 5432 foods listed in survey_fndds_food.csv, 5432 found in food.csv
+fdc-branded-2026-10: 2010212 records, 443370 barcodes, 180856 eligible in 191 categories, 6098 picked from 2543 brands
+  largest unmapped branded categories: Health Care 10;  3; Breakfast Foods 1; Minerals 1; Chickpeas 1; Children's Natural Remedies 1
+  widely sold products: 366 of 397 found; not found: honey nut cheerios | honey nut; post | grape nuts; ezekiel | sprouted bread; orville redenbacher | popcorn; fig newtons | fig; fairlife | core power; almond breeze | unsweetened vanilla; laughing cow | swiss; a.1. | steak sauce; nissin | top ramen; chef boyardee | ravioli; gogo squeez | applesauce; wild planet | sardines; oscar mayer | wieners; hebrew national | beef franks; johnsonville | brats; tofurky | sausage; stouffer's | macaroni cheese; evol | bowl; trader joe's | cauliflower gnocchi; trader joe's | orange chicken; kirkland | rotisserie chicken; uncrustables | peanut butter grape; coke zero | zero sugar; vitamin water | water beverage; starbucks | frappuccino; starbucks | doubleshot; naked | juice smoothie; crisco | shortening; pam | cooking spray; eagle brand | condensed milk
+  taken by id from tools/added-products.txt: 103 of 104 (the others are in the sample)
+menustat: 65219 rows, 44936 items, 36445 with the four main values, 12924 picked from 96 chains
+rebuild from raw: identical to the committed files
+catalog.json: 31797 foods, 44850 portions, 22 categories, 94 nutrients, 11,716,528 bytes (11.17 MiB)
+  fdc-foundation-2026-10: 282 foods
+  fdc-sr-legacy-2018-04: 7389 foods
+  fdc-survey-2024-10: 5104 foods
+  fdc-branded-2026-10: 6098 foods
+  menustat-2018: 11221 foods
+  menustat-2017: 1703 foods
+  must-include foods present: 49 of 49; foods matching "apple": 308
+check: passed
+exit=0 86s
+
+== node tools/build-dri.cjs --check --raw <raw>
+v22.24.0
+verified against <raw>: 3 DGA nutrient tables (92 rows), A2-2 (13 adult rows), A2-3 (5 rows), the protein rule, 28 ODS tables (42 rows), 8 sheets without a UL, 31 file hashes
+cross-check of minimums against ODS RDA/AI tables: 324 agree, 0 differ
+dri: 18 groups, 828 values (558 minimum, 270 maximum), 72 percent ranges, 90 form-specific ULs, 78 energy rows, 30 sources
+rebuild: identical to the committed data/dri.json
+check: passed
+exit=0 1s
+
+== node tools/build-met.cjs --check --raw <raw>
+Checked data/met.json: 1111 activities under 22 headings, identical to a rebuild.
+exit=0 0s
+
+== node tools/build-tools.cjs --check
+Checked tools.json, schemas/seed.schema.json, schemas/events.schema.json, schemas/state.schema.json, contribution/contribution.json, fixtures/policies.json (95 tools).
+exit=0 1s
+
+== node tools/generate-seeds.cjs --seed default --check
+{
+  "seed": "seeds/default.json",
+  "sha256": "73a51c439a051a19e15e6f5eafbe54dc208624742825e04333e3dcccc225962f",
+  "generator": "3.0.0",
+  "prng_seed": 20261118,
+  "virtual_now": "2026-11-18T09:00:00-08:00",
+  "file_bytes": 1846702,
+  "minified_bytes": 1836155,
+  "load_request_bytes": 1840258,
+  "entries": 8675,
+  "live_entries": 8557,
+  "edited_entries": 425,
+  "deleted_entries": 118,
+  "days_in_history": 686,
+  "logged_days": 621,
+  "unlogged_days": 65,
+  "unlogged_share": "9.5%",
+  "day_records": 146,
+  "notes": 62,
+  "completed_days": 90,
+  "reopened_days": 5,
+  "custom_foods": 40,
+  "custom_food_versions": 53,
+  "recipes": 25,
+  "recipe_versions": 35,
+  "target_versions": 10,
+  "biometrics": 815,
+  "distinct_notes": 62,
+  "most_recent": {
+    "custom_foods": [
+      "cf-0009 Protein Smoothie v3 2026-11-13T08:15:00-08:00",
+      "cf-0005 Veggie Wrap v3 2026-11-10T12:10:00-08:00",
+      "cf-0002 Homemade Granola v4 2026-11-08T10:10:00-08:00",
+      "cf-0040 Unsalted Black Bean Soup (homemade) v2 2026-11-01T17:15:00-08:00"
+    ],
+    "recipes": [
+      "rcp-0015 Lentil Soup v3 2026-11-14T16:30:00-08:00",
+      "rcp-0001 Chicken Stir-Fry v3 2026-11-08T17:30:00-08:00",
+      "rcp-0002 Overnight Oats v3 2026-11-03T20:20:00-08:00",
+      "rcp-0025 Weeknight Tofu Stir-Fry v1 2026-10-26T17:45:00-07:00"
+    ]
+  },
+  "duplicate_record_bodies": 0,
+  "weeks_compared": 99,
+  "after_clock": [
+    "tv-0009 effective_from 2026-11-30",
+    "tv-0010 effective_from 2026-11-23"
+  ],
+  "entries_by_month": {
+    "2025-01": 491,
+    "2025-02": 397,
+    "2025-03": 453,
+    "2025-04": 413,
+    "2025-05": 422,
+    "2025-06": 420,
+    "2025-07": 402,
+    "2025-08": 251,
+    "2025-09": 414,
+    "2025-10": 330,
+    "2025-11": 400,
+    "2025-12": 358,
+    "2026-01": 365,
+    "2026-02": 352,
+    "2026-03": 347,
+    "2026-04": 341,
+    "2026-05": 289,
+    "2026-06": 326,
+    "2026-07": 376,
+    "2026-08": 399,
+    "2026-09": 339,
+    "2026-10": 430,
+    "2026-11": 242
+  },
+  "monthly_cv": 0.16,
+  "biometrics_by_month": {
+    "2025-01": 21,
+    "2025-02": 9,
+    "2025-03": 13,
+    "2025-04": 14,
+    "2025-05": 23,
+    "2025-06": 12,
+    "2025-07": 13,
+    "2025-08": 8,
+    "2025-09": 38,
+    "2025-10": 35,
+    "2025-11": 45,
+    "2025-12": 23,
+    "2026-01": 55,
+    "2026-02": 58,
+    "2026-03": 45,
+    "2026-04": 55,
+    "2026-05": 42,
+    "2026-06": 56,
+    "2026-07": 51,
+    "2026-08": 44,
+    "2026-09": 48,
+    "2026-10": 71,
+    "2026-11": 36
+  },
+  "biometrics_by_kind": {
+    "weight": 306,
+    "waist": 14,
+    "cm-0001": 10,
+    "cm-0002": 3,
+    "body_fat": 40,
+    "hba1c": 2,
+    "cholesterol_total": 2,
+    "ldl_cholesterol": 2,
+    "hdl_cholesterol": 2,
+    "triglycerides": 2,
+    "vitamin_d_25oh": 2,
+    "ferritin": 1,
+    "hemoglobin": 1,
+    "tsh": 1,
+    "glucose": 24,
+    "blood_pressure": 226,
+    "steps": 47,
+    "resting_heart_rate": 43,
+    "stress": 10,
+    "mood": 8,
+    "sleep": 61,
+    "creatinine": 1,
+    "cm-0003": 7
+  },
+  "device_readings": 704,
+  "comparison_day": {
+    "entries": 14,
+    "matches": true
+  },
+  "areas": {
+    "exercise": 300,
+    "water": 362,
+    "fasts": 37,
+    "weight_goals": 2,
+    "custom_measures": 3,
+    "macro_templates": 4,
+    "macro_schedules": 4,
+    "day_targets": 5,
+    "saved_meals": 10,
+    "repeat_items": 5,
+    "favorites": 14,
+    "grants": 3,
+    "proposals": 3,
+    "notices": 10
+  },
+  "shares": {
+    "revoked": 1,
+    "expired": 1,
+    "active": 1
+  },
+  "proposals": {
+    "declined": 1,
+    "accepted": 1,
+    "pending": 1
+  },
+  "exercise_by_month": {
+    "2025-01": 14,
+    "2025-02": 15,
+    "2025-03": 13,
+    "2025-04": 12,
+    "2025-05": 15,
+    "2025-06": 17,
+    "2025-07": 13,
+    "2025-08": 8,
+    "2025-09": 18,
+    "2025-10": 13,
+    "2025-11": 17,
+    "2025-12": 13,
+    "2026-01": 11,
+    "2026-02": 16,
+    "2026-03": 14,
+    "2026-04": 14,
+    "2026-05": 11,
+    "2026-06": 7,
+    "2026-07": 8,
+    "2026-08": 10,
+    "2026-09": 5,
+    "2026-10": 19,
+    "2026-11": 17
+  },
+  "exercise_days": 261,
+  "intake": {
+    "full_days": 600,
+    "mean_kcal": 1741,
+    "mean_sodium_mg_before_cap": 1814,
+    "mean_sodium_mg_after_cap": 1284,
+    "days_over_1500_mg_after_cap": "12 of 34",
+    "mean_entries_per_logged_day": 13.8
+  }
+}
+PASS: identical bytes, valid seed, all realism rules hold
+exit=0 1s
+
+== node tools/generate-seeds.cjs --users all --check
+how alike two people are, of 4950 pairs: menus 0.123 (median), 0.69 (los-angeles-teodoro-bautista and houston-earl-broussard)
+checked 99 users, 191047 records, 33432690 bytes
+exit=0 5s
+
+== node tools/coverage.cjs --check
+{"cross_checks":19,"failed":0,"stale":0,"loaded":10473}
+exit=0 15s
+
+== node tools/coverage.cjs --users --check
+checked evidence/coverage/users.{json,md}: 100 seeds loaded through Core, 201520 records
+exit=0 37s
+
+== node tools/lookup-sample.cjs --check
+{"first_list":{"items":604,"found":595,"with_household_unit":566,"first_wording":588,"top_three":557,"mean_nutrients":42,"mean_label_nutrients":12.9},"second_list":{"items":252,"found":218,"with_household_unit":213,"first_wording":216,"top_three":216,"mean_nutrients":19.8,"mean_label_nutrients":11.4}}
+exit=0 10s
+
+== node tools/real-data.cjs --check
+{"check_real_data_exit":0,"foods":31797,"activities":1111,"accounts":100,"account_records":201520,"collected":2090191,"stale_or_failed":0}
+exit=0 7s
+

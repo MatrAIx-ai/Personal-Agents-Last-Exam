@@ -1,0 +1,33 @@
+node v22.24.0
+base-validator  exit=0 42s
+business        exit=0 23s
+contracts       exit=0 0s
+example         exit=0 1s
+long            exit=0 57s
+mcp             exit=0 63s
+root            exit=0 53s
+select          exit=0 0s
+submissions     exit=0 42s
+tools           exit=0 0s
+verify          exit=0 54s
+
+== tools
+> @pale/app-morselog@3.0.0 check:tools
+> node tools/build-tools.cjs --check
+
+Checked tools.json, schemas/seed.schema.json, schemas/events.schema.json, schemas/state.schema.json, contribution/contribution.json, fixtures/policies.json (95 tools).
+
+== contracts
+> pale-public-app-examples@1.6.0 contracts:check
+> node runtime/build-contracts.cjs --check
+
+CloudEvents + receiver-owned payload copies match.
+
+== select
+{"full":false,"ids":["morselog"]}
+
+== submissions
+morselog: PASS
+
+== base-validator
+morselog: PASS

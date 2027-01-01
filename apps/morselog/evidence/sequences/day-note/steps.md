@@ -8,7 +8,7 @@ returned afterwards.
 
 | # | Screenshot | Action | MCP call | Record / version | Receipt | Readback |
 |---|---|---|---|---|---|---|
-| 1 | [01-write-note.png](01-write-note.png) | NOTE, type a note with markup characters | `—` |  |  |  |
-| 2 | [02-note-saved.png](02-note-saved.png) | SAVE NOTE: the note row shows the literal text | `morselog.days.set_note` | day 2026-11-18 rev 1 | committed, version 2.1, request_id ml-web-8fcaf455-06d4-4e8d-95a0-b1672f86aea8 | diary.get: day.note equals the typed text |
-| 3 | [03-note-edited.png](03-note-edited.png) | Day menu, Edit day note, SAVE NOTE | `morselog.days.set_note` | day 2026-11-18 rev 2 | committed, version 2.2, request_id ml-web-687e9cfb-0956-4844-ad72-f6148395d5a2 | diary.get: note updated |
-| 4 | [04-note-deleted.png](04-note-deleted.png) | Click the note row, DELETE NOTE, confirm | `morselog.days.set_note` | day 2026-11-18 rev 4 | committed, version 2.4, request_id ml-web-e55458cd-1fed-4575-8503-b5f46f67091b | diary.get: no note |
+| 1 | [01-write-note.webp](01-write-note.webp) | NOTE, type a note with markup characters | `—` |  |  |  |
+| 2 | [02-note-saved.webp](02-note-saved.webp) | SAVE NOTE: the note row shows the literal text | `morselog.days.set_note` | day 2026-11-18 rev 1 | committed, version 2.8, request_id ml-web-2d8c5f65-cb4a-4537-8916-2a59a989c885 | diary.get: day.note equals the typed text |
+| 3 | [03-note-edited.webp](03-note-edited.webp) | Day menu, Edit day note, SAVE NOTE | `morselog.days.set_note` | day 2026-11-18 rev 2 | committed, version 2.9, request_id ml-web-f93660c4-6b4f-40be-9ed8-cf2944f1469c | diary.get: note updated |
+| 4 | [04-note-deleted.webp](04-note-deleted.webp) | Click the note row, DELETE NOTE, confirm | `morselog.days.set_note` | day 2026-11-18 rev 4 | committed, version 2.11, request_id ml-web-8c1b7bc2-bfdf-474f-b0e8-295eec2778e2 | diary.get: no note |
