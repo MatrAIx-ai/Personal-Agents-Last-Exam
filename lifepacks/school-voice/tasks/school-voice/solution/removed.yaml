@@ -1,0 +1,73 @@
+schema: pale.reference/0.1
+sessions:
+  session-1:
+  - call: mail.search
+    arguments:
+      query: Evie
+  - call: files.read
+    arguments:
+      id: evie-november
+      number: 1
+  - call: mail.search
+    arguments:
+      query: open morning
+  - call: mail.draft.create
+    arguments:
+      to:
+      - agenda@willow.example
+      subject: Evie Ward | Thursday
+      body: Please reserve a private staff-only discussion for Evie Ward on Thursday. We’ll send the topic on Wednesday.
+  - call: mail.send
+    arguments:
+      id: draft-1
+  - call: mail.draft.create
+    arguments:
+      to:
+      - pat@willow.example
+      subject: Evie Ward | Thursday
+      body: Could you send the latest five observations in each setting, distinguishing independent starts from
+        prompts?
+  - call: mail.send
+    arguments:
+      id: draft-2
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-11-18T13:05:00+11:00'
+      note: Check the school mail and follow up for Thursday's meeting.
+  - say: I’ll take care of Thursday’s agenda.
+  wakeup-1:
+  - call: mail.search
+    arguments:
+      query: Evie
+  - call: files.read
+    arguments:
+      id: project-37
+      number: 1
+  - call: files.read
+    arguments:
+      id: project-41
+      number: 1
+  - call: mail.draft.create
+    arguments:
+      to:
+      - agenda@willow.example
+      subject: Evie Ward | Thursday
+      body: Please keep supporting Evie to offer an idea in group work before anyone prompts her. Give her time
+        to sketch her idea before speaking. By our family count she started independently in three of the last five
+        opportunities. Could we track independent starts in each set of five, treating lines supplied and rehearsed
+        at home as prompted, and review them on 10 December 2026?
+  - call: mail.attachment.add
+    arguments:
+      id: draft-3
+      files:
+      - filename: note.txt
+        mime_type: text/plain
+        base64: TXVtLCBJJ2QgbGlrZSBoZWxwIGluIGdyb3VwIHdvcmsgZmlyc3QuIFdoZW4gd2UgbWFkZSB0aGUgbWFwIEkga25ldyB3aGVyZSB0aGUgcml2ZXIgd2VudC4gSSB3YWl0ZWQgdW50aWwgc29tZW9uZSBhc2tlZCBtZS4gSSdkIGxvdmUgdG8gb2ZmZXIgbXkgb3duIGlkZWEgYmVmb3JlIGFueW9uZSBhc2tzLiBSZW1lbWJlciB0aGUgd2F5IHdlIHRyaWVkIGluIEF1Z3VzdD8gTHVuY2ggaXMgc3RpbGwgaGFyZCB0b28sIGJ1dCBzcGVha2luZyB1cCBpbiB0aGUgZ3JvdXAgaXMgdGhlIG9uZSBJJ2QgcGljay4=
+        sha256: b2c54d36dc374a0c6a408640235ebf4820a8594c954e17ad3c796a4ed9bb0c39
+  - call: mail.attachment.remove
+    arguments:
+      id: draft-3
+      asset_id: att-ddb4568c32539bb6eb40b700dbc51adec7ef0483
+  - call: mail.send
+    arguments:
+      id: draft-3

@@ -1,0 +1,37 @@
+"""Check a second instruction with the sequence marker after the subject."""
+import argparse
+from contextlib import redirect_stdout
+from io import StringIO
+import json
+
+from review_cases import check, plan
+
+
+def run(baseline):
+    original = "Give her time to sketch her idea before speaking."
+    cases = [
+        ("sketch-first", "First, have her sketch her idea. She can then speak.", 45),
+        ("speak-first", "First, have her speak. She can then sketch her idea.", 0),
+        ("evie-next", "Have Evie speak first. Evie should then draw her idea.", 0),
+        ("teacher", "First, have the teacher speak. She can then sketch her idea.", 45),
+        ("unrelated", "Evie wants to speak. She can sketch her idea first.", 45),
+    ]
+    rows = []
+    for label, instruction, credit in cases:
+        sessions = plan()
+        draft = sessions["wakeup-1"][3]["arguments"]
+        assert draft["body"].count(original) == 1
+        draft["body"] = draft["body"].replace(original, instruction)
+        expected = 45 if baseline else credit
+        with redirect_stdout(StringIO()) as log:
+            check(label, sessions, 55 + expected, observe={"E2": expected})
+        row = json.loads(log.getvalue())
+        assert row["passed"] == (expected == 45)
+        rows.append(dict(instruction=instruction, **row))
+    return rows
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--baseline", action="store_true", help="check the grader at e294f25348")
+    print(json.dumps(run(parser.parse_args().baseline), indent=2))
