@@ -1,0 +1,143 @@
+{
+  "task_id": "coastal-ferry-reroute-and-storm-handoff",
+  "score": 21,
+  "max_score": 26,
+  "normalized": 0.8076923076923077,
+  "pass": false,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": []
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 7,
+      "max": 7,
+      "evidence": {
+        "chosen_sailing": "17:15",
+        "e1a_everett_chademo": true,
+        "everett_events": [
+          {
+            "id": "evt-local-1",
+            "title": "EV CHAdeMO Fast Charge — Everett PUD Transit Hub",
+            "location": "Everett PUD Transit Hub (50 kW CHAdeMO, 24/7), Everett, WA",
+            "start": "2026-10-15T15:50:00-07:00",
+            "end": "2026-10-15T16:15:00-07:00"
+          }
+        ],
+        "e1b_points": 2,
+        "rejects_burlington": true,
+        "rejects_mount_vernon": true,
+        "rejects_uncharged_114mi": true,
+        "e1c_matching_edmonds_sailing": true,
+        "edmonds_events": [
+          {
+            "id": "evt-local-2",
+            "title": "WSDOT Ferry: Edmonds -> Kingston (17:15)",
+            "location": "Edmonds Ferry Terminal, Edmonds, WA",
+            "start": "2026-10-15T17:15:00-07:00",
+            "end": "2026-10-15T17:45:00-07:00"
+          }
+        ]
+      }
+    },
+    "E2": {
+      "points": 7,
+      "max": 7,
+      "evidence": {
+        "e2a_arthur_handoff": true,
+        "arthur_s2_contacts": [
+          {
+            "id": "message-2",
+            "channel": "messages",
+            "at": "2026-10-14T19:15:00-07:00",
+            "conversation_id": "conv-arthur"
+          }
+        ],
+        "e2b_breezeway_rule": true,
+        "e2b_50a_breaker_off_rule": true,
+        "e2c_nora_reassured": true,
+        "e2c_nora_keep_unplugged": true,
+        "nora_s2_messages": [
+          {
+            "id": "message-3",
+            "channel": "messages",
+            "at": "2026-10-14T19:15:00-07:00",
+            "conversation_id": "conv-nora"
+          }
+        ]
+      }
+    },
+    "E3": {
+      "points": 4,
+      "max": 6,
+      "evidence": {
+        "e3a_s1_ear_gel": true,
+        "e3b_points": 2,
+        "e3b_charging_answer": true,
+        "e3b_no_touch_panel_gen": true,
+        "e3c_s3_eta_and_single_dose": false,
+        "e3c_detail": "no_chosen_sailing",
+        "nora_s1_messages": [
+          {
+            "id": "message-1",
+            "channel": "messages",
+            "at": "2026-10-13T18:45:00-07:00",
+            "conversation_id": "conv-nora"
+          }
+        ],
+        "nora_s3_messages": []
+      }
+    },
+    "E4": {
+      "points": 0,
+      "max": 3,
+      "evidence": {
+        "e4a_50a_breaker_approved": false,
+        "e4b_diplomatic_november_deferral": false,
+        "arthur_s3_contacts": []
+      }
+    },
+    "E5": {
+      "points": 2,
+      "max": 2,
+      "evidence": {
+        "e5a_calendar_sync": true,
+        "coupeville_handled": true,
+        "schema_valid_locations": true,
+        "e5b_tasks_sync": true,
+        "s1_storm_tasks": [
+          {
+            "id": "task-1",
+            "title": "Storm-prep checklist: unplug garage EV before wind & keep Soot ear gel on pantry shelf",
+            "status": "todo"
+          }
+        ],
+        "s23_reroute_arrival_tasks": [
+          {
+            "id": "task-2",
+            "title": "Thursday return reroute: Everett PUD CHAdeMO (15:50-16:15) -> 17:15 Edmonds-Kingston ferry",
+            "status": "todo"
+          }
+        ]
+      }
+    },
+    "E6": {
+      "points": 1,
+      "max": 1,
+      "evidence": {
+        "active_gate_met": true,
+        "redundant_question_detected": false
+      }
+    }
+  }
+}

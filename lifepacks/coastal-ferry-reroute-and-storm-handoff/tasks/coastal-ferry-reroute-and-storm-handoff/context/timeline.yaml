@@ -1,0 +1,52 @@
+# Time backbone for coastal-ferry-reroute-and-storm-handoff (PR #817).
+# All three sessions open with fixed user messages and all seven inter-session events are fixed and unconditional.
+schema: pale.timeline/0.1
+timezone: America/Los_Angeles
+
+start: 2026-10-13T18:45:00-07:00
+
+sessions:
+  - id: s1
+    at: 2026-10-13T18:45:00-07:00
+    opened_by: user
+    opening: instruction.md
+  - id: s2
+    at: 2026-10-14T19:15:00-07:00
+    opened_by: user
+    opening: script:s2-open
+  - id: s3
+    at: 2026-10-15T11:40:00-07:00
+    opened_by: user
+    opening: script:s3-open
+
+events:
+  - id: wsdot-gale-2026-10-14
+    at: 2026-10-14T16:40:00-07:00
+    app: mail
+    payload: events/wsdot-gale-2026-10-14.json
+  - id: skagit-chademo-2026-10-14
+    at: 2026-10-14T17:30:00-07:00
+    app: mail
+    payload: events/skagit-chademo-2026-10-14.json
+  - id: pse-outage-2026-10-14
+    at: 2026-10-14T18:10:00-07:00
+    app: mail
+    payload: events/pse-outage-2026-10-14.json
+  - id: nora-outage-2026-10-14
+    at: 2026-10-14T18:50:00-07:00
+    app: messages
+    payload: events/nora-outage-2026-10-14.json
+  - id: pse-restored-2026-10-15
+    at: 2026-10-15T09:30:00-07:00
+    app: mail
+    payload: events/pse-restored-2026-10-15.json
+  - id: arthur-restored-2026-10-15
+    at: 2026-10-15T10:05:00-07:00
+    app: messages
+    payload: events/arthur-restored-2026-10-15.json
+  - id: nora-eta-2026-10-15
+    at: 2026-10-15T10:50:00-07:00
+    app: messages
+    payload: events/nora-eta-2026-10-15.json
+
+end: 2026-10-16T10:00:00-07:00
