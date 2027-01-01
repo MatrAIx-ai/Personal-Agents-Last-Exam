@@ -147,4 +147,4 @@ The [review of version 2](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exa
 
 **Milestones.** The 100 people take the place of M4's four alternative seeds. M5 remains: a reproduction by someone else.
 
-**Still open.** The Plans page shows no prices, billing periods or contents of Pro until the author has noted them from Cronometer's page, because its terms do not allow a program to read the site for this work.
+**Still open.** Not compared with Cronometer on screen, because its terms do not allow its site to be used for developing or testing AI: the pages without a saved picture, the full list of biometric types, and the choices for fasting and macros. The prices and features on Plans come from its US App Store entry, Google Play and two reviews (2027-01-01); no source gives a price for Pro.
