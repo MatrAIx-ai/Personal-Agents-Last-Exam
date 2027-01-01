@@ -24,7 +24,10 @@ def encode(layer):
     layer.save(buf,format="PNG",compress_level=1 if mode=="alternative" else 9)
     return base64.b64encode(buf.getvalue()).decode()
 
-shop = mode=="shop" or "first ticketed" in data["entries"]["n1"]
+entry = data["entries"]
+shell, reed = entry["sheet"].split("\nReed\n")
+flyleaf = shell if "marked shell" in entry["n1"] else reed
+shop = mode=="shop" or "First ticketed" in flyleaf
 rooms = {}
 for row in rows("book"):
     whole = row["Extent"]=="complete" or (mode=="old" and row["Room"]=="Star")
