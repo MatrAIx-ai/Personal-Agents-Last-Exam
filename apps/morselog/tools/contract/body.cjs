@@ -4,13 +4,13 @@ module.exports = ({P, area, views, tool, event}) => {
   const {id, date, num, nonneg, bool, int, str, nullable, oneOfValues, obj, arr, macros, measureKind, nutrientId} = P;
   const {WEEKDAYS, settings, records} = area;
   const {profileView, readingView, targetVersionOut, targetRow, energyTarget, macroTarget} = views;
-  const sex = oneOfValues('female', 'male'), activity = oneOfValues('sedentary', 'moderately_active', 'active');
+  const sex = oneOfValues('female', 'male'), activity = oneOfValues('none', 'sedentary', 'light', 'moderate', 'very');
   const category = oneOfValues('body', 'cardio', 'labs', 'mental'), massUnit = oneOfValues('kg', 'lb', 'st');
   const partial = o => obj(o.properties, []);
 
   // ---- shared views ----
   // A day's energy use. Every number is null when no weight is known and no BMR was entered.
-  const expenditureView = obj({bmr: nullable(num), baseline: nullable(num), baseline_level: oneOfValues('none', 'sedentary', 'light', 'moderate', 'very'),
+  const expenditureView = obj({bmr: nullable(num), baseline: nullable(num), baseline_level: activity,
     exercise: nullable(num), tef: nullable(num), total: nullable(num), formula: oneOfValues('Mifflin-St Jeor', 'entered')});
   // The macro template behind a day's energy or macro targets: chosen for that day, or by the weekly schedule. template_id is
   // null for a day that was given its usual targets, without any template.
@@ -28,7 +28,7 @@ module.exports = ({P, area, views, tool, event}) => {
     'Read the profile and the body facts worked out from it on a date (default: today): age, latest weight, BMI, body fat (entered, else the latest reading, else estimated from BMI, age and sex), and the energy used that day in kcal: BMR, baseline activity, logged exercise and food digestion.',
     {date}, profileOut);
   tool('profile.update', false,
-    'Change any part of the profile. The default nutrient targets follow it. height_cm is 50 to 272; the age must be 19 to 120. life_stages replaces the whole list of pregnancy periods (from = its first day) and breastfeeding periods (from = the birth), which need sex female and may not overlap. units.mass oz shows pounds, inches and °F. body_fat_pct null goes back to the estimate. Weight is a reading: use biometrics.add.',
+    'Change any part of the profile. The default nutrient targets follow it. activity_level is how much the person moves apart from logged exercise; it adds a share of the BMR to the energy used (none 0, sedentary 0.2, light 0.375, moderate 0.55, very 0.725) and picks the row of the default energy target. height_cm is 50 to 272; the age must be 19 to 120. life_stages replaces the whole list of pregnancy periods (from = its first day) and breastfeeding periods (from = the birth), which need sex female and may not overlap. units.mass oz shows pounds, inches and °F. body_fat_pct null goes back to the estimate. Weight is a reading: use biometrics.add.',
     {display_name: str(1, 200), sex, birth_date: date, height_cm: {type: 'number', minimum: 50, maximum: 272}, activity_level: activity,
       life_stages: arr(lifeStage, 20), timezone: str(1, 64), units: partial(units), body_fat_pct: nullable(num)}, profileOut);
 
@@ -43,15 +43,15 @@ module.exports = ({P, area, views, tool, event}) => {
     'Read the weight goal on a date (default: today): the active goal with its progress and the date it is reached at its weekly rate, past goals, the weight readings since it began (at least the last 90 days), and the energy figures behind it. maintenance_kcal is BMR plus baseline activity, minimum_kcal (the BMR) is the lowest energy a goal may set, suggested_kcal is what the active goal would set at the present weight. check_in holds what the weekly check-in of the active goal rests on: the weight trend of the last four weeks (pace, kg a week, negative when losing) beside the planned one, the average energy eaten on the logged days, and measured_kcal, the energy that by these two would have kept the planned rate (null with fewer than 5 weights over 14 days or 20 logged days); it is due every 7 days.',
     {date}, goalsOut);
   tool('goals.set', false,
-    'Set a weight goal: goal_weight and rate_per_week in `unit` (kg or lb). The rate is a positive number whether losing or gaining, at most 1 kg (2.2 lb) a week; leave it out to keep the present weight. The energy target becomes maintenance minus or plus the rate (7,700 kcal per kg) from effective_from (default: today), as a new target version. An active goal is ended. Refused: a target below the BMR or a faster rate (invalid_range), no weight reading yet (invalid_state), replacing a professional\'s energy target without override_reason (override_reason_required).',
-    {goal_weight: num, unit: massUnit, rate_per_week: num, effective_from: date, override_reason: str(1, 500)},
+    'Set a weight goal: goal_weight and rate_per_week in `unit` (kg or lb). The rate is a positive number whether losing or gaining, at most 1 kg (2.2 lb) a week; leave it out to keep the present weight. The energy target becomes maintenance minus or plus the rate (7,700 kcal per kg) from effective_from (default: today), as a new target version. An active goal is ended. Refused: a target below the BMR or a faster rate (invalid_range), no weight reading yet (invalid_state), replacing a professional\'s energy target without a reason (override_reason_required). Without one the version says that it comes from the weight goal.',
+    {goal_weight: num, unit: massUnit, rate_per_week: num, effective_from: date, reason: str(1, 500)},
     {goal: goalView, target_version: targetVersionOut}, ['goal_weight', 'unit']);
   tool('goals.check_in', false,
-    'Do the weekly check-in of the active weight goal today. energy `keep` only records it; `formula` sets the energy target again from the present weight (suggested_kcal of goals.get); `measured` sets it to what the last four weeks of weights and food show (check_in.measured_kcal). The goal, its start and its rate stay. Refused: no active goal, no weight, or too little logged for `measured` (invalid_state), an energy below the BMR (invalid_range), replacing a professional\'s energy target without override_reason (override_reason_required).',
-    {energy: oneOfValues('keep', 'formula', 'measured'), override_reason: str(1, 500)}, {goal: goalView, target_version: nullable(targetVersionOut)}, ['energy']);
+    'Do the weekly check-in of the active weight goal today. energy `keep` only records it; `formula` sets the energy target again from the present weight (suggested_kcal of goals.get); `measured` sets it to what the last four weeks of weights and food show (check_in.measured_kcal). The goal, its start and its rate stay. Refused: no active goal, no weight, or too little logged for `measured` (invalid_state), an energy below the BMR (invalid_range), replacing a professional\'s energy target without a reason (override_reason_required). Without one the version says that it comes from the weight goal.',
+    {energy: oneOfValues('keep', 'formula', 'measured'), reason: str(1, 500)}, {goal: goalView, target_version: nullable(targetVersionOut)}, ['energy']);
   tool('goals.end', false,
     'End the active weight goal. energy `keep` (default) leaves the energy target as it is; `maintenance` sets it to BMR plus baseline activity from today.',
-    {energy: oneOfValues('keep', 'maintenance'), override_reason: str(1, 500)}, {goal: goalView, target_version: nullable(targetVersionOut)});
+    {energy: oneOfValues('keep', 'maintenance'), reason: str(1, 500)}, {goal: goalView, target_version: nullable(targetVersionOut)});
 
   // ---- measures ----
   const measureView = obj({kind: measureKind, name: str(1, 80), category, custom: bool, status: oneOfValues('active', 'archived'), about: str(0, 200), words: str(0, 200),
@@ -91,7 +91,7 @@ module.exports = ({P, area, views, tool, event}) => {
   tool('settings.get', true,
     'Read the settings: nutrients shown or hidden (only those changed from the default) and highlighted, net or total carbs, water goal and glass sizes, energy expenditure choices, diary groups and layout, body fat.', {}, {settings});
   tool('settings.update', false,
-    'Change any part of the settings; parts left out stay as they are. visible_nutrients and diary.groups change only the ids given, and null puts an id back to its default. carbs `net` counts carbs minus what net_carbs_without names: fiber and sugar alcohol unless changed. energy.bmr_kcal null uses the Mifflin-St Jeor formula (500 to 5,000 when entered); energy.baseline is a share of the BMR (none 0, sedentary 0.2, light 0.375, moderate 0.55, very 0.725); energy.tef adds 10% of the energy eaten; energy.add_exercise raises the day\'s energy target by logged exercise.',
+    'Change any part of the settings; parts left out stay as they are. visible_nutrients and diary.groups change only the ids given, and null puts an id back to its default. carbs `net` counts carbs minus what net_carbs_without names: fiber and sugar alcohol unless changed. energy.bmr_kcal null uses the Mifflin-St Jeor formula (500 to 5,000 when entered); energy.tef adds 10% of the energy eaten; energy.add_exercise raises the day\'s energy target by logged exercise.',
     {visible_nutrients: {type: 'object', additionalProperties: nullable(bool)}, highlighted: arr(nutrientId, 8, 1), carbs: s.carbs, net_carbs_without: s.net_carbs_without, water: partial(s.water), energy: partial(s.energy),
       diary: obj({...s.diary.properties, groups: {type: 'object', additionalProperties: nullable(str(1, 40))}}, []), body_fat_pct: nullable(num), research_opt_in: bool},
     {settings});

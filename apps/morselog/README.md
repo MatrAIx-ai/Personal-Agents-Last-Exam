@@ -40,7 +40,7 @@ What an offline App cannot do (payment, a real device, app stores, barcodes) kee
 **Rules a task depends on**
 
 - An entry keeps the food version it was logged with. Each day is judged by the targets in effect that day.
-- Loosening a professional's limit needs `override_reason`. A professional's proposal waits until the person decides.
+- Loosening a professional's limit needs a `reason`. A professional's proposal waits until the person decides.
 - A completed day refuses changes until it is reopened.
 - A value the source does not report is "not available", never zero.
 - A restaurant food without a published weight is logged in servings, and a recipe cannot use it.

@@ -6,9 +6,9 @@
 // it changes: per nutrient side (minimum / maximum) a number sets it, null clears it, an absent key leaves it.
 //
 // Professional rule: a side last set by a professional stays the "professional limit" until a version overrides
-// it. Loosening it (a higher maximum, a lower minimum, or clearing it) requires override_reason, and the stored
+// it. Loosening it (a higher maximum, a lower minimum, or clearing it) requires a reason, and the stored
 // row is marked override: true. Tightening it needs nothing, and a later self tightening does not release it.
-// A professional's energy or macro target is replaced only with override_reason too.
+// A professional's energy or macro target is replaced only with a reason too. A version that did either is marked override: true itself.
 //
 // Day plan: a macro template chosen for the date (day_targets) goes before the weekly schedule, and that before the
 // versions, for energy and macros only. A date can also be given its usual targets, those of the versions, without any template. A template never replaces a professional's energy or macros, and a professional
@@ -72,9 +72,11 @@ function driGroup(dri, sex, age, stage) {
   return (dri.groups || []).find(g => fits(g) && stageFits(g, stage)) ||
     (dri.groups || []).find(g => fits(g) && g.life_stage === 'general') || null;
 }
+// The activity level of the profile as one of the three the Dietary Guidelines tell apart.
+const GUIDELINE_ACTIVITY = {none: 'sedentary', sedentary: 'sedentary', light: 'moderately_active', moderate: 'active', very: 'active'};
 // Energy: the Appendix 2 row for sex, age and activity, plus the pregnancy or lactation adjustment (Table A2-3).
 function defaultEnergy(dri, p, age, stage, sources) {
-  const row = (dri.energy || []).find(e => e.sex === p.sex && inBand(e.age_min, e.age_max, age) && e.activity === p.activity);
+  const row = (dri.energy || []).find(e => e.sex === p.sex && inBand(e.age_min, e.age_max, age) && e.activity === GUIDELINE_ACTIVITY[p.activity]);
   if (!row) return null;
   if (row.source) sources.add(row.source);
   const adjust = stage.kind === 'general' ? null : (dri.energy_adjustments || []).find(a => stageFits(a, stage));
@@ -289,12 +291,13 @@ function checkMacros({mode, protein, carbs, fat}) {
   if ([protein, carbs, fat].some(x => !(x >= 0))) fail('invalid_range', 'Macro targets cannot be negative.');
   if (mode === 'percent' && Math.abs(protein + carbs + fat - 100) > 0.5) fail('invalid_range', 'A percent split must add up to 100.');
 }
-function set(ctx, state, args) {
+// `automatic` is the reason a tool gives for the person; it never stands for the one an override asks for.
+function set(ctx, state, args, automatic = null) {
   const from = requireDate(args.effective_from, 'effective date');
   const changes = args.nutrients || {};
-  if (!Object.keys(changes).length && !args.energy && !args.macros) fail('invalid_arguments', 'Give nutrients, energy or macros to change.');
+  if (!Object.keys(changes).length && !args.energy && !args.macros) fail('invalid_arguments', 'Give at least one change: a nutrient, the energy or the macros.');
   for (const [id, change] of Object.entries(changes)) {
-    if (id === 'energy' || !nutrients.isNutrient(id)) fail('invalid_nutrient', 'Unknown nutrient for a target' + (id === 'energy' ? '; set energy with energy.kcal.' : '.'));
+    if (id === 'energy' || !nutrients.isNutrient(id)) fail('invalid_nutrient', id === 'energy' ? 'Energy has a target of its own.' : 'There is no such nutrient.');
     if (!SIDES.some(side => Object.hasOwn(change, side))) fail('invalid_arguments', 'Each nutrient needs a minimum or a maximum.');
     for (const side of SIDES) if (typeof change[side] === 'number' && !(change[side] >= 0)) fail('invalid_range', 'A limit cannot be negative.');
   }
@@ -320,11 +323,11 @@ function set(ctx, state, args) {
     if (min !== null && max !== null && min > max) fail('invalid_range', 'The minimum would be above the maximum.');
     rows[id] = {...row, set_by: 'self', override};
   }
-  if (loosened && !args.override_reason) {
-    fail('override_reason_required', 'This changes a target or loosens a limit set by a professional; give override_reason to override it.');
+  if (loosened && !args.reason?.trim()) {
+    fail('override_reason_required', 'This changes a target or loosens a limit that a professional set. Give a reason to do so.');
   }
   const version = {id: nextId(state, 'target_version'), effective_from: from, created_at: ctx.virtual_now, set_by: 'self',
-    reason: args.reason ?? null, override_reason: args.override_reason ?? null,
+    reason: args.reason?.trim() || automatic, override: loosened,
     energy: args.energy ? {kcal: args.energy.kcal} : null,
     macros: args.macros ? {mode: args.macros.mode, protein: args.macros.protein, carbs: args.macros.carbs, fat: args.macros.fat} : null,
     nutrients: rows};

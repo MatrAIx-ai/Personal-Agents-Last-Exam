@@ -13,7 +13,7 @@ const SETTINGS = {
   highlighted: ['fiber', 'iron', 'calcium', 'vitamin_a', 'vitamin_c', 'vitamin_b12', 'folate', 'potassium'],
   carbs: 'net',
   water: {unit: 'fl oz', goal_ml: 1900, sizes_ml: [237, 355, 473], count_in_totals: true},
-  energy: {baseline: 'light', bmr_kcal: null, tef: false, add_exercise: false, third_ring: 'remaining'},
+  energy: {bmr_kcal: null, tef: false, add_exercise: false, third_ring: 'remaining'},
   diary: {groups: {}, show_uncategorized: true, show_macros: true, start_week_on: 'sun'},
   body_fat_pct: null,
   research_opt_in: false

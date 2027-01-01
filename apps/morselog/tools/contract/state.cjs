@@ -54,9 +54,9 @@ module.exports = P => {
     carbs: oneOfValues('net', 'total'),
     net_carbs_without: arr(oneOfValues('fiber', 'sugar_alcohol', 'allulose', 'fructose'), 4),      // absent: fiber and sugar alcohol
     water: obj({unit: oneOfValues('fl oz', 'ml'), goal_ml: num, sizes_ml: arr(num, 6, 1), count_in_totals: bool}),
-    // Expenditure: BMR (Mifflin-St Jeor, or entered), a baseline activity share of it, logged exercise, and optionally
+    // Expenditure: BMR (Mifflin-St Jeor, or entered), the share of it that the profile's activity level adds, logged exercise, and optionally
     // the thermic effect of food. add_exercise raises the energy target by the exercise burned.
-    energy: obj({baseline: oneOfValues('none', 'sedentary', 'light', 'moderate', 'very'), bmr_kcal: nullable(num), tef: bool, add_exercise: bool,
+    energy: obj({bmr_kcal: nullable(num), tef: bool, add_exercise: bool,
       third_ring: oneOfValues('remaining', 'balance')}),
     diary: obj({groups: {type: 'object', additionalProperties: str(1, 40), description: 'Meal id -> the name shown, for renamed groups.'},
       show_uncategorized: bool, show_macros: bool, start_week_on: oneOfValues('mon', 'sun')}),

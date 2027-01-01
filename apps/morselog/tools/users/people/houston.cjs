@@ -10,7 +10,7 @@ module.exports = [
   spans: [['2025-01-02', '2025-07-06', .88], ['2025-07-10', null, .91]], streak: 14, gaps: [['2026-02-15', '2026-02-16']], kg: [['2025-01-02', 63.8], ['2025-06-20', 60.1], ['2025-08-05', 61.4], ['2025-12-31', 60.2], ['2026-02-25', 61.5], ['2026-07-01', 59.6], ['2026-11-18', 59.2]],
   times: {b: '7:15-8:00 7:30-9:00', l: '12:40-14:30 12:00-13:30', d: '20:15-21:15 18:30-19:45'}, style: {live: 7, night: 3, morning: 1}, slots: {b: .93, l: .88, d: .95, s: .55}, snack: {am: .15, pm: .55, ev: .35}, edits: .025, complete: .27,
   phases: {early: ['2025-01-02', '2025-03-31'], walk: ['2025-04-01', null]},
-  set: {highlighted: ['carbs', 'fiber', 'sugars', 'protein', 'sodium', 'iron', 'calcium'], carbs: 'total', water: {unit: 'ml', goal_ml: 2000, sizes_ml: [250, 500]}, energy: {baseline: 'light'}},
+  level: 'light', set: {highlighted: ['carbs', 'fiber', 'sugars', 'protein', 'sodium', 'iron', 'calcium'], carbs: 'total', water: {unit: 'ml', goal_ml: 2000, sizes_ml: [250, 500]}},
   foods: {
     com: 'Cơm, nửa chén|grains-pasta|nửa chén=80|104 2.1 23 .2 .3 0 1 .1', pho: ['Phở bò, tô nhỏ (Bellaire)|soups-sauces|tô nhỏ=650|430 27 56 11 2 5 1420 4', '@2025-06-20 Phở bò, ít bánh, thêm thịt|soups-sauces|tô nhỏ=640|370 33 36 11 2.5 5 1380 4'], comtam: 'Cơm tấm sườn bì|meals-sides|dĩa=430|690 36 82 24 3 12 1280 7', canhchua: 'Canh chua cá|soups-sauces|tô=350|170 19 15 4 2.5 9 820 .9', cakho: 'Cá kho tộ|fish-seafood|khúc=120|250 24 9 13 .3 8 890 3', thitkho: 'Thịt kho trứng|pork|chén=200|390 27 9 27 .2 7 940 9',
     bunthit: 'Bún thịt nướng, half noodles|meals-sides|tô=400|480 28 52 18 5 10 960 4.5', goicuon: 'Gỏi cuốn (2)|meals-sides|2 cuốn=170|190 11 27 4 2 3 380 .9', raumuong: 'Rau muống xào tỏi|vegetables|dĩa nhỏ=150|95 4 6 7 3 1 410 1', banhmi: 'Bánh mì thịt|meals-sides|ổ=240|540 22 66 21 3.5 7 1180 5', cafesua: 'Cà phê sữa đá|beverages|ly=240|150 3 24 5 0 22 70 3|caffeine 130', chaoga: 'Cháo gà|poultry|tô=400|270 21 34 5 1 1 680 1.4', banhxeo: 'Bánh xèo|meals-sides|cái=220|480 19 40 27 3 3 620 9', suachua: 'Sữa chua nhà làm|dairy-eggs|hũ=110|105 4 15 3 0 14 50 1.9', crawfishboil: 'Crawfish, Viet-Cajun, 2 lb|fish-seafood|2 lb shell-on=230|380 34 9 23 1 2 1890 12', banhtet: 'Bánh tét|meals-sides|khoanh=150|330 9 50 10 3 1 420 3.4'
@@ -84,7 +84,7 @@ module.exports = [
   out: ['l 1 | wb_burger 2; wb_fries 1', 'b .8 | wb_honey 2; wb_taquito 1', 'd .5 | ob_sirloin 2; ob_potato 1'],
   spans: [['2026-01-05', '2026-04-26', .55], ['2026-08-03', '2026-10-25', .5]], streak: 5, lb: [['2026-01-05', 218], ['2026-04-26', 227], ['2026-08-03', 224], ['2026-10-25', 231]],
   times: {b: '4:30-5:10 8:30-10:30', l: '11:00-11:40 12:30-14:00', d: '19:30-20:45 18:00-20:00'}, style: {live: 5, night: 5, morning: 0}, slots: {b: .8, l: .85, d: .92, s: .6}, snack: {am: .45, pm: .6, ev: .3}, complete: .03, edits: .01,
-  set: {highlighted: ['protein', 'sodium', 'potassium', 'caffeine', 'magnesium'], energy: {baseline: 'moderate'}},
+  level: 'moderate', set: {highlighted: ['protein', 'sodium', 'potassium', 'caffeine', 'magnesium']},
   foods: {kolache: 'sausage jalapeno kolache|baked-goods|kolache=120|350 11 36 18 1 6 720 7', plate: '3 meat plate, brisket sausage turkey|beef|plate=520|1090 76 44 66 6 12 2350 25', bktaco: 'breakfast taco potato egg bacon|meals-sides|taco=135|310 12 29 16 2 1 620 5', venison: 'deer sausage, ours|sausages-deli|link=100|290 22 1 22 0 0 780 8.5', chili: 'texas red, no beans|beef|bowl=380|590 46 14 39 4 4 1340 16'},
   menu: {
     b: ['3 work | c:kolache 3; monster 1', '2.4 work | c:bktaco 3; coffee 2', '1.4 work | milk_choc 2; granola_bar 2', '2 off | egg_fried 5; c:venison 1; biscuit 2; coffee 2', '1 off | pancake 6; syrup 3; bacon 6; milk_whole 1.5'],
@@ -170,7 +170,7 @@ module.exports = [
   out: ['l .6 work | ch_steak 1; ch_rice 1; ch_black 1; ch_tomato 1; ch_tortilla 1!', 'd .4 | wb_burger 1; wb_fries 1'],
   spans: [['2025-09-29', '2026-01-18', .78], ['2026-02-23', '2026-06-14', .4], ['2026-09-21', null, .55]], streak: 9, kg: [['2025-09-29', 77.8], ['2026-01-10', 74.4], ['2026-01-18', 75], ['2026-09-21', 77], ['2026-11-18', 75.6]], phases: {plan: ['2025-09-29', '2026-01-10']},
   times: {b: '7:00-7:30 9:00-10:00', l: '12:30-13:30', d: '19:00-20:00'}, style: {live: 7, night: 3, morning: 0}, slots: {b: .92, l: .85, d: .93, s: .5}, snack: {am: .25, pm: .5, ev: .25}, complete: .3,
-  set: {highlighted: ['iron', 'sodium', 'potassium', 'magnesium', 'protein', 'vitamin_d'], carbs: 'total', energy: {baseline: 'light', add_exercise: true}, water: {unit: 'ml', goal_ml: 3000, sizes_ml: [500, 750]}, diary: {start_week_on: 'mon'}},
+  level: 'light', set: {highlighted: ['iron', 'sodium', 'potassium', 'magnesium', 'protein', 'vitamin_d'], carbs: 'total', energy: {add_exercise: true}, water: {unit: 'ml', goal_ml: 3000, sizes_ml: [500, 750]}, diary: {start_week_on: 'mon'}},
   foods: {arepaqueso: 'Arepa con queso y aguacate|grains-pasta|arepa=190|430 14 45 22 6 1 480 8', reina: 'Arepa reina pepiada|poultry|arepa=220|480 24 43 23 6 2 560 4.5', pabellon: 'Pabellón criollo|meals-sides|plato=480|780 42 98 24 13 14 980 7', perico: 'Perico|dairy-eggs|porción=150|210 14 5 15 1 3 390 4.2', cachapa: 'Cachapa con queso de mano|grains-pasta|cachapa=230|520 20 54 25 5 14 640 13', hallaca: 'Hallaca|meals-sides|hallaca=220|430 16 40 23 4 5 680 7', gelc: 'Bocadillo de guayaba|sweets|bloque=30|90 0 22 0 .8 19 3 0', avenav: 'Avena criolla con canela|cereals|taza=250|230 9 38 5 4 13 95 2.4'},
   menu: {
     b: ['3 | c:arepaqueso 1; coffee 1', '2.4 | c:avenav 1; banana 1; coffee 1', '2 | c:perico 1; arepa 1; coffee 1', '3 long | c:arepaqueso 2; oj 12; coffee 1', '1.4 we | c:cachapa 1; coffee 1'],
@@ -193,7 +193,7 @@ module.exports = [
   out: ['l .7 work | cfa_grill8 1; cfa_market .5', 'l .5 work | jd_vegsoup 1; jd_club 1'],
   spans: [['2025-08-18', '2025-11-23', .75], ['2026-03-09', '2026-04-26', .6]], streak: 11, kg: [['2025-08-18', 61.4], ['2025-11-23', 58.8], ['2026-04-26', 59.3]],
   times: {b: '12:05-12:35 12:10-12:50', l: '15:30-16:15', d: '18:50-19:40'}, style: {live: 9, night: 1, morning: 0}, slots: {b: .97, l: .6, d: .97, s: .4}, snack: {am: 0, pm: .3, ev: 0}, complete: .72, edits: .045,
-  set: {highlighted: ['protein', 'fiber', 'iron', 'calcium', 'caffeine', 'sodium'], diary: {groups: {breakfast: 'First meal (12:00)', lunch: 'Mid', dinner: 'Last meal (<20:00)'}}, energy: {baseline: 'sedentary'}, water: {unit: 'ml', goal_ml: 2200, sizes_ml: [500, 1000]}},
+  level: 'sedentary', set: {highlighted: ['protein', 'fiber', 'iron', 'calcium', 'caffeine', 'sodium'], diary: {groups: {breakfast: 'First meal (12:00)', lunch: 'Mid', dinner: 'Last meal (<20:00)'}}, water: {unit: 'ml', goal_ml: 2200, sizes_ml: [500, 1000]}},
   foods: {hotpot: 'Hot pot, my share|meals-sides|share=600|620 44 38 32 7 7 1950 11', malatang: 'Mala tang, medium spicy|soups-sauces|bowl=550|530 27 48 25 7 5 2100 6', tomatoegg: 'Tomato egg over rice|dairy-eggs|plate=400|490 18 66 17 3 8 780 4', crawfish: 'Crawfish, 3 lb, lemon pepper|fish-seafood|3 lb shell-on=340|470 50 6 26 1 1 2300 14', labsalad: 'Cafeteria build-your-own salad|vegetables|box=380|410 27 24 23 8 7 720 5'},
   recipes: {beefbroc: 'Batch beef and broccoli|4|beef_flank 480g; broccoli 4; soy_sauce_ls 3; veg_oil 1.5; onion .5', eggwhite: 'Freezer egg cups|6|egg 6; egg_white 6; spinach_raw 4; cheddar 2'},
   menu: {
@@ -216,7 +216,7 @@ module.exports = [
   out: ['l .7 | ob_sirloin 1; ob_potato .5; side_salad 1', 'l .5 | cfa_grsand 1', 'b .3 | wb_taquito 1!; coffee 1'],
   spans: [['2026-03-02', '2026-07-12', .65], ['2026-09-14', null, .5]], streak: 5, lb: [['2026-03-02', 268], ['2026-07-12', 241], ['2026-11-18', 226]], phases: {start: ['2026-03-02', '2026-03-29']},
   times: {b: '6:30-7:30 8:30-10:00', l: '12:00-13:30', d: '18:45-20:30'}, style: {live: 4, night: 4, morning: 3}, slots: {b: .85, l: .85, d: .93, s: .35}, snack: {am: .15, pm: .3, ev: .3}, complete: .05,
-  set: {highlighted: ['protein', 'fiber', 'alcohol', 'saturated', 'sodium'], energy: {baseline: 'moderate'}},
+  level: 'moderate', set: {highlighted: ['protein', 'fiber', 'alcohol', 'saturated', 'sodium']},
   foods: {steakhouse: 'Steakhouse filet, 6 oz, half the sides|beef|plate=380|620 46 24 37 4 4 1240 15', loungesnack: 'Airport lounge: soup, hummus, crackers|meals-sides|plate=330|340 11 42 14 7 6 1050 2', omeletbar: 'Hotel omelet, egg whites, veg|dairy-eggs|omelet=200|220 24 7 10 1.5 4 540 3', texmex: 'Fajitas, no tortillas, no rice|beef|plate=330|430 39 14 24 4 6 1180 8.5'},
   menu: {
     b: ['3 | c:omeletbar 1; fruit_cup 1; coffee 1', '2 | yog_greek 1; granola .25; coffee 1', '1.6 | premier_shake 1; coffee 1', '1 start | egg_sand_croissant 1; coffee 1', '1 | -'],

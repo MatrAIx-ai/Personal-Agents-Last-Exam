@@ -38,9 +38,11 @@
         },
         "activity": {
           "enum": [
+            "none",
             "sedentary",
-            "moderately_active",
-            "active"
+            "light",
+            "moderate",
+            "very"
           ]
         },
         "life_stage": {
@@ -992,17 +994,8 @@
               }
             ]
           },
-          "override_reason": {
-            "anyOf": [
-              {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 500
-              },
-              {
-                "type": "null"
-              }
-            ]
+          "override": {
+            "type": "boolean"
           },
           "energy": {
             "anyOf": [
@@ -4888,7 +4881,7 @@
           "created_at",
           "set_by",
           "reason",
-          "override_reason",
+          "override",
           "energy",
           "macros",
           "nutrients"
@@ -6547,15 +6540,6 @@
         "energy": {
           "type": "object",
           "properties": {
-            "baseline": {
-              "enum": [
-                "none",
-                "sedentary",
-                "light",
-                "moderate",
-                "very"
-              ]
-            },
             "bmr_kcal": {
               "anyOf": [
                 {
@@ -6580,7 +6564,6 @@
             }
           },
           "required": [
-            "baseline",
             "bmr_kcal",
             "tef",
             "add_exercise",

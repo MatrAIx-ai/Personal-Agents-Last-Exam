@@ -152,7 +152,7 @@ test('walk 2: a professional\'s limit still holds under a split, and the energy 
   assert.ok(day.energy.exercise > 0);
   assert.equal(e.minimum, day.energy.target);
   const seed = f.data;
-  seed.target_versions.push({id: 'tv-limit', effective_from: '2026-11-18', created_at: '2026-11-17T09:00:00-08:00', set_by: 'professional', reason: 'kidneys', ...(seed.target_versions[0].override_reason === undefined ? {override: false} : {override_reason: null}), energy: null, macros: null,
+  seed.target_versions.push({id: 'tv-limit', effective_from: '2026-11-18', created_at: '2026-11-17T09:00:00-08:00', set_by: 'professional', reason: 'kidneys', override: false, energy: null, macros: null,
     nutrients: {protein: {maximum: 60, set_by: 'professional', override: false}}});
   const g = fixture({seed, binding: users.find(u => u.file === MAYA).binding}), row = () => one(g.call(T('diary.get'), {date}).targets.rows, 'protein');
   assert.deepEqual([row().target, row().maximum], [60, 60]);
@@ -396,4 +396,62 @@ test('walk 25: a cooked weight above or below the ingredients changes only the w
   }
   // Boiled down further than it has water: none is left, never less than none.
   assert.equal(f.call(T('recipes.update'), {recipe_id: stew.id, cooked_grams: 150}).recipe.per_serving.water, 0);
+});
+
+// ---- 16. one reason ----
+test('walk 16: one reason goes with a change, and it is asked for where it loosens what a professional set', () => {
+  const seed = account(MAYA).data;
+  seed.target_versions.push({id: 'tv-limit', effective_from: '2026-11-17', created_at: '2026-11-16T09:00:00-08:00', set_by: 'professional', reason: 'kidneys', override: false, energy: {kcal: 1700}, macros: null,
+    nutrients: {sodium: {maximum: 1300, set_by: 'professional', override: false}}});
+  const f = fixture({seed, binding: users.find(u => u.file === MAYA).binding}), from = '2026-11-18', set = args => f.call(T('targets.set'), {effective_from: from, ...args}).target_version;
+  const asks = (tool, args) => { refuses(f, () => f.call(T(tool), args), 'override_reason_required'); assert.throws(() => f.call(T(tool), args), {message: /^This changes a target or loosens a limit that a professional set\. Give a reason/}); };
+  asks('targets.set', {effective_from: from, nutrients: {sodium: {maximum: 2000}}});
+  asks('targets.set', {effective_from: from, nutrients: {sodium: {maximum: 2000}}, reason: '   '});
+  asks('targets.set', {effective_from: from, energy: {kcal: 2000}});
+  assert.throws(() => set({nutrients: {sodium: {maximum: 2000}}, override_reason: 'Agreed by phone'}), 'the second field is gone');
+  const loose = set({nutrients: {sodium: {maximum: 2000}}, reason: 'Agreed by phone'});
+  assert.deepEqual([loose.reason, loose.override, loose.nutrients.sodium.override, Object.hasOwn(loose, 'override_reason')], ['Agreed by phone', true, true, false]);
+  const own = set({nutrients: {fiber: {minimum: 30}}});
+  assert.deepEqual([own.reason, own.override], [null, false]);
+  // A weight goal gives its own reason, which is not the person's word about a professional's target.
+  asks('goals.set', {goal_weight: 130, unit: 'lb', rate_per_week: 0.5});
+  const goal = f.call(T('goals.set'), {goal_weight: 130, unit: 'lb', rate_per_week: 0.5, reason: 'Dr Lee agreed'}).target_version;
+  assert.deepEqual([goal.reason, goal.override], ['Dr Lee agreed', true]);
+  const end = f.call(T('goals.end'), {energy: 'maintenance'}).target_version;
+  assert.deepEqual([end.reason, end.override], ['Weight goal ended: maintenance energy.', false]);
+});
+
+// ---- 17. one activity level ----
+test('walk 17: the profile holds the one activity level, and the energy used and the default target both read it', () => {
+  const f = account(MAYA), dri = require('../../data/dri.json'), rows = [['none', 0, 'sedentary'], ['sedentary', 0.2, 'sedentary'], ['light', 0.375, 'moderately_active'], ['moderate', 0.55, 'active'], ['very', 0.725, 'active']];
+  const default_kcal = level => dri.energy.find(e => e.sex === 'female' && e.age_min <= 38 && 38 <= e.age_max && e.activity === level).kcal;
+  for (const [level, share, row] of rows) {
+    const {profile, expenditure} = f.call(T('profile.update'), {activity_level: level}), all = f.call(T('targets.overview'), {});
+    assert.deepEqual([profile.activity_level, expenditure.baseline_level, all.profile.activity_level, all.expenditure.baseline_level], [level, level, level, level]);
+    assert.equal(expenditure.baseline, Math.round(expenditure.bmr * share), level);
+    assert.equal(all.targets.default_kcal, default_kcal(row), level);
+  }
+  assert.equal(Object.hasOwn(f.call(T('settings.get'), {}).settings.energy, 'baseline'), false);
+  assert.throws(() => f.call(T('settings.update'), {energy: {baseline: 'very'}}));
+});
+
+// ---- 26. messages in a customer's words ----
+// Every text given to fail() in src/. The codes left out answer a device, a seed or a program, never a person.
+test('walk 26: what the App says when it refuses names no field, tool or id', () => {
+  const dir = path.join(__dirname, '../../src'), texts = [];
+  for (const file of fs.readdirSync(dir)) for (const line of fs.readFileSync(path.join(dir, file), 'utf8').split('\n')) {
+    for (const [, code, rest] of line.matchAll(/fail\('([a-z_]+)', (.*)/g)) {
+      if (['invalid_event', 'invalid_seed', 'unknown_tool'].includes(code)) continue;
+      for (const [, text] of rest.matchAll(/'((?:[^'\\]|\\.)*)'/g)) if (/ /.test(text.trim())) texts.push([file, text]);
+    }
+  }
+  assert.ok(texts.length > 150, 'the texts were found: ' + texts.length);
+  const inner = texts.filter(([, text]) => /[a-z]_[a-z]|[a-z]\.[a-z]|\bIDs?\b|\bid\b|\bnull\b|\bIANA\b|\bkcal or\b|\bUnknown\b|\bfield\b/.test(text));
+  assert.deepEqual(inner, []);
+  // The ones the tester met, as they come out.
+  const f = account(MAYA), says = (tool, args, message) => assert.throws(() => f.call(T(tool), args), {message});
+  says('fasting.start', {}, 'Choose a fasting plan or a number of hours.');
+  says('entries.copy', {from_date: '2026-11-17', to_date: '2026-11-18', to_meal: 'lunch'}, 'Choose the meal to copy from as well.');
+  says('foods.get', {food_id: 'fdc-1'}, 'There is no such food, custom food or recipe.');
+  says('profile.update', {timezone: 'Mars/Olympus'}, 'There is no such time zone.');
 });

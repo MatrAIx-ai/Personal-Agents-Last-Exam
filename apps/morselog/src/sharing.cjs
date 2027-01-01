@@ -18,7 +18,7 @@ const newestFirst = (key) => (a, b) => Date.parse(b[key]) - Date.parse(a[key]) |
 
 function findGrant(state, id) {
   const g = state.grants.find(x => x.id === id);
-  if (!g) fail('not_found', 'No share has this ID.');
+  if (!g) fail('not_found', 'There is no such share.');
   return g;
 }
 const head = (ctx, state, g) => ({id: g.id, person: people.person(ctx, g.person_id), role: g.role, status: statusOn(g, today(ctx, state)),
@@ -36,11 +36,11 @@ function checkTerms(ctx, state, t) {
   if (t.expires_on < today(ctx, state)) fail('invalid_date_range', 'The last day of access is already past.');
   if (t.expires_on < t.from) fail('invalid_date_range', 'Access would end before the first shared day.');
   if (!t.scopes.includes('biometrics')) {
-    if (t.biometric_kinds) fail('invalid_arguments', 'biometric_kinds needs biometrics among the scopes.');
+    if (t.biometric_kinds) fail('invalid_arguments', 'Kinds of readings can be chosen only when readings are shared.');
     return {...t, scopes: [...new Set(t.scopes)], biometric_kinds: null};
   }
   // Which readings are shared is always said, so weight or a lab value is never shared by leaving it out.
-  if (t.biometric_kinds === undefined) fail('invalid_arguments', 'Say which biometrics to share in biometric_kinds, or null for every kind.');
+  if (t.biometric_kinds === undefined) fail('invalid_arguments', 'Say which kinds of readings to share, or that all of them are shared.');
   if (t.biometric_kinds) for (const kind of t.biometric_kinds) measures.find(state, kind);
   return {...t, scopes: [...new Set(t.scopes)], biometric_kinds: t.biometric_kinds && [...new Set(t.biometric_kinds)]};
 }
@@ -97,7 +97,7 @@ const previewShare = (ctx, state, args) => preview(ctx, state, head(ctx, state, 
 // ---- proposals ----
 function findProposal(state, id) {
   const p = state.proposals.find(x => x.id === id);
-  if (!p) fail('not_found', 'No proposal has this ID.');
+  if (!p) fail('not_found', 'There is no such proposal.');
   return p;
 }
 const laterOf = (a, b) => (a > b ? a : b);
@@ -136,7 +136,7 @@ function accept(ctx, state, args) {
     }
   }
   const v = {id: nextId(state, 'target_version'), effective_from: from, created_at: ctx.virtual_now, set_by: 'professional', reason: p.note || null,
-    override_reason: null, energy: null, macros: null, nutrients: {[p.nutrient]: {...sides, set_by: 'professional', override: false}}};
+    override: false, energy: null, macros: null, nutrients: {[p.nutrient]: {...sides, set_by: 'professional', override: false}}};
   state.target_versions.push(v);
   decide(ctx, p, 'accepted', args.note);
   p.target_version_id = v.id;

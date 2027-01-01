@@ -3152,15 +3152,6 @@
             "energy": {
               "type": "object",
               "properties": {
-                "baseline": {
-                  "enum": [
-                    "none",
-                    "sedentary",
-                    "light",
-                    "moderate",
-                    "very"
-                  ]
-                },
                 "bmr_kcal": {
                   "anyOf": [
                     {
@@ -3185,7 +3176,6 @@
                 }
               },
               "required": [
-                "baseline",
                 "bmr_kcal",
                 "tef",
                 "add_exercise",
@@ -5713,9 +5703,11 @@
             },
             "activity_level": {
               "enum": [
+                "none",
                 "sedentary",
-                "moderately_active",
-                "active"
+                "light",
+                "moderate",
+                "very"
               ]
             },
             "weight_kg": {
@@ -5995,17 +5987,8 @@
                   }
                 ]
               },
-              "override_reason": {
-                "anyOf": [
-                  {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 500
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+              "override": {
+                "type": "boolean"
               },
               "energy": {
                 "anyOf": [
@@ -6116,7 +6099,7 @@
               "created_at",
               "set_by",
               "reason",
-              "override_reason",
+              "override",
               "energy",
               "macros",
               "nutrients"
@@ -11068,7 +11051,7 @@
   },
   {
     "name": "morselog.targets.set",
-    "description": "Create a target version (always recorded as set_by self) effective from a date. Nutrient limits: a number sets, null clears, an absent side is unchanged. Loosening a limit a professional set requires override_reason.",
+    "description": "Create a target version (always recorded as set_by self) effective from a date. Nutrient limits: a number sets, null clears, an absent side is unchanged. `reason` is kept with the version. It is required to loosen a limit, or to replace an energy or macro target, that a professional set (override_reason_required); such a version is marked override.",
     "read_only": false,
     "scope": "morselog.targets.set",
     "resource_target": "current account",
@@ -11149,11 +11132,6 @@
           "additionalProperties": false
         },
         "reason": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 500
-        },
-        "override_reason": {
           "type": "string",
           "minLength": 1,
           "maxLength": 500
@@ -11248,17 +11226,8 @@
                 }
               ]
             },
-            "override_reason": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 500
-                },
-                {
-                  "type": "null"
-                }
-              ]
+            "override": {
+              "type": "boolean"
             },
             "energy": {
               "anyOf": [
@@ -11369,7 +11338,7 @@
             "created_at",
             "set_by",
             "reason",
-            "override_reason",
+            "override",
             "energy",
             "macros",
             "nutrients"
@@ -14946,9 +14915,11 @@
             },
             "activity_level": {
               "enum": [
+                "none",
                 "sedentary",
-                "moderately_active",
-                "active"
+                "light",
+                "moderate",
+                "very"
               ]
             },
             "timezone": {
@@ -15274,7 +15245,7 @@
   },
   {
     "name": "morselog.profile.update",
-    "description": "Change any part of the profile. The default nutrient targets follow it. height_cm is 50 to 272; the age must be 19 to 120. life_stages replaces the whole list of pregnancy periods (from = its first day) and breastfeeding periods (from = the birth), which need sex female and may not overlap. units.mass oz shows pounds, inches and °F. body_fat_pct null goes back to the estimate. Weight is a reading: use biometrics.add.",
+    "description": "Change any part of the profile. The default nutrient targets follow it. activity_level is how much the person moves apart from logged exercise; it adds a share of the BMR to the energy used (none 0, sedentary 0.2, light 0.375, moderate 0.55, very 0.725) and picks the row of the default energy target. height_cm is 50 to 272; the age must be 19 to 120. life_stages replaces the whole list of pregnancy periods (from = its first day) and breastfeeding periods (from = the birth), which need sex female and may not overlap. units.mass oz shows pounds, inches and °F. body_fat_pct null goes back to the estimate. Weight is a reading: use biometrics.add.",
     "read_only": false,
     "scope": "morselog.profile.update",
     "resource_target": "current account",
@@ -15303,9 +15274,11 @@
         },
         "activity_level": {
           "enum": [
+            "none",
             "sedentary",
-            "moderately_active",
-            "active"
+            "light",
+            "moderate",
+            "very"
           ]
         },
         "life_stages": {
@@ -15466,9 +15439,11 @@
             },
             "activity_level": {
               "enum": [
+                "none",
                 "sedentary",
-                "moderately_active",
-                "active"
+                "light",
+                "moderate",
+                "very"
               ]
             },
             "timezone": {
@@ -16223,7 +16198,7 @@
   },
   {
     "name": "morselog.goals.set",
-    "description": "Set a weight goal: goal_weight and rate_per_week in `unit` (kg or lb). The rate is a positive number whether losing or gaining, at most 1 kg (2.2 lb) a week; leave it out to keep the present weight. The energy target becomes maintenance minus or plus the rate (7,700 kcal per kg) from effective_from (default: today), as a new target version. An active goal is ended. Refused: a target below the BMR or a faster rate (invalid_range), no weight reading yet (invalid_state), replacing a professional's energy target without override_reason (override_reason_required).",
+    "description": "Set a weight goal: goal_weight and rate_per_week in `unit` (kg or lb). The rate is a positive number whether losing or gaining, at most 1 kg (2.2 lb) a week; leave it out to keep the present weight. The energy target becomes maintenance minus or plus the rate (7,700 kcal per kg) from effective_from (default: today), as a new target version. An active goal is ended. Refused: a target below the BMR or a faster rate (invalid_range), no weight reading yet (invalid_state), replacing a professional's energy target without a reason (override_reason_required). Without one the version says that it comes from the weight goal.",
     "read_only": false,
     "scope": "morselog.goals.set",
     "resource_target": "current account",
@@ -16247,7 +16222,7 @@
           "type": "string",
           "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
         },
-        "override_reason": {
+        "reason": {
           "type": "string",
           "minLength": 1,
           "maxLength": 500
@@ -16428,17 +16403,8 @@
                 }
               ]
             },
-            "override_reason": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 500
-                },
-                {
-                  "type": "null"
-                }
-              ]
+            "override": {
+              "type": "boolean"
             },
             "energy": {
               "anyOf": [
@@ -16549,7 +16515,7 @@
             "created_at",
             "set_by",
             "reason",
-            "override_reason",
+            "override",
             "energy",
             "macros",
             "nutrients"
@@ -16572,7 +16538,7 @@
   },
   {
     "name": "morselog.goals.check_in",
-    "description": "Do the weekly check-in of the active weight goal today. energy `keep` only records it; `formula` sets the energy target again from the present weight (suggested_kcal of goals.get); `measured` sets it to what the last four weeks of weights and food show (check_in.measured_kcal). The goal, its start and its rate stay. Refused: no active goal, no weight, or too little logged for `measured` (invalid_state), an energy below the BMR (invalid_range), replacing a professional's energy target without override_reason (override_reason_required).",
+    "description": "Do the weekly check-in of the active weight goal today. energy `keep` only records it; `formula` sets the energy target again from the present weight (suggested_kcal of goals.get); `measured` sets it to what the last four weeks of weights and food show (check_in.measured_kcal). The goal, its start and its rate stay. Refused: no active goal, no weight, or too little logged for `measured` (invalid_state), an energy below the BMR (invalid_range), replacing a professional's energy target without a reason (override_reason_required). Without one the version says that it comes from the weight goal.",
     "read_only": false,
     "scope": "morselog.goals.check_in",
     "resource_target": "current account",
@@ -16586,7 +16552,7 @@
             "measured"
           ]
         },
-        "override_reason": {
+        "reason": {
           "type": "string",
           "minLength": 1,
           "maxLength": 500
@@ -16768,17 +16734,8 @@
                     }
                   ]
                 },
-                "override_reason": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 500
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
+                "override": {
+                  "type": "boolean"
                 },
                 "energy": {
                   "anyOf": [
@@ -16889,7 +16846,7 @@
                 "created_at",
                 "set_by",
                 "reason",
-                "override_reason",
+                "override",
                 "energy",
                 "macros",
                 "nutrients"
@@ -16930,7 +16887,7 @@
             "maintenance"
           ]
         },
-        "override_reason": {
+        "reason": {
           "type": "string",
           "minLength": 1,
           "maxLength": 500
@@ -17111,17 +17068,8 @@
                     }
                   ]
                 },
-                "override_reason": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 500
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
+                "override": {
+                  "type": "boolean"
                 },
                 "energy": {
                   "anyOf": [
@@ -17232,7 +17180,7 @@
                 "created_at",
                 "set_by",
                 "reason",
-                "override_reason",
+                "override",
                 "energy",
                 "macros",
                 "nutrients"
@@ -20699,15 +20647,6 @@
             "energy": {
               "type": "object",
               "properties": {
-                "baseline": {
-                  "enum": [
-                    "none",
-                    "sedentary",
-                    "light",
-                    "moderate",
-                    "very"
-                  ]
-                },
                 "bmr_kcal": {
                   "anyOf": [
                     {
@@ -20732,7 +20671,6 @@
                 }
               },
               "required": [
-                "baseline",
                 "bmr_kcal",
                 "tef",
                 "add_exercise",
@@ -20811,7 +20749,7 @@
   },
   {
     "name": "morselog.settings.update",
-    "description": "Change any part of the settings; parts left out stay as they are. visible_nutrients and diary.groups change only the ids given, and null puts an id back to its default. carbs `net` counts carbs minus what net_carbs_without names: fiber and sugar alcohol unless changed. energy.bmr_kcal null uses the Mifflin-St Jeor formula (500 to 5,000 when entered); energy.baseline is a share of the BMR (none 0, sedentary 0.2, light 0.375, moderate 0.55, very 0.725); energy.tef adds 10% of the energy eaten; energy.add_exercise raises the day's energy target by logged exercise.",
+    "description": "Change any part of the settings; parts left out stay as they are. visible_nutrients and diary.groups change only the ids given, and null puts an id back to its default. carbs `net` counts carbs minus what net_carbs_without names: fiber and sugar alcohol unless changed. energy.bmr_kcal null uses the Mifflin-St Jeor formula (500 to 5,000 when entered); energy.tef adds 10% of the energy eaten; energy.add_exercise raises the day's energy target by logged exercise.",
     "read_only": false,
     "scope": "morselog.settings.update",
     "resource_target": "current account",
@@ -20982,15 +20920,6 @@
         "energy": {
           "type": "object",
           "properties": {
-            "baseline": {
-              "enum": [
-                "none",
-                "sedentary",
-                "light",
-                "moderate",
-                "very"
-              ]
-            },
             "bmr_kcal": {
               "anyOf": [
                 {
@@ -21286,15 +21215,6 @@
             "energy": {
               "type": "object",
               "properties": {
-                "baseline": {
-                  "enum": [
-                    "none",
-                    "sedentary",
-                    "light",
-                    "moderate",
-                    "very"
-                  ]
-                },
                 "bmr_kcal": {
                   "anyOf": [
                     {
@@ -21319,7 +21239,6 @@
                 }
               },
               "required": [
-                "baseline",
                 "bmr_kcal",
                 "tef",
                 "add_exercise",
@@ -22001,9 +21920,11 @@
             },
             "activity_level": {
               "enum": [
+                "none",
                 "sedentary",
-                "moderately_active",
-                "active"
+                "light",
+                "moderate",
+                "very"
               ]
             },
             "timezone": {
@@ -22862,15 +22783,6 @@
             "energy": {
               "type": "object",
               "properties": {
-                "baseline": {
-                  "enum": [
-                    "none",
-                    "sedentary",
-                    "light",
-                    "moderate",
-                    "very"
-                  ]
-                },
                 "bmr_kcal": {
                   "anyOf": [
                     {
@@ -22895,7 +22807,6 @@
                 }
               },
               "required": [
-                "baseline",
                 "bmr_kcal",
                 "tef",
                 "add_exercise",
@@ -23077,17 +22988,8 @@
                   }
                 ]
               },
-              "override_reason": {
-                "anyOf": [
-                  {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 500
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+              "override": {
+                "type": "boolean"
               },
               "energy": {
                 "anyOf": [
@@ -23198,7 +23100,7 @@
               "created_at",
               "set_by",
               "reason",
-              "override_reason",
+              "override",
               "energy",
               "macros",
               "nutrients"
@@ -37632,17 +37534,8 @@
                 }
               ]
             },
-            "override_reason": {
-              "anyOf": [
-                {
-                  "type": "string",
-                  "minLength": 1,
-                  "maxLength": 500
-                },
-                {
-                  "type": "null"
-                }
-              ]
+            "override": {
+              "type": "boolean"
             },
             "energy": {
               "anyOf": [
@@ -37753,7 +37646,7 @@
             "created_at",
             "set_by",
             "reason",
-            "override_reason",
+            "override",
             "energy",
             "macros",
             "nutrients"

@@ -215,8 +215,7 @@ test('diagnostics: ctx.log gets IDs, counts and field names only', () => {
   f.call(T('days.set_note'), {date: '2026-11-18', note: secret});
   f.call(T('foods.create_custom'), {name: 'Grandma Lee secret stew', category: 'soups-sauces', serving: {label: 'bowl', grams: 300},
     nutrients: {energy: 300, protein: 20, fat: 10, carbs: 30}});
-  f.call(T('targets.set'), {effective_from: '2026-11-18', nutrients: {sodium: {maximum: 1800}}, reason: 'Doctor Lee said so',
-    override_reason: 'Race week with Dr Lee'});
+  f.call(T('targets.set'), {effective_from: '2026-11-18', nutrients: {sodium: {maximum: 1800}}, reason: 'Doctor Lee said so: race week'});
   f.call(T('biometrics.add'), {kind: 'weight', taken_at: '2026-11-18T07:00:00-08:00', unit: 'kg', weight: 68});
   f.call(T('entries.add'), {date: '2026-11-18', meal: 'lunch', food_id: 'cf-0003', amount: 1, unit: 'bowl'});
   const logs = JSON.stringify(f.logs);

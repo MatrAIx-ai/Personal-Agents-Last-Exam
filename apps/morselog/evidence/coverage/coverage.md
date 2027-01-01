@@ -7,7 +7,7 @@ Written by `tools/coverage.cjs` (do not edit by hand). Every number below was co
 | Item | Value |
 | :--- | :--- |
 | Seed file | `apps/morselog/seeds/default.json` |
-| Bytes / SHA-256 | 1,846,793 / `4ef3a31fc6391336ae552222b8dccc727b352f62f3f0c38764a9d7f8fcafaa59` |
+| Bytes / SHA-256 | 1,846,702 / `73a51c439a051a19e15e6f5eafbe54dc208624742825e04333e3dcccc225962f` |
 | Clock (`virtual_now`) | 2026-11-18T09:00:00-08:00 |
 | Time zone (all local dates) | America/Los_Angeles |
 | Report window | 2025-01-01 to 2026-12-31 (the window every Environment reports on; this account opens on 2025-01-02 and its history runs to 2026-11-18, 686 days) |

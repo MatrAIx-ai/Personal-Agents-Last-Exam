@@ -62,7 +62,7 @@ const profile = obj({
   sex: oneOfValues('female', 'male'),
   birth_date: date,
   height_cm: {type: 'number', minimum: 50, maximum: 272},
-  activity: oneOfValues('sedentary', 'moderately_active', 'active'),
+  activity: oneOfValues('none', 'sedentary', 'light', 'moderate', 'very'),
   life_stage: arr(obj({kind: oneOfValues('general', 'pregnancy', 'lactation'), from: date, to: nullable(date)}), 20),
   time_zone: str(1, 64),
   units: obj({mass: oneOfValues('g', 'oz', 'st'), glucose: oneOfValues('mg/dL', 'mmol/L')})
@@ -85,7 +85,7 @@ const targetLimit = obj({minimum: nullable(nonneg), maximum: nullable(nonneg), s
   ['set_by', 'override']);
 const macros = obj({mode: oneOfValues('grams', 'percent'), protein: nonneg, carbs: nonneg, fat: nonneg});
 const targetVersion = obj({id, effective_from: date, created_at: instant, set_by: oneOfValues('self', 'professional'),
-  reason: nullable(str(1, 500)), override_reason: nullable(str(1, 500)), energy: nullable(obj({kcal: nonneg})),
+  reason: nullable(str(1, 500)), override: bool, energy: nullable(obj({kcal: nonneg})),
   macros: nullable(macros), nutrients: map(TARGET_NUTRIENTS, targetLimit)});
 // The same record in tool outputs, with an open-keyed nutrient map (keys are checked on input and in seeds).
 const targetVersionOut = {...targetVersion, properties: {...targetVersion.properties,
@@ -200,7 +200,7 @@ const account = obj({display_name: str(1, 200), timezone: str(1, 64)});
 const lifeStageView = nullable(obj({kind: oneOfValues('pregnancy', 'lactation'), from: date, to: nullable(date),
   trimester: nullable(int(1)), postpartum_months: nullable(int(0))}));
 const profileView = obj({display_name: str(1, 200), timezone: str(1, 64), sex: oneOfValues('female', 'male'), birth_date: date,
-  age: int(0), height_cm: num, activity_level: oneOfValues('sedentary', 'moderately_active', 'active'), weight_kg: nullable(num),
+  age: int(0), height_cm: num, activity_level: oneOfValues('none', 'sedentary', 'light', 'moderate', 'very'), weight_kg: nullable(num),
   life_stage: lifeStageView});
 // source_name: the source's own full description of a catalog food; `name` is its short display name (null for custom foods and recipes).
 const sourceName = nullable(str(1, 300));
@@ -307,9 +307,9 @@ tool('foods.update_custom', false,
 tool('foods.archive_custom', false, 'Archive a custom food. It can no longer be logged, copied or used as an ingredient; logged entries keep it.',
   {food_id: id}, {food: foodView}, ['food_id']);
 tool('targets.set', false,
-  'Create a target version (always recorded as set_by self) effective from a date. Nutrient limits: a number sets, null clears, an absent side is unchanged. Loosening a limit a professional set requires override_reason.',
+  'Create a target version (always recorded as set_by self) effective from a date. Nutrient limits: a number sets, null clears, an absent side is unchanged. `reason` is kept with the version. It is required to loosen a limit, or to replace an energy or macro target, that a professional set (override_reason_required); such a version is marked override.',
   {effective_from: date, nutrients: {type: 'object', additionalProperties: limitInput}, energy: obj({kcal: num}), macros: obj({
-    mode: oneOfValues('grams', 'percent'), protein: num, carbs: num, fat: num}), reason: str(1, 500), override_reason: str(1, 500)},
+    mode: oneOfValues('grams', 'percent'), protein: num, carbs: num, fat: num}), reason: str(1, 500)},
   {target_version: targetVersionOut}, ['effective_from']);
 tool('biometrics.add', false,
   'Record a reading: weight (weight; kg or lb), blood_pressure (systolic, diastolic, optional pulse; mmHg), glucose (glucose and context; mg/dL or mmol/L), or any other measure with `value`, custom measures (kind = its cm- id) included. measures.list gives every kind with its units and plausible range. Implausible values are refused; the original unit is kept. `taken_at` defaults to the current time. `group` puts the reading into a diary group, beside its foods; without it the diary lists it under Biometrics.',

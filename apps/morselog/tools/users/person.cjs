@@ -22,7 +22,7 @@ const lang = require('./language.cjs');
 
 const CLOCK = require('../../fixtures/clock.json').initial_time, CLOCK_MS = Date.parse(CLOCK), TODAY = '2026-11-18';
 const SLOT = {b: 'breakfast', l: 'lunch', d: 'dinner'}, KG_PER_LB = 0.45359237, KCAL_PER_KG = 7700;
-const PAL = {sedentary: 1.35, moderately_active: 1.5, active: 1.75};
+const PAL = {sedentary: 1.35, moderate: 1.5, active: 1.75};
 const FEDERAL = ['new_year', 'mlk', 'memorial_day', 'juneteenth', 'july4', 'labor_day', 'thanksgiving', 'christmas'];
 const WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 const pad = (n, w) => String(n).padStart(w, '0');
@@ -275,7 +275,7 @@ class Person {
   calibrateAt() {
     const p = this.p, cuts = [this.first, ...this.weights.map(w => w[0]).filter(d => d > this.first && d < this.last), this.last], parts = [];
     for (let i = 1; i < cuts.length; i++) { if (parts.length && daysBetween(cuts[i - 1], cuts[i]) < 14) parts[parts.length - 1][1] = cuts[i]; else parts.push([cuts[i - 1], cuts[i]]); }
-    const male = p.sex === 'm', pal = p.pal || PAL[this.activity()];
+    const male = p.sex === 'm', pal = p.pal || PAL[p.act];
     this.appetites = parts.map(([from, to]) => {
       const days = Math.max(1, daysBetween(from, to)), a = pathAt(this.weights, from), b = pathAt(this.weights, to), mid = (a + b) / 2;
       const bmr = 10 * mid + 6.25 * p.cm - 5 * ageOn(p.born, from) + (male ? 5 : -161), life = list(p.life).some(l => l.from <= to && (l.to || TODAY) >= from);
@@ -294,7 +294,8 @@ class Person {
     });
   }
   appetiteOn(date) { const own = list(this.p.appetite).filter(x => x[0] <= date).pop(); return own ? own[1] : (this.appetites.find(x => date <= x.to) || this.appetites[this.appetites.length - 1]).appetite; }
-  activity() { return {sedentary: 'sedentary', moderate: 'moderately_active', active: 'active'}[this.p.act]; }
+  // The level of the profile: how much this person moves apart from the exercise in the diary (`level`, else what `act` suggests).
+  activity() { return this.p.level || {sedentary: 'sedentary', moderate: 'light', active: 'moderate'}[this.p.act]; }
 
   // Which days are logged: stretches of use with their rate, in streaks as long as this person's.
   loggedDays() {
@@ -621,10 +622,10 @@ class Person {
       if (pro === 'pro') steps.push([at(date, 600, 990), ctx => {
         fit();
         for (const row of Object.values(nutrients)) Object.assign(row, {set_by: 'professional', override: false});
-        seed.target_versions.push({id: 'tv-' + pad(++seed.counters.target_version, 4), effective_from: date, created_at: ctx.virtual_now, set_by: 'professional', reason, override_reason: null,
+        seed.target_versions.push({id: 'tv-' + pad(++seed.counters.target_version, 4), effective_from: date, created_at: ctx.virtual_now, set_by: 'professional', reason, override: false,
           energy: args.energy || null, macros: args.macros || null, nutrients});
       }]);
-      else steps.push([before(date), ctx => { fit(); H.set(ctx, seed, {...args, ...(pro ? {override_reason: pro} : {})}); }]);
+      else steps.push([before(date), ctx => { fit(); H.set(ctx, seed, {...args, reason: pro ? reason + ' ' + pro : reason}); }]);
     }
     for (const [date, text] of list(p.goals)) {
       if (text.startsWith('end')) { steps.push([at(date, 420, 1260), ctx => H.goals.end(ctx, seed, text === 'end maintenance' ? {energy: 'maintenance'} : {})]); continue; }

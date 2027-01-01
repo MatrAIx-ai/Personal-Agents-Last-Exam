@@ -116,7 +116,7 @@ test('preview: shows the diary, targets and the shared kinds of the latest day, 
 
 test('preview: an override of a professional limit is shown, its reason is not', () => {
   const f = active();
-  f.call(T('targets.set'), {effective_from: '2026-11-17', nutrients: {sodium: {maximum: 1900}}, reason: 'Private: trip', override_reason: 'Private: wedding weekend'});
+  f.call(T('targets.set'), {effective_from: '2026-11-17', nutrients: {sodium: {maximum: 1900}}, reason: 'Private: wedding weekend'});
   const p = preview(f, {date: '2026-11-17'}), sodium = p.targets.limits.find(l => l.nutrient === 'sodium');
   assert.deepEqual([sodium.maximum, sodium.set_by, sodium.override], [1900, 'self', true]);
   assert.doesNotMatch(JSON.stringify(p), /Private|wedding/);
@@ -135,7 +135,7 @@ function privateSeed() {
   s.days.push({id: s.account_id + ':2026-10-05', date: '2026-10-05', status: 'open', note: 'SECRET-OLD-NOTE', rev: 1, updated_at: '2026-10-05T20:00:00-07:00'});
   Object.assign(s.days.find(d => d.date === DAY), {note: 'SECRET-NOTE at 71.37 kg'});
   s.target_versions.push({id: 'tv-0009', effective_from: '2026-11-10', created_at: '2026-11-10T09:00:00-08:00', set_by: 'self', reason: 'SECRET-REASON: 71.37 kg, 3 kg to go',
-    override_reason: null, energy: {kcal: 1910}, macros: null, nutrients: {}});
+    override: false, energy: {kcal: 1910}, macros: null, nutrients: {}});
   s.target_versions[0].macros = null;      // without a split, so that protein keeps the default that follows the weight
   Object.assign(s.settings.energy, {add_exercise: true});
   Object.assign(s.counters, {biometric: 903, exercise: 2, water: 1, target_version: 9});
@@ -210,7 +210,7 @@ test('preview privacy: altering everything outside the share changes nothing the
     for (const b of s.biometrics) if (b.kind !== 'blood_pressure') for (const k of Object.keys(b.values)) b.values[k] = Number((b.values[k] * 1.1).toFixed(1));
     for (const b of s.biometrics) if (b.kind === 'blood_pressure' && b.taken_at < '2026-10-31') b.values = {systolic: 199, diastolic: 99};
     for (const d of s.days) d.note = 'ALTERED ' + d.date;
-    for (const v of s.target_versions) { v.reason = 'ALTERED'; if (v.override_reason) v.override_reason = 'ALTERED'; }
+    for (const v of s.target_versions) v.reason = 'ALTERED';
     for (const e of s.entries) if (e.date < '2026-11-01') e.amount *= 2;
     for (const x of s.exercise) x.minutes = 5;
     for (const w of s.water) w.ml = 5;
@@ -219,7 +219,7 @@ test('preview privacy: altering everything outside the share changes nothing the
     for (const g of s.weight_goals) g.goal_kg += 1;
     s.profile.height_cm += 9;
     Object.assign(s.settings, {body_fat_pct: 31, carbs: s.settings.carbs === 'net' ? 'total' : 'net'});
-    Object.assign(s.settings.energy, {tef: !s.settings.energy.tef, bmr_kcal: 1234, baseline: 'very'});
+    Object.assign(s.settings.energy, {tef: !s.settings.energy.tef, bmr_kcal: 1234});
     return s;
   };
   // The small fixture with every kind of record, and the delivered two-year account.

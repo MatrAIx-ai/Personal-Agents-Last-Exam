@@ -91,17 +91,17 @@ Written by `node tools/coverage.cjs --users`. Every number is counted from the f
 | Jordan Blake | New York City | vegan | 2025-06-16 | 2026-10-25 | 189 | 1,524 | 258 |
 | Imani Brooks | New York City | pescatarian | 2026-05-25 | 2026-11-08 | 113 | 1,639 | 269 |
 | Rafael Ortiz | New York City | Puerto Rican, renal diet | 2025-11-10 | 2026-11-17 | 127 | 1,406 | 244 |
-| Maya Chen (full diary) | Los Angeles | home cooking, cutting back on salt | 2025-01-02 | 2026-11-18 | 621 | 10,473 | 1804 |
+| Maya Chen (full diary) | Los Angeles | home cooking, cutting back on salt | 2025-01-02 | 2026-11-18 | 621 | 10,473 | 1803 |
 | Héctor Villalobos | Los Angeles | Mexican home cooking and family meal at the restaurant | 2025-09-15 | 2026-11-15 | 171 | 1,553 | 265 |
 | Ji-woo Park | Los Angeles | Korean home food, lots of vegetables | 2026-02-23 | 2026-10-22 | 103 | 1,075 | 177 |
 | Anahit Sarkisyan | Los Angeles | Armenian, Mediterranean | 2025-01-20 | 2026-07-10 | 129 | 1,584 | 267 |
 | Marcus Dupree | Los Angeles | keto | 2026-06-01 | 2026-11-17 | 94 | 1,075 | 182 |
-| Camila Reyes | Los Angeles | dining hall and her mother's Salvadoran food | 2025-09-25 | 2026-11-16 | 174 | 1,076 | 181 |
+| Camila Reyes | Los Angeles | dining hall and her mother's Salvadoran food | 2025-09-25 | 2026-11-16 | 174 | 1,076 | 180 |
 | Darius Farahani | Los Angeles | Persian, heart-healthy | 2025-03-03 | 2026-05-07 | 111 | 1,507 | 259 |
 | Sloane Whitaker | Los Angeles | gluten-free | 2025-02-03 | 2026-10-29 | 145 | 1,430 | 242 |
 | Teodoro Bautista | Los Angeles | Filipino | 2025-05-12 | 2026-11-17 | 148 | 1,850 | 325 |
 | Brooke Lindgren | Los Angeles | vegetarian | 2026-05-04 | 2026-11-18 | 88 | 1,052 | 184 |
-| Stan Kowalczyk (full diary) | Chicago | heart-healthy Midwestern and Polish | 2025-01-06 | 2026-11-18 | 632 | 7,330 | 1250 |
+| Stan Kowalczyk (full diary) | Chicago | heart-healthy Midwestern and Polish | 2025-01-06 | 2026-11-18 | 632 | 7,330 | 1249 |
 | Lupita Mendoza | Chicago | Mexican, small portions | 2026-01-06 | 2026-11-18 | 101 | 999 | 169 |
 | DeShawn Harris | Chicago | fast food, changing | 2025-07-07 | 2026-11-16 | 148 | 1,095 | 189 |
 | Siobhan Keane | Chicago | family dinners, less wine | 2025-01-06 | 2026-11-12 | 159 | 1,607 | 274 |
@@ -161,13 +161,13 @@ Written by `node tools/coverage.cjs --users`. Every number is counted from the f
 | Ian Prescott | San Diego | ketogenic | 2025-03-03 | 2026-03-29 | 184 | 2,438 | 432 |
 | Mia Tanaka-Lopez | San Diego | dairy-free, Japanese-Mexican family food | 2025-07-07 | 2026-08-23 | 67 | 553 | 94 |
 | Ruth Abernathy | San Diego | small plates, old favourites | 2025-11-03 | 2026-11-12 | 150 | 1,776 | 309 |
-| Priya Raghunathan (full diary) | Dallas | vegetarian, Tamil | 2025-01-20 | 2026-11-18 | 605 | 6,719 | 1154 |
+| Priya Raghunathan (full diary) | Dallas | vegetarian, Tamil | 2025-01-20 | 2026-11-18 | 605 | 6,719 | 1153 |
 | Jamal Whitlock | Dallas | barbecue, cutting salt | 2025-06-02 | 2026-05-17 | 153 | 1,483 | 255 |
 | Selam Tesfaye | Dallas | Ethiopian Orthodox: vegan on fasting days | 2025-02-24 | 2026-04-12 | 114 | 1,163 | 196 |
 | Brandon Keller | Dallas | high protein, takeout and steakhouses | 2025-03-17 | 2026-10-04 | 131 | 1,470 | 259 |
 | Eun-ji Cho | Dallas | Korean, vegetables first | 2025-09-15 | 2026-05-21 | 108 | 1,267 | 213 |
 | Dolores Zamora | Dallas | Mexican home cooking, measured tortillas | 2025-04-28 | 2026-11-18 | 142 | 1,907 | 329 |
-| Cooper Hayes | Dallas | training table, gaining | 2026-01-12 | 2026-07-31 | 117 | 1,395 | 236 |
+| Cooper Hayes | Dallas | training table, gaining | 2026-01-12 | 2026-07-31 | 117 | 1,395 | 235 |
 | Meredith Vance | Dallas | lean protein and vegetables, wine | 2025-01-27 | 2026-11-18 | 129 | 1,473 | 248 |
 | Nilesh Shah | Dallas | Jain vegetarian, no root vegetables | 2025-02-10 | 2026-11-10 | 153 | 2,054 | 347 |
 | Tonya Fields | Dallas | Southern, packed cooler | 2025-07-14 | 2026-10-25 | 123 | 1,485 | 252 |

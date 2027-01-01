@@ -168,7 +168,7 @@ test('targets: a new version applies from its date; past days stay judged by the
   assert.equal(cleared.maximum_set_by, 'self');
 });
 
-test('targets: loosening a professional limit needs override_reason; tightening does not and does not release it', () => {
+test('targets: loosening a professional limit needs a reason; tightening does not and does not release it', () => {
   const f = fixture();
   refuses(f, () => set(f, {nutrients: {sodium: {maximum: 2000}}}), 'override_reason_required');
   refuses(f, () => set(f, {nutrients: {sodium: {maximum: null}}}), 'override_reason_required');
@@ -176,8 +176,8 @@ test('targets: loosening a professional limit needs override_reason; tightening 
   assert.deepEqual(tighter.nutrients.sodium, {maximum: 1200, set_by: 'self', override: false});
   set(f, {effective_from: '2026-11-19', nutrients: {sodium: {maximum: 1450}}});   // still within the 1,500 mg limit
   refuses(f, () => set(f, {effective_from: '2026-11-20', nutrients: {sodium: {maximum: 1600}}}), 'override_reason_required');
-  const over = set(f, {effective_from: '2026-11-20', nutrients: {sodium: {maximum: 1800}}, override_reason: 'Endurance race week'});
-  assert.deepEqual([over.nutrients.sodium.override, over.override_reason], [true, 'Endurance race week']);
+  const over = set(f, {effective_from: '2026-11-20', nutrients: {sodium: {maximum: 1800}}, reason: 'Endurance race week'});
+  assert.deepEqual([over.nutrients.sodium.override, over.reason], [true, 'Endurance race week']);
   const r = row(f.call(T('targets.get'), {date: '2026-11-20'}), 'sodium');
   assert.deepEqual([r.maximum, r.maximum_set_by, r.override], [1800, 'self', true]);
   // Once overridden, later self changes need no reason.
@@ -193,13 +193,13 @@ test('targets: loosening a professional limit needs override_reason; tightening 
 test('targets: a professional minimum cannot be lowered without a reason (seeded professional row)', () => {
   const seed = structuredClone(require('../../fixtures/minimal.json'));
   seed.target_versions.push({id: 'tv-0004', effective_from: '2026-11-10', created_at: '2026-11-10T09:00:00-08:00', set_by: 'professional',
-    reason: 'Dietitian: protein floor', override_reason: null, energy: null, macros: null,
+    reason: 'Dietitian: protein floor', override: false, energy: null, macros: null,
     nutrients: {protein: {minimum: 90, set_by: 'professional', override: false}}});
   seed.counters.target_version = 4;
   const f = fixture({seed});
   refuses(f, () => set(f, {nutrients: {protein: {minimum: 80}}}), 'override_reason_required');
   set(f, {nutrients: {protein: {minimum: 95}}});
-  const ok = set(f, {effective_from: '2026-11-19', nutrients: {protein: {minimum: 60}}, override_reason: 'Rest week'});
+  const ok = set(f, {effective_from: '2026-11-19', nutrients: {protein: {minimum: 60}}, reason: 'Rest week'});
   assert.equal(ok.nutrients.protein.override, true);
 });
 
@@ -235,7 +235,7 @@ test('targets: targets.get reports the profile facts its defaults use on that da
   const f = fixture();
   const p = f.call(T('targets.get'), {date: DAY}).profile;
   assert.deepEqual(p, {display_name: 'Maya Chen', timezone: 'America/Los_Angeles', sex: 'female', birth_date: '1988-03-14', age: 38,
-    height_cm: 165, activity_level: 'moderately_active', weight_kg: 68.4, life_stage: null});
+    height_cm: 165, activity_level: 'light', weight_kg: 68.4, life_stage: null});
   // Age in whole years on the requested date; the latest weight on or before it (lb converted to kg), or null.
   assert.equal(f.call(T('targets.get'), {date: '2026-03-13'}).profile.age, 37);
   assert.equal(f.call(T('targets.get'), {date: '2026-03-14'}).profile.age, 38);

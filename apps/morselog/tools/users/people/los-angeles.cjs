@@ -22,7 +22,7 @@ module.exports = [
   weigh: {p: .15, unit: 'lb', round: .5, sd: .8, at: '9:30-11:00'}, read: {glucose: {p: .35, post: .12, v: [['2025-09-15', 154], ['2025-12-10', 133], ['2026-02-02', 142], ['2026-11-18', 121]], k: .7, sd: 12, dev: 'Glucose meter'}},
   labs: [['2025-12-05', 'hba1c 6.8, triglycerides 188'], ['2026-04-17', 'hba1c 6.7, triglycerides 171'], ['2026-10-09', 'hba1c 6.4, triglycerides 148']],
   exercise: ['.3 mon,tue | 17190 30-50 | 10:30-12:00', '.35 mon >2026-08 | 15610 60-90 | 19:00-19:30'],
-  targets: [['2025-09-15', 'La doctora: menos tortilla, nada de soda, nada de cerveza entre semana.', 'kcal 2000; carbs <220; sugars <50; alcohol <14']], goals: [['2025-09-15', '180 lb .75/wk']], favorites: 4,
+  targets: [['2025-09-15', 'La doctora: menos tortilla, nada de soda, nada de cerveza entre semana.', 'kcal 2000; carbs <220; sugars <50; alcohol <14']], level: 'light', goals: [['2025-09-15', '180 lb .75/wk']], favorites: 4,
   team: {rd: 'dietitian|Marisela Quiñones'}, share: ['2025-10-02 rd invite diary,bio:glucose until 2026-05-31', '2025-10-06 rd accept', '2026-02-12 rd propose fiber >30 from 2026-02-16 | Frijoles, nopales, avena. You already know how to cook them.', '2026-02-14 rd yes'],
   notes: ['2025-09-15|Sugar was 312 at the clinic. Three twelve.', '2025-11-02|Pan de muerto. Es sagrado.', '2025-12-05|6.8 the A1c. It was 7.4.', '2026-02-02|Back on it after the holidays, kitchen is slow', '2026-10-09|6.4!!! chef bought the whole line a horchata, I had water', '2026-08-10|2 months without writing. No excuse',
     'late work|Got home at 1. Writing it now', 'L:c:familymeal|Family meal was pasta AND potatoes. Took the chicken', 'D:soup_ramen|Too tired. Cooks don\'t cook at home', 'glu<112|{glu}, that\'s a good one', 'S:beer|My day off, one beer with the carne', 'L:c:cemita|Cemita from my paisano. Worth it, walked after', 'B:c:nopalitos|Nopales, my mother was right about everything']
@@ -82,7 +82,7 @@ module.exports = [
   spans: [['2026-06-01', '2026-09-20', .8], ['2026-10-26', null, .7]], streak: 10,
   lb: [['2026-06-01', 246], ['2026-07-01', 238], ['2026-09-20', 226], ['2026-11-18', 223]],
   times: {b: '12:10-12:50 12:30-13:30', l: '15:45-16:30', d: '19:00-20:00'}, style: {live: 9, night: 1, morning: 0}, slots: {b: .98, l: .5, d: .98, s: .5}, snack: {am: 0, pm: .35, ev: .1}, complete: .6,
-  set: {highlighted: ['carbs', 'protein', 'fat', 'sodium', 'magnesium', 'potassium'], carbs: 'net', energy: {baseline: 'moderate'}, diary: {groups: {breakfast: 'Break fast', lunch: 'Shake', dinner: 'Last meal'}}},
+  level: 'moderate', set: {highlighted: ['carbs', 'protein', 'fat', 'sodium', 'magnesium', 'potassium'], carbs: 'net', diary: {groups: {breakfast: 'Break fast', lunch: 'Shake', dinner: 'Last meal'}}},
   foods: {links: 'Hot links, Slauson|sausages-deli|link=110|340 17 3 29 0 1 1050 10', brisket: 'Smoked brisket, fatty|beef|half pound=227|760 58 0 57 0 0 890 22', keto_bread: 'Keto bun|baked-goods|bun=60|90 9 20 5 15 1 260 .5', pork: 'Bone-in pork chop, cast iron|pork|chop=240|560 58 0 35 0 0 620 11'},
   menu: {
     b: ['4 | egg_fried 4,5,6; bacon 5-8; avocado 1; coffee 2', '2.4 | c:keto_bread 1; beef_patty 3; cheddar 2; lettuce 2; mayo 1; pickles 1', '2 | omelet_cheese 5; spinach 1; sausage_link 4', '1.4 we | c:brisket 1; egg_fried 3'],
@@ -160,7 +160,7 @@ module.exports = [
   },
   sick: [['2025-09-13', '2025-09-15']], weigh: {p: .12, unit: 'lb', round: .5, sd: .6}, read: {gut: {p: .4, v: 2, sd: 1.5}}, measures: {gut: 'Gut feeling (bad = 10)|/10|mental|0|10'},
   labs: [['2025-02-05', 'ferritin 12, vitamin_d_25oh 21, hemoglobin 11.9'], ['2025-10-08', 'ferritin 29, vitamin_d_25oh 33'], ['2026-03-11', 'ferritin 41, hemoglobin 13.1, vitamin_b12_serum 512']],
-  exercise: ['.4 wed,sat | 17082 45-75 | 8:00-9:30', '.35 mon,thu | 02175 60 | 18:00-18:30'], targets: [['2025-02-03', 'GI: iron, D, calcium. And gain ten pounds, which nobody in this town has ever been told.', 'kcal 2100; iron >18; fiber >25; calcium >1000']], goals: [['2025-02-03', '134 lb .2/wk']], favorites: 5,
+  exercise: ['.4 wed,sat | 17082 45-75 | 8:00-9:30', '.35 mon,thu | 02175 60 | 18:00-18:30'], targets: [['2025-02-03', 'GI: iron, D, calcium. And gain ten pounds, which nobody in this town has ever been told.', 'kcal 2100; iron >18; fiber >25; calcium >1000']], level: 'light', goals: [['2025-02-03', '134 lb .2/wk']], favorites: 5,
   notes: ['2025-02-03|Rebooting the food diary. Season 2. Same villain.', '2025-09-13|Glutened. Soy sauce in a "rice bowl". I would like to speak to the showrunner.', '2025-10-08|Ferritin tripled-ish. My blood has an arc.', '2026-01-20|Staffed on a new show. Craft services is 90% bagel.', '2026-10-05|Room is on hiatus, so I have hours to weigh almonds.',
     'D:c:gfpizza|Dedicated fryer, dedicated oven, dedicated me.', 'D:c:khao|Khao soi, rice noodles, no crispy topping. Mourning the topping.', 'S:cookie_gf|GF cookies taste like a memory of a cookie.', 'B:c:matcha|Eight dollar matcha. Tax deductible if I cry in it.', 'fib>30|{fib} g fiber. Notable guest star: chickpea.', 'late|Wrote until 3, ate at some point.', 'kcal>2300|{kcal} kcal and no symptoms. Roll credits.']
 },

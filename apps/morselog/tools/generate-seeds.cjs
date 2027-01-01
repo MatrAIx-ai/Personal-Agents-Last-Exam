@@ -1330,7 +1330,7 @@ function targetRecords() {
     const setBy = t.professional ? 'professional' : 'self', nutrients = {};
     for (const [id, row] of Object.entries(t.nutrients || {})) nutrients[id] = {...row, set_by: setBy, override: false};
     return {id: 'tv-' + String(i + 1).padStart(4, '0'), effective_from: t.from, created_at: toStamp(t.at), set_by: setBy,
-      reason: t.reason, override_reason: null, energy: t.energy ? {kcal: t.energy} : null, macros: t.macros || null, nutrients};
+      reason: t.reason, override: false, energy: t.energy ? {kcal: t.energy} : null, macros: t.macros || null, nutrients};
   });
 }
 
@@ -1359,7 +1359,7 @@ function build() {
   const seed = {
     account_id: 'acct-maya', owner_person_id: 'person-maya',
     profile: {person_id: 'person-maya', display_name: 'Maya Chen', sex: 'female', birth_date: '1990-04-12', height_cm: 165,
-      activity: 'moderately_active', life_stage: [], time_zone: TZ, units: {mass: 'g', glucose: 'mg/dL'}},
+      activity: 'light', life_stage: [], time_zone: TZ, units: {mass: 'g', glucose: 'mg/dL'}},
     days: dayRecords, entries: entryRecords, custom_foods: customList, recipes: recipeList,
     target_versions: targetRecords(), biometrics, catalog_corrections: [],
     counters: {entry: entryRecords.length, custom_food: customs.length, recipe: recipes.length, target_version: TARGETS.length,

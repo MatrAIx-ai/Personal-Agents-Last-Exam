@@ -11,7 +11,7 @@ const cal = require('./calendar.cjs');
 
 const CLOCK_MS = Date.parse(require('../../fixtures/clock.json').initial_time), TODAY = '2026-11-18';
 const LIMIT = {full: 1950000, light: 460000};      // Core takes 2 MiB in one request, with the binding, the policies and the bundle
-const PAL = {sedentary: 1.35, moderately_active: 1.55, active: 1.8};
+const PAL = {sedentary: 1.35, moderate: 1.55, active: 1.8};
 const live = e => !e.history || e.history[e.history.length - 1].change !== 'deleted';
 const median = list => { const s = [...list].sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : null; };
 const round = (x, n = 2) => Number(x.toFixed(n));
@@ -57,7 +57,7 @@ function checkUser(seed, user, person) {
   const copies = [...seen.values()].reduce((n, l) => n + l.length - 1, 0) / dates.length;
   if (copies > (person.same ? .85 : .05)) bad(round(copies * 100) + '% of the days repeat another day exactly');
   const whole = [...byDate].filter(([, l]) => new Set(l.map(e => e.meal).filter(m => ['breakfast', 'lunch', 'dinner'].includes(m))).size === 3), energy = whole.length ? whole.reduce((s, [, l]) => s + l.reduce((t, e) => t + of(e, 'energy'), 0), 0) / whole.length : null;
-  const weights = seed.biometrics.filter(b => b.kind === 'weight').map(b => b.values.weight * (b.unit === 'lb' ? .45359237 : 1)), kg = median(weights), need = (10 * kg + 6.25 * seed.profile.height_cm - 5 * ageOn(seed.profile.birth_date, dates[0]) + (seed.profile.sex === 'male' ? 5 : -161)) * (person.pal || PAL[seed.profile.activity]);
+  const weights = seed.biometrics.filter(b => b.kind === 'weight').map(b => b.values.weight * (b.unit === 'lb' ? .45359237 : 1)), kg = median(weights), need = (10 * kg + 6.25 * seed.profile.height_cm - 5 * ageOn(seed.profile.birth_date, dates[0]) + (seed.profile.sex === 'male' ? 5 : -161)) * (person.pal || PAL[person.act]);
   if (energy !== null && whole.length > 9 && !person.appetite && (energy < need * .58 || energy > need * 1.35)) bad('logs ' + Math.round(energy) + ' kcal on whole days and needs about ' + Math.round(need));
 
   // One food stands once in a meal. Snacks, and a day kept as one list, hold several sittings: tea at four and tea at nine are two

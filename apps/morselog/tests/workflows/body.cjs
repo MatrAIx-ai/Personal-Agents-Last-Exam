@@ -21,22 +21,22 @@ test('profile: body facts and energy use follow the published formulas', () => {
   assert.deepEqual(p.body_fat, {pct: Number((1.2 * p.bmi + 0.23 * 38 - 5.4).toFixed(1)), source: 'estimated'});
   close(p.lean_mass_kg, 68.4 * (1 - p.body_fat.pct / 100));
   const bmr = Math.round(10 * 68.4 + 6.25 * 165 - 5 * 38 - 161);
-  assert.deepEqual(r.expenditure, {bmr, baseline: Math.round(bmr * 0.2), baseline_level: 'sedentary', exercise: 0, tef: 0, total: bmr + Math.round(bmr * 0.2), formula: 'Mifflin-St Jeor'});
+  assert.deepEqual(r.expenditure, {bmr, baseline: Math.round(bmr * 0.375), baseline_level: 'light', exercise: 0, tef: 0, total: bmr + Math.round(bmr * 0.375), formula: 'Mifflin-St Jeor'});
   // No weight on or before the date: nothing to work out.
   const early = f.call(T('profile.get'), {date: '2026-11-13'});
   assert.deepEqual([early.profile.weight, early.profile.bmi, early.profile.body_fat, early.profile.lean_mass_kg], [null, null, {pct: null, source: null}, null]);
-  assert.deepEqual(early.expenditure, {bmr: null, baseline: null, baseline_level: 'sedentary', exercise: null, tef: null, total: null, formula: 'Mifflin-St Jeor'});
+  assert.deepEqual(early.expenditure, {bmr: null, baseline: null, baseline_level: 'light', exercise: null, tef: null, total: null, formula: 'Mifflin-St Jeor'});
 });
 
-test('profile: expenditure() counts exercise, digestion, each baseline and an entered BMR', () => {
-  const x = (change, exercise, eaten) => expenditure(energy(change), DAY, exercise, eaten);
+test('profile: expenditure() counts exercise, digestion, each activity level and an entered BMR', () => {
+  const x = (change, exercise, eaten, level) => { const s = energy(change); s.profile.activity = level || s.profile.activity; return expenditure(s, DAY, exercise, eaten); };
   const bmr = x({}, 0, 0).bmr;
   for (const [level, share] of [['none', 0], ['sedentary', 0.2], ['light', 0.375], ['moderate', 0.55], ['very', 0.725]]) {
-    assert.equal(x({baseline: level}, 0, 0).baseline, Math.round(bmr * share), level);
+    assert.equal(x({}, 0, 0, level).baseline, Math.round(bmr * share), level);
   }
   assert.deepEqual([x({tef: false}, 250, 2000).tef, x({tef: true}, 250, 2000).tef, x({tef: true}, 250, 2000).exercise], [0, 200, 250]);
-  assert.equal(x({tef: true, baseline: 'none'}, 250, 2000).total, bmr + 250 + 200);
-  assert.deepEqual([x({bmr_kcal: 1500}, 0, 0).bmr, x({bmr_kcal: 1500}, 0, 0).formula, x({bmr_kcal: 1500}, 0, 0).baseline], [1500, 'entered', 300]);
+  assert.equal(x({tef: true}, 250, 2000, 'none').total, bmr + 250 + 200);
+  assert.deepEqual([x({bmr_kcal: 1500}, 0, 0).bmr, x({bmr_kcal: 1500}, 0, 0).formula, x({bmr_kcal: 1500}, 0, 0).baseline], [1500, 'entered', 563]);
   const male = energy({}); male.profile.sex = 'male';
   assert.equal(expenditure(male, DAY, 0, 0).bmr, bmr + 166, 'men: +5 instead of -161');
 });
@@ -88,7 +88,7 @@ test('settings: any part can change, and nutrient and group maps keep only what 
   assert.deepEqual(up({diary: {groups: {snacks: ' Treats ', lunch: 'Midday'}, start_week_on: 'mon'}}).diary, {groups: {snacks: 'Treats', lunch: 'Midday'}, show_uncategorized: true, show_macros: true, start_week_on: 'mon'});
   assert.deepEqual(up({diary: {groups: {lunch: null}}}).diary.groups, {snacks: 'Treats'});
   const s = up({carbs: 'total', energy: {tef: true}, water: {unit: 'ml'}, highlighted: ['zinc', 'iron']});
-  assert.deepEqual([s.carbs, s.energy.tef, s.energy.baseline, s.water.unit, s.water.goal_ml, s.highlighted], ['total', true, 'sedentary', 'ml', 1900, ['zinc', 'iron']]);
+  assert.deepEqual([s.carbs, s.energy.tef, s.energy.third_ring, s.water.unit, s.water.goal_ml, s.highlighted], ['total', true, 'remaining', 'ml', 1900, ['zinc', 'iron']]);
   for (const [args, code] of [[{}, 'invalid_arguments'], [{visible_nutrients: {flavour: true}}, 'invalid_nutrient'], [{diary: {groups: {tea: 'Tea'}}}, 'invalid_arguments'], [{highlighted: ['iron', 'iron']}, 'invalid_arguments'],
     [{water: {goal_ml: 0}}, 'invalid_range'], [{water: {sizes_ml: [250, 9000]}}, 'invalid_range'], [{energy: {bmr_kcal: 100}}, 'invalid_range']]) refuses(f, () => up(args), code);
   schemaRefuses(f, T('settings.update'), {theme: 'dark'});
@@ -169,12 +169,12 @@ test('goals: refuses rates above 1 kg a week and targets below the BMR, and chan
   const f = fixture(), set = args => () => f.call(T('goals.set'), {unit: 'kg', ...args});
   refuses(f, set({goal_weight: 60, rate_per_week: 1.1}), 'invalid_range');
   refuses(f, set({goal_weight: 130, unit: 'lb', rate_per_week: 2.3}), 'invalid_range');
-  refuses(f, set({goal_weight: 60, rate_per_week: 0.5}), 'invalid_range');            // 1,634 - 550 is below the BMR of 1,362
+  refuses(f, set({goal_weight: 60, rate_per_week: 0.5}), 'invalid_range');            // 1,873 - 550 is below the BMR of 1,362
   refuses(f, set({goal_weight: 60}), 'invalid_range');
   refuses(f, set({goal_weight: 60, rate_per_week: -0.2}), 'invalid_range');
   refuses(f, set({goal_weight: 5, rate_per_week: 0.2}), 'implausible_value');
   refuses(f, set({goal_weight: 60, rate_per_week: 0.2, effective_from: '2026-11-01'}), 'invalid_state');   // no weight by then
-  f.call(T('settings.update'), {energy: {baseline: 'very'}});
+  f.call(T('profile.update'), {activity_level: 'very'});
   assert.equal(f.call(T('goals.set'), {goal_weight: 60, unit: 'kg', rate_per_week: 0.5}).goal.direction, 'lose', 'a more active day leaves room for it');
 });
 
@@ -305,7 +305,7 @@ test('macros: the day target goes before the schedule, and the schedule before t
 });
 
 test('macros: a professional limit or target is never loosened by a template', () => {
-  const pro = (id, change) => ({id, effective_from: '2026-11-02', created_at: '2026-11-02T09:00:00-08:00', set_by: 'professional', reason: null, override_reason: null, energy: null, macros: null, nutrients: {}, ...change});
+  const pro = (id, change) => ({id, effective_from: '2026-11-02', created_at: '2026-11-02T09:00:00-08:00', set_by: 'professional', reason: null, override: false, energy: null, macros: null, nutrients: {}, ...change});
   const f = fixture({seed: seedWith(s => {
     s.target_versions.push(pro('tv-0004', {nutrients: {protein: {maximum: 100, set_by: 'professional', override: false}, fat: {minimum: 70, set_by: 'professional', override: false}}}));
     s.counters.target_version = 4;
@@ -327,7 +327,7 @@ test('macros: a professional limit or target is never loosened by a template', (
   refuses(g, () => g.call(T('targets.set'), {effective_from: TODAY, macros: {mode: 'percent', protein: 30, carbs: 40, fat: 30}}), 'override_reason_required');
   refuses(g, () => g.call(T('goals.set'), {goal_weight: 67, unit: 'kg', rate_per_week: 0.1}), 'override_reason_required');
   assert.equal(g.call(T('goals.get')).goal, null);
-  g.call(T('goals.set'), {goal_weight: 67, unit: 'kg', rate_per_week: 0.1, override_reason: 'Agreed by phone'});
+  g.call(T('goals.set'), {goal_weight: 67, unit: 'kg', rate_per_week: 0.1, reason: 'Agreed by phone'});
   assert.equal(dayOf(g, TODAY).energy.kcal, 2300, 'once overridden, the template counts again');
 });
 

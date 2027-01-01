@@ -9,7 +9,7 @@ module.exports = [
   never: 'pork shellfish', spans: [['2025-01-05', null, .94]], streak: 20, gaps: [['2025-04-13', '2025-04-14'], ['2025-09-23', '2025-09-24'], ['2025-10-02', '2025-10-02'], ['2026-04-02', '2026-04-03'], ['2026-09-12', '2026-09-13'], ['2026-09-21', '2026-09-21']],
   lb: [['2025-01-05', 141.5], ['2025-06-15', 138], ['2025-12-20', 137.2], ['2026-01-20', 139], ['2026-11-18', 136.4]],
   times: {b: '7:15-7:50 8:00-8:45', l: '12:30-13:10', d: '18:00-18:40'}, style: {live: 9, night: 1, morning: 0}, slots: {b: .93, l: .85, d: .92, s: .7}, snack: {am: .12, pm: .6, ev: .45}, edits: .03, complete: .82,
-  phases: {statin: ['2025-05-14', null]}, set: {highlighted: ['calcium', 'vitamin_d', 'fiber', 'saturated', 'cholesterol', 'protein', 'potassium', 'vitamin_k'], carbs: 'total', energy: {baseline: 'light'}, water: {unit: 'fl oz', goal_ml: 1500, sizes_ml: [237]}},
+  phases: {statin: ['2025-05-14', null]}, level: 'light', set: {highlighted: ['calcium', 'vitamin_d', 'fiber', 'saturated', 'cholesterol', 'protein', 'potassium', 'vitamin_k'], carbs: 'total', water: {unit: 'fl oz', goal_ml: 1500, sizes_ml: [237]}},
   foods: {
     chicken_soup: 'Chicken Soup with One Matzo Ball (mine)|soups-sauces|bowl=420|210 15 17 9 1.5 3 640 2.2',
     brisket: 'Brisket, Onions and Carrots|beef|slice with onions=130|290 27 6 17 1 3 390 6.4',
@@ -120,7 +120,7 @@ module.exports = [
   spans: [['2025-09-08', '2025-12-20', .68], ['2026-03-01', '2026-04-18', .8], ['2026-06-08', '2026-06-30', .85]], streak: 25,
   kg: [['2025-09-08', 72.4], ['2026-03-01', 79.1], ['2026-03-22', 79], ['2026-06-20', 73.6], ['2026-06-30', 73.8]], phases: {bulk: ['2025-09-08', '2026-03-22'], cut: ['2026-03-23', '2026-06-30']},
   times: {b: '8:10-8:30 10:00-11:00', l: '12:30-12:50 13:30-14:15', d: '20:15-20:45 18:30-19:30'}, style: {live: 2, night: 0, morning: 0, pre: 7}, snack: {am: .1, pm: .8, ev: .4}, slots: {b: .99, l: .99, d: .97, s: .97}, complete: .7, edits: .05,
-  set: {highlighted: ['protein', 'fiber', 'leucine', 'sodium', 'zinc', 'magnesium', 'potassium', 'vitamin_d'], energy: {baseline: 'light', add_exercise: true}, diary: {start_week_on: 'mon', groups: {breakfast: 'Meal 1', lunch: 'Meal 2', dinner: 'Post-workout', snacks: 'Shakes / other'}}},
+  level: 'light', set: {highlighted: ['protein', 'fiber', 'leucine', 'sodium', 'zinc', 'magnesium', 'potassium', 'vitamin_d'], energy: {add_exercise: true}, diary: {start_week_on: 'mon', groups: {breakfast: 'Meal 1', lunch: 'Meal 2', dinner: 'Post-workout', snacks: 'Shakes / other'}}},
   foods: {beefnoodle: 'Beef noodle soup (Main St, eyeballed)|soups-sauces|bowl=850|780 46 84 28 5 6 2650 10', luroufan: 'Lu rou fan, mom|pork|bowl=380|640 22 72 28 2 7 1180 10', scallion: 'Scallion pancake|baked-goods|half=90|290 5 34 15 1.5 1 480 2.8', popcorn: 'Taiwanese popcorn chicken, small|poultry|small bag=160|470 27 31 26 2 1 1020 5', dan: 'Dan bing|dairy-eggs|roll=140|310 11 31 15 1 1 520 3'},
   recipes: {prep: ['Chicken rice prep v1|5|chicken_breast 900g; rice 1150g; broccoli 600g; olive_oil 40g; soy_sauce_ls 5', '@2026-03-23 Chicken rice prep v2 (cut)|5|chicken_breast 950g; rice 700g; broccoli 800g; olive_oil 20g; soy_sauce_ls 4'], oats: 'Protein oats|1|oats_dry 80g; protein_powder 1; milk_1 1; banana .5'},
   menu: {
@@ -161,7 +161,7 @@ module.exports = [
   weigh: {p: .2, unit: 'kg', round: .5, sd: .5}, read: {blood_pressure: {p: .45, v: [['2026-01-12', 151, 94], ['2026-05-30', 139, 87], ['2026-08-24', 144, 89], ['2026-11-18', 133, 84]], pulse: 76, dev: 'BP monitor'}},
   exercise: ['.35 sun,mon | 17190 35-60 | 11:00-12:30', '.25 mon >2026-08 | 02310 60 | 18:30-18:45'],
   water: {p: .5, n: [2, 5], sizes: [330, 500]}, fasts: [{from: '2026-02-18', to: '2026-03-19', ramadan: true, p: .8, notes: ['Alhamdulillah.', 'Long day at the salon, no headache.', '']}],
-  targets: [['2026-01-12', 'Docteur: tension trop haute. Sel, huile, marche.', 'kcal 1750; sodium <2000'], ['2026-08-24', 'Rentrée. Again, but slower.', 'kcal 1800; sodium <1800; potassium >3000']], goals: [['2026-01-12', '78 kg .3/wk']], favorites: 4,
+  targets: [['2026-01-12', 'Docteur: tension trop haute. Sel, huile, marche.', 'kcal 1750; sodium <2000'], ['2026-08-24', 'Rentrée. Again, but slower.', 'kcal 1800; sodium <1800; potassium >3000']], level: 'light', goals: [['2026-01-12', '78 kg .3/wk']], favorites: 4,
   notes: ['2026-01-12|Tension trop haute à la pharmacie. Ça suffit.', '2026-02-18|First day of Ramadan. Suhoor before 5h30, seven clients.', '2026-03-20|Eid Mubarak! Closed the salon, cooked for thirty.', '2026-03-25|Thiéb without the cube. The girls noticed. The girls survived.', '2026-08-24|Conakry six weeks: rice, rice, rice. Back to counting.', '2026-11-10|Le docteur va être content.',
     'D:c:mafe|Mafé = peanut butter with friends. Small bowl.', 'night work|Last client left at 9. Dinner now, no comment.', 'na<1700|Sodium {na}. No Maggi cube all day.', 'B:croissant|Croissant from 118th. I grew up on them, let me live.', 'has:c:dibi|Dibi with my sister, shared (not really).', 'ramadan has:dates|Broke with dates and water, then prayed, then ate slow.']
 },
@@ -173,7 +173,7 @@ module.exports = [
   spans: [['2025-02-17', '2025-05-25', .72], ['2025-07-07', '2025-08-01', .6], ['2025-10-20', '2025-12-20', .6], ['2026-04-13', '2026-07-05', .5], ['2026-09-08', '2026-09-30', .7]], streak: 5, weekend: -.3,
   lb: [['2025-02-17', 238], ['2025-08-01', 224], ['2025-12-20', 229], ['2026-04-13', 231], ['2026-09-30', 219]],
   times: {b: '6:30-7:30', l: '12:00-13:00', d: '17:30-18:30'}, style: {live: 1, night: 8, morning: 1}, nightAt: '19:45-21:30', slots: {b: .85, l: .85, d: .97, s: .4}, snack: {pm: .35, ev: .55}, edits: .01, complete: .02,
-  set: {highlighted: ['alcohol', 'sugars', 'saturated', 'protein', 'fiber'], carbs: 'total', energy: {baseline: 'light'}},
+  level: 'light', set: {highlighted: ['alcohol', 'sugars', 'saturated', 'protein', 'fiber'], carbs: 'total'},
   foods: {gravy: 'Sunday gravy (meatball, sausage, braciole)|meals-sides|plate over rigatoni=560|980 52 88 45 8 13 1720 16', parm: 'Chicken parm hero, half|meals-sides|half=300|690 42 62 29 4 8 1480 10', escarole: 'Escarole and beans|legumes|bowl=350|290 13 38 10 12 3 690 1.6', zeppole: 'Zeppole, St. Joseph\'s|sweets|piece=95|330 6 34 19 1 14 180 8', roll: 'Bacon egg and cheese on a roll|dairy-eggs|sandwich=190|520 25 41 28 2 4 1110 11', pastafagioli: 'Pasta e fagioli|soups-sauces|bowl=400|350 15 52 9 10 5 780 2'},
   menu: {
     b: ['3 | c:roll 1; coffee 1', '2 | egg_fried 2; bread_white 2; coffee 2', '2 >2026-04 | cereal_oat 1.5; milk_1 1; banana 1; coffee 2', '1.4 | oatmeal 1.5; raisins .25; coffee 2', '1 | bagel 1; butter 1; coffee 2'],
@@ -198,7 +198,7 @@ module.exports = [
   spans: [['2025-10-06', '2025-12-31', .62], ['2026-01-12', '2026-03-22', .5], ['2026-05-04', '2026-05-24', .8]], streak: 6, weekend: -.12,
   kg: [['2025-10-06', 77.8], ['2025-12-28', 75.4], ['2026-01-12', 76.3], ['2026-05-24', 70.9]],
   times: {b: '7:00-7:30 9:30-10:45', l: '13:00-13:45', d: '19:00-19:50'}, style: {live: 6, night: 3, morning: 1}, snack: {am: .3, pm: .45, ev: .35}, complete: .35, edits: .04,
-  set: {highlighted: ['iodine', 'selenium', 'fiber', 'protein', 'iron', 'vitamin_d'], water: {unit: 'ml', goal_ml: 1800, sizes_ml: [250, 330]}, energy: {baseline: 'light'}, diary: {start_week_on: 'mon'}},
+  level: 'light', set: {highlighted: ['iodine', 'selenium', 'fiber', 'protein', 'iron', 'vitamin_d'], water: {unit: 'ml', goal_ml: 1800, sizes_ml: [250, 330]}, diary: {start_week_on: 'mon'}},
   foods: {syrniki: 'Syrniki|dairy-eggs|piece=60|125 8 11 5.5 .3 4 120 2.5', olivier: 'Olivier salad|meals-sides|scoop=150|250 8 15 18 2.5 3 480 3', kotleta: 'Kotleta, chicken|poultry|piece=90|195 17 7 11 .4 .7 340 2.7', seld: 'Herring under fur coat|fish-seafood|slice=170|270 9 17 18 3 8 720 3.4', pelmeni: 'Pelmeni|meals-sides|10 pieces=130|310 15 33 13 1.3 1 560 4.5', kvas: 'Kvas|beverages|glass=330|95 1 23 0 0 17 20 0', tvorog: 'Tvorog 5%|dairy-eggs|100 g portion=100|121 17 3 5 0 3 40 3.2'},
   recipes: {borsch: ['Borsch|6|beets 2; cabbage_raw 3; carrots_raw 2; potato_boiled 1.5; onion 1; tomato 8; beef_roast 5; veg_oil 2; broth 5', '@2026-01-12 Borsch, no potato|6|beets 2; cabbage_raw 4; carrots_raw 2; onion 1; tomato 8; beef_roast 4; veg_oil 1; broth 5'], vinegret: 'Vinegret|5|beets 1.5; potato_boiled 1; carrots .75; sauerkraut .75; peas .5; pickles 3; veg_oil 2'},
   menu: {
@@ -244,7 +244,7 @@ module.exports = [
   never: 'meat', spans: [['2026-05-25', '2026-08-02', .8], ['2026-09-14', '2026-11-08', .88]], streak: 10,
   lb: [['2026-05-25', 148], ['2026-07-15', 145], ['2026-10-30', 143.5], ['2026-11-08', 145]], phases: {taper: ['2026-10-12', '2026-10-31']},
   times: {b: '6:00-6:30 9:30-10:30', l: '11:50-12:20 13:00-14:00', d: '18:30-19:15'}, style: {live: 6, night: 2, morning: 0, pre: 3}, snack: {am: .4, pm: .75, ev: .35}, complete: .5,
-  set: {highlighted: ['iron', 'calcium', 'vitamin_d', 'protein', 'potassium', 'magnesium', 'sodium', 'fiber'], carbs: 'total', energy: {baseline: 'light', add_exercise: true}},
+  level: 'light', set: {highlighted: ['iron', 'calcium', 'vitamin_d', 'protein', 'potassium', 'magnesium', 'sodium', 'fiber'], carbs: 'total', energy: {add_exercise: true}},
   foods: {gel: 'Energy gel, salted caramel|snacks|packet=32|100 0 23 1 0 5 125 .3', bowl: 'Harissa salmon grain bowl (from the place by school)|meals-sides|bowl=430|610 34 58 27 9 8 890 4.5', escovitch: 'Escovitch fish, Fulton St|fish-seafood|fish with vegetables=280|460 42 14 26 2 6 940 4', granola: 'Sunday granola (oats, pecans, coconut)|cereals|1/2 cup=60|290 6 35 15 5 11 60 5'},
   recipes: {chickpea: 'Coconut Chickpea Stew|5|chickpeas 3; spinach 1.5; tomato 10; onion 1; coconut_oil 1; sweet_potato 2', shrimpgrits: 'Weeknight Shrimp and Grits|2|shrimp 20; grits 2; cheddar 2; pepper 6; olive_oil 1', bites: 'Date-Oat Bites|12|dates 12; oats_dry 1; peanut_butter 6; chia 30g'},
   menu: {

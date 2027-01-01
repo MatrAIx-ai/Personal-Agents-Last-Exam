@@ -11,7 +11,7 @@ const {MEALS, fail, copy, requireDate, isDate, ageOn, validTimeZone, today, roun
 
 const AGES = [19, 120];                      // the default targets cover adults
 const BMR_KCAL = [500, 5000];
-// Baseline activity as a share of the BMR: the usual activity factors 1.2, 1.375, 1.55 and 1.725, less the BMR itself.
+// What the activity level of the profile adds, as a share of the BMR: the usual activity factors 1.2, 1.375, 1.55 and 1.725, less the BMR itself.
 const BASELINE = {none: 0, sedentary: 0.2, light: 0.375, moderate: 0.55, very: 0.725};
 const TEF = 0.1;                             // digesting food uses about a tenth of its energy
 
@@ -49,10 +49,10 @@ function bmrOn(state, date) {
 }
 // Energy used on a date in kcal, given the exercise burned and the energy eaten that day.
 function expenditure(state, date, exerciseKcal, consumed) {
-  const s = state.settings.energy, {kcal: bmr, formula} = bmrOn(state, date);
-  if (bmr === null) return {bmr, baseline: null, baseline_level: s.baseline, exercise: null, tef: null, total: null, formula};
-  const baseline = Math.round(bmr * BASELINE[s.baseline]), exercise = Math.round(exerciseKcal || 0), tef = s.tef ? Math.round((consumed || 0) * TEF) : 0;
-  return {bmr, baseline, baseline_level: s.baseline, exercise, tef, total: bmr + baseline + exercise + tef, formula};
+  const s = state.settings.energy, level = state.profile.activity, {kcal: bmr, formula} = bmrOn(state, date);
+  if (bmr === null) return {bmr, baseline: null, baseline_level: level, exercise: null, tef: null, total: null, formula};
+  const baseline = Math.round(bmr * BASELINE[level]), exercise = Math.round(exerciseKcal || 0), tef = s.tef ? Math.round((consumed || 0) * TEF) : 0;
+  return {bmr, baseline, baseline_level: level, exercise, tef, total: bmr + baseline + exercise + tef, formula};
 }
 // What the person uses at rest and in daily life; exercise and digestion are counted on the day they happen.
 function maintenance(state, date) {
@@ -80,7 +80,7 @@ function overview(ctx, state, date) {
 const get = (ctx, state, args) => overview(ctx, state, args.date === undefined ? today(ctx, state) : requireDate(args.date));
 
 function checkLifeStages(sex, list) {
-  if (list.length && sex !== 'female') fail('invalid_arguments', 'Pregnancy and breastfeeding periods need sex female; send an empty life_stages to remove them.');
+  if (list.length && sex !== 'female') fail('invalid_arguments', 'Pregnancy and breastfeeding periods go with the sex female. Remove them first to change it.');
   const sorted = [...list].sort((a, b) => (a.from < b.from ? -1 : 1));
   sorted.forEach((s, i) => {
     requireDate(s.from, 'start of a period');
@@ -102,7 +102,7 @@ function update(ctx, state, args) {
     const age = isDate(args.birth_date) ? ageOn(args.birth_date, now) : fail('invalid_arguments', 'The birth date is not a calendar date.');
     if (!(age >= AGES[0] && age <= AGES[1])) fail('invalid_range', 'The default targets cover ages ' + AGES[0] + ' to ' + AGES[1] + '.');
   }
-  if (args.timezone !== undefined && !validTimeZone(args.timezone)) fail('invalid_arguments', 'The time zone is not a known IANA zone.');
+  if (args.timezone !== undefined && !validTimeZone(args.timezone)) fail('invalid_arguments', 'There is no such time zone.');
   if (args.body_fat_pct !== undefined) checkBodyFat(args.body_fat_pct);
   const stages = checkLifeStages(args.sex ?? p.sex, args.life_stages ?? p.life_stage.filter(s => s.kind !== 'general'));
   Object.assign(p, {display_name: args.display_name?.trim() ?? p.display_name, sex: args.sex ?? p.sex, birth_date: args.birth_date ?? p.birth_date,
@@ -116,10 +116,10 @@ function update(ctx, state, args) {
 // ---- settings tools ----
 const between = (x, lo, hi) => x > lo && x <= hi;
 function checkSettings(args) {
-  for (const id of Object.keys(args.visible_nutrients || {})) if (!nutrients.isNutrient(id)) fail('invalid_nutrient', 'visible_nutrients names an unknown nutrient.');
-  for (const id of Object.keys(args.diary?.groups || {})) if (!MEALS.includes(id)) fail('invalid_arguments', 'diary.groups names an unknown diary group.');
+  for (const id of Object.keys(args.visible_nutrients || {})) if (!nutrients.isNutrient(id)) fail('invalid_nutrient', 'There is no such nutrient.');
+  for (const id of Object.keys(args.diary?.groups || {})) if (!MEALS.includes(id)) fail('invalid_arguments', 'There is no such diary group.');
   for (const name of Object.values(args.diary?.groups || {})) if (name !== null && !name.trim()) fail('invalid_arguments', 'A diary group name cannot be blank.');
-  if (args.net_carbs_without && new Set(args.net_carbs_without).size !== args.net_carbs_without.length) fail('invalid_arguments', 'net_carbs_without names a nutrient twice.');
+  if (args.net_carbs_without && new Set(args.net_carbs_without).size !== args.net_carbs_without.length) fail('invalid_arguments', 'Net carbs leave out the same nutrient twice.');
   if (args.highlighted && new Set(args.highlighted).size !== args.highlighted.length) fail('invalid_arguments', 'A nutrient is highlighted twice.');
   if (args.water?.goal_ml !== undefined && !between(args.water.goal_ml, 0, 20000)) fail('invalid_range', 'The water goal is more than 0 and at most 20,000 ml.');
   if (args.water?.sizes_ml?.some(x => !between(x, 0, 5000))) fail('invalid_range', 'A glass or bottle holds more than 0 and at most 5,000 ml.');

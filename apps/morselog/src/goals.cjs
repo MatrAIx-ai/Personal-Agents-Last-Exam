@@ -80,8 +80,8 @@ function set(ctx, state, args) {
     fail('invalid_range', 'This rate needs ' + kcal + ' kcal a day, below your basal metabolic rate of ' + bmr + ' kcal. Choose a slower rate, at most ' +
       Math.max(0, Math.floor((maintenance - bmr) * 7 / KCAL_PER_KG * 100) / 100) + ' kg a week.');
   }
-  const {target_version} = targets.set(ctx, state, {effective_from: from, energy: {kcal}, override_reason: args.override_reason,
-    reason: 'Weight goal: ' + (direction === 'maintain' ? 'keep the present weight' : direction + ' weight') + '.'});
+  const {target_version} = targets.set(ctx, state, {effective_from: from, energy: {kcal}, reason: args.reason},
+    'Weight goal: ' + (direction === 'maintain' ? 'keep the present weight' : direction + ' weight') + '.');
   endActive(state);
   const g = {id: nextId(state, 'weight_goal'), created_at: ctx.virtual_now, effective_from: from, ...record, target_version_id: target_version.id, status: 'active'};
   state.weight_goals.push(g);
@@ -100,7 +100,7 @@ function check(ctx, state, args) {
     const kcal = args.energy === 'measured' ? figures.check_in.measured_kcal : figures.suggested_kcal;
     if (kcal === null) fail('invalid_state', 'The diary does not hold enough of the last four weeks to work the energy out from it: at least ' + CHECK.readings + ' weights over ' + CHECK.span + ' days and food on ' + CHECK.logged + ' days.');
     if (kcal < figures.minimum_kcal) fail('invalid_range', 'The planned rate needs ' + kcal + ' kcal a day now, below your basal metabolic rate of ' + figures.minimum_kcal + ' kcal. Choose a slower rate.');
-    version = targets.set(ctx, state, {effective_from: date, energy: {kcal}, override_reason: args.override_reason, reason: 'Weight goal: weekly check-in.'}).target_version;
+    version = targets.set(ctx, state, {effective_from: date, energy: {kcal}, reason: args.reason}, 'Weight goal: weekly check-in.').target_version;
     g.target_version_id = version.id;
   }
   g.checked_on = date;
@@ -114,7 +114,7 @@ function end(ctx, state, args) {
   if (args.energy === 'maintenance') {
     const kcal = profile.maintenance(state, today(ctx, state));
     if (kcal === null) fail('invalid_state', 'Log a weight first: maintenance energy needs it.');
-    version = targets.set(ctx, state, {effective_from: today(ctx, state), energy: {kcal}, override_reason: args.override_reason, reason: 'Weight goal ended: maintenance energy.'}).target_version;
+    version = targets.set(ctx, state, {effective_from: today(ctx, state), energy: {kcal}, reason: args.reason}, 'Weight goal ended: maintenance energy.').target_version;
   }
   const g = endActive(state);
   log(ctx, 'morselog.weight_goal_ended', {record_id: g.id});
