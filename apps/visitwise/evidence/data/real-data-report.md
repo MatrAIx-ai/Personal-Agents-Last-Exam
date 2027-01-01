@@ -1,6 +1,6 @@
 # Real data: visitwise mirroring Zocdoc
 
-Collected sources (dataset.json): zocdoc-pages (2026-12-18), cms-ndf-2026-12-04 (2026-12-18), nppes-2026-12-14 (2026-12-31), cms-npd-practitioners-2026-12-10 (2026-12-31), cms-npd-2026-12-10 (2026-12-31), cms-ppef-2026-09-29 (2026-12-31), cms-affiliations-2026-12-04 (2026-12-31), cms-hospitals-2026-10-26 (2026-12-31), census-geocoder (2026-12-31), census-tiger-gazetteer-2026 (2026-12-31), ca-medi-cal-ffs-2026-12-28 (2026-12-31), ny-medicaid-2026-12-28 (2026-12-31), cms-exchange-puf (2026-12-31), insurer-community-first (2026-12-31), insurer-christus (2026-12-31), insurer-emi-health (2026-12-31), cms-ndf-archives (2026-12-18)
+Collected sources (dataset.json): zocdoc-pages (2026-12-18), cms-ndf-2026-12-04 (2026-12-18), nppes-2026-12-14 (2026-12-31), cms-npd-practitioners-2026-12-10 (2026-12-31), cms-npd-2026-12-10 (2026-12-31), cms-ppef-2026-09-29 (2026-12-31), cms-affiliations-2026-12-04 (2026-12-31), cms-hospitals-2026-10-26 (2026-12-31), census-geocoder (2026-12-31), census-tiger-gazetteer-2026 (2026-12-31), ca-medi-cal-ffs-2026-12-28 (2026-12-31), ny-medicaid-2026-12-28 (2026-12-31), cms-exchange-puf (2026-12-31), insurer-community-first (2026-12-31), insurer-christus (2026-12-31), insurer-emi-health (2026-12-31), cms-ndf-archives (2026-12-18), figtree-font (?)
 
 | Record kind | Month | real | mixed | filled | synthetic | Check |
 | --- | --- | ---: | ---: | ---: | ---: | --- |

@@ -89,6 +89,12 @@ links of notices), and an unknown record has its own page with a way on.
 - **Base maps** (`src/geo/`): U.S. Census Bureau TIGER/Line, public domain; see `data/NOTICE-census.md`.
 - **Photographs** (`public/photos/`): as published on the listings of the v2 sample; see `data/PROVENANCE.md`.
 
+`contribution/assets.catalog.json` is empty on purpose. It lists the files Core keeps with a run and hands out through an App's
+resource tools: attachments and the like, in `assets/`, as PNG, JPEG, PDF or one of a few other formats, 64 at most. Visitwise has
+no such tool (`resources: false` in `app.json`). The font, the icons and the 25 photographs are files of the pages; the Web Host
+serves them from `public/`, as it does Lyra's. Where each comes from and under which terms is in `contribution/dataset.json`
+(`figtree-font`, `visitwise-artwork`, `zocdoc-pages`).
+
 ## Tests
 
 The browser tests are in `tests/browser/` (`gui.test.cjs`, cases by area in `cases/`). `evidence/runs/README.md` has the

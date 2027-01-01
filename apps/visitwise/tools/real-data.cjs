@@ -238,7 +238,7 @@ function datasetDoc(input) {
     sources: [
       {source_id: ZOCDOC, kind: 'collected',
         description: 'Five Zocdoc pages saved as MHTML from the author\'s own browser session, not signed in: ' + zocdoc.pages.map(p => p.what).join(', ') + ' (evidence/data/zocdoc-pages.json has each file\'s SHA-256). They give ' + z + ' Los Angeles providers: names, practices, addresses, map points, ratings, review counts, ' +
-          'reviewer labels, plans and photographs as displayed; review and About texts are reworded. They also give the list of 72 specialties and one profile\'s visit reasons. Nothing else comes from Zocdoc, because its terms restrict scraping. Zocdoc does not endorse Visitwise.',
+          'reviewer labels, plans and photographs as displayed (25 portraits, gui/public/photos/, each with its SHA-256 in data/catalog/la.json); review and About texts are reworded. They also give the list of 72 specialties and one profile\'s visit reasons. Nothing else comes from Zocdoc, because its terms restrict scraping. Zocdoc does not endorse Visitwise.',
         uri: 'https://www.zocdoc.com/', license: 'Zocdoc Terms of Use. Facts as published, prose reworded, photographs remain their owners\'. Whether this source is acceptable was asked on ' + PR + ' and is open.', usage: 'review_required',
         collection: {method: 'Pages saved from the author\'s own browser session, not signed in; nothing fetched by a script', collected_at: zocdoc.pages.map(p => p.saved_at).sort().pop()}, generation: null},
       ...collected,
@@ -248,6 +248,9 @@ function datasetDoc(input) {
       syn('account-generator', 'The accounts of seeds/: invented households played through the App\'s own tools and events, so statuses, fees, notices and histories agree. The visits name real clinicians of the catalog; no such visit took place.', 'apps/visitwise/tools/users/build.cjs', 'invented personas, replayed through the App', {accounts: accounts.length, virtual_now: input.clock}),
       syn('visitwise-authored', 'Our own wording: intake questions, notice texts, and the visit reasons of specialties that no saved page covers.', 'apps/visitwise/tools/seed-text.cjs, tools/build-reasons.cjs', 'written for this package'),
       syn('visitwise-rewrites', 'Review and About texts of the Zocdoc-sourced providers, reworded with the same meaning (text_policy rewritten). tools/leak-check.cjs checks that no run of eight words of a saved text is left in the package.', 'apps/visitwise/tools/leak-check.cjs (check)', 'reworded for this package'),
+      {source_id: 'figtree-font', kind: 'reused', description: 'The typeface of the pages: Figtree 6.0.1, variable weight, Latin and Latin Extended (gui/public/fonts/figtree-latin.woff2 and figtree-latin-ext.woff2, unchanged from the package).', uri: 'https://registry.npmjs.org/@fontsource-variable/figtree/-/figtree-6.0.1.tgz',
+        license: 'SIL Open Font License 1.1 (gui/public/fonts/OFL.txt)', usage: 'permitted', collection: null, generation: null},
+      syn('visitwise-artwork', 'The pages\' logo, icons and drawings (gui/public/icons/, gui/public/art/, favicon.svg, backdrop-results.svg). None is copied or traced from the reference.', 'none (drawn as SVG files)', 'drawn for this package'),
       syn('fixture-authored', 'fixtures/minimal.json: a small invented household for the App\'s own tests only. No real person.', 'apps/visitwise/tests/support/make-minimal.cjs', 'replayed through the App')
     ],
     transformations: [
