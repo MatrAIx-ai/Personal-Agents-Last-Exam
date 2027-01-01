@@ -144,9 +144,9 @@ const formsOf = w => [w, ...(w.length > 3 && w.endsWith('s') ? [w.slice(0, -1)] 
   ...(w.length > 4 && w.endsWith('ies') ? [w.slice(0, -3) + 'y'] : []), ...(/[^aeiou]y$/.test(w) ? [w.slice(0, -1) + 'ies'] : [])];
 const wordsOf = s => s.split(/[\s,()/&;:"]+/).filter(w => /[\p{L}\p{N}]/u.test(w));
 const escape = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-// Two spellings of one word: a query with either finds both.
+// Two spellings or names of one word: a query with either finds both.
 const SPELLINGS = new Map([['donut', 'doughnut'], ['donuts', 'doughnut'], ['doughnuts', 'donut'], ['doughnut', 'donut'], ['yoghurt', 'yogurt'], ['catsup', 'ketchup'], ['omelette', 'omelet'], ['chile', 'chili'], ['bbq', 'barbecue'], ['barbeque', 'barbecue'],
-  ['mac', 'macaroni'], ['young', 'yung'], ['ganoush', 'ghanouj'], ['ghanoush', 'ghanouj'], ['ganouj', 'ghanouj']]);
+  ['mac', 'macaroni'], ['coke', 'cola'], ['cokes', 'cola'], ['young', 'yung'], ['ganoush', 'ghanouj'], ['ghanoush', 'ghanouj'], ['ganouj', 'ghanouj']]);
 // A query `q` is compared without case, accents, apostrophes and hyphens, and each of its words also in the singular
 // ("eggs" finds "Egg, whole"). Names are ranked by tiers:
 //   0  the name's first comma-separated segment is q or its simple plural or singular: "Apple, fresh, with skin"

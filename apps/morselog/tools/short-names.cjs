@@ -36,13 +36,20 @@ function lowerCaps(s, longest = 0) {
     return w.toLowerCase().replace(/^\P{L}*\p{L}|(?<=[.&-])\p{L}/gu, c => c.toUpperCase());
   });
 }
+// Slips of the pen in the sources. `source_name` keeps them; the short name does not.
+const SLIPS = new Map(Object.entries({mulitgrain: 'multigrain', turrnip: 'turnip', bluberries: 'blueberries', reconsitituted: 'reconstituted', chesnut: 'chestnut', pannetone: 'panettone', mulligatawany: 'mulligatawny', mouvedre: 'mourvedre', bollilo: 'bolillo', lingenberry: 'lingonberry',
+  alantic: 'atlantic', amercian: 'american', argugula: 'arugula', proscuitto: 'prosciutto', chaddar: 'cheddar', chees: 'cheese', chilpotle: 'chipotle', chiptole: 'chipotle', chociolate: 'chocolate', choclate: 'chocolate', chocoloate: 'chocolate', cookied: 'cookie', dresssing: 'dressing',
+  protien: 'protein', eblow: 'elbow', everythiing: 'everything', feild: 'field', guawa: 'guava', harvet: 'harvest', holiiday: 'holiday', halloweenn: 'halloween', kumbucha: 'kombucha', lorganic: 'organic', mdium: 'medium', muffine: 'muffin', nautral: 'natural', nestl: 'nestle', nigirl: 'nigiri', peant: 'peanut',
+  pinapple: 'pineapple', planc: 'plant', pomgrante: 'pomegranate', preaded: 'breaded', sausge: 'sausage', seosoned: 'seasoned', sncaks: 'snacks', sstyle: 'style', stawberry: 'strawberry', toritilla: 'tortilla', buritto: 'burrito', boullion: 'bouillon', crueller: 'cruller', guiness: 'guinness',
+  giardineiera: 'giardiniera', tacquitos: 'taquitos', banbini: 'bambini'}));
+const spelled = s => s.replace(/\p{L}+/gu, w => { const right = SLIPS.get(w.toLowerCase()); return !right ? w : w === w.toUpperCase() ? right.toUpperCase() : /^\p{Lu}/u.test(w) ? right[0].toUpperCase() + right.slice(1) : right; }).replace(/\bMCDonald/g, 'McDonald');
 // The second and later parts of a name start small, unless they are names ("Italian", "Greek", "Fuji").
 const NAMES = new RegExp('^(' + ('Italian Greek French English American Mexican Chinese Swiss German Danish Belgian Spanish Irish Indian Thai Japanese Korean Vietnamese Cuban Puerto Hawaiian Asian ' +
   'African Latino Navajo Apache Hopi Shoshone Alaska Atlantic Pacific Australian New Fuji Gala Granny Honeycrisp Red Golden Anjou Bartlett Bosc Hass Florida California Texas Virginia Vidalia ' +
   'Parmesan Cheddar Romano Gouda Colby Monterey Muenster Provolone Brie Feta Roma Choice Select Prime Wagyu Angus Denver Yukon Dijon Worcestershire Caesar Canadian Polish Vienna Boston Manhattan ' +
   'Southern Szechuan Oriental Mediterranean Middle Native Reese Pepsi Coca Cola USDA Creole Cajun Bavarian Persian Turkish Valencia Medjool Deglet Napa Swedish Christmas Easter Halloween').split(' ').join('|') + ')\\b');
 // Names that SR Legacy writes small: "gala", "manhattan style".
-const PROPER = /\b(fuji|gala|granny smith|golden delicious|red delicious|honeycrisp|bartlett|anjou|bosc|benedict|italian|french|spanish|english|japanese|chinese|mexican|swedish|danish|german|greek|indian|irish|manhattan|new england|parmesan|cheddar|romano|gouda|colby|monterey|swiss|brie|limburger|muenster|provolone|roquefort|camembert|worcestershire|hawaiian|puerto rican|california|florida|great northern|american|asian|canadian|polish|vienna|cos|navel oranges|valencias)\b/g;
+const PROPER = /\b(fuji|gala|granny smith|golden delicious|red delicious|honeycrisp|bartlett|anjou|bosc|benedict|italian|french|spanish|english|japanese|chinese|mexican|swedish|danish|german|greek|indian|irish|manhattan|new england|parmesan|cheddar|romano|gouda|colby|monterey|swiss|brie|limburger|muenster|provolone|roquefort|camembert|worcestershire|hawaiian|puerto rican|california|florida|great northern|american|asian|canadian|polish|vienna|cos|navel oranges|valencias|european|boston|virginia|cornish|valencia|tahitian|thompson|russian|oregon|new zealand|zealand|greenland|harvard|hawaii|alaska native|alaska|sitka|kiev|salvadoran|caesar)\b/g;
 const proper = s => s.replace(PROPER, w => w.replace(/(^|\s)\p{Ll}/gu, c => c.toUpperCase()).replace(/^Cos$/, 'cos'));
 const small = s => (/^\p{Lu}\p{Ll}/u.test(s) && !NAMES.test(s) && !/^\p{Lu}\p{Ll}+['’]s\b/u.test(s) && !/\s\p{Lu}\p{Ll}/u.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
 
@@ -88,7 +95,7 @@ const PARTS = [
   [/^(im)?mature seeds?$/i, m => (m[1] ? 'fresh' : 'dried'), 3], [/^(red ripe|ripe)$/i, 'ripe', 3], [/^edible[- ]podded$/i, 'edible pods', 0], [/^(all varieties|all commercial varieties|all types|all areas|year round average|all styles)$/i, null],
   [/^flesh and skin$|^with skin$|^peel eaten$/i, 'with skin', 0], [/^flesh$|^without skin$|^flesh without skin$|^peel not eaten$/i, 'no skin', 0], [/^cooked in skin$/i, 'cooked in skin', 1], [/^includes skin$/i, 'with skin', 1],
   // milk and drinks
-  [/^fluid$/i, null], [/^(\d[\d.]*%) milkfat$/i, m => m[1] + ' fat', 1], [/^cultured$/i, 'cultured', 3], [/^carbonated$/i, null], [/^bottled$/i, 'bottled', 1], [/^canned or bottled$/i, 'canned or bottled', 1],
+  [/^fluid$/i, null], [/^(\d[\d.]*%) milkfat$/i, m => m[1] + ' fat', 1], [/^cultured$/i, 'cultured', 3],  [/^bottled$/i, 'bottled', 1], [/^canned or bottled$/i, 'canned or bottled', 1],
   // the survey's own words
   [/^NFS$/i, 'type not stated', 1], [/^NS as to brewed or instant$/i, 'type not stated', 1], [/^NS as to (.+)$/i, m => m[1] + ' not stated', 1],
   [/^(from )?fast food( or restaurant)?$|^from restaurant or fast food$/i, 'fast food', 0], [/^from restaurant$/i, 'restaurant', 0],
@@ -102,7 +109,7 @@ const PHRASES = [
   [/\bwhite or NFS\b/g, 'white'], [/([^,\s]) (?=separable lean)/gi, '$1, '], [/\bcarrorts\b/g, 'carrots'], [/^collards\b/i, 'Collard greens'], [/^egg omelet or scrambled egg\b/i, 'Omelet or scrambled egg'], [/\bvegetables including carrots, broccoli,? (?:or|and) dark-green leafy\b/gi, 'vegetables (with carrots or greens)'], [/\bvegetables excluding carrots, broccoli,? (?:or|and) dark-green leafy\b/gi, 'vegetables (no carrots or greens)'],
   [/\bvegetables excluding tomato and carrots\b/gi, 'vegetables (no tomato or carrots)'], [/\bvegetables including tomato or carrots\b/gi, 'vegetables (with tomato or carrots)'],
   [/\bmargarine-like, vegetable oil spread\b/gi, 'Vegetable oil spread'], [/\bregular and quick\b/gi, 'regular or quick'], [/\braw, fresh\b|\bfresh, raw\b/gi, 'raw'], [/\bgarbanzo beans, bengal gram\b/gi, 'garbanzo'],
-  [/\b(\d+)% lean(?: meat)? (?:\/|or) \d+% fat\b/gi, '$1% lean'], [/\s*\(may contain additives to retain moisture\)/gi, ', may contain additives'], [/\bdry, mix\b/gi, 'dry mix'], [/\b(cooked|boiled) (with|without) salt\b/gi, '$1, $2 salt'], [/\bmade from home recipe or purchased at a bakery\b/gi, 'homemade or bakery'], [/\bpotatoes, french fried\b/gi, 'French fries'], [/\bpotatoes, frozen, french fried\b/gi, 'French fries, frozen'], [/\bred, ripe\b/gi, 'red ripe'], [/, or(?= )/g, ' or'], [/, and(?= )/g, ' and']
+  [/\b(\d+)% lean(?: meat)? (?:\/|or) \d+% fat\b/gi, '$1% lean'], [/\s*\(may contain additives to retain moisture\)/gi, ', may contain additives'], [/\bdry, mix\b/gi, 'dry mix'], [/\b(cooked|boiled) (with|without) salt\b/gi, '$1, $2 salt'], [/\bmade from home recipe or purchased at a bakery\b/gi, 'homemade or bakery'], [/^sweet potatoes, french fried\b/gi, 'Sweet potato fries'], [/\bpotatoes, french fried\b/gi, 'French fries'], [/\bpotatoes, frozen, french fried\b/gi, 'French fries, frozen'], [/\bred, ripe\b/gi, 'red ripe'], [/, or(?= )/g, ' or'], [/, and(?= )/g, ' and']
 ];
 
 // ---- what a food is called first ----
@@ -172,18 +179,48 @@ function said(text) {
   return part(text, 0);
 }
 
+// A source files a food under a shelf ("Fish, smoked"; "Candies, hard"). Most go by their own name without it, but what only
+// describes ("smoked", "hard") or names something else ("tamarind", "spot") keeps the word that says what it is.
+const STAND = {
+  fish: [[/^(canned|pickled|raw|smoked|noodles\b.*|tofu\b.*)$/i, 'fish, $1'], [/^stick$/i, 'fish stick'], [/^cake or patty$/i, 'fish cake or patty'], [/^white$/i, 'white fish'], [/^(drum|spot|sucker)$/i, '$1 (fish)'], [/^roughy$/i, 'orange roughy']],
+  candies: [[/^(hard|tamarind|carob|chocolate covered)$/i, '$1 candy'], [/^honey-combed$/i, 'honeycombed candy']],
+  beverages: [[/^rich chocolate$/i, 'rich chocolate drink']],
+  nuts: [[/^formulated$/i, 'formulated nuts']],
+  'formulated bar': [[/^high fiber$/i, 'high fiber bar']],
+  'frozen novelties': [[/^ice cream type$/i, 'frozen ice cream treat'], [/^juice type$/i, 'frozen juice treat']],
+  snacks: [[/^peas$/i, 'pea snack'], [/^oriental mix$/i, 'Asian snack mix']],
+  sweeteners: [[/^for baking$/i, 'baking sweetener'], [/^tabletop$/i, 'tabletop sweetener']],
+  'cereals ready-to-eat': [[/^wheat$/i, 'wheat cereal'], [/^wheat and bran$/i, 'wheat and bran cereal']]
+};
+function standing(shelf, segs) {
+  for (const [re, to] of STAND[shelf] || []) if (re.test(segs[0])) { const all = segs[0].replace(re, to); segs = [...all.split(', '), ...segs.slice(1).filter(s => !(/roughy/.test(all) && /^orange$/i.test(s)))]; break; }
+  // "Sugar Free, Creamsicle Pops", "AMBER, hard cider", "ready-to-eat, MALT-O-MEAL": the second part is the food.
+  if (segs.length > 1 && ((/^(no sugar added|sugar free)$/i.test(segs[0]) && shelf === 'frozen novelties') || (/^amber$/i.test(segs[0]) && shelf === 'beverages'))) segs = [segs[1], segs[0], ...segs.slice(2)];
+  if (segs.length > 1 && /^ready-to-eat$/i.test(segs[0]) && shelf === 'cereals') segs = segs.slice(1);
+  if (/^alcoholic/.test(shelf) && /^distilled$/i.test(segs[0]) && segs.length > 1) segs = /^all \(/i.test(segs[1]) ? ['distilled spirits ' + segs[1].slice(4), ...segs.slice(2)] : segs.slice(1);
+  if (/^alcoholic/.test(shelf)) segs[0] = segs[0].replace(/^rice \(sake\)$/i, 'sake (rice wine)');
+  return segs;
+}
+
 // {head, parts} of a generic food (Foundation, SR Legacy, Survey).
 function readGeneric(food) {
   let text = food.source;
   for (const [re, to] of PHRASES) text = text.replace(re, to);
   let segs = split(text);
+  if (/^dried$/i.test(segs[0]) && /^fruit$/i.test(segs[1] || '')) segs.splice(0, 2, 'dried fruit');
   const tail = [], shelf = segs[0].replace(/\s*\(.*/, '');
   if (/^(fast foods?|school lunch)$/i.test(shelf) && segs.length > 1) { segs.shift(); tail.push(part(/school/i.test(shelf) ? 'school lunch' : 'fast food')); }
   else if (/^restaurant$/i.test(shelf) && segs.length > 2) { segs.shift(); tail.push(part(segs.shift().replace(/^family style$/i, 'family') + ' restaurant')); }
   else if (SHELF.test(shelf) && segs.length > 1 && !/^(NFS|NS as to)\b/.test(segs[1])) {
     segs.shift();
     if (/^cereals ready/i.test(shelf) && !/cereal|granola|muesli|flakes|puff|krispies|bran|wheat|rice|oat|corn/i.test(segs.join(' '))) tail.push(part('cereal'));
-    if (/^beverages$/i.test(shelf) && /^carbonated$/i.test(segs[0]) && segs.length > 1) segs.shift();
+    if (/^beverages$/i.test(shelf) && /^carbonated$/i.test(segs[0]) && segs.length > 1) {
+      segs.shift();
+      segs[0] = segs[0].replace(/^(orange|pepper-types?|low calorie|reduced sugar)$/i, '$1 soda').replace(/^limeade$/i, 'carbonated limeade');
+    }
+    // The company, where the drink or the food has a name of its own: "Powerade", "Ensure".
+    if (/^(the )?(coca-cola( company)?|pepsico quaker|unilever|cytosport|abbott)$/i.test(segs[0]) && segs.length > 1) segs.shift();
+    segs = standing(shelf.toLowerCase(), segs);
     if (/^snacks$/i.test(shelf)) segs[0] = segs[0].replace(/^corn-based$/i, 'corn snack');
     if (/^frozen novelties$/i.test(shelf)) segs[0] = segs[0].replace(/^ice type$/i, 'frozen ice treat');
     if (/^spices$/i.test(shelf) && /^pepper$/i.test(segs[0]) && segs.length > 1) segs.splice(0, 2, segs[1] + ' pepper');
@@ -253,11 +290,14 @@ function readBranded(food) {
     if (at) { slogan = text.slice(at.index + 1); text = text.slice(0, at.index).replace(/[\s,]+$/, ''); }
   }
   const seen = new Set(), kept = split(text).filter((p, i) => { const words = p.toLowerCase().match(/[\p{L}\p{N}%]+/gu) || [], fresh = !i || words.some(w => !seen.has(w)); words.forEach(w => seen.add(w)); return fresh; });
-  return {brand, head: brand + ', ' + capital(kept[0] || text), parts: kept.slice(1).map((p, i) => part(p, i < 2 && kept.slice(0, i + 2).join(', ').length <= 60 ? 0 : 1)).concat(slogan ? [part('\u0002' + slogan, 1)] : [])};
+  // "STRAWBERRY, BLACKBERRY & RASPBERRY THREE FRUITS LIGHT PRESERVES": a list of flavors comes before what the product is, so
+  // the name runs on to the first part that says it.
+  const words = s => s.split(' ').length, what = words(kept[0] || text) <= 3 ? kept.findIndex((p, i) => i && words(p) >= 4) : -1, whole = what > 0 && kept.slice(0, what + 1).join(', ').length <= 120 ? what : 0;
+  return {brand, head: brand + ', ' + capital(kept[0] || text), parts: kept.slice(1).map((p, i) => part(p, i < whole || (i < 2 && kept.slice(0, i + 2).join(', ').length <= 60) ? 0 : 1)).concat(slogan ? [part('\u0002' + slogan, 1)] : [])};
 }
 
 // ---- one name each ----
-const write = (r, on) => capital(proper(lowerCaps([r.head, ...r.parts.filter((p, i) => p.rank === 0 || on.has(i)).map(p => p.text)].join(', ').replace(/, \u0002/g, ' ').replace(/, cereal$/, ' cereal').replace(/\s+/g, ' ').trim(), r.brand ? 4 : 0)));
+const write = (r, on) => capital(spelled(proper(lowerCaps([r.head, ...r.parts.filter((p, i) => p.rank === 0 || on.has(i)).map(p => p.text)].join(', ').replace(/, \u0002/g, ' ').replace(/, cereal$/, ' cereal').replace(/\s+/g, ' ').trim(), r.brand ? 4 : 0))));
 function clashes(rows) {
   const by = new Map();
   for (const x of rows) { const k = key(x.name); if (!by.has(k)) by.set(k, []); by.get(k).push(x); }
@@ -286,7 +326,7 @@ function names(foods) {
   for (const round of [0, 1]) for (const group of clashes(rows)) {
     const order = [...group].sort((a, b) => Boolean(b.fixed) - Boolean(a.fixed) || KEEPS[a.food.order] - KEEPS[b.food.order] || (a.food.id < b.food.id ? -1 : 1));
     for (const x of order.slice(1)) {
-      const own = x.food.group === 'branded' ? x.food.name : capital(lowerCaps(x.food.source.replace(/\s*\(Includes foods for USDA's Food Distribution Program\)/i, '')).replace(/, NFS$/, ''));
+      const own = x.food.group === 'branded' ? spelled(x.food.name) : spelled(capital(lowerCaps(x.food.source.replace(/\s*\(Includes foods for USDA's Food Distribution Program\)/i, '')).replace(/, NFS$/, '')));
       x.name = round === 0 && key(own) !== key(x.name) ? own : x.name + SET[x.food.order];
       x.last = round + 1;
     }
@@ -294,7 +334,7 @@ function names(foods) {
   return rows;      // each with `name`, `fixed` (by hand) and `last` (kept the source's words to stay apart)
 }
 
-module.exports = {names, lowerCaps, split, key, capital, small};
+module.exports = {names, spelled, lowerCaps, split, key, capital, small};
 
 if (require.main === module) {
   const [mode, given, start] = process.argv.slice(2), {foods} = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'catalog.json'), 'utf8'));

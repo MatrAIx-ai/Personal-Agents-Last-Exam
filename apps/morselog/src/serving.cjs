@@ -34,9 +34,10 @@ const wholeOne = (p, name, low, high) => find(p, [/\bmedium\b/i, ...name.split(/
 function drink(p, name, food) {
   if (/\b(powder|mix|concentrate|instant)\b/.test(name) && !/\b(prepared|made with|reconstituted|brewed)\b/.test(name)) return one(p.find(x => !AWKWARD.test(x.label)));
   if (/\b(syrup|creamer|whitener|cream, canned|cream of coconut)\b/.test(name)) return one(find(p, [/\b2 tbsp\b/i, SPOON, FL_OZ], 5, 45));
-  if (/\b(vodka|whiskey|whisky|gin|rum|tequila|liqueur|distilled|brandy|cordial|schnapps|liquor|creme de \w+)\b/.test(name) && !/malt liquor/.test(name)) return one(find(p, [/jigger|shot|1\.5 fl oz/i], 20, 60)) || fluid(p, 1.5);
+  const mixed = /\band\b/.test(name) && /\b(vodka|whiskey|gin|rum|tequila|liqueur|brandy|juice)\b/.test(name);      // "rum and cola" fills a glass
+  if (!mixed && /\b(vodka|whiskey|whisky|gin|rum|tequila|liqueur|distilled|brandy|cordial|schnapps|liquor|creme de \w+)\b/.test(name) && !/malt liquor/.test(name)) return one(find(p, [/jigger|shot|1\.5 fl oz/i], 20, 60)) || fluid(p, 1.5);
   if (/\bwine\b/.test(name) && !/cooler|nonalcoholic/.test(name)) return one(find(p, [/5 fl oz/i, /glass/i], 90, 200)) || fluid(p, 5);
-  if (food.nutrients.alcohol > 8) return one(find(p, [/cocktail|drink|glass/i], 60, 200)) || fluid(p, 4);
+  if (!mixed && food.nutrients.alcohol > 8) return one(find(p, [/cocktail|drink|glass/i], 60, 200)) || fluid(p, 4);
   if (/\b(soft drink|carbonated|beer|ale|soda|cola|tonic|malt beverage|energy drink|hard cider|seltzer)\b/.test(name)) return one(find(p, [/\b12 fl oz/i, /^(can|bottle)\b/i], 240, 400)) || fluid(p, 12);
   if (/\bespresso\b/.test(name) && !/latte|milk/.test(name)) return fluid(p, 2);
   return one(find(p, [CUP, /\b8 fl oz/i, /^(small|glass)\b/i], 180, 370)) || fluid(p, 8);
@@ -101,7 +102,7 @@ const RULES = {
   },
   cereals: (p, name) => one(find(p, [/^cup, cooked/i, CUP, /cup\b/i, /\b(biscuit|packet|container|serving)\b/i], 12, 270)),
   'grains-pasta': (p, name) => (isDry(name) && !/flour|starch|bran|germ/.test(name) ? some(0.25, find(p, [CUP], 80, 250)) : null) || one(find(p, [/^cup, cooked/i, CUP, /cup\b/i], 15, 260)),
-  'baked-goods': (p, name) => (/\bcrackers?\b/.test(name) ? one(nearest(p, 28, 14, 45)) || count(p, 28) : one((/\bcrust\b/.test(name) && find(p, [/^piece/i], 10, 60)) || wholeOne(p, name, 15, 200)) || one(find(p, [/^(1 )?(slice|piece|each|serving|container)\b/i], 15, 200)) || count(p, 15)),
+  'baked-goods': (p, name) => (/\bcrackers?\b/.test(name) ? one(nearest(p, 28, 14, 45)) || count(p, 28) : one((/\bcrust\b/.test(name) && find(p, [/^piece/i], 10, 60)) || wholeOne(p, name, 15, 200)) || one(find(p, [/^(1 )?(slice|piece|each|serving|container)\b/i], 15, 200)) || count(p, 15) || (p.length ? null : ounces(1))),
   snacks: (p, name) => {
     if (/\bbars?\b/.test(name)) return one(find(p, [/^(1 )?(bar|medium)\b/i, /\bbar\b/i], 15, 90));
     if (/\bpopcorn\b/.test(name)) return one(find(p, [CUP], 5, 40));

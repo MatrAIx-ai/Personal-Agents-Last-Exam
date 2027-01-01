@@ -260,3 +260,43 @@ test('walk 7: the serving offered first is a usual one, and what is in the diary
   }
   assert.deepEqual(odd, []);
 });
+
+// ---- 8 and 32. names that say what the food is, in the right spelling; plain foods first ----
+test('walk 8: a short name keeps the word that tells the food apart', () => {
+  const list = catalog().foodList, named = source => { const f = list.find(x => x.source_name === source); assert.ok(f, source); return f.name; };
+  for (const [source, name] of [['Beverages, carbonated, orange', 'Orange soda'], ['Candies, hard', /hard.*candy|candies, hard/i], ['Fish, smoked', 'Fish, smoked'], ['Fish, stick', 'Fish stick'], ['Fish, white, mixed species, baked or broiled', 'White fish, baked'], ['Candies, Tamarind', 'Tamarind candy'],
+    ['Alcoholic beverage, distilled, rum, 80 proof', 'Rum, 80 proof'], ['Sweeteners, tabletop, aspartame, EQUAL, packets', /tabletop sweetener/i], ['Nuts, formulated, wheat-based, unflavored, with salt added', /^Formulated nuts/], ['Water, carbonated, plain', /carbonated/], ['Fish, tofu, and vegetables, tempura', /fish/i],
+    ['Beverages, COCA-COLA, POWERADE, lemon-lime flavored, ready-to-drink', 'Powerade, lemon-lime flavored']]) {
+    if (name instanceof RegExp) assert.match(named(source), name); else assert.equal(named(source), name);
+  }
+  // Over the whole catalog: a name whose first words only describe ("White", "Canned", "Low calorie, cola") has lost what the food is.
+  const BARE = /^(raw|cooked|boiled|baked|fried|roasted|dried|dry|fresh|frozen|canned|pickled|smoked|hard|soft|sweet|sweetened|plain|white|black|green|red|yellow|brown|dark|light|whole|ground|high fiber|low calorie|reduced sugar|no sugar added|sugar free|imitation|stick|strips|pieces|type|chocolate covered|flavored|formulated|for baking|tabletop|ready-to-eat|pepper-types?|ice cream type|juice type|mixed|assorted|other|instant|distilled)(,|$)/i;
+  assert.deepEqual(list.filter(x => x.name !== x.source_name && !x.id.startsWith('rst-') && BARE.test(x.name)).map(x => x.name + ' <- ' + x.source_name), []);
+  // A product keeps its product: "Strawberry, Blackberry & Raspberry Three Fruits Light Preserves" is not "Strawberry".
+  const {group} = require('../../src/catalog.cjs').index();
+  assert.deepEqual(list.filter((x, i) => group[i] === 'branded' && /\b(preserves|ice cream|bars?|dressing|sparkling water|pizza|gum|shrimp|soup|confection)\b[^,]*(,|$)/i.test(x.source_name) && /^[^,]+, (strawberry|cherry|orange|rose|original( cherry)?|cooked|unsweetened jalapeno|awesome orange|supreme bacon|lemon|lime|grape)(, |$)[^,]{0,12}$/i.test(x.name)).map(x => x.name + ' <- ' + x.source_name), []);
+});
+
+test('walk 8: plain foods come before drinks and products that only share the word, and a cola is found by its everyday names', () => {
+  const f = fixture(), top = (query, limit = 1) => f.call(T('foods.search'), {query, limit}).items;
+  assert.match(top('orange')[0].name, /^Orange, (fresh|raw)$/);
+  for (const query of ['coke', 'coca cola', 'Coca-Cola', 'pepsi', 'cola']) { const [x] = top(query); assert.ok(x.category === 'beverages' && /cola/i.test(x.name) && !/diet|zero|light|powerade/i.test(x.name) && x.energy_per_serving > 100, query + ' gives ' + x.name); }
+  assert.match(top('diet coke')[0].name, /diet/i);
+  assert.ok(top('orange soda', 5).some(x => x.name === 'Orange soda'));
+  // Every fruit and vegetable by its own word: the first result is one, not a drink, a sweet or a sauce of that name.
+  const odd = [];
+  for (const q of ['apple', 'apricot', 'avocado', 'banana', 'blueberries', 'cantaloupe', 'cherries', 'cranberries', 'grapefruit', 'grapes', 'guava', 'kiwi', 'lemon', 'lime', 'mango', 'nectarine', 'orange', 'papaya', 'peach', 'pear', 'pineapple', 'plum', 'pomegranate', 'raspberries', 'strawberries', 'tangerine', 'watermelon',
+    'asparagus', 'beets', 'broccoli', 'cabbage', 'carrots', 'cauliflower', 'celery', 'corn', 'cucumber', 'eggplant', 'garlic', 'green beans', 'kale', 'lettuce', 'mushrooms', 'onion', 'peas', 'potato', 'pumpkin', 'radish', 'spinach', 'squash', 'sweet potato', 'tomato', 'turnip', 'zucchini']) {
+    const [x] = top(q);
+    if (!['fruits', 'vegetables'].includes(x.category) || x.source_group !== 'common') odd.push(q + ' gives ' + x.name);
+  }
+  assert.deepEqual(odd, []);
+});
+
+test('walk 32: names are spelled right, and the source\'s own description stays as published', () => {
+  const list = catalog().foodList, bread = list.find(x => x.source_name === 'Bread, mulitgrain, commercial');
+  assert.match(bread.name, /^Multigrain bread/);
+  const slips = /\b(mulitgrain|turrnip|bluberries|reconsitituted|chesnut|pannetone|mulligatawany|alantic|amercian|argugula|proscuitto|chaddar|chilpotle|chiptole|chociolate|choclate|chocoloate|dresssing|protien|eblow|everythiing|feild|guawa|harvet|holiiday|kumbucha|lorganic|nautral|peant|pinapple|preaded|sausge|seosoned|sncaks|sstyle|stawberry|toritilla|mcdonald'?s's)\b|\bMCDonald|\b(european|virginia|russian|new zealand)\b/;
+  assert.deepEqual(list.filter(x => slips.test(x.name.replace(/^./, c => c)) || /^(MCDonald|Mulitgrain|Turrnip|Bluberries|Chesnut|Pannetone|Mulligatawany)/.test(x.name)).map(x => x.name), []);
+  assert.deepEqual(list.flatMap(x => x.portions.filter(p => /MCDonald|raviloi|quesadila\b|Cappucino/.test(p.label)).map(p => p.label)), []);
+});

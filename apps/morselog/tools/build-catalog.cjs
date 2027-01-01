@@ -444,6 +444,8 @@ const MASS_LABEL = /^(\d+(\.\d+)?\s*)?(g|grams?|kg|oz|ounces?|lb|lbs|pounds?)$/i
 const UNIT_ABBR = {tablespoon: 'tbsp', teaspoon: 'tsp', milliliter: 'ml'};
 const soften = s => (/^[A-Z][a-z]+$/.test(s) ? s.toLowerCase() : s);
 
+// Slips in the sources' portion texts, corrected where a person reads them.
+const spelledLabel = s => s.replace(/\bMCDonald/g, 'McDonald').replace(/\braviloi\b/g, 'ravioli').replace(/\bquesadila\b/g, 'quesadilla').replace(/\bCappucino\b/g, 'Cappuccino');
 // A readable household-measure label from one food_portion row, or null with a reason.
 function portionLabel(row, unitNames) {
   const grams = Number(row.gram_weight);
@@ -452,7 +454,7 @@ function portionLabel(row, unitNames) {
   if (row.amount === '' && row.portion_description) {
     const text = row.portion_description.trim();
     if (/quantity not specified|guideline amount/i.test(text)) return {skip: 'not a household measure'};
-    const label = text.replace(/^1 (?=[A-Za-z])/, '');
+    const label = spelledLabel(text.replace(/^1 (?=[A-Za-z])/, ''));
     return MASS_LABEL.test(label) ? {skip: 'mass unit (always available)'} : {label, grams};
   }
   const amount = Number(row.amount);
@@ -461,7 +463,7 @@ function portionLabel(row, unitNames) {
   const base = unit === 'undetermined' ? '' : soften(UNIT_ABBR[unit] || unit);
   const parts = [base, row.portion_description.trim(), row.modifier.trim()].filter(Boolean).map((s, i) => (i ? soften(s) : s));
   if (!parts.length) return {skip: 'no description'};
-  const label = (amount === 1 ? '' : String(amount) + ' ') + parts.join(', ');
+  const label = spelledLabel((amount === 1 ? '' : String(amount) + ' ') + parts.join(', '));
   if (MASS_LABEL.test(label)) return {skip: 'mass unit (always available)'};
   return {label, grams};
 }

@@ -24,6 +24,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const {spelled} = require('./short-names.cjs');
 
 const LIMIT = {dishes: 140, drinks: 20, ownDrinks: 100, parts: 10, ownParts: 40};
 const DIR = 'menustat/nyc-qgc5-ecnb', URL = 'https://data.cityofnewyork.us/resource/qgc5-ecnb.csv';
@@ -233,7 +234,7 @@ function pick(raw, taken = new Set()) {
         if (names.has(k) || taken.has(k)) { out('name already in the catalog'); continue; }
         names.set(k, x);
         count++; c[kind]++; c.selected++; c[x.w ? 'weighed' : 'by_serving']++;
-        picked.push(toFood(x, name, household));
+        picked.push(toFood(x, spelled(name), household));
       }
     }
   }

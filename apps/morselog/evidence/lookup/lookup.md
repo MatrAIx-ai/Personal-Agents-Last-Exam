@@ -22,7 +22,7 @@ Written by `tools/lookup-sample.cjs` (do not edit by hand); `node tools/lookup-s
 - **Reading the matches.** Every match was then read, and foods that the rules accept but a person would not were struck out (the table `STRUCK` in the tool, 59 lines). This only lowers the figures; it was done for all measurements of the second list and for the present one of the first. By the rules alone, the first look found 200.
 - **What was closed afterwards.** After the first measurement of the first list, well-known products were added (366 of 397 in `tools/known-products.txt`). After the first look of the second list came 103 dishes and products by id (`tools/added-products.txt`), more items for each chain, and a search that reads "taco bell taco" as a taco of Taco Bell. **So the present figures show what the catalog holds, not how it would do on a list it has never seen.**
 
-The matched foods report 36 of the App's 94 nutrients on average, and 12.5 of the 15 a US Nutrition Facts label must list (21 CFR 101.9). A nutrient the source does not report is shown as unknown, never as 0. Matches come from Foundation Foods 7; SR Legacy 174; Survey (FNDDS) 287; Branded Foods 180; MenuStat (New York City), January 2018 152; MenuStat (New York City), January 2017 13.
+The matched foods report 36.1 of the App's 94 nutrients on average, and 12.5 of the 15 a US Nutrition Facts label must list (21 CFR 101.9). A nutrient the source does not report is shown as unknown, never as 0. Matches come from Foundation Foods 7; SR Legacy 176; Survey (FNDDS) 288; Branded Foods 177; MenuStat (New York City), January 2018 152; MenuStat (New York City), January 2017 13.
 
 ### By group, now
 
@@ -37,7 +37,7 @@ The matched foods report 36 of the App's 94 nutrients on average, and 12.5 of th
 | First | Dairy and eggs | 32 | 32 | 100% | 32 | 52.5 | 13.1 |
 | First | Meat and poultry | 26 | 26 | 100% | 26 | 45.4 | 13 |
 | First | Deli meats and sausages | 12 | 12 | 100% | 12 | 46 | 12.6 |
-| First | Fish and seafood | 16 | 16 | 100% | 16 | 46.9 | 13 |
+| First | Fish and seafood | 16 | 16 | 100% | 16 | 44.9 | 12.9 |
 | First | Nuts, seeds and nut butters | 16 | 16 | 100% | 16 | 54.9 | 12.9 |
 | First | Oils, dressings and spreads | 16 | 16 | 100% | 16 | 46.4 | 13.1 |
 | First | Sauces, condiments and baking | 23 | 23 | 100% | 23 | 51.3 | 13 |
@@ -46,13 +46,13 @@ The matched foods report 36 of the App's 94 nutrients on average, and 12.5 of th
 | First | Soups and stews | 15 | 15 | 100% | 15 | 44.5 | 13.4 |
 | First | Dishes | 87 | 86 | 98.9% | 79 | 38.9 | 12.7 |
 | First | Restaurant and fast food | 48 | 43 | 89.6% | 36 | 32.9 | 11.5 |
-| First | Drinks | 44 | 43 | 97.7% | 43 | 33.3 | 11.4 |
-| First | Packaged products | 77 | 75 | 97.4% | 71 | 19.5 | 13.6 |
+| First | Drinks | 44 | 43 | 97.7% | 43 | 34.4 | 11.6 |
+| First | Packaged products | 77 | 75 | 97.4% | 71 | 19.7 | 13.6 |
 | Second | Restaurant items, unseen | 128 | 107 | 83.6% | 106 | 13.4 | 10.2 |
 | Second | Dishes, unseen | 71 | 60 | 84.5% | 60 | 31.9 | 12.3 |
-| Second | Packaged products, unseen | 53 | 51 | 96.2% | 47 | 18.4 | 12.8 |
-| First | **All** | 604 | 595 | 98.5% | 566 | 42 | 12.9 |
-| Second | **All** | 252 | 218 | 86.5% | 213 | 19.7 | 11.4 |
+| Second | Packaged products, unseen | 53 | 51 | 96.2% | 47 | 19 | 12.8 |
+| First | **All** | 604 | 595 | 98.5% | 566 | 42.1 | 12.9 |
+| Second | **All** | 252 | 218 | 86.5% | 213 | 19.8 | 11.4 |
 
 ## Recipe lines and plain words
 
@@ -162,7 +162,7 @@ The last column is what the search offers for the same words, or for the words a
 
 ### Nutrients the matched foods do not report
 
-Label nutrients, by the number of the 813 matched foods that lack them: Added Sugars 695, Trans-Fats 368, Vitamin D 257, Potassium 200, Iron 192, Calcium 190, Fiber 38, Cholesterol 34, Sugars 26, Saturated 25, Sodium 1. Survey (FNDDS) foods report no trans fat or added sugars; restaurant tables report no vitamins or minerals besides sodium and, seldom, potassium.
+Label nutrients, by the number of the 813 matched foods that lack them: Added Sugars 696, Trans-Fats 368, Vitamin D 256, Potassium 200, Iron 191, Calcium 189, Fiber 37, Cholesterol 33, Sugars 26, Saturated 24, Sodium 1. Survey (FNDDS) foods report no trans fat or added sugars; restaurant tables report no vitamins or minerals besides sodium and, seldom, potassium.
 
 All 94 nutrients, by the share of matched foods that report them:
 
@@ -182,7 +182,7 @@ All 94 nutrients, by the share of matched foods that report them:
 | :--- | :--- | :--- | ---: | ---: | ---: | :--- |
 | Apple | yes | Apple, fresh (`fdc-2709215`) | 1 | 47 | 13/15 | each |
 | Banana | yes | Banana, fresh (`fdc-173944`) | 1 | 81 | 14/15 | each |
-| Orange | yes | Orange, fresh (`fdc-169097`) | 2 | 69 | 14/15 | each |
+| Orange | yes | Orange, fresh (`fdc-169097`) | 1 | 69 | 14/15 | each |
 | Clementine | yes | Clementine, raw (`fdc-2709164`) | 1 | 47 | 13/15 | each |
 | Grapes | yes | Grapes, fresh (`fdc-2709237`) | 1 | 47 | 13/15 | cup, each |
 | Strawberries | yes | Strawberries, fresh (`fdc-167762`) | 1 | 81 | 14/15 | cup, each |
@@ -460,7 +460,7 @@ All 94 nutrients, by the share of matched foods that report them:
 | Lobster | yes | Lobster (`fdc-2706349`) | 1 | 47 | 13/15 | cup, each |
 | Scallops | yes | Scallops, baked (`fdc-2706356`) | 1 | 47 | 13/15 | each, cup |
 | Oysters | yes | Oysters, baked (`fdc-2706352`) | 1 | 47 | 13/15 | each |
-| Fish sticks | yes | Fish sticks, frozen (`fdc-174195`) | 1 | 79 | 14/15 | each |
+| Fish sticks | yes | Fish stick (`fdc-2706231`) | 1 | 47 | 13/15 | each |
 | Calamari, fried | yes | Calamari, fried (`fdc-2706334`) | 1 | 47 | 13/15 | cup, each |
 
 ### Nuts, seeds and nut butters (16 of 16)
@@ -773,14 +773,14 @@ All 94 nutrients, by the share of matched foods that report them:
 | Apple juice | yes | Apple juice, 100% (`fdc-2709320`) | 1 | 47 | 13/15 | fl oz |
 | Cranberry juice cocktail | yes | Cranberry juice cocktail (`fdc-173214`) | 4 | 28 | 9/15 | cup |
 | Lemonade | yes | Lemonade, fruit juice drink (`fdc-2710570`) | 2 | 47 | 13/15 | fl oz |
-| Coca-Cola | yes | Coca-Cola, Cola (`fdc-2678649`) | 2 | 6 | 6/15 | can, fl oz |
-| Diet Coke | yes | Diet Coke, Diet Cola (`fdc-2622180`) | 1 | 5 | 5/15 | can, fl oz |
+| Coca-Cola | yes | Coca-Cola, Cola (`fdc-2678649`) | 1 | 6 | 6/15 | can, fl oz |
+| Diet Coke | yes | Diet Coke, Diet Cola (`fdc-2622180`) | 2 | 5 | 5/15 | can, fl oz |
 | Pepsi | yes | Pepsi, Cola (`fdc-2667569`) | 1 | 7 | 7/15 | fl oz |
 | Sprite | yes | Sprite, lemon-lime, without caffeine (`fdc-173206`) | 1 | 55 | 14/15 | fl oz |
 | Dr Pepper | yes | Dr Pepper, Cola (`fdc-2571095`) | 1 | 6 | 6/15 | fl oz |
 | Mountain Dew | yes | Mountain Dew, Real Sugar Soda (`fdc-2493850`) | 1 | 6 | 6/15 | fl oz |
 | Ginger ale | yes | Ginger ale (`fdc-174846`) | 1 | 54 | 14/15 | can, fl oz |
-| Gatorade | yes | Gatorade, Orange Thirst Quencher (`fdc-2656006`) | 1 | 8 | 8/15 | bottle, fl oz |
+| Gatorade | yes | Gatorade, G performance O 2, ready-to-drink. (`fdc-173660`) | 1 | 57 | 14/15 | bottle, fl oz |
 | Red Bull | yes | Red Bull, Energy Drink (`fdc-2578050`) | 1 | 10 | 6/15 | can, fl oz |
 | Monster Energy | yes | Energy drink (Monster) (`fdc-2710747`) | 2 | 47 | 13/15 | can, fl oz |
 | Coconut water | yes | Coconut water, unsweetened (`fdc-2707572`) | 2 | 47 | 13/15 | fl oz |
@@ -870,7 +870,7 @@ All 94 nutrients, by the share of matched foods that report them:
 | Halo Top | yes | Halo Top, Vanilla Bean Frozen Dessert (`fdc-2651731`) | 1 | 16 | 15/15 | serving |
 | Premier Protein shake | yes | Premier Protein, Chocolate High Protein Shake (`fdc-2622653`) | 1 | 34 | 15/15 | each, fl oz |
 | Optimum Nutrition Gold Standard whey | yes | Optimum Nutrition, Gold Standard 100% Whey, Strawberry (`fdc-2592921`) | 1 | 10 | 10/15 | scoop |
-| Ensure nutrition shake | yes | Ensure, Original Vanilla Nutrition Shake (`fdc-2214337`) | 1 | 31 | 14/15 | bottle, fl oz |
+| Ensure nutrition shake | yes | Ensure, Nutritional Shake (`fdc-174823`) | 1 | 50 | 14/15 | fl oz |
 | SlimFast shake | yes | Slimfast, Meal replacement, High Protein Shake, 3-2-1 plan (`fdc-173170`) | 3 | 50 | 14/15 | bottle |
 | Orgain protein powder | yes | Orgain, Organic Plant-Based 50 Superfoods (`fdc-2640607`) | 1 | 17 | 15/15 | scoop |
 | V8 vegetable juice | yes | V8, Original 100% Vegetable Juice (`fdc-2775979`) | 1 | 17 | 15/15 | can, fl oz |
@@ -1125,7 +1125,7 @@ All 94 nutrients, by the share of matched foods that report them:
 | Olipop | yes | Olipop, Tropical Punch Soda (`fdc-2643145`) | 1 | 8 | 8/15 | can, fl oz | Olipop, Tropical Punch Soda |
 | White Claw | yes | White Claw, Mango Hard Seltzer (`fdc-2171986`) | 1 | 7 | 7/15 | fl oz | **no** |
 | Boost nutrition drink | yes | Boost, Complete Nutritional Drink, Very Vanilla (`fdc-2490415`) | 1 | 29 | 14/15 | bottle, fl oz | Boost, Complete Nutritional Drink, Very Vanilla |
-| Muscle Milk | yes | Muscle Milk, Protein Shake, Chocolate (`fdc-2460427`) | 1 | 17 | 14/15 | fl oz | Muscle Milk, Protein Shake, Chocolate |
+| Muscle Milk | yes | Muscle Milk (`fdc-174814`) | 1 | 50 | 14/15 | fl oz | Muscle Milk, Protein Shake, Chocolate |
 | Stouffer's lasagna | **no** | - | - | - | - | - | **no** |
 | Marie Callender's chicken pot pie | yes | Marie Callender's, Chicken Pot Pie, Frozen Meal (`fdc-2778814`) | 2 | 18 | 14/15 | serving | Marie Callender's, Chicken Pot Pie, Frozen Meal |
 | Totino's Pizza Rolls | yes | Totino's, Pepperoni Pizza Rolls (`fdc-2679201`) | 1 | 14 | 12/15 | each | Totino's, Pepperoni Pizza Rolls |
