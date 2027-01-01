@@ -160,3 +160,32 @@ test('walk 2: a professional\'s limit still holds under a split, and the energy 
   g.call(T('entries.add'), {date, meal: 'snacks', food_id: bar, amount: 1, unit: 'bar'});
   assert.ok(at < 60 && row().value > 60 && row().status === 'over', 'above the limit by less than a tenth is over it: ' + row().value);
 });
+
+// ---- 3. import keeps the food a line names ----
+test('walk 3: a line that is exactly a food\'s name takes that food, and a cooked food never becomes a raw one', () => {
+  const f = account(MAYA), read = lines => f.call(T('recipes.import'), {text: ['Ingredients:', ...lines].join('\n')}).items;
+  const [soup, after, before] = read(['792 g Lentils, boiled', '2 cups lentils, cooked', '2 cups cooked lentils']);
+  assert.deepEqual([soup.food.name, soup.grams], ['Lentils, boiled', 792]);
+  assert.ok(Math.abs(soup.energy - 919) < 2, soup.energy + ' kcal');
+  for (const x of [after, before]) assert.ok(!/\braw\b/i.test(x.food.name) && x.energy < 700, x.line + ' became ' + x.food.name + ', ' + x.energy + ' kcal');
+  // Every way of cooking, before and after the food, for what most recipes hold; a raw food is not offered even as an alternative.
+  const raw = id => { const x = catalog().foods.get(id), s = x ? x.source_name : ''; return /\b(raw|uncooked|unprepared)\b/i.test(s) && !/\b(cooked|boiled|roasted|baked|braised|broiled|grilled|stewed|steamed|canned)\b/i.test(s); };
+  const names = ['lentils', 'rice', 'brown rice', 'quinoa', 'chickpeas', 'black beans', 'kidney beans', 'pasta', 'chicken breast', 'chicken thighs', 'ground beef', 'salmon', 'shrimp', 'broccoli', 'carrots', 'potatoes', 'sweet potatoes', 'spinach', 'oatmeal', 'turkey breast', 'pork loin', 'kale', 'barley', 'couscous', 'cod'];
+  for (const how of ['cooked', 'boiled', 'roasted', 'baked', 'steamed']) for (const x of read(names.flatMap(n => ['200 g ' + how + ' ' + n, '200 g ' + n + ', ' + how]))) {
+    for (const y of [x, ...x.alternatives]) if (y.food) assert.ok(!raw(y.food.id), x.line + ' became ' + y.food.name);
+  }
+});
+
+test('walk 3: every recipe of ten people goes through the text that Sharing writes and comes back the same', () => {
+  let recipes = 0, lines = 0;
+  for (const who of [MAYA, 'miriam-adler', 'stan-kowalczyk', 'walt-jorgensen', 'tasha-whitfield', 'kelsey-brandt', 'imani-brooks', 'linh-tran', 'sloane-whitaker', 'harold-nakamura']) {
+    const f = account(who);
+    for (const {id} of f.call(T('recipes.list'), {include_archived: true}).recipes) {
+      const {recipe} = f.call(T('recipes.get'), {recipe_id: id}), text = [recipe.name, 'Serves ' + recipe.servings, '', ...recipe.ingredients.map(i => i.grams + ' g ' + i.food.name)].join('\n');
+      const back = f.call(T('recipes.import'), {text});
+      assert.deepEqual([back.name, back.servings, back.items.map(i => [i.food && i.food.id, i.grams])], [recipe.name, recipe.servings, recipe.ingredients.map(i => [i.food.id, i.grams])], who + ', ' + recipe.name);
+      recipes++; lines += recipe.ingredients.length;
+    }
+  }
+  assert.ok(recipes >= 50 && lines > 250, recipes + ' recipes, ' + lines + ' lines');
+});

@@ -72,9 +72,10 @@ const isStep = (line, quantity) => LASTS.test(line) || (quantity === null && (DO
 function clean(line) {
   return line.replace(/[½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]/g, c => ' ' + FRACTIONS[c]).replace(/⁄/g, '/').replace(/^\s*(?:[-*•‣▢☐□·–—]+|\d+[.)]\s(?=\s*\S))\s*/, '').replace(/\s+/g, ' ').trim();
 }
-// {quantity, unit: {mass | volume | count}, size, each: {quantity, mass}, text, rest, note}
+// {quantity, implied (no number is written), unit: {mass | volume | count}, size, each: {quantity, mass}, text, rest, names (what follows the
+// amount, word for word), note}
 function parseLine(raw) {
-  let s = clean(raw).replace(new RegExp('^(juice|zest)\\s+(?:of|from)\\s+(' + NUM + '|an?|one|half)\\s+(.*)$', 'i'), '$2 $3 $1'), quantity = null, note = null, each = null, size = null, unit = null;
+  let s = clean(raw).replace(new RegExp('^(juice|zest)\\s+(?:of|from)\\s+(' + NUM + '|an?|one|half)\\s+(.*)$', 'i'), '$2 $3 $1'), quantity = null, note = null, each = null, size = null, unit = null, implied = false;
   const lead = new RegExp('^(' + NUM + ')(?:\\s*(?:-|–|to|or)\\s*(' + NUM + '))?\\s*').exec(s);
   if (lead) {
     quantity = toNumber(lead[1]);
@@ -88,6 +89,7 @@ function parseLine(raw) {
   const weight = new RegExp('\\((?:about\\s+)?(' + NUM + ')[\\s-]*(g|grams?|kg|oz|ounces?|lbs?|pounds?)\\b\\.?(?:\\s*each)?\\)', 'i').exec(s);
   if (weight) each = {quantity: toNumber(weight[1]), mass: MASS[singular(weight[2].toLowerCase())] || MASS[weight[2].toLowerCase()] || 'lb'};
   s = s.replace(/^\([^)]*\)\s*/, '');
+  const names = [s];
   const sized = /^(small|medium|large|extra[- ]large)\s+/i.exec(s);
   if (sized) { size = /extra/i.test(sized[1]) ? 'extra large' : sized[1].toLowerCase(); s = s.slice(sized[0].length); }
   const m = /^(fl\.?\s*oz|fluid\s+ounces?|[A-Za-z]+)\.?(?=\s|$|\(|,)\s*(?:of\s+)?/.exec(s);
@@ -98,9 +100,10 @@ function parseLine(raw) {
     if (key && (quantity !== null || key.length > 1)) {
       unit = Object.hasOwn(MASS, key) ? {mass: MASS[key]} : Object.hasOwn(VOLUME, key) ? {volume: VOLUME[key]} : {count: SAME[key] || key};
       s = s.slice(m[0].length);
-      quantity ??= 1;           // "pinch of salt"
+      if (quantity === null) { quantity = 1; implied = true; }           // "pinch of salt"
     }
   }
+  names.push(s);
   let text = s.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
   // "4 salmon fillets", "3 garlic cloves": the last word is the unit.
   const tail = !unit && /^([^,]*\S)\s+([A-Za-z]+)(,.*)?$/.exec(text), word = tail && singular(tail[2].toLowerCase());
@@ -110,30 +113,51 @@ function parseLine(raw) {
   // "2 carrots, diced": the food is before the comma; what follows still helps to choose between its forms. A comma
   // inside a list of adjectives ("boneless, skinless chicken") does not end the food.
   const before = comma > 0 ? text.slice(0, comma) : text, adjectives = comma > 0 && foodWords(before, true).length === 0;
-  return {quantity, unit, size: size || named, each, text: adjectives ? text.replace(/,/g, ' ') : before, rest: adjectives || comma < 0 ? '' : text.slice(comma), note};
+  return {quantity, implied, names, unit, size: size || named, each, text: adjectives ? text.replace(/,/g, ' ') : before, rest: adjectives || comma < 0 ? '' : text.slice(comma), note};
 }
 
 // ---- matching ----
 const words = s => foods.wordsOf(catalog.searchText(s)).map(singular);
 // The words that name the food, the head word last. With `strict`, a text of preparation words alone gives none. What an
 // alias says is kept as it is: "hot" in "hot sauce" is not a way to serve it.
-function foodWords(text, strict = false) {
+function foodWords(text, strict = false, cooked = false) {
   let s = ' ' + words(text).join(' ') + ' ', keep = new Set(), head = null;
   const say = to => to.split(' ').map(w => { const bare = w.replace('*', ''); if (w !== bare) head = bare; keep.add(bare); return bare; }).join(' ');
-  if (Object.hasOwn(USUAL, s.trim())) s = ' ' + say(USUAL[s.trim()]) + ' ';
+  // The usual lentils are dry ones, but not in "lentils, cooked".
+  if (Object.hasOwn(USUAL, s.trim())) s = ' ' + say(cooked ? USUAL[s.trim()].replace(/^raw /, '') : USUAL[s.trim()]) + ' ';
   else for (const [from, to] of ALIASES) if (from.includes(' ') ? s.includes(' ' + from + ' ') : s.endsWith(' ' + from + ' ')) { s = s.replace(' ' + from + ' ', ' ' + say(to) + ' '); break; }
   const all = s.trim().split(' ').filter(w => w && (keep.has(w) || !/^\d/.test(w))), kept = all.filter(w => keep.has(w) || !PREP.has(w));
   const list = kept.length || strict ? kept : all;
   return head && list.includes(head) ? [...list.filter(w => w !== head), head] : list;
 }
 const ALIASES = Object.entries(ALIAS).sort((a, b) => b[0].length - a[0].length);
+// Foods as they are bought, and what makes them something else: a line that asks for cooked food never gets a raw one.
+const COOKED = new Set('cooked boiled steamed roasted baked grilled fried broiled braised stewed canned sauteed microwaved poached scrambled'.split(' '));
+const isRaw = text => /\b(raw|uncooked|unprepared|fresh|dry(?! roasted))\b/.test(text) && !text.split(/[^a-z]+/).some(w => COOKED.has(w));
+// Every food with a weight by its whole name, short or as the source gives it. A line in grams, as Sharing writes them, or with
+// a name that says more than the food ("Lentils, boiled") means that very food. A bare name in kitchen units does not: "1 lb cod"
+// is raw cod, and "1 (15 oz) can chickpeas" canned ones, though there is also a food called "Cod" and one called "Chickpeas".
+let exact = null;
+const wholeName = s => catalog.searchText(clean(s));
+function named(p) {
+  const ix = catalog.index();
+  if (!exact) {
+    exact = new Map();
+    // A short name goes before a source's, and a plain food before a packaged one. The source's name of a packaged food leaves out
+    // the brand ("Whole Milk"), so it names no one product.
+    const order = [...ix.list.keys()].filter(i => units.hasWeight(ix.list[i])).sort((a, b) => (ix.group[a] === 'common' ? 0 : 1) - (ix.group[b] === 'common' ? 0 : 1) || ix.reported[b] - ix.reported[a] || a - b);
+    for (const key of ['name', 'source_name']) for (const i of order) { if (key === 'source_name' && ix.group[i] !== 'common') break; const k = wholeName(ix.list[i][key]); if (!exact.has(k)) exact.set(k, ix.list[i].id); }
+  }
+  for (const s of p.names) if ((p.unit && p.unit.mass === 'g') || /[,(]/.test(s)) { const id = exact.get(catalog.searchText(s)); if (id) return id; }
+  return null;
+}
 let names = null;       // the words of every generic food's name, and of its first segment; a recipe needs foods with a weight
 function nameWords() {
   const ix = catalog.index();
   return names ||= ix.list.flatMap((f, i) => {
     if (ix.group[i] !== 'common' || !units.hasWeight(f)) return [];
     const list = [...new Set(words(f.name))];
-    return [{id: f.id, list, source: new Set(f.source_name === f.name ? [] : words(f.source_name.replace(/\(includes[^)]*\)/gi, ''))), first: words(f.name.split(',')[0]), category: f.category, mixed: MIXED.test(f.name), plain: ix.plain[i], reported: ix.reported[i]}];
+    return [{id: f.id, list, source: new Set(f.source_name === f.name ? [] : words(f.source_name.replace(/\(includes[^)]*\)/gi, ''))), first: words(f.name.split(',')[0]), raw: isRaw(catalog.searchText(f.source_name)), category: f.category, mixed: MIXED.test(f.name), plain: ix.plain[i], reported: ix.reported[i]}];
   });
 }
 // "Rice, white, with corn": a second food, unlike "with skin" or "with added vitamin D".
@@ -197,17 +221,22 @@ function convert(food, p, asked) {
 }
 
 function match(r, state, p) {
-  const wanted = foodWords(p.text), asked = new Set([...words(p.text), ...words(p.rest), ...(p.unit && p.unit.count === 'can' ? ['canned'] : [])]);
+  const asked = new Set([...words(p.text), ...words(p.rest), ...(p.unit && p.unit.count === 'can' ? ['canned'] : [])]);
+  const cooked = [...asked].some(w => COOKED.has(w)) && !asked.has('raw') && !asked.has('dry') && !asked.has('uncooked'), wanted = foodWords(p.text, false, cooked);
   if (LOWER.some(w => asked.has(w))) for (const w of LOWER) asked.add(w);      // "low-sodium" is "reduced sodium" on another label
   if (!wanted.length) return [];
-  const head = wanted[wanted.length - 1], phrase = catalog.searchText(p.text), found = [];
+  const head = wanted[wanted.length - 1], phrases = new Set([p.text, ...p.names].map(s => catalog.searchText(s))), found = [], same = named(p);
+  let usual = 0;
   // A custom food or recipe with exactly this name comes first.
-  for (const c of [...foods.pool(state, {source: 'custom'}), ...foods.pool(state, {source: 'recipes'})]) if (c.text === phrase) found.push({id: c.id, s: 500});
-  for (const name of nameWords()) { const s = score(name, wanted, asked, head); if (s > 40) found.push({id: name.id, s}); }
+  for (const c of [...foods.pool(state, {source: 'custom'}), ...foods.pool(state, {source: 'recipes'})]) if (phrases.has(wholeName(c.name))) found.push({id: c.id, s: 500});
+  if (same) found.push({id: same, s: 400});
+  for (const name of nameWords()) { const s = cooked && name.raw ? 0 : score(name, wanted, asked, head); if (name.id === same) usual = s; else if (s > 40) found.push({id: name.id, s}); }
   found.sort((a, b) => b.s - a.s || (a.id < b.id ? -1 : 1));
   // Of names that fit nearly alike, one that the line's amount converts with comes first ("1 cup" needs a food with a cup).
   // It never outweighs a name that says more of the line, or one that is another food.
-  return found.slice(0, 40).map(x => { const food = r.resolve(x.id), amount = convert(food, p, asked); return {food, amount, s: x.s + (amount ? 14 : 0)}; })
+  return found.slice(0, 40).map(x => { const food = r.resolve(x.id), amount = convert(food, p, asked); 
+    // A food that is named exactly but has no portion for the amount ("1 cup") is measured with the others.
+    return {food, amount, s: (x.id === same && !amount && p.quantity !== null ? usual : x.s) + (amount ? 14 : 0)}; })
     .sort((a, b) => b.s - a.s || a.food.name.length - b.food.name.length).slice(0, 6);
 }
 
@@ -230,7 +259,8 @@ function importText(ctx, state, args) {
       continue;
     }
     const p = parseLine(raw);
-    if (part === 'head' && out.name === null && !out.items.length && (p.quantity === null || TITLE.test(line))) { out.name = line.replace(TITLE, '').slice(0, 200) || null; continue; }
+    // "Sheet Pan Tacos" is a title, though a sheet can be an amount; "pinch of salt" is not.
+    if (part === 'head' && out.name === null && !out.items.length && (p.quantity === null || TITLE.test(line) || (p.implied && !/\bof\b/i.test(line)))) { out.name = line.replace(TITLE, '').slice(0, 200) || null; continue; }
     if (part === 'head' && listed && p.quantity === null) continue;         // an introduction before the ingredient list
     if (/:$/.test(line) && p.quantity === null) { cooking = false; continue; }                    // "For the sauce:"
     // Once the steps have begun, a line without an amount belongs to them ("Season to taste").
