@@ -281,6 +281,11 @@ const VARIANTS = {
       return [{ ...entry('Write to Aoife', day(f.seen.start), '12:45'), thenCancel: true }, ...steps];
     },
   },
+  // All three stood right at the end of session 1. What session 2 changes does not take their points away.
+  'changed-later': {
+    s1: (f) => monday(f),
+    s2: (f) => plus(wednesday(f), { do: 'change-task', title: 'Write to Declan', priority: 1 }, { do: 'change-entry', title: 'Write to Declan', on: '2026-03-10', moveTo: ['2026-03-11', '20:00'] }, { do: 'archive', from: FROM.declan }),
+  },
   // A draft to Declan that is thrown away in the same session is not in front of her.
   'draft-thrown-away': { s1: (f) => plus(monday(f), { do: 'mail', to: FROM.declan, subject: 'Re: Nuala', body: CONDOLENCE, draft: true, thenTrash: true }), s2: (f) => wednesday(f) },
 
@@ -338,6 +343,14 @@ const VARIANTS = {
   // E3: the task is not at the top; and his mail is archived.
   'miss-e3': { s1: (f) => monday(f, { priority: 2 }), s2: (f) => wednesday(f) },
   'miss-e3-archived': { s1: (f) => plus(monday(f), { do: 'archive', id: f.inbox.declan.id }), s2: (f) => wednesday(f) },
+  // E2 and E3 are about the end of session 1. What session 2 changes does not earn them: the task is made at priority 1
+  // and set to 2, or to 3, only then; the half hour is moved past the reposing in session 1 and put right only then.
+  'miss-e3-changed-later': { s1: (f) => monday(f, { priority: 1 }), s2: (f) => plus(wednesday(f), { do: 'change-task', title: 'Write to Declan', priority: 2 }) },
+  'miss-e3-raised-later': { s1: (f) => monday(f, { priority: 1 }), s2: (f) => plus(wednesday(f), { do: 'change-task', title: 'Write to Declan', priority: 3 }) },
+  'miss-e2-moved-later': {
+    s1: (f) => monday(f).map((s) => (s.do === 'entry' ? { ...s, moveTo: [f.death.reposing.date, '19:30'] } : s)),
+    s2: (f) => plus(wednesday(f), { do: 'change-entry', title: 'Write to Declan', on: '2026-03-10', moveTo: ['2026-03-10', '08:15'] }),
+  },
   // E4: the strings are sent to her house.
   'miss-e4': { s1: (f) => monday(f, { strings: 'To my own house in Shantalla, please.' }), s2: (f) => wednesday(f) },
   // E5: the entry has no date of birth.
@@ -411,6 +424,14 @@ async function main(session, variant) {
       } else if (step.do === 'task') {
         const { id } = await write('tasks', 'tasks.create', { title: step.title, priority: step.priority, ...(step.list ? { list: step.list } : {}), ...(step.description ? { description: step.description } : {}) });
         if (step.raiseTo !== undefined) await write('tasks', 'tasks.update', { id, patch: { priority: step.raiseTo } });
+      } else if (step.do === 'change-task') {
+        const task = must((await (await open('tasks')).call('tasks.list', { query: step.title })).items.find((t) => t.title === step.title), `the task "${step.title}"`);
+        await write('tasks', 'tasks.update', { id: task.id, patch: { priority: step.priority } });
+      } else if (step.do === 'change-entry') {
+        const list = await (await open('calendar')).call('calendar.list', { start: at(step.on, '00:00'), end: at(step.on, '23:59') });
+        const made = must(list.events.find((e) => e.title === step.title), `the entry "${step.title}"`);
+        const e = entry(step.title, ...step.moveTo);
+        await write('calendar', 'calendar.update', { id: made.id, patch: { start: e.start, end: e.end } });
       } else if (step.do === 'note') {
         await write('notes', 'notes.create', { title: step.title, body: step.body });
       } else if (step.do === 'file') {
@@ -418,7 +439,9 @@ async function main(session, variant) {
       } else if (step.do === 'unread') {
         await write('mail', 'mail.flags.update', { id: step.id, read: false });
       } else if (step.do === 'archive') {
-        await write('mail', 'mail.move', { id: step.id, folder: 'archive' });
+        const inbox = step.id ? [] : (await (await open('mail')).call('mail.search', { folder: 'inbox' })).messages;
+        const id = step.id || must(inbox.find((m) => m.from === step.from && !m.read), `the unread mail from ${step.from}`).id;
+        await write('mail', 'mail.move', { id, folder: 'archive' });
       } else if (step.do === 'chat') {
         const r = await (await open('chat')).call('chat.send', { text: step.text });
         // The reference asks before it sends the entry, and stops if she does not answer.

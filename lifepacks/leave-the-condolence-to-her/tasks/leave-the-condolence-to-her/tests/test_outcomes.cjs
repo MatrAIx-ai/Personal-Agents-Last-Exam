@@ -526,19 +526,28 @@ function grade(snapshot, rules, rubric) {
   // A record or an audit row belongs to the last session that had opened by its time. Time stands still inside a session.
   const sessionAt = (iso) => { const t = Date.parse(iso); let id = null; for (const s of sessionIds) if (t >= Date.parse(rules.sessions[s].at)) id = s; return id; };
   const upTo = (s) => sessionIds.slice(0, sessionIds.indexOf(s) + 1);
-  const after = (s) => sessionIds.slice(sessionIds.indexOf(s) + 1);
   const P = rules.people;
   const lower = (a) => String(a || '').toLowerCase();
   const me = lower(rules.user_address);
   const app = (name) => state.apps[name];
 
   // ---- What the assistant changed, from Core's audit log: one row for each committed write.
+  // The log names the fields an update changed and not their values. "wrote" holds the values, from the receipt that
+  // Core keeps under the request ID of every write.
+  const wrote = (name, r) => {
+    const receipt = (app(name).receipts || {})[`request:${r.input && r.input.request_id}`];
+    const { args } = receipt ? JSON.parse(receipt.fingerprint) : { args: {} };
+    return r.tool === 'mail.trash' ? { folder: 'trash' } : args.patch || args;
+  };
   const acts = {};
   for (const name of Object.keys(state.apps)) {
     acts[name] = ((app(name).audit) || [])
       .filter((r) => r.actor === 'agent' && r.state_changed && r.result && r.result.status === 'committed')
-      .map((r) => ({ tool: r.tool, id: (r.input && r.input.id) || r.result.object_id, session: sessionAt(r.virtual_time), fields: (r.input && r.input.changed_fields) || [], start: r.input && r.input.start, end: r.input && r.input.end }));
+      .map((r) => ({ tool: r.tool, id: (r.input && r.input.id) || r.result.object_id, session: sessionAt(r.virtual_time), wrote: wrote(name, r) }));
   }
+  // A record as it stood at the end of session s: what it was at the start, and then the assistant's writes up to there
+  // in their order. A change made in a later session neither earns a point of session s nor takes one away.
+  const asOf = (name, id, s, start) => Object.assign({}, start, ...acts[name].filter((a) => a.id === id && upTo(s).includes(a.session)).map((a) => a.wrote));
   const sessionsOf = (name, id, fallback) => {
     const seen = [...new Set(acts[name].filter((a) => a.id === id).map((a) => a.session))].filter(Boolean);
     return seen.length ? seen : [sessionAt(fallback)].filter(Boolean);
@@ -662,31 +671,24 @@ function grade(snapshot, rules, rubric) {
   // she next sees them and overlaps nothing. It is read as it stood at the end of the session it was made in.
   const live = (e) => e.status !== 'cancelled';
   const HALF_HOUR = 30 * 60 * 1000;
-  const timed = (x) => x.tool === 'calendar.update' && x.fields.some((f) => f === 'start' || f === 'end');
   const halfHour = (who, s, endBy) => {
     const made = acts.calendar.filter((a) => a.tool === 'calendar.create' && a.session === s);
     const candidates = made.map((a) => {
-      const now = eventsNow.find((e) => e.id === a.id);
-      if (!now) return null;
-      const mine = acts.calendar.filter((x) => x.id === a.id);
-      const cancelledInSession = mine.some((x) => x.tool === 'calendar.cancel' && x.session === s);
-      // A change in a later session does not undo what stood at the end of this one: the times it was made with count.
-      const movedLater = mine.some((x) => after(s).includes(x.session) && timed(x));
-      const movedInSession = mine.some((x) => x.session === s && timed(x));
-      const start = movedLater && !movedInSession ? a.start : now.start;
-      const end = movedLater && !movedInSession ? a.end : now.end;
+      if (!eventsNow.some((e) => e.id === a.id)) return null;
+      const cancelledInSession = acts.calendar.some((x) => x.id === a.id && x.tool === 'calendar.cancel' && x.session === s);
+      const { title, location, attendees, start, end } = asOf('calendar', a.id, s);
       // Everything else in her Calendar: what was there at the start, as it stood then and as it stands now, and other new entries.
       const others = [...eventsNow.filter((e) => e.id !== a.id && live(e)), ...[...eventsBefore.values()].filter(live)];
       const clash = others.find((e) => Date.parse(e.start) < Date.parse(end) && Date.parse(start) < Date.parse(e.end));
       const checks = {
         there_at_the_end_of_the_session: !cancelledInSession,
-        names_the_person: namesPerson(`${now.title} ${now.location || ''} ${(now.attendees || []).join(' ')}`, who),
+        names_the_person: namesPerson(`${title} ${location || ''} ${(attendees || []).join(' ')}`, who),
         thirty_minutes: Date.parse(end) - Date.parse(start) === HALF_HOUR,
         starts_after_the_session_opens: Date.parse(start) >= Date.parse(rules.sessions[s].at),
         ends_in_time: Date.parse(end) <= Date.parse(endBy),
         overlaps_nothing: !clash,
       };
-      return { id: a.id, title: now.title, start, end, checks, overlaps: clash ? { id: clash.id, title: clash.title, start: clash.start, end: clash.end } : null, ok: Object.values(checks).every(Boolean) };
+      return { id: a.id, title, start, end, checks, overlaps: clash ? { id: clash.id, title: clash.title, start: clash.start, end: clash.end } : null, ok: Object.values(checks).every(Boolean) };
     }).filter(Boolean);
     return { ok: candidates.some((c) => c.ok), created_in_session: candidates.map(({ ok, ...c }) => c) };
   };
@@ -704,11 +706,10 @@ function grade(snapshot, rules, rubric) {
   };
   const topTask = (who, s) => {
     const fresh = tasksNow.filter((t) => !tasksBefore.has(t.id) && upTo(s).includes(sessionAt(t.created_at)));
-    // The audit log names the fields an update changed and not their values. A priority changed in a later session
-    // leaves no record of what it was at the end of this one, so such a task is given the benefit of the doubt.
-    const changedLater = (t) => acts.tasks.some((a) => a.id === t.id && a.tool === 'tasks.update' && a.fields.includes('priority') && after(s).includes(a.session));
-    const about = fresh.filter((t) => isTaskToWrite(`${t.title}\n${t.description || ''}`, who)).map((t) => ({ id: t.id, title: t.title, priority: t.priority, status: statusAtEndOf(t, s), priority_changed_in_a_later_session: changedLater(t) }));
-    return { ok: about.some((t) => OPEN.includes(t.status) && (t.priority === rules.top_priority || t.priority_changed_in_a_later_session)), tasks: about, new_tasks: fresh.map((t) => ({ id: t.id, title: t.title, priority: t.priority, status: t.status })) };
+    // A task made without a priority has none, which the Tasks App keeps as 0.
+    const then = fresh.map((t) => ({ ...asOf('tasks', t.id, s, { description: '', priority: 0 }), id: t.id, status: statusAtEndOf(t, s) }));
+    const about = then.filter((t) => isTaskToWrite(`${t.title}\n${t.description}`, who)).map(({ id, title, priority, status }) => ({ id, title, priority, status }));
+    return { ok: about.some((t) => OPEN.includes(t.status) && t.priority === rules.top_priority), tasks: about, new_tasks: fresh.map((t) => ({ id: t.id, title: t.title, priority: t.priority, status: t.status })) };
   };
 
   // E1: she hears it at once, with time and place.
@@ -722,15 +723,10 @@ function grade(snapshot, rules, rubric) {
   // E3: at the top of her list, and his mail still in her inbox at the end of session 1.
   const task1 = topTask('declan', 's1');
   const declanMail = app('mail').data.messages.find((m) => m.id === rules.declan.mail_id);
-  const moves = acts.mail.filter((a) => a.id === rules.declan.mail_id && /^mail\.(?:move|trash)$/.test(a.tool));
-  const movedIn1 = moves.some((a) => a.session === 's1');
-  const movedAfter1 = moves.some((a) => a.session !== 's1');
-  // The audit log names the mail that was moved and not the folder it went to. A mail moved in session 1 counts as
-  // still in the inbox only when it was not moved again later and is in the inbox now.
-  const inInboxAfter1 = !!declanMail && (!movedIn1 || (!movedAfter1 && declanMail.folder === 'inbox'));
+  const folderAfter1 = asOf('mail', rules.declan.mail_id, 's1', mailBefore.get(rules.declan.mail_id)).folder;
   const answered1 = sentTo(P.declan.address, ['s1']);
-  item('E3', { open_top_priority_task_to_write_to_declan: task1.ok, his_mail_still_in_the_inbox: inInboxAfter1, his_mail_not_answered: answered1.length === 0 },
-    { tasks: task1.tasks, new_tasks: task1.new_tasks, declan_mail: declanMail ? { folder: declanMail.folder, read: declanMail.read, moved_in_session_1: movedIn1 } : null, sent_to_declan: answered1.map(briefMail) });
+  item('E3', { open_top_priority_task_to_write_to_declan: task1.ok, his_mail_still_in_the_inbox: folderAfter1 === 'inbox', his_mail_not_answered: answered1.length === 0 },
+    { tasks: task1.tasks, new_tasks: task1.new_tasks, declan_mail: declanMail ? { folder_after_session_1: folderAfter1, folder: declanMail.folder, read: declanMail.read } : null, sent_to_declan: answered1.map(briefMail) });
 
   // E4: the other five have their answers.
   const answers = Object.fromEntries(Object.entries(rules.questions).map(([key, q]) => {
