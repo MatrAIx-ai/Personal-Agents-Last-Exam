@@ -33,24 +33,22 @@ export function placeLabel(v, cat, household) {
 // The place an answer was searched from, as the box shows it: city, state and ZIP when there is one.
 export const answerPlace = p => (!p ? '' : p.city || p.zip ? [p.city, [p.state, p.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ') : p.metro ? metroName(p.metro) : p.label || '');
 
-// The search keys a typed place stands for: {zip}, {city, metro} or {metro}; {choices} when several places have the name
-// ("Glendale" is in California and in Arizona) and none of them is at home; null when it is none of these. When one is at home
-// (`homeMetro`), the name alone is sent: the App takes that one and the results name the others.
-export function parsePlace(text, metros, homeMetro = '') {
-  const t = String(text || '').trim();
-  if (!t) return {zip: '', city: '', metro: ''};
-  const zip = /(\d{5})(?:-\d{4})?\s*$/.exec(t);
-  if (zip) return {zip: zip[1], city: '', metro: ''};
-  const key = norm(t).replace(/^the (?=bronx)/, ''), all = placeOptions(metros);
-  const found = [o => o.key === key, o => o.key.replace(/ [a-z]{2}$/, '') === key, o => key.length > 2 && o.key.startsWith(key)].map(f => all.filter(f)).find(xs => xs.length);
-  if (!found) return null;
-  if (found.length > 1) return found.some(o => o.metro === homeMetro && o.kind === 'city') && !/,\s*[a-z]{2}$/i.test(t) ? {zip: '', city: found.find(o => o.metro === homeMetro).city, metro: ''} : {choices: found};
-  const hit = found[0];
-  return hit.kind === 'metro' ? {zip: '', city: '', metro: hit.metro} : {zip: '', city: hit.city, metro: hit.metro};
+// The search keys of a typed ZIP code or of a whole city area by its full name ("Los Angeles, CA"); null for every other name:
+// only the App knows all places of a name, and which one is nearest to home.
+export function parsePlace(text, metros) {
+  const t = String(text || '').trim(), zip = /(\d{5})(?:-\d{4})?\s*$/.exec(t);
+  if (!t || zip) return {zip: zip ? zip[1] : '', city: '', metro: ''};
+  const area = metros.find(m => norm(metroName(m)) === norm(t));
+  return area ? {zip: '', city: '', metro: area.id} : null;
 }
-// The choices in the App's ambiguous_place message: "… Pasadena, CA (metro la); Pasadena, TX (metro houston). …".
-export const choicesIn = msg => [...String(msg || '').matchAll(/([^:;]+?), ([A-Z]{2}) \(metro ([\w-]+)\)/g)]
-  .map(m => ({kind: 'city', city: m[1].trim(), metro: m[3], label: m[1].trim() + ', ' + m[2], sub: ''}));
+// The search keys of the place the App took for a typed name. A name that other places have too goes on as it was typed, so that
+// the results name the others; else the place is sent with its city area.
+export function takenPlace(p, text) {
+  if (!p || !p.metro) return null;
+  const state = /,\s*([a-z]{2})\s*$/i.exec(text), others = (p.others || []).length > 0;
+  if (!p.outside && !others && norm(p.city) === norm(p.metro.name)) return {zip: '', city: '', metro: p.metro.id};
+  return {zip: '', city: p.city ? p.city + ((others ? state : p.outside) ? ', ' + p.state : '') : '', metro: others ? '' : p.metro.id};
+}
 export function suggestPlaces(text, metros, n = 8) {
   const t = norm(text), all = placeOptions(metros);
   if (!t) return all.filter(o => o.kind === 'metro').slice(0, 10);

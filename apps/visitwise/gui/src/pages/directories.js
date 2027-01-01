@@ -60,7 +60,7 @@ export async function doctorsPage(ctx) {
   const b = await base(ctx), q = ctx.query, st = {metro: b.metroId, letter: q.get('letter') || '', q: q.get('q') || '', specialty: q.get('specialty') || '', page: Number(q.get('page')) || 1};
   const href = patch => '/doctors' + query({...st, page: '', ...patch});
   const r = await read('providers.list', {...(b.metroId ? {metro: b.metroId} : {}), ...(st.letter ? {letter: st.letter} : {}), ...(st.q ? {query: st.q} : {}), ...(st.specialty ? {specialty_id: st.specialty} : {}), ...(st.page > 1 ? {page: st.page} : {})});
-  const spec = h('select', {class: 'select', 'aria-label': 'Specialty'}, h('option', {value: ''}, 'Any specialty'), b.cat.specialties.filter(s => s.provider_count).map(s => h('option', {value: s.id}, s.label + ' (' + s.provider_count + ')')));
+  const spec = h('select', {class: 'select', 'aria-label': 'Specialty'}, h('option', {value: ''}, 'Any specialty'), b.cat.specialties.filter(s => s.provider_count).map(s => h('option', {value: s.id}, s.label + (st.q ? '' : ' (' + s.provider_count + ')'))));       // the counts are of all names
   spec.value = st.specialty;
   spec.addEventListener('change', () => ctx.navigate(href({specialty: spec.value, letter: ''})));
   return page('Doctors in ' + metroName(b.metro), [hero(b.cat, b.household, 'Browse doctors', 'Every doctor, clinician and clinic listed in ' + metroName(b.metro) + ', by last name', whereOf(b.metro)),

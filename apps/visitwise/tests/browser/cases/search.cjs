@@ -148,27 +148,21 @@ test('filters: each chip offers only values that find someone, with their count,
   noNewErrors(e0);
 });
 
-test('places: away from home a name several cities share is asked, a borough is found, and nonsense is explained', async () => {
+test('places: away from home a name several cities share is the nearest one, with the others named, a borough is found, and nonsense is explained', async () => {
   await fresh();
   const {page} = kit, e0 = errorsMark();
-  // Nobody at home in Los Angeles has an Arlington; several other cities do. (At home, the near one is taken: cases/walk.cjs.)
-  let name = '', refused = null;
-  for (const x of ['Arlington', 'Aurora', 'Bellaire', 'Chelsea', 'Midway', 'Oak Park', 'Evanston', 'Riverside']) { const r = await call('search', {city: x}); if (r.status === 'ambiguous_place') { name = x; refused = r; break; } }
-  assert.ok(refused, 'a name that two other cities have');
-  const names = [...new Set([...refused.message.matchAll(new RegExp(name + ', [A-Z]{2}', 'g'))].map(x => x[0]))];
+  // Nobody at home in Los Angeles has an Arlington; several other cities do. (Names with one at home: cases/walk.cjs and walk3.cjs.)
+  const {place} = await ok('search', {city: 'Arlington'});
+  assert.ok(place.metro.id !== 'la' && place.others.length > 1, JSON.stringify(place));
   await go('/');
-  await field('City, state or ZIP').fill(name);
+  await field('City, state or ZIP').fill('Arlington');
   await act(page, find());
-  assert.equal(pathOf(), '/', 'the page asks before it searches');
-  const asked = await page.getByRole('option').locator('visible=true').allInnerTexts();
-  assert.deepEqual([...new Set(asked.map(t => t.split('\n')[0]))].sort(), [...names].sort(), 'every ' + name + ' is offered');
-  await act(page, seen(page.getByRole('option', {name: names[0]})));
-  assert.equal(pathOf(), '/search', 'and the search goes on');
-  assert.equal(paramsOf().get('city'), name);
-  // The same name in an address: a page with the choices.
-  await go('/search?city=' + encodeURIComponent(name));
-  assert.equal(await h1(), 'Which ' + name + ' do you mean?');
-  assert.deepEqual([...new Set(await main().getByRole('link', {name: new RegExp('^' + name + ', ')}).or(main().getByRole('button', {name: new RegExp('^' + name + ', ')})).allInnerTexts())].sort(), [...names].sort());
+  assert.deepEqual([pathOf(), paramsOf().get('city')], ['/search', 'Arlington']);
+  const said = main().locator('.results-said').filter({hasText: 'Not the one you meant?'});
+  assert.match(await textOf(said), new RegExp('^Showing ' + esc(place.label) + '\\. '));
+  assert.deepEqual(await said.getByRole('link').allInnerTexts(), place.others.map(o => o.label), 'every other Arlington is offered');
+  await act(page, said.getByRole('link').last());
+  assert.equal(lastCall(page, 0, 'search').result.place.metro.id, place.others.at(-1).metro_id, 'and the search goes there');
   await go('/');
   await field('City, state or ZIP').fill('Queens, NY');
   await act(page, find());

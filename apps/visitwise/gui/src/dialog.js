@@ -10,10 +10,25 @@ function syncShade() {
   document.documentElement.classList.toggle('has-modal', !!document.querySelector('dialog.modal[open]'));
 }
 
+// A form that is refused shows its first error: in view, clear of a button row that stays at the bottom, and with the focus.
+function reveal(el) {
+  el.tabIndex = -1;
+  el.focus({preventScroll: true});
+  const r = el.getBoundingClientRect(), x = r.left + r.width / 2, clear = y => { const at = document.elementFromPoint(x, y); return at && el.contains(at); };
+  if (r.top < 0 || r.bottom > window.innerHeight || !clear(r.top + 2) || !clear(r.bottom - 2)) el.scrollIntoView({block: 'center'});
+}
+// What is missing or wrong, said under the form.
+export function remark(hint, text) { hint.textContent = text; hint.hidden = false; reveal(hint); }
+
 // The error, conflict and busy behaviour of one form, drawn into the given boxes.
 function messages(errorBox, conflictBox, scope) {
+  let about = null;
   const api = {
-    clearError() { errorBox.hidden = true; errorBox.replaceChildren(); delete errorBox.dataset.code; },
+    errorBox, conflictBox,
+    clearError() { about = null; errorBox.hidden = true; errorBox.replaceChildren(); delete errorBox.dataset.code; },
+    // An App error about what one field holds goes as soon as that field holds something else.
+    concerns(control) { about = {control, was: control.value}; },
+    settle() { if (about && about.control.value !== about.was) api.clearError(); },
     // Show an App error or a lost reply with a Retry that resends the same request. `extra` adds controls
     // (alternatives, a self-pay switch) below the text; `text` replaces the code's general wording with a specific one.
     error(e, retry, extra, text) {
@@ -26,6 +41,7 @@ function messages(errorBox, conflictBox, scope) {
         h('span', {class: 'msg-text'}, text),
         retry ? h('button', {type: 'button', class: 'btn btn-small btn-outline', onclick: retry}, 'Retry') : null,
         extra || null));
+      reveal(errorBox);
     },
     clearConflict() { conflictBox.hidden = true; conflictBox.replaceChildren(); },
     conflict(onReload) {
@@ -33,6 +49,7 @@ function messages(errorBox, conflictBox, scope) {
       conflictBox.replaceChildren(icon('warning', 'icon inline-icon'),
         h('div', {class: 'msg-body'}, h('span', {class: 'msg-text'}, h('strong', {}, 'Changed elsewhere. '), ERRORS.stale_version + ' Nothing was saved.'),
           h('button', {type: 'button', class: 'btn btn-small btn-outline', onclick: onReload}, 'Reload and review')));
+      reveal(conflictBox);
     },
     busy(flag) {
       scope.toggleAttribute('data-busy', flag);
@@ -50,7 +67,7 @@ function messages(errorBox, conflictBox, scope) {
 export function inline(scope) {
   const errorBox = h('div', {class: 'form-error', role: 'alert', hidden: true});
   const conflictBox = h('div', {class: 'conflict', role: 'alert', hidden: true});
-  return {...messages(errorBox, conflictBox, scope), errorBox, conflictBox};
+  return messages(errorBox, conflictBox, scope);
 }
 
 export function modal({title, cls = '', subtitle}) {

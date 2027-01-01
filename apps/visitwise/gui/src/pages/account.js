@@ -5,10 +5,10 @@ import {h, icon, link, denied, notHere} from '../dom.js';
 import {read, allowed} from '../bridge.js';
 import {portrait} from '../avatar.js';
 import {carrierLogo} from '../marks.js';
-import {modal, inline, writer, settle, field, select, toast} from '../dialog.js';
+import {modal, inline, writer, settle, remark, field, select, toast} from '../dialog.js';
 import {zipRefusal} from './auth.js';
 import {catalog, starRow, providerHref, saveButton, orNotListed, metroName, showMore} from '../parts.js';
-import {dateLong, dateMedium, localDate, instant, instantLong, money, count, addDays, ageText, phoneOf} from '../format.js';
+import {dateLong, dateMedium, localDate, timeTz, instant, instantLong, money, count, addDays, ageText, phoneOf} from '../format.js';
 import {relationshipLabel, planText, planShort, TERMS_NOTE} from '../meta.js';
 import {ACCOUNT_LINKS, NOT_HERE} from '../links.js';
 import {logOut} from '../session.js';
@@ -28,18 +28,20 @@ const may = (tool, el) => (allowed(tool) ? el : denied(el));
 const btn = (label, onclick, cls = 'btn btn-outline btn-small') => h('button', {type: 'button', class: cls, onclick}, label);
 const full = p => p.first_name + ' ' + p.last_name;
 
-// A dialog with a form: `fields` is what it shows, `send()` gives [tool, args], or a sentence when something is missing.
+// A dialog with a form: `fields` is what it shows, `send()` gives [tool, args], or a sentence when something is missing;
+// `refused(e)` a sentence for an App error, or [sentence, the control it is about].
 function formDialog(ctx, {title, subtitle, fields, submit, send, done, danger, refused}) {
   const m = modal({title, subtitle, cls: 'form-dialog'});
-  const w = writer(m, {reload: async () => { m.close(); await ctx.refresh(); }, onError: (e, u) => { const why = refused && refused(e); if (why) u.error(e, null, null, why); return !!why; }});
+  const w = writer(m, {reload: async () => { m.close(); await ctx.refresh(); }, onError: (e, u) => { const why = refused && refused(e); if (why) { const [text, control] = [].concat(why); u.error(e, null, null, text); if (control) u.concerns(control); } return !!why; }});
   const hint = h('p', {class: 'field-error', role: 'alert', hidden: true});
+  const settled = () => { settle(hint, send); m.settle(); };
   const form = h('form', {class: 'dialog-form', onsubmit: ev => {
     ev.preventDefault();
     const x = send();
-    hint.hidden = typeof x !== 'string';
-    if (typeof x === 'string') { hint.textContent = x; return; }
+    hint.hidden = true;
+    if (typeof x === 'string') { m.clearError(); remark(hint, x); return; }
     w.submit(x[0], x[1], async r => { m.close(); if (done) await done(r); else await ctx.refresh(); });
-  }, oninput: () => settle(hint, send), onchange: () => settle(hint, send)}, fields, hint, h('div', {class: 'modal-foot'}, btn('Never mind', () => m.close(), 'btn btn-outline'), h('button', {type: 'submit', class: danger ? 'btn btn-danger' : 'btn btn-primary'}, submit)));
+  }, oninput: settled, onchange: settled}, fields, hint, m.conflictBox, m.errorBox, h('div', {class: 'modal-foot'}, btn('Never mind', () => m.close(), 'btn btn-outline'), h('button', {type: 'submit', class: danger ? 'btn btn-danger' : 'btn btn-primary'}, submit)));
   m.foot.remove();
   m.body.append(form);
   return m;
@@ -148,8 +150,17 @@ export async function insurancePage(ctx) {
 
 // ---------- family ----------
 const SEXES = [['', 'Choose'], ['female', 'Female'], ['male', 'Male']], RELATIONS = [['spouse', 'Spouse'], ['partner', 'Partner'], ['child', 'Child'], ['parent', 'Parent'], ['other', 'Someone else']];
+// Whoever came from a booking to add somebody (?back=/book/…) sees the time that is held meanwhile, and the way back to it.
+function heldTime(household, back) {
+  const hold = (household.holds || []).find(x => '/book/' + encodeURIComponent(x.hold_id) === back.split('?')[0]);
+  return h('div', {class: 'note-box back-to-booking', role: 'status'}, icon('clock', 'icon'), h('div', {class: 'msg-body'},
+    h('span', {}, hold ? 'We hold ' + dateLong(localDate(hold.start)) + ' at ' + timeTz(hold.start, hold.tz_label) + ' for you until ' + timeTz(hold.expires_at, hold.tz_label) + '.' : 'The time you were booking is no longer held.'),
+    link(back, {class: 'btn btn-small btn-primary'}, 'Back to your booking')));
+}
 export async function familyPage(ctx) {
-  const household = await ctx.household(), today = await ctx.today(), people = household.patients || [];
+  const household = await ctx.household(), today = await ctx.today(), people = household.patients || [], back = /^\/book\/[\w%.-]+(\?|$)/.test(ctx.query.get('back') || '') ? ctx.query.get('back') : '';
+  // The person just added is the one the visit is for.
+  const added = async p => { toast(p.first_name + ' is in your family now.'); if (!back) return ctx.refresh(); const [path, q] = back.split('?'), u = new URLSearchParams(q); for (const k of ['cov', 'pay', 'reason']) u.delete(k); u.set('patient', p.id); return ctx.navigate('/account/family?back=' + encodeURIComponent(path + '?' + u)); };
   const adults = people.filter(p => p.age >= 18);
   const personForm = p => {
     const self = p && p.relationship === 'self';
@@ -160,14 +171,14 @@ export async function familyPage(ctx) {
     return {node: h('div', {class: 'form-grid'}, field('First name', first), field('Last name', last), field('Date of birth', born), field('Sex', sex), self ? null : field('Relationship to you', rel), self ? null : field('Responsible adult', guard, {hint: 'Needed for anyone under 18.'})), missing,
       values: () => ({first_name: first.value.trim(), last_name: last.value.trim(), birth_date: born.value, sex: sex.value, ...(self ? {} : {relationship: rel.value, guardian_person_id: guard.value || null})})};
   };
-  const add = () => { const f = personForm(null); formDialog(ctx, {title: 'Add a family member', submit: 'Add', fields: f.node, send: () => f.missing() || ['patients.add', (({guardian_person_id: g, ...v}) => ({...v, ...(g ? {guardian_person_id: g} : {})}))(f.values())], done: r => { toast(r.patient.first_name + ' is in your family now.'); return ctx.refresh(); }}); };
+  const add = () => { const f = personForm(null); formDialog(ctx, {title: 'Add a family member', submit: 'Add', fields: f.node, send: () => f.missing() || ['patients.add', (({guardian_person_id: g, ...v}) => ({...v, ...(g ? {guardian_person_id: g} : {})}))(f.values())], done: r => added(r.patient)}); };
   const edit = p => { const f = personForm(p); formDialog(ctx, {title: 'Edit ' + p.first_name + '’s details', submit: 'Save', fields: f.node, send: () => {
     const miss = f.missing(); if (miss) return miss;
     const v = f.values(), ch = Object.fromEntries(Object.entries(v).filter(([k, x]) => x !== (p[k] === undefined ? null : p[k])));
     return Object.keys(ch).length ? ['patients.update', {patient_id: p.id, ...ch}] : 'Nothing has changed.';
   }, done: () => { toast('Saved.'); return ctx.refresh(); }}); };
   const remove = p => formDialog(ctx, {title: 'Remove ' + p.first_name + '?', submit: 'Remove', danger: true, fields: h('p', {}, 'Past visits stay on your account. Someone with an upcoming visit cannot be removed until it is canceled.'), send: () => ['patients.remove', {patient_id: p.id}], done: () => { toast(p.first_name + ' was removed.'); return ctx.refresh(); }});
-  return accountPage(household, 'family', {title: 'Your family', heading: 'Family', line: 'The people you book visits for.', route: 'family'}, h('div', {class: 'btn-row acct-tools'}, may('patients.add', btn('Add a family member', add, 'btn btn-primary'))),
+  return accountPage(household, 'family', {title: 'Your family', heading: 'Family', line: 'The people you book visits for.', route: 'family'}, back ? heldTime(household, back) : null, h('div', {class: 'btn-row acct-tools'}, may('patients.add', btn('Add a family member', add, 'btn btn-primary'))),
     h('div', {class: 'cards-2'}, people.map(p => { const cov = (p.coverages || []).find(c => c.id === p.current_coverage_id), g = people.find(x => x.person_id === p.guardian_person_id);
       return h('article', {class: 'card', dataset: {id: p.id}}, h('div', {class: 'card-head'}, h('div', {class: 'person'}, h('span', {class: 'person-dot', 'aria-hidden': 'true'}, (p.first_name[0] + p.last_name[0]).toUpperCase()), h('div', {}, h('h2', {}, full(p)), h('p', {class: 'muted small'}, relationshipLabel(p.relationship))))),
         dl([['Date of birth', dateLong(p.birth_date).replace(/^\w+, /, '') + ' (' + (p.age >= 2 ? p.age : ageText(p.birth_date, today)) + ')'], ['Sex', p.sex ? p.sex.charAt(0).toUpperCase() + p.sex.slice(1) : ''], g ? ['Responsible adult', full(g)] : null, ['Insurance', cov ? planText(cov.carrier_name, cov.plan_name) : 'None on file']]),
@@ -205,7 +216,7 @@ export async function profilePage(ctx) {
   const contact = () => { const email = input({type: 'email', 'aria-label': 'Email'}, a.email), phone = input({type: 'tel', 'aria-label': 'Phone'}, a.phone), lang = select([['', 'No preference'], ...LANGS.map(l => [l, l])], a.preferred_language || '', {class: 'select', 'aria-label': 'Preferred language'});
     edit('Contact details', [field('Email', email, {cls: 'is-wide'}), field('Phone', phone), field('Preferred language', lang)], () => (!/^\S+@\S+\.\S+$/.test(email.value.trim()) ? 'Enter a complete email address.' : phoneOf(phone.value) === null ? 'Enter the phone with its area code, ten digits in all, or leave it empty.' : ['account.update', {email: email.value.trim(), ...(phoneOf(phone.value) ? {phone: phoneOf(phone.value)} : {}), ...(lang.value ? {preferred_language: lang.value} : {})}])); };
   const address = () => { const street = input({'aria-label': 'Street'}, ad && ad.street), city = input({'aria-label': 'City'}, ad && ad.city), state = input({'aria-label': 'State', maxlength: 2}, ad && ad.state), zip = input({'aria-label': 'ZIP', maxlength: 5, inputmode: 'numeric'}, ad && ad.zip), near = input({'aria-label': 'Search near', maxlength: 5, inputmode: 'numeric'}, home.zip);
-    edit('Home address', [field('Street', street, {cls: 'is-wide'}), field('City', city), field('State', state), field('ZIP', zip), field('Search near this ZIP', near, {hint: 'Searches start here. Use a ZIP in one of our ten cities.'})], () => (!/^\d{5}$/.test(near.value.trim()) ? 'Enter a five-digit ZIP to search near.' : street.value.trim() && !(city.value.trim() && /^[A-Za-z]{2}$/.test(state.value.trim()) && /^\d{5}$/.test(zip.value.trim())) ? 'Complete the city, the two-letter state and the ZIP.' : ['account.update', {home_zip: near.value.trim(), ...(street.value.trim() ? {address: {street: street.value.trim(), city: city.value.trim(), state: state.value.trim().toUpperCase(), zip: zip.value.trim()}} : {})}]), e => (e.code === 'not_found' ? zipRefusal(near.value.trim()).replace('Home ZIP code', 'Search near this ZIP') : '')); };
+    edit('Home address', [field('Street', street, {cls: 'is-wide'}), field('City', city), field('State', state), field('ZIP', zip), field('Search near this ZIP', near, {hint: 'Searches start here. Use a ZIP in one of our ten cities.'})], () => (!/^\d{5}$/.test(near.value.trim()) ? 'Enter a five-digit ZIP to search near.' : street.value.trim() && !(city.value.trim() && /^[A-Za-z]{2}$/.test(state.value.trim()) && /^\d{5}$/.test(zip.value.trim())) ? 'Complete the city, the two-letter state and the ZIP.' : ['account.update', {home_zip: near.value.trim(), ...(street.value.trim() ? {address: {street: street.value.trim(), city: city.value.trim(), state: state.value.trim().toUpperCase(), zip: zip.value.trim()}} : {})}]), e => (e.code === 'not_found' ? [zipRefusal(near.value.trim()).replace('Home ZIP code', 'Search near this ZIP'), near] : '')); };
   return accountPage(household, 'profile', {title: 'Your profile', heading: 'Profile', route: 'profile'}, h('div', {class: 'cards'},
     h('section', {class: 'card'}, h('div', {class: 'card-head'}, h('h2', {}, 'About you'), link('/account/family', {class: 'btn btn-outline btn-small'}, 'Edit')), dl([['Name', me.first_name ? full(me) : ''], ['Date of birth', me.birth_date ? dateLong(me.birth_date).replace(/^\w+, /, '') : ''], ['Sex', me.sex ? me.sex.charAt(0).toUpperCase() + me.sex.slice(1) : '']])),
     h('section', {class: 'card'}, h('div', {class: 'card-head'}, h('h2', {}, 'Contact details'), may('account.update', btn('Edit', contact))), dl([['Email', a.email], ['Phone', a.phone], ['Preferred language', a.preferred_language || 'No preference']])),

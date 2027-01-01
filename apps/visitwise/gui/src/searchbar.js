@@ -8,7 +8,7 @@ import {modal} from './dialog.js';
 import {read, allowed} from './bridge.js';
 import {carrierLogo} from './marks.js';
 import {specialtyIcon, relationshipLabel, planText, planType} from './meta.js';
-import {placeLabel, parsePlace, suggestPlaces, choicesIn} from './places.js';
+import {placeLabel, parsePlace, takenPlace, suggestPlaces} from './places.js';
 import {signedIn} from './session.js';
 import {navigate} from './router.js';
 
@@ -96,8 +96,8 @@ export function searchBar({variant = 'hero', values = {}, catalog = {}, househol
   };
   const care = h('input', {class: 'sb-input', type: 'text', placeholder: variant === 'hero' ? 'What do you need care for?' : 'Condition, procedure or doctor name',
     'aria-label': 'Condition, procedure or doctor name', autocomplete: 'off', value: labelOf()});
-  const where = h('input', {class: 'sb-input', type: 'text', placeholder: 'City, state or ZIP', 'aria-label': 'City, state or ZIP', autocomplete: 'off',
-    value: whereText || placeLabel(v, catalog, household) || placeLabel({zip: (household && household.home_zip) || ''}, catalog, household)});
+  const atFirst = whereText || placeLabel(v, catalog, household) || placeLabel({zip: (household && household.home_zip) || ''}, catalog, household);
+  const where = h('input', {class: 'sb-input', type: 'text', placeholder: 'City, state or ZIP', 'aria-label': 'City, state or ZIP', autocomplete: 'off', value: atFirst});
   const planChosen = () => {
     if (v.planLabel) return v.planLabel;
     const p = plans.find(x => x.id === v.plan);
@@ -195,17 +195,19 @@ export function searchBar({variant = 'hero', values = {}, catalog = {}, househol
     const r = await read('search.suggest', {query: text.slice(0, 100), ...(v.metro ? {metro: v.metro} : {})}).catch(() => null);
     return r ? (names = {...r, query: t}) : null;
   }
-  // `asking` holds the places of a name that several cities have: the list then asks which one, and the search goes on.
+  // `asking` holds the places an unfinished name may stand for: the list then asks which one, and the search goes on.
   let typed = false, asking = null, known = null, whereTimer = 0;
-  // Towns with offices are known to the page; the App knows the other towns and the neighborhoods.
+  const nearby = id => (metros.find(m => m.id === id) || {}).name || '';
+  const asOption = p => ({label: p.name + ', ' + p.state, sub: p.outside ? 'Outside our area, near ' + nearby(p.metro_id) : p.within ? 'In ' + p.within : 'Near ' + nearby(p.metro_id), metro: p.metro_id, city: p.outside ? p.name + ', ' + p.state : p.name});
+  // The App's places, the very name and the nearest first; the page's own list of towns with offices until it has answered. The
+  // ten city areas stand before both.
   const suggested = value => {
-    const mine = suggestPlaces(value, metros), more = known && known.query === norm(value) ? known.places.filter(p => !mine.some(o => o.metro === p.metro_id && norm(o.city || o.label) === norm(p.name))) : [];
-    return [...mine, ...more.map(p => ({label: p.name + ', ' + p.state, sub: p.outside ? 'Outside our area, near ' + ((metros.find(m => m.id === p.metro_id) || {}).name || '') : p.within ? 'In ' + p.within : 'Near ' + ((metros.find(m => m.id === p.metro_id) || {}).name || ''), metro: p.metro_id, city: p.outside ? p.name + ', ' + p.state : p.name}))].slice(0, 8);
+    const mine = suggestPlaces(value, metros), areas = mine.filter(o => o.kind === 'metro'), theirs = known && known.query === norm(value) ? known.places.map(asOption) : [];
+    return [...areas, ...theirs, ...mine.filter(o => o.kind !== 'metro' && !theirs.some(x => x.metro === o.metro && norm(x.label) === norm(o.label)))].slice(0, 8);
   };
-  const homeMetro = (household && household.metro && household.metro.id) || catalog.homeMetro || '';
-  const placeList = list(where, 'Places', value => [[asking ? 'More than one place has this name. Which one?' : value.trim() ? '' : 'Cities on Visitwise',
+  const placeList = list(where, 'Places', value => [[asking ? 'Which of these do you mean?' : value.trim() ? '' : 'Cities on Visitwise',
     (asking || (typed ? suggested(value) : suggestPlaces('', metros))).map(o => ({label: o.label, sub: o.sub, icon: 'pin',
-      pick: () => { const go = !!asking; asking = null; where.value = o.label; typed = true; chosen = o.metro && o.city ? {text: o.label, zip: '', city: o.city, metro: o.metro} : null; if (go) form.requestSubmit(); }}))]]);
+      pick: () => { const go = !!asking; asking = null; where.value = o.label; typed = true; chosen = o.metro ? {text: o.label, zip: '', city: o.city || '', metro: o.metro} : null; if (go) form.requestSubmit(); }}))]]);
   let chosen = null;                                                      // the place picked from the list, whatever else has its name
   const err = h('div', {class: 'sb-error', role: 'alert', hidden: true});
   where.addEventListener('focus', () => { typed = false; if (!asking) placeList.draw(); });
@@ -214,18 +216,24 @@ export function searchBar({variant = 'hero', values = {}, catalog = {}, househol
     clearTimeout(whereTimer);
     const text = where.value.trim(), t = norm(text);
     if (t.length < 3 || /^\d+$/.test(t) || !allowed('search.suggest')) return;
-    whereTimer = setTimeout(async () => { const r = await read('search.suggest', {query: text.slice(0, 100)}).catch(() => null); if (r && norm(where.value) === t) { known = {query: t, places: r.places || []}; placeList.draw(); } }, 220);
+    whereTimer = setTimeout(async () => { if (await placesOf(text) && norm(where.value) === t) placeList.draw(); }, 220);
   });
+  async function placesOf(text) {
+    const query = norm(text), r = known && known.query === query ? known : await read('search.suggest', {query: text.slice(0, 100)}).catch(() => null);
+    return r ? (known = {query, places: r.places || []}).places : null;
+  }
 
-  // A place that is not in the page's list of towns with offices: the App may still know it (a suburb, a neighborhood, or a
-  // name several cities have; where it took the one at home, the name alone goes on, so that the results say so).
+  // A typed name: the place the App takes for it, or else what it may be the beginning of.
   async function lookUp(text) {
-    try { const p = (await read('search', {city: text})).place; return p && p.metro ? {zip: '', city: p.outside ? p.city + ', ' + p.state : p.city || '', metro: (p.others || []).length ? '' : p.metro.id} : null; }
-    catch (e) { const xs = e.code === 'ambiguous_place' ? choicesIn(e.message) : []; return xs.length ? {choices: xs} : null; }
+    try { return takenPlace((await read('search', {city: text.slice(0, 80)})).place, text); } catch { /* no place has this name */ }
+    const xs = ((await placesOf(text)) || []).map(asOption);
+    return xs.length === 1 ? {zip: '', city: xs[0].city, metro: xs[0].metro} : xs.length ? {choices: xs} : null;
   }
   async function submit(ev) {
     ev.preventDefault();
-    const place = (chosen && chosen.text === where.value ? {zip: chosen.zip, city: chosen.city, metro: chosen.metro} : null) || parsePlace(where.value, metros, homeMetro) || await lookUp(where.value.trim());
+    // The place this search is already at stays what it is, whatever else has its name.
+    const same = where.value === atFirst && (v.city || v.metro) ? {text: atFirst, zip: v.zip || '', city: v.city || '', metro: v.metro || ''} : null, picked = chosen && chosen.text === where.value ? chosen : same;
+    const place = (picked && {zip: picked.zip, city: picked.city, metro: picked.metro}) || parsePlace(where.value, metros) || await lookUp(where.value.trim());
     if (!place) { err.textContent = 'We do not know this place. Enter a ZIP code, a town or a neighborhood in one of our ten city areas.'; err.hidden = false; where.focus(); placeList.box.hidden = true; return; }
     if (place.choices) { asking = place.choices; where.focus(); placeList.reset(); placeList.draw(); return; }
     // Words that were typed and not picked are searched as what they mean, as the marked suggestion says; else as a name.

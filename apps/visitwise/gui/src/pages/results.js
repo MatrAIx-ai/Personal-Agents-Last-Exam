@@ -7,7 +7,8 @@ import {read} from '../bridge.js';
 import {portrait, offersVideo} from '../avatar.js';
 import {createMap} from '../map.js';
 import {searchBar, searchHref, pickPlan} from '../searchbar.js';
-import {answerPlace, choicesIn} from '../places.js';
+import {answerPlace} from '../places.js';
+import {remark} from '../dialog.js';
 import {menu} from '../shell.js';
 import {catalog, starsOf, networkLine, factLine, dayGrid, providerHref, addressText, reasonsFor, specialtyById, factItems, refusalPage, pager, sideScroll, byReasonRank, metroName} from '../parts.js';
 import {addDays, rangeText, rangeWords, miles, count, localDate, dateShort, dateMedium, nextText, isDate, inWords} from '../format.js';
@@ -72,12 +73,6 @@ export function searchRefusal(e, st, {household, cat, navigate, hrefOf = searchH
     return refusalPage({code: e.code, title: 'These dates can’t be searched',
       line: 'A search covers at most 14 days, from today up to a year ahead. This link asks for ' + (isDate(st.from) && isDate(st.to) ? dateMedium(st.from) + ' to ' + dateMedium(st.to) : isDate(st.from) ? 'days from ' + dateMedium(st.from) + ' on' : 'dates that are not on the calendar') + '.',
       actions: [['Search the two weeks from today', again({from: '', to: ''})]]});
-  }
-  // A name several of the cities have ("Glendale"): the choices, not an error.
-  if (e && e.code === 'ambiguous_place' && st.city) {
-    const xs = choicesIn(msg);
-    return refusalPage({code: 'ambiguous_place', title: 'Which ' + st.city + ' do you mean?', line: 'More than one of our cities has a place with that name.',
-      actions: xs.length ? xs.map(o => [o.label, again({city: o.city, metro: o.metro})]) : [['See the cities we cover', '/locations']]});
   }
   if (!e || e.code !== 'not_found') return null;
   if ((m = /^No plan has the id (.+)\.$/.exec(msg)) && st.plan === m[1]) {
@@ -157,7 +152,7 @@ export function filterRow(st, cat, {go, today = '', result = {}}) {
     const [early, earlyRow] = box(st.early, 'Before 10 AM', nEarly), [late, lateRow] = box(st.late, 'After 5 PM', nLate);
     const days = WEEKDAYS.map(([v, label]) => ({v, n: countOf(fo.weekdays, v), row: box(picked.includes(v), label, countOf(fo.weekdays, v))})).filter(d => some(d.n, picked.includes(d.v)));
     const hint = h('span', {class: 'field-hint', role: 'alert', hidden: true});
-    const wrong = text => { hint.textContent = text; hint.hidden = false; input.focus(); };
+    const wrong = text => remark(hint, text);
     return h('div', {class: 'filter-pop'}, h('div', {class: 'filter-scroll'}, h('span', {class: 'field-label'}, 'Starting on'), input, onlyRow, hint,
       some(nEarly, st.early) || some(nLate, st.late) ? h('span', {class: 'field-label'}, 'Time of day') : null, some(nEarly, st.early) ? earlyRow : null, some(nLate, st.late) ? lateRow : null,
       days.length ? h('span', {class: 'field-label'}, 'Day of the week') : null, days.length ? h('div', {class: 'filter-days'}, days.map(d => d.row[1])) : null),
@@ -171,7 +166,8 @@ export function filterRow(st, cat, {go, today = '', result = {}}) {
   const reasonChip = chipMenu(reason ? reason.label : 'Visit reason', !!reason, close => radioList('f-reason',
     [['', 'Any reason'], ...reasons.map(r => [r.id, r.label])], st.reason, v => { close(); set({reason: v}); }));
   const specChip = chipMenu(spec ? spec.label : 'Specialty', !!spec, close => radioList('f-spec',
-    [['', 'Any specialty'], ...cat.specialties.filter(s => s.provider_count || s.id === st.specialty).sort((a, b) => a.label.localeCompare(b.label)).map(s => [s.id, s.label, s.provider_count])], st.specialty,
+    // No count: the catalog's is the whole city's, not what this search would find.
+    [['', 'Any specialty'], ...cat.specialties.filter(s => s.provider_count || s.id === st.specialty).sort((a, b) => a.label.localeCompare(b.label)).map(s => [s.id, s.label])], st.specialty,
     v => { close(); set({specialty: v, reason: ''}); }));
   // Without a distance: the whole city area, a borough or the main city as it is, and ten miles around any other place.
   const place = result.place || {}, whole = !!(st.metro && !st.city && !st.zip), only = place.city_only && st.radius !== 'in', town = place.city && st.city && !only ? place.city : '';
@@ -243,7 +239,7 @@ function providerRow(r, {st, today, backQuery, map, planLabel}) {
 }
 
 // Who comes before the soonest time, in words.
-const FIRST = result => ({primary_care: ' Primary care doctors come first.', children: ' Those who see children come first.'}[result.listed_first] || '');
+const FIRST = result => ({primary_care: ' Primary care doctors come first.', children: ' Those who see children come first.', older_people: ' Those who specialize in older people come first.'}[result.listed_first] || '');
 
 // An empty list, with the true reason (search's none_found) and what helps against it.
 function emptyList({st, result, cat, labels, planLabel, near, from, to, today, go}) {
@@ -259,6 +255,7 @@ function emptyList({st, result, cat, labels, planLabel, near, from, to, today, g
     unknown_words: ['Nothing here is called “' + st.q + '”', 'We know no kind of doctor, condition or procedure by these words, and nobody here has them in their name. Try a symptom, a kind of doctor or a last name.'],
     plan: [none('takes ' + (planLabel || 'this plan'), 'does not take ' + (planLabel || 'this plan')), why.next_date ? 'Somebody does from ' + dateMedium(why.next_date) + ' on.' : 'Later dates will not help. Choose another plan, or look without one.'],
     children_only: [n === 1 ? 'The one ' + noun(1) + ' here for this sees children and teens only' : 'The ' + Number(n).toLocaleString('en-US') + ' ' + noun(n) + ' here for this see children and teens only', 'Choose a child of your family as the patient, or look for another kind of doctor.'],
+    older_only: [n === 1 ? 'The one ' + noun(1) + ' here for this specializes in older people' : 'The ' + Number(n).toLocaleString('en-US') + ' ' + noun(n) + ' here for this specialize in older people', 'Choose somebody of 65 or more as the patient, or look for another kind of doctor.'],
     place: outside ? ['We do not cover ' + (result.place.city || near) + ' yet', 'Nobody we list is within ' + (result.place.radius_miles || 10) + ' miles of ' + near + '.' + (result.place.nearest ? ' The nearest place we cover is ' + result.place.nearest.label + ', about ' + count(result.place.nearest.miles, 'mile') + ' away.' : '')] : [(st.radius === 'in' || (result.place && result.place.city_only) ? 'No office in ' : 'No office within ' + ((result.place && result.place.radius_miles) || 10) + ' miles of ') + near, n ? count(n, noun(1), noun(2)) + ' in the city area ' + (n === 1 ? 'is' : 'are') + ' farther away. Look at a longer distance, or around another place.' : 'Look around another place.'],
     language: [none('is listed as speaking ' + languageName(st.lang), 'is not listed as speaking ' + languageName(st.lang)), 'Most records name no language at all. Remove this filter to see them.'],
     gender: [none('is ' + (st.gender === 'female' ? 'a woman' : 'a man') + ', as far as listed', 'is not ' + (st.gender === 'female' ? 'a woman' : 'a man')), 'Remove this filter to see them.'],
@@ -289,7 +286,7 @@ function emptyList({st, result, cat, labels, planLabel, near, from, to, today, g
   const timed = ['no_open_time', 'visit_type', 'hours', 'new_patients'].includes(why.because), wider = RADII.find(([v]) => Number(v) > ((result.place && result.place.radius_miles) || 10));
   return h('div', {class: 'results-empty', dataset: {empty: '1', because: why.because}},
     h('h2', {}, title), h('p', {class: 'muted'}, line),
-    (why.other_cities || []).length ? h('div', {class: 'chip-list'}, why.other_cities.map(c => link(searchHref({specialty: st.specialty, reason: st.reason, metro: c.metro_id}), {class: 'chip'}, metroName(c) + ' (' + c.provider_count.toLocaleString('en-US') + ')'))) : null,
+    (why.other_cities || []).length ? h('div', {class: 'chip-list'}, why.other_cities.map(c => link(searchHref({specialty: st.specialty, reason: st.reason, metro: c.metro_id}), {class: 'chip'}, metroName(c)))) : null,
     applied.length ? h('div', {class: 'applied'}, applied.map(([k, label]) => h('button', {type: 'button', class: 'chip is-on', 'aria-label': 'Remove ' + label,
       onclick: () => go({...st, [k]: typeof st[k] === 'boolean' ? false : '', ...(k === 'plan' ? {carrier: '', patient: ''} : {}), ...(k === 'specialty' ? {reason: ''} : {}), page: 1})}, label, icon('close', 'icon-sm')))) : null,
     h('div', {class: 'btn-row'}, outside && why.because === 'place' && result.place.nearest ? link(searchHref({...st, zip: '', city: result.place.nearest.city, metro: result.place.nearest.metro_id, radius: '', page: 1}), {class: 'btn btn-primary'}, 'Look around ' + result.place.nearest.label) : null,
@@ -310,7 +307,9 @@ export function resultsView(data, st, {go, backQuery, said = null}) {
   const slice = sliceFor((result.place && result.place.metro) || (household && household.metro));
   const rowsById = new Map();
   const wide = st.view === 'map';
-  const map = createMap({slice, round: true, center: result.place && (result.place.city || result.place.zip) ? result.place : null, expand: {label: wide ? 'Show list' : 'Expand map', icon: 'chevron-left', onclick: () => go({...st, view: wide ? '' : 'map'})}, label: 'Map of the ' + (result.results || []).length + ' clinicians on this page',
+  // Nobody to show: the distance that was looked at, so that the map names the towns in it.
+  const around = ((result.place && result.place.radius_miles) || 10) * 2.2 / 69;
+  const map = createMap({slice, round: true, ...((result.results || []).length ? {} : {span: Math.min(1, around)}), center: result.place && (result.place.city || result.place.zip) ? result.place : null, expand: {label: wide ? 'Show list' : 'Expand map', icon: 'chevron-left', onclick: () => go({...st, view: wide ? '' : 'map'})}, label: 'Map of the ' + (result.results || []).length + ' clinicians on this page',
     pins: (result.results || []).map(r => ({id: r.provider.id, lat: r.pin.lat, lng: r.pin.lng, index: r.pin.index, label: r.provider.display_name})),
     onPinEnter: id => { const el = rowsById.get(id); if (el) el.classList.add('is-hot'); },
     onPinLeave: id => { const el = rowsById.get(id); if (el) el.classList.remove('is-hot'); },
@@ -334,7 +333,7 @@ export function resultsView(data, st, {go, backQuery, said = null}) {
   const near = answerPlace(result.place) || labels.place, others = (result.place && result.place.others) || [];
   const notes = [said ? h('p', {class: 'results-said'}, 'Showing ' + (said.kind === 'specialty' ? inWords((specialtyById(cat, said.id) || {}).plural || said.label) : 'visits for ' + inWords(said.label)) + ' for “' + said.text + '”.' + FIRST(result)) : FIRST(result) ? h('p', {class: 'results-said'}, FIRST(result).trim()) : null,
     result.place && result.place.outside && total ? h('p', {class: 'results-said'}, near + ' is outside the area we cover. These are the nearest within ' + (result.place.radius_miles || 10) + ' miles.') : null,
-    others.length ? h('p', {class: 'results-said'}, 'Showing ' + near + ', the one near you. Not the one you meant? ', others.map((o, i) => [i ? ', ' : '', link(searchHref({...st, zip: '', city: o.city, metro: o.metro_id, page: 1}), {class: 'ulink'}, o.label)]), '.') : null];
+    others.length ? h('p', {class: 'results-said'}, 'Showing ' + near + '. Not the one you meant? ', others.map((o, i) => [i ? '; ' : '', link(searchHref({...st, ...(o.zip ? {zip: o.zip, city: '', metro: ''} : {zip: '', city: o.city, metro: o.metro_id}), page: 1}), {class: 'ulink'}, o.label)]), '.') : null];
   let list;
   if (!(result.results || []).length) list = emptyList({st, result, cat, labels, planLabel, near, from, to, today, go});
   else {

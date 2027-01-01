@@ -289,7 +289,8 @@ export async function bookPage(ctx) {
     upTo ? h('p', {class: 'np-note', dataset: {note: 'age'}}, upToText(p) + (patients.some(x => !tooOld(x)) ? '' : ' Nobody in your family is that young: let this time go, and look for a doctor for adults.')) : null,
     !patient ? null : h('p', {class: 'policy-note'}, status === 'returning'
       ? (patient ? patient.first_name : 'This patient') + ' has been seen at ' + prov.practice.name + ' before: this is a returning-patient visit.'
-      : (patient ? patient.first_name : 'This patient') + ' is new to ' + prov.practice.name + '.' + (p.accepting_new_today === false ? ' The clinician is not taking new patients today.' : '')), link('/account/family', {class: 'ulink small'}, 'Add someone to your family')]);
+      : (patient ? patient.first_name : 'This patient') + ' is new to ' + prov.practice.name + '.' + (p.accepting_new_today === false ? ' The clinician is not taking new patients today.' : '')), // The Family page leads back here, with what is chosen by then.
+      link('/account/family', {class: 'ulink small', onclick: ev => { ev.currentTarget.href = '/account/family?back=' + encodeURIComponent(location.pathname + location.search); }}, 'Add someone to your family')]);
   const s3 = step(3, 'coverage', 'How the visit is paid', selfPay ? 'Self-pay' : cov ? planText(cov.carrier_name, cov.plan_name) : '',
     h('div', {class: 'choice-list choice-list-1'},
       covs.length && !covs.some(usable) ? h('p', {class: 'np-note'}, (patient ? patient.first_name : 'This patient') + ' has no plan that ' + p.display_name + ' takes on ' + dateLong(visitDate) + '. You can pay for the visit yourself, or pick another day or doctor.') : null,

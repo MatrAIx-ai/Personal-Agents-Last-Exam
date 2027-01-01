@@ -76,7 +76,9 @@ links of notices), and an unknown record has its own page with a way on.
 - **Filters lead somewhere.** They offer the values the App counted for this search (`filter_options`); a kind of visit nobody
   has on the dates shown says so.
 - **The page tells what the App understood, and why a list is empty** (`understood_as`, `place.others` and `none_found` of
-  `visitwise.search`): a name two cities have, an everyday word, no one of that kind in the city, no open time on these dates.
+  `visitwise.search`): which of several places of one name was taken, an everyday word, no one of that kind in the city, no open time on these dates.
+- **A refused form shows its first error** in view and with the focus, on a phone too (`reveal` in `dialog.js`), and an error about one
+  field goes as soon as that field holds something else.
 - **Nothing that would be refused is chosen in advance.** A plan the clinician does not take cannot be picked, and a second visit
   of the same person at one time is asked about once more.
 - **Logging in is page state.** The App is told an email address. A password is checked for its length in the field and is

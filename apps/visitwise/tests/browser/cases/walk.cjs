@@ -65,7 +65,7 @@ test('search places: a town means ten miles around it, a neighborhood is known, 
   await chip('Distance').click();
   assert.equal(await page.locator('.filter-pop:visible').getByRole('radio', {name: 'Anywhere in Brooklyn'}).isChecked(), true);
   await look('Glendale');
-  assert.match(await textOf(main()), /Showing Glendale, CA, the one near you\. Not the one you meant\?/);
+  assert.match(await textOf(main()), /Showing Glendale, CA\. Not the one you meant\?/);
   const left = async l => Math.round((await l.boundingBox()).x);
   assert.equal(await left(main().locator('.results-said').first()), await left(main().locator('.results-count')), 'in line with the count above it');
   await act(page, main().getByRole('link', {name: 'Glendale, AZ'}));

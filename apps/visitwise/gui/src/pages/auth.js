@@ -4,7 +4,7 @@
 // account to someone who is not logged in: an address that is in use is told to log in, and nothing more.
 import {h, icon, link, denied, notHere} from '../dom.js';
 import {read, allowed} from '../bridge.js';
-import {inline, writer, settle, field, select, toast} from '../dialog.js';
+import {inline, writer, settle, remark, field, select, toast} from '../dialog.js';
 import {safeNext, signedIn} from '../session.js';
 import {instantLong, age, phoneOf} from '../format.js';
 import {BRAND} from '../meta.js';
@@ -23,13 +23,14 @@ function authPage({title, heading, line, fields, submit, tool, send, done, below
   const hint = h('p', {class: 'field-error', role: 'alert', hidden: true});
   const go = h('button', {type: 'submit', class: 'btn btn-primary btn-block'}, submit);
   if (tool && !allowed(tool)) denied(go);
+  const settled = () => { settle(hint, send); ui.settle(); };
   card.append(...[icon('logo', 'brand-mark'), h('h1', {}, heading), line ? h('p', {class: 'page-desc'}, line) : null, h('form', {novalidate: true, onsubmit: ev => {
     ev.preventDefault();
     const x = send();
-    hint.hidden = typeof x !== 'string';
-    if (typeof x === 'string') { hint.textContent = x; return; }
+    hint.hidden = true;
+    if (typeof x === 'string') { ui.clearError(); if (x) remark(hint, x); return; }
     w.submit(x[0], x[1], done);
-  }, oninput: () => settle(hint, send), onchange: () => settle(hint, send)}, fields, hint, ui.conflictBox, ui.errorBox, go), below].filter(Boolean));
+  }, oninput: settled, onchange: settled}, fields, hint, ui.conflictBox, ui.errorBox, go), below].filter(Boolean));
   return {title, frame: 'site', hero: 'cream', route: 'auth', cls: 'page-auth', flush: true, node: h('div', {class: 'auth'}, card)};
 }
 const TOO_YOUNG = 'You have to be 18 or older to open an account. A parent or guardian signs up, and adds you under Family.';
@@ -56,7 +57,7 @@ export async function signupPage(ctx) {
   return authPage({title: 'Sign up', heading: 'Create your account', line: 'Book visits, keep your doctors and see your insurance in one place.', wide: true, tool: 'session.sign_up', submit: 'Sign up',
     error: (e, u) => {
       const why = {not_found: zipRefusal(zip.value.trim()), under_age: TOO_YOUNG}[e.code];
-      if (why) { u.error(e, null, null, why); return true; }
+      if (why) { u.error(e, null, null, why); u.concerns(e.code === 'under_age' ? born : zip); return true; }
       if (!['account_exists', 'one_account'].includes(e.code)) return false; u.error(e, null, h('div', {class: 'btn-row'}, link(login, {class: 'btn btn-small btn-primary'}, 'Log in'), link('/password', {class: 'btn btn-small btn-outline'}, 'Forgot your password?'))); return true; },
     fields: [me ? h('p', {class: 'note-box'}, icon('info', 'icon'), h('span', {}, 'You are logged in as ' + me.first_name + ' ' + me.last_name + '. ', link('/account/profile', {class: 'ulink'}, 'Go to your account'), ', or log out first if this is for someone else.')) : null, h('div', {class: 'form-grid'}, field('First name', first), field('Last name', last), field('Email', email, {cls: 'is-wide'}), field('Password', pw.node, {cls: 'is-wide', hint: 'At least eight characters.'}), field('Date of birth', born), field('Sex', sex), field('Home ZIP code', zip), field('Phone (optional)', phone)),
       h('label', {class: 'check-line'}, agree, h('span', {}, 'I agree to the ', link('/about/terms', {}, 'terms'), ' and the ', link('/about/privacy', {}, 'privacy notice'), '.')), h('p', {class: 'muted small'}, NOTE)],
