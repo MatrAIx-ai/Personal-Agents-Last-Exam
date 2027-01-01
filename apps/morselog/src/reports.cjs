@@ -65,14 +65,14 @@ const measured = (r, entries) => entries.map(e => {
 const sum = list => list.reduce((a, x) => a + x, 0);
 const mean = list => (list.length ? sum(list) / list.length : null);
 
-// How much of its target a nutrient met, 0 to 1: the share of the minimum reached, or, above the maximum, the maximum's
-// share of the amount. null when it has no target or fewer than half of the day's foods report it.
-function met(row, value, gap, entries) {
-  if ((row.minimum === null && row.maximum === null) || value === null) return null;
-  if (row.maximum !== null && value > row.maximum) return row.maximum / value;
-  if (row.minimum !== null && value >= row.minimum) return 1;
+// How much of its target a nutrient met, 0 to 1: the share of the target or the minimum reached, or, above the most it may
+// be, that limit's share of the amount. null when it has no target or fewer than half of the day's foods report it.
+function met({target, low, high}, value, gap, entries) {
+  if ((low === null && high === null) || value === null) return null;
+  if (high !== null && value > high) return high / value;
+  if (low !== null && value >= low) return target ? Math.min(1, value / target) : 1;
   if (nutrients.mostlyMissing(gap, entries)) return null;
-  return row.minimum ? value / row.minimum : 1;
+  return low ? value / (target ?? low) : 1;
 }
 
 // A balance counts the foods that report every nutrient in it, and needs at least half of the day's foods to. Recipes are
@@ -86,8 +86,9 @@ function balanceOf(b, items) {
 const perDay = (b, value, days) => (b.unit === null || value === null ? value : round(value / days));
 const balancesOf = (items, days = 1) => BALANCES.map(b => ({id: b.id, name: b.name, value: perDay(b, balanceOf(b, items), days), unit: b.unit, scale_min: b.scale[0],
   scale_max: b.scale[1], low: b.low, high: b.high, note: b.note}));
-function scoresOf(rows, totals, entries) {
-  const share = new Map(rows.map(row => [row.nutrient, met(row, totals.nutrients[row.nutrient], totals.gaps[row.nutrient], entries)]));
+// `goals`: nutrient id -> what the day is measured against (src/targets.cjs).
+function scoresOf(goals, totals, entries) {
+  const share = new Map([...new Set(SCORES.flatMap(([, , list]) => list))].map(id => [id, met(goals.get(id), totals.nutrients[id], totals.gaps[id], entries)]));
   const scores = SCORES.map(([id, name, list]) => {
     const parts = list.map(n => share.get(n)).filter(x => x !== null && x !== undefined);
     return {id, name, score: entries && parts.length * 2 >= list.length ? Math.round(mean(parts) * 100) : null, nutrients: [...list]};
@@ -96,7 +97,7 @@ function scoresOf(rows, totals, entries) {
 }
 function analyse(state, date) {
   const {isLive} = diary(), items = measured(resolver(state), state.entries.filter(e => e.date === date && isLive(e)));
-  const totals = nutrients.totals(items), rows = targets.forDate(state, date).rows, {scores, share} = scoresOf(rows, totals, items.length);
+  const totals = nutrients.totals(items), {rows, internal} = targets.forDate(state, date), {scores, share} = scoresOf(internal.goals, totals, items.length);
   return {entries: items.length, totals, rows, share, analysis: {scores, balances: balancesOf(items)}};
 }
 // The target scores and nutrient balances of one day (also in diary.get as `analysis`).
@@ -117,8 +118,8 @@ function scoresGet(ctx, state, args) {
   const used = new Set([...SCORES.flatMap(([, , list]) => list), ...BALANCES.flatMap(b => b.needs)]);
   return {date, entries: day.entries, ...day.analysis, sources: SOURCES.map(s => ({...s})),
     nutrients: day.rows.filter(row => used.has(row.nutrient)).map(row => {
-      const part = day.entries ? day.share.get(row.nutrient) : null;
-      return {nutrient: row.nutrient, name: row.name, unit: row.unit, value: day.totals.nutrients[row.nutrient], minimum: row.minimum, maximum: row.maximum,
+      const part = day.entries ? day.share.get(row.nutrient) ?? null : null;
+      return {nutrient: row.nutrient, name: row.name, unit: row.unit, value: day.totals.nutrients[row.nutrient], target: row.target, minimum: row.minimum, maximum: row.maximum,
         percent: part === null ? null : round(part * 100), missing: day.totals.missing[row.nutrient]};
     })};
 }
@@ -141,11 +142,6 @@ function entriesByDate(state, from, to) {
   for (const list of byDate.values()) list.sort((a, b) => Date.parse(a.logged_at) - Date.parse(b.logged_at) || (a.id < b.id ? -1 : 1));
   return byDate;
 }
-function waterByDate(state) {
-  const byDate = new Map();
-  for (const w of state.water) byDate.set(w.date, (byDate.get(w.date) || 0) + w.ml);
-  return byDate;
-}
 // The account without the weight readings that cannot matter from `from` on: the expenditure of a date looks through all
 // of them, so a run of days is much faster with the few that can.
 function withWeightsFrom(state, from) {
@@ -154,27 +150,26 @@ function withWeightsFrom(state, from) {
   return {...state, biometrics: state.biometrics.filter(b => b === last || !before(b))};
 }
 
-// Energy has one target, not a range: a day is within it when it is no more than 10% away.
-function judgeEnergy(target, value) {
-  if (target === null) return 'unset';
-  return value > target * 1.1 ? 'over' : value < target * 0.9 ? 'under' : 'within';
-}
-// One nutrient: `days` are the counted days [{date, value, missing, gap, entries, row, status}], `plans` every day's limits.
+// The limits of one day as a report lists them. Energy and a macro split have one number, which is then both.
+const limitsOf = (goal, row) => ({minimum: goal.target ?? row?.minimum ?? null, maximum: goal.target ?? row?.maximum ?? null, basis: targets.basisOf(goal)});
+// One nutrient: `days` are the counted days [{date, value, missing, gap, entries, limits, status}], `plans` every day's limits.
 function nutrientSummary(id, days, plans) {
-  const info = nutrients.info(id), known = days.filter(d => d.value !== null), count = status => days.filter(d => d.status === status).length;
+  const info = nutrients.describe(id), known = days.filter(d => d.value !== null), count = status => days.filter(d => d.status === status).length;
   const pick = better => {
     const best = known.reduce((a, d) => (a === null || better(d.value, a.value) ? d : a), null);
     return best && {date: best.date, value: best.value};
   };
-  const side = key => { const list = days.map(d => d.row[key]).filter(x => x !== null); return list.length ? round(mean(list)) : null; };
+  // The average of the limits is over the same days as the average of the amounts, so the two can be compared.
+  const side = key => round(mean((known.length ? known : days).map(d => d.limits[key]).filter(x => x !== null)));
+  const against = known.filter(d => d.limits.basis > 0), basis = sum(against.map(d => d.limits.basis));
   const periods = [];
-  for (const {date, row} of plans) {
+  for (const {date, limits: {minimum, maximum}, set_by} of plans) {
     const last = periods[periods.length - 1];
-    if (last && last.minimum === row.minimum && last.maximum === row.maximum && last.set_by === row.set_by) last.to = date;
-    else periods.push({from: date, to: date, minimum: row.minimum, maximum: row.maximum, set_by: row.set_by});
+    if (last && last.minimum === minimum && last.maximum === maximum && last.set_by === set_by) last.to = date;
+    else periods.push({from: date, to: date, minimum, maximum, set_by});
   }
   return {nutrient: id, name: info.name, unit: info.unit, group: info.group, average: round(mean(known.map(d => d.value))),
-    lowest: pick((a, b) => a < b), highest: pick((a, b) => a > b), minimum: side('minimum'), maximum: side('maximum'),
+    lowest: pick((a, b) => a < b), highest: pick((a, b) => a > b), minimum: side('minimum'), maximum: side('maximum'), percent: basis ? round(100 * sum(against.map(d => d.value)) / basis) : null,
     days_averaged: known.length, days_partial: known.filter(d => d.missing).length, days_low_coverage: known.filter(d => nutrients.mostlyMissing(d.gap, d.entries)).length,
     days_under: count('under'), days_within: count('within'), days_over: count('over'), days_not_judged: count('not_reported') + count('unset'), targets: periods};
 }
@@ -221,12 +216,14 @@ function rangeOf(ctx, state, args) {
 const accountOf = state => ({display_name: state.profile.display_name, timezone: state.profile.time_zone});
 // The nutrients the diary shows: the registry's default, or the person's own choice.
 const isShown = (state, n) => state.settings.visible_nutrients[n.id] ?? n.visible;
+const shownIn = (state, id) => isShown(state, nutrients.info(id === 'net_carbs' ? 'carbs' : id));
 function summary(ctx, state, args) {
   const {from, to} = rangeOf(ctx, state, args), basis = args.days ?? 'logged', daily = args.daily !== false, listFoods = args.foods === true;
   checkReportRange(from, to);
   if (listFoods) checkReportRange(from, to, MAX_FOOD_DAYS);
-  const ids = [...new Set(args.nutrients || [...MAIN, ...state.settings.highlighted])];
-  const {judge, addWater, dayTotals} = diary(), r = resolver(state), entries = entriesByDate(state, from, to), plan = targets.planner(state);
+  // Whoever counts net carbs sees them beside carbs: their target is for those.
+  const net = state.settings.carbs === 'net', ids = [...new Set((args.nutrients || [...MAIN, ...state.settings.highlighted]).flatMap(id => (net && id === 'carbs' ? ['carbs', 'net_carbs'] : [id])))];
+  const {addWater, dayTotals, waterByDate} = diary(), r = resolver(state), entries = entriesByDate(state, from, to), plan = targets.planner(state);
   const records = new Map(state.days.map(d => [d.date, d])), water = waterByDate(state), burned = activity().burner(state);
   const minutes = new Map();
   for (const e of state.exercise) minutes.set(e.date, [...(minutes.get(e.date) || []), e.minutes]);
@@ -235,24 +232,22 @@ function summary(ctx, state, args) {
   for (const date of datesIn(from, to)) {
     const list = entries.get(date) || [], record = records.get(date), status = record ? record.status : 'open';
     const counted = list.length > 0 && (basis === 'logged' || status === 'completed');
-    const target = plan(date), limits = new Map(target.rows.map(row => [row.nutrient, row]));
-    limits.set('energy', {minimum: target.energy.kcal, maximum: target.energy.kcal, set_by: target.energy.set_by});
+    const {rows: own, energy, internal: {goals}} = plan(date), rowOf = new Map(own.map(row => [row.nutrient, row])), goal = id => goals.get(id) || targets.NO_GOAL, limits = new Map(ids.map(id => [id, limitsOf(goal(id), rowOf.get(id))]));
     const day = {date, status, counted, entries: list.length, values: {}, partial: [], under: [], over: [], exercise_minutes: sum(minutes.get(date) || []),
       exercise_kcal: burned(date), water_ml: round(water.get(date) || 0)};
-    for (const [id, s] of series) s.plans.push({date, row: limits.get(id)});
+    for (const [id, s] of series) s.plans.push({date, limits: limits.get(id), set_by: id === 'energy' ? energy.set_by : rowOf.get(id)?.set_by ?? null});
     if (list.length) {
       const totals = dayTotals(r, list);
       addWater(totals, day.water_ml, state.settings);
       for (const [id, s] of series) {
-        const row = limits.get(id), value = totals.nutrients[id], missing = totals.missing[id], gap = totals.gaps[id];
-        const verdict = id === 'energy' ? judgeEnergy(row.minimum, value) : judge(row, value, gap, list.length);
+        const {value, missing, gap} = nutrients.amountOf(totals, id, state.settings), verdict = targets.judge(goal(id), value, gap, list.length);
         day.values[id] = value;
         if (value !== null && missing) day.partial.push(id);
         if (verdict === 'over' || verdict === 'under') day[verdict].push(id);
-        if (counted) s.days.push({date, value, missing, gap, entries: list.length, row, status: verdict});
+        if (counted) s.days.push({date, value, missing, gap, entries: list.length, limits: limits.get(id), status: verdict});
       }
       if (counted) {
-        scores.push(scoresOf(target.rows, totals, list.length).scores);
+        scores.push(scoresOf(goals, totals, list.length).scores);
         items.push(...measured(r, list));
       }
     }
@@ -270,7 +265,7 @@ function summary(ctx, state, args) {
   return {
     from, to, today: today(ctx, state), account: accountOf(state), basis, counts: {days: rows.length, logged: rows.filter(d => d.entries).length, completed: rows.filter(d => d.status === 'completed').length,
       counted: rows.filter(d => d.counted).length},
-    nutrients: ids.map(id => ({...nutrientSummary(id, series.get(id).days, series.get(id).plans), shown: isShown(state, nutrients.info(id))})),
+    nutrients: ids.map(id => ({...nutrientSummary(id, series.get(id).days, series.get(id).plans), shown: shownIn(state, id)})),
     analysis: {scores: SCORES.map(([id, name, list], i) => ({id, name, score: known(i).length ? Math.round(mean(known(i))) : null, nutrients: [...list]})),
       balances: balancesOf(items, scores.length)},
     exercise: {days: active.length, entries: sum(active.map(d => minutes.get(d.date).length)), minutes: round(sum(active.map(d => d.exercise_minutes))),
@@ -341,9 +336,8 @@ function dashboard(ctx, state) {
   const plan = targets.planner(state), burned = activity().burner(state), light = withWeightsFrom(state, from);
   const history = datesIn(from, now).map(date => {
     const list = measured(r, entries.get(date) || []), consumed = round(sum(list.map(i => i.factor * (i.food.nutrients.energy ?? 0)))), exercise = burned(date);
-    const {kcal} = plan(date).energy;
     return {date, entries: list.length, consumed, burned: body().expenditure(light, date, exercise, consumed).total, exercise,
-      target: kcal === null ? null : round(kcal + (state.settings.energy.add_exercise ? exercise : 0))};
+      target: plan(date).internal.day_kcal};
   });
   const {date: _date, ...last} = history[history.length - 1], fasting = activity().reads['fasting.get'](ctx, state, {}), f = fasting.current;
   return {
@@ -373,7 +367,7 @@ function cell(value) {
 const csv = rows => rows.map(row => row.map(cell).join(',') + '\r\n').join('');
 const column = id => { const n = nutrients.info(id); return n.name + ' (' + n.unit + ')'; };
 // The last column: the nutrients whose figure in the row is a lower bound, because some foods or ingredients do not report them.
-const PARTLY = 'Partly reported', partly = ids => ids.map(id => nutrients.info(id).name).join('; ');
+const PARTLY = 'Partly reported', partly = ids => ids.map(id => nutrients.describe(id).name).join('; ');
 function localTime(state) {
   const format = new Intl.DateTimeFormat('en-GB', {timeZone: state.profile.time_zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23'});
   return instant => format.format(new Date(instant));

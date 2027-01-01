@@ -47,6 +47,8 @@ const category = {type: 'string', pattern: '^[a-z0-9][a-z0-9_-]{0,63}$'};
 const unit = str(1, 120);
 const meal = oneOfValues(...MEALS);
 const nutrientId = oneOfValues(...NUTRIENTS);
+// Beside the registry, what a day is compared with may be net carbs (carbs less fiber and the like), for a person who counts those.
+const comparedId = oneOfValues(...NUTRIENTS, 'net_carbs'), COMPARED = NUTRIENTS.length + 1;
 const foodRef = obj({id, version: int(1)});
 const portion = obj({label: unit, grams: nonneg});
 // A portion or serving as tools return it. grams is null for a restaurant food whose weight is not published (`per: 'serving'`).
@@ -98,7 +100,7 @@ const correction = obj({id, food_id: id, from_version: int(1), to_version: int(2
   unit: str(1, 20), per: {const: '100 g'}, note: str(0, 500), at: instant});
 // The records of the feature areas (exercise, water, fasts, meals, goals, sharing, settings): tools/contract/state.cjs.
 const P = {APP, NUTRIENTS, TARGET_NUTRIENTS, REQUIRED_NUTRIENTS, MEALS, MASS_UNITS, MEASURE_KINDS, measureKind, readingUnit, GLUCOSE_CONTEXTS, ID, id, date, instant, num, nonneg,
-  bool, int, str, nullable, oneOfValues, obj, arr, map, openMap, omit, category, unit, meal, nutrientId, foodRef, portion, portionView, versionStamp, macros, ingredient};
+  bool, int, str, nullable, oneOfValues, obj, arr, map, openMap, omit, category, unit, meal, nutrientId, comparedId, COMPARED, foodRef, portion, portionView, versionStamp, macros, ingredient};
 const area = require('./contract/state.cjs')(P);
 const COUNTERS = ['entry', 'custom_food', 'recipe', 'target_version', 'biometric', 'catalog_correction', ...area.counters];
 const counters = {type: 'object', properties: Object.fromEntries(COUNTERS.map(k => [k, int(0)])), required: COUNTERS, additionalProperties: false};
@@ -182,7 +184,8 @@ const readingView = obj({id, kind: measureKind, name: str(1, 80), category: oneO
   source: oneOfValues('manual', 'device'), device_label: nullable(str(1, 120)), rev: int(1),
   preferred: obj({unit: readingUnit, values: readingValues})});
 const setBy = nullable(oneOfValues('default', 'self', 'professional'));
-const targetRowProps = {nutrient: nutrientId, name: str(1, 100), unit: str(1, 20), group: str(1, 40), order: int(0),
+const targetRowProps = {nutrient: comparedId, name: str(1, 100), unit: str(1, 20), group: str(1, 40), order: int(0),
+  target: {...nullable(num), description: 'The one amount the day is compared with, the grams of the macro split in effect. null: the minimum and maximum are what counts.'},
   minimum: nullable(num), maximum: nullable(num), set_by: setBy, minimum_set_by: setBy, maximum_set_by: setBy, override: bool,
   default_minimum: nullable(num), default_maximum: nullable(num)};
 const targetRow = obj(targetRowProps);
@@ -253,7 +256,7 @@ tool('diary.get', true, '', {date}, {});   // completed below, once the areas ha
 tool('diary.range', true,
   'Summarize each date from `from` to `to` (inclusive, at most 92 days): day status, live entry count, energy, nutrients over or under the targets in effect that day, whether a note exists, whether a fast touches the day, and the phase of the menstrual cycle while the person tracks it (otherwise null).',
   {from: date, to: date}, {from: date, to: date, days: arr(obj({date, status: oneOfValues('open', 'completed', 'reopened'),
-    entries: int(0), energy: num, over: arr(nutrientId, NUTRIENTS.length), under: arr(nutrientId, NUTRIENTS.length), has_note: bool, fasting: bool, cycle_phase: nullable(oneOfValues('period', 'follicular', 'luteal'))}), 92)},
+    entries: int(0), energy: num, over: arr(comparedId, COMPARED), under: arr(comparedId, COMPARED), has_note: bool, fasting: bool, cycle_phase: nullable(oneOfValues('period', 'follicular', 'luteal'))}), 92)},
   ['from', 'to']);
 tool('foods.search', true,
   'Search loggable foods by name in the catalog (USDA foods, packaged products and restaurant items among them), active custom foods and active recipes. Case, accents, apostrophes and hyphens do not matter, singular and plural match each other, and every query word must appear. source narrows the search: common (USDA Foundation, SR Legacy and Survey foods), branded (packaged products by label), restaurant (restaurant and fast-food items), survey (the USDA Survey set, foods as eaten), beverages (every drink), supplements (protein powders and shakes, nutrition drinks, meal replacements and electrolyte mixes; USDA lists no vitamin pills), custom, recipes or favorites; scope (all, catalog, custom, recipes) is the older form, give one of the two. category keeps one food category. filters keep foods by a nutrient per serving or per 100 g; foods that do not report it are excluded. sort "relevance" ranks names whose first comma segment is the query, then names starting with it as a word (or whose first two segments are its words in another order, or, for a brand, whose product starts with it), then names containing it as a word, then other matches; within these, generic foods come before branded ones, then fewer comma segments, then the shorter name. "recent" lists the most recently updated custom foods and recipes first (catalog foods last), "name" is alphabetical. Default: "recent" for an empty query in custom or recipes, the latest favourite first for an empty query in favorites, otherwise "relevance" (alphabetical when the query is empty).',
@@ -269,8 +272,8 @@ tool('recipes.list', true, 'List recipes, most recently updated first, with serv
 tool('recipes.get', true, 'Read one recipe version (default: latest) with its ingredients (amount, weight, energy and the portions of each food), the serving, the note and the nutrition per serving.',
   {recipe_id: id, version: int(1)}, {recipe: recipeView}, ['recipe_id']);
 tool('targets.get', true,
-  'Read the targets in effect on a date (default: today): energy, macros and each nutrient minimum/maximum with who set it (default, self or professional) and whether it overrides a professional limit, plus the profile facts the defaults use on that date (age, latest weight, pregnancy or lactation).',
-  {date}, {date, version_id: nullable(id), effective_from: nullable(date), rows: arr(targetRow, NUTRIENTS.length),
+  'Read the targets in effect on a date (default: today): energy, macros and each nutrient minimum/maximum with who set it (default, self or professional) and whether it overrides a professional limit, plus the profile facts the defaults use on that date (age, latest weight, pregnancy or lactation). A macro split in effect gives protein, fat and carbs (or net_carbs, a row of its own for a person who counts net carbs) a `target` in grams: a day is within it up to 10% either way, a professional\'s limit still holds, and the general range for that macro does not apply.',
+  {date}, {date, version_id: nullable(id), effective_from: nullable(date), rows: arr(targetRow, COMPARED),
     energy: energyTarget, macros: macroTarget,
     defaults_source: obj({group: nullable(id), sources: arr(obj({id, title: str(1, 300), url: str(1, 500)}), 60)}),
     profile: profileView});
@@ -332,7 +335,7 @@ diaryGet.outputSchema = output(true, {date, today: date, account, day: dayView,
   meals: obj(Object.fromEntries(MEALS.map(m => [m, arr(entryView, 2000)]))), biometrics: arr(readingView, 500),
   exercise: arr(views.exerciseView, 500), fasts: arr(views.fastView, 50), water: views.waterView,
   totals: obj({nutrients: nutrientValues, missing: missingCounts, entries: int(0)}),
-  targets: obj({version_id: nullable(id), effective_from: nullable(date), plan: views.planView, rows: arr(diaryRow, NUTRIENTS.length)}),
+  targets: obj({version_id: nullable(id), effective_from: nullable(date), plan: views.planView, rows: arr(diaryRow, COMPARED)}),
   energy: obj({consumed: num, target: nullable(num), remaining: nullable(num), exercise: num, balance: nullable(num)}),
   expenditure: views.expenditureView,
   macros: obj({mode: nullable(oneOfValues('grams', 'percent')), carbs_as: oneOfValues('total', 'net'), protein: macroProgress, carbs: macroProgress, fat: macroProgress}),

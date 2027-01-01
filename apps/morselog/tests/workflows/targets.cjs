@@ -11,8 +11,11 @@ test('targets: the seed resolves professional, self and default rows for a date'
   const f = fixture();
   const t = f.call(T('targets.get'), {date: DAY});
   assert.deepEqual([t.date, t.version_id, t.effective_from], [DAY, 'tv-0003', '2026-11-01']);
-  assert.equal(t.rows.length, catalog().registry.length - 1, 'every nutrient except energy has a row');
-  assert.deepEqual(t.rows.map(r => r.nutrient), catalog().registry.filter(n => n.id !== 'energy').map(n => n.id));
+  // Every nutrient but energy has a row, and this person counts net carbs, which have their own beside carbs.
+  assert.deepEqual(t.rows.map(r => r.nutrient), catalog().registry.filter(n => n.id !== 'energy').flatMap(n => (n.id === 'carbs' ? ['carbs', 'net_carbs'] : [n.id])));
+  // The split is the target; the general range gives way to it but is still named.
+  assert.deepEqual(['protein', 'net_carbs', 'carbs', 'fat'].map(id => [row(t, id).target, row(t, id).minimum, row(t, id).maximum]), [[125, null, null], [225, null, null], [null, null, null], [t.macros.grams.fat, null, null]]);
+  assert.ok(row(t, 'carbs').default_minimum > 0 && row(t, 'protein').set_by === 'self');
   const sodium = row(t, 'sodium');
   assert.deepEqual([sodium.maximum, sodium.maximum_set_by, sodium.set_by, sodium.override], [1500, 'professional', 'professional', false]);
   const fiber = row(t, 'fiber');
@@ -24,7 +27,7 @@ test('targets: the seed resolves professional, self and default rows for a date'
   for (const r of t.rows) {
     if (r.minimum_set_by === 'default') assert.equal(r.minimum, r.default_minimum);
     if (r.maximum_set_by === 'default') assert.equal(r.maximum, r.default_maximum);
-    if (r.minimum === null && r.maximum === null) assert.equal(r.set_by, null, 'a nutrient with no source value is "Not set"');
+    if (r.target === null && r.minimum === null && r.maximum === null) assert.equal(r.set_by, null, 'a nutrient with no source value is "Not set"');
   }
   // Before any version, only defaults apply.
   const early = f.call(T('targets.get'), {date: '2024-12-31'});
@@ -80,7 +83,7 @@ test('targets: macro defaults follow the documented rule (RDA vs AMDR, protein p
   const d17 = f.call(T('targets.get'), {date: '2026-11-17'});     // 150.2 lb on 2026-11-17
   close(row(d17, 'protein').default_minimum, 1.2 * 150.2 * 0.45359237);
   const none = row(f.call(T('targets.get'), {date: '2026-11-13'}), 'protein');
-  assert.deepEqual([none.minimum, none.maximum, none.set_by], [null, null, null]);
+  assert.deepEqual([none.default_minimum, none.default_maximum, none.target], [null, null, 125]);
 });
 
 test('targets: the default energy uses the DRI row for sex, age and activity, open-ended for 76 and older', () => {

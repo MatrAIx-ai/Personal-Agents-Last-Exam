@@ -165,32 +165,40 @@ function withPlan(v, layers) {
   };
 }
 
+// The limit a professional set for a side of a nutrient, or null.
+const heldLimit = (sides, side) => sides?.professional[side]?.value ?? null;
 // A gram target kept inside the limits a professional set for that nutrient.
 function withinLimit(grams, sides) {
-  const limit = side => sides?.professional[side]?.value ?? null;
-  if (limit('maximum') !== null) grams = Math.min(grams, limit('maximum'));
-  return limit('minimum') !== null ? Math.max(grams, limit('minimum')) : grams;
+  const low = heldLimit(sides, 'minimum'), high = heldLimit(sides, 'maximum');
+  if (high !== null) grams = Math.min(grams, high);
+  return low !== null ? Math.max(grams, low) : grams;
+}
+
+// What a day is measured against, for each nutrient: {target, low, high}. Energy and the grams of a macro split are one
+// number, met up to a tenth either way, but never beyond a professional's limit; any other target is a range.
+const ROOM = 0.1;
+const goalAt = (target, sides) => ({target, low: Math.max(target * (1 - ROOM), heldLimit(sides, 'minimum') ?? 0), high: Math.min(target * (1 + ROOM), heldLimit(sides, 'maximum') ?? Infinity)});
+const NO_GOAL = {target: null, low: null, high: null};
+// What a percent is a percent of: the one number, else the minimum, else the maximum.
+const basisOf = goal => goal.target ?? goal.low ?? goal.high;
+// Only reported values count toward a target, so a sum can only be too low: `over` always holds, but `under` (or staying
+// below a maximum) says nothing when no food, or fewer than half of them, reports the nutrient: that is `not_reported`. `gap`
+// is how many foods' worth is missing, the same for a food without the value and for the ingredients of a recipe.
+function judge({low, high}, value, gap, entries) {
+  if (low === null && high === null) return 'unset';
+  if (high !== null && value !== null && value > high) return 'over';
+  if (low !== null && value !== null && value >= low) return 'within';
+  if (value === null || nutrients.mostlyMissing(gap, entries)) return 'not_reported';
+  return low !== null ? 'under' : 'within';
 }
 
 const RANK = {professional: 3, self: 2, default: 1};
-function resolveDate(state, list, weights, plans, date) {
+// Everything about the targets of one date. Every page, report and suggestion takes them from here (planner, forDate), so none
+// can measure a day against other numbers than the diary does.
+function resolveDate(state, list, weights, plans, exercise, date) {
   const v = fromVersions(list, date), {energy, macros: split, plan, held} = withPlan(v, plans(date));
   const d = defaultsFor(state, date, weights, energy ? energy.kcal : null);
   const kcal = energy ? energy.kcal : d.kcal;
-  const rows = nutrients.registry().filter(n => n.id !== 'energy').map(n => {
-    const s = v.sides[n.id], def = d.sides[n.id] || {minimum: null, maximum: null}, row = {};
-    let override = false;
-    for (const side of SIDES) {
-      if (s && s[side]) { row[side] = s[side].value; row[side + '_set_by'] = s[side].set_by; override = override || s[side].override; }
-      else if (def[side] !== null) { row[side] = def[side]; row[side + '_set_by'] = 'default'; }
-      else { row[side] = null; row[side + '_set_by'] = null; }
-    }
-    const best = [row.minimum_set_by, row.maximum_set_by].filter(Boolean).sort((a, b) => RANK[b] - RANK[a])[0] || null;
-    return {nutrient: n.id, name: n.name, unit: n.unit, group: n.group, order: n.order,
-      minimum: row.minimum === null ? null : round(row.minimum), maximum: row.maximum === null ? null : round(row.maximum),
-      set_by: best, minimum_set_by: row.minimum_set_by, maximum_set_by: row.maximum_set_by, override,
-      default_minimum: def.minimum, default_maximum: def.maximum};
-  });
   let macros = null;
   if (split) {
     const grams = {};
@@ -201,19 +209,43 @@ function resolveDate(state, list, weights, plans, date) {
     }
     macros = {mode: split.mode, protein: split.protein, carbs: split.carbs, fat: split.fat, grams, set_by: split.set_by, version_id: split.version_id};
   }
+  // The carbs of a split are net carbs for a person who counts those. The general range gives way to a split either way.
+  const net = state.settings.carbs === 'net', splitGrams = id => (macros && MACROS.includes(id) ? macros.grams[id] : null);
+  const rows = nutrients.registry().filter(n => n.id !== 'energy').flatMap(n => {
+    const s = v.sides[n.id], usual = d.sides[n.id] || {minimum: null, maximum: null}, row = {}, grams = splitGrams(n.id), target = net && n.id === 'carbs' ? null : grams;
+    const def = grams === null ? usual : {minimum: null, maximum: null};
+    let override = false;
+    for (const side of SIDES) {
+      if (s && s[side]) { row[side] = s[side].value; row[side + '_set_by'] = s[side].set_by; override = override || s[side].override; }
+      else if (def[side] !== null) { row[side] = def[side]; row[side + '_set_by'] = 'default'; }
+      else { row[side] = null; row[side + '_set_by'] = null; }
+    }
+    const best = [row.minimum_set_by, row.maximum_set_by, target === null ? null : macros.set_by].filter(Boolean).sort((a, b) => RANK[b] - RANK[a])[0] || null;
+    const own = {nutrient: n.id, name: n.name, unit: n.unit, group: n.group, order: n.order, target,
+      minimum: row.minimum === null ? null : round(row.minimum), maximum: row.maximum === null ? null : round(row.maximum),
+      set_by: best, minimum_set_by: row.minimum_set_by, maximum_set_by: row.maximum_set_by, override,
+      default_minimum: usual.minimum, default_maximum: usual.maximum};
+    return !net || n.id !== 'carbs' ? [own] : [own, {...own, nutrient: nutrients.NET_CARBS.id, name: nutrients.NET_CARBS.name, target: grams, minimum: null, maximum: null,
+      set_by: grams === null ? null : macros.set_by, minimum_set_by: null, maximum_set_by: null, override: false, default_minimum: null, default_maximum: null}];
+  });
+  // With "add exercise", what was burned above the baseline can be eaten back.
+  const day_kcal = kcal === null ? null : round(kcal + (exercise ? exercise(date) : 0));
+  const goals = new Map([['energy', day_kcal === null ? NO_GOAL : goalAt(day_kcal)], ...rows.map(row => [row.nutrient,
+    row.target === null ? {target: null, low: row.minimum, high: row.maximum} : goalAt(row.target, v.sides[row.nutrient])])]);
   const sources = (data.get().dri.sources || []).filter(s => d.sources.includes(s.id)).map(s => ({id: s.id, title: s.title, url: s.url}));
   return {
     date, version_id: v.last ? v.last.id : null, effective_from: v.last ? v.last.effective_from : null, rows,
     energy: energy || (d.kcal !== null ? {kcal: d.kcal, set_by: 'default', version_id: null} : {kcal: null, set_by: null, version_id: null}),
-    macros, plan, defaults_source: {group: d.group, sources}, internal: {versions: v, held, default_kcal: d.kcal}
+    macros, plan, defaults_source: {group: d.group, sources}, internal: {versions: v, held, default_kcal: d.kcal, day_kcal, goals}
   };
 }
 
 // A planner resolves many dates in one call (diary.range) with the versions sorted once.
 function planner(state) {
   const list = ordered(state), weights = biometrics.weightLookup(state), plans = planLookup(state), memo = new Map();
+  const exercise = state.settings.energy.add_exercise ? require('./activity.cjs').burner(state) : null;      // here, because activity.cjs loads in any order
   return date => {
-    if (!memo.has(date)) memo.set(date, resolveDate(state, list, weights, plans, date));
+    if (!memo.has(date)) memo.set(date, resolveDate(state, list, weights, plans, exercise, date));
     return memo.get(date);
   };
 }
@@ -297,4 +329,4 @@ function set(ctx, state, args) {
   return {target_version: copy(version)};
 }
 
-module.exports = {WEEKDAYS, ordered, planner, forDate, profileOn, scheduleOn, weekdayOf, checkEnergy, checkMacros, get, history, set};
+module.exports = {NO_GOAL, basisOf, judge, WEEKDAYS, ordered, planner, forDate, profileOn, scheduleOn, weekdayOf, checkEnergy, checkMacros, get, history, set};

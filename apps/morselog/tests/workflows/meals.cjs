@@ -336,12 +336,12 @@ test('meals: suggestions close unmet minimums and never pass a maximum or the en
     assert.ok(out.gaps.length && out.foods.length, JSON.stringify(args));
     const row = id => day.targets.rows.find(r => r.nutrient === id);
     for (const gap of out.gaps) {
-      close(gap.needed, row(gap.nutrient).minimum - (day.totals.nutrients[gap.nutrient] ?? 0));
+      close(gap.needed, (row(gap.nutrient).target ?? row(gap.nutrient).minimum) - (row(gap.nutrient).value ?? 0));
       assert.ok(gap.needed > 0 && gap.nutrient !== 'water');
     }
     const room = Math.max(out.energy_left, 100) + 1e-6, gaps = new Map(out.gaps.map(x => [x.nutrient, x]));
     for (const item of out.foods) {
-      const one = id => { const v = per100(item.id, id); return v === undefined ? undefined : v * item.serving.grams / 100; };
+      const one = id => { const v = id === 'net_carbs' ? Math.max(0, per100(item.id, 'carbs') - (per100(item.id, 'fiber') ?? 0) - (per100(item.id, 'sugar_alcohol') ?? 0)) : per100(item.id, id); return v === undefined ? undefined : v * item.serving.grams / 100; };
       assert.ok(item.energy_per_serving <= room, item.name + ' fits the energy left');
       for (const limit of out.limits) {
         const v = one(limit.nutrient);

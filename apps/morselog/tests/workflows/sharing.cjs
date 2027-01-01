@@ -136,6 +136,7 @@ function privateSeed() {
   Object.assign(s.days.find(d => d.date === DAY), {note: 'SECRET-NOTE at 71.37 kg'});
   s.target_versions.push({id: 'tv-0009', effective_from: '2026-11-10', created_at: '2026-11-10T09:00:00-08:00', set_by: 'self', reason: 'SECRET-REASON: 71.37 kg, 3 kg to go',
     override_reason: null, energy: {kcal: 1910}, macros: null, nutrients: {}});
+  s.target_versions[0].macros = null;      // without a split, so that protein keeps the default that follows the weight
   Object.assign(s.settings.energy, {add_exercise: true});
   Object.assign(s.counters, {biometric: 903, exercise: 2, water: 1, target_version: 9});
   return s;

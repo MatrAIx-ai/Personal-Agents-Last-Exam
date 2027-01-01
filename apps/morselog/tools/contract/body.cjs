@@ -98,7 +98,7 @@ module.exports = ({P, area, views, tool, event}) => {
   // ---- everything the Targets page shows ----
   tool('targets.overview', true,
     'Read in one call what the targets of a date (default: today) are and rest on: the targets themselves (as targets.get, with the macro template behind them, if any), the profile and the energy used that day (as profile.get), the weight goal (as goals.get), the settings, common macro splits, and every target version, the latest first.',
-    {date}, {date, targets: obj({version_id: nullable(id), effective_from: nullable(date), rows: arr(targetRow, P.NUTRIENTS.length), energy: energyTarget, macros: macroTarget,
+    {date}, {date, targets: obj({version_id: nullable(id), effective_from: nullable(date), rows: arr(targetRow, P.COMPARED), energy: energyTarget, macros: macroTarget,
       defaults_source: obj({group: nullable(id), sources: arr(obj({id, title: str(1, 300), url: str(1, 500)}), 60)}), default_kcal: nullable(num), plan: planView, held}),
       profile: bodyProfile, expenditure: expenditureView, goals: obj(goalsOut), settings, presets, versions: arr(targetVersionOut, 500)});
 

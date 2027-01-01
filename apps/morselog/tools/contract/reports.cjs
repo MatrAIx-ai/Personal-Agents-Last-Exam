@@ -1,7 +1,7 @@
 'use strict';
 // Tool and event contract of the reports area. See tools/contract/README.md.
 module.exports = ({P, tool}) => {
-  const {NUTRIENTS, id, date, instant, num, nonneg, bool, int, str, nullable, oneOfValues, obj, arr, openMap, nutrientId, meal, unit} = P;
+  const {NUTRIENTS, id, date, instant, num, nonneg, bool, int, str, nullable, oneOfValues, obj, arr, openMap, nutrientId, comparedId, COMPARED, meal, unit} = P;
   const MAX_DAYS = 366;
 
   // A day's target scores and nutrient balances (src/reports.cjs scoresFor), also shown in diary.get as `analysis`.
@@ -14,7 +14,7 @@ module.exports = ({P, tool}) => {
   // ---- dashboard ----
   const account = obj({display_name: str(1, 200), timezone: str(1, 64)});
   const nullableDate = nullable(date), dated = obj({date, value: num});
-  const pointer = obj({nutrient: nutrientId, name: str(1, 100), unit: str(1, 20), average: num, limit: num, percent: num});
+  const pointer = obj({nutrient: comparedId, name: str(1, 100), unit: str(1, 20), average: num, limit: num, percent: num});
   const fast = obj({id, preset: str(1, 40), goal_hours: num, start_at: instant, end_at: nullable(instant), hours: nonneg});
   tool('dashboard.get', true,
     'Read the dashboard: the food-logging streak, all-time counts, today\'s energy, the last 56 days of energy (consumed, burned, exercise and target, in kcal), every day\'s weight with the active weight goal, the 28-day trend and a forecast, fasting statistics, hours slept in the last 28 days (the biometric `sleep`), and the nutrients that were short of or over their targets on average in the last 7 days. ' +
@@ -35,8 +35,9 @@ module.exports = ({P, tool}) => {
 
   // ---- summary ----
   const limits = {minimum: nullable(num), maximum: nullable(num)};
-  const nutrientSummary = obj({nutrient: nutrientId, name: str(1, 100), unit: str(1, 20), group: str(1, 40), average: nullable(num),
-    lowest: nullable(dated), highest: nullable(dated), ...limits, days_averaged: int(0), days_partial: int(0), days_low_coverage: int(0),
+  const nutrientSummary = obj({nutrient: comparedId, name: str(1, 100), unit: str(1, 20), group: str(1, 40), average: nullable(num),
+    lowest: nullable(dated), highest: nullable(dated), ...limits,
+    percent: {...nullable(num), description: 'The average as a percent of the target over the same days: of the minimum if there is one, else of the maximum.'}, days_averaged: int(0), days_partial: int(0), days_low_coverage: int(0),
     days_under: int(0), days_within: int(0), days_over: int(0), days_not_judged: int(0), shown: {...bool, description: 'Whether the diary shows this nutrient (settings).'},
     targets: arr(obj({from: date, to: date, ...limits, set_by: nullable(oneOfValues('default', 'self', 'professional'))}), MAX_DAYS)});
   const measureSummary = obj({id, kind: id, field: str(1, 40), name: str(1, 80), unit: str(1, 20), category: str(1, 40), readings: int(0),
@@ -45,18 +46,18 @@ module.exports = ({P, tool}) => {
   const loggedFood = obj({meal, name: str(1, 300), amount: num, unit, kcal: nullable(num)});
   const summaryDay = {date, status: oneOfValues('open', 'completed', 'reopened'), counted: bool, entries: int(0),
     values: openMap(nullable(num), 'Nutrient id -> amount that day; null = no food reports it. Empty on a day with no food.'),
-    partial: {...arr(nutrientId, NUTRIENTS.length), description: 'Nutrients whose amount is a lower bound that day.'},
-    under: arr(nutrientId, NUTRIENTS.length), over: arr(nutrientId, NUTRIENTS.length), exercise_minutes: nonneg, exercise_kcal: nonneg, water_ml: nonneg,
+    partial: {...arr(comparedId, COMPARED), description: 'Nutrients that some food or ingredient of the day does not report: the amount is a lower bound (for net_carbs an upper one, when a fiber value is missing).'},
+    under: arr(comparedId, COMPARED), over: arr(comparedId, COMPARED), exercise_minutes: nonneg, exercise_kcal: nonneg, water_ml: nonneg,
     foods: arr(loggedFood, 2000), note: str(0, 2000)};
   tool('reports.summary', true,
     'Summarize a date range (inclusive, at most 366 days): `from` to `to`, or the `last_days` days up to `to` (default: the last 28 days up to today). For each chosen nutrient: the average, lowest and highest day, and how many days were under, within or over the target in effect on that day (`minimum` and `maximum` are the averages of those limits, `targets` lists them by period). ' +
-    'Energy counts as within when it is no more than 10% from its target. Averages use the counted days: days with food (`days`: "logged", the default) or only completed days ("completed"), and skip a day on which no food reports the nutrient; `days_partial` counts days on which some food, or part of a recipe, does not report it, so the amount is a lower bound (`partial` names them in each daily row), and `days_low_coverage` the days on which more than half do not. ' +
+    'Energy, and the grams of a macro split, are one number, given as both, and a day is within it when it is no more than 10% away. A person who counts net carbs gets net_carbs beside carbs, and the split\'s carbs are its target. Averages use the counted days: days with food (`days`: "logged", the default) or only completed days ("completed"), and skip a day on which no food reports the nutrient; `days_partial` counts days on which some food, or part of a recipe, does not report it, so the amount is a lower bound (`partial` names them in each daily row), and `days_low_coverage` the days on which more than half do not. ' +
     '`nutrients` defaults to energy, protein, carbs, fat and the highlighted nutrients of the settings. Also returned: average target scores, nutrient balances over all counted foods (PRAL per day), exercise, water, each body measure with readings up to `to` (`latest` may be older than the range), and one row per day (`daily`: false leaves out the daily rows and measure points). ' +
     '`foods`: true adds each day\'s foods and note, for at most 31 days.',
-    {from: date, to: date, last_days: {type: 'integer', minimum: 1, maximum: MAX_DAYS}, nutrients: arr(nutrientId, NUTRIENTS.length, 1), days: oneOfValues('logged', 'completed'), daily: bool, foods: bool},
+    {from: date, to: date, last_days: {type: 'integer', minimum: 1, maximum: MAX_DAYS}, nutrients: arr(comparedId, COMPARED, 1), days: oneOfValues('logged', 'completed'), daily: bool, foods: bool},
     {from: date, to: date, today: date, account, basis: oneOfValues('logged', 'completed'),
       counts: obj({days: int(1), logged: int(0), completed: int(0), counted: int(0)}),
-      nutrients: arr(nutrientSummary, NUTRIENTS.length), analysis: analysisView,
+      nutrients: arr(nutrientSummary, COMPARED), analysis: analysisView,
       exercise: obj({days: int(0), entries: int(0), minutes: nonneg, kcal: nonneg}), water: obj({days: int(0), ml: nonneg, average_ml: nullable(num), goal_ml: num, unit: oneOfValues('fl oz', 'ml')}),
       measures: arr(measureSummary, 200), days: arr(obj(summaryDay, Object.keys(summaryDay).filter(k => k !== 'foods' && k !== 'note')), MAX_DAYS)}, []);
 
@@ -65,7 +66,7 @@ module.exports = ({P, tool}) => {
     'Read the target scores and nutrient balances of one day (default: today) with the figures behind them. A score is the average share of target its nutrients reached, 0 to 100: below a minimum, the part reached; above a maximum, the maximum\'s part of the amount; otherwise 100. ' +
     'A balance is a ratio, or for PRAL a sum in mEq, over the foods that report all of its nutrients; it is null when fewer than half of the day\'s foods do. low and high mark the usual range, for orientation only. `sources` cites where the groups, ranges and the PRAL formula come from.',
     {date}, {date, entries: int(0), ...analysisView.properties,
-      nutrients: arr(obj({nutrient: nutrientId, name: str(1, 100), unit: str(1, 20), value: nullable(num), ...limits, percent: nullable(num), missing: int(0)}), NUTRIENTS.length),
+      nutrients: arr(obj({nutrient: nutrientId, name: str(1, 100), unit: str(1, 20), value: nullable(num), target: nullable(num), ...limits, percent: nullable(num), missing: int(0)}), NUTRIENTS.length),
       sources: arr(obj({title: str(1, 300), url: str(1, 500)}), 10)}, []);
 
   // ---- export ----

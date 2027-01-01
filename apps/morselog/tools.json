@@ -2134,7 +2134,8 @@
                       "potassium",
                       "selenium",
                       "sodium",
-                      "zinc"
+                      "zinc",
+                      "net_carbs"
                     ]
                   },
                   "name": {
@@ -2155,6 +2156,17 @@
                   "order": {
                     "type": "integer",
                     "minimum": 0
+                  },
+                  "target": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The one amount the day is compared with, the grams of the macro split in effect. null: the minimum and maximum are what counts."
                   },
                   "minimum": {
                     "anyOf": [
@@ -2271,6 +2283,7 @@
                   "unit",
                   "group",
                   "order",
+                  "target",
                   "minimum",
                   "maximum",
                   "set_by",
@@ -2285,7 +2298,7 @@
                 ],
                 "additionalProperties": false
               },
-              "maxItems": 94
+              "maxItems": 95
             }
           },
           "required": [
@@ -3366,10 +3379,11 @@
                     "potassium",
                     "selenium",
                     "sodium",
-                    "zinc"
+                    "zinc",
+                    "net_carbs"
                   ]
                 },
-                "maxItems": 94
+                "maxItems": 95
               },
               "under": {
                 "type": "array",
@@ -3468,10 +3482,11 @@
                     "potassium",
                     "selenium",
                     "sodium",
-                    "zinc"
+                    "zinc",
+                    "net_carbs"
                   ]
                 },
-                "maxItems": 94
+                "maxItems": 95
               },
               "has_note": {
                 "type": "boolean"
@@ -5105,7 +5120,7 @@
   },
   {
     "name": "morselog.targets.get",
-    "description": "Read the targets in effect on a date (default: today): energy, macros and each nutrient minimum/maximum with who set it (default, self or professional) and whether it overrides a professional limit, plus the profile facts the defaults use on that date (age, latest weight, pregnancy or lactation).",
+    "description": "Read the targets in effect on a date (default: today): energy, macros and each nutrient minimum/maximum with who set it (default, self or professional) and whether it overrides a professional limit, plus the profile facts the defaults use on that date (age, latest weight, pregnancy or lactation). A macro split in effect gives protein, fat and carbs (or net_carbs, a row of its own for a person who counts net carbs) a `target` in grams: a day is within it up to 10% either way, a professional's limit still holds, and the general range for that macro does not apply.",
     "read_only": true,
     "scope": "morselog.targets.get",
     "resource_target": "current account",
@@ -5273,7 +5288,8 @@
                   "potassium",
                   "selenium",
                   "sodium",
-                  "zinc"
+                  "zinc",
+                  "net_carbs"
                 ]
               },
               "name": {
@@ -5294,6 +5310,17 @@
               "order": {
                 "type": "integer",
                 "minimum": 0
+              },
+              "target": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The one amount the day is compared with, the grams of the macro split in effect. null: the minimum and maximum are what counts."
               },
               "minimum": {
                 "anyOf": [
@@ -5387,6 +5414,7 @@
               "unit",
               "group",
               "order",
+              "target",
               "minimum",
               "maximum",
               "set_by",
@@ -5398,7 +5426,7 @@
             ],
             "additionalProperties": false
           },
-          "maxItems": 94
+          "maxItems": 95
         },
         "energy": {
           "type": "object",
@@ -21445,7 +21473,8 @@
                       "potassium",
                       "selenium",
                       "sodium",
-                      "zinc"
+                      "zinc",
+                      "net_carbs"
                     ]
                   },
                   "name": {
@@ -21466,6 +21495,17 @@
                   "order": {
                     "type": "integer",
                     "minimum": 0
+                  },
+                  "target": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The one amount the day is compared with, the grams of the macro split in effect. null: the minimum and maximum are what counts."
                   },
                   "minimum": {
                     "anyOf": [
@@ -21559,6 +21599,7 @@
                   "unit",
                   "group",
                   "order",
+                  "target",
                   "minimum",
                   "maximum",
                   "set_by",
@@ -21570,7 +21611,7 @@
                 ],
                 "additionalProperties": false
               },
-              "maxItems": 94
+              "maxItems": 95
             },
             "energy": {
               "type": "object",
@@ -28428,7 +28469,7 @@
   },
   {
     "name": "morselog.foods.suggest",
-    "description": "Suggest foods that help a diary day (default: today) reach the nutrient minimums it has not met. One serving (at most 400 g and 500 kcal) of a suggested food takes no nutrient above its maximum and fits the energy left that day; when less than 100 kcal is left, foods of up to 100 kcal are still suggested. Foods that add the largest parts of the unmet minimums come first, with some preference for foods people commonly report eating, at most two of a kind. Raw meat, dry pasta, flour, powders and the like are left out. `gaps` lists the unmet minimums with what is missing, `limits` the maximums with the room left, and each food says which gaps it closes (share 1 = all of what is missing). A maximum the food does not report is listed in `unknown`, one that part of a recipe does not report in `partial`; once a maximum is reached, foods that do not report that nutrient are left out. source: common (USDA Foundation, SR Legacy and Survey foods), branded (packaged products by label), restaurant (restaurant and fast-food items), survey (the USDA Survey set, foods as eaten), beverages (every drink), supplements (protein powders and shakes, nutrition drinks, meal replacements and electrolyte mixes; USDA lists no vitamin pills), custom, recipes or favorites (default common). nutrients limits the gaps to some nutrients.",
+    "description": "Suggest foods that help a diary day (default: today) reach the nutrient minimums it has not met. One serving (at most 400 g and 500 kcal) of a suggested food takes no nutrient above its maximum and fits the energy left that day; when less than 100 kcal is left, foods of up to 100 kcal are still suggested. Foods that add the largest parts of the unmet minimums come first, with some preference for foods people commonly report eating, at most two of a kind. Raw meat, dry pasta, flour, powders and the like are left out. `gaps` lists the unmet minimums with what is missing, `limits` the maximums with the room left (the grams of a macro split count as both, the maximum being 10% above them), and each food says which gaps it closes (share 1 = all of what is missing). A maximum the food does not report is listed in `unknown`, one that part of a recipe does not report in `partial`; once a maximum is reached, foods that do not report that nutrient are left out. source: common (USDA Foundation, SR Legacy and Survey foods), branded (packaged products by label), restaurant (restaurant and fast-food items), survey (the USDA Survey set, foods as eaten), beverages (every drink), supplements (protein powders and shakes, nutrition drinks, meal replacements and electrolyte mixes; USDA lists no vitamin pills), custom, recipes or favorites (default common). nutrients limits the gaps to some nutrients.",
     "read_only": true,
     "scope": "morselog.foods.suggest",
     "resource_target": "current account",
@@ -28536,7 +28577,8 @@
               "potassium",
               "selenium",
               "sodium",
-              "zinc"
+              "zinc",
+              "net_carbs"
             ]
           },
           "minItems": 1,
@@ -28709,7 +28751,8 @@
                   "potassium",
                   "selenium",
                   "sodium",
-                  "zinc"
+                  "zinc",
+                  "net_carbs"
                 ]
               },
               "minimum": {
@@ -28735,7 +28778,7 @@
             ],
             "additionalProperties": false
           },
-          "maxItems": 94
+          "maxItems": 95
         },
         "limits": {
           "type": "array",
@@ -28837,7 +28880,8 @@
                   "potassium",
                   "selenium",
                   "sodium",
-                  "zinc"
+                  "zinc",
+                  "net_carbs"
                 ]
               },
               "maximum": {
@@ -28858,7 +28902,7 @@
             ],
             "additionalProperties": false
           },
-          "maxItems": 94
+          "maxItems": 95
         },
         "foods": {
           "type": "array",
@@ -29137,7 +29181,8 @@
                         "potassium",
                         "selenium",
                         "sodium",
-                        "zinc"
+                        "zinc",
+                        "net_carbs"
                       ]
                     },
                     "amount": {
@@ -29154,7 +29199,7 @@
                   ],
                   "additionalProperties": false
                 },
-                "maxItems": 94
+                "maxItems": 95
               },
               "unknown": {
                 "type": "array",
@@ -29253,10 +29298,11 @@
                     "potassium",
                     "selenium",
                     "sodium",
-                    "zinc"
+                    "zinc",
+                    "net_carbs"
                   ]
                 },
-                "maxItems": 94
+                "maxItems": 95
               },
               "partial": {
                 "type": "array",
@@ -29355,10 +29401,11 @@
                     "potassium",
                     "selenium",
                     "sodium",
-                    "zinc"
+                    "zinc",
+                    "net_carbs"
                   ]
                 },
-                "maxItems": 94
+                "maxItems": 95
               },
               "reason": {
                 "type": "string",
@@ -30760,7 +30807,8 @@
                       "potassium",
                       "selenium",
                       "sodium",
-                      "zinc"
+                      "zinc",
+                      "net_carbs"
                     ]
                   },
                   "name": {
@@ -30895,7 +30943,8 @@
                       "potassium",
                       "selenium",
                       "sodium",
-                      "zinc"
+                      "zinc",
+                      "net_carbs"
                     ]
                   },
                   "name": {
@@ -30961,7 +31010,7 @@
   },
   {
     "name": "morselog.reports.summary",
-    "description": "Summarize a date range (inclusive, at most 366 days): `from` to `to`, or the `last_days` days up to `to` (default: the last 28 days up to today). For each chosen nutrient: the average, lowest and highest day, and how many days were under, within or over the target in effect on that day (`minimum` and `maximum` are the averages of those limits, `targets` lists them by period). Energy counts as within when it is no more than 10% from its target. Averages use the counted days: days with food (`days`: \"logged\", the default) or only completed days (\"completed\"), and skip a day on which no food reports the nutrient; `days_partial` counts days on which some food, or part of a recipe, does not report it, so the amount is a lower bound (`partial` names them in each daily row), and `days_low_coverage` the days on which more than half do not. `nutrients` defaults to energy, protein, carbs, fat and the highlighted nutrients of the settings. Also returned: average target scores, nutrient balances over all counted foods (PRAL per day), exercise, water, each body measure with readings up to `to` (`latest` may be older than the range), and one row per day (`daily`: false leaves out the daily rows and measure points). `foods`: true adds each day's foods and note, for at most 31 days.",
+    "description": "Summarize a date range (inclusive, at most 366 days): `from` to `to`, or the `last_days` days up to `to` (default: the last 28 days up to today). For each chosen nutrient: the average, lowest and highest day, and how many days were under, within or over the target in effect on that day (`minimum` and `maximum` are the averages of those limits, `targets` lists them by period). Energy, and the grams of a macro split, are one number, given as both, and a day is within it when it is no more than 10% away. A person who counts net carbs gets net_carbs beside carbs, and the split's carbs are its target. Averages use the counted days: days with food (`days`: \"logged\", the default) or only completed days (\"completed\"), and skip a day on which no food reports the nutrient; `days_partial` counts days on which some food, or part of a recipe, does not report it, so the amount is a lower bound (`partial` names them in each daily row), and `days_low_coverage` the days on which more than half do not. `nutrients` defaults to energy, protein, carbs, fat and the highlighted nutrients of the settings. Also returned: average target scores, nutrient balances over all counted foods (PRAL per day), exercise, water, each body measure with readings up to `to` (`latest` may be older than the range), and one row per day (`daily`: false leaves out the daily rows and measure points). `foods`: true adds each day's foods and note, for at most 31 days.",
     "read_only": true,
     "scope": "morselog.reports.summary",
     "resource_target": "current account",
@@ -31078,11 +31127,12 @@
               "potassium",
               "selenium",
               "sodium",
-              "zinc"
+              "zinc",
+              "net_carbs"
             ]
           },
           "minItems": 1,
-          "maxItems": 94
+          "maxItems": 95
         },
         "days": {
           "enum": [
@@ -31293,7 +31343,8 @@
                   "potassium",
                   "selenium",
                   "sodium",
-                  "zinc"
+                  "zinc",
+                  "net_carbs"
                 ]
               },
               "name": {
@@ -31388,6 +31439,17 @@
                     "type": "null"
                   }
                 ]
+              },
+              "percent": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The average as a percent of the target over the same days: of the minimum if there is one, else of the maximum."
               },
               "days_averaged": {
                 "type": "integer",
@@ -31491,6 +31553,7 @@
               "highest",
               "minimum",
               "maximum",
+              "percent",
               "days_averaged",
               "days_partial",
               "days_low_coverage",
@@ -31503,7 +31566,7 @@
             ],
             "additionalProperties": false
           },
-          "maxItems": 94
+          "maxItems": 95
         },
         "analysis": {
           "type": "object",
@@ -32124,11 +32187,12 @@
                     "potassium",
                     "selenium",
                     "sodium",
-                    "zinc"
+                    "zinc",
+                    "net_carbs"
                   ]
                 },
-                "maxItems": 94,
-                "description": "Nutrients whose amount is a lower bound that day."
+                "maxItems": 95,
+                "description": "Nutrients that some food or ingredient of the day does not report: the amount is a lower bound (for net_carbs an upper one, when a fiber value is missing)."
               },
               "under": {
                 "type": "array",
@@ -32227,10 +32291,11 @@
                     "potassium",
                     "selenium",
                     "sodium",
-                    "zinc"
+                    "zinc",
+                    "net_carbs"
                   ]
                 },
-                "maxItems": 94
+                "maxItems": 95
               },
               "over": {
                 "type": "array",
@@ -32329,10 +32394,11 @@
                     "potassium",
                     "selenium",
                     "sodium",
-                    "zinc"
+                    "zinc",
+                    "net_carbs"
                   ]
                 },
-                "maxItems": 94
+                "maxItems": 95
               },
               "exercise_minutes": {
                 "type": "number",
@@ -32836,6 +32902,16 @@
                   }
                 ]
               },
+              "target": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "minimum": {
                 "anyOf": [
                   {
@@ -32876,6 +32952,7 @@
               "name",
               "unit",
               "value",
+              "target",
               "minimum",
               "maximum",
               "percent",
@@ -34971,6 +35048,16 @@
                   {
                     "type": "object",
                     "properties": {
+                      "target": {
+                        "anyOf": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
                       "minimum": {
                         "anyOf": [
                           {
@@ -34993,6 +35080,7 @@
                       }
                     },
                     "required": [
+                      "target",
                       "minimum",
                       "maximum"
                     ],
@@ -36851,6 +36939,16 @@
                 {
                   "type": "object",
                   "properties": {
+                    "target": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "minimum": {
                       "anyOf": [
                         {
@@ -36873,6 +36971,7 @@
                     }
                   },
                   "required": [
+                    "target",
                     "minimum",
                     "maximum"
                   ],
@@ -37398,6 +37497,16 @@
                 {
                   "type": "object",
                   "properties": {
+                    "target": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "minimum": {
                       "anyOf": [
                         {
@@ -37420,6 +37529,7 @@
                     }
                   },
                   "required": [
+                    "target",
                     "minimum",
                     "maximum"
                   ],

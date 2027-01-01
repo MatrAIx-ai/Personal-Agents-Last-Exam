@@ -17,7 +17,7 @@ module.exports = ({P, area, views, tool, event}) => {
     versions: arr(grantVersion, 100, 1), notices: arr(noticeView, 200)});
   const proposalView = obj({...proposal.properties, person, role, grant_status: status, nutrient_name: str(1, 100), unit: str(1, 20),
     starts_on: {...date, description: 'The date an acceptance would take effect (pending), or took effect: `effective_from`, or the day of acceptance if that is later.'},
-    current: {...nullable(obj({minimum: nullable(num), maximum: nullable(num)})),
+    current: {...nullable(obj({target: nullable(num), minimum: nullable(num), maximum: nullable(num)})),
       description: 'The limits in effect on `starts_on` without this proposal; null once it is decided.'}});
 
   // What the professional sees. A part outside the scope is null, never empty.

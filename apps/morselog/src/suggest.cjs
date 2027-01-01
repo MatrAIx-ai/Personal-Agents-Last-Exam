@@ -51,19 +51,20 @@ function suggest(ctx, state, args) {
   const diary = require('./diary.cjs'), date = args.date === undefined ? today(ctx, state) : requireDate(args.date);
   if (args.category) foods.checkCategory(args.category);
   const r = foods.resolver(state), entries = state.entries.filter(e => e.date === date && diary.isLive(e));
-  const totals = diary.dayTotals(r, entries), plan = targets.forDate(state, date), total = id => totals.nutrients[id] ?? 0;
+  const totals = diary.dayTotals(r, entries), plan = targets.forDate(state, date), {goals, day_kcal} = plan.internal, {settings} = state;
+  const amount = id => nutrients.amountOf(totals, id, settings), total = id => amount(id).value ?? 0;
   const wanted = args.nutrients ? new Set(args.nutrients) : null;
   // Water has its own card on the diary, so it is not a gap to fill with food.
-  const gaps = plan.rows.filter(x => x.nutrient !== 'water' && x.minimum !== null && total(x.nutrient) < x.minimum && (!wanted || wanted.has(x.nutrient)))
-    .map(x => ({nutrient: x.nutrient, minimum: x.minimum, total: total(x.nutrient), needed: round(x.minimum - total(x.nutrient)), missing: totals.missing[x.nutrient]}));
-  const limits = plan.rows.filter(x => x.maximum !== null)
-    .map(x => ({nutrient: x.nutrient, maximum: x.maximum, total: total(x.nutrient), left: round(Math.max(0, x.maximum - total(x.nutrient)))}));
-  const energyLeft = plan.energy.kcal === null ? null : round(plan.energy.kcal - total('energy'));
+  const aims = plan.rows.map(x => ({nutrient: x.nutrient, ...goals.get(x.nutrient), total: total(x.nutrient)}));
+  const gaps = aims.filter(x => x.nutrient !== 'water' && x.low !== null && x.total < x.low && (!wanted || wanted.has(x.nutrient)))
+    .map(({nutrient, target, low, total}) => ({nutrient, minimum: target ?? low, total, needed: round((target ?? low) - total), missing: amount(nutrient).missing}));
+  const limits = aims.filter(x => x.high !== null).map(({nutrient, high, total}) => ({nutrient, maximum: round(high), total, left: round(Math.max(0, high - total))}));
+  const energyLeft = day_kcal === null ? null : round(day_kcal - total('energy'));
   const energyRoom = energyLeft === null ? MOST_KCAL : Math.min(Math.max(energyLeft, SMALL_KCAL), MOST_KCAL);
   const value = foods.valueReader(r, state), {survey} = catalog.index(), found = [];
   if (gaps.length) for (const c of foods.pool(state, {source: args.source || 'common', category: args.category})) {
     if (!ready(c) || (c.category === 'native-foods' && args.category !== 'native-foods')) continue;
-    const grams = foods.servingGrams(r, c), each = id => foods.servingOf(value(c, id), grams);
+    const grams = foods.servingGrams(r, c), each = id => foods.servingOf(id === 'net_carbs' ? nutrients.netCarbs(x => value(c, x), settings) ?? undefined : value(c, id), grams);
     if ((grams !== null && (!(grams > 0) || grams > MOST_GRAMS)) || each('energy') > energyRoom) continue;
     // Once a maximum is reached, only a trace (1% of it) of that nutrient is still acceptable, and the food has to report it.
     if (limits.some(x => { const v = each(x.nutrient); return x.left > 0 ? v > x.left : v === undefined || foods.isPartial(r, c, x.nutrient) || v > x.maximum / 100; })) continue;
@@ -84,13 +85,13 @@ function suggest(ctx, state, args) {
     for (const key of [...c.kinds, 'category ' + c.category]) count.set(key, used(key) + 1);
     chosen.push(c);
   }
-  const starred = foods.starredIds(state), name = id => nutrients.info(id).name;
+  const starred = foods.starredIds(state), name = id => nutrients.describe(id).name;
   return {date, energy_left: energyLeft, gaps, limits, foods: chosen.map(c => {
-    const item = foods.itemView(r, c, starred), food = r.resolve(c.id), in1 = id => foods.servingOf(food.nutrients[id], food.serving.grams) ?? 0;
+    const item = foods.itemView(r, c, starred), food = r.resolve(c.id), stored = id => (id === 'net_carbs' ? nutrients.netCarbs(x => food.nutrients[x], settings) ?? undefined : food.nutrients[id]), in1 = id => foods.servingOf(stored(id), food.serving.grams) ?? 0;
     const closes = gaps.map(g => ({nutrient: g.nutrient, amount: round(in1(g.nutrient)), share: round(Math.min(1, in1(g.nutrient) / g.needed))}))
       .filter(x => x.share >= 0.05).sort((a, b) => b.share - a.share);
     const said = closes.slice(0, 3).map(x => Math.round(x.share * 100) + '% of the ' + name(x.nutrient));
-    return {...item, closes, unknown: limits.filter(x => food.nutrients[x.nutrient] === undefined).map(x => x.nutrient),
+    return {...item, closes, unknown: limits.filter(x => stored(x.nutrient) === undefined).map(x => x.nutrient),
       partial: limits.filter(x => food.gaps && food.gaps[x.nutrient]).map(x => x.nutrient),
       reason: said.length ? 'One serving gives ' + said.join(said.length > 2 ? ', ' : ' and ').replace(/, ([^,]*)$/, ' and $1') + ' still missing.'
         : 'One serving adds a little of what is still missing.'};

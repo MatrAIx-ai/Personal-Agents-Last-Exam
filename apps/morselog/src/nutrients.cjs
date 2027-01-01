@@ -7,6 +7,17 @@ const registry = () => data.get().registry;
 const isNutrient = id => data.get().nutrient.has(id);
 const info = id => data.get().nutrient.get(id);
 
+// Net carbs are not in the registry: they are worked out from carbs and what the person leaves out of them (settings; a state
+// from before this choice leaves out the usual two). With a food that does not report its fiber they can be too high.
+const NET_CARBS = {id: 'net_carbs', name: 'Net Carbs', unit: 'g', group: 'carbohydrates'};
+const netWithout = settings => settings.net_carbs_without ?? ['fiber', 'sugar_alcohol'];
+// `get` reads an amount by nutrient id.
+function netCarbs(get, settings) {
+  const carbs = get('carbs') ?? null;
+  return carbs === null ? null : Math.max(0, netWithout(settings).reduce((left, id) => left - (get(id) ?? 0), carbs));
+}
+const describe = id => (id === NET_CARBS.id ? NET_CARBS : info(id));
+
 // Totals the catalog adds up from their parts (tools/build-catalog.cjs).
 const TOTALS = {omega_3: ['ala', 'epa', 'dha'], omega_6: ['la', 'aa']};
 
@@ -43,7 +54,13 @@ function totals(items) {
   const {nutrients, ...rest} = sums(items);
   return {nutrients: Object.fromEntries(Object.entries(nutrients).map(([id, v]) => [id, v === null ? null : round(v)])), ...rest};
 }
+// One nutrient, or the net carbs, of totals: {value, missing, gap}.
+function amountOf({nutrients, missing, gaps}, id, settings) {
+  if (id !== NET_CARBS.id) return {value: nutrients[id], missing: missing[id], gap: gaps[id]};
+  const value = netCarbs(x => nutrients[x], settings);
+  return {value: value === null ? null : round(value), missing: netWithout(settings).includes('fiber') ? Math.max(missing.carbs, missing.fiber) : missing.carbs, gap: gaps.carbs};
+}
 // Whether too little reports a nutrient to say that a day stays below a limit: more than half of its foods.
 const mostlyMissing = (gap, entries) => gap * 2 > entries + 1e-9;
 
-module.exports = {registry, isNutrient, info, gapOf, sums, totals, mostlyMissing};
+module.exports = {registry, isNutrient, info, describe, NET_CARBS, netWithout, netCarbs, amountOf, gapOf, sums, totals, mostlyMissing};

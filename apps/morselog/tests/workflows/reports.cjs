@@ -59,14 +59,14 @@ test('reports.summary: agrees with diary.range on every nutrient over or under',
 test('reports.summary: ranges, defaults and refusals', () => {
   assert.deepEqual([summary({}).from, summary({}).to], ['2026-10-22', TODAY], 'the last 28 days by default');
   assert.deepEqual([summary({last_days: 7, to: '2026-03-07'}).from], ['2026-03-01']);
-  assert.deepEqual(summary({last_days: 7}).nutrients.map(n => n.nutrient).slice(0, 5), ['energy', 'protein', 'carbs', 'fat', DEFAULT.settings.highlighted.find(id => !['energy', 'protein', 'carbs', 'fat'].includes(id))]);
+  assert.deepEqual(summary({last_days: 7}).nutrients.map(n => n.nutrient).slice(0, 6), ['energy', 'protein', 'carbs', 'net_carbs', 'fat', DEFAULT.settings.highlighted.find(id => !['energy', 'protein', 'carbs', 'fat'].includes(id))]);
   refuses(f, () => summary({from: '2026-11-02', to: '2026-11-01'}), 'invalid_date_range');
   refuses(f, () => summary({from: '2025-11-17', to: TODAY}), 'range_too_large');
   assert.equal(summary({from: '2025-11-18', to: TODAY, daily: false}).counts.days, 366);
   refuses(f, () => summary({from: '2026-11-31', to: TODAY}), 'invalid_arguments');
   refuses(f, () => summary({from: '2026-11-01', last_days: 3}), 'invalid_arguments');
   refuses(f, () => summary({from: '2026-10-01', to: '2026-11-01', foods: true}), 'range_too_large');
-  schemaRefuses(f, T('reports.summary'), {nutrients: ['net_carbs']});
+  schemaRefuses(f, T('reports.summary'), {nutrients: ['calories']});
   schemaRefuses(f, T('reports.summary'), {last_days: 367});
   const empty = summary({from: '2024-01-01', to: '2024-01-31'});
   assert.deepEqual([empty.counts.logged, nutrient(empty, 'energy').average, nutrient(empty, 'energy').lowest, empty.analysis.scores[0].score, empty.measures.length], [0, null, null, null, 0]);

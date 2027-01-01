@@ -89,3 +89,74 @@ test('walk 1: a gap inside a recipe marks the day as the same gap in a food does
   const days = f.call(T('reports.export'), {kind: 'nutrients', from: '2026-11-11', to: '2026-11-11', nutrients: ['energy', 'fiber']});
   assert.match(days.text, /,Partly reported\r\n.*,Fiber\r\n$/);
 });
+
+// ---- 2. one function gives the targets of a day ----
+const one = (list, id) => list.find(x => x.nutrient === id);
+test('walk 2: a keto split is the target in the report, the charts and Suggest Food, as it is in the diary', () => {
+  const f = account('ian-prescott'), s = f.call(T('reports.summary'), {from: '2026-03-01', to: '2026-03-28', nutrients: ['energy', 'protein', 'carbs', 'fat']});
+  assert.deepEqual(s.nutrients.map(n => n.nutrient), ['energy', 'protein', 'carbs', 'net_carbs', 'fat'], 'net carbs come with carbs for a person who counts them');
+  const carbs = one(s.nutrients, 'carbs'), net = one(s.nutrients, 'net_carbs'), fat = one(s.nutrients, 'fat'), days = s.days.filter(d => d.counted);
+  assert.deepEqual([carbs.minimum, carbs.maximum, carbs.days_under], [null, null, 0], 'the general range for carbs does not apply to this split');
+  // Each day against its own target, by hand from the diary.
+  for (const [n, key] of [[net, 'carbs'], [fat, 'fat'], [one(s.nutrients, 'protein'), 'protein']]) {
+    const own = days.map(d => f.call(T('diary.get'), {date: d.date}).macros[key]), total = k => own.reduce((a, m) => a + m[k], 0);
+    near(n.average, total('consumed') / own.length, n.name + ' average');
+    near(n.minimum, total('target') / own.length, n.name + ' target');
+    assert.equal(n.maximum, n.minimum);
+    near(n.percent, 100 * total('consumed') / total('target'), n.name + ' percent');
+    assert.deepEqual([n.days_under, n.days_over], [own.filter(m => m.consumed < 0.9 * m.target).length, own.filter(m => m.consumed > 1.1 * m.target).length], n.name);
+  }
+  assert.ok(net.percent > 60 && net.percent < 140 && fat.percent > 90 && fat.percent < 120, net.percent + ' %, ' + fat.percent + ' %');
+  const date = '2026-03-27', day = f.call(T('diary.get'), {date}), tips = f.call(T('foods.suggest'), {date});
+  assert.equal(one(tips.gaps, 'carbs'), undefined, 'no carbs are missing');
+  assert.equal(one(tips.limits, 'net_carbs').total, day.macros.carbs.consumed);
+  const room = one(tips.limits, 'net_carbs').left;
+  near(room, Math.max(0, 1.1 * day.macros.carbs.target - day.macros.carbs.consumed), 'room for net carbs');
+  for (const x of tips.foods) { const food = f.call(T('foods.get'), {food_id: x.id}).food, in1 = id => (food.nutrients[id] ?? 0) * (food.serving.grams === null ? 1 : food.serving.grams / 100); assert.ok(in1('carbs') - in1('fiber') - in1('sugar_alcohol') <= room + 0.01, x.name); }
+});
+
+test('walk 2: the diary, the report, the scores and the calendar judge every day by the same targets', () => {
+  let split = 0;
+  for (const [who, dates] of [[MAYA, ['2026-11-12', '2026-11-13', '2026-11-16', '2026-11-17']], ['ian-prescott', ['2026-03-27', '2026-03-28']], ['kelsey-brandt', null], ['marcus-dupree', null], ['javier-montoya', null], ['walt-jorgensen', null], ['priya-raghunathan', null]]) {
+    const f = account(who), live = [...new Set(f.data.entries.filter(e => !e.history || e.history.at(-1).change !== 'deleted').map(e => e.date))].sort();
+    for (const date of dates || live.slice(-4)) {
+      const day = f.call(T('diary.get'), {date}), row = id => one(day.targets.rows, id), tell = who + ' ' + date + ' ';
+      const s = f.call(T('reports.summary'), {from: date, to: date, nutrients: catalog().registry.map(n => n.id)}), range = f.call(T('diary.range'), {from: date, to: date}).days[0], scores = f.call(T('reports.scores'), {date});
+      const net = day.macros.carbs_as === 'net' ? 'net_carbs' : 'carbs', e = one(s.nutrients, 'energy');
+      assert.deepEqual([e.minimum, e.average], [day.energy.target, day.energy.consumed], tell + 'energy');
+      for (const [id, key] of [['protein', 'protein'], ['fat', 'fat'], [net, 'carbs']]) {
+        const {target, consumed} = day.macros[key], n = one(s.nutrients, id);
+        assert.equal(row(id)?.target ?? null, target, tell + id);
+        if (target === null) continue;
+        split++;
+        assert.deepEqual([n.minimum, n.maximum, n.average], [target, target, consumed], tell + id);
+        near(n.percent, 100 * consumed / target, tell + id + ' percent');
+      }
+      for (const x of day.targets.rows) {
+        const n = one(s.nutrients, x.nutrient), side = status => [n.days_under, n.days_within, n.days_over].findIndex(Boolean) === ['under', 'within', 'over'].indexOf(status);
+        assert.ok(side(['under', 'within', 'over'].includes(x.status) ? x.status : 'none'), tell + x.nutrient + ' is ' + x.status + ' in the diary');
+        assert.deepEqual([range.under.includes(x.nutrient), range.over.includes(x.nutrient)], [x.status === 'under', x.status === 'over'], tell + x.nutrient);
+        const y = one(scores.nutrients, x.nutrient);
+        if (y) assert.equal(y.target, x.target);
+      }
+    }
+  }
+  assert.ok(split > 20, 'days with a split: ' + split);
+});
+
+test('walk 2: a professional\'s limit still holds under a split, and the energy target of a report has the exercise eaten back', () => {
+  const f = account(MAYA), date = '2026-11-18';
+  f.call(T('settings.update'), {energy: {add_exercise: true}});
+  f.call(T('exercise.add'), {date, code: '12030', minutes: 30});
+  const day = f.call(T('diary.get'), {date}), e = f.call(T('reports.summary'), {from: date, to: date}).nutrients[0];
+  assert.ok(day.energy.exercise > 0);
+  assert.equal(e.minimum, day.energy.target);
+  const seed = f.data;
+  seed.target_versions.push({id: 'tv-limit', effective_from: '2026-11-18', created_at: '2026-11-17T09:00:00-08:00', set_by: 'professional', reason: 'kidneys', ...(seed.target_versions[0].override_reason === undefined ? {override: false} : {override_reason: null}), energy: null, macros: null,
+    nutrients: {protein: {maximum: 60, set_by: 'professional', override: false}}});
+  const g = fixture({seed, binding: users.find(u => u.file === MAYA).binding}), row = () => one(g.call(T('diary.get'), {date}).targets.rows, 'protein');
+  assert.deepEqual([row().target, row().maximum], [60, 60]);
+  const bar = g.call(T('foods.create_custom'), {name: 'Protein only', category: 'snacks', serving: {label: 'bar', grams: 100}, nutrients: {energy: 250, protein: 62, fat: 0, carbs: 0}}).food.id, at = row().value;
+  g.call(T('entries.add'), {date, meal: 'snacks', food_id: bar, amount: 1, unit: 'bar'});
+  assert.ok(at < 60 && row().value > 60 && row().status === 'over', 'above the limit by less than a tenth is over it: ' + row().value);
+});

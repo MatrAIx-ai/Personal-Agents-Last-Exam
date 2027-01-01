@@ -133,9 +133,7 @@ function patchMap(map, changes, isDefault) {
     if (value === null || isDefault(id, value)) delete map[id]; else map[id] = value;
   }
 }
-// What net carbs leave out; a state from before this choice keeps the usual two.
-const netWithout = settings => settings.net_carbs_without ?? ['fiber', 'sugar_alcohol'];
-const settingsView = settings => ({...copy(settings), net_carbs_without: [...netWithout(settings)]});
+const settingsView = settings => ({...copy(settings), net_carbs_without: [...nutrients.netWithout(settings)]});
 const settingsGet = (ctx, state) => ({settings: settingsView(state.settings)});
 function settingsUpdate(ctx, state, args) {
   const changed = Object.keys(args), s = state.settings;
@@ -157,4 +155,4 @@ function validate(d, {bad}) {
   try { checkSettings(s); checkLifeStages(d.profile.sex, d.profile.life_stage.filter(x => x.kind !== 'general')); } catch (e) { bad('The profile or settings are not valid: ' + e.message); }
 }
 
-module.exports = {netWithout, settingsView, expenditure, maintenance, facts, get, update, settingsGet, settingsUpdate, validate};
+module.exports = {settingsView, expenditure, maintenance, facts, get, update, settingsGet, settingsUpdate, validate};

@@ -60,18 +60,6 @@ function touchDay(ctx, state, date, change) {
 // ---- reads ----
 // {nutrients, missing, gaps} of entries, see nutrients.totals.
 const dayTotals = (r, entries) => nutrients.totals(entries.map(e => measure(r, e)));
-// Only reported values count toward a target; the row's `missing` says how many entries could not be counted. The sum
-// of the reported values can only be too low, so `over` always holds, but `under` (or staying below a maximum) says
-// nothing when no entry, or fewer than half of them, reports the nutrient: that is `not_reported`. `gap` is how many
-// entries' worth is missing, the same for a food without the value and for the ingredients of a recipe.
-function judge(row, value, gap, entries) {
-  if (row.minimum === null && row.maximum === null) return 'unset';
-  if (row.maximum !== null && value !== null && value > row.maximum) return 'over';
-  if (row.minimum !== null && value !== null && value >= row.minimum) return 'within';
-  if (value === null || nutrients.mostlyMissing(gap, entries)) return 'not_reported';
-  return row.minimum !== null ? 'under' : 'within';
-}
-
 // Everything one diary day shows. The areas add their parts: exercise, water and fasts (activity.cjs), energy
 // expenditure (body.cjs), repeating items due (meals.cjs), nutrient balances and scores (reports.cjs).
 function diaryGet(ctx, state, args) {
@@ -80,17 +68,16 @@ function diaryGet(ctx, state, args) {
   const meals = Object.fromEntries(MEALS.map(m => [m, []]));
   for (const e of live) meals[e.meal].push(entryView(r, e));
   const activity = require('./activity.cjs').onDate(ctx, state, date);
-  const {gaps, ...totals} = dayTotals(r, live), t = targets.forDate(state, date);
+  const all = dayTotals(r, live), {gaps: _gaps, ...totals} = all, t = targets.forDate(state, date);
   addWater(totals, activity.water.ml, settings);
-  const rows = t.rows.map(row => ({...row, value: totals.nutrients[row.nutrient], missing: totals.missing[row.nutrient],
-    status: judge(row, totals.nutrients[row.nutrient], gaps[row.nutrient], live.length)}));
+  const rows = t.rows.map(row => {
+    const {value, missing, gap} = nutrients.amountOf(all, row.nutrient, settings);
+    return {...row, value, missing, status: targets.judge(t.internal.goals.get(row.nutrient), value, gap, live.length)};
+  });
   const consumed = totals.nutrients.energy ?? 0;
   const expenditure = require('./body.cjs').expenditure(state, date, activity.exercise_kcal, consumed);
-  // With "add exercise", what was burned above the baseline can be eaten back.
-  const target = t.energy.kcal === null ? null : round(t.energy.kcal + (settings.energy.add_exercise ? activity.exercise_kcal : 0));
-  const profile = require('./profile.cjs'), net = settings.carbs === 'net', carbs = totals.nutrients.carbs;
-  const eaten = {protein: totals.nutrients.protein, fat: totals.nutrients.fat,
-    carbs: carbs === null || !net ? carbs : Math.max(0, profile.netWithout(settings).reduce((left, id) => left - (totals.nutrients[id] ?? 0), carbs))};
+  const target = t.internal.day_kcal, profile = require('./profile.cjs');
+  const eaten = {protein: totals.nutrients.protein, fat: totals.nutrients.fat, carbs: nutrients.amountOf(all, settings.carbs === 'net' ? 'net_carbs' : 'carbs', settings).value};
   const g = t.macros ? t.macros.grams : {};
   const macro = id => ({consumed: round(eaten[id] ?? 0), target: g[id] === undefined ? null : g[id]});
   return {
@@ -122,6 +109,11 @@ function energyByDay(state, from, to) {
 function addWater(totals, ml, settings) {
   if (ml && settings.water.count_in_totals) totals.nutrients.water = round((totals.nutrients.water ?? 0) + ml);
 }
+function waterByDate(state) {
+  const byDate = new Map();
+  for (const w of state.water) byDate.set(w.date, (byDate.get(w.date) || 0) + w.ml);
+  return byDate;
+}
 
 function diaryRange(ctx, state, args) {
   checkRange(args.from, args.to);
@@ -131,14 +123,16 @@ function diaryRange(ctx, state, args) {
     if (!byDate.has(e.date)) byDate.set(e.date, []);
     byDate.get(e.date).push(e);
   }
-  const plan = targets.planner(state), fasting = require('./activity.cjs').fastingOn(ctx, state), phase = require('./cycle.cjs').phaseOn(state), days = [];
+  const plan = targets.planner(state), water = waterByDate(state), fasting = require('./activity.cjs').fastingOn(ctx, state), phase = require('./cycle.cjs').phaseOn(state), days = [];
   for (let date = args.from; date <= args.to; date = addDays(date, 1)) {
     const entries = byDate.get(date) || [], totals = dayTotals(r, entries), over = [], under = [];
     if (entries.length) {
-      for (const row of plan(date).rows) {
-        const status = judge(row, totals.nutrients[row.nutrient], totals.gaps[row.nutrient], entries.length);
-        if (status === 'over') over.push(row.nutrient);
-        if (status === 'under') under.push(row.nutrient);
+      addWater(totals, water.get(date), state.settings);
+      const t = plan(date);
+      for (const {nutrient} of t.rows) {
+        const {value, gap} = nutrients.amountOf(totals, nutrient, state.settings), status = targets.judge(t.internal.goals.get(nutrient), value, gap, entries.length);
+        if (status === 'over') over.push(nutrient);
+        if (status === 'under') under.push(nutrient);
       }
     }
     const d = notes.get(date);
@@ -233,4 +227,4 @@ function reopen(ctx, state, args) {
   return {day};
 }
 
-module.exports = {judge, addWater, dayTotals, energyByDay, entryMeta, isLive, diaryGet, diaryRange, add, update, remove, copyEntries, setNote, complete, reopen};
+module.exports = {addWater, waterByDate, dayTotals, energyByDay, entryMeta, isLive, diaryGet, diaryRange, add, update, remove, copyEntries, setNote, complete, reopen};

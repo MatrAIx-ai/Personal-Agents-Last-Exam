@@ -106,7 +106,7 @@ function proposalView(ctx, state, p, plan) {
   const starts_on = created ? created.effective_from : p.status === 'pending' ? laterOf(p.effective_from, now) : p.effective_from;
   const row = p.status === 'pending' ? plan(starts_on).rows.find(r => r.nutrient === p.nutrient) : null;
   return {...copy(p), person: people.person(ctx, g.person_id), role: g.role, grant_status: statusOn(g, now), nutrient_name: info.name, unit: info.unit, starts_on,
-    current: row && {minimum: row.minimum, maximum: row.maximum}};
+    current: row && {target: row.target, minimum: row.minimum, maximum: row.maximum}};
 }
 function proposals(ctx, state, args) {
   const plan = targets.planner(state);

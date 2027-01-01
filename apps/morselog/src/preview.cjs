@@ -50,10 +50,11 @@ function targetPart(state, date, weightShared) {
   return {
     energy_kcal: t.energy.kcal,
     macros: t.macros ? {mode: t.macros.mode, protein: t.macros.protein, carbs: t.macros.carbs, fat: t.macros.fat} : null,
-    limits: t.rows.map(row => {
+    // What a macro split asks for is in `macros`; whether its carbs are net carbs is a setting, which is not shared.
+    limits: t.rows.filter(row => row.nutrient !== 'net_carbs').map(row => {
       const hide = side => !weightShared && perKg.has(row.nutrient) && row[side + '_set_by'] === 'default';
       const limits = {minimum: hide('minimum') ? null : row.minimum, maximum: hide('maximum') ? null : row.maximum};
-      return {nutrient: row.nutrient, name: row.name, unit: row.unit, ...limits, set_by: row.set_by, override: row.override,
+      return {nutrient: row.nutrient, name: row.name, unit: row.unit, ...limits, set_by: ['professional', 'self', 'default'].find(who => who === row.minimum_set_by || who === row.maximum_set_by) ?? null, override: row.override,
         withheld: (hide('minimum') && row.minimum !== null) || (hide('maximum') && row.maximum !== null)};
     })
   };
