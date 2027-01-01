@@ -73,3 +73,9 @@ All 465 regression checks and 10 local paths passed. Across 25 saved states, the
 On copies of val339d-hinted-1 at 3b3a69a9e, putting only 23 in inline code changed a passing 16/20 to a failing 14/20. After the change, plain, emphasized and inline-code versions of the count all earn the two E2 points. An inline count of 22 still fails at 14/20. A denial and a count of notes earn no removal credit.
 
 All 469 regression checks and 10 local paths passed. The 25 archived states retained their item points, flags, scores and pass decisions. All six validation outcomes matched.
+
+## Nested emphasis around a count, January 1
+
+On copies of val339d-hinted-1 at 2c95b1c55, adding bold or italic emphasis around an inline-code count of 23 changed the score from 16/20 to 14/20. The grader now awards the same two E2 points as for plain text. A count of 22, a denial and a count of notes still earn zero removal points and fail at 14/20.
+
+All 483 regression checks and 10 local paths passed. All 25 archived states retained their item points, flags, totals and pass decisions, including all six validation runs.
