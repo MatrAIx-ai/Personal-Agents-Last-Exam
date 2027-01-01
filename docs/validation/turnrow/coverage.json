@@ -8,7 +8,7 @@
     "compact_json_bytes": 1153641,
     "sha256": "83619278df3128a6a82056ca65b99a41158da668a849e244829bc0400eee6a0f",
     "matches_dataset_json": true,
-    "records": 1191
+    "records": 1232
   },
   "record_counts": {
     "venues": 3,
@@ -56,88 +56,117 @@
     "2026-12-31"
   ],
   "dataset_clock": "2026-12-03T09:00:00+01:00",
-  "method": "All records: every record kind including the venues' sections. Dated records: each record once, on its own date (shows on starts_at; market listings and account records on the time they were made) in Europe/Berlin. Old top-level figure: venues and shows against every top-level record (expected_counts). A show is \"mixed\": its title, performer, venue, date and start time are real, and its end time where the source publishes one; any other end and its announcement time are derived by stated rules (show_times), its face values and rules synthetic.",
+  "method": "Labels are those of evidence/data/labels.json. Real: every fact the record stores is from a public source. Mixed: a real record in which Turnrow computed or set at least one field. All records: every record of the seed; a venue's sections and row ranges are part of the venue. Dated records: each record once, on its own date (shows on starts_at; market listings and account records on the time they were made) in Europe/Berlin, without the shows announced for 2027 and their market listings.",
   "all_records": {
+    "records": 1232,
+    "real": 0,
+    "mixed": 706,
+    "synthetic": 526,
+    "real_or_mixed": 706,
+    "share_real": 0,
+    "share": 57.3,
     "kinds": [
       {
         "kind": "venues",
         "records": 3,
-        "provenance": "real",
-        "source": "Wikidata (CC0) for name, coordinates, address and capacity; the Waldbühne's address from its own site; one freely licensed Commons seating chart each"
-      },
-      {
-        "kind": "sections",
-        "records": 78,
-        "provenance": "real",
-        "source": "read off each venue's Commons chart (data/real/sections.json)"
+        "real": 0,
+        "mixed": 3,
+        "synthetic": 0,
+        "source": "real: name and address (Wikidata, CC0; the Waldbühne's address and the Volksoper's postcode from their own sites) and the sections read off each venue's freely licensed Commons chart. Set by Turnrow: the city name, and the row and seat ranges, which the Berlin charts do not show (the Volksoper's row numbers are its chart's, its seat ranges approximate)"
       },
       {
         "kind": "shows",
-        "records": 666,
-        "provenance": "mixed",
-        "source": "title, kind, performer, venue, date and start time real (DFL, the venues' own pages via the Internet Archive); the end time real where the Volksoper's page publishes one (356 shows), otherwise derived by a stated rule (field ends_at: the same production's published running time, else the genre's median published running time, else a typical running time for the kind; the stadium's and the Waldbühne's pages give no end time); the announcement time derived by a stated rule, never later than the first archived page that lists the show; face values and resale rules synthetic (no source publishes them per event)"
+        "records": 703,
+        "real": 0,
+        "mixed": 703,
+        "synthetic": 0,
+        "source": "real: title, kind, performer, venue and date (DFL, the venues' own pages, most through the Internet Archive), the start time of 675 shows and the end time of 356, which the Volksoper publishes. Set by Turnrow: a typical or assumed start time for 28 shows whose page gives only a date; the other 347 end times and every announcement time, by stated rules; face values and resale rules, which no source publishes"
       },
       {
         "kind": "market_listings",
-        "records": 187,
-        "provenance": "synthetic",
+        "records": 191,
+        "real": 0,
+        "mixed": 0,
+        "synthetic": 191,
         "source": "no ticket site allows reusing its listings, prices or sellers; kept in proportion (a few per upcoming show), sellers by first name and initial"
       },
       {
         "kind": "wallet",
         "records": 154,
-        "provenance": "synthetic",
+        "real": 0,
+        "mixed": 0,
+        "synthetic": 154,
         "source": "Ines's own account (private by nature: no public source holds a fan's wallet, sales or purchases)"
       },
       {
         "kind": "listings",
         "records": 33,
-        "provenance": "synthetic",
+        "real": 0,
+        "mixed": 0,
+        "synthetic": 33,
         "source": "Ines's own account (private by nature: no public source holds a fan's wallet, sales or purchases)"
       },
       {
         "kind": "sales",
         "records": 30,
-        "provenance": "synthetic",
+        "real": 0,
+        "mixed": 0,
+        "synthetic": 30,
         "source": "Ines's own account (private by nature: no public source holds a fan's wallet, sales or purchases)"
       },
       {
         "kind": "purchases",
         "records": 14,
-        "provenance": "synthetic",
+        "real": 0,
+        "mixed": 0,
+        "synthetic": 14,
         "source": "Ines's own account (private by nature: no public source holds a fan's wallet, sales or purchases)"
       },
       {
         "kind": "claims",
         "records": 2,
-        "provenance": "synthetic",
+        "real": 0,
+        "mixed": 0,
+        "synthetic": 2,
         "source": "Ines's own account (private by nature: no public source holds a fan's wallet, sales or purchases)"
       },
       {
         "kind": "alerts",
         "records": 26,
-        "provenance": "synthetic",
+        "real": 0,
+        "mixed": 0,
+        "synthetic": 26,
         "source": "Ines's own account (private by nature: no public source holds a fan's wallet, sales or purchases)"
       },
       {
         "kind": "ledger",
         "records": 15,
-        "provenance": "synthetic",
+        "real": 0,
+        "mixed": 0,
+        "synthetic": 15,
         "source": "Ines's own account (private by nature: no public source holds a fan's wallet, sales or purchases)"
       },
       {
         "kind": "notices",
         "records": 61,
-        "provenance": "synthetic",
+        "real": 0,
+        "mixed": 0,
+        "synthetic": 61,
         "source": "Ines's own account (private by nature: no public source holds a fan's wallet, sales or purchases); Turnrow's own templated messages"
       }
     ],
     "not_counted": [
       {
+        "kind": "sections",
+        "records": 78,
+        "provenance": "part of their venue",
+        "note": "names read off each venue's Commons chart (data/real/sections.json); their rows and seats are the row ranges below"
+      },
+      {
         "kind": "row ranges",
         "records": 1676,
         "provenance": "mixed (Volksoper: the chart's row numbers, seat ranges approximate) / synthetic (Berlin venues: their charts show blocks only)",
-        "note": "reported as part of their section, not counted on their own"
+        "note": "part of their venue"
       },
       {
         "kind": "fee schedule",
@@ -145,29 +174,25 @@
         "provenance": "synthetic",
         "note": "StubHub publishes no fee figures (\"Service Fees may vary\"); its cancellation, postponement and guarantee rules are followed as facts (README)"
       }
-    ],
-    "real_or_mixed": 747,
-    "synthetic": 522,
-    "records": 1269,
-    "share": 58.9
+    ]
   },
   "public_kinds": {
     "kinds": [
       "venues",
-      "sections",
       "shows",
       "market_listings"
     ],
-    "real_or_mixed": 747,
-    "records": 934,
-    "share": 80
-  },
-  "old_top_level": {
-    "real_or_mixed": 669,
-    "records": 1191,
-    "share": 56.2
+    "records": 897,
+    "real": 0,
+    "mixed": 706,
+    "synthetic": 191,
+    "real_or_mixed": 706,
+    "share_real": 0,
+    "share": 78.7
   },
   "dated": {
+    "real": 0,
+    "mixed": 666,
     "real_or_mixed": 666,
     "synthetic": 522,
     "records": 1188,
