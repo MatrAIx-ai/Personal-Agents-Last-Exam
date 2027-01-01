@@ -133,6 +133,10 @@ code.hash{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-
 .tag.success{background:#2e7d4f;color:#fff}.tag.info{background:#00687d;color:#fff}.tag.warning{background:#ffbe2e;color:#1b1b1b}
 .tag.error{background:#b50909;color:#fff}.tag.neutral{background:#dfe1e2;color:#1b1b1b}
 .table-wrap{overflow-x:auto;margin:0 0 18px}
+/* A table that must scroll sideways in a narrow window shows its scroll bar at all times, so the cut is visible. */
+.table-wrap::-webkit-scrollbar{height:12px}
+.table-wrap::-webkit-scrollbar-track{background:var(--soft)}
+.table-wrap::-webkit-scrollbar-thumb{background:#71767a;border-radius:6px}
 .data-table{width:100%;border-collapse:collapse;font-size:16px}
 .data-table th,.data-table td{text-align:left;vertical-align:top;padding:11px 14px;border-bottom:1px solid var(--line)}
 .data-table thead th{background:var(--soft);font-size:15px;color:#3d4551;border-bottom:2px solid #a9aeb1}
@@ -342,6 +346,14 @@ input[type=file]{padding:10px 0}
 .footer-col a:hover{text-decoration:underline;color:#fff}
 .footer-bottom{background:var(--brand-deep);font-size:14px;color:#c9d6dc}
 .footer-bottom .container{display:flex;justify-content:space-between;gap:20px;padding-top:14px;padding-bottom:14px}
+
+/* Below 1280 px three columns leave a table too little width, so "On this page" moves under the
+   section menu. It still comes after the page's content in the focus order, as it does on the right. */
+@media (min-width:981px) and (max-width:1279px){
+  .page-grid.has-side.has-toc{grid-template-columns:210px minmax(0,1fr);grid-template-rows:auto 1fr;gap:32px}
+  .page-grid.has-side.has-toc>.content-col{grid-column:2;grid-row:1 / span 2}
+  .page-grid.has-side.has-toc>.toc-col{grid-column:1;grid-row:2}
+}
 
 /* Narrow windows: one column. The approved scope is a desktop layout; this keeps narrow windows usable. */
 @media (max-width:980px){

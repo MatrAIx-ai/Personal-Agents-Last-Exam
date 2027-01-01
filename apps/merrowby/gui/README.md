@@ -29,7 +29,7 @@ The same Host can be started directly with `node runtime/web/server.cjs --app me
 
 ## Pages
 
-Every page has its own hash route, so a direct visit, a reload, back and forward return the same page. Each page is reached from the main navigation, the section menu on the left, the footer, the search box or a link on another page. Each follows the layout of a State Department passport page: an official-site strip, two standing notices, one dark header band with the wordmark, the account links, a search box and the main menu, a breadcrumb band, the section menu on the left, a content column with serif headings, an "On this page" column on the right, expandable sections, "Related information" cards with photographs and a footer. An office page has no section menu, because the State Department's agency pages have none.
+Every page has its own hash route, so a direct visit, a reload, back and forward return the same page. Each page is reached from the main navigation, the section menu on the left, the footer, the search box or a link on another page. Each follows the layout of a State Department passport page: an official-site strip, two standing notices, one dark header band with the wordmark, the account links, a search box and the main menu, a breadcrumb band, the section menu on the left, a content column with serif headings, an "On this page" column on the right (under the section menu in windows narrower than 1280 px, so that every table keeps its full width), expandable sections, "Related information" cards with photographs and a footer. An office page has no section menu, because the State Department's agency pages have none.
 
 | Page | Route | What it shows and does |
 | :--- | :--- | :--- |
@@ -64,7 +64,7 @@ Every page has its own hash route, so a direct visit, a reload, back and forward
 
 ## Not implemented
 
-- A phone layout. The pages are designed for a desktop window; narrow windows fall back to one column.
+- A phone layout. The pages are designed for a desktop window; narrow windows fall back to one column, where a table too wide for the window scrolls sideways and shows its scroll bar.
 - Other languages, first-time applications, applications for other people, paper renewals and status lookup without an account. These are outside the App's scope.
 - Adding or changing payment cards, refunds and real payments. Card numbers are masked and payments are records only.
 - Showing stored photos or documents. No tool returns stored file bytes.

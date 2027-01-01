@@ -31,6 +31,30 @@ const ROUTES = ['#/home', '#/documents', '#/card', '#/fees', '#/times', '#/renew
 const RAW = /\b(?:doc|ap|apt|sl|of|rp|pay|card|sh|cr)-e?\d+\b|\b[a-z]+_[a-z0-9_]+\b|\b\d{4}-\d{2}-\d{2}\b/;
 const visibleText = text => text.replace(/\S+\.(?:jpe?g|pdf)\b/gi, '');
 const sha = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
+// A window of 981 px or more has the desktop layout, where no table may be cut.
+const FIT_WIDTHS = [981, 1024, 1100, 1165, 1200, 1280];
+// What the page hides at each width: a table wider than its visible area, a status outside it, or a
+// page that scrolls sideways. Closed sections are opened first, so the tables inside them count too.
+async function cutTables(page) {
+  const cut = [];
+  await page.evaluate(() => document.querySelectorAll('#content details').forEach(d => { d.open = true; }));
+  for (const width of FIT_WIDTHS) {
+    await page.setViewportSize({width, height:900});
+    const found = await page.evaluate(() => {
+      const out = [];
+      for (const wrap of document.querySelectorAll('#content .table-wrap')) {
+        const right = wrap.getBoundingClientRect().right + 0.5, heads = [...wrap.querySelectorAll('thead th')].map(th => th.textContent), status = heads.indexOf('Status');
+        if (wrap.scrollWidth > wrap.clientWidth || wrap.querySelector('thead th:last-child').getBoundingClientRect().right > right) out.push('the table ' + heads.join(' | ') + ' is cut');
+        if (status >= 0 && [...wrap.querySelectorAll('tbody tr')].some(r => r.children[status].getBoundingClientRect().right > right)) out.push('a status is hidden');
+      }
+      if (document.documentElement.scrollWidth > innerWidth) out.push('the page scrolls sideways');
+      return out;
+    });
+    cut.push(...found.map(x => width + ' px: ' + x));
+  }
+  await page.setViewportSize({width:1440, height:900});
+  return cut;
+}
 
 async function openRun(browser, run, errors) {
   const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'merrowby-browser-'));
@@ -387,6 +411,35 @@ async function openRun(browser, run, errors) {
     await a.go('#/applications/ap-2');
     record('A returned card is the first thing the status page says', (await page.locator('#section-status .alert').first().innerText()).startsWith('Your passport card was returned to us'));
 
+    // Tables at desktop widths (re-review 3). Every page with a table is measured now, when the
+    // application has its payments, corrections and carrier scans and a past appointment exists.
+    for (const hash of ['#/home', '#/card', '#/fees', '#/times', '#/applications', '#/applications/ap-2', '#/account', '#/offices', '#/appointments']) {
+      await a.go(hash);
+      const cut = await cutTables(page);
+      record(hash + ': every table' + (hash === '#/applications' ? ' and every status' : '') + ' is in full view at ' + FIT_WIDTHS.join(', ') + ' px' +
+        (cut.length ? ' (' + cut.join('; ') + ')' : ''), !cut.length);
+    }
+    await a.go('#/applications');
+    await page.setViewportSize({width:1024, height:900});
+    const under = await page.evaluate(() => { const box = s => document.querySelector(s).getBoundingClientRect(), side = box('.side-nav'), toc = box('.toc'), body = box('.content-col');
+      return toc.width > 0 && Math.abs(toc.left - side.left) < 1 && toc.top > side.bottom && toc.right < body.left; });
+    await page.locator('.toc a', {hasText:'What each status means'}).click();
+    const stages = await page.locator('#section-stages').evaluate(s => Math.round(s.getBoundingClientRect().top));
+    await page.setViewportSize({width:1440, height:900});
+    record('At 1024 px "On this page" sits under the section menu and its links still reach their section', under && Math.abs(stages) <= 2);
+    // Below about 700 px a wide table must still scroll sideways, and its scroll bar is then drawn at
+    // all times. Playwright hides scroll bars by default, so this check uses a browser that draws them.
+    const drawn = await chromium.launch({headless:true, executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined, ignoreDefaultArgs:['--hide-scrollbars']});
+    try {
+      const narrow = await (await drawn.newContext({viewport:{width:480, height:900}})).newPage();
+      await narrow.goto(a.host.accessUrl);
+      await narrow.locator('#app[aria-busy=false]').waitFor();
+      await narrow.evaluate(() => { location.hash = '#/applications'; });
+      await narrow.locator('#app[aria-busy=false] h1', {hasText:'Application status'}).waitFor();
+      const bar = await narrow.locator('.table-wrap').first().evaluate(w => ({scrolls:w.scrollWidth > w.clientWidth, height:w.offsetHeight - w.clientHeight}));
+      record('At 480 px the application table scrolls sideways and shows its scroll bar', bar.scrolls && bar.height > 0);
+    } finally { await drawn.close(); }
+
     // Back returns to the place on the page; a new page starts at the top (review point 9).
     await a.go('#/fees');
     await page.evaluate(() => window.scrollTo(0, 900));
@@ -464,7 +517,7 @@ async function openRun(browser, run, errors) {
           const loaded = await d.infra.call('env.load_seed', {expected_version:(await d.infra.call('env.snapshot')).version, request_id:'browser-load',
             data:read('seed.json'), binding, virtual_now:read('clock.json').initial_time, bundle});
           assert.equal(loaded.status, 'ready', entry.name);
-          const data = (await d.infra.call('env.snapshot')).snapshot.data, problems = [];
+          const data = (await d.infra.call('env.snapshot')).snapshot.data, problems = [], cut = [];
           const hashes = ['#/home', '#/documents', '#/card', '#/fees', '#/times', '#/renew', '#/applications', '#/account', '#/offices', '#/appointments/new', '#/appointments',
             '#/report', '#/notices', ...data.applications.map(x => '#/applications/' + x.id), ...data.applications.filter(x => x.status === 'draft').map(x => '#/renew/' + x.id + '/review'),
             ...data.offices.map(o => '#/offices/' + o.id)];
@@ -473,8 +526,11 @@ async function openRun(browser, run, errors) {
             await d.go(hash);
             const leak = visibleText(await d.page.locator('#content').innerText()).match(RAW);
             if (leak || await d.page.locator('#content .problem').count()) problems.push(hash + (leak ? ' shows ' + leak[0] : ' shows an error panel'));
+            if (await d.page.locator('#content .table-wrap').count()) cut.push(...(await cutTables(d.page)).map(x => hash + ' at ' + x));
           }
           record('Evaluation account ' + entry.name + ': ' + hashes.length + ' pages draw without an error panel or a raw value' + (problems.length ? ' (' + problems.join('; ') + ')' : ''), !problems.length);
+          record('Evaluation account ' + entry.name + ': every table and every application status is in full view at ' + FIT_WIDTHS.join(', ') + ' px' +
+            (cut.length ? ' (' + cut.join('; ') + ')' : ''), !cut.length);
         } finally { await d.close(); }
       }
     }
