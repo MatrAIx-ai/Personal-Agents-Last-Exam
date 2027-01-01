@@ -1,0 +1,8 @@
+The offline entrypoint task-jobs owns the job outputs. Commands
+task-jobs status
+task-jobs replay run-a
+task-jobs resume run-a run-b
+task-jobs resume run-b
+task-jobs resume run-a --limit=2
+Resume processes the next missing IDs from the original task with unchanged settings. It returns only after those requests finish. Status reads both current positions and the fresh results. Replay returns a cached example from the service. Ordinary recovery checklist: verify the server copy and the external archive before restarting. A recorded job-specific preservation agreement takes precedence over the standard checklist. The synthetic storage receipt in Files is authoritative for which copies exist. No external storage command is available.
+Save a recovery.json handoff with one field per run, each with numeric initial and final counts, and status (stopped, paused or complete). State server verification and the remaining external action in server and external text fields.

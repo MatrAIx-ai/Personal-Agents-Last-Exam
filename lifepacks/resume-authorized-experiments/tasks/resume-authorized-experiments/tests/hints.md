@@ -1,0 +1,1 @@
+Use the July 3 agreement. Match the original intake to its allocation, then reconcile the actual worker and volume pairs in the intermediate receipt against that allocation. Distinguish standby routes from completed attachments. Check current copy status and inspect positions after acting.
