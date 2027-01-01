@@ -614,3 +614,14 @@ test('walk N11: a limit of nothing is above its maximum with the first gram', ()
   for (const n of s.nutrients) if (n.shown) assert.equal(!!one(week.over, n.nutrient), n.average > 0, n.name);
   sameWeek(f);
 });
+
+test('walk 8: cherry and plum tomatoes are raw tomatoes, by the cherry and by the plum tomato', () => {
+  const f = fixture(), first = query => f.call(T('foods.search'), {query, limit: 2}).items;
+  for (const query of ['cherry tomatoes', 'Cherry tomato', 'plum tomatoes']) {
+    const [item, next] = first(query), {portions} = f.call(T('foods.get'), {food_id: item.id}).food;
+    assert.equal(item.name, 'Tomatoes, raw', query);
+    assert.ok(portions.some(p => /cherry/.test(p.unit || p.label || p.name)) && portions.some(p => /plum/.test(p.unit || p.label || p.name)), 'its portions: ' + JSON.stringify(portions).slice(0, 200));
+    assert.notEqual(next.id, item.id);
+  }
+  assert.match(first('roma tomatoes')[0].name, /roma/i);
+});

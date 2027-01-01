@@ -159,6 +159,8 @@ const SPELLINGS = new Map([['donut', 'doughnut'], ['donuts', 'doughnut'], ['doug
   ['mac', 'macaroni'], ['coke', 'cola'], ['cokes', 'cola'], ['young', 'yung'], ['ganoush', 'ghanouj'], ['ghanoush', 'ghanouj'], ['ganouj', 'ghanouj']]);
 // Foods whose usual kind the catalog has only under a longer name.
 const USUAL_KIND = new Map([['flour', 'wheat flour, white, all purpose'], ['pizza', 'pizza, cheese, fast food']]);
+// What people call a food that the catalog holds only as a portion of another: USDA's raw tomatoes come by the cherry and by the plum tomato.
+const KNOWN_AS = new Map(['cherry tomato', 'cherry tomatoes', 'plum tomato', 'plum tomatoes'].map(q => [q, 'tomatoes, raw']));
 // A query `q` is compared without case, accents, apostrophes and hyphens, and each of its words also in the singular
 // ("eggs" finds "Egg, whole"). Names are ranked by tiers:
 //   0  the name's first comma-separated segment is q or its simple plural or singular: "Apple, fresh, with skin"
@@ -321,8 +323,8 @@ function search(state, args) {
   if (args.category) checkCategory(args.category);
   const r = resolver(state), query = args.query || '', rank = matcher(query), empty = !wordsOf(searchText(query)).length;
   const own = ['custom', 'recipes'].includes(args.source || args.scope), ix = catalog.index();
-  const usual = USUAL_KIND.get(searchText(query)), sort = args.sort || (empty && own ? 'recent' : 'relevance'), ok = passes(args.filters || [], r, valueReader(r, state)), matches = [];
-  for (const c of pool(state, args, (text, group, source) => rank(text, NAMED.has(group), source))) {
+  const known = KNOWN_AS.get(searchText(query)), usual = known || USUAL_KIND.get(searchText(query)), sort = args.sort || (empty && own ? 'recent' : 'relevance'), ok = passes(args.filters || [], r, valueReader(r, state)), matches = [];
+  for (const c of pool(state, args, (text, group, source) => (known && text === known ? 0 : rank(text, NAMED.has(group), source)))) {
     if (!ok(c)) continue;
     const {created_at, updated_at} = recency(c.record);
     // Plainness and tier together, in whole tenths: sums of decimals would tell equal foods apart by a rounding error.

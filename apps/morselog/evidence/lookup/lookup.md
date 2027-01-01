@@ -228,7 +228,7 @@ All 94 nutrients, by the share of matched foods that report them:
 | Iceberg lettuce | yes | Iceberg lettuce, raw (`fdc-169248`) | 1 | 79 | 14/15 | cup |
 | Spring mix salad greens | yes | Mixed salad greens, raw (`fdc-2709792`) | 1 | 47 | 13/15 | cup |
 | Tomato | yes | Tomatoes, raw (`fdc-170457`) | 1 | 81 | 14/15 | each, slice |
-| Cherry tomatoes | yes | Agromonte, Semi-Dried Cherry Tomato (`fdc-2664051`) | 1 | 14 | 12/15 | **none** |
+| Cherry tomatoes | yes | Agromonte, Semi-Dried Cherry Tomato (`fdc-2664051`) | 2 | 14 | 12/15 | **none** |
 | Cucumber | yes | Cucumber, raw (`fdc-2709784`) | 1 | 47 | 13/15 | cup, each |
 | Red bell pepper | yes | Red bell pepper, raw (`fdc-170108`) | 1 | 79 | 14/15 | each, cup |
 | Jalapeno | yes | Jalapenos peppers (`fdc-2710096`) | 7 | 47 | 13/15 | each |
