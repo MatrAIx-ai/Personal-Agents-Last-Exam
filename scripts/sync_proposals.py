@@ -27,9 +27,14 @@ INDEX_PATH = "proposals/proposal-list.md"
 INDEX_BRANCH = "proposal-index"
 # Per-PR results reused between runs. Stored next to the index on the bot-only branch.
 CACHE_PATH = "proposals/proposal-cache.json"
-# Open PRs are re-read at least this often even when GitHub reports no update.
+# Recheck unchanged open PRs after this interval, oldest first within the read budget.
 OPEN_REFRESH_SECONDS = 6 * 3600
 MAX_PROPOSAL_BYTES = 200_000
+MAX_CACHE_BYTES = 5_000_000
+# Keep quota available for lifecycle and reviewer assignment. Only --publish is capped.
+SYNC_REST_LIMIT = 90
+OTHER_JOBS_RESERVE = 200
+PUBLISH_RESERVE = 12  # Two files, each with up to three read/write attempts.
 TITLE = re.compile(r"^\[(Environment|Task) Proposal\]\s*(?:\[([^\]]+)\])?\s*(.*)$", re.I)
 PROPOSAL_PATH = re.compile(r"^proposals/(environment|task)/[A-Za-z0-9][A-Za-z0-9_.-]*\.md$")
 URL = re.compile(r"(https?://\S+)")
@@ -57,6 +62,10 @@ def rate_limit_notice(job, error):
           f"Pending commands remain in PR comments for scheduled recovery. {error}")
 
 
+class RefreshDeferred(RuntimeError):
+    """The scheduled scan exhausted its REST budget."""
+
+
 class GitHub:
     def __init__(self, repository, token):
         if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository):
@@ -64,6 +73,8 @@ class GitHub:
         self.repository = repository
         self.token = token
         self._last_write = 0.0
+        self.rest_remaining = None
+        self.rest_reserve = 0
 
     def request(self, path, method="GET", data=None):
         if not path.startswith("/") or path.startswith("//"):
@@ -81,8 +92,21 @@ class GitHub:
             time.sleep(max(0.0, 1.1 - (time.monotonic() - self._last_write)))
             self._last_write = time.monotonic()
         for attempt in range(3):
+            # Count each REST attempt, including retries. GraphQL has its own quota.
+            if self.rest_remaining is not None and path != "/graphql":
+                if self.rest_remaining <= self.rest_reserve:
+                    raise RefreshDeferred("Proposal sync reached its REST request budget")
+                self.rest_remaining -= 1
             try:
                 with urlopen(request, timeout=30) as response:
+                    # Other workflows can spend shared quota during the scan.
+                    if self.rest_remaining is not None and path != "/graphql":
+                        remaining = response.headers.get("x-ratelimit-remaining")
+                        if remaining is not None:
+                            available = max(0, int(remaining) - OTHER_JOBS_RESERVE)
+                            if path == f"/repos/{self.repository}" and available < self.rest_remaining:
+                                raise RefreshDeferred(f"Proposal sync deferred to protect shared API quota ({remaining} left)")
+                            self.rest_remaining = min(self.rest_remaining, available)
                     if response.status == 204:
                         return None
                     return json.load(response)
@@ -346,27 +370,15 @@ def cache_key(pr, reviews=None):
 
 
 def collect(api, domain_names, branch, cache=None, now=None):
-    """Build index records. When a cache dict is given, reuse unchanged PRs and update it in place."""
-    records = []
+    """Refresh new or changed PRs first, then audit the oldest unchanged rows."""
     now = time.time() if now is None else now
     rules = json.loads(Path(__file__).resolve().parents[1].joinpath(".github/review-policy.json").read_text())
     pulls = [p for p in api.pages(f"/repos/{api.repository}/pulls", state="all", base=branch,
                                 sort="created", direction="desc") if track(p)]
     review_snapshots = open_review_snapshots(api, pulls)
-    for summary in pulls:
-        kind = track(summary)
-        if kind is None:
-            continue
-        # The list response already contains these PR fields. Avoid one extra
-        # API request per proposal on every index refresh.
-        pr = summary
-        reviews = review_snapshots.get(pr["number"])
-        key = cache_key(pr, reviews)
-        entry = (cache or {}).get(str(pr["number"]))
-        if (key and isinstance(entry, dict) and entry.get("key") == key and isinstance(entry.get("record"), dict)
-                and (pr.get("state") == "closed" or now - entry.get("fetched", 0) < OPEN_REFRESH_SECONDS)):
-            records.append(entry["record"])
-            continue
+
+    def collect_record(pr, reviews):
+        kind = track(pr)
         text, path, issue = proposal_text(api, pr, kind)
         named = TITLE.match(pr.get("title", ""))
         title_domains = [x.strip() for x in (named[2] or "").split("+")] if named else []
@@ -395,7 +407,7 @@ def collect(api, domain_names, branch, cache=None, now=None):
             except ImportError:
                 from proposal_lifecycle import load_state
             lifecycle, _ = load_state(list(api.pages(f"/repos/{api.repository}/issues/{pr['number']}/comments")), pr["number"])
-        records.append({
+        return {
             "number": pr["number"], "track": kind, "title": title, "path": path,
             "primary": primary, "secondary": secondary, "synopsis": synopsis or "Summary pending",
             "issue": issue, "status": progress(pr, changes), "review": review,
@@ -403,10 +415,36 @@ def collect(api, domain_names, branch, cache=None, now=None):
             "author": (pr.get("user") or {}).get("login") or "ghost",
             "lifecycle": lifecycle,
             "reviewers": [u["login"] for u in pr.get("requested_reviewers", [])],
-        })
+        }
+
+    records = {}
+    pending = []
+    for pr in pulls:
+        number = pr["number"]
+        reviews = review_snapshots.get(number)
+        key = cache_key(pr, reviews)
+        entry = (cache or {}).get(str(number))
+        unchanged = bool(key and isinstance(entry, dict) and entry.get("key") == key
+                         and isinstance(entry.get("record"), dict))
+        if unchanged:
+            records[number] = entry["record"]
+            if pr["state"] == "closed" or now - entry.get("fetched", 0) < OPEN_REFRESH_SECONDS:
+                continue
+        pending.append((unchanged, entry.get("fetched", 0) if unchanged else 0, pr, reviews, key))
+
+    for unchanged, _, pr, reviews, key in sorted(pending, key=lambda row: row[:2]):
+        try:
+            record = collect_record(pr, reviews)
+        except RefreshDeferred:
+            # Only a matching cache key can stand in for an optional audit.
+            if not unchanged:
+                raise
+            print("Deferred remaining unchanged proposal audits to the next scan.")
+            break
+        records[pr["number"]] = record
         if cache is not None and key:
-            cache[str(pr["number"])] = {"key": key, "fetched": now, "record": records[-1]}
-    return sorted(records, key=lambda x: (x["created_at"], x["number"]), reverse=True)
+            cache[str(pr["number"])] = {"key": key, "fetched": now, "record": record}
+    return sorted(records.values(), key=lambda x: (x["created_at"], x["number"]), reverse=True)
 
 
 def escape_cell(value, limit=240):
@@ -483,7 +521,7 @@ def render(records, repository):
         lines += ["", "No proposals submitted yet." if not rows else "", ""]
     lines += ["## How updates work", "",
               "- Submit Environment files to `proposals/environment/<slug>.md` and Task files to `proposals/task/<slug>.md` in your PR branch. Keep one proposal file per PR and preserve the template's field labels.",
-              "- PR lifecycle and routing updates refresh the list. A trusted default-branch poll reads current reviews every 5 minutes, subject to GitHub scheduling delays; fork workflow approval is not needed for review synchronization. Domains and summaries come from the proposal file. Missing metadata is flagged for correction in the same PR.",
+              "- Successful lifecycle runs refresh the list. A trusted default-branch poll reads assignments and reviews every 5 minutes, subject to GitHub scheduling delays. This works without fork workflow approval. Domains and summaries come from the proposal file. Missing metadata is flagged for correction in the same PR.",
               "- Review results and maintainer stage labels are synchronized separately. Only a merged PR is Accepted. Closing without merging is Closed; plan approval keeps the PR open.",
               "- Environment v1 is due 14 calendar days after the first plan approval. Submission is subject to review; it is not acceptance. Only a maintainer can record a deadline extension with a reason.",
               "", f"[How to submit and track a proposal]({root}/blob/main/proposals/README.md)", ""]
@@ -499,13 +537,40 @@ def cache_fingerprint():
     return digest.hexdigest()
 
 
+def git_blob_sha(raw):
+    # Git object identity for the Contents API, including the UTF-8 byte count.
+    header = f"blob {len(raw)}\0".encode("ascii")
+    return hashlib.sha1(header + raw, usedforsecurity=False).hexdigest()
+
+
+def large_file_sha(existing):
+    sha = existing.get("sha")
+    if not isinstance(sha, str) or not re.fullmatch(r"[0-9a-f]{40}", sha):
+        raise ValueError("Invalid Git blob ID for generated file")
+    return sha
+
+
 def load_cache(api, fingerprint):
     existing = api.contents(CACHE_PATH, INDEX_BRANCH)
     if not existing:
         return {}
+    # The Contents API omits the body above 1 MiB. Read the exact blob in
+    # this repository, never the mutable branch or a response-provided URL.
+    if existing.get("encoding") == "none":
+        sha = large_file_sha(existing)
+        size = existing.get("size")
+        if not isinstance(size, int) or not 0 < size <= MAX_CACHE_BYTES:
+            raise ValueError("Invalid or oversized generated cache")
+        blob = api.request(f"/repos/{api.repository}/git/blobs/{sha}")
+        text = decode_file(blob, MAX_CACHE_BYTES)
+        raw = text.encode()
+        if len(raw) != size or git_blob_sha(raw) != sha:
+            raise ValueError("Generated cache did not match its Git blob ID")
+    else:
+        text = decode_file(existing, MAX_CACHE_BYTES)
     try:
-        data = json.loads(decode_file(existing, 5_000_000))
-    except (ValueError, UnicodeError):
+        data = json.loads(text)
+    except ValueError:
         return {}
     if not isinstance(data, dict) or data.get("fingerprint") != fingerprint or not isinstance(data.get("records"), dict):
         return {}
@@ -519,11 +584,19 @@ def cache_content(cache, fingerprint):
 def publish(api, branch, content, path=INDEX_PATH, message="Update proposal list"):
     if branch != INDEX_BRANCH:
         raise ValueError("Generated indexes may only be published to proposal-index, never main")
+    raw = content.encode()
+    if path == CACHE_PATH and len(raw) > MAX_CACHE_BYTES:
+        raise ValueError("Generated cache exceeds its read limit")
     for attempt in range(3):
         existing = api.contents(path, branch)
-        if existing and decode_file(existing) == content:
-            return False
-        data = {"message": message, "content": base64.b64encode(content.encode()).decode(), "branch": branch}
+        if existing:
+            # Compare large outputs by blob ID without downloading them again.
+            if existing.get("encoding") == "none":
+                if large_file_sha(existing) == git_blob_sha(raw):
+                    return False
+            elif decode_file(existing) == content:
+                return False
+        data = {"message": message, "content": base64.b64encode(raw).decode(), "branch": branch}
         if existing:
             data["sha"] = existing["sha"]
         try:
@@ -557,6 +630,8 @@ def main():
     parser.add_argument("--publish", action="store_true", help="Update only the generated index on the proposal-index branch")
     args = parser.parse_args()
     api = GitHub(args.repository, os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN"))
+    if args.publish:
+        api.rest_remaining = SYNC_REST_LIMIT
     branch = api.request(f"/repos/{api.repository}")["default_branch"]
     domains = domains_from_readme(Path(__file__).resolve().parents[1].joinpath("README.md").read_text())
     if args.publish:
@@ -564,7 +639,18 @@ def main():
         fingerprint = cache_fingerprint()
         cache = load_cache(api, fingerprint)
         reused = len(cache)
-        records = collect(api, domains, branch, cache)
+        api.rest_reserve = PUBLISH_RESERVE
+        try:
+            records = collect(api, domains, branch, cache)
+        except RefreshDeferred:
+            if api.rest_remaining < PUBLISH_RESERVE:
+                raise RefreshDeferred("Shared API quota fell during sync. Deferring without a checkpoint.") from None
+            api.rest_reserve = 0
+            # Save progress across cold starts, including fingerprint changes.
+            # A cache-only run must not count as a successful index sync.
+            publish(api, INDEX_BRANCH, cache_content(cache, fingerprint), CACHE_PATH, "Checkpoint proposal cache")
+            raise RefreshDeferred("Saved cache progress. Index unchanged until the next scans finish.") from None
+        api.rest_reserve = 0
         content = render(records, args.repository)
         changed = publish(api, INDEX_BRANCH, content)
         publish(api, INDEX_BRANCH, cache_content(cache, fingerprint), CACHE_PATH, "Update proposal cache")
