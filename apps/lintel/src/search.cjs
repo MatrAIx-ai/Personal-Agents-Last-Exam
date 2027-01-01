@@ -26,7 +26,10 @@ function search(ctx, data, args) {
   const found = data.listings.filter(l => l.status === 'listed' && matches(l, criteria)).sort((a, b) => a.rent - b.rent || byId(a, b));
   return { items: found.slice(offset, offset + limit).map(l => listingView(ctx, data, l)), total: found.length };
 }
-const get = (ctx, data, args) => ({ listing: listingView(ctx, data, find(data.listings, args.id, 'Listing')) });
+function get(ctx, data, args) {
+  const listing = find(data.listings, args.id, 'Listing');
+  return { listing: listingView(ctx, data, listing), building_facts: data.buildings.find(b => b.id === listing.building_id) || null };
+}
 const policies = (ctx, data) => ({ policies: data.rules });
 
 module.exports = { matches, tools: { 'lintel.listings.search': search, 'lintel.listings.get': get, 'lintel.policies.get': policies } };

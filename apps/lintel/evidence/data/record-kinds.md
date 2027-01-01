@@ -8,6 +8,7 @@ Window: 2025-01-01 to 2026-12-31. Counting timezone: America/New_York.
 | Listings (`listings`) | yes | yes | `zillow-rentals-pages`, https://www.zillow.com/chicago-il/rentals/ and the same page of the other ten cities | 3,809 listings on 78 pages | 5,145 distinct (each city's catalog in all of its seeds) | 0 / 3,397 / 1,748 / 0 | |
 | Tour slots (`slots`) | yes | yes | | | 12,038 distinct | 0 / 0 / 0 / 12,038 | A listing page offers tour times only inside its request form, which was not used |
 | Landlords (`landlords`) | yes | no | `zillow-rentals-pages` | building names of the listings | 1,228 | 0 / 1,217 / 0 / 11 | "The landlord" stands in where a listing publishes no building name |
+| Building facts (`buildings`) | yes | no | `zillow-rentals-pages` | 30 buildings on 30 listing pages | 30 | 0 / 30 / 0 / 0 | Parking, utilities, pet terms, office hours, bike score, schools and nearby places are the page's own. A special offer (13 buildings) is restated in our own words. School ratings and floor plan drawings are left out because they belong to others |
 | Agents (`agents`) | yes | no | | | 0 | 0 / 0 / 0 / 0 | The saved pages name no agent, and none is invented |
 | Tours | no | no | | | 636 | 0 / 0 / 0 / 636 | A renter's own bookings |
 | Applications | no | no | | | 300 | 0 / 0 / 0 / 300 | A renter's own applications and the landlord's decisions |

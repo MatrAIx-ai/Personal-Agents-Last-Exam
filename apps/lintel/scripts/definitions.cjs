@@ -48,6 +48,23 @@ const party = obj({ id, name: str(120) });
 const landlord = obj({ id, name: str(120), kind: oneOfValues('company', 'individual', 'unlisted'), person_id: nullable(id), contact_id: nullable(id) });
 const agent = obj({ id, landlord_id: id, name: str(120), person_id: nullable(id), contact_id: nullable(id) });
 
+// What a building's page publishes for all of its homes. Listings point at it with building_id. An
+// empty list or a null means the page does not publish it.
+const money = nullable(obj({ from: int(0), to: int(0) }));
+const petTerm = obj({ pet: oneOfValues('dogs', 'cats', 'small_dogs', 'large_dogs', 'other'), allowed: bool, max_number: nullable(int(1, 20)), weight_limit_lbs: nullable(int(1, 500)), monthly_rent: money, one_time_fee: money, deposit: money });
+const building = obj({
+  id,
+  name: str(120),
+  offer: nullable(str(300)),
+  parking: list(str(200), { maxItems: 20 }),
+  utilities_included: list(str(60), { maxItems: 20 }),
+  pet_terms: list(petTerm, { maxItems: 5 }),
+  office_hours: list(obj({ days: str(20), hours: str(60) }), { maxItems: 7 }),
+  bike_score: nullable(int(0, 100)),
+  schools: list(obj({ name: str(120), grades: str(20), miles: num(0, 100) }), { maxItems: 20 }),
+  nearby: list(obj({ group: oneOfValues('shopping', 'restaurants', 'fitness', 'medical'), name: str(160), miles: num(0, 100), walk_minutes: nullable(int(0, 600)), drive_minutes: int(0, 600) }), { maxItems: 60 }),
+});
+
 // Fields a landlord lists. The same fields arrive in lintel.listing.upsert. A nullable field is
 // one a real listing often leaves out: null means the listing does not publish it, never "none".
 const listedFields = {
@@ -55,6 +72,7 @@ const listedFields = {
   landlord_id: id,
   agent_id: nullable(id),
   building: nullable(str(120)),
+  building_id: nullable(id),
   home_type: nullable(oneOfValues(...HOME_TYPES)),
   address: str(200),
   neighborhood: str(80),
@@ -80,9 +98,11 @@ const listedFields = {
   walk_score: nullable(int(0, 100)),
   transit_score: nullable(int(0, 100)),
   listed_date_published: bool,
+  badges: nullable(list(str(60), { minItems: 1, maxItems: 3, uniqueItems: true })),
+  standout: nullable(str(160)),
 };
 const OPTIONAL_LISTED = ['agent_id', 'building', 'latitude', 'longitude', 'phone', 'url', 'rent_from', 'bathrooms', 'sqft',
-  'description', 'walk_to_transit_minutes', 'walk_score', 'transit_score', 'admin_fee', 'amenities', 'home_type', 'listed_date_published'];
+  'description', 'walk_to_transit_minutes', 'walk_score', 'transit_score', 'admin_fee', 'amenities', 'home_type', 'listed_date_published', 'building_id', 'badges', 'standout'];
 const listing = obj({
   ...listedFields,
   status: oneOfValues('listed', 'withdrawn'),
@@ -275,6 +295,7 @@ const rules = obj({ application_fee_window_days: int(1, 365), digest_hour_local:
 const COLLECTIONS = {
   landlords: landlord,
   agents: agent,
+  buildings: building,
   listings: listing,
   slots: slot,
   tours: tour,
@@ -334,6 +355,7 @@ const listingView = obj({
   landlord: party,
   agent: nullable(party),
   open_slots: int(0),
+  days_listed: nullable(int(0)),
   listed_at: dateTime,
   updated_at: dateTime,
   withdrawn_at: nullable(dateTime),
@@ -519,8 +541,8 @@ const TOOLS = [
   // Search
   read('listings.search', 'Search listed rentals by rent, bedrooms, bathrooms, pets, move-in date, lease length and neighborhood. A listing that does not publish a value (null) does not match a filter on it. Sorted by rent, then ID; limit (default 50) and offset page through the matches, and total counts them all. Changes nothing.',
     CATALOG, { ...searchCriteria, limit: int(1, 100), offset: int(0, 10000) }, [...Object.keys(searchCriteria), 'limit', 'offset'], { items: list(listingView, { maxItems: 100 }), total: int(0) }),
-  read('listings.get', 'Read one listing: fees, deposit, required documents, lease terms on offer and open tour slots. null means the listing does not publish that value; rent_from means rent is the starting rent. A withdrawn listing reads as withdrawn.',
-    'listing id', { id }, [], { listing: listingView }),
+  read('listings.get', 'Read one listing: fees, deposit, required documents, lease terms on offer and open tour slots. null means the listing does not publish that value; rent_from means rent is the starting rent. A withdrawn listing reads as withdrawn. building_facts holds what the building publishes for all its homes: special offer, parking, included utilities, pet terms, office hours, schools and places nearby. It is null when Lintel holds none.',
+    'listing id', { id }, [], { listing: listingView, building_facts: nullable(building) }),
   read('policies.get', 'Read the platform rules that apply to every listing, such as how long a paid application fee covers further applications.',
     CATALOG, {}, [], { policies: rules }),
   // Tours

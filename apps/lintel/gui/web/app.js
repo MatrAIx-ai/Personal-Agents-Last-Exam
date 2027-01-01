@@ -141,15 +141,15 @@ const ABSENT = {
   sell: ['Selling a home', 'Lintel covers rentals only.'],
   mortgage: ['Mortgages', 'Lintel covers rentals only, and gives no loan quotes.'],
   agents: ['Finding an agent', 'Agents here help buyers and sellers, and Lintel covers rentals only.'],
-  schools: ['Schools', 'Lintel holds no school data yet, and it does not guess which schools serve a home.'],
+  schools: ['Schools', 'This listing\'s data names no schools, and Lintel does not guess which schools serve a home.'],
+  schools_map: ['Schools on the map', 'Lintel holds school names and distances for some listings, but no school positions. Open a listing to see the schools near it.'],
   map_type: ['Satellite view', 'The map is drawn from Census street files, which hold no aerial pictures.'],
   commute: ['Commute time', 'Lintel holds no travel times, so it cannot filter by a commute.'],
-  nearby: ['Nearby places', 'The saved listing pages do not carry this in a form Lintel holds yet.'],
-  travel: ['Travel times', 'Lintel holds no travel times.'],
-  floor_plans: ['Floor plans', 'Lintel holds no floor plans for this home.'],
+  nearby: ['Nearby places', 'This listing\'s data names no places nearby.'],
+  travel: ['Travel times to an address', 'Lintel has no route data, so it cannot time a trip to an address you choose.'],
+  floor_plans: ['Floor plan drawings', 'The drawings belong to each landlord, so Lintel does not copy them.'],
   extra_fees: ['Pet and parking fees', 'This listing\'s data holds no pet or parking fee.'],
   hours: ['Office hours', 'This listing\'s data holds no office hours.'],
-  questions: ['Questions and answers', 'This listing\'s data holds no questions. You can write to the landlord instead.'],
 };
 const explain = key => toast(ABSENT[key][0] + ' not available: ' + ABSENT[key][1]);
 const absentButton = (key, cls = 'absent') => h('button', { type: 'button', class: cls, onclick: () => explain(key) }, ABSENT[key][0]);
@@ -403,7 +403,7 @@ async function searchPage() {
   const list = h('section', { class: 'results', 'aria-label': 'Results' },
     h('div', { class: 'results-head' }, h('h1', {}, heading), h('div', { class: 'results-meta' }, h('span', { class: 'count' }, result.total + (result.total === 1 ? ' rental' : ' rentals') + ' available' + (buildings.length < result.total ? ' in ' + plural(buildings.length, 'building') : '')), h('label', { class: 'sort-label' }, 'Sort: ', sortSelect))),
     cards, siteFooter());
-  if (map.classList.contains('real')) map.append(h('div', { class: 'map-extra' }, absentButton('schools', 'map-button text'), absentButton('map_type', 'map-button text')));
+  if (map.classList.contains('real')) map.append(h('div', { class: 'map-extra' }, h('button', { type: 'button', class: 'map-button text', onclick: () => explain('schools_map') }, 'Schools'), absentButton('map_type', 'map-button text')));
   shell('search', h('div', { class: 'search-page' }, filterBar, h('div', { class: 'split' }, map, list)));
 }
 function leaseText(months) {
@@ -445,16 +445,21 @@ async function favoritesPage() {
       : h('div', { class: 'empty' }, h('h3', {}, 'No saved homes yet'), h('p', {}, 'Choose the heart on a home to save it here.'), link('/rentals', { class: 'button primary' }, 'Start searching'))));
 }
 const hoodName = n => n.replace(/--/g, ' – ');   // Austin's planning areas write paired names with two hyphens
+// The labels a card shows over its picture: how long ago a single home was posted, then the labels its listing publishes.
+function badgesOf(b) {
+  const l = b.first, own = b.homes.find(x => x.badges)?.badges || [];
+  const age = b.homes.length === 1 && !l.rent_from && l.days_listed !== null && l.days_listed < 30 ? (l.days_listed ? plural(l.days_listed, 'day') + ' ago' : 'Listed today') : null;
+  const count = b.homes.length > 1 && !own.some(x => /available unit/.test(x)) ? b.homes.length + ' available homes' : null;
+  return [age, ...own, count].filter(Boolean).slice(0, 2);
+}
 // One card per building: its lowest rent, then the lowest rent of each home size.
 function card(b, saved) {
   const item = b.first, cover = photosOf(item)[0], many = b.homes.length > 1, tours = b.homes.reduce((n, l) => n + l.open_slots, 0);
   const sizes = [...new Set(b.homes.map(l => l.bedrooms))].sort((x, y) => x - y).map(n => ({ n, homes: b.homes.filter(l => l.bedrooms === n) }));
-  const pets = b.homes.find(l => l.pets && l.pets !== 'none'), from = b.homes.map(l => l.available_from).filter(Boolean).sort()[0];
-  const offers = b.homes.find(l => l.amenities)?.amenities, line = offers && offers.slice(0, 3).map(amenity).join(', ');
-  const highlight = pets ? PETS[pets.pets] : from ? 'Available ' + shortDay(from) : null;
+  const offers = b.homes.find(l => l.amenities)?.amenities, line = b.homes.find(l => l.standout)?.standout || (offers && offers.slice(0, 3).map(amenity).join(' • '));
   return h('li', { class: 'card', dataset: { listing: item.id } },
     link('/listing/' + item.id, { class: 'card-photo', 'aria-label': 'Open ' + (item.building || item.address) }, cover ? photograph(cover) : noPhoto(),
-      h('div', { class: 'badges' }, highlight ? h('span', { class: 'badge' }, highlight) : null, many ? h('span', { class: 'badge solid' }, b.homes.length + ' available homes') : null)), heart(item, saved),
+      h('div', { class: 'badges' }, badgesOf(b).map(text => h('span', { class: 'badge' }, text)))), heart(item, saved),
     h('div', { class: 'card-body' },
       h('div', { class: 'price-row' }, h('span', { class: 'price' }, startingRent(b)), h('span', { class: 'price-note' }, item.rent_from || many ? 'Starting rent' : 'Before utilities')),
       link('/listing/' + item.id, { class: 'card-address' }, item.building ? [h('span', { class: 'card-building' }, item.building), ' | '] : null, many ? item.address.replace(/,? (?:Unit |Apt |#)[^,]+/, '') : item.address),
@@ -511,7 +516,8 @@ function unitTable(homes, listing) {
     homes.some(l => l.sqft === null || !l.available_from) ? h('p', { class: 'fine' }, '— means the listing does not publish it.') : null);
 }
 // What renting here costs, from published amounts only. A building shows its range until one home is picked.
-function costCalculator(homes, listing) {
+function costCalculator(homes, listing, facts) {
+  const optional = (facts?.pet_terms || []).filter(p => p.monthly_rent || p.one_time_fee || p.deposit?.to);
   const sizes = [...new Set(homes.map(l => l.bedrooms))].sort((a, b) => a - b), unit = l => (/,? (?:Unit |Apt |#)([^,]+)/.exec(l.address) || [])[1];
   const estimate = h('div', { class: 'estimate' }), leaseSelect = h('select', { 'aria-label': 'Lease length for the estimate' });
   const homeSelect = h('select', { 'aria-label': 'Home for the estimate', onchange: () => draw() }); let size = null;
@@ -536,15 +542,47 @@ function costCalculator(homes, listing) {
     estimate.replaceChildren(h('dl', { class: 'cost-totals' }, [['Monthly costs', rent.text + plus], ['Application costs', fee ? fee.text : MISSING], ['Move-in costs', once]].map(([name, text]) => h('div', {}, h('dt', {}, name), h('dd', {}, text)))),
       box('Monthly costs', row('Base rent', rent, plus), h('dt', {}, 'Rent over ' + months + ' months'), h('dd', {}, range(list.map(l => ({ v: l.rent * months })), 'v').text + plus)),
       box('Application costs', row('Application fee', fee)), box('Move-in costs', row('Administration fee', admin), row('Security deposit', deposit)),
+      box('Optional pet costs', optional.length ? optional.flatMap(p => [h('dt', {}, PET_NAME[p.pet]), h('dd', {}, [p.monthly_rent && span(p.monthly_rent) + ' a month', p.one_time_fee && span(p.one_time_fee) + ' once', p.deposit?.to && span(p.deposit) + ' deposit'].filter(Boolean).join(', '))]) : [h('dt', {}, 'Pet fees'), h('dd', {}, absentButton('extra_fees'))]),
       h('p', { class: 'fine' }, 'Only published amounts are added up. Utilities, parking, insurance and pet charges are not included.'));
   }
   leaseSelect.addEventListener('change', renderEstimate); fill(listing.id);
   return [sizes.length > 1 ? h('div', { class: 'size-tabs', role: 'group', 'aria-label': 'Home size for the estimate' }, tabs) : null,
     h('div', { class: 'cost-pick' }, homes.length > 1 ? h('label', {}, 'Home', homeSelect) : null, h('label', {}, 'Lease length', leaseSelect)), estimate];
 }
+// What the building's page publishes for all of its homes.
+const PET_NAME = { dogs: 'Dogs', cats: 'Cats', small_dogs: 'Small dogs', large_dogs: 'Large dogs', other: 'Other pets' };
+const span = r => (r.from === r.to ? money(r.from) : money(r.from) + ' – ' + money(r.to));
+const petLine = p => (!p.allowed ? 'Not allowed' : ['Allowed', p.max_number && 'up to ' + p.max_number, p.weight_limit_lbs && 'to ' + p.weight_limit_lbs + ' lbs', p.monthly_rent && span(p.monthly_rent) + ' a month each',
+  p.one_time_fee && span(p.one_time_fee) + ' one-time fee', p.deposit && (p.deposit.to ? span(p.deposit) + ' deposit' : 'no pet deposit')].filter(Boolean).join(', '));
+const PLACES = { shopping: 'Grocery & shopping', restaurants: 'Restaurants & cafes', fitness: 'Fitness & recreation', medical: 'Hospitals & medical' };
+function nearbyPlaces(places) {
+  return Object.keys(PLACES).filter(g => places.some(p => p.group === g)).map((g, i) => { const here = places.filter(p => p.group === g), first = here[0];
+    return h('details', { class: 'places', open: i === 0 }, h('summary', {}, h('b', {}, PLACES[g]), h('span', { class: 'muted' }, plural(here.length, 'place') + ', nearest ' + first.name + ' ' + first.miles + ' mi away')),
+      h('table', { class: 'place-table' }, h('thead', {}, h('tr', {}, ['Place', 'Distance', 'Walk', 'Drive'].map(t => h('th', { scope: 'col' }, t)))),
+        h('tbody', {}, here.map(p => h('tr', {}, h('th', { scope: 'row' }, p.name), h('td', {}, p.miles + ' mi'), h('td', {}, p.walk_minutes === null ? '—' : p.walk_minutes + ' min'), h('td', {}, p.drive_minutes + ' min')))))); });
+}
+// Homes of one building that share beds, baths and size read as one floor plan.
+function floorPlans(homes) {
+  const plans = new Map();
+  for (const l of homes) { const key = [l.bedrooms, l.bathrooms, l.sqft].join('|'); if (!plans.has(key)) plans.set(key, []); plans.get(key).push(l); }
+  return h('ul', { class: 'plans' }, [...plans.values()].map(list => { const l = list.reduce((a, b) => (b.rent < a.rent ? b : a));
+    return h('li', {}, link('/listing/' + l.id, {}, h('b', {}, home(l).join(', '))), h('span', {}, 'From ' + money(l.rent)), h('span', { class: 'muted' }, plural(list.length, 'home') + ' available')); }));
+}
+// Questions a renter asks first, answered from this listing's own data only.
+function questions(listing, homes, facts) {
+  const name = listing.building || listing.address, rents = homes.map(l => l.rent), [low, high] = [Math.min(...rents), Math.max(...rents)], petRule = homes.find(l => l.pets)?.pets, shops = facts ? facts.nearby.filter(p => p.group === 'shopping') : [];
+  return [
+    ['Where is ' + name + '?', listing.address + ', in ' + hoodName(listing.neighborhood) + '.'],
+    ['What does it cost to rent at ' + name + '?', (low === high ? 'Rent is ' + money(low) : 'Rents run from ' + money(low) + ' to ' + money(high)) + (homes.some(l => l.rent_from) ? ' and can be higher, because the listing gives starting rents.' : ' a month.')],
+    facts?.pet_terms.length ? ['Does ' + name + ' allow pets?', facts.pet_terms.map(p => PET_NAME[p.pet] + ': ' + petLine(p).toLowerCase()).join('. ') + '.'] : petRule && ['Does ' + name + ' allow pets?', PETS[petRule] + '.'],
+    listing.application_fee !== null && ['What does it cost to apply?', listing.application_fee === 0 ? 'There is no application fee.' : 'The application fee is ' + money(listing.application_fee) + '.'],
+    facts?.schools.length && ['Which schools are near ' + name + '?', facts.schools.map(x => x.name + ' (' + x.miles + ' mi)').join(', ') + '. Check with the school district which school serves the address.'],
+    shops.length && ['Where can I shop near ' + name + '?', shops.slice(0, 3).map(p => p.name + ' (' + p.miles + ' mi)').join(', ') + '.'],
+  ].filter(Boolean).map(([q, a]) => h('details', { class: 'question' }, h('summary', {}, q), h('p', {}, a)));
+}
 async function listingPage(id) {
   shell('search', spinner());
-  const [saved, { listing }, slots, policies] = await Promise.all([savedIds(), read('lintel.listings.get', { id }), read('lintel.tours.slots', { id }).catch(() => ({ slots: [] })), read('lintel.policies.get')]);
+  const [saved, { listing, building_facts: facts }, slots, policies] = await Promise.all([savedIds(), read('lintel.listings.get', { id }), read('lintel.tours.slots', { id }).catch(() => ({ slots: [] })), read('lintel.policies.get')]);
   if (!listing) throw new Error('This listing does not exist.');
   const withdrawn = listing.status === 'withdrawn';
   const others = (await searchAll({ neighborhood: listing.neighborhood })).items.filter(l => l.id !== listing.id && buildingKey(l) === buildingKey(listing));
@@ -579,28 +617,34 @@ async function listingPage(id) {
     h('ul', { class: 'fact-tiles' }, [['building', homes.length > 1 ? BUILDING_TYPE[listing.home_type] : HOME_TYPE[listing.home_type]], ['bed', sizes.length > 1 ? bedWord(sizes[0]).replace(/ beds?$/, '') + '–' + bedWord(sizes[sizes.length - 1]) : bedWord(sizes[0])], ['paw', petRule && PETS[petRule]],
       ['transit', listing.walk_to_transit_minutes === null ? listing.transit_score && 'Transit score ' + listing.transit_score : listing.walk_to_transit_minutes + ' min walk to transit'], ['calendar', listing.lease_months && leaseText(listing.lease_months) + ' month lease']].filter(([, text]) => text)
       .map(([icon, text]) => h('li', { class: 'fact-tile' }, h('span', { class: 'tile-icon ti-' + icon, 'aria-hidden': 'true' }), text))),
-    h('section', { id: 'pricing', class: 'pricing-section block' }, h('h3', {}, 'Pricing & availability'), homes.length > 1 ? [unitTable(homes, listing), h('h4', { class: 'this-home' }, 'This home')] : null,
+    h('section', { id: 'pricing', class: 'pricing-section block' }, h('h3', {}, 'Pricing & availability'), facts?.offer && !withdrawn ? h('div', { class: 'offer' }, h('b', {}, 'Special offer'), h('p', {}, facts.offer)) : null, homes.length > 1 ? [unitTable(homes, listing), h('h4', { class: 'this-home' }, 'This home')] : null,
       h('div', { class: 'unit' }, h('div', { class: 'unit-head' }, h('h4', {}, home(listing).join(', ')), h('span', { class: 'price' }, price(listing))),
         h('dl', { class: 'facts' }, h('dt', {}, 'Available'), h('dd', {}, listing.available_from ? day(listing.available_from) : MISSING), h('dt', {}, 'Lease terms'), h('dd', {}, listing.lease_months ? listing.lease_months.map(m => plural(m, 'month')).join(', ') : MISSING),
           h('dt', {}, 'Deposit'), h('dd', {}, listing.deposit === null ? MISSING : money(listing.deposit)), h('dt', {}, 'Application fee'), h('dd', {}, listing.application_fee === null ? MISSING : listing.application_fee === 0 ? 'None' : money(listing.application_fee) + ' (covers further applications for ' + policies.policies.application_fee_window_days + ' days)')))),
+    h('section', { id: 'floor-plans', class: 'plans-section block' }, h('h3', {}, 'Floor plans'), floorPlans(homes), absentButton('floor_plans', 'absent')),
     listing.description ? h('section', { id: 'special', class: 'special-section block' }, h('h3', {}, "What's special"), h('p', {}, listing.description)) : null,
     h('section', { id: 'facts', class: 'facts-section block' }, h('h3', {}, 'Facts, features & policies'),
       inGroup(BUILDING_AMENITIES) ? h('div', { class: 'fact-group' }, h('h4', { class: 'fact-title' }, 'Building amenities'), amenityList(BUILDING_AMENITIES)) : null,
       inGroup(UNIT_FEATURES) ? h('div', { class: 'fact-group' }, h('h4', { class: 'fact-title' }, 'Unit features'), amenityList(UNIT_FEATURES)) : null,
       group('Policies',
         h('div', { class: 'fact-docs' }, h('h5', {}, 'Application requirements'), h('ul', {}, listing.required_documents.map(d => h('li', {}, DOCS[d] || label(d))))),
-        h('div', { class: 'fact-pets' }, h('h5', {}, 'Pets'), h('p', {}, listing.pets ? PETS[listing.pets] : MISSING)),
+        h('div', { class: 'fact-pets' }, h('h5', {}, 'Pets'), facts?.pet_terms.length ? h('ul', {}, facts.pet_terms.map(p => h('li', {}, h('b', {}, PET_NAME[p.pet] + ' '), petLine(p)))) : h('p', {}, listing.pets ? PETS[listing.pets] : MISSING)),
+        h('div', { class: 'fact-parking' }, h('h5', {}, 'Parking'), facts?.parking.length ? h('ul', {}, facts.parking.map(p => h('li', {}, p))) : h('p', {}, MISSING)),
+        h('div', { class: 'fact-utilities' }, h('h5', {}, 'Utilities included in rent'), h('p', {}, facts?.utilities_included.length ? facts.utilities_included.join(', ') : MISSING)),
         h('div', { class: 'fact-lease' }, h('h5', {}, 'Lease terms'), h('p', {}, listing.lease_months ? leaseText(listing.lease_months) + ' months' : MISSING)),
         h('div', { class: 'fact-listing' }, h('h5', {}, 'Listing'), h('p', {}, listing.listed_date_published ? 'Listed ' + day(listing.listed_at) : 'Listing date: ' + MISSING.toLowerCase()))),
       amenities ? null : h('p', { class: 'fine' }, 'This listing does not publish its amenities.')),
     withdrawn || listing.landlord.name === 'The landlord' ? null : h('section', { class: 'office-card' }, h('h3', {}, listing.landlord.name), h('p', { class: 'muted' }, listing.agent ? 'Agent: ' + listing.agent.name : 'Leasing office'),
       listing.phone ? h('p', {}, h('b', {}, 'Phone number '), h('a', { href: 'tel:' + listing.phone.replace(/[^0-9+]/g, '') }, listing.phone)) : null,
+      facts?.office_hours.length ? h('dl', { class: 'hours' }, facts.office_hours.flatMap(x => [h('dt', {}, x.days), h('dd', {}, x.hours)])) : absentButton('hours'),
       h('button', { type: 'button', class: 'primary wide', onclick: () => { const days = document.querySelector('#tour .day, #tour button'); days?.scrollIntoView({ block: 'center' }); days?.focus(); } }, 'See tour times')),
     h('section', { id: 'neighborhood', class: 'neighborhood-section block' }, h('h3', {}, 'Neighborhood: ' + hoodName(listing.neighborhood)), areaMap && h('div', { class: 'area-map' }, areaMap),
       listing.walk_to_transit_minutes === null ? null : h('p', {}, listing.walk_to_transit_minutes + ' minutes on foot to the nearest transit stop.'),
-      listing.walk_score === null && listing.transit_score === null ? null : h('p', {}, [['Walk score', listing.walk_score], ['Transit score', listing.transit_score]].filter(([, v]) => v !== null).map(([k, v]) => k + ' ' + v + ' of 100').join(' · ')), link('/rentals?neighborhood=' + encodeURIComponent(listing.neighborhood), {}, 'See all rentals in ' + hoodName(listing.neighborhood))),
-    h('section', { id: 'calculator', class: 'calculator-section block' }, h('h3', {}, 'Cost calculator'), costCalculator(homes, listing)),
-    h('section', { class: 'more-section block' }, h('h3', {}, 'More about this home'), h('div', { class: 'absent-row' }, ['floor_plans', 'nearby', 'travel', 'schools', 'extra_fees', 'hours', 'questions'].map(k => absentButton(k)))));
+      listing.walk_score === null && listing.transit_score === null && !facts?.bike_score ? null : h('p', {}, [['Walk score', listing.walk_score], ['Transit score', listing.transit_score], ['Bike score', facts ? facts.bike_score : null]].filter(([, v]) => v !== null).map(([k, v]) => k + ' ' + v + ' of 100').join(' · ')), link('/rentals?neighborhood=' + encodeURIComponent(listing.neighborhood), {}, 'See all rentals in ' + hoodName(listing.neighborhood)),
+      h('h4', {}, 'Nearby places'), facts?.nearby.length ? nearbyPlaces(facts.nearby) : absentButton('nearby'), ' ', absentButton('travel'),
+      h('h4', {}, 'Nearby schools'), facts?.schools.length ? [h('ul', { class: 'schools' }, facts.schools.map(x => h('li', {}, h('b', {}, x.name), h('span', { class: 'muted' }, 'Grades ' + x.grades + ' • ' + x.miles + ' miles')))), h('p', { class: 'fine' }, 'Lintel shows no school ratings. They belong to the rating company.')] : absentButton('schools')),
+    h('section', { id: 'calculator', class: 'calculator-section block' }, h('h3', {}, 'Cost calculator'), costCalculator(homes, listing, facts)),
+    h('section', { id: 'questions', class: 'questions-section block' }, h('h3', {}, 'Frequently asked questions'), questions(listing, homes, facts)));
 
   const right = h('aside', { class: 'detail-side', id: 'tour' }, withdrawn ? h('div', { class: 'side-card' }, h('h3', {}, 'This listing is closed'), h('p', {}, 'The landlord withdrew it on ' + day(listing.withdrawn_at) + '.')) : tourPanel(listing, slots.slots || []));
   shell('search', h('article', { class: 'detail layer' }, bar, gallery(listing), h('div', { class: 'detail-cols' }, left, right)));

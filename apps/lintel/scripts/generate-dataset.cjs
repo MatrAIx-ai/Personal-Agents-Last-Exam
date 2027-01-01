@@ -77,7 +77,7 @@ function market(city, perMonth = POOL_PER_MONTH) {
       const id = 'lst-' + pfx + '-h' + ym.slice(2, 4) + ym.slice(5, 7) + '-' + String(k + 1).padStart(2, '0');
       const day = ym + '-' + String(1 + hash(id, 'day') % 26).padStart(2, '0');
       const rent = round5(from.rent * RENT_INDEX(monthsBack(ym)));
-      const row = { ...listed(from), id, address: from.address.replace(/, Unit [^,]+/, ''), rent, phone: null, url: null, listed_date_published: false,
+      const row = { ...listed(from), id, address: from.address.replace(/, Unit [^,]+/, ''), rent, phone: null, url: null, listed_date_published: false, badges: null, standout: null,
         available_from: from.available_from && addDays(day, 14 + hash(id, 'avail') % 30) };
       const when = at(day, '08:' + String(hash(id, 'min') % 60).padStart(2, '0'));
       const slots = slotsFor(id, addDays(day, 2), 3, id);
@@ -101,8 +101,9 @@ function market(city, perMonth = POOL_PER_MONTH) {
     labels[l.id] = l.kind === 'unlisted' ? { label: 'synthetic', reason: 'Stands for the landlord of an address whose page names no building or landlord.' }
       : { label: 'mixed', source_id: 'zillow-rentals-pages', collected_at: from.collected_at, page_sha256: from.page_sha256, fields: ['kind'], reason: 'The page names the building, not its owner: the name is the building\'s and kind is assumed.' };
   }
+  for (const b of c.buildings) labels[b.id] = { label: 'mixed', source_id: 'zillow-rentals-pages', collected_at: b.provenance.collected_at, page_sha256: b.provenance.page_sha256, fields: ['offer'], reason: 'The building facts are the page\'s own. A special offer is restated in our own words from the terms the page gives.' };
   const known = new Set(base.map(l => l.id));
-  return { city, clockDate, story: current.filter(x => known.has(x.id)), landlords: c.landlords, agents: c.agents, pool, current, labels, steps };
+  return { city, clockDate, story: current.filter(x => known.has(x.id)), landlords: c.landlords, agents: c.agents, buildings: c.buildings.map(({ provenance, ...b }) => b), pool, current, labels, steps };
 }
 
 // ---- leases ------------------------------------------------------------------------------------
@@ -257,7 +258,7 @@ function build(city, kind) {
   const personId = 'person-' + PREFIX[city] + '-' + kind;
   const binding = { people: [{ person_id: personId, name }], accounts: [{ app_id: 'lintel', account_id: account, owner_person_id: personId }], objects: {} };
   let data = { account_id: account, owner_person_id: personId, timezone: zone,
-    rules: { application_fee_window_days: 30, digest_hour_local: 8 }, landlords: m.landlords, agents: m.agents, listings: [], slots: [], tours: [],
+    rules: { application_fee_window_days: 30, digest_hour_local: 8 }, landlords: m.landlords, agents: m.agents, buildings: m.buildings, listings: [], slots: [], tours: [],
     applications: [], ledger: [], lease_templates: TEMPLATES.filter(t => leases.some(l => l.template_id === t.id)), leases, renewals: [], terms_requests: [],
     offers: [], notices: [], saved_searches: [], favorites: [], messages: [], notifications: [] };
   let writes = 0, events = 0;
@@ -332,7 +333,7 @@ function build(city, kind) {
   }
   plugin.validateSeed(context('agent', clock()), data);
   const labels = {};
-  for (const l of [...data.listings, ...data.landlords]) labels[l.id] = m.labels[l.id];
+  for (const l of [...data.listings, ...data.landlords, ...data.buildings]) labels[l.id] = m.labels[l.id];
   return { account, personId, name, about, seed: data, labels };
 }
 
@@ -357,12 +358,12 @@ function files() {
   // The public records the accounts share, once each: the input of the real-data check. A history
   // listing a renter leased is withdrawn on the day it was leased in that renter's seed; this file
   // keeps its state in the city's 'first' or '03' seed, whose renter has never had a lease.
-  const shared = { landlords: new Map(), agents: new Map(), listings: new Map(), slots: new Map() };
+  const shared = { landlords: new Map(), agents: new Map(), buildings: new Map(), listings: new Map(), slots: new Map() };
   for (const city of Object.keys(PREFIX)) for (const kind of kindsOf(city).sort((a, b) => (b === 'first' || b === '03') - (a === 'first' || a === '03'))) {
     const seed = out[PREFIX[city] + '-' + kind + '.json'];
     for (const name of Object.keys(shared)) for (const r of seed[name]) if (!shared[name].has(r.id)) shared[name].set(r.id, name === 'slots' ? { ...r, status: 'open' } : r);
   }
-  const catalogFile = { note: 'Not a loadable seed. The public records (landlords, agents, listings, tour slots) the renter accounts of a city share, once each, with tour slots shown open. Every account seed carries its own city\'s copy. The input of evidence/data/real-data.json.',
+  const catalogFile = { note: 'Not a loadable seed. The public records (landlords, agents, buildings, listings, tour slots) the renter accounts of a city share, once each, with tour slots shown open. Every account seed carries its own city\'s copy. The input of evidence/data/real-data.json.',
     ...Object.fromEntries(Object.entries(shared).map(([k, v]) => [k, [...v.values()].sort((a, b) => (a.id < b.id ? -1 : 1))])) };
   const PRIVATE_REASON = { tours: 'A renter\'s own tour bookings', applications: 'A renter\'s own applications and the landlord\'s decisions', ledger: 'A renter\'s own fees',
     lease_templates: 'Lease wording inside a tenancy, never published', leases: 'A renter\'s own lease', renewals: 'A landlord\'s offer to one tenant', terms_requests: 'A tenant\'s own request',

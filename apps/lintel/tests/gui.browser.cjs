@@ -101,7 +101,8 @@ const out = path.resolve(process.env.LINTEL_GUI_REPORT_DIR || path.join(root, '.
       record('Saved searches: Edit changes the search in place', edited.criteria.min_bathrooms === 1 && edited.criteria.max_rent === search.criteria.max_rent && edited.edited_at !== null);
       const undated = found.items.find(l => !l.listed_date_published); await page.goto(real.url + '/listing/' + undated.id); await page.locator('.fact-listing').waitFor();
       record('Default seed: a listing date the page did not show reads as not published', /not published/.test(await page.locator('.fact-listing').innerText()));
-      for (const button of await page.locator('.absent-row button').all()) { await button.click(); await toast(/not available: /); }
+      const gaps = await page.locator('.detail-main button.absent').all(); for (const button of gaps) { await button.click(); await toast(/not available: /); }
+      record('Default seed: a listing without building facts keeps the entry for each and says why', gaps.length === 6, String(gaps.length));
       await page.goto(real.url + '/rentals'); await page.locator('.map-extra').waitFor(); for (const button of await page.locator('.map-extra button').all()) { await button.click(); await toast(/not available: /); }
       for (const name of ['Buy', 'Sell', 'Get a mortgage', 'Find an agent']) { await page.getByLabel('Primary').getByRole('link', { name, exact: true }).click(); await page.waitForURL(/not-available/); await page.getByText('This is not available on Lintel.').waitFor(); }
       record('Entries for what Lintel does not offer can be opened and say why');
@@ -141,11 +142,15 @@ const out = path.resolve(process.env.LINTEL_GUI_REPORT_DIR || path.join(root, '.
       await page.getByRole('button', { name: 'Show all' }).click();
       const names = new Set(found.items.filter(l => l.building).map(building)).size;
       record('Default seed: cards name the building', await page.locator('.card-building').count() === names && names > 80);
-      const several = page.locator('.card', { has: page.locator('.badge.solid') }).first(), chip = several.locator('a.chip').last();
+      const several = page.locator('.card', { has: page.locator('a.chip') }).first(), chip = several.locator('a.chip').last();
       const chipId = (await chip.getAttribute('href')).split('/').pop(), chipHome = found.items.find(l => l.id === chipId), alike = found.items.filter(l => building(l) === building(chipHome) && l.bedrooms === chipHome.bedrooms);
       record('Default seed: a card\'s size tag shows and opens the lowest rent of that size', chipHome.rent === Math.min(...alike.map(l => l.rent)) && (await chip.innerText()).startsWith('$' + chipHome.rent.toLocaleString('en-US')));
       const cardIds = await page.locator('.card').evaluateAll(nodes => nodes.map(n => n.dataset.listing)), starting = found.items.find(l => l.rent_from && cardIds.includes(l.id));
       record('Default seed: a starting rent is marked as one', (await page.locator('.card[data-listing="' + starting.id + '"] .price').innerText()).endsWith('+/mo'));
+      const labelled = found.items.find(l => l.badges && cardIds.includes(l.id) && l.days_listed === null), shownLabels = await page.locator('.card[data-listing="' + labelled.id + '"] .badge').allInnerTexts();
+      record('Default seed: a card shows the labels its listing publishes', shownLabels.length > 0 && shownLabels.every((t, i) => i > 1 || t === labelled.badges[i] || /available homes/.test(t)));
+      const notable = found.items.find(l => l.standout && cardIds.includes(l.id));
+      record('Default seed: a card names what stands out in the building', (await page.locator('.card[data-listing="' + notable.id + '"] .amenity-line').innerText()) === notable.standout);
       record('Default seed: no card shows a missing value', !/null|undefined|NaN/.test(await page.locator('.results').innerText()));
       await shot('default-search');
       await page.getByRole('button', { name: /Beds & baths/ }).click();
@@ -226,6 +231,10 @@ const out = path.resolve(process.env.LINTEL_GUI_REPORT_DIR || path.join(root, '.
       await page.getByLabel('Home for the estimate').selectOption(''); const span = homes => { const r = homes.map(l => l.rent); return '$' + Math.min(...r).toLocaleString('en-US') + ' – $' + Math.max(...r).toLocaleString('en-US'); };
       record('Default seed: the calculator gives a building its range of rents', (await page.locator('.cost-totals').innerText()).includes(span(found.items.filter(l => building(l) === building(rich)))));
       record('Default seed: the neighborhood map marks the building', await page.locator('.area-map .pin.here').count() === 1 && !(await page.locator('.detail-tabs').isVisible()));
+      const facts = (await call('lintel.listings.get', { id: rich.id })).building_facts;
+      record('Default seed: a listing shows its building\'s nearby places, schools and office hours', await page.locator('.place-table tbody tr').count() === facts.nearby.length && await page.locator('.schools li').count() === facts.schools.length && await page.locator('.hours dt').count() === facts.office_hours.length && facts.nearby.length > 0);
+      record('Default seed: pet terms and parking read as published', await page.locator('.fact-pets li').count() === facts.pet_terms.length && await page.locator('.fact-parking').innerText().then(t => facts.parking.every(p => t.includes(p))));
+      await page.locator('.question summary').first().click(); record('Default seed: the questions open to answers from the listing', (await page.locator('.question[open] p').first().innerText()).includes(rich.address));
       await page.locator('.main').evaluate(m => { m.scrollTop = 900; }); await page.locator('.detail-tabs').waitFor(); const marked = [];
       for (const name of ['Facts, features & policies', 'Neighborhood', 'Cost calculator']) { await page.locator('.detail-tabs').getByRole('link', { name }).click(); await page.waitForTimeout(80); marked.push(await page.locator('.detail-tabs [aria-current]').innerText() === name); }
       record('Default seed: once the picture is gone the section tabs show and mark the section', marked.every(Boolean));

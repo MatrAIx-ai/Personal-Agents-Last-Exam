@@ -953,3 +953,29 @@ test('publisher: a rejected message lets the run go on; an unknown or receiver-r
   const halted = await publisher.publish({ router, notifications: notifications.slice(0, 2), accountId: 'lintel-maya', ownerPersonId: 'person-maya', epoch: 3 });
   assert.deepEqual([halted.stopped, calls.length], [true, 1]);
 });
+
+test('building facts: a listing returns what its building publishes, and null where Lintel holds none', () => {
+  const f = fixture(), get = id => f.call('lintel.listings.get', { id });
+  const shown = get('lst-0101');
+  assert.equal(shown.listing.building_id, 'bld-01');
+  assert.deepEqual(shown.building_facts, f.data.buildings[0]);
+  assert.deepEqual(get('lst-0102').building_facts, shown.building_facts, 'homes of one building share its facts');
+  assert.equal(get('lst-0103').building_facts, null);
+  assert.deepEqual([shown.listing.badges, shown.listing.standout, get('lst-0103').listing.badges], [['1 Month Free'], null, null]);
+});
+
+test('building facts: a listing event may name only a building that exists', () => {
+  const f = fixture();
+  assert.equal(f.event(bare('lst-0150', { building_id: 'bld-99' })).status, 'invalid_event');
+  assert.equal(f.event(bare('lst-0150', { building_id: 'bld-01' })).status, 'committed');
+  assert.equal(f.call('lintel.listings.get', { id: 'lst-0150' }).building_facts.name, '18 Alder St');
+});
+
+test('days_listed counts whole days from a published posting date, and is null without one', () => {
+  const f = fixture();
+  assert.equal(f.event(bare('lst-0150')).status, 'committed');
+  assert.equal(f.event(bare('lst-0151', { listed_date_published: false })).status, 'committed');
+  const days = id => f.call('lintel.listings.get', { id }).listing.days_listed;
+  assert.deepEqual([days('lst-0150'), days('lst-0151')], [0, null]);
+  assert.ok(days('lst-0101') > 0);
+});

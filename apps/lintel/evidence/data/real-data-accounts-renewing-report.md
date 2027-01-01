@@ -55,7 +55,7 @@ Collected sources (dataset.json): zillow-rentals-pages (2026-12-16), chicago-nei
 
 ## Examples: the saved page with personal data redacted beside the stored record
 
-- listings: lst-aus-0491, lst-aus-0514, lst-aus-0013
+- listings: lst-chi-0162, lst-phl-0222, lst-aus-0489
 
 ## Review notes (advisory)
 

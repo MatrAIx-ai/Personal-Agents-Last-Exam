@@ -12,13 +12,15 @@ const { log } = require('./diagnostics.cjs');
 const reject = message => fail('invalid_event', message);
 const need = (records, id, what) => records.find(r => r.id === id) || reject(what + ' ' + id + ' does not exist.');
 const LISTED_DEFAULTS = { agent_id: null, building: null, home_type: null, latitude: null, longitude: null, phone: null, url: null, rent_from: false, bathrooms: null, sqft: null,
-  description: '', walk_to_transit_minutes: null, walk_score: null, transit_score: null, admin_fee: null, amenities: null, listed_date_published: true };
+  description: '', walk_to_transit_minutes: null, walk_score: null, transit_score: null, admin_fee: null, amenities: null, listed_date_published: true,
+  building_id: null, badges: null, standout: null };
 
 // Creates a listing or replaces its listed fields. Optional `slots` adds open tour slots.
 function upsertListing(ctx, data, event) {
   const { listing: listed, slots = [] } = event.payload;
   need(data.landlords, listed.landlord_id, 'Landlord');
   if (listed.agent_id) need(data.agents, listed.agent_id, 'Agent');
+  if (listed.building_id) need(data.buildings, listed.building_id, 'Building');
   const existing = data.listings.find(l => l.id === listed.id);
   if (existing && existing.status === 'withdrawn') reject('Listing ' + listed.id + ' was withdrawn and cannot be listed again.');
   const record = { ...LISTED_DEFAULTS, ...(existing || {}), ...listed, status: 'listed', listed_at: existing ? existing.listed_at : event.at,

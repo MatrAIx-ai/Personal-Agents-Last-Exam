@@ -5,7 +5,7 @@
 const { fail, ms, isDate, validTimeZone } = require('./util.cjs');
 
 // Every collection of ID-bearing records. One record, one object ID.
-const COLLECTIONS = ['landlords', 'agents', 'listings', 'slots', 'tours', 'applications', 'ledger', 'lease_templates', 'leases',
+const COLLECTIONS = ['landlords', 'agents', 'buildings', 'listings', 'slots', 'tours', 'applications', 'ledger', 'lease_templates', 'leases',
   'renewals', 'terms_requests', 'offers', 'notices', 'saved_searches', 'favorites', 'messages', 'notifications'];
 const UNDECIDED = ['draft', 'received', 'more_info_needed'];
 const SUBMITTED = ['received', 'more_info_needed', 'approved', 'rejected'];
@@ -35,6 +35,7 @@ function validateSeed(ctx, data) {
   for (const l of data.listings) {
     need('landlords', l.landlord_id, 'Listing ' + l.id);
     optional('agents', l.agent_id, 'Listing ' + l.id);
+    optional('buildings', l.building_id, 'Listing ' + l.id);
     if (l.available_from !== null && !isDate(l.available_from)) invalid('Listing ' + l.id + ' has an impossible available_from date.');
     if ((l.status === 'withdrawn') !== (l.withdrawn_at !== null)) invalid('Listing ' + l.id + ' must have withdrawn_at exactly when it is withdrawn.');
     if (!ordered(l.listed_at, l.updated_at)) invalid('Listing ' + l.id + ' was updated before it was listed.');

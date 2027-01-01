@@ -21,7 +21,9 @@ function openSlots(ctx, data, listingId) {
 
 function listingView(ctx, data, listing) {
   const { landlord_id, agent_id, ...listed } = listing;
-  return { ...listed, landlord: party(landlordOf(data, listing)), agent: party(agentFor(data, listing)), open_slots: openSlots(ctx, data, listing.id).length };
+  // Whole days since the posting date the page shows; null when it shows none.
+  const days = listing.listed_date_published ? Math.max(0, Math.floor((ms(ctx.virtual_now) - ms(listing.listed_at)) / 86400000)) : null;
+  return { ...listed, landlord: party(landlordOf(data, listing)), agent: party(agentFor(data, listing)), open_slots: openSlots(ctx, data, listing.id).length, days_listed: days };
 }
 
 function slotView(data, slot) {

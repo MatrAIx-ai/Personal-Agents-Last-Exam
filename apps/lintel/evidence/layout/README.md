@@ -118,7 +118,7 @@ again at 1195 x 2400 with the same saved pages, seed and commands (`--height 240
 | --- | --- | --- |
 | 1. Search results | 0.91 | 0.94 |
 | 2. Listing detail | 0.46 | 0.81 |
-| 3. Tour request form | 0.67 | 0.78 |
+| 3. Tour request form | 0.67 | 0.79 |
 | 4. Saved searches | 0.94 | 0.94 |
 
 In the listing pair the home table is then found on both sides. On pair 3 the tall window measures

@@ -33,11 +33,18 @@ const agents = [
   { id: 'ag-07', landlord_id: 'll-07', name: 'Dana Whitlock', person_id: null, contact_id: null },
 ];
 
+// One building publishes details for all of its homes; the other addresses publish none.
+const fee = n => ({ from: n, to: n });
+const buildings = [{ id: 'bld-01', name: '18 Alder St', offer: 'One month free on a 24-month lease.', parking: ['Garage'], utilities_included: ['Water'],
+  pet_terms: [{ pet: 'cats', allowed: true, max_number: 2, weight_limit_lbs: null, monthly_rent: fee(25), one_time_fee: fee(150), deposit: null }, { pet: 'dogs', allowed: false, max_number: null, weight_limit_lbs: null, monthly_rent: null, one_time_fee: null, deposit: null }],
+  office_hours: [{ days: 'Mon - Fri', hours: '9 am - 6 pm' }, { days: 'Sat', hours: '10 am - 4 pm' }, { days: 'Sun', hours: 'Closed' }], bike_score: 81,
+  schools: [{ name: 'Eastbank Elementary School', grades: 'K-5', miles: 0.4 }], nearby: [{ group: 'shopping', name: 'Alder Market', miles: 0.2, walk_minutes: 4, drive_minutes: 2 }] }];
+
 const PET_WORDS = { none: 'No pets', cats: 'Cats welcome', cats_and_dogs: 'Cats and dogs welcome' };
 // id, landlord, address, neighborhood, rent, bedrooms, bathrooms, pets, available, lease months, fee, documents, walk to transit
 function listing([n, landlord_id, address, neighborhood, rent, bedrooms, bathrooms, pets, available_from, lease_months, application_fee, required_documents, walk]) {
   return { id: 'lst-' + n, landlord_id, agent_id: null, address, neighborhood, rent, bedrooms, bathrooms, pets, available_from, lease_months, application_fee,
-    deposit: rent, required_documents, status: 'listed', walk_to_transit_minutes: walk,
+    ...(address.startsWith('18 Alder St') ? { building_id: 'bld-01', badges: ['1 Month Free'] } : {}), deposit: rent, required_documents, status: 'listed', walk_to_transit_minutes: walk,
     description: (bedrooms === 0 ? 'Studio' : bedrooms + '-bedroom') + ' in ' + neighborhood + ', ' + walk + ' minutes on foot to transit. ' + PET_WORDS[pets] + '.' };
 }
 const slot = (n, date, start, end) => ({ id: 'slot-' + n + '-' + date.slice(5, 7) + date.slice(8) + '-' + start.replace(':', ''), start: at(date, start), end: at(date, end) });
@@ -153,7 +160,7 @@ function script() {
 function replay() {
   const binding = JSON.parse(fs.readFileSync(path.join(root, 'fixtures/minimal.binding.json'), 'utf8'));
   let data = { account_id: 'lintel-maya', owner_person_id: 'person-maya', timezone: ZONE, rules: { application_fee_window_days: 30, digest_hour_local: 8 },
-    landlords, agents, listings: [], slots: [], tours: [], applications: [], ledger: [], lease_templates, leases, renewals: [],
+    landlords, agents, buildings, listings: [], slots: [], tours: [], applications: [], ledger: [], lease_templates, leases, renewals: [],
     terms_requests: [], offers: [], notices: [], saved_searches: [], favorites: [], messages: [], notifications: [] };
   let writes = 0, events = 0;
   const context = (role, now) => Object.freeze({ app_id: 'lintel', run_id: 'fixture-history', role, binding: structuredClone(binding), virtual_now: now });

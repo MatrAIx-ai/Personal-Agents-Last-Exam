@@ -179,6 +179,17 @@
                       }
                     ]
                   },
+                  "building_id": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "home_type": {
                     "anyOf": [
                       {
@@ -479,6 +490,36 @@
                   "listed_date_published": {
                     "type": "boolean"
                   },
+                  "badges": {
+                    "anyOf": [
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 60
+                        },
+                        "maxItems": 3,
+                        "minItems": 1,
+                        "uniqueItems": true
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "standout": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 160
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "status": {
                     "enum": [
                       "listed",
@@ -534,6 +575,17 @@
                     "type": "integer",
                     "minimum": 0
                   },
+                  "days_listed": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "listed_at": {
                     "type": "string",
                     "format": "date-time"
@@ -569,6 +621,7 @@
                 "required": [
                   "id",
                   "building",
+                  "building_id",
                   "home_type",
                   "address",
                   "neighborhood",
@@ -594,10 +647,13 @@
                   "walk_score",
                   "transit_score",
                   "listed_date_published",
+                  "badges",
+                  "standout",
                   "status",
                   "landlord",
                   "agent",
                   "open_slots",
+                  "days_listed",
                   "listed_at",
                   "updated_at",
                   "withdrawn_at",
@@ -683,7 +739,7 @@
   },
   {
     "name": "lintel.listings.get",
-    "description": "Read one listing: fees, deposit, required documents, lease terms on offer and open tour slots. null means the listing does not publish that value; rent_from means rent is the starting rent. A withdrawn listing reads as withdrawn.",
+    "description": "Read one listing: fees, deposit, required documents, lease terms on offer and open tour slots. null means the listing does not publish that value; rent_from means rent is the starting rent. A withdrawn listing reads as withdrawn. building_facts holds what the building publishes for all its homes: special offer, parking, included utilities, pet terms, office hours, schools and places nearby. It is null when Lintel holds none.",
     "scope": "lintel.listings.get",
     "resource_target": "listing id",
     "read_only": true,
@@ -749,6 +805,17 @@
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 120
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "building_id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
                     },
                     {
                       "type": "null"
@@ -1055,6 +1122,36 @@
                 "listed_date_published": {
                   "type": "boolean"
                 },
+                "badges": {
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 60
+                      },
+                      "maxItems": 3,
+                      "minItems": 1,
+                      "uniqueItems": true
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "standout": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 160
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "status": {
                   "enum": [
                     "listed",
@@ -1110,6 +1207,17 @@
                   "type": "integer",
                   "minimum": 0
                 },
+                "days_listed": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
                 "listed_at": {
                   "type": "string",
                   "format": "date-time"
@@ -1145,6 +1253,7 @@
               "required": [
                 "id",
                 "building",
+                "building_id",
                 "home_type",
                 "address",
                 "neighborhood",
@@ -1170,23 +1279,339 @@
                 "walk_score",
                 "transit_score",
                 "listed_date_published",
+                "badges",
+                "standout",
                 "status",
                 "landlord",
                 "agent",
                 "open_slots",
+                "days_listed",
                 "listed_at",
                 "updated_at",
                 "withdrawn_at",
                 "withdrawn_reason"
               ],
               "additionalProperties": false
+            },
+            "building_facts": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                    },
+                    "name": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 120
+                    },
+                    "offer": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 300
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "parking": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "maxItems": 20
+                    },
+                    "utilities_included": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 60
+                      },
+                      "maxItems": 20
+                    },
+                    "pet_terms": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "pet": {
+                            "enum": [
+                              "dogs",
+                              "cats",
+                              "small_dogs",
+                              "large_dogs",
+                              "other"
+                            ]
+                          },
+                          "allowed": {
+                            "type": "boolean"
+                          },
+                          "max_number": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 20
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "weight_limit_lbs": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 500
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "monthly_rent": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "from": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "to": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  }
+                                },
+                                "required": [
+                                  "from",
+                                  "to"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "one_time_fee": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "from": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "to": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  }
+                                },
+                                "required": [
+                                  "from",
+                                  "to"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "deposit": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "from": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "to": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  }
+                                },
+                                "required": [
+                                  "from",
+                                  "to"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "pet",
+                          "allowed",
+                          "max_number",
+                          "weight_limit_lbs",
+                          "monthly_rent",
+                          "one_time_fee",
+                          "deposit"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 5
+                    },
+                    "office_hours": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "days": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 20
+                          },
+                          "hours": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 60
+                          }
+                        },
+                        "required": [
+                          "days",
+                          "hours"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 7
+                    },
+                    "bike_score": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "schools": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 120
+                          },
+                          "grades": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 20
+                          },
+                          "miles": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 100
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "grades",
+                          "miles"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 20
+                    },
+                    "nearby": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "group": {
+                            "enum": [
+                              "shopping",
+                              "restaurants",
+                              "fitness",
+                              "medical"
+                            ]
+                          },
+                          "name": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 160
+                          },
+                          "miles": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 100
+                          },
+                          "walk_minutes": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 600
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "drive_minutes": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 600
+                          }
+                        },
+                        "required": [
+                          "group",
+                          "name",
+                          "miles",
+                          "walk_minutes",
+                          "drive_minutes"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "maxItems": 60
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "offer",
+                    "parking",
+                    "utilities_included",
+                    "pet_terms",
+                    "office_hours",
+                    "bike_score",
+                    "schools",
+                    "nearby"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           },
           "required": [
             "status",
             "app_id",
             "version",
-            "listing"
+            "listing",
+            "building_facts"
           ],
           "additionalProperties": false
         },
@@ -8031,6 +8456,17 @@
                           }
                         ]
                       },
+                      "building_id": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
                       "home_type": {
                         "anyOf": [
                           {
@@ -8331,6 +8767,36 @@
                       "listed_date_published": {
                         "type": "boolean"
                       },
+                      "badges": {
+                        "anyOf": [
+                          {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 60
+                            },
+                            "maxItems": 3,
+                            "minItems": 1,
+                            "uniqueItems": true
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "standout": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 160
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
                       "status": {
                         "enum": [
                           "listed",
@@ -8386,6 +8852,17 @@
                         "type": "integer",
                         "minimum": 0
                       },
+                      "days_listed": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
                       "listed_at": {
                         "type": "string",
                         "format": "date-time"
@@ -8421,6 +8898,7 @@
                     "required": [
                       "id",
                       "building",
+                      "building_id",
                       "home_type",
                       "address",
                       "neighborhood",
@@ -8446,10 +8924,13 @@
                       "walk_score",
                       "transit_score",
                       "listed_date_published",
+                      "badges",
+                      "standout",
                       "status",
                       "landlord",
                       "agent",
                       "open_slots",
+                      "days_listed",
                       "listed_at",
                       "updated_at",
                       "withdrawn_at",
@@ -8644,6 +9125,17 @@
                           "type": "string",
                           "minLength": 1,
                           "maxLength": 120
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "building_id": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
                         },
                         {
                           "type": "null"
@@ -8950,6 +9442,36 @@
                     "listed_date_published": {
                       "type": "boolean"
                     },
+                    "badges": {
+                      "anyOf": [
+                        {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 60
+                          },
+                          "maxItems": 3,
+                          "minItems": 1,
+                          "uniqueItems": true
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "standout": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "status": {
                       "enum": [
                         "listed",
@@ -9005,6 +9527,17 @@
                       "type": "integer",
                       "minimum": 0
                     },
+                    "days_listed": {
+                      "anyOf": [
+                        {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "listed_at": {
                       "type": "string",
                       "format": "date-time"
@@ -9040,6 +9573,7 @@
                   "required": [
                     "id",
                     "building",
+                    "building_id",
                     "home_type",
                     "address",
                     "neighborhood",
@@ -9065,10 +9599,13 @@
                     "walk_score",
                     "transit_score",
                     "listed_date_published",
+                    "badges",
+                    "standout",
                     "status",
                     "landlord",
                     "agent",
                     "open_slots",
+                    "days_listed",
                     "listed_at",
                     "updated_at",
                     "withdrawn_at",
