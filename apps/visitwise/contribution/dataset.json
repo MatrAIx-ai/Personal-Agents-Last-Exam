@@ -2,7 +2,7 @@
   "schema_version": "pale.dataset.v1",
   "dataset_id": "visitwise-default",
   "version": "3.0.0",
-  "description": "Visitwise's delivered evaluation data. Every new run starts from seeds/default.json, the Lin household of Los Angeles (313 records with its notices), which expected_counts is for. The data are the package catalog data/catalog/ (10 U.S. cities, 6,966 real clinicians and care sites, 5,139 practices, 6,062 offices; the same in every run) and one seed per account, listed in seeds/index.json (101 accounts, all invented). Revised scope (reviews of 2026-12-21 on PR #470 and of 2026-12-30 and 12-31 on comparable Apps; #633; the #832 draft): real clinicians of the ten standard cities at their real practice addresses, from open government data, with names, offices and phones as published, in our letter case and with listed corrections; 25 Los Angeles providers keep what Zocdoc publishes about them, from five pages saved in the author's own browser session, and whether that source is acceptable is still open with the reviewer; no other clinician has a photo, rating, review or biography, and what no source has reads \"Not listed\" or \"No reviews yet\". Of the clinician-to-plan links, 12,491 are published and 19,494 are synthetic and marked so; no office confirmed any of them. Office hours, open times, closures, fees, cancellation windows, intake questions and the \"takes new patients\" default are synthetic. The accounts are the default household and 10 per city in 10 cities, with 2,875 visits from January 2025 to April 2027. Labels: evidence/data/labels.json. Report: evidence/data/record-kinds.md.",
+  "description": "Visitwise's delivered evaluation data. Every new run starts from seeds/default.json, the Lin household of Los Angeles (313 records with its notices), which expected_counts is for. The data are the package catalog data/catalog/ (10 U.S. cities, 7,200 real clinicians and care sites, 5,270 practices, 6,225 offices; the same in every run) and one seed per account, listed in seeds/index.json (103 accounts, all invented). Revised scope (reviews of 2026-12-21 on PR #470 and of 2026-12-30 and 12-31 on comparable Apps; #633; the #832 draft): real clinicians of the ten standard cities at their real practice addresses, from open government data, with names, offices and phones as published, in our letter case and with listed corrections; 25 Los Angeles providers keep what Zocdoc publishes about them, from five pages saved in the author's own browser session, and whether that source is acceptable is still open with the reviewer; no other clinician has a photo, rating, review or biography, and what no source has reads \"Not listed\" or \"No reviews yet\". Of the clinician-to-plan links, 13,077 are published and 20,011 are synthetic and marked so; no office confirmed any of them. Office hours, open times, closures, fees, cancellation windows, intake questions and the \"takes new patients\" default are synthetic. The accounts are the default household and 10 per city in 10 cities, and 2 people who have not signed up yet and have nothing on file. Together they have 2,875 visits from January 2025 to April 2027. Labels: evidence/data/labels.json. Report: evidence/data/record-kinds.md.",
   "record_source_ids": [
     "account-generator"
   ],
@@ -114,7 +114,7 @@
     {
       "source_id": "census-geocoder",
       "kind": "collected",
-      "description": "U.S. Census Bureau Geocoder, address batch (2026-12-31). Used for: Map points of the offices (street, city, state and ZIP code sent, no names). 1,297,381 bytes, SHA-256 1a0661f849affd45193f3b3cacd2ad315e89055752816da8a225ea63f1adab0e.",
+      "description": "U.S. Census Bureau Geocoder, address batch (2026-12-31). Used for: Map points of the offices (street, city, state and ZIP code sent, no names). 1,330,324 bytes, SHA-256 c10fd259551c694c6facccd9d619f9be77da0fef1ed03945224bc54159f2766c.",
       "uri": "https://geocoding.geo.census.gov/geocoder/locations/addressbatch",
       "license": "17 U.S.C. 105: a work of the United States Government has no copyright; see data/NOTICE-census.md",
       "usage": "permitted",
@@ -127,13 +127,39 @@
     {
       "source_id": "census-tiger-gazetteer-2026",
       "kind": "collected",
-      "description": "U.S. Census Bureau TIGER/Line 2026, Gazetteer 2026 and 2020 ZCTA relationship files (2026). Used for: City boundaries, ZIP code points, base maps (inputs in tools/census-inputs.json).",
+      "description": "U.S. Census Bureau TIGER/Line 2026, Gazetteer 2026 and 2020 ZCTA relationship files (2026). Used for: City boundaries, ZIP code points, towns, base maps and the state outline around them (the outline is the 2025 cartographic boundary file; inputs in tools/census-inputs.json and tools/places-inputs.json). Its area landmarks place some neighborhoods (visitwise-place-names), and its primary roads are drawn far outside a city.",
       "uri": "https://www2.census.gov/geo/tiger/TIGER2026/",
       "license": "Free to reproduce, cite the Census Bureau; see data/NOTICE-census.md",
       "usage": "permitted",
       "collection": {
         "method": "Download of the published file",
         "collected_at": "2026-12-31T21:07:41Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "gnis-domestic-names-2026",
+      "kind": "collected",
+      "description": "U.S. Board on Geographic Names, Geographic Names Information System, Domestic Names (AZ, CA, IL, NY, PA, TX) (2026-11-02 (CA and PA 2027-01-01)). Used for: Names and points of neighborhoods, data/places.json (inputs in tools/places-inputs.json).",
+      "uri": "https://prd-tnm.s3.amazonaws.com/StagedProducts/GeographicNames/DomesticNames/",
+      "license": "The files' own metadata: access constraints \"None\", use constraints \"None. Acknowledgment of the U.S. Geological Survey would be appreciated\"; 17 U.S.C. 105: a work of the United States Government has no copyright",
+      "usage": "permitted",
+      "collection": {
+        "method": "Download of the published file",
+        "collected_at": "2027-01-01T01:24:51Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "natural-earth-10m",
+      "kind": "collected",
+      "description": "Natural Earth 1:10m, countries, lakes and populated places (2021-12-08 to 2022-05-13). Used for: Canada, Mexico, lakes and large towns on the coarse ground around each map (inputs in tools/census-inputs.json).",
+      "uri": "https://www.naturalearthdata.com",
+      "license": "Terms of Use: \"All versions of Natural Earth raster + vector map data found on this website are in the public domain\"",
+      "usage": "permitted",
+      "collection": {
+        "method": "Download of the published file",
+        "collected_at": "2027-01-01T01:38:26Z"
       },
       "generation": null
     },
@@ -245,6 +271,22 @@
       }
     },
     {
+      "source_id": "visitwise-place-names",
+      "kind": "synthetic",
+      "description": "158 of the 3,621 places of data/places.json: neighborhoods everybody knows by name that the GNIS has no record of (Upper East Side, Deep Ellum). The names are real; choosing them and placing them is ours. Each stands on the Census point of its ZIP code or of a Census landmark, which is right to about a mile. No office has its point from here.",
+      "uri": null,
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "a table written for this package, placed on Census points",
+        "tool": "apps/visitwise/tools/build-places.cjs (BY_HAND)",
+        "tool_version": "3.0.0",
+        "seed": null,
+        "parameters": {}
+      }
+    },
+    {
       "source_id": "account-generator",
       "kind": "synthetic",
       "description": "The accounts of seeds/: invented households played through the App's own tools and events, so statuses, fees, notices and histories agree. The visits name real clinicians of the catalog; no such visit took place.",
@@ -258,7 +300,7 @@
         "tool_version": "3.0.0",
         "seed": null,
         "parameters": {
-          "accounts": 101,
+          "accounts": 103,
           "virtual_now": "2026-12-19T09:00:00-08:00"
         }
       }
@@ -340,7 +382,7 @@
   ],
   "transformations": [
     "tools/catalog-extract.cjs: the ten cities' clinicians and care sites from the national files, into the raw folder.",
-    "tools/catalog-pool.cjs, tools/catalog-geocode.cjs, tools/build-catalog.cjs: the selection rule, exact map points inside the city, practices and offices; upper case turned into usual case; corrections listed in data/catalog-report.json.",
+    "tools/catalog-pool.cjs, tools/catalog-geocode.cjs, tools/build-catalog.cjs: the selection rule, exact map points inside the city, practices and offices; upper case turned into usual case; the address lines cleaned by a rule; corrections listed in data/catalog-report.json.",
     "tools/catalog-networks.cjs, tools/catalog-plans.cjs: published plan links from the lists that name the clinician or the practice; synthetic ones by a stated rule.",
     "tools/users/build.cjs: the accounts and their binding.",
     "tools/leak-check.cjs: no invented person has a real clinician's name, private contacts are reserved numbers and domains, and no saved prose or session value is in the package."

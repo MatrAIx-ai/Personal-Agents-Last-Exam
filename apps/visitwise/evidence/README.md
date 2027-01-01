@@ -25,15 +25,15 @@ Verdicts: passed, failed, not run, not applicable.
 | Item | What changed | Where to look | Verdict |
 | :--- | :--- | :--- | :--- |
 | Hours and closures: the real ones | Not done. No source we may use publishes them, so both are synthetic and marked. The pages call fees and cancellation terms Visitwise's own | [data report, record kinds](data/record-kinds.md#record-kinds) | to be filled by the official run |
-| Accepted plans: the real ones | 12,491 links are published, 19,494 synthetic and marked. A link from the National Provider Directory is the practice's, not the clinician's by name, and nobody confirmed any with an office | [data report, insurance](data/record-kinds.md#insurance) | to be filled by the official run |
+| Accepted plans: the real ones | 13,077 links are published, 20,011 synthetic and marked. A link from the National Provider Directory is the practice's, not the clinician's by name, and nobody confirmed any with an office | [data report, insurance](data/record-kinds.md#insurance) | to be filled by the official run |
 | Ratings, counts and reviews: the real ones | For the 25 clinicians of the saved Zocdoc pages: as displayed, with the reviewer labels; the text is reworded. Nobody else has any | [data report, fields](data/record-kinds.md#which-fields-are-real) | to be filled by the official run |
 | Open times: generated and marked | Done, inside our own hours | [data report, record kinds](data/record-kinds.md#record-kinds) | to be filled by the official run |
 | `public_fields` and `identifying_fields` | Listed per record kind | [data report, fields](data/record-kinds.md#which-fields-are-real); `data/real-data.json` | to be filled by the official run |
 | 1. Public business facts were replaced | Real names, practices, addresses, map points and phones as published, in our letter case and with listed corrections; no invented grouping and no 555 number for a practice | [data report](data/record-kinds.md); three records drawn by the check beside their source in [data/examples/](data/examples/) | to be filled by the official run |
-| 2. Scale: thousands | 6,966 clinicians and care sites, in ten cities instead of one county | [by city and source](data/record-kinds.md#collected-and-shipped-by-city-and-source) | to be filled by the official run |
+| 2. Scale: thousands | 7,200 clinicians and care sites, in ten cities instead of one county | [by city and source](data/record-kinds.md#collected-and-shipped-by-city-and-source) | to be filled by the official run |
 | 3. The language filter offered languages nobody speaks | Every filter offers only values that find someone, with the count. Few public records list languages, so the filter is short | browser test "filters"; `tests/workflows/filters.cjs` | to be filled by the official run |
 | 4. Raw codes in the visit history | Every row is a sentence | browser test "visit history in words" | to be filled by the official run |
-| By eye: photographs | The 25 Zocdoc-sourced clinicians have theirs. The other 6,941 have none, and their pages show an outline: no public record has a photograph | [README, Data](../README.md#data); browser test "photos". Open question | to be filled by the official run |
+| By eye: photographs | The 25 Zocdoc-sourced clinicians have theirs. The other 7,175 have none, and their pages show an outline: no public record has a photograph | [README, Data](../README.md#data); browser test "photos". Open question | to be filled by the official run |
 | By eye: 390 px | Every page is laid out at the window's width | browser test "phone width" | to be filled by the official run |
 | By eye: rows of the specialty page | "Accepts …, + N more" and "Next available" | `tests/workflows/listing.cjs` | to be filled by the official run |
 | By eye: directory, home page, footer | 72 specialties in four columns; the home page's lower sections; the link footer with Zocdoc's five columns | [functions.md](functions.md); browser tests "header and footer", "home page" | to be filled by the official run |
@@ -50,8 +50,8 @@ Verdicts: passed, failed, not run, not applicable.
 | UI.4 | What is not available keeps its place and says so, and changes nothing | [functions.md](functions.md), status "Says so"; browser tests "header and footer", "not available here" and "map controls" | to be filled by the official run |  |
 | DATA.1 | Record kinds; real, mixed and synthetic apart; sources, terms, full dataset loads | [data report](data/record-kinds.md); [check output](data/real-data-report.md); `npm run check:data`, `check:leaks`, `check:coverage` | to be filled by the official run | Terms of the Zocdoc pages: open |
 | DATA.2 | Chronology of public data: 365 days, 300 dates | A directory states how things are now; it has no event dates | not applicable | Reviewer to confirm |
-| DATA.3 | Ten cities, at least 50 different real points each | section 4, table B | 259 to 589 per city in the shipped files; loading: to be filled by the official run |  |
-| DATA.4 | 2025 and 2026 covered by useful synthetic records | 2,875 visits of 101 accounts: [by city and month](data/record-kinds.md#visits-by-city-and-month); all records: [coverage/accounts.md](coverage/accounts.md) | to be filled by the official run |  |
+| DATA.3 | Ten cities, at least 50 different real points each | section 4, table B | 263 to 606 per city in the shipped files; loading: to be filled by the official run |  |
+| DATA.4 | 2025 and 2026 covered by useful synthetic records | 2,875 visits of 101 accounts in use: [by city and month](data/record-kinds.md#visits-by-city-and-month); all records: [coverage/accounts.md](coverage/accounts.md) | to be filled by the official run |  |
 | TEST.1 | The author started the App and used its pages, with errors and unavailable controls | section 5 | to be filled by the official run | Author |
 | TEST.2 | The reviewer used it | section 5 | not run | Reviewer |
 | TEST.3 | A person judged fidelity, media and realism | section 5 | not run | Reviewer |
@@ -93,19 +93,19 @@ Every control of the reference, with ours and its status: [functions.md](functio
 
 | City | Different real points | Synthetic points | Offices | Clinicians and care sites | Search and map |
 | :--- | ---: | ---: | ---: | ---: | :--- |
-| New York City, NY | 589 | 0 | 684 | 715 | to be filled by the official run |
-| Los Angeles, CA | 477 | 0 | 670 | 735 | to be filled by the official run |
-| Chicago, IL | 423 | 0 | 607 | 680 | to be filled by the official run |
-| Houston, TX | 422 | 0 | 620 | 708 | to be filled by the official run |
-| Phoenix, AZ | 400 | 0 | 649 | 704 | to be filled by the official run |
-| Philadelphia, PA | 344 | 0 | 565 | 689 | to be filled by the official run |
-| San Antonio, TX | 383 | 0 | 614 | 693 | to be filled by the official run |
-| San Diego, CA | 335 | 0 | 551 | 697 | to be filled by the official run |
-| Dallas, TX | 349 | 0 | 618 | 707 | to be filled by the official run |
-| San Jose, CA | 259 | 0 | 484 | 638 | to be filled by the official run |
-| **All** | 3,981 | 0 | 6,062 | 6,966 | |
+| New York City, NY | 606 | 0 | 705 | 736 | to be filled by the official run |
+| Los Angeles, CA | 489 | 0 | 684 | 757 | to be filled by the official run |
+| Chicago, IL | 433 | 0 | 622 | 700 | to be filled by the official run |
+| Houston, TX | 435 | 0 | 640 | 735 | to be filled by the official run |
+| Phoenix, AZ | 411 | 0 | 663 | 729 | to be filled by the official run |
+| Philadelphia, PA | 352 | 0 | 580 | 710 | to be filled by the official run |
+| San Antonio, TX | 392 | 0 | 632 | 721 | to be filled by the official run |
+| San Diego, CA | 350 | 0 | 573 | 723 | to be filled by the official run |
+| Dallas, TX | 355 | 0 | 634 | 729 | to be filled by the official run |
+| San Jose, CA | 263 | 0 | 492 | 660 | to be filled by the official run |
+| **All** | 4,086 | 0 | 6,225 | 7,200 | |
 
-**C. Sources, loading, readback.** Sources and terms: [data report](data/record-kinds.md#sources) and `contribution/dataset.json`. Loading each of the 101 accounts through Core and reading it back: [coverage/accounts.md](coverage/accounts.md), to be filled by the official run.
+**C. Sources, loading, readback.** Sources and terms: [data report](data/record-kinds.md#sources) and `contribution/dataset.json`. Loading each of the 103 accounts through Core and reading it back: [coverage/accounts.md](coverage/accounts.md), to be filled by the official run.
 
 ## 5. Used by a person
 

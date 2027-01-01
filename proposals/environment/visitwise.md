@@ -121,11 +121,12 @@ Asked for by: the [review of 2026-12-21](https://github.com/MatrAIx-ai/Personal-
 | Subject | Approved | Now | Why |
 | :--- | :--- | :--- | :--- |
 | Places | Los Angeles County | New York City, Los Angeles, Chicago, Houston, Phoenix, Philadelphia, San Antonio, San Diego, Dallas, San Jose; each office on its own local time | #832 |
-| Clinicians | about 140 invented ones per seed, no real names | 6,966 real clinicians and care sites, at least 638 in each city, with names, offices and phones as CMS publishes them, with listed corrections. A clinician from these files is shown only at an address CMS publishes for them; it withholds residential ones | 12-21 review, items 1 and 2; #14 |
+| Clinicians | about 140 invented ones per seed, no real names | 7,200 real clinicians and care sites, at least 660 in each city, with names, offices and phones as CMS publishes them, with listed corrections (26 street lines are cleaned by one rule). A clinician from these files is shown only at an address CMS publishes for them; it withholds residential ones |
+| Places a search can start from | within the county | 3,621 towns, boroughs and neighborhoods: Census places, and populated places of the Geographic Names Information System (GNIS, U.S. Board on Geographic Names; no access or use constraints). 158 neighborhoods the GNIS lacks are ours, each on a Census point, right to about a mile. The maps are Census TIGER/Line, with Natural Earth (public domain) far outside a city | use by a patient | 12-21 review, items 1 and 2; #14 |
 | Zocdoc's facts | none | 25 Los Angeles clinicians keep Zocdoc's photographs, ratings and reviews, from five pages saved from the author's own browser session; review and About texts are reworded. Whether this source is acceptable is open. Nothing else comes from Zocdoc, because its terms restrict scraping | 12-21 review |
-| Insurers and plans | 12 invented carriers | 33 real carriers and 68 plans. 12,491 links to clinicians are published by a government list, an insurer's file or, for 10, a saved Zocdoc page; 19,494 are synthetic and marked | 12-21 review; #64 |
+| Insurers and plans | 12 invented carriers | 33 real carriers and 68 plans. 13,077 links to clinicians are published by a government list, an insurer's file or, for 10, a saved Zocdoc page; 20,011 are synthetic and marked | 12-21 review; #64 |
 | Where the catalog lives | in each seed | in the package, the same in every run | one load is limited to 2 MiB |
-| Accounts | three households | 101 invented accounts, ten per city and the default household, one seed each: 2,875 visits, January 2025 to April 2027 | 12-30 and 12-31 reviews |
+| Accounts | three households | 103 invented accounts, one seed each: ten per city, the default household, and two people who have not signed up yet; 2,875 visits, January 2025 to April 2027 | 12-30 and 12-31 reviews |
 | Functions | six workflows | the same six, and browse pages for clinicians, practices, hospitals, insurers, locations, conditions, procedures and treatments; care team; messages; profile, settings and notification choices; sign-up, log-in, log-out and password reset; removing a person | "the functions of the whole site" |
 | Look | own look | Zocdoc's colors and page order, own name, logo and drawings | 12-31 reviews |
 
@@ -140,4 +141,6 @@ Asked for by: the [review of 2026-12-21](https://github.com/MatrAIx-ai/Personal-
 5. **One account per seed file** (`seeds/default.json`, `seeds/users/<city>/`), not three seeds with a catalog each.
 6. **Taxonomy codes.** §4 left out the NUCC taxonomy because of its terms. The NPPES registry marks each person's specialty with a NUCC code. We read those codes, map 203 of them to our own labels, and ship no NUCC text.
 7. **The clock** is `2026-12-19T09:00:00-08:00`, the day after the Zocdoc pages were saved, not `2026-11-18`.
-8. **Addresses and registry.** Pages have path addresses, not hash routes; the registry is `visitwise.registry.json` at the repository root, because Core accepts only packages inside the registry's folder.
+8. **Search.** A town means its center and ten miles; everyday words lead to a specialty or a visit reason; an empty list gives its reason; dates go from today to one year ahead.
+9. **Two visits at one time.** Booking or moving a visit onto another of the same person is refused with `visit_overlap` and the visits concerned, and goes through with `allow_overlap`.
+10. **Addresses and registry.** Pages have path addresses, not hash routes; the registry is `visitwise.registry.json` at the repository root, because Core accepts only packages inside the registry's folder.

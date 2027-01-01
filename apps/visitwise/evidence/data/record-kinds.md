@@ -1,24 +1,24 @@
 # Data report: record kinds, sources and coverage
 
-Written by `tools/real-data.cjs`; do not edit. The check's own output is [real-data-report.md](real-data-report.md) ([HTML](real-data-report.html)): **check_real_data: FAIL: providers: 2 drawn examples lack their side-by-side picture in evidence/data/examples/ (e.g. prv-1588463137, prv-1225535792); practices: 1 drawn examples lack their side-by-side picture in evidence/data/examples/ (e.g. prac-phoenix-1850724386)**.
+Written by `tools/real-data.cjs`; do not edit. The check's own output is [real-data-report.md](real-data-report.md) ([HTML](real-data-report.html)): **check_real_data: FAIL: practices: 1 drawn examples lack their side-by-side picture in evidence/data/examples/ (e.g. prac-alice-musher-pa-c); locations: 2 drawn examples lack their side-by-side picture in evidence/data/examples/ (e.g. loc-san-antonio-980729d201, loc-jmklfpijdm)**.
 
-- **Public and real:** 6,966 clinicians and care sites in ten cities, 5,139 practices, 6,062 offices, from open government files.
-- **Private and invented:** 101 accounts with 2,875 visits.
+- **Public and real:** 7,200 clinicians and care sites in ten cities, 5,270 practices, 6,225 offices, from open government files.
+- **Private and invented:** 103 accounts with 2,875 visits; 2 of them belong to people who have not signed up yet and hold nothing.
 - **Collected in December 2026**, each file once. Every count below is recomputed from the shipped files.
 
 ## Record kinds
 
 | Record kind | Public? | Sources | Collected locally | In the App | Real / mixed / filled / synthetic | What is not real |
 | --- | --- | --- | ---: | ---: | --- | --- |
-| clinicians and care sites (`providers`) | yes | `cms-ndf-2026-12-04`, `nppes-2026-12-14`, Zocdoc pages | 482,684 | 6,966 | 0 / 6,966 / 0 / 0 | plan links marked synthetic, the "takes new patients" default, how full a calendar is |
-| practices (`practices`) | yes | `cms-ndf-2026-12-04`, `nppes-2026-12-14`, Zocdoc pages | 339,729 | 5,139 | 0 / 5,139 / 0 / 0 | monogram, cancellation policy, intake questions; the name where no source names a practice |
-| offices (`locations`) | yes | the same; map points `census-geocoder` | 93,980 | 6,062 | 6,049 / 13 / 0 / 0 | nothing; 13 have an abbreviated city or a wrong state corrected |
+| clinicians and care sites (`providers`) | yes | `cms-ndf-2026-12-04`, `nppes-2026-12-14`, Zocdoc pages | 483,042 | 7,200 | 0 / 7,200 / 0 / 0 | plan links marked synthetic, the "takes new patients" default, how full a calendar is |
+| practices (`practices`) | yes | `cms-ndf-2026-12-04`, `nppes-2026-12-14`, Zocdoc pages | 340,087 | 5,270 | 0 / 5,270 / 0 / 0 | monogram, cancellation policy, intake questions; the name where no source names a practice |
+| offices (`locations`) | yes | the same; map points `census-geocoder` | 93,980 | 6,225 | 6,186 / 39 / 0 / 0 | nothing; 39 have an abbreviated city, a wrong state or a repeated part of the street line corrected |
 | insurers (`carriers`) | yes | `cms-npd-2026-12-10`, `cms-exchange-puf`, the lists below, Zocdoc pages | 286 | 33 | 32 / 0 / 0 / 1 | a real insurer that no source here lists: VSP |
 | plans and networks (`plans`) | yes | the same as insurers | 1,187 | 68 | 8 / 55 / 0 / 5 | mixed: names written out from a network's name. Synthetic: no source here lists a plan of this name (Cigna Dental PPO, Cigna PPO, EyeMed Vision, UnitedHealthcare PPO, VSP Vision) |
 | published reviews (`reviews`) | yes | Zocdoc pages | 50 | 50 | 0 / 50 / 0 / 0 | the text is reworded |
-| weekly hours (`templates`) | yes | ours; Zocdoc pages (open-slot counts) | 213 | 10,646 | 0 / 0 / 0 / 10,646 | all: no source we may use publishes office hours. Collected: the open-slot counts per day on the saved Zocdoc pages |
-| closures, time off and extra sessions (`exceptions`) | no | ours |  | 19,958 | 0 / 0 / 0 / 19,958 | all: an office's calendar. The 17 public holidays per city are the real ones; that every office closes on them is our assumption |
-| accounts (`accounts`) | no | ours |  | 101 | 0 / 0 / 0 / 101 | all: contact details and home |
+| weekly hours (`templates`) | yes | ours; Zocdoc pages (open-slot counts) | 213 | 11,132 | 0 / 0 / 0 / 11,132 | all: no source we may use publishes office hours. Collected: the open-slot counts per day on the saved Zocdoc pages |
+| closures, time off and extra sessions (`exceptions`) | no | ours |  | 20,673 | 0 / 0 / 0 / 20,673 | all: an office's calendar. The 17 public holidays per city are the real ones; that every office closes on them is our assumption |
+| accounts (`accounts`) | no | ours |  | 103 | 0 / 0 / 0 / 103 | all: contact details and home |
 | household people (`patients`) | no | ours |  | 206 | 0 / 0 / 0 / 206 | all: the households and their insurance plans |
 | visits (`appointments`) | no | ours |  | 2,875 | 0 / 0 / 0 / 2,875 | all: visits with clinicians of the catalog |
 | fees (`fees`) | no | ours |  | 89 | 0 / 0 / 0 / 89 | all: late-cancellation and missed-visit fees |
@@ -41,17 +41,17 @@ Collected: clinicians and care sites whose practice address is in the city's ZIP
 
 | City | Collected, CMS | Collected, NPPES | Eligible | Shipped, CMS | Shipped, NPPES | Shipped, Zocdoc | Practices | Offices | Different map points | Accounts | Visits |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| New York City, NY | 53,431 | 106,784 | 46,098 | 414 | 301 | 0 | 539 | 684 | 589 | 10 | 314 |
-| Los Angeles, CA | 20,095 | 48,423 | 23,421 | 386 | 324 | 25 | 603 | 670 | 477 | 11 | 358 |
-| Chicago, IL | 18,608 | 33,873 | 18,063 | 377 | 303 | 0 | 510 | 607 | 423 | 10 | 267 |
-| Houston, TX | 19,374 | 22,338 | 18,260 | 392 | 316 | 0 | 546 | 620 | 422 | 10 | 285 |
-| Phoenix, AZ | 11,251 | 14,284 | 11,821 | 370 | 334 | 0 | 542 | 649 | 400 | 10 | 295 |
-| Philadelphia, PA | 13,375 | 20,699 | 13,623 | 397 | 292 | 0 | 452 | 565 | 344 | 10 | 285 |
-| San Antonio, TX | 9,783 | 15,494 | 10,765 | 392 | 301 | 0 | 497 | 614 | 383 | 10 | 272 |
-| San Diego, CA | 11,274 | 23,780 | 13,465 | 362 | 335 | 0 | 479 | 551 | 335 | 10 | 265 |
-| Dallas, TX | 12,724 | 14,593 | 10,361 | 369 | 338 | 0 | 529 | 618 | 349 | 10 | 256 |
-| San Jose, CA | 3,699 | 8,762 | 4,176 | 351 | 287 | 0 | 442 | 484 | 259 | 10 | 278 |
-| **All** | 173,614 | 309,030 | 170,053 | 3,810 | 3,131 | 25 | 5,139 | 6,062 | 3,981 | 101 | 2,875 |
+| New York City, NY | 53,431 | 106,883 | 46,098 | 434 | 302 | 0 | 556 | 705 | 606 | 10 | 314 |
+| Los Angeles, CA | 20,095 | 48,466 | 23,421 | 408 | 324 | 25 | 616 | 684 | 489 | 11 | 358 |
+| Chicago, IL | 18,608 | 33,897 | 18,063 | 395 | 305 | 0 | 520 | 622 | 433 | 11 | 267 |
+| Houston, TX | 19,374 | 22,401 | 18,260 | 414 | 321 | 0 | 563 | 640 | 435 | 10 | 285 |
+| Phoenix, AZ | 11,251 | 14,323 | 11,821 | 393 | 336 | 0 | 553 | 663 | 411 | 11 | 295 |
+| Philadelphia, PA | 13,375 | 20,721 | 13,623 | 415 | 295 | 0 | 463 | 580 | 352 | 10 | 285 |
+| San Antonio, TX | 9,783 | 15,519 | 10,765 | 417 | 304 | 0 | 510 | 632 | 392 | 10 | 272 |
+| San Diego, CA | 11,274 | 23,795 | 13,465 | 382 | 341 | 0 | 496 | 573 | 350 | 10 | 265 |
+| Dallas, TX | 12,724 | 14,616 | 10,361 | 390 | 339 | 0 | 543 | 634 | 355 | 10 | 256 |
+| San Jose, CA | 3,699 | 8,767 | 4,176 | 372 | 288 | 0 | 450 | 492 | 263 | 10 | 278 |
+| **All** | 173,614 | 309,388 | 170,053 | 4,020 | 3,155 | 25 | 5,270 | 6,225 | 4,086 | 103 | 2,875 |
 
 The five Zocdoc pages list 40 providers; 25 are shipped, 11 have no office in the county, 3 are video-only without an address and 1 is a second listing of the same person. Counts per specialty and city: `specialties` in [catalog-report.json](../../data/catalog-report.json).
 
@@ -60,9 +60,10 @@ The five Zocdoc pages list 40 providers; 25 are shipped, 11 have no office in th
 - **Who can be chosen.** A full name, gender, a professional credential, a phone and a street address; NPPES records updated since 2020 with a licence of the city's state. Clinicians on the HHS exclusion list or inactive in the National Provider Directory are left out.
 - **Workplaces only.** An office is shown only when CMS's National Provider Directory publishes the address for that clinician (it withholds addresses marked as residential) and it has a suite, floor or room, or another person or organisation, not named after the clinician, is at the same street address. local.dropped counts the clinicians this left out under "address not published by the National Provider Directory" and "no sign of a workplace at the address".
 - **Order.** Per city and specialty: eligible clinicians in the order of the city's ZIP codes in turn, one per ZIP and round, women and men alternating, within a ZIP by a hash of the NPI; the first ones whose office has a map point inside the city, up to the specialty's limit. Nothing about quality enters.
+- **A second look.** Then clinicians are only added. Video: for therapist-counselors, marriage-and-family-therapists, psychologists, psychiatrists, family-physicians, internists the same order goes on with those whose own CMS record has the telehealth flag, until 8 are in or the file has no more that pass the rules. Care sites: where a kind has fewer than its limit, sites whose legal name does not say what they are but whose other name in NPPES does.
 - **Map points.** An office is kept only with an exact match of the Census geocoder, the same ZIP code, and a point inside the city's boundary. No nearest-street or ZIP-center points are used.
 - **Limits.** 22 per specialty and city for the 15 most common specialties, 13 for the next 13, 7 for the others, 6 care sites. This is why the shares differ from the collection: a rare specialty gets as many places as its limit allows, and a big city no more than a small one.
-- **Thin spots.** 100 of the 720 pairs of specialty and city list fewer than five clinicians (`below_five`), because the open files have no more that pass these rules.
+- **Thin spots.** 96 of the 720 pairs of specialty and city list fewer than five clinicians (`below_five`), because the open files have no more that pass these rules.
 
 ## Which fields are real
 
@@ -85,8 +86,9 @@ Field by field, from the build:
 | providers.npi, first_name, middle_name, last_name, suffix, display_name | real | CMS or NPPES; upper case turned into usual case, which is our casing. The title "Dr." is ours, for doctoral credentials |
 | providers.credential, credentials | real | CMS, with NPPES's own list where it has more; academic degrees alone are dropped |
 | providers.gender | real | CMS or NPPES (F or M, as the source has it) |
-| providers.primary_specialty_id, specialty_ids, specialty_label | derived | the CMS primary specialty or the NPPES primary taxonomy, mapped to the 72 specialties (tools/specialty-map.cjs, tools/taxonomy-map.cjs); broader entries are added by a table (ALSO in tools/catalog-pool.cjs) |
+| providers.primary_specialty_id, specialty_ids, specialty_label | derived | the CMS primary specialty or the NPPES primary taxonomy, mapped to the 72 specialties (tools/specialty-map.cjs, tools/taxonomy-map.cjs); broader entries are added by a table (ALSO in tools/catalog-pool.cjs). Primary care is everyone whose primary specialty is family medicine and every internist without a subspecialty |
 | providers.telehealth, visit_types | real | CMS telehealth flag. NPPES publishes none, so its clinicians are in-person only |
+| providers.sees_children | real | true where the record has a pediatric specialty: the one the clinician is listed under, or any taxonomy registered in NPPES (Pediatrics, Pediatric Cardiology, Child and Adolescent Psychiatry, ...); null for everyone else, because no source says so or not |
 | providers.medical_school, grad_year | real | CMS (null for NPPES clinicians and where CMS says OTHER); our casing, abbreviations written out and listed in names_written_out |
 | providers.medicare_assignment | real | CMS: true for "accepts", false for "may accept"; null for NPPES |
 | providers.enrolled_since | real | NPPES: the day the NPI was issued |
@@ -112,22 +114,24 @@ Field by field, from the build:
 | exceptions (public holidays, time off, half days, evening sessions) | synthetic | the holiday dates are the real U.S. ones; that every office closes on them is our assumption |
 | visit reasons | derived | data/visit-reasons.json: Zocdoc's labels from the saved profile, and our own wording (source "visitwise") for specialties it does not cover; no clinician's own list is published |
 
-- **Names.** The CMS and NPPES files are written in upper case throughout, so the letter case is ours, with the inner capitals we know a company to write (AdvantageCare). Where more than the case differs, [catalog-report.json](../../data/catalog-report.json) lists the published form beside ours: 13 cities and states (`corrections`), and 1 practice, 20 hospitals and 71 schools (`names_written_out`). Nearly all write out an abbreviation. Three correct a slip in the file: "UT OF TEXAS SOUTHWESTERN UNIVERSITY HOSPITAL", "CEDAR-SINAI MARINA DEL REY HOSPITAL" and "UNIVERISTY OF TEXAS RIO GRANDE VALLEY".
+- **Names.** The CMS and NPPES files are written in upper case throughout, so the letter case is ours, with the inner capitals we know a company to write (AdvantageCare). Where more than the case differs, [catalog-report.json](../../data/catalog-report.json) lists the published form beside ours: 13 cities and states and 26 street lines (`corrections`), and 1 practice, 20 hospitals and 71 schools (`names_written_out`). Nearly all write out an abbreviation. Three correct a slip in the file: "UT OF TEXAS SOUTHWESTERN UNIVERSITY HOSPITAL", "CEDAR-SINAI MARINA DEL REY HOSPITAL" and "UNIVERISTY OF TEXAS RIO GRANDE VALLEY".
+- **Street lines.** One rule cleans every one of them: a city, state or ZIP code repeated in the line, a suite written on both lines, a mail-routing line, and a unit word at the end of the line whose number stands on the next. It changed 26; the published line stands beside ours.
+- **Places a patient can type.** `data/places.json` has 3,621 towns, boroughs and neighborhoods: towns from the Census, boroughs and neighborhoods from the GNIS of the U.S. Board on Geographic Names. 158 neighborhoods the GNIS has no record of are ours, each on the Census point of its ZIP code or of a landmark: right to about a mile. They only say where a search looks; no office takes its point from them.
 - **The 25 Zocdoc-sourced providers** also have a photograph, a rating with its review count, badge titles, and (one of them) 50 reviews. Those are as displayed; review and About texts are reworded. Whether this source is acceptable is open with the reviewer.
-- **The other 6,941** have none of these: 0 photos, 0 ratings, 0 biographies. 7 have languages listed. Their pages say "Not listed" and "No reviews yet". Nothing else was taken from Zocdoc, because its terms restrict scraping.
+- **The other 7,175** have none of these: 0 photos, 0 ratings, 0 biographies. 7 have languages listed. Their pages say "Not listed" and "No reviews yet". Nothing else was taken from Zocdoc, because its terms restrict scraping.
 - **"Takes new patients"** is our default. 4 clinicians are marked as not taking them, where an insurer's file says so.
 
 ## Insurance
 
 | Who says so | Links | What it means |
 | --- | ---: | --- |
-| Medicare: CMS lists the clinician as accepting assignment | 3,588 | about the clinician |
-| Medi-Cal and New York Medicaid provider lists | 1,794 | about the clinician |
-| Community First, CHRISTUS and EMI Health directory files | 523 | about the clinician |
-| CMS's National Provider Directory | 6,576 | about the practice: its group is a member of the network. The directory does not name the clinician |
+| Medicare: CMS lists the clinician as accepting assignment | 3,787 | about the clinician |
+| Medi-Cal and New York Medicaid provider lists | 1,851 | about the clinician |
+| Community First, CHRISTUS and EMI Health directory files | 531 | about the clinician |
+| CMS's National Provider Directory | 6,898 | about the practice: its group is a member of the network. The directory does not name the clinician |
 | Zocdoc pages | 10 | as displayed on 2026-12-18 |
-| **Published** | **12,491** |  |
-| **Synthetic** | **19,494** | the plan and the insurer are named, the link is ours |
+| **Published** | **13,077** |  |
+| **Synthetic** | **20,011** | the plan and the insurer are named, the link is ours |
 
 Nobody asked an office about any of these links. The directory was generated on 2026-12-10 and its networks belong to plans of 2027, a few of 2026. Directories go out of date; an office must be asked before a real visit.
 
@@ -135,8 +139,8 @@ Nobody asked an office about any of these links. The directory was generated on 
 
 | Axis | Applies? | Result |
 | --- | --- | --- |
-| Static catalogue: variation, no time quota | yes: clinicians, practices, plans | 72 specialties; 71 have a clinician in at least one city. Women 3,465, men 3,343, with video visits 1,125 |
-| Ten standard cities, at least 50 different real points each | yes: offices | met: 259 to 589 per city, table above; no synthetic point. An office is counted at its own published address; several offices in one building are one point |
+| Static catalogue: variation, no time quota | yes: clinicians, practices, plans | 72 specialties; 71 have a clinician in at least one city. Women 3,580, men 3,438, with video visits 1,335 |
+| Ten standard cities, at least 50 different real points each | yes: offices | met: 263 to 606 per city, table above; no synthetic point. An office is counted at its own published address; several offices in one building are one point |
 | Chronology: one year and 300 different real dates | no | A directory states how things are now. The only dated public records are 34 reviews of one clinician. Dates such as the graduation year describe a clinician, not an event |
 | Place and time together | no | No public record has both a place and an event date. Open times are generated, and generated availability does not count |
 | Window 2025-01-01 to 2026-12-31 | yes: the accounts, synthetic | next table; per account in [coverage/accounts.md](../coverage/accounts.md) |
@@ -193,6 +197,8 @@ Addresses, sizes and SHA-256 values: [contribution/dataset.json](../../contribut
 | CMS Hospital General Information | 2026-10-26 | 17 U.S.C. 105: a work of the United States Government has no copyright |
 | U.S. Census Bureau Geocoder, address batch | 2026-12-31 | 17 U.S.C. 105: a work of the United States Government has no copyright; see data/NOTICE-census.md |
 | U.S. Census Bureau TIGER/Line 2026, Gazetteer 2026 and 2020 ZCTA relationship files | 2026 | Free to reproduce, cite the Census Bureau; see data/NOTICE-census.md |
+| U.S. Board on Geographic Names, Geographic Names Information System, Domestic Names (AZ, CA, IL, NY, PA, TX) | 2026-11-02 (CA and PA 2027-01-01) | The files' own metadata: access constraints "None", use constraints "None. Acknowledgment of the U.S. Geological Survey would be appreciated"; 17 U.S.C. 105: a work of the United States Government has no copyright |
+| Natural Earth 1:10m, countries, lakes and populated places | 2021-12-08 to 2022-05-13 | Terms of Use: "All versions of Natural Earth raster + vector map data found on this website are in the public domain" |
 | California DHCS, Enrolled Medi-Cal Fee-for-Service Providers | 2026-12-28 | CalHHS Open Data Portal Terms of Use (2023-01-27): "You are welcome to freely download and use this Content as long as you abide by these Terms of Use" |
 | New York State Medicaid Enrolled Provider Listing | 2026-12-28 | OPEN-NY Terms of Use (2013-03-08): "you may use it as you wish, subject to no other requirements" beyond lawful use |
 | CMS Exchange public use files for 2027 (Texas, Arizona) and State-based Exchange public use files for 2026 (California, New York, Illinois, Pennsylvania) | 2026-12-31 | 17 U.S.C. 105: a work of the United States Government has no copyright; the state files may not be presented as CMS data once altered |

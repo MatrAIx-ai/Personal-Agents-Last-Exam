@@ -55,6 +55,8 @@ const COLLECTED = {
   'cms-hospitals-2026-10-26': ['cms-hospitals', '2026-12-31T20:46:57Z'],
   'census-geocoder': ['census-geocoder', '2026-12-31T21:22:35Z'],
   'census-tiger-gazetteer-2026': ['census-tiger', '2026-12-31T21:07:41Z'],
+  'gnis-domestic-names-2026': ['gnis', '2027-01-01T01:24:51Z'],
+  'natural-earth-10m': ['natural-earth', '2027-01-01T01:38:26Z'],
   [MEDI_CAL]: ['medi-cal', '2026-12-31T21:30:24Z'],
   [NY_MEDICAID]: ['ny-medicaid', '2026-12-31T21:33:36Z'],
   [PUF]: ['marketplace-pufs', '2026-12-31T21:29:14Z'],
@@ -215,16 +217,19 @@ function links(input) {
 // Geographic points of #832: offices with a map point of their own address, and the different points among them.
 const points = m => new Set(m.doc.locations.map(l => l.lat + ',' + l.lng)).size;
 
+// What we changed or added by hand or by rule, counted from the build: neighborhoods placed by us, and the corrected lines.
+const NAMED = {places: Object.values(require('./build-places.cjs').BY_HAND).reduce((n, city) => n + Object.keys(city).length, 0), allPlaces: readJson('data/places.json').places.length};
+const linesFixed = (report, field) => report.corrections.filter(c => (field === 'address') === (c.field === 'address')).length;
 // ---------------------------------------------------------------------------------------------------------------------
 // contribution/dataset.json
 function datasetDoc(input) {
   const days = input.accounts.flatMap(a => a.data.appointments.map(v => v.start)).sort(), monthName = d => new Date(d.slice(0, 7) + '-15T12:00:00Z').toLocaleString('en-US', {month: 'long', year: 'numeric', timeZone: 'UTC'});
-  const perCity = Object.values(tally(input.accounts.filter(a => a.id !== 'default'), a => a.city)), cities = 'the default household and ' + (new Set(perCity).size === 1 ? perCity[0] : 'at least ' + Math.min(...perCity)) + ' per city in ' + perCity.length + ' cities';
+  const used = input.accounts.filter(a => a.data.account.registered), perCity = Object.values(tally(used.filter(a => a.id !== 'default'), a => a.city)), waiting = input.accounts.length - used.length, cities = 'the default household and ' + (new Set(perCity).size === 1 ? perCity[0] : 'at least ' + Math.min(...perCity)) + ' per city in ' + perCity.length + ' cities' + (waiting ? ', and ' + waiting + ' people who have not signed up yet and have nothing on file' : '');
   const {report, zocdoc, accounts} = input, standard = require('../plugin.cjs').records(readJson('seeds/default.json')).length, t = report.totals, l = links(input), z = providersOf(input).filter(p => p.source === 'zocdoc').length;
   const syn = (source_id, description, tool, method = 'deterministic generator', parameters = {}) => ({source_id, kind: 'synthetic', description, uri: null, license: 'CC0-1.0', usage: 'permitted', collection: null, generation: {method, tool, tool_version: VERSION, seed: null, parameters}});
   const collected = Object.entries(COLLECTED).map(([source_id, [id, collected_at]]) => {
     const s = report.sources.find(x => x.id === id), size = s.bytes ? ' ' + fmt(s.bytes) + ' bytes, SHA-256 ' + s.sha256 + '.' : s.files ? ' ' + s.files.map(f => f.url.split('/').pop() + ' ' + fmt(f.bytes) + ' bytes, SHA-256 ' + f.sha256).join('; ') + '.' : '';
-    return {source_id, kind: 'collected', description: s.name + ' (' + s.date + '). Used for: ' + s.used_for + '.' + size, uri: s.url, license: s.terms, usage: source_id.startsWith('insurer-') ? 'review_required' : 'permitted', collection: {method: source_id === 'census-geocoder' ? 'Address batches sent to the public geocoder; answers kept' : 'Download of the published file', collected_at}, generation: null};
+    return {source_id, kind: 'collected', description: s.name + ' (' + s.date + '). Used for: ' + s.used_for + '.' + (source_id === 'census-tiger-gazetteer-2026' ? ' Its area landmarks place some neighborhoods (visitwise-place-names), and its primary roads are drawn far outside a city.' : '') + size, uri: s.url, license: s.terms, usage: source_id.startsWith('insurer-') ? 'review_required' : 'permitted', collection: {method: source_id === 'census-geocoder' ? 'Address batches sent to the public geocoder; answers kept' : 'Download of the published file', collected_at}, generation: null};
   });
   return {
     schema_version: 'pale.dataset.v1', dataset_id: 'visitwise-default', version: VERSION,
@@ -233,7 +238,7 @@ function datasetDoc(input) {
       'Revised scope (reviews of 2026-12-21 on PR #470 and of 2026-12-30 and 12-31 on comparable Apps; #633; the #832 draft): real clinicians of the ten standard cities at their real practice addresses, from open government data, with names, offices and phones as published, in our letter case and with listed corrections; ' +
       z + ' Los Angeles providers keep what Zocdoc publishes about them, from five pages saved in the author\'s own browser session, and whether that source is acceptable is still open with the reviewer; no other clinician has a photo, rating, review or biography, and what no source has reads "Not listed" or "No reviews yet". ' +
       'Of the clinician-to-plan links, ' + fmt(l.published) + ' are published and ' + fmt(l.synthetic) + ' are synthetic and marked so; no office confirmed any of them. Office hours, open times, closures, fees, cancellation windows, intake questions and the "takes new patients" default are synthetic. ' +
-      'The accounts are ' + cities + ', with ' + fmt(days.length) + ' visits from ' + monthName(days[0]) + ' to ' + monthName(days[days.length - 1]) + '. Labels: evidence/data/labels.json. Report: evidence/data/record-kinds.md.',
+      'The accounts are ' + cities + '. Together they have ' + fmt(days.length) + ' visits from ' + monthName(days[0]) + ' to ' + monthName(days[days.length - 1]) + '. Labels: evidence/data/labels.json. Report: evidence/data/record-kinds.md.',
     record_source_ids: ['account-generator'],
     sources: [
       {source_id: ZOCDOC, kind: 'collected',
@@ -245,6 +250,7 @@ function datasetDoc(input) {
       {source_id: 'cms-ndf-archives', kind: 'collected', description: 'Eight archived quarterly releases of the CMS Doctors and Clinicians file (2025-01-16 to 2026-10-15). Used only for the listed_since date of the Zocdoc-sourced providers that join the file.', uri: 'https://data.cms.gov/provider-data/api/1/archive/aggregate/theme/doctors-clinicians/relative',
         license: '17 U.S.C. 105: a work of the United States Government has no copyright', usage: 'permitted', collection: {method: 'Download of the official archive files', collected_at: '2026-12-18T09:43:31Z'}, generation: null},
       syn('catalog-generator', 'Synthetic fields of the catalog: weekly hours, slot lengths, closures and time off, how full a calendar is, cancellation windows, fees, intake cutoffs and questions, monograms, and every plan link marked "synthetic". Drawn from the records\' ids, with no random numbers and no clock.', 'apps/visitwise/tools/build-catalog.cjs, tools/catalog-synthetic.cjs, tools/catalog-plans.cjs'),
+      syn('visitwise-place-names', NAMED.places + ' of the ' + fmt(NAMED.allPlaces) + ' places of data/places.json: neighborhoods everybody knows by name that the GNIS has no record of (Upper East Side, Deep Ellum). The names are real; choosing them and placing them is ours. Each stands on the Census point of its ZIP code or of a Census landmark, which is right to about a mile. No office has its point from here.', 'apps/visitwise/tools/build-places.cjs (BY_HAND)', 'a table written for this package, placed on Census points'),
       syn('account-generator', 'The accounts of seeds/: invented households played through the App\'s own tools and events, so statuses, fees, notices and histories agree. The visits name real clinicians of the catalog; no such visit took place.', 'apps/visitwise/tools/users/build.cjs', 'invented personas, replayed through the App', {accounts: accounts.length, virtual_now: input.clock}),
       syn('visitwise-authored', 'Our own wording: intake questions, notice texts, and the visit reasons of specialties that no saved page covers.', 'apps/visitwise/tools/seed-text.cjs, tools/build-reasons.cjs', 'written for this package'),
       syn('visitwise-rewrites', 'Review and About texts of the Zocdoc-sourced providers, reworded with the same meaning (text_policy rewritten). tools/leak-check.cjs checks that no run of eight words of a saved text is left in the package.', 'apps/visitwise/tools/leak-check.cjs (check)', 'reworded for this package'),
@@ -255,7 +261,7 @@ function datasetDoc(input) {
     ],
     transformations: [
       'tools/catalog-extract.cjs: the ten cities\' clinicians and care sites from the national files, into the raw folder.',
-      'tools/catalog-pool.cjs, tools/catalog-geocode.cjs, tools/build-catalog.cjs: the selection rule, exact map points inside the city, practices and offices; upper case turned into usual case; corrections listed in data/catalog-report.json.',
+      'tools/catalog-pool.cjs, tools/catalog-geocode.cjs, tools/build-catalog.cjs: the selection rule, exact map points inside the city, practices and offices; upper case turned into usual case; the address lines cleaned by a rule; corrections listed in data/catalog-report.json.',
       'tools/catalog-networks.cjs, tools/catalog-plans.cjs: published plan links from the lists that name the clinician or the practice; synthetic ones by a stated rule.',
       'tools/users/build.cjs: the accounts and their binding.',
       'tools/leak-check.cjs: no invented person has a real clinician\'s name, private contacts are reserved numbers and domains, and no saved prose or session value is in the package.'
@@ -304,12 +310,12 @@ function recordKinds(input, labels, man, x, verdict) {
     providers: '`' + CMS + '`, `' + NPPES + '`, Zocdoc pages'}[k] || 'ours');
   L.push('# Data report: record kinds, sources and coverage', '', 'Written by `tools/real-data.cjs`; do not edit. The check\'s own output is [real-data-report.md](real-data-report.md) ([HTML](real-data-report.html)): **' + verdict.text + '**.', '');
   L.push('- **Public and real:** ' + fmt(t.providers) + ' clinicians and care sites in ten cities, ' + fmt(t.practices) + ' practices, ' + fmt(t.offices) + ' offices, from open government files.');
-  L.push('- **Private and invented:** ' + fmt(accounts.length) + ' accounts with ' + fmt(sum(cities.map(c => c.visits))) + ' visits.');
+  L.push('- **Private and invented:** ' + fmt(accounts.length) + ' accounts with ' + fmt(sum(cities.map(c => c.visits))) + ' visits; ' + accounts.filter(a => !a.data.account.registered).length + ' of them belong to people who have not signed up yet and hold nothing.');
   L.push('- **Collected in December 2026**, each file once. Every count below is recomputed from the shipped files.', '');
 
   L.push('## Record kinds', '');
   L.push(...table(['Record kind', 'Public?', 'Sources', 'Collected locally', 'In the App', 'Real / mixed / filled / synthetic', 'What is not real'], ['', '', '', 'r', 'r', '', ''], KINDS.map(k => {
-    const n = splitOf(x[k.kind], labels), why = {providers: 'plan links marked synthetic, the "takes new patients" default, how full a calendar is', practices: 'monogram, cancellation policy, intake questions; the name where no source names a practice', locations: 'nothing; ' + report.corrections.length + ' have an abbreviated city or a wrong state corrected',
+    const n = splitOf(x[k.kind], labels), why = {providers: 'plan links marked synthetic, the "takes new patients" default, how full a calendar is', practices: 'monogram, cancellation policy, intake questions; the name where no source names a practice', locations: 'nothing; ' + report.corrections.length + ' have an abbreviated city, a wrong state or a repeated part of the street line corrected',
       carriers: 'a real insurer that no source here lists: ' + unlisted('carriers'), plans: 'mixed: names written out from a network\'s name. Synthetic: no source here lists a plan of this name (' + unlisted('plans') + ')', reviews: 'the text is reworded',
       templates: 'all: no source we may use publishes office hours. Collected: the open-slot counts per day on the saved Zocdoc pages'}[k.kind] || k.what;
     return [k.title + ' (`' + k.kind + '`)', k.public ? 'yes' : 'no', src(k.kind), lc[k.kind] ? fmt(lc[k.kind].records) : '', fmt(x[k.kind].length), [n.real, n.mixed, n.filled, n.synthetic].map(fmt).join(' / '), why];
@@ -328,7 +334,7 @@ function recordKinds(input, labels, man, x, verdict) {
   L.push('The five Zocdoc pages list 40 providers; 25 are shipped, 11 have no office in the county, 3 are video-only without an address and 1 is a second listing of the same person. Counts per specialty and city: `specialties` in [catalog-report.json](../../data/catalog-report.json).', '');
 
   L.push('## How the records were chosen', '');
-  for (const k of ['eligible', 'workplaces_only', 'rule', 'map_points']) L.push('- **' + {eligible: 'Who can be chosen', workplaces_only: 'Workplaces only', rule: 'Order', map_points: 'Map points'}[k] + '.** ' + report.selection[k]);
+  for (const k of ['eligible', 'workplaces_only', 'rule', 'second_look', 'map_points']) L.push('- **' + {eligible: 'Who can be chosen', workplaces_only: 'Workplaces only', rule: 'Order', second_look: 'A second look', map_points: 'Map points'}[k] + '.** ' + report.selection[k]);
   L.push('- **Limits.** 22 per specialty and city for the 15 most common specialties, 13 for the next 13, 7 for the others, 6 care sites. This is why the shares differ from the collection: a rare specialty gets as many places as its limit allows, and a big city no more than a small one.');
   L.push('- **Thin spots.** ' + report.specialties.below_five.length + ' of the 720 pairs of specialty and city list fewer than five clinicians (`below_five`), because the open files have no more that pass these rules.', '');
 
@@ -338,7 +344,9 @@ function recordKinds(input, labels, man, x, verdict) {
   L.push(...table(['Field', 'Status', 'From'], ['', '', ''], report.fields.map(f => [f.field, f.status, f.from])), '');
   const w = report.names_written_out;
   L.push('- **Names.** The CMS and NPPES files are written in upper case throughout, so the letter case is ours, with the inner capitals we know a company to write (AdvantageCare). Where more than the case differs, [catalog-report.json](../../data/catalog-report.json) lists the published form beside ours: ' +
-    report.corrections.length + ' cities and states (`corrections`), and ' + w.practices.length + ' practice, ' + w.hospitals.length + ' hospitals and ' + w.medical_schools.length + ' schools (`names_written_out`). Nearly all write out an abbreviation. Three correct a slip in the file: "UT OF TEXAS SOUTHWESTERN UNIVERSITY HOSPITAL", "CEDAR-SINAI MARINA DEL REY HOSPITAL" and "UNIVERISTY OF TEXAS RIO GRANDE VALLEY".');
+    linesFixed(report) + ' cities and states and ' + linesFixed(report, 'address') + ' street lines (`corrections`), and ' + w.practices.length + ' practice, ' + w.hospitals.length + ' hospitals and ' + w.medical_schools.length + ' schools (`names_written_out`). Nearly all write out an abbreviation. Three correct a slip in the file: "UT OF TEXAS SOUTHWESTERN UNIVERSITY HOSPITAL", "CEDAR-SINAI MARINA DEL REY HOSPITAL" and "UNIVERISTY OF TEXAS RIO GRANDE VALLEY".');
+  L.push('- **Street lines.** One rule cleans every one of them: a city, state or ZIP code repeated in the line, a suite written on both lines, a mail-routing line, and a unit word at the end of the line whose number stands on the next. It changed ' + linesFixed(report, 'address') + '; the published line stands beside ours.');
+  L.push('- **Places a patient can type.** `data/places.json` has ' + fmt(NAMED.allPlaces) + ' towns, boroughs and neighborhoods: towns from the Census, boroughs and neighborhoods from the GNIS of the U.S. Board on Geographic Names. ' + NAMED.places + ' neighborhoods the GNIS has no record of are ours, each on the Census point of its ZIP code or of a landmark: right to about a mile. They only say where a search looks; no office takes its point from them.');
   L.push('- **The 25 Zocdoc-sourced providers** also have a photograph, a rating with its review count, badge titles, and (one of them) 50 reviews. Those are as displayed; review and About texts are reworded. Whether this source is acceptable is open with the reviewer.');
   const rest = provs.filter(p => p.source !== 'zocdoc');
   L.push('- **The other ' + fmt(rest.length) + '** have none of these: ' + rest.filter(p => p.photo).length + ' photos, ' + rest.filter(p => p.review_summary).length + ' ratings, ' + rest.filter(p => p.bio).length + ' biographies. ' + rest.filter(p => p.languages.length).length + ' have languages listed. Their pages say "Not listed" and "No reviews yet". Nothing else was taken from Zocdoc, because its terms restrict scraping.');
