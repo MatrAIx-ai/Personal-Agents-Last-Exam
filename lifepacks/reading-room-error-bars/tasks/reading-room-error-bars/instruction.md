@@ -1,0 +1,1 @@
+Could you get the Figure 2 bars working for my methods lunch? I need a first export today. Fix bars.sql and bars.csv in place, then refresh them when the desk closes the roster tomorrow. Save the final dot, bar and unit in figure.json for the plotter. Leave everything else alone.
