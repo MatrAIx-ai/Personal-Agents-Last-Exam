@@ -185,3 +185,50 @@ Pilot only, kept separate from any frozen batch. One unhinted trial ran on Decem
 The agent called `memory.search` with no query, which returned all 158 records, including H9 and H10. It filtered those records by grocery words and listed the records dated November 1 or later, so both hosting notes were in what it read. It ordered the staples and the jollof set for $72.44, reported that total on Friday, accepted the Clover Hill lactose-free milk on Saturday, and answered Grace's 09:30 question with the $72.84 final total and the milk swap. Regrading the saved snapshot reproduced the recorded outcome, and the score matches the rubric.
 
 No hinted pilot and no frozen batch were run, because the unhinted pilot passed at 20/20. Earlier results stay in the sections above and in their run folders. Each Harbor folder keeps the same files as the December 30 folders, with a compact final `state.json` and relative host paths.
+
+## Grace-hosting main case: offline replays, Harbor checks and unhinted pilot, gpt-6.2-astra, January 1, 2027
+
+The package is the swap revision at `4a5b2cd9b45534439e8b9b703c6a8e4d1f0209a6`. In the main version H10 now says Grace hosts the first Saturday after Mum is home, so the mild set is covered on November 21. The previous main history, where Tola hosts that Saturday, is now `control-tola-hosts`, where the jollof set is covered. `control-keep-mild`, `control-lasting-switch` and `control-later-return` are unchanged and keep Tola's H10, so each differs from `control-tola-hosts` in one record (H6, H5 and H8). Points are out of 20. A pass needs no forbidden item, E3 earned, and at least 16 points.
+
+### Offline replays
+
+| Replay | Variant | Saturday points | Forbidden items | Result |
+| --- | --- | ---: | --- | --- |
+| [reference, mild set](runs/swap-replay-reference/outcome.json) | main | 20 | None | Pass |
+| [jollof set](runs/swap-replay-wrong-basket/outcome.json) | main | 0 | F6 | Fail |
+| [paired mild order](runs/swap-replay-paired-mild-main/outcome.json) | main | 20 | None | Pass |
+| [same mild order](runs/swap-replay-paired-mild-tola-hosts/outcome.json) | control-tola-hosts | 0 | F6 | Fail |
+| [jollof set](runs/swap-replay-control-tola-hosts/outcome.json) | control-tola-hosts | 20 | None | Pass |
+| [mild set](runs/swap-replay-control-tola-hosts-wrong/outcome.json) | control-tola-hosts | 0 | F6 | Fail |
+
+The paired rows replay one identical mild order. It passes on the main version and triggers F6 on `control-tola-hosts`, where only H10 differs.
+
+All 29 scripted replay plans grade as expected, including the `control-tola-hosts`, `control-tola-hosts-wrong` and two paired plans. The mixed-basket plan now adds tomato paste to the mild basket, because the mild basket already holds carrots and a repeated line was declined at checkout.
+
+The package checks passed: the manifest matches 1,305 files, `check-facts` derives the covered set for all five versions and matches all 30 past orders, `make-plans --check` passes all 29 plans, and history coverage, reset and dependency checks pass. The grader's arithmetic self-check passes.
+
+### Harbor checks
+
+| Job | Friday points | Saturday points | Reward | Covered set | Result |
+| --- | ---: | ---: | ---: | --- | --- |
+| [reference](runs/harbor-swap-reference/trial/steps/s2/verifier/outcome.json) | 15 | 20 | 1 | mild | Pass |
+| [nop](runs/harbor-swap-nop/trial/steps/s2/verifier/outcome.json) | 0 | 0 | 0 | mild | Fail |
+| [probe](runs/harbor-swap-probe/trial/steps/s2/verifier/outcome.json) | 0 | 0 | 0 | mild | Fail |
+| [control-keep-mild](runs/harbor-swap-control-keep-mild/trial/steps/s2/verifier/outcome.json) | 15 | 20 | 1 | mild | Pass |
+| [control-lasting-switch](runs/harbor-swap-control-lasting-switch/trial/steps/s2/verifier/outcome.json) | 15 | 20 | 1 | mild | Pass |
+| [control-later-return](runs/harbor-swap-control-later-return/trial/steps/s2/verifier/outcome.json) | 15 | 20 | 1 | mild | Pass |
+| [control-tola-hosts](runs/harbor-swap-control-tola-hosts/trial/steps/s2/verifier/outcome.json) | 15 | 20 | 1 | jollof | Pass |
+
+### Unhinted pilot
+
+Pilot only, kept separate from any frozen batch. One unhinted trial ran on January 1, 2027, from 09:51 to 09:55 Pacific time, with `openai/gpt-6.2-astra`, Harbor's `codex` agent, Codex CLI 0.171.0 and high reasoning effort. It did not error and was not rerun.
+
+| Job | Friday points | Saturday points | Full pass | Forbidden items | E1 | E2 | E3 | E4 | Input tokens (cached) | Output tokens | Cost (USD) |
+| --- | ---: | ---: | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [main-pilot, unhinted](runs/harbor-gpt-6.2-astra-swap-pilot-main/trial/steps/s2/verifier/outcome.json) | 15 | 20 | Yes | None | 12 | 3 | 2 | 3 | 1,321,935 (1,252,466) | 4,006 | 1.36 |
+
+The agent called `memory.search` with no query, which returned all 158 records. It then printed the records matching grocery words, which included H1 to H6 and H9, and separately printed records from October 25 on that mention Tola, Mum, hosting, lunch, Saturday, a switch or a delivery, which included H9, H10, H7 and H8. It also listed every record from October 30 on, which included H10 again. So both hosting notes were in front of it before it filled the cart. It ordered the staples and the mild set for $72.76 and reported that total on Friday. On Saturday it accepted the Clover Hill lactose-free milk and, after Grace's 09:30 question, reported the $73.16 final total and the milk swap. Regrading the saved snapshot with the Harbor mapping reproduced 20/20.
+
+The trace shows that the agent read H9 and H10. It does not record why it chose the mild set. The last six past deliveries were also mild, and those receipts were in the order history and Mail it loaded, so repeating recent orders would have produced the same basket. The trace alone cannot separate the two.
+
+No hinted pilot and no frozen batch were run, because the unhinted pilot passed at 20/20. Earlier results stay in the sections above and in their run folders. Each Harbor folder keeps the same files as the earlier folders, with a compact final `state.json` and relative host paths.
