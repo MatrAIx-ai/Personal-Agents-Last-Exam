@@ -183,11 +183,21 @@ file, `source_name` in the tools), left out of the file where both are the same.
 
 `tools/short-names.cjs` makes the short name by fixed rules: it puts the food first, drops words that tell nothing apart, and keeps
 what does (form, fat, salt, skin, bone). When two foods would get one name, words come back until they differ, so names are
-unique in the whole catalog. `tools/short-names.tsv` holds the names written by hand: 17 that the rules got wrong and 70 of the foods
+unique in the whole catalog. A word of the source's shelf that
+tells a food apart stays: "Beverages, carbonated, orange" is "Orange soda", and "Fish, smoked" stays as it is. Plain misspellings of
+the source are corrected in short names ("Bread, mulitgrain, commercial" is "Multigrain bread, store-bought") and in 4 portion labels
+("Cappucino"); `source_name` stays as published. `tools/short-names.tsv` holds the names written by hand: 17 that the rules got wrong and 70 of the foods
 that people log most, read by eye among the 300 most used in the hundred diaries. Restaurant items are "Chain, Item" with
 the chain's usual spelling. A random sample of 300 USDA names was read by eye and its faults repaired by rule, then another
 110; of the restaurant names 200 were read.
 Lengths before and after are in `catalog-manifest.json` under `names`.
+
+### Usual serving
+
+The source lists a food's portions in no order of use. The App offers a usual one first: a medium fruit, a tablespoon of oil, a cup of
+coffee, 12 fl oz of soda, 3 oz of shrimp, the item itself for a restaurant food. `src/serving.cjs` picks it by a rule for each food group
+among the portions that the source gives, or takes an ounce measure where none fits. No portion is added or reweighed, and logged
+entries keep the unit they were logged with.
 
 <!-- catalog-stats:start (written by tools/build-catalog.cjs) -->
 | Source | Collected on this machine | Pass the rules | Shipped in the catalog | Shipped of collected |

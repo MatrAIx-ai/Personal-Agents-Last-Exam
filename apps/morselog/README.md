@@ -27,7 +27,7 @@ node runtime/web/server.cjs --app morselog --registry morselog.registry.json --r
 
 ## What it does
 
-91 tools, `morselog.*`: 37 read, 54 write. Pages and tools share one state; [`tools.json`](tools.json) has every argument and refusal.
+92 tools, `morselog.*`: 37 read, 55 write. Pages and tools share one state; [`tools.json`](tools.json) has every argument and refusal.
 
 - **Diary:** foods, exercise, water, fasts, readings, notes, menstrual cycle; copy, complete and reopen a day.
 - **Foods:** search, custom foods, recipes with import, saved meals, repeat items, suggestions, ranking by a nutrient.
@@ -42,7 +42,9 @@ What an offline App cannot do (payment, a real device, app stores, barcodes) kee
 - An entry keeps the food version it was logged with. Each day is judged by the targets in effect that day.
 - Loosening a professional's limit needs a `reason`. A professional's proposal waits until the person decides.
 - A completed day refuses changes until it is reopened.
-- A value the source does not report is "not available", never zero.
+- A value the source does not report is "not available", never zero. A recipe, a day or an average that includes such a food keeps what the others report, and is marked as a lower bound.
+- The diary, the reports, the charts and the suggestions judge a day by the same targets: a macro split or a day's own targets go before the general ranges, and net carbs count where the settings say so.
+- The profile's activity level is the only one. It sets the baseline energy use and the default energy target.
 - A restaurant food without a published weight is logged in servings, and a recipe cannot use it.
 - Every write carries `request_id` and `expected_version`.
 
