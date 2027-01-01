@@ -1,0 +1,33 @@
+node v22.24.0
+base-validator  exit=0 21s
+business        exit=0 18s
+contracts       exit=0 1s
+example         exit=0 1s
+long            exit=0 28s
+mcp             exit=0 15s
+root            exit=0 50s
+select          exit=0 0s
+submissions     exit=0 21s
+tools           exit=0 1s
+verify          exit=0 22s
+
+== tools
+> @pale/app-visitwise@3.0.0 check:tools
+> node tools/build-tools.cjs --check
+
+Checked tools.json, schemas/seed.schema.json, schemas/events.schema.json, schemas/state.schema.json, schemas/catalog.schema.json, schemas/catalog-index.schema.json (54 tools).
+
+== contracts
+> pale-public-app-examples@1.6.0 contracts:check
+> node runtime/build-contracts.cjs --check
+
+CloudEvents + receiver-owned payload copies match.
+
+== select
+{"full":false,"ids":["visitwise"]}
+
+== submissions
+visitwise: PASS
+
+== base-validator
+visitwise: PASS

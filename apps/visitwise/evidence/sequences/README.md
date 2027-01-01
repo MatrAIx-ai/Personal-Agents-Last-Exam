@@ -1,28 +1,35 @@
 # Browser sequences
 
-Code commit `07aa2ad31a658afd2a69877d23eac0b3c2e95634`; its package sha256, from `app:verify`, is `e0f2c96db6d4a159c3dc9f82553002da58f09aed3d2fde6e911e8db86b081b57`. Each folder holds one workflow: the numbered screenshots and `steps.md`, which lists every step with its action, the App calls the page made, the receipts and a separate Agent readback. A step without a screenshot is an Infra or MCP step, except in `link-footer` (each later step follows or checks one footer link) and `photos` (step 4 fetches the photo files). They are the output of run 2 of two full runs of `apps/visitwise/tests/browser/gui.test.cjs` (started 2026-12-22T09:06:57Z, 27 of 28 tests passed, 1 todo), on seed-1 (the v2 dev seed), in a clean clone of that commit. How the runs were made, both run logs and the other checks: [../runs/README.md](../runs/README.md).
+Written by the browser suite at commit `c9592b19ebec1b390c5e3edd00a1ddd6e8211507` (package sha256 `cb9447876e1dd97b911f70ab9bf33f6861092f30a5827553cf5f4d99bd839935`), on `seeds/default.json`; see [`../runs/README.md`](../runs/README.md#browser). Each folder is one workflow: numbered pictures and `steps.md`, which gives for every step the action, the App calls it made with their replies and, after a change, what a separate Agent connection read. A step without a picture is one by Infra or over MCP, or a check.
 
-| Sequence | Rows | Screenshots | Steps |
-|---|---|---|---|
-| [book-dependent](book-dependent/steps.md) | 12 | 9 | 1 results; 2 profile-day; 3 held; 4 form; 5 confirmed; 6 appointments; 7 notice; 8–10 (no screenshot); 11 mail-inbox; 12 mail-message |
-| [duplicate-retry](duplicate-retry/steps.md) | 4 | 4 | 1 form; 2 double-click; 3 second-form; 4 retried |
-| [error-codes](error-codes/steps.md) | 10 | 10 | 1 intake-guard; 2 real-intake-required; 3 real-invalid-intake-answer; 4 real-invalid-visit-reason; 5 shown-not-accepting-new-patients; 6 shown-coverage-required; 7 shown-coverage-inactive; 8 shown-invalid-visit-reason; 9 shown-intake-required; 10 shown-invalid-intake-answer |
-| [history-text](history-text/steps.md) | 6 | 6 | 1 booked; 2 intake-updated; 3 reminder-sent; 4 completed; 5 cancelled-by-practice; 6 cancelled-by-patient |
-| [hold-expired](hold-expired/steps.md) | 6 | 5 | 1 held; 2 (no screenshot); 3 book-stale; 4 expired; 5 held-again; 6 booked |
-| [independent-update](independent-update/steps.md) | 8 | 5 | 1 before; 2 (no screenshot); 3 not-yet; 4 opened; 5 (no screenshot); 6 closed; 7 (no screenshot); 8 mcp-saved |
-| [language-filter](language-filter/steps.md) | 3 | 3 | 1 options; 2 lang-farsi; 3 lang-spanish |
-| [link-footer](link-footer/steps.md) | 28 | 1 | 1 footer; 2–28 (no screenshot) |
-| [navigation](navigation/steps.md) | 19 | 19 | 1 direct-home; 2 direct-results; 3 direct-provider; 4 direct-specialties; 5 direct-specialty; 6 direct-book; 7 direct-appointments; 8 direct-appointment; 9 deep-link-open; 10 deep-link-object-id; 11 back; 12 forward; 13 unknown-provider; 14 unknown-specialty; 15 unknown-appointment; 16 unknown-book; 17 unknown-path; 18 released; 19 released-back |
-| [out-of-network-self-pay](out-of-network-self-pay/steps.md) | 5 | 5 | 1 profile; 2 held; 3 out-of-network; 4 self-pay; 5 booked |
-| [pager](pager/steps.md) | 3 | 3 | 1 results-page-1; 2 results-page-2; 3 results-page-3 |
-| [phone-width](phone-width/steps.md) | 16 | 16 | 1 home; 2 results; 3 results-plan; 4 profile; 5 profile-office; 6 specialties; 7 specialty; 8 booking; 9 appointments; 10 appointments-past; 11 saved; 12 appointment; 13 not-found; 14 unknown-clinician; 15 menu-site; 16 menu-app |
-| [photos](photos/steps.md) | 6 | 5 | 1 results; 2 specialty; 3 profile; 4 (no screenshot); 5 no-photo-results; 6 no-photo-profile |
-| [profile-availability](profile-availability/steps.md) | 13 | 12 | 1 sheet; 2 locations-plans; 3 reviews; 4 reviews-sorted; 5 availability; 6 other-location; 7 next-weeks; 8 day-times; 9 back; 10 hold-made; 11 hold-not-offered; 12 (no screenshot); 13 open-again |
-| [refusals](refusals/steps.md) | 5 | 4 | 1 unknown-plan; 2 search-15-days; 3 unknown-provider; 4 availability-14-days; 5 (no screenshot) |
-| [saved](saved/steps.md) | 5 | 5 | 1 profile; 2 saved; 3 list; 4 removed; 5 home |
-| [search](search/steps.md) | 17 | 16 | 1 home; 2 suggest; 3 plan-picker; 4 results; 5 language; 6 saturday; 7 sorted; 8 broader; 9 page-2; 10 example-plan; 11 example-distance; 12 example-language; 13 example-saturday; 14 (no screenshot); 15 plan-dropped-search; 16 example-absent; 17 visit-network-note |
-| [slot-taken](slot-taken/steps.md) | 6 | 5 | 1 held; 2 (no screenshot); 3 book-stale; 4 taken; 5 alternative-held; 6 booked |
-| [specialty-directory](specialty-directory/steps.md) | 4 | 4 | 1 directory; 2 open-acupuncturists; 3 open-obgyns; 4 open-x-ray-facilities |
-| [specialty-rows](specialty-rows/steps.md) | 3 | 2 | 1 (no screenshot); 2 row; 3 profile |
-| [stale-two-tabs](stale-two-tabs/steps.md) | 8 | 8 | 1 tab-1-form; 2 tab-2-form; 3 tab-1-booked; 4 tab-2-stale; 5 tab-2-reloaded; 6 tab-1-saved; 7 tab-2-save-stale; 8 tab-2-save-reloaded |
-| [control-sweep](control-sweep/report.md) | | | 529 control actions, 0 failed. Disabled controls: 9; out-of-scope (aria-disabled) controls: 20. Accessibility failures: 0. The refused management calls are in [denials.json](control-sweep/denials.json). |
+The pictures were made at 1600 × 1000 (the phone ones at 390 × 844) and saved as WebP, at most 1,200 px wide, to keep the folder small ([`../shrink-pictures.sh`](../shrink-pictures.sh)). Everybody in the household is invented. The clinicians are real; the visits with them, their open times and fees are not.
+
+| Sequence | What happens | Steps | Pictures |
+| :--- | :--- | ---: | ---: |
+| [book-dependent](book-dependent/steps.md) | Hold and book for a dependent (Mia, booked by her guardian), the notice, and the Mail record | 10 | 9 |
+| [cancel-free](cancel-free/steps.md) | Cancel a visit in time | 2 | 2 |
+| [cancel-late-fee](cancel-late-fee/steps.md) | Cancel late: the fee is named first, then noted | 3 | 3 |
+| [directories](directories/steps.md) | The nine directories, for Chicago | 4 | 4 |
+| [duplicate-retry](duplicate-retry/steps.md) | The same booking sent twice: one appointment | 4 | 4 |
+| [error-codes](error-codes/steps.md) | Booking errors: what the page shows for each, with the App’s real replies | 12 | 12 |
+| [header-and-footer](header-and-footer/steps.md) | The header’s menus and the footer | 2 | 2 |
+| [hold-expired](hold-expired/steps.md) | The 10-minute hold runs out: the page says so and offers to hold the time again, then it is booked | 6 | 5 |
+| [independent-update](independent-update/steps.md) | Changes made elsewhere: slot.opened, slot.closed and an MCP write appear when the page reads again | 4 | 4 |
+| [insurance](insurance/steps.md) | Insurance cards: add, edit, switch, end and remove | 4 | 4 |
+| [log-in](log-in/steps.md) | Log out, an account page that asks to log in, and back in | 3 | 3 |
+| [map-controls](map-controls/steps.md) | The map’s own controls: keys, shortcuts, terms, location and outside maps | 4 | 4 |
+| [navigation](navigation/steps.md) | Every route by its address, deep links, back and forward, and a released hold | 5 | 5 |
+| [not-available](not-available/steps.md) | What keeps its place and says that it is not available here | 5 | 5 |
+| [not-found](not-found/steps.md) | Addresses of records that do not exist | 2 | 2 |
+| [other-cities](other-cities/steps.md) | The same pages in New York, Chicago and Phoenix, each in its own time zone | 3 | 3 |
+| [out-of-network-self-pay](out-of-network-self-pay/steps.md) | Out of network on the visit date, then self-pay | 4 | 4 |
+| [phone](phone/steps.md) | The site at a phone’s width | 7 | 7 |
+| [profile-availability](profile-availability/steps.md) | A profile: the sheet over the results, offices, plans, reviews and open times by office and week | 3 | 3 |
+| [public-record-profile](public-record-profile/steps.md) | A clinician known from public records alone | 2 | 2 |
+| [reschedule](reschedule/steps.md) | Move a visit to another time | 3 | 3 |
+| [review](review/steps.md) | Review a finished visit, then edit the review | 3 | 3 |
+| [search](search/steps.md) | Search: specialty, place and plan; the list and the map from one result; language, Saturday, sort and paging | 8 | 8 |
+| [slot-taken](slot-taken/steps.md) | The held time is taken before booking: the three alternatives, then one is booked | 6 | 5 |
+| [stale-two-tabs](stale-two-tabs/steps.md) | Two tabs: a stale booking and a stale save are refused, Reload and review recovers, and nothing is written twice | 7 | 7 |
+
+[control-sweep/report.md](control-sweep/report.md): the controls of every kind of page: 1,151 actions, 0 failed, 26 controls disabled; accessibility failures: 0. [control-sweep/denials.json](control-sweep/denials.json): the management calls a page tried and the Host refused.

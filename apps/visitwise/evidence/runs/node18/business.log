@@ -1,0 +1,881 @@
+
+> @pale/app-visitwise@3.0.0 test
+> node --test tests/business.test.cjs
+
+TAP version 13
+# Subtest: model: the minimal fixture matches the schema and the business rules on the package catalog; record hooks
+ok 1 - model: the minimal fixture matches the schema and the business rules on the package catalog; record hooks
+  ---
+  duration_ms: 116.339951
+  ...
+# Subtest: model: a standard run starts from the delivered default account, which is valid and as large as the dataset file says
+ok 2 - model: a standard run starts from the delivered default account, which is valid and as large as the dataset file says
+  ---
+  duration_ms: 13.345305
+  ...
+# Subtest: model: invalid seeds are refused with invalid_seed
+ok 3 - model: invalid seeds are refused with invalid_seed
+  ---
+  duration_ms: 44.464597
+  ...
+# Subtest: contracts: generated files, policies, events, constants and the Mail dependency agree
+ok 4 - contracts: generated files, policies, events, constants and the Mail dependency agree
+  ---
+  duration_ms: 46.447571
+  ...
+# Subtest: package data: the catalog matches its schemas, every id and reference, and its ZIP codes; a search finds times in every city
+ok 5 - package data: the catalog matches its schemas, every id and reference, and its ZIP codes; a search finds times in every city
+  ---
+  duration_ms: 2348.597375
+  ...
+# Subtest: catalog: a file with an id of another city, a broken reference or two hospitals that share an id is refused
+ok 6 - catalog: a file with an id of another city, a broken reference or two hospitals that share an id is refused
+  ---
+  duration_ms: 68.826244
+  ...
+# Subtest: read-only invariance: every read tool leaves the data byte-identical, even with a live hold
+ok 7 - read-only invariance: every read tool leaves the data byte-identical, even with a live hold
+  ---
+  duration_ms: 125.195736
+  ...
+# Subtest: diagnostics: ctx.log receives ids and counters only, and never changes a result
+ok 8 - diagnostics: ctx.log receives ids and counters only, and never changes a result
+  ---
+  duration_ms: 18.055479
+  ...
+# Subtest: search: the list and the map pins come from one result and agree
+ok 9 - search: the list and the map pins come from one result and agree
+  ---
+  duration_ms: 16.004057
+  ...
+# Subtest: search: the proposal example (pediatricians, 90034, 5 miles, plan, Mandarin, one day: a Tuesday here)
+ok 10 - search: the proposal example (pediatricians, 90034, 5 miles, plan, Mandarin, one day: a Tuesday here)
+  ---
+  duration_ms: 3.975603
+  ...
+# Subtest: search: a provider who stopped taking the plan last month is absent; unknown ids are not_found
+ok 11 - search: a provider who stopped taking the plan last month is absent; unknown ids are not_found
+  ---
+  duration_ms: 8.895602
+  ...
+# Subtest: search: an empty result is an empty list with the applied filters echoed
+ok 12 - search: an empty result is an empty list with the applied filters echoed
+  ---
+  duration_ms: 2.374061
+  ...
+# Subtest: search: plan network is checked on each visit date (a contract ending 2027-01-01)
+ok 13 - search: plan network is checked on each visit date (a contract ending 2027-01-01)
+  ---
+  duration_ms: 4.614494
+  ...
+# Subtest: search: Mia's February plan switch filters by the plan active on each visit date
+ok 14 - search: Mia's February plan switch filters by the plan active on each visit date
+  ---
+  duration_ms: 7.944241
+  ...
+# Subtest: search: new vs returning patients and providers not accepting new patients
+ok 15 - search: new vs returning patients and providers not accepting new patients
+  ---
+  duration_ms: 10.595458
+  ...
+# Subtest: search: filters (radius, video, gender, reason, text) and sorts
+ok 16 - search: filters (radius, video, gender, reason, text) and sorts
+  ---
+  duration_ms: 34.973357
+  ...
+# Subtest: search: the next open time is open in the availability grid; household holds are not offered
+ok 17 - search: the next open time is open in the availability grid; household holds are not offered
+  ---
+  duration_ms: 6.334853
+  ...
+# Subtest: search: invalid_date_range for reversed or longer-than-14-day ranges; 14 days is allowed
+ok 18 - search: invalid_date_range for reversed or longer-than-14-day ranges; 14 days is allowed
+  ---
+  duration_ms: 5.941367
+  ...
+# Subtest: availability: a seven-day grid in local time with open, held and booked slots
+ok 19 - availability: a seven-day grid in local time with open, held and booked slots
+  ---
+  duration_ms: 4.840032
+  ...
+# Subtest: availability: closed exceptions (whole day, some hours) and extra hours
+ok 20 - availability: closed exceptions (whole day, some hours) and extra hours
+  ---
+  duration_ms: 4.338995
+  ...
+# Subtest: availability: household bookings read booked; slots that have started do not exist
+ok 21 - availability: household bookings read booked; slots that have started do not exist
+  ---
+  duration_ms: 4.556797
+  ...
+# Subtest: availability: a household hold reads held, and open again 12 minutes later (expiry at read time)
+ok 22 - availability: a household hold reads held, and open again 12 minutes later (expiry at read time)
+  ---
+  duration_ms: 7.974558
+  ...
+# Subtest: availability: a household hold or booking also blocks overlapping slots of the same provider
+ok 23 - availability: a household hold or booking also blocks overlapping slots of the same provider
+  ---
+  duration_ms: 20.676599
+  ...
+# Subtest: availability: not_found and invalid_date_range write nothing
+ok 24 - availability: not_found and invalid_date_range write nothing
+  ---
+  duration_ms: 5.46042
+  ...
+# Subtest: availability: computed occupancy is deterministic and fills near dates more
+ok 25 - availability: computed occupancy is deterministic and fills near dates more
+  ---
+  duration_ms: 12.064623
+  ...
+# Subtest: availability: DST days (spring forward skips 02:00-02:59, fall back uses the first 01:00-01:59)
+ok 26 - availability: DST days (spring forward skips 02:00-02:59, fall back uses the first 01:00-01:59)
+  ---
+  duration_ms: 14.03402
+  ...
+# Subtest: profile: provider, practice and plans
+ok 27 - profile: provider, practice and plans
+  ---
+  duration_ms: 9.955996
+  ...
+# Subtest: profile: the practice size band passes through providers.get and practices.get, null when the catalog has none
+ok 28 - profile: the practice size band passes through providers.get and practices.get, null when the catalog has none
+  ---
+  duration_ms: 58.594736
+  ...
+# Subtest: book: hold and book for Mia as her guardian, with her plan and the intake answers
+ok 29 - book: hold and book for Mia as her guardian, with her plan and the intake answers
+  ---
+  duration_ms: 11.631266
+  ...
+# Subtest: book: a new patient for self with a plan; a video visit
+ok 30 - book: a new patient for self with a plan; a video visit
+  ---
+  duration_ms: 4.113868
+  ...
+# Subtest: book: slot taken by a slot.closed event between hold and book returns slot_unavailable with three alternatives
+ok 31 - book: slot taken by a slot.closed event between hold and book returns slot_unavailable with three alternatives
+  ---
+  duration_ms: 13.708499
+  ...
+# Subtest: hold: a slot that is not open is refused with alternatives; unknown slots are not_found
+ok 32 - hold: a slot that is not open is refused with alternatives; unknown slots are not_found
+  ---
+  duration_ms: 11.523282
+  ...
+# Subtest: hold: release frees the slot; an expired hold can be released; unknown holds are not_found
+ok 33 - hold: release frees the slot; an expired hold can be released; unknown holds are not_found
+  ---
+  duration_ms: 7.104243
+  ...
+# Subtest: book: hold_expired after ten minutes of virtual time; holding again works
+ok 34 - book: hold_expired after ten minutes of virtual time; holding again works
+  ---
+  duration_ms: 9.260335
+  ...
+# Subtest: book: the check order (hold, expiry, slot, patient, reason, new patients, network, intake)
+ok 35 - book: the check order (hold, expiry, slot, patient, reason, new patients, network, intake)
+  ---
+  duration_ms: 16.813551
+  ...
+# Subtest: book: not_accepting_new_patients for a new patient; a returning patient may still book
+ok 36 - book: not_accepting_new_patients for a new patient; a returning patient may still book
+  ---
+  duration_ms: 4.827287
+  ...
+# Subtest: book: out_of_network on the visit date (Mia's February plan), then an explicit self_pay
+ok 37 - book: out_of_network on the visit date (Mia's February plan), then an explicit self_pay
+  ---
+  duration_ms: 9.897799
+  ...
+# Subtest: book: plan effective dates on the visit date (a provider contract ending 2027-01-01)
+ok 38 - book: plan effective dates on the visit date (a provider contract ending 2027-01-01)
+  ---
+  duration_ms: 7.215111
+  ...
+# Subtest: book: coverage_required when the patient has no plan on the visit date
+ok 39 - book: coverage_required when the patient has no plan on the visit date
+  ---
+  duration_ms: 5.126037
+  ...
+# Subtest: book: patient not in the household is not_found; the partner books for self
+ok 40 - book: patient not in the household is not_found; the partner books for self
+  ---
+  duration_ms: 4.980888
+  ...
+# Subtest: book: deterministic ids and data for the same calls
+ok 41 - book: deterministic ids and data for the same calls
+  ---
+  duration_ms: 25.228251
+  ...
+# Subtest: holds.get: an active hold reads as its receipt plus status; it expires at read time; household.get lists active holds
+ok 42 - holds.get: an active hold reads as its receipt plus status; it expires at read time; household.get lists active holds
+  ---
+  duration_ms: 17.538168
+  ...
+# Subtest: holds.get: released and booked holds keep that status after their expiry time; ended holds cannot be reused
+ok 43 - holds.get: released and booked holds keep that status after their expiry time; ended holds cannot be reused
+  ---
+  duration_ms: 28.739218
+  ...
+# Subtest: holds.get: a hold on a slot the practice then closed stays active until it expires; booking it is slot_unavailable
+ok 44 - holds.get: a hold on a slot the practice then closed stays active until it expires; booking it is slot_unavailable
+  ---
+  duration_ms: 6.921588
+  ...
+# Subtest: household.get: today and virtual_now follow the virtual clock, in Los Angeles time
+ok 45 - household.get: today and virtual_now follow the virtual clock, in Los Angeles time
+  ---
+  duration_ms: 9.345193
+  ...
+# Subtest: appointments: the embedded provider carries gender and the same photo as providers.get
+ok 46 - appointments: the embedded provider carries gender and the same photo as providers.get
+  ---
+  duration_ms: 18.93124
+  ...
+# Subtest: slot_unavailable names its cause, and holds.get shows the same code: taken, blocked_by_practice and the rest
+ok 47 - slot_unavailable names its cause, and holds.get shows the same code: taken, blocked_by_practice and the rest
+  ---
+  duration_ms: 33.27957
+  ...
+# Subtest: notice: exactly one per booking, to the guardian, without the visit reason or intake answers
+ok 48 - notice: exactly one per booking, to the guardian, without the visit reason or intake answers
+  ---
+  duration_ms: 9.015393
+  ...
+# Subtest: notice: the outbound message carries the CloudEvents identity, recipient, source object and deep link
+ok 49 - notice: the outbound message carries the CloudEvents identity, recipient, source object and deep link
+  ---
+  duration_ms: 14.42706
+  ...
+# Subtest: notice: list newest first, per appointment; unknown appointment is not_found
+ok 50 - notice: list newest first, per appointment; unknown appointment is not_found
+  ---
+  duration_ms: 9.167951
+  ...
+# Subtest: notice: the CloudEvents id follows the notice content, so ids reused after a reset never collide
+ok 51 - notice: the CloudEvents id follows the notice content, so ids reused after a reset never collide
+  ---
+  duration_ms: 15.155102
+  ...
+# Subtest: reschedule: one step moves the visit to a held slot, reopens the old one, links both and writes one notice
+ok 52 - reschedule: one step moves the visit to a held slot, reopens the old one, links both and writes one notice
+  ---
+  duration_ms: 17.278763
+  ...
+# Subtest: reschedule: the refusals move nothing
+ok 53 - reschedule: the refusals move nothing
+  ---
+  duration_ms: 33.795491
+  ...
+# Subtest: cancel: free up to the window, a recorded fee after it, once; the slot opens again
+ok 54 - cancel: free up to the window, a recorded fee after it, once; the slot opens again
+  ---
+  duration_ms: 17.656624
+  ...
+# Subtest: cancel: the booked policy version counts, not the one in effect now; a policy without a fee records none; a started visit cannot be canceled
+ok 55 - cancel: the booked policy version counts, not the one in effect now; a policy without a fee records none; a started visit cannot be canceled
+  ---
+  duration_ms: 11.182738
+  ...
+# Subtest: update: another plan or self-pay for a booked visit, and the note to the office
+ok 56 - update: another plan or self-pay for a booked visit, and the note to the office
+  ---
+  duration_ms: 16.518379
+  ...
+# Subtest: intake: answers change until the policy's cutoff before the visit; the form stays complete
+ok 57 - intake: answers change until the policy's cutoff before the visit; the form stays complete
+  ---
+  duration_ms: 9.267189
+  ...
+# Subtest: calendar export: one importable file per visit and one for all, without the visit reason; changes raise the sequence
+ok 58 - calendar export: one importable file per visit and one for all, without the visit reason; changes raise the sequence
+  ---
+  duration_ms: 11.789847
+  ...
+# Subtest: book again: a visit that is over offers the same visit at the clinician's next open time
+ok 59 - book again: a visit that is over offers the same visit at the clinician's next open time
+  ---
+  duration_ms: 10.011507
+  ...
+# Subtest: appointments.list: filter by status, with the upcoming and past counts
+ok 60 - appointments.list: filter by status, with the upcoming and past counts
+  ---
+  duration_ms: 4.870767
+  ...
+# Subtest: slot.opened: a taken slot reads open (another patient cancelled) and can be booked
+ok 61 - slot.opened: a taken slot reads open (another patient cancelled) and can be booked
+  ---
+  duration_ms: 8.530417
+  ...
+# Subtest: slot.opened: a time outside the weekly hours (the practice added a slot)
+ok 62 - slot.opened: a time outside the weekly hours (the practice added a slot)
+  ---
+  duration_ms: 4.889012
+  ...
+# Subtest: slot.closed: the slot leaves availability; a household hold on it is lost (slot_unavailable at book)
+ok 63 - slot.closed: the slot leaves availability; a household hold on it is lost (slot_unavailable at book)
+  ---
+  duration_ms: 9.071431
+  ...
+# Subtest: slot.closed on a slot the household booked is refused with slot_booked; nothing changes
+ok 64 - slot.closed on a slot the household booked is refused with slot_booked; nothing changes
+  ---
+  duration_ms: 1.89364
+  ...
+# Subtest: slot events: invalid_event and not_found refusals
+ok 65 - slot events: invalid_event and not_found refusals
+  ---
+  duration_ms: 8.55724
+  ...
+# Subtest: slot.opened on the spring-forward day: a time that does not exist is refused
+ok 66 - slot.opened on the spring-forward day: a time that does not exist is refused
+  ---
+  duration_ms: 4.502539
+  ...
+# Subtest: provider.plan_dropped: the plan ends on the date; a booked visit after it is flagged, kept, and gets one notice
+ok 67 - provider.plan_dropped: the plan ends on the date; a booked visit after it is flagged, kept, and gets one notice
+  ---
+  duration_ms: 24.916606
+  ...
+# Subtest: provider.plan_dropped: refusals, a change on the first day of a record, and the event schema
+ok 68 - provider.plan_dropped: refusals, a change on the first day of a record, and the event schema
+  ---
+  duration_ms: 20.779863
+  ...
+# Subtest: practice_cancelled: the visit is canceled, its slot withdrawn, no fee, one neutral notice
+ok 69 - practice_cancelled: the visit is canceled, its slot withdrawn, no fee, one neutral notice
+  ---
+  duration_ms: 12.505315
+  ...
+# Subtest: practice_rescheduled: still booked at the new time, fee-free to cancel until it starts, and then the waived amount is on record
+ok 70 - practice_rescheduled: still booked at the new time, fee-free to cancel until it starts, and then the waived amount is on record
+  ---
+  duration_ms: 17.147015
+  ...
+# Subtest: practice_rescheduled: the new time must be an open slot of the same clinician
+ok 71 - practice_rescheduled: the new time must be an open slot of the same clinician
+  ---
+  duration_ms: 19.516857
+  ...
+# Subtest: completed: only after the start; the patient is returning and may review; one review request
+ok 72 - completed: only after the start; the patient is returning and may review; one review request
+  ---
+  duration_ms: 7.338322
+  ...
+# Subtest: no_show: the booked policy version's fee is recorded and one notice says so
+ok 73 - no_show: the booked policy version's fee is recorded and one notice says so
+  ---
+  duration_ms: 8.196215
+  ...
+# Subtest: reminder_due: one reminder and a history row, nothing else; preferences keep it in the App
+ok 74 - reminder_due: one reminder and a history row, nothing else; preferences keep it in the App
+  ---
+  duration_ms: 11.163548
+  ...
+# Subtest: plan_added: in network from its date for search and booking, with no notice; it settles an earlier drop
+ok 75 - plan_added: in network from its date for search and booking, with no notice; it settles an earlier drop
+  ---
+  duration_ms: 15.876249
+  ...
+# Subtest: new_patients_changed: new patients are turned away from the date on; booked and returning ones are not
+ok 76 - new_patients_changed: new patients are turned away from the date on; booked and returning ones are not
+  ---
+  duration_ms: 14.911837
+  ...
+# Subtest: review.published: shown as simulated beside the published ones, whose count and average never change
+ok 77 - review.published: shown as simulated beside the published ones, whose count and average never change
+  ---
+  duration_ms: 8.882197
+  ...
+# Subtest: every event leaves the package catalog as it was, and none of the shipped examples is a review
+ok 78 - every event leaves the package catalog as it was, and none of the shipped examples is a review
+  ---
+  duration_ms: 6.267443
+  ...
+# Subtest: published fields: shown as published, and search, profiles and booking work with them
+ok 79 - published fields: shown as published, and search, profiles and booking work with them
+  ---
+  duration_ms: 35.393914
+  ...
+# Subtest: published fields: a discovery-only provider offers its specialties' visit reasons and can be found and booked
+ok 80 - published fields: a discovery-only provider offers its specialties' visit reasons and can be found and booked
+  ---
+  duration_ms: 12.513091
+  ...
+# Subtest: care sites: a clinic listed without a person has no first or last name, gender or credential, and works everywhere
+ok 81 - care sites: a clinic listed without a person has no first or last name, gender or credential, and works everywhere
+  ---
+  duration_ms: 26.146892
+  ...
+# Subtest: eligibility: a visit reason that names an age refuses a patient outside it, at hold and at booking
+ok 82 - eligibility: a visit reason that names an age refuses a patient outside it, at hold and at booking
+  ---
+  duration_ms: 20.13851
+  ...
+# Subtest: reviews: search the texts, keywords that find what they count, and ratings without text after written ones
+ok 83 - reviews: search the texts, keywords that find what they count, and ratings without text after written ones
+  ---
+  duration_ms: 22.060968
+  ...
+# Subtest: languages: options come from the profiles, one name per language (Persian reads Farsi), and none returns 0
+ok 84 - languages: options come from the profiles, one name per language (Persian reads Farsi), and none returns 0
+  ---
+  duration_ms: 47.405813
+  ...
+# Subtest: languages: in each city of the package catalog, every language offered finds as many clinicians as it says
+ok 85 - languages: in each city of the package catalog, every language offered finds as many clinicians as it says
+  ---
+  duration_ms: 575.378308
+  ...
+# Subtest: next available: include_later lists a provider with no time in the range, with the first time after it
+ok 86 - next available: include_later lists a provider with no time in the range, with the first time after it
+  ---
+  duration_ms: 18.343934
+  ...
+# Subtest: next available: looks 90 days from date_from and no further
+ok 87 - next available: looks 90 days from date_from and no further
+  ---
+  duration_ms: 28.148479
+  ...
+# Subtest: accepts: the first three carriers of the plans taken on date_from, in name order, and how many more; or the listing's line
+ok 88 - accepts: the first three carriers of the plans taken on date_from, in name order, and how many more; or the listing's line
+  ---
+  duration_ms: 17.492727
+  ...
+# Subtest: history: every row has its action in words, who acted, and one line of text (no raw codes); what happened on the practice's side names no one
+ok 89 - history: every row has its action in words, who acted, and one line of text (no raw codes); what happened on the practice's side names no one
+  ---
+  duration_ms: 10.194922
+  ...
+# Subtest: seeds: every v3 seed passes the seed check: schema and rules on the package catalog, size, wording, no real clinician's name
+ok 90 - seeds: every v3 seed passes the seed check: schema and rules on the package catalog, size, wording, no real clinician's name
+  ---
+  duration_ms: 1612.042614
+  ...
+# 103 seeds of shape v3
+# Subtest: seeds: the seed check refuses a broken reference, a simulated review and a patient with a real clinician's name
+ok 91 - seeds: the seed check refuses a broken reference, a simulated review and a patient with a real clinician's name
+  ---
+  duration_ms: 44.52178
+  ...
+# Subtest: seeds: a seed of shape v2 is refused by the schema
+ok 92 - seeds: a seed of shape v2 is refused by the schema
+  ---
+  duration_ms: 1.216269
+  ...
+# Subtest: pager: page numbers carry a gap mark exactly where pages are skipped
+ok 93 - pager: page numbers carry a gap mark exactly where pages are skipped
+  ---
+  duration_ms: 5.287462
+  ...
+# Subtest: a pediatrician whose profile counts plans and whose card counts insurers: the page counts insurers
+ok 94 - a pediatrician whose profile counts plans and whose card counts insurers: the page counts insurers
+  ---
+  duration_ms: 6.067046
+  ...
+# Subtest: household: patients with ages, guardians and plans on file; the plan active today
+ok 95 - household: patients with ages, guardians and plans on file; the plan active today
+  ---
+  duration_ms: 3.138634
+  ...
+# Subtest: saved providers: add, already_saved, remove, not_found
+ok 96 - saved providers: add, already_saved, remove, not_found
+  ---
+  duration_ms: 8.167084
+  ...
+# Subtest: appointments: upcoming soonest first, past newest first, per patient; one appointment with its pinned policy
+ok 97 - appointments: upcoming soonest first, past newest first, per patient; one appointment with its pinned policy
+  ---
+  duration_ms: 12.265641
+  ...
+# Subtest: reviews: written ones first and newest first by default, sorted by rating, paged, with the combined summary
+ok 98 - reviews: written ones first and newest first by default, sorted by rating, paged, with the combined summary
+  ---
+  duration_ms: 5.444202
+  ...
+# Subtest: specialties: the package list with metro counts, and one specialty by city and neighborhood
+ok 99 - specialties: the package list with metro counts, and one specialty by city and neighborhood
+  ---
+  duration_ms: 10.442508
+  ...
+# Subtest: patients: add a dependent with a guardian, an adult without one; the refusals change nothing
+ok 100 - patients: add a dependent with a guardian, an adult without one; the refusals change nothing
+  ---
+  duration_ms: 22.885398
+  ...
+# Subtest: patients: update keeps what is not given; the account holder keeps being the holder; a guardian stays
+ok 101 - patients: update keeps what is not given; the account holder keeps being the holder; a guardian stays
+  ---
+  duration_ms: 9.39704
+  ...
+# Subtest: insurance: the plan's example: end a plan on a date and add the next, and a search for a later visit uses the new one
+ok 102 - insurance: the plan's example: end a plan on a date and add the next, and a search for a later visit uses the new one
+  ---
+  duration_ms: 12.195051
+  ...
+# Subtest: insurance: refusals, plans of another kind side by side, corrections and removal
+ok 103 - insurance: refusals, plans of another kind side by side, corrections and removal
+  ---
+  duration_ms: 14.307066
+  ...
+# Subtest: insurance: a dental plan is used where the dentist takes it, the medical plan elsewhere
+ok 104 - insurance: a dental plan is used where the dentist takes it, the medical plan elsewhere
+  ---
+  duration_ms: 14.446097
+  ...
+# Subtest: insurance cards: current ones first, with the last covered day
+ok 105 - insurance cards: current ones first, with the last covered day
+  ---
+  duration_ms: 2.571503
+  ...
+# Subtest: own reviews: one per completed visit, shown apart from the published ones, edited with the earlier text kept
+ok 106 - own reviews: one per completed visit, shown apart from the published ones, edited with the earlier text kept
+  ---
+  duration_ms: 15.628901
+  ...
+# Subtest: care team: saved clinicians first, then those seen or booked, with last and next visits per patient
+ok 107 - care team: saved clinicians first, then those seen or booked, with last and next visits per patient
+  ---
+  duration_ms: 4.056089
+  ...
+# Subtest: notices: unread count, filters and marking as read
+ok 108 - notices: unread count, filters and marking as read
+  ---
+  duration_ms: 8.555157
+  ...
+# Subtest: account: details, address and language change, null clears; the email must be complete
+ok 109 - account: details, address and language change, null clears; the email must be complete
+  ---
+  duration_ms: 4.342064
+  ...
+# Subtest: session: signing out changes no permission and hides nothing from the tools; signing in needs the account's email
+ok 110 - session: signing out changes no permission and hides nothing from the tools; signing in needs the account's email
+  ---
+  duration_ms: 11.248638
+  ...
+# Subtest: session: no tool takes a password, and no stored field could hold one
+ok 111 - session: no tool takes a password, and no stored field could hold one
+  ---
+  duration_ms: 5.968009
+  ...
+# Subtest: password reset: one account notice, valid for an hour and once
+ok 112 - password reset: one account notice, valid for an hour and once
+  ---
+  duration_ms: 11.869854
+  ...
+# Subtest: sign-up: a person without an account makes one, in any covered city, and can then add a plan and book
+ok 113 - sign-up: a person without an account makes one, in any covered city, and can then add a plan and book
+  ---
+  duration_ms: 6.760881
+  ...
+# Subtest: places: the home ZIP by default; a ZIP, a city or a whole metro in any city; unknown places are not_found
+ok 114 - places: the home ZIP by default; a ZIP, a city or a whole metro in any city; unknown places are not_found
+  ---
+  duration_ms: 37.702155
+  ...
+# Subtest: places: the cities list, with each one's zone, towns and counts, and one city in detail
+ok 115 - places: the cities list, with each one's zone, towns and counts, and one city in detail
+  ---
+  duration_ms: 29.59196
+  ...
+# Subtest: places: a New York borough is the offices whose ZIP is in it, in searches and lists, with its count in locations.list
+ok 116 - places: a New York borough is the offices whose ZIP is in it, in searches and lists, with its count in locations.list
+  ---
+  duration_ms: 1851.771298
+  ...
+# Subtest: places: every city and neighborhood listed finds as many clinicians as it says, in every metro of the package
+ok 117 - places: every city and neighborhood listed finds as many clinicians as it says, in every metro of the package
+  ---
+  duration_ms: 208.117723
+  ...
+# Subtest: places: of a name several metros share the nearest to home is taken and the others named; a metro or a state settles it
+ok 118 - places: of a name several metros share the nearest to home is taken and the others named; a metro or a state settles it
+  ---
+  duration_ms: 142.220641
+  ...
+# Subtest: places: a Los Angeles neighborhood; a city wins over a neighborhood of its name; unknown names stay not_found
+ok 119 - places: a Los Angeles neighborhood; a city wins over a neighborhood of its name; unknown names stay not_found
+  ---
+  duration_ms: 24.659433
+  ...
+# Subtest: clocks: "today" is the office's date, so near midnight two cities are on different days
+ok 120 - clocks: "today" is the office's date, so near midnight two cities are on different days
+  ---
+  duration_ms: 35.028273
+  ...
+# Subtest: clocks: a hold, a booking and its notice speak the office's time in every zone
+ok 121 - clocks: a hold, a booking and its notice speak the office's time in every zone
+  ---
+  duration_ms: 38.038922
+  ...
+# Subtest: clocks: windows are real hours, also over a daylight-time change; Phoenix has none
+ok 122 - clocks: windows are real hours, also over a daylight-time change; Phoenix has none
+  ---
+  duration_ms: 44.83875
+  ...
+# Subtest: clocks: no slot exists in a skipped hour, and only where the clock is changed
+ok 123 - clocks: no slot exists in a skipped hour, and only where the clock is changed
+  ---
+  duration_ms: 10.460919
+  ...
+# Subtest: clocks: an event's dates are the office's; a visit in another city stays in order with those at home
+ok 124 - clocks: an event's dates are the office's; a visit in another city stays in order with those at home
+  ---
+  duration_ms: 10.783716
+  ...
+# Subtest: home: changing the home ZIP moves the account to that city and its zone
+ok 125 - home: changing the home ZIP moves the account to that city and its zone
+  ---
+  duration_ms: 5.193176
+  ...
+# Subtest: filters: every option offered finds as many clinicians as it says, alone and on top of other filters
+ok 126 - filters: every option offered finds as many clinicians as it says, alone and on top of other filters
+  ---
+  duration_ms: 422.100001
+  ...
+# Subtest: filters: on the package catalog, the options of each city and of a specialty search are true
+ok 127 - filters: on the package catalog, the options of each city and of a specialty search are true
+  ---
+  duration_ms: 1506.949524
+  ...
+# Subtest: filters: time of day, weekdays, children, hospital, practice and insurer
+ok 128 - filters: time of day, weekdays, children, hospital, practice and insurer
+  ---
+  duration_ms: 30.808585
+  ...
+# Subtest: filters: a proposal example in full: pediatrics, 5 miles, plan, Mandarin, weekend days
+ok 129 - filters: a proposal example in full: pediatrics, 5 miles, plan, Mandarin, weekend days
+  ---
+  duration_ms: 2.415874
+  ...
+# Subtest: slots: a search and a profile see the same open times, on ordinary days, holidays and clock changes
+ok 130 - slots: a search and a profile see the same open times, on ordinary days, holidays and clock changes
+  ---
+  duration_ms: 472.417874
+  ...
+# Subtest: slots: a public holiday of the metro closes every office of that city
+ok 131 - slots: a public holiday of the metro closes every office of that city
+  ---
+  duration_ms: 4.715466
+  ...
+# Subtest: directory: clinicians A to Z by last name, by letter, city, specialty and words, thirty a page
+ok 132 - directory: clinicians A to Z by last name, by letter, city, specialty and words, thirty a page
+  ---
+  duration_ms: 22.8495
+  ...
+# Subtest: directory: practices, hospitals and insurers with counts that searches agree with
+ok 133 - directory: practices, hospitals and insurers with counts that searches agree with
+  ---
+  duration_ms: 14.991028
+  ...
+# Subtest: directory: conditions, procedures and treatments cover every visit reason once; specialties count by city
+ok 134 - directory: conditions, procedures and treatments cover every visit reason once; specialties count by city
+  ---
+  duration_ms: 33.854992
+  ...
+# Subtest: search box: words match the start of names, whole-name starts and common specialties first, at most five of each
+ok 135 - search box: words match the start of names, whole-name starts and common specialties first, at most five of each
+  ---
+  duration_ms: 32.074922
+  ...
+# Subtest: practices: a large practice shows its first 30 clinicians and how many it has; providers.list pages through all of them
+ok 136 - practices: a large practice shows its first 30 clinicians and how many it has; providers.list pages through all of them
+  ---
+  duration_ms: 276.042999
+  ...
+# Subtest: practices: each clinician of a practice comes with the score and the count that the profile has
+ok 137 - practices: each clinician of a practice comes with the score and the count that the profile has
+  ---
+  duration_ms: 358.615974
+  ...
+# Subtest: a town or a neighborhood means ten miles around it, with or without an office of its own
+ok 138 - a town or a neighborhood means ten miles around it, with or without an office of its own
+  ---
+  duration_ms: 58.169125
+  ...
+# Subtest: a name two cities have means the one nearest to home, and the answer says which others there are
+ok 139 - a name two cities have means the one nearest to home, and the answer says which others there are
+  ---
+  duration_ms: 80.575327
+  ...
+# Subtest: other spellings and neighborhoods without an office are found, each in its own city
+ok 140 - other spellings and neighborhoods without an office are found, each in its own city
+  ---
+  duration_ms: 90.710741
+  ...
+# Subtest: everyday words lead to the specialty or the visit reason they mean
+ok 141 - everyday words lead to the specialty or the visit reason they mean
+  ---
+  duration_ms: 17.220007
+  ...
+# Subtest: the search box offers what the word means first, and says which one Enter takes
+ok 142 - the search box offers what the word means first, and says which one Enter takes
+  ---
+  duration_ms: 19.359643
+  ...
+# Subtest: an empty list says why
+ok 143 - an empty list says why
+  ---
+  duration_ms: 31.80252
+  ...
+# Subtest: a day a filter empties still says how many times it hides
+ok 144 - a day a filter empties still says how many times it hides
+  ---
+  duration_ms: 3.177314
+  ...
+# Subtest: dates in the past or more than a year ahead are refused, not answered with an empty list
+ok 145 - dates in the past or more than a year ahead are refused, not answered with an empty list
+  ---
+  duration_ms: 7.800766
+  ...
+# Subtest: a moved visit keeps its first booking and the move with the old time
+ok 146 - a moved visit keeps its first booking and the move with the old time
+  ---
+  duration_ms: 10.376269
+  ...
+# Subtest: the same person is not booked in two places at once without being asked
+ok 147 - the same person is not booked in two places at once without being asked
+  ---
+  duration_ms: 130.174323
+  ...
+# Subtest: a family has one spouse or partner, an adult, and children younger than their parents
+ok 148 - a family has one spouse or partner, an adult, and children younger than their parents
+  ---
+  duration_ms: 6.557971
+  ...
+# Subtest: messages name a clinician once, and speak of questions only while some are open
+ok 149 - messages name a clinician once, and speak of questions only while some are open
+  ---
+  duration_ms: 14.835248
+  ...
+# Subtest: sign-up: an address in use is told to log in, and no message shows an address
+ok 150 - sign-up: an address in use is told to log in, and no message shows an address
+  ---
+  duration_ms: 1.890661
+  ...
+# Subtest: a network link of our own says that the insurer has not confirmed it; a published one does not
+ok 151 - a network link of our own says that the insurer has not confirmed it; a published one does not
+  ---
+  duration_ms: 16.528586
+  ...
+# Subtest: "Sees children" comes from the record, never from the visit reasons
+ok 152 - "Sees children" comes from the record, never from the visit reasons
+  ---
+  duration_ms: 11.617628
+  ...
+# Subtest: plans and specialties of a city: what someone there has comes first
+ok 153 - plans and specialties of a city: what someone there has comes first
+  ---
+  duration_ms: 3.661435
+  ...
+# Subtest: an adult, or nobody in particular, gets primary care first and no pediatrician; a child gets a pediatrician first
+ok 154 - an adult, or nobody in particular, gets primary care first and no pediatrician; a child gets a pediatrician first
+  ---
+  duration_ms: 559.445083
+  ...
+# Subtest: who takes only children says so: an adult over 21 is refused with the reason when holding, booking and moving
+ok 155 - who takes only children says so: an adult over 21 is refused with the reason when holding, booking and moving
+  ---
+  duration_ms: 27.931287
+  ...
+# Subtest: no delivered account has an adult over 21 with a pediatric specialty, and every account holder is an adult
+ok 156 - no delivered account has an adult over 21 with a pediatric specialty, and every account holder is an adult
+  ---
+  duration_ms: 61.590341
+  ...
+# Subtest: sign-up: an account holder is 18 or older, and every refusal names its field
+ok 157 - sign-up: an account holder is 18 or older, and every refusal names its field
+  ---
+  duration_ms: 2.485115
+  ...
+# Subtest: a phrase that is unknown as a whole: its known words count, and a child or teen word sets the age
+ok 158 - a phrase that is unknown as a whole: its known words count, and a child or teen word sets the age
+  ---
+  duration_ms: 165.160875
+  ...
+# Subtest: one card for several people: added to all of them or to none
+ok 159 - one card for several people: added to all of them or to none
+  ---
+  duration_ms: 7.918192
+  ...
+# Subtest: a plan nobody takes at all gives no date to wait for; one that starts later gives the day
+ok 160 - a plan nobody takes at all gives no date to wait for; one that starts later gives the day
+  ---
+  duration_ms: 16.617312
+  ...
+# Subtest: a town just outside the area is known by its point: ten miles around it, or the nearest town we cover
+ok 161 - a town just outside the area is known by its point: ten miles around it, or the nearest town we cover
+  ---
+  duration_ms: 18.708461
+  ...
+# Subtest: a name of several places is the one nearest to home, for every such name and from each of the ten cities
+ok 162 - a name of several places is the one nearest to home, for every such name and from each of the ten cities
+  ---
+  duration_ms: 2936.664671
+  ...
+# Subtest: each of the other places can be reached from the answer, and the search box lists the nearest first
+ok 163 - each of the other places can be reached from the answer, and the search box lists the nearest first
+  ---
+  duration_ms: 72.012647
+  ...
+# Subtest: the count beside every filter option is what choosing it gives, also where it changes who the search is for
+ok 164 - the count beside every filter option is what choosing it gives, also where it changes who the search is for
+  ---
+  duration_ms: 1644.467402
+  ...
+# Subtest: a child's rash or cough finds pediatricians first
+ok 165 - a child's rash or cough finds pediatricians first
+  ---
+  duration_ms: 161.788664
+  ...
+# Subtest: a geriatrician is listed for someone of 65 or more, or when asked for
+ok 166 - a geriatrician is listed for someone of 65 or more, or when asked for
+  ---
+  duration_ms: 850.882069
+  ...
+# Subtest: perf: a 14-day search over a whole city stays fast on the largest one
+ok 167 - perf: a 14-day search over a whole city stays fast on the largest one
+  ---
+  duration_ms: 202.886867
+  ...
+# la: 757 clinicians, 757 found; first 54.0 ms, then 29.1 ms (with the harness's own checks)
+# Subtest: leak check: a clean account passes, and may repeat a practice's published phone
+ok 168 - leak check: a clean account passes, and may repeat a practice's published phone
+  ---
+  duration_ms: 1.933878
+  ...
+# Subtest: leak check: a clinician's name, a reviewer label, a real phone or a real mail domain in an account is found
+ok 169 - leak check: a clinician's name, a reviewer label, a real phone or a real mail domain in an account is found
+  ---
+  duration_ms: 1.566302
+  ...
+# Subtest: leak check: a household name or a 555 number in the catalog is found
+ok 170 - leak check: a household name or a 555 number in the catalog is found
+  ---
+  duration_ms: 0.318647
+  ...
+# Subtest: leak check: eight words in a row of a saved text and a token are found
+ok 171 - leak check: eight words in a row of a saved text and a token are found
+  ---
+  duration_ms: 0.856329
+  ...
+# Subtest: leak check: an unknown option, a missing target or a missing raw folder fails instead of passing
+ok 172 - leak check: an unknown option, a missing target or a missing raw folder fails instead of passing
+  ---
+  duration_ms: 469.70282
+  ...
+# Subtest: leak check: works under a user number without an account, as in a container
+ok 173 - leak check: works under a user number without an account, as in a container
+  ---
+  duration_ms: 376.035843
+  ...
+1..173
+# tests 173
+# suites 0
+# pass 173
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 20290.932476

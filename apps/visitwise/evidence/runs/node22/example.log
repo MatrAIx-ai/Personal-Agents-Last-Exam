@@ -1,0 +1,252 @@
+
+> @pale/app-visitwise@3.0.0 example
+> node examples/run.cjs
+
+{
+  "example": "visitwise",
+  "mode": "local business functions (tests/harness.cjs) on fixtures/minimal.json and data/catalog/",
+  "search": {
+    "filters": {
+      "specialty": "Pediatricians",
+      "visit_reason": null,
+      "plan": null,
+      "patient": "Mia Lin",
+      "place": "Los Angeles",
+      "carrier": null,
+      "hospital": null,
+      "practice": "Coral Clinics"
+    },
+    "place": {
+      "metro": {
+        "id": "la",
+        "name": "Los Angeles",
+        "state": "CA",
+        "tz": "America/Los_Angeles",
+        "tz_label": "PT"
+      },
+      "city": "Los Angeles",
+      "state": "CA",
+      "zip": "90034",
+      "lat": 34.03058,
+      "lng": -118.39961,
+      "radius_miles": 10,
+      "city_only": false,
+      "label": "Los Angeles",
+      "others": [],
+      "outside": false,
+      "nearest": null
+    },
+    "near_home": 10,
+    "at_the_practice": [
+      {
+        "provider": "prv-z12637",
+        "next_open": "2026-12-22T14:30:00-08:00",
+        "in_network": true,
+        "patient_status": "returning",
+        "pin": 1
+      }
+    ]
+  },
+  "hold": {
+    "hold_id": "hold-0001",
+    "slot_id": "slot:prv-z12637:loc-bhagifhdgi:in_person:20261222T1430",
+    "expires_at": "2026-12-19T09:10:00-08:00",
+    "tz_label": "PT",
+    "hold_ttl_minutes": 10
+  },
+  "appointment": {
+    "id": "appt-0018",
+    "status": "booked",
+    "patient": "pat-003",
+    "start": "2026-12-22T14:30:00-08:00",
+    "coverage": "cov-003",
+    "patient_status": "returning",
+    "policy_version": 1,
+    "free_until": "2026-12-21T14:30:00-08:00"
+  },
+  "notice": {
+    "id": "ntc-0032",
+    "recipient_person_id": "person-patient-001",
+    "title": "Visit booked with Dr. Parisa Khorsandi, MD"
+  },
+  "mail_message": {
+    "id": "evt-vw-ntc-0032-235b2202",
+    "type": "org.pale.mail.notification.v1",
+    "source": "urn:pale:app:visitwise:account:acct-patient-001",
+    "recipient": {
+      "kind": "person_ref",
+      "id": "person-patient-001"
+    },
+    "deep_link": {
+      "app_id": "visitwise",
+      "route_id": "vw-appointments",
+      "object_id": "appt-0018"
+    }
+  },
+  "rescheduled": {
+    "from": "appt-0018",
+    "to": "appt-0019",
+    "start": "2026-12-28T08:30:00-08:00",
+    "calendar_file": "visit-appt-0019.ics"
+  },
+  "events": [
+    {
+      "operation": "visitwise.slot.opened",
+      "at": "2026-12-19T09:20:00-08:00",
+      "visit": null,
+      "notices": []
+    },
+    {
+      "operation": "visitwise.slot.closed",
+      "at": "2026-12-19T09:25:00-08:00",
+      "visit": null,
+      "notices": []
+    },
+    {
+      "operation": "visitwise.provider.plan_dropped",
+      "at": "2026-12-19T09:40:00-08:00",
+      "visit": {
+        "id": "appt-0017",
+        "status": "booked",
+        "start": "2026-12-29T08:00:00-08:00",
+        "history": "No longer listed for your plan",
+        "fee": null
+      },
+      "notices": [
+        {
+          "kind": "plan_changed",
+          "title": "Plan change for an upcoming visit",
+          "body": "Dr. Kevin Hong, MD is no longer listed on Visitwise for your plan, Aetna PPO, from December 27, 2026. Leo's visit on Tue, Dec 29, 2026 at 8:00 AM PT stays booked. Please check with your plan before the visit."
+        }
+      ]
+    },
+    {
+      "operation": "visitwise.provider.new_patients_changed",
+      "at": "2026-12-19T09:45:00-08:00",
+      "visit": null,
+      "notices": []
+    },
+    {
+      "operation": "visitwise.appointment.reminder_due",
+      "at": "2026-12-20T08:00:00-08:00",
+      "visit": {
+        "id": "appt-0015",
+        "status": "booked",
+        "start": "2026-12-21T08:00:00-08:00",
+        "history": "Reminder sent by Visitwise",
+        "fee": null
+      },
+      "notices": [
+        {
+          "kind": "reminder",
+          "title": "Reminder: visit with Dr. Daniel J Lee, DO in one day",
+          "body": "Your visit with Dr. Daniel J Lee, DO at Family Care Specialists Medical Corporation is on Mon, Dec 21, 2026 at 8:00 AM PT, at 1701 E Cesar E Chavez Ave, Ste 230, Los Angeles, CA 90033. Open Visitwise to see the details or change the visit."
+        }
+      ]
+    },
+    {
+      "operation": "visitwise.appointment.completed",
+      "at": "2026-12-21T08:50:00-08:00",
+      "visit": {
+        "id": "appt-0015",
+        "status": "completed",
+        "start": "2026-12-21T08:00:00-08:00",
+        "history": "Visit completed",
+        "fee": null
+      },
+      "notices": [
+        {
+          "kind": "review_request",
+          "title": "How was the visit with Dr. Daniel J Lee, DO?",
+          "body": "Your visit with Dr. Daniel J Lee, DO on Mon, Dec 21, 2026 at 8:00 AM PT is complete. Open Visitwise to rate it."
+        }
+      ]
+    },
+    {
+      "operation": "visitwise.appointment.practice_rescheduled",
+      "at": "2026-12-21T10:00:00-08:00",
+      "visit": {
+        "id": "appt-0017",
+        "status": "booked",
+        "start": "2026-12-26T09:30:00-08:00",
+        "history": "Moved to another time",
+        "fee": null
+      },
+      "notices": [
+        {
+          "kind": "practice_rescheduled",
+          "title": "An upcoming visit has a new time",
+          "body": "Leo's visit with Dr. Kevin Hong, MD on Tue, Dec 29, 2026 at 8:00 AM PT was moved to Sat, Dec 26, 2026 at 9:30 AM PT, at 5971 Venice Blvd, Los Angeles, CA 90034. It stays booked; you can keep it, or cancel it without a fee until it starts."
+        }
+      ]
+    },
+    {
+      "operation": "visitwise.provider.plan_added",
+      "at": "2026-12-22T16:30:00-08:00",
+      "visit": null,
+      "notices": []
+    },
+    {
+      "operation": "visitwise.appointment.no_show",
+      "at": "2026-12-23T18:00:00-08:00",
+      "visit": {
+        "id": "appt-0016",
+        "status": "no_show",
+        "start": "2026-12-22T08:30:00-08:00",
+        "history": "Recorded as a missed visit",
+        "fee": 7500
+      },
+      "notices": [
+        {
+          "kind": "fee_recorded",
+          "title": "A visit was recorded as missed",
+          "body": "Haoran's visit with Dr. Daniel J Lee, DO on Tue, Dec 22, 2026 at 8:30 AM PT was recorded as missed. A missed-visit fee of $75.00 was recorded. Visitwise does not collect it."
+        }
+      ]
+    },
+    {
+      "operation": "visitwise.appointment.practice_cancelled",
+      "at": "2026-12-26T07:40:00-08:00",
+      "visit": {
+        "id": "appt-0017",
+        "status": "cancelled_by_practice",
+        "start": "2026-12-26T09:30:00-08:00",
+        "history": "Canceled",
+        "fee": null
+      },
+      "notices": [
+        {
+          "kind": "practice_cancelled",
+          "title": "An upcoming visit was canceled",
+          "body": "Leo's visit with Dr. Kevin Hong, MD on Sat, Dec 26, 2026 at 9:30 AM PT was canceled. No fee applies. Open Visitwise to choose another time."
+        }
+      ]
+    }
+  ],
+  "fees": {
+    "recorded_cents": 22500,
+    "waived_cents": 0
+  },
+  "virtual_now": "2026-12-26T07:40:00-08:00"
+}
+PASS: local App example. Platform MCP, permissions, persistence and Mail delivery are validated separately.
+{
+  "diagnostic_steps": [
+    "visitwise.search",
+    "visitwise.search",
+    "visitwise.hold.created",
+    "visitwise.appointment.booked",
+    "visitwise.hold.created",
+    "visitwise.appointment.rescheduled",
+    "visitwise.slot.opened",
+    "visitwise.slot.closed",
+    "visitwise.provider.plan_dropped",
+    "visitwise.provider.new_patients_changed",
+    "visitwise.appointment.reminder_due",
+    "visitwise.appointment.completed",
+    "visitwise.appointment.practice_rescheduled",
+    "visitwise.provider.plan_added",
+    "visitwise.appointment.no_show",
+    "visitwise.appointment.practice_cancelled"
+  ]
+}
