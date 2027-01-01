@@ -26,7 +26,7 @@ const packageData = require('../src/data.cjs');
 
 const APP_DIR = path.join(__dirname, '..');
 const SEED_DIR = path.join(APP_DIR, 'seeds');
-const VERSION = '2.0.0';
+const VERSION = '3.0.0';
 const PRNG_SEED = 20261118;
 const TZ = 'America/Los_Angeles';
 const CLOCK = require('../fixtures/clock.json').initial_time;     // 2026-11-18T09:00:00-08:00
