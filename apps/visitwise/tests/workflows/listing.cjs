@@ -70,7 +70,7 @@ test('next available: include_later lists a provider with no time in the range, 
   assert.ok(first.total >= 5 && first.filters_applied.include_later === true);
   for (const r of rows) {
     assert.equal(r.next_open, null);
-    assert.deepEqual(r.days, [{date: '2026-12-23', open_count: 0}]);
+    assert.deepEqual(r.days, [{date: '2026-12-23', open_count: 0, hidden_count: 0}]);
     assert.ok(r.next_available.date > '2026-12-23' && r.next_available.start.startsWith(r.next_available.date));
     const day = f.call(T('providers.availability'), {provider_id: r.provider.id, date_from: r.next_available.date, date_to: r.next_available.date}).days[0];
     assert.ok(day.slots.some(s => s.slot_id === r.next_available.slot_id && s.state === 'open'), 'the time reads open on the profile');

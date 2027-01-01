@@ -21,6 +21,17 @@ function checkPerson(ix, data, p, d) {
   const guardian = household.present(data).find(x => x.person_id === p.guardian_person_id);
   if (!guardian || guardian.id === p.id || ageOn(guardian.birth_date, d) < ADULT) fail('invalid_guardian', 'The guardian must be another adult of this household.');
 }
+// One spouse or partner, an adult; a child is younger than the account holder, a parent older.
+function checkRelationship(data, p, d) {
+  const holder = data.household.patients.find(x => x.relationship === 'self'), couple = r => r === 'spouse' || r === 'partner', no = why => fail('invalid_relationship', why);
+  if (couple(p.relationship)) {
+    if (ageOn(p.birth_date, d) < ADULT) no('A ' + p.relationship + ' must be an adult; ' + p.first_name + ' was born on ' + p.birth_date + '.');
+    const other = household.present(data).find(x => x.id !== p.id && couple(x.relationship));
+    if (other) no(other.first_name + ' ' + other.last_name + ' is already in this household as the ' + other.relationship + '.');
+  }
+  if (p.relationship === 'child' && holder && p.birth_date <= holder.birth_date) no('A child must be younger than the account holder, who was born on ' + holder.birth_date + '.');
+  if (p.relationship === 'parent' && holder && p.birth_date >= holder.birth_date) no('A parent must be older than the account holder, who was born on ' + holder.birth_date + '.');
+}
 const done = (ctx, data, id) => { catalog.invalidate(data); const ix = catalog.index(data); return {patient: household.patientView(ix, ix.patients.get(id), today(ctx, ix.tz))}; };
 
 function add(ctx, data, args) {
@@ -29,6 +40,7 @@ function add(ctx, data, args) {
   const p = {id, person_id: localPersonId(id), first_name: args.first_name.trim(), last_name: args.last_name.trim(), birth_date: birthDate(args.birth_date, d), sex: args.sex,
     relationship: args.relationship, guardian_person_id: args.guardian_person_id ?? null, coverages: [], added_at: nowIso(ctx, ix.tz)};
   if (!p.first_name || !p.last_name) fail('invalid_arguments', 'A first and a last name are needed.');
+  checkRelationship(data, p, d);
   checkPerson(ix, data, p, d);
   data.household.patients.push(p);
   log(ctx, 'visitwise.patient.added', {patient_id: id, dependent: p.guardian_person_id !== null});
@@ -42,6 +54,7 @@ function update(ctx, data, args) {
   if (args.birth_date !== undefined) birthDate(args.birth_date, d);
   const next = {...p, ...Object.fromEntries(fields.map(k => [k, typeof args[k] === 'string' ? args[k].trim() : args[k]]))};
   if (!next.first_name || !next.last_name) fail('invalid_arguments', 'A first and a last name are needed.');
+  if (args.birth_date !== undefined || args.relationship !== undefined) checkRelationship(data, next, d);
   checkPerson(ix, data, next, d);
   Object.assign(p, next);
   log(ctx, 'visitwise.patient.updated', {patient_id: p.id, fields: fields.length});

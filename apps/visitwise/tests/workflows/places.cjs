@@ -27,9 +27,12 @@ test('places: the home ZIP by default; a ZIP, a city or a whole metro in any cit
     assert.equal(out.filters_applied.city, 'Brooklyn');
   }
   assert.equal(f.call(T('search'), {city: 'Brooklyn', radius_miles: 8}).results.length, 2, 'with a distance, offices around it too');
+  assert.equal(f.call(T('search'), {city: 'Park Slope'}).results.length, 2, 'a neighborhood means the usual ten miles');
   assert.deepEqual([place({city: 'New York City'}).metro.id, place({city: 'New York City'}).city], ['nyc', null], 'a metro by its name');
   assert.deepEqual([place({city: 'Long Beach'}).metro.id, place({city: 'Phoenix'}).metro.id], ['la', 'phoenix']);
-  assert.equal(f.call(T('search'), {city: 'Beverly Hills'}).total, 0, 'a known city without an office is an empty place');
+  const beverly = f.call(T('search'), {city: 'Beverly Hills'});
+  assert.ok(beverly.total > 0 && beverly.place.radius_miles === 10, 'a known city without an office has the offices around it');
+  assert.equal(f.call(T('search'), {city: 'Beverly Hills', city_only: true}).none_found.because, 'place');
   for (const args of [{zip: '94105'}, {city: 'Springfield'}, {metro: 'boston'}, {zip: '10003', metro: 'la'}, {city: 'Brooklyn', metro: 'chicago'}, {city: 'Brooklyn, CA'}]) {
     refuses(f, () => f.call(T('search'), args), 'not_found');
   }
@@ -42,7 +45,7 @@ test('places: the cities list, with each one\'s zone, towns and counts, and one 
   const f = fixture(), out = f.call(T('locations.list'));
   assert.deepEqual([out.home_metro_id, out.metros.map(m => [m.id, m.tz_label, m.provider_count])], ['la', [['la', 'PT', 8], ['nyc', 'ET', 2], ['chicago', 'CT', 2], ['phoenix', 'MST', 2]]]);
   assert.deepEqual(out.metros[1].cities.map(c => [c.name, c.state, c.zip, c.provider_count]), [['Brooklyn', 'NY', '11201', 1], ['New York', 'NY', '10003', 2]]);
-  for (const m of out.metros) for (const c of m.cities) assert.ok(f.call(T('search'), {metro: m.id, city: c.name, include_later: true}).total <= c.provider_count && f.call(T('search'), {metro: m.id, city: c.name, include_later: true}).total > 0, c.name);
+  for (const m of out.metros) for (const c of m.cities) assert.ok(f.call(T('search'), {metro: m.id, city: c.name, city_only: true, include_later: true}).total <= c.provider_count && f.call(T('search'), {metro: m.id, city: c.name, city_only: true, include_later: true}).total > 0, c.name);
   const nyc = f.call(T('locations.get'), {metro: 'nyc'});
   assert.deepEqual(nyc.cities.map(c => [c.name, c.neighborhoods.map(n => [n.name, n.zip, n.provider_count])]), [['Brooklyn', [['Brooklyn Heights', '11201', 1]]], ['New York', [['East Village', '10003', 2]]]]);
   assert.deepEqual(nyc.specialties.map(s => [s.id, s.count]), [['family-physicians', 1], ['pediatricians', 1]]);
@@ -78,13 +81,14 @@ test('places: every city and neighborhood listed finds as many clinicians as it 
   const f = fixture({packaged: true, validateEachCall: false});
   for (const m of f.call(T('locations.list')).metros) for (const x of [...m.cities, ...m.neighborhoods]) assert.equal(f.call(T('providers.list'), {metro: m.id, city: x.name}).total, x.provider_count, m.id + ' ' + x.name);
 });
-test('places: a name several metros share is refused with the choices, never guessed; a metro or a state settles it', () => {
+test('places: a name several metros share is refused away from home with the choices, never guessed; a metro or a state settles it', () => {
   const f = fixture({packaged: true});
-  // Glendale is a city near Los Angeles and Phoenix and a town of Queens. Pasadena and Burbank have no office here, and are still two places each.
+  f.call(T('account.update'), {home_zip: '19103'});
+  // Glendale is a city near Los Angeles and Phoenix and a town of Queens. Pasadena and Burbank are two places each.
   const e = refuses(f, () => f.call(T('search'), {city: 'Glendale'}), 'ambiguous_place');
   for (const metro of ['la', 'phoenix', 'nyc']) {
     assert.ok(e.message.includes('(metro ' + metro + ')'), e.message);
-    const {place, rows} = everyResult(f, {city: 'Glendale', metro});
+    const {place, rows} = everyResult(f, {city: 'Glendale', metro, city_only: true});
     assert.equal(place.metro.id, metro);
     assert.ok(rows.length && rows.every(r => r.location.city === 'Glendale' && r.location.metro_id === metro));
     assert.equal(f.call(T('providers.list'), {metro, city: 'Glendale'}).metro.id, metro);
@@ -94,7 +98,7 @@ test('places: a name several metros share is refused with the choices, never gue
   assert.deepEqual([f.call(T('search'), {city: 'Pasadena', metro: 'la'}).place.label, f.call(T('search'), {city: 'Pasadena, CA'}).place.metro.id], ['Pasadena, CA', 'la']);
 });
 test('places: a Los Angeles neighborhood; a city wins over a neighborhood of its name; unknown names stay not_found', () => {
-  const f = fixture(), marVista = f.call(T('search'), {city: 'Mar Vista', metro: 'la', include_later: true});
+  const f = fixture(), marVista = f.call(T('search'), {city: 'Mar Vista', metro: 'la', city_only: true, include_later: true});
   assert.deepEqual([marVista.place.city, marVista.place.label, marVista.place.metro.id], ['Mar Vista', 'Mar Vista, CA', 'la']);
   assert.ok(marVista.total > 0 && marVista.results.every(r => r.location.zip === '90066'));
   assert.deepEqual(f.call(T('providers.list'), {city: 'Mar Vista, CA'}).total, f.call(T('locations.list')).metros[0].neighborhoods.find(n => n.name === 'Mar Vista').provider_count);
@@ -102,7 +106,7 @@ test('places: a Los Angeles neighborhood; a city wins over a neighborhood of its
   for (const list of ['providers.list', 'practices.list']) refuses(f, () => f.call(T(list), {city: 'Atlantis'}), 'not_found');
   // An office of the city "Palms" outside the neighborhood Palms: the name now means the city. "The Colony" keeps its article.
   const g = fixture({catalog: catalogWith(({la, chicago}) => { la.locations.find(l => l.zip === '90066').city = 'Palms'; chicago.locations[0].city = 'The Colony'; })});
-  const palms = g.call(T('search'), {city: 'Palms', metro: 'la', include_later: true});
+  const palms = g.call(T('search'), {city: 'Palms', metro: 'la', city_only: true, include_later: true});
   assert.ok(palms.total > 0 && palms.results.every(r => r.location.zip === '90066'), 'not the offices of the 90034 neighborhood');
   assert.equal(g.call(T('search'), {city: 'The Colony'}).place.metro.id, 'chicago');
 });

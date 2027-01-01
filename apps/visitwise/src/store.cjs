@@ -8,7 +8,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const languages = require('./languages.cjs');
-const eligibility = require('./eligibility.cjs');
 const {fail, fnvAdd, FNV_START, fold, slug, tokens, tzLabel, minutesOf, isoWeekday, byText} = require('./common.cjs');
 
 const readJson = file => JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -78,8 +77,8 @@ function indexPart(metro, file, base, reasonsBySpecialty, hospitalNames) {
     f = {
       reasonIds, reasons: new Set(reasonIds.filter(id => base.reason.get(id)?.specialty_ids.some(s => p.specialty_ids.includes(s)))),
       languages: spoken, languageKeys: new Set(spoken.map(languages.key)), hospitals: (p.hospital_affiliations || []).map(hospitalId),
-      // "Sees children": at least one of those reasons names an age under 18.
-      seesChildren: reasonIds.some(id => eligibility.forChildren(base.reason.get(id))),
+      // "Sees children" is a fact of the record (its own pediatric specialty), never worked out from the visit reasons.
+      seesChildren: p.sees_children === true,
       words: [...new Set(tokens([p.display_name, p.first_name ?? '', p.last_name ?? '', part.practices.get(p.practice_id).name,
         ...p.specialty_ids.flatMap(id => [base.specialty.get(id)?.label || '', base.specialty.get(id)?.plural || ''])].join(' ')))],
       // What the hours and extra clinics can ever offer (used to know when a longer look ahead is pointless).

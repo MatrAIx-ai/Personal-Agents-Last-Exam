@@ -3,8 +3,9 @@
 const catalog = require('./catalog.cjs');
 const network = require('./network.cjs');
 const household = require('./household.cjs');
+const directory = require('./directory.cjs');
 const {providerSlots, publicSlot} = require('./availability.cjs');
-const {fail, today, addDays, checkRange, nowMs, isoWeekday, activeOn, fold, byText} = require('./common.cjs');
+const {fail, today, addDays, checkBookable, nowMs, isoWeekday, activeOn, fold, byText} = require('./common.cjs');
 
 function get(ctx, data, args) {
   const ix = catalog.index(data), p = catalog.provider(ix, args.provider_id), part = ix.partOf(p.id), d = today(ctx, part.metro.tz);
@@ -43,7 +44,7 @@ function get(ctx, data, args) {
 function availability(ctx, data, args) {
   const ix = catalog.index(data), p = catalog.provider(ix, args.provider_id), {tz, tz_label: tzLabel} = ix.partOf(p.id).metro;
   if (args.location_id && !p.location_ids.includes(args.location_id)) fail('not_found', 'The provider has no location ' + args.location_id + '.');
-  const from = args.date_from ?? today(ctx, tz), to = args.date_to ?? addDays(from, 6), dates = checkRange(from, to);
+  const from = args.date_from ?? today(ctx, tz), to = args.date_to ?? addDays(from, 6), here = today(ctx, tz), home = today(ctx, ix.tz), dates = checkBookable(from, to, home < here ? home : here);
   const byDate = providerSlots(ix, ctx, p, dates, {locationIds: args.location_id ? new Set([args.location_id]) : null, visitType: args.visit_type ?? null});
   return {provider_id: p.id, location_id: args.location_id ?? null, visit_type: args.visit_type ?? null, date_from: from, date_to: to,
     time_zone: tz, tz_label: tzLabel, days: dates.map(date => ({date, weekday: isoWeekday(date), slots: byDate.get(date).map(publicSlot)}))};
@@ -71,8 +72,12 @@ function plansList(ctx, data, args) {
   const plans = [...ix.plans.values()].filter(p => (!args.carrier_id || p.carrier_id === args.carrier_id) &&
     (!words || fold(ix.carriers.get(p.carrier_id).name + ' ' + p.name).includes(words)));
   const narrowed = args.carrier_id || words ? new Set(plans.map(p => p.carrier_id)) : null;
-  return {carriers: [...ix.carriers.values()].filter(c => !narrowed || narrowed.has(c.id)).sort(byText(c => c.name)).map(c => ({id: c.id, name: c.name, mark: c.mark})),
-    plans: plans.map(p => ({id: p.id, carrier_id: p.carrier_id, carrier_name: ix.carriers.get(p.carrier_id).name, name: p.name, type: p.type, kind: p.kind}))};
+  // With a city, what its clinicians take comes first: a plan nobody there takes is mostly one sold elsewhere.
+  const part = args.metro ? ix.store.part(catalog.metro(ix, args.metro).id) : null, taken = part && directory.takers(ix, part);
+  const count = (map, id) => (taken ? taken[map].get(id)?.size || 0 : null), first = (map, list) => (taken ? [...list.filter(x => count(map, x.id)), ...list.filter(x => !count(map, x.id))] : list);
+  return {metro: part ? catalog.metroRef(part.metro) : null,
+    carriers: first('carriers', [...ix.carriers.values()].filter(c => !narrowed || narrowed.has(c.id)).sort(byText(c => c.name))).map(c => ({id: c.id, name: c.name, mark: c.mark, provider_count: count('carriers', c.id)})),
+    plans: first('plans', plans).map(p => ({id: p.id, carrier_id: p.carrier_id, carrier_name: ix.carriers.get(p.carrier_id).name, name: p.name, type: p.type, kind: p.kind, provider_count: count('plans', p.id)}))};
 }
 
 module.exports = {get, availability, practiceGet, plansList};

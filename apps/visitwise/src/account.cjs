@@ -75,7 +75,9 @@ function known(data, email) {
   if (!data.account.registered || !sameEmail(email, data.account.email)) fail('unknown_email', 'No Visitwise account uses this email address.');
 }
 function signUp(ctx, data, args) {
-  if (data.account.registered) fail('account_exists', 'There is already a Visitwise account here. Log in instead.');
+  // Neither answer shows an address: whoever asks may be a stranger.
+  if (data.account.registered && sameEmail(args.email, data.account.email)) fail('account_exists', 'This email address already has a Visitwise account. Log in instead.');
+  if (data.account.registered) fail('one_account', 'This household already has a Visitwise account, and a household has one. Log in to it instead.');
   const email = requireEmail(args.email), ix = catalog.index(data), born = birthDate(args.birth_date, today(ctx, ix.tz));
   setHome(data, args.home_zip);
   const at = nowIso(ctx, catalog.index(data).tz);

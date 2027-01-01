@@ -4,7 +4,7 @@
 const catalog = require('./catalog.cjs');
 const network = require('./network.cjs');
 const {nextOpen} = require('./availability.cjs');
-const {nowMs, localIso, localDateOf, tzLabel} = require('./common.cjs');
+const {nowMs, localIso, localDateOf, tzLabel, spokenTime} = require('./common.cjs');
 
 const HOUR = 3600000;
 const CANCEL_REASONS = {schedule_conflict: 'Schedule conflict', feeling_better: 'Feeling better', found_another_provider: 'Found another clinician',
@@ -40,6 +40,24 @@ function historyView(ix, h, practice) {
   if (UNATTRIBUTED.has(h.action)) return {...h, label, by_kind: 'record', by_label: 'Visitwise records', text: label};
   const who = actor(ix, h.by, practice);
   return {...h, label, ...who, text: h.action === 'completed' ? label : label + ' by ' + who.by_label};
+}
+
+// The visits this one replaced, the first booking first: a move makes a new record, and its page tells the whole story.
+function chain(ix, a) {
+  const out = [a];
+  for (let x = a; x.replaces && (x = ix.appointments.get(x.replaces)) && !out.includes(x);) out.unshift(x);
+  return out;
+}
+// The history of a visit from its first booking on. The rows of the records it replaced are kept, each move with the time it
+// left ("Moved from Sat, Dec 26, 2026 at 10:00 AM PT by Hui Lin"); the "booked" row of a record made by a move is not a booking.
+function storyOf(ix, a) {
+  const visits = chain(ix, a), last = visits.length - 1;
+  return visits.flatMap((v, i) => v.history.filter((h, k) => !(i && k === 0 && h.action === 'booked')).map(h => {
+    const row = historyView(ix, h, practiceFor(ix, v));
+    if (i === last || h.action !== 'rescheduled') return row;
+    const label = 'Moved from ' + spokenTime(v.start, ix.locations.get(v.location_id).tz);
+    return {...row, label, text: label + ' by ' + row.by_label};
+  }));
 }
 
 const isUpcoming = (ctx, a) => a.status === 'booked' && Date.parse(a.start) > nowMs(ctx);
@@ -89,7 +107,7 @@ function view(ix, ctx, a, {again = false} = {}) {
     slot_id: a.slot_id, start: a.start, end: a.end, tz: location.tz, tz_label: tzLabel(location.tz), visit_type: a.visit_type,
     visit_reason: {id: a.visit_reason_id, label: reason ? reason.label : a.visit_reason_id},
     coverage: coverageView(ix, patient, a.coverage), coverage_check: coverageCheck(ix, ctx, a), patient_status: a.patient_status, policy: catalog.policyView(policyFor(ix, a)),
-    intake_answers: {...a.intake_answers}, note: a.note ?? null, booked_at: a.booked_at, history: a.history.map(h => historyView(ix, h, practice)),
+    intake_answers: {...a.intake_answers}, note: a.note ?? null, booked_at: a.booked_at, first_booked_at: chain(ix, a)[0].booked_at, history: storyOf(ix, a),
     notice_ids: (ix.noticesByAppointment.get(a.id) || []).map(n => n.id),
     replaces: a.replaces ?? null, replaced_by: a.replaced_by ?? null, cancelled_at: a.cancelled_at ?? null,
     cancel_reason: a.cancel_reason ? {code: a.cancel_reason, label: CANCEL_REASONS[a.cancel_reason]} : null,

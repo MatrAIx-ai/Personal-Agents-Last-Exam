@@ -48,7 +48,7 @@ test('directory: practices, hospitals and insurers with counts that searches agr
   assert.deepEqual([sunmesa.plans.length, sunmesa.provider_count], [insurers[3].plan_count, insurers[3].provider_count]);
   assert.deepEqual(f.call(T('insurers.get'), {carrier_id: 'sunmesa', metro: 'nyc'}).provider_count, 0);
   assert.deepEqual(f.call(T('plans.list'), {carrier_id: 'cobaltcare'}).plans.map(p => p.id), ['cobaltcare-ppo-silver', 'cobaltcare-hmo-gold']);
-  assert.deepEqual(f.call(T('plans.list'), {query: 'dental'}), {...f.call(T('plans.list'), {query: 'dental'}), carriers: [{id: 'brightsmile', name: 'BrightSmile Dental', mark: {initials: 'BD', shape: 'square', hue: 190}}]});
+  assert.deepEqual(f.call(T('plans.list'), {query: 'dental'}), {...f.call(T('plans.list'), {query: 'dental'}), carriers: [{id: 'brightsmile', name: 'BrightSmile Dental', mark: {initials: 'BD', shape: 'square', hue: 190}, provider_count: null}]});
 });
 
 test('directory: conditions, procedures and treatments cover every visit reason once; specialties count by city', () => {
@@ -71,7 +71,9 @@ test('directory: conditions, procedures and treatments cover every visit reason 
 test('search box: words match the start of names, whole-name starts and common specialties first, at most five of each', () => {
   const f = fixture(), s = (query, metro) => f.call(T('search.suggest'), {query, ...(metro ? {metro} : {})});
   assert.deepEqual(s('pedia').specialties[0], {id: 'pediatricians', label: 'Pediatrician'});
-  assert.ok(s('ped').visit_reasons.length === 5 && s('ped').practices.some(p => p.name === 'Juniper Kids Pediatrics'));
+  const offered = new Set(f.call(T('visit_reasons.list')).visit_reasons.filter(r => r.provider_count).map(r => r.id));
+  assert.ok(s('ch').visit_reasons.length && ['ch', 'ped', 'a'].every(q => s(q).visit_reasons.length <= 5 && s(q).visit_reasons.every(r => offered.has(r.id))), 'only reasons somebody here sees patients for');
+  assert.ok(s('ped').practices.some(p => p.name === 'Juniper Kids Pediatrics'));
   assert.deepEqual(s('wenqi').providers.map(p => p.id), ['prv-003']);
   assert.deepEqual([s('odalys').providers.length, s('odalys', 'nyc').providers.length], [0, 1], 'one city at a time');
   assert.deepEqual(s('harbor').hospitals.map(h => h.name), ['Harbor Test Hospital']);

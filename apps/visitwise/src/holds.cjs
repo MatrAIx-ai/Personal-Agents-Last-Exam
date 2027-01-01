@@ -4,6 +4,7 @@
 // stamps appointment_id; every hold stays on record so visitwise.holds.get can say what became of it.
 const catalog = require('./catalog.cjs');
 const eligibility = require('./eligibility.cjs');
+const network = require('./network.cjs');
 const {findSlot, parseSlotId, unavailable, unavailableReason} = require('./availability.cjs');
 const {fail, nextId, nowMs, localIso, tzLabel, HOLD_TTL_MINUTES, holdEnded, log} = require('./common.cjs');
 
@@ -51,7 +52,8 @@ function hold(ctx, data, args) {
   data.holds.push(record);
   catalog.invalidate(data);
   log(ctx, 'visitwise.hold.created', {hold_id: record.id, provider_id: provider.id});
-  return {hold: holdView(ix, record)};
+  // A visit the patient already has at this time: told now, asked about when booking.
+  return {hold: holdView(ix, record), overlaps: patient ? network.overlapping(ix, patient.id, slot.start, slot.end) : []};
 }
 
 function release(ctx, data, args) {

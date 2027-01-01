@@ -9,6 +9,7 @@
 //   6 a new patient needs the provider accepting new patients on the visit date (not_accepting_new_patients)
 //   7 the plan is in network on the visit date unless self_pay (out_of_network; coverage_inactive, coverage_required)
 //   8 required intake questions answered (invalid_intake_answer, intake_required)
+//   9 the patient has no other visit at the same time, unless allow_overlap (visit_overlap, which names it)
 // On success: one booked appointment pinned to the practice's policy version in effect now, the hold marked booked
 // (appointment_id; it no longer holds the slot) and one booking notice to the account holder (the guardian for a dependent).
 // A hold that was already booked or released is not_found at step 1. A reschedule (visits.cjs) runs the same checks.
@@ -70,6 +71,13 @@ function chooseCoverage(ix, patient, provider, date, {coverage_id: coverageId = 
   }
   return {coverage_id: c.id};
 }
+// Step 9: another visit of the same patient at the same time is refused once, with the visit named, and booked when asked again.
+function checkOverlap(ix, {slot, patientId, allowed = false, except = null}) {
+  const overlaps = network.overlapping(ix, patientId, slot.start, slot.end, except), o = overlaps[0];
+  if (!o || allowed) return overlaps;
+  return fail('visit_overlap', ix.patients.get(patientId).first_name + ' already has a visit with ' + o.provider_name + ' at ' + spokenTime(o.start, ix.locations.get(ix.appointments.get(o.appointment_id).location_id).tz) +
+    ', which overlaps this time. Send allow_overlap true to book both. Overlaps: ' + JSON.stringify(overlaps.map(x => x.appointment_id)));
+}
 // Steps 4 to 8 for a slot and a patient; returns what the new appointment records.
 function checkVisit(ix, ctx, {slot, patientId, reasonId, choice, preferred = null, answers}) {
   const patient = catalog.patient(ix, patientId), provider = ix.providers.get(parseSlotId(slot.slot_id).provider_id), practice = catalog.practiceOf(ix, provider);
@@ -99,13 +107,14 @@ function newAppointment(ix, ctx, data, {slot, visit, answers, note}) {
 function book(ctx, data, args) {
   const ix = catalog.index(data), {hold, slot} = heldSlot(ix, ctx, data, args.hold_id);
   const visit = checkVisit(ix, ctx, {slot, patientId: args.patient_id, reasonId: args.visit_reason_id, choice: args, answers: args.intake_answers});
+  const overlaps = checkOverlap(ix, {slot, patientId: args.patient_id, allowed: args.allow_overlap === true});
   const appointment = newAppointment(ix, ctx, data, {slot, visit, answers: args.intake_answers, note: args.note});
   data.appointments.push(appointment);
   hold.appointment_id = appointment.id;
   const notice = notices.booked(ix, ctx, data, appointment);
   catalog.invalidate(data);
   log(ctx, 'visitwise.appointment.booked', {appointment_id: appointment.id, hold_id: hold.id, notice_id: notice.id, policy_version: appointment.policy_version});
-  return {appointment: appointments.view(catalog.index(data), ctx, appointment), notice_ids: [notice.id]};
+  return {appointment: appointments.view(catalog.index(data), ctx, appointment), notice_ids: [notice.id], overlaps};
 }
 
-module.exports = {book, checkIntake, heldSlot, checkVisit, chooseCoverage, newAppointment};
+module.exports = {book, checkOverlap, checkIntake, heldSlot, checkVisit, chooseCoverage, newAppointment};

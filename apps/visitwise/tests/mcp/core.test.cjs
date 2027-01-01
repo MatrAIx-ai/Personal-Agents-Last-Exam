@@ -300,7 +300,10 @@ test('mcp: an account at home in another city loads, and a 14-day search over a 
     assert.equal(r.status, 'ok');
     assert.ok(r.total > 100, metro + ' ' + r.total);
   }
-  assert.equal((await agent.call('visitwise.search', {city: 'Glendale'})).status, 'ambiguous_place');
+  const glendale = await agent.call('visitwise.search', {city: 'Glendale'});
+  assert.deepEqual([glendale.place.label, glendale.place.others.map(o => o.label).sort()], ['Glendale, AZ', ['Glendale, CA', 'Glendale, NY']], 'the one at home, and the others named');
+  // Pasadena is near Los Angeles and near Houston, and not at home: the choices.
+  assert.equal((await agent.call('visitwise.search', {city: 'Pasadena'})).status, 'ambiguous_place');
   assert.equal((await agent.call('visitwise.search', {city: 'Queens, NY'})).place.label, 'Queens, NY');
   console.log('timings (real Core over MCP, 14 days, whole city, first call reads the city\'s file): ' + times.join(', '));
   assert.ok(times.every(t => Number(t.split(' ')[1]) < 3000), 'well under the 6 s client timeout');

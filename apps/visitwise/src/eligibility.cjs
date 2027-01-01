@@ -91,10 +91,4 @@ function check(patient, reason, date) {
   }
 }
 
-// Whether a reason is for patients under 18: its rule starts below that age.
-function forChildren(reason) {
-  const rule = reason && rules().get(reason.id);
-  return Boolean(rule) && inDays(rule.from) < 216 * 30.4375;
-}
-
-module.exports = {rules, view, check, eligible, fullMonths, forChildren, STAGES};
+module.exports = {rules, view, check, eligible, fullMonths, STAGES};

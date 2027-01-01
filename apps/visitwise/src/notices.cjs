@@ -10,7 +10,8 @@
 // Notices about bookings, changes, plans and fees always go out by email. Reminders and review requests follow the account's
 // preferences: switched off, the notice stays in the App (mail_event_id null) and has no message.
 const catalog = require('./catalog.cjs');
-const {fail, nextId, nowIso, spokenTime, spokenDate, fnv1a32, APP} = require('./common.cjs');
+const appointments = require('./appointments.cjs');
+const {fail, nextId, nowIso, spokenTime, spokenDate, fnv1a32, fold, APP} = require('./common.cjs');
 
 // The Mail deep link opens the appointments route of the proposal's wire example, with the appointment id; an account
 // notice opens the page that finishes the password reset.
@@ -41,23 +42,26 @@ function write(ctx, ix, data, {kind, appointment = null, recipient = null, title
   return record;
 }
 
+// A solo practice often carries its clinician's own name: "Salonee Chokshi, PT" is said once.
+const bare = name => fold(name).replace(/^dr\.? /, '').split(',')[0].replace(/[^a-z0-9]+/g, ' ').trim();
 // ---- the words of a visit ------------------------------------------------------------------------------
 function words(ix, data, a) {
   const patient = ix.patients.get(a.patient_id), provider = ix.published.get(a.provider_id), location = ix.locations.get(a.location_id);
   const own = patient.person_id === data.household.account_holder_person_id;
-  return {provider: provider.display_name, practice: catalog.practiceOf(ix, provider).name, whose: own ? 'Your' : patient.first_name + '\'s',
+  const practice = catalog.practiceOf(ix, provider).name;
+  return {provider: provider.display_name, at: bare(practice) === bare(provider.display_name) ? '' : ' at ' + practice, whose: own ? 'Your' : patient.first_name + '\'s',
     when: spokenTime(a.start, location.tz), where: a.visit_type === 'video' ? 'as a video visit' : 'at ' + catalog.addressLine(location)};
 }
 const booked = (ix, ctx, data, a) => {
   const w = words(ix, data, a);
   return write(ctx, ix, data, {kind: 'booking_confirmed', appointment: a, title: 'Visit booked with ' + w.provider,
-    body: w.whose + ' visit with ' + w.provider + ' at ' + w.practice + ' is booked for ' + w.when + ', ' + w.where +
+    body: w.whose + ' visit with ' + w.provider + w.at + ' is booked for ' + w.when + ', ' + w.where +
       '. Open Visitwise to see the visit details and how long you can cancel without a fee.'});
 };
 const rescheduled = (ix, ctx, data, old, next) => {
   const before = words(ix, data, old), w = words(ix, data, next);
   return write(ctx, ix, data, {kind: 'rescheduled', appointment: next, title: 'Visit moved with ' + w.provider,
-    body: w.whose + ' visit on ' + before.when + ' was moved. The new time is ' + w.when + ' with ' + w.provider + ' at ' + w.practice + ', ' + w.where + '.'});
+    body: w.whose + ' visit on ' + before.when + ' was moved. The new time is ' + w.when + ' with ' + w.provider + w.at + ', ' + w.where + '.'});
 };
 const cancelled = (ix, ctx, data, a, fee) => {
   const w = words(ix, data, a), late = fee && fee.status === 'recorded';
@@ -90,9 +94,10 @@ const missed = (ix, ctx, data, a, fee) => {
 };
 const leadText = hours => (hours >= 48 && hours % 24 === 0 ? 'in ' + hours / 24 + ' days' : hours === 24 ? 'in one day' : hours === 1 ? 'in one hour' : 'in ' + hours + ' hours');
 const reminder = (ix, ctx, data, a, hours) => {
-  const w = words(ix, data, a);
+  const w = words(ix, data, a), open = appointments.intake(ix, ctx, a), n = open.can_update ? open.missing.length : 0;
   return write(ctx, ix, data, {kind: 'reminder', appointment: a, title: 'Reminder: visit with ' + w.provider + ' ' + leadText(hours),
-    body: w.whose + ' visit with ' + w.provider + ' at ' + w.practice + ' is on ' + w.when + ', ' + w.where + '. Open Visitwise to finish the intake questions or change the visit.'});
+    body: w.whose + ' visit with ' + w.provider + w.at + ' is on ' + w.when + ', ' + w.where + '. Open Visitwise to ' +
+      (n ? 'answer ' + (n === 1 ? 'the question that is' : 'the ' + n + ' questions that are') + ' still open, or to change the visit.' : 'see the details or change the visit.')});
 };
 // A provider's plan change (visitwise.provider.plan_dropped) for one booked visit on or after the change.
 const planDropped = (ix, ctx, data, a, {plan, effectiveFrom}) => {

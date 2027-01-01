@@ -1,7 +1,7 @@
 [
   {
     "name": "visitwise.search",
-    "description": "Search providers with an open slot in a date range (default today to today+6, at most 14 days; dates are local to the city searched). Place: zip (any ZIP of the covered cities, within radius_miles of its centroid, default 10), or city (a city, neighborhood or New York borough, as in \"Queens\" or \"Glendale, AZ\": every office in it, or radius_miles around it), or metro (the whole city area); default the household's home ZIP. A name that several metros have, without metro or a state, is ambiguous_place with the choices. Filters: specialty_id or visit_reason_id or query (words in the name, specialty or practice), plan_id (checked on each slot's date), carrier_id (any plan of an insurer), patient_id (that patient's plans on each slot's date unless plan_id is given, and new/returning status), visit_type, language, gender, new_patients (only providers accepting new patients), before_10am and after_5pm (start times; both = either), weekdays (ISO, 6 = Saturday), sees_children, hospital_id and practice_id. A provider is listed only with at least one open slot passing every filter; a new patient needs a provider accepting new patients on that date. With include_later true, a provider whose first such slot comes after the range (within 90 days of date_from) is listed too, with next_open null and next_available set. Sorts: soonest (first open slot), distance, rating (no rating last); ties by provider id. Ten per page. The same results feed the list and the map pins (pin.index is the rank). filter_options says what each other filter value would list, so every value it offers finds someone; language matches spellings such as Persian for Farsi. Unknown specialty, reason, plan, patient or place is not_found; no match returns results [] with filters_applied.",
+    "description": "Search providers with an open slot in a date range (default today to today+6, at most 14 days; dates are local to the city searched). Place: zip (any ZIP of the covered cities, within radius_miles of its centroid, default 10), or city (a town or neighborhood, as in \"Santa Monica\", \"Park Slope\" or \"Glendale, AZ\": within radius_miles of its center, default 10; with city_only true, and for a New York borough or a metro's main city, the offices inside it), or metro (the whole city area); default the household's home ZIP. A name that several metros have means the one at home (place.others names the rest); away from home, without metro or a state, it is ambiguous_place with the choices. Filters: specialty_id or visit_reason_id or query (an everyday word for either, such as \"heart doctor\" or \"stomach ache\", is searched as that and named in understood_as; anything else is words in the name, specialty or practice), plan_id (checked on each slot's date), carrier_id (any plan of an insurer), patient_id (that patient's plans on each slot's date unless plan_id is given, and new/returning status), visit_type, language, gender, new_patients (only providers accepting new patients), before_10am and after_5pm (start times; both = either), weekdays (ISO, 6 = Saturday), sees_children (the record has a pediatric specialty), hospital_id and practice_id. A provider is listed only with at least one open slot passing every filter; a new patient needs a provider accepting new patients on that date. With include_later true, a provider whose first such slot comes after the range (within 90 days of date_from) is listed too, with next_open null and next_available set. Sorts: soonest (first open slot), distance, rating (no rating last); ties by provider id. Ten per page. The same results feed the list and the map pins (pin.index is the rank). filter_options says what each other filter value would list, so every value it offers finds someone; language matches spellings such as Persian for Farsi. Dates before today or more than a year ahead are invalid_date_range. Unknown specialty, reason, plan, patient or place is not_found; no match returns results [] and none_found says why.",
     "read_only": true,
     "scope": "visitwise.search",
     "resource_target": "current household account",
@@ -29,7 +29,11 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 80,
-          "description": "A city name, optionally with its state: \"Brooklyn\" or \"Brooklyn, NY\"."
+          "description": "A town, neighborhood or borough, optionally with its state: \"Brooklyn\" or \"Brooklyn, NY\"."
+        },
+        "city_only": {
+          "type": "boolean",
+          "description": "With city: only offices inside it, not the distance around it."
         },
         "zip": {
           "type": "string",
@@ -206,6 +210,9 @@
                   "type": "null"
                 }
               ]
+            },
+            "city_only": {
+              "type": "boolean"
             },
             "zip": {
               "anyOf": [
@@ -493,6 +500,7 @@
             "visit_reason_id",
             "metro",
             "city",
+            "city_only",
             "zip",
             "radius_miles",
             "plan_id",
@@ -608,10 +616,44 @@
                 }
               ]
             },
+            "city_only": {
+              "type": "boolean",
+              "description": "Only offices inside the place count (a borough, a metro's main city, or city_only asked for)."
+            },
             "label": {
               "type": "string",
               "minLength": 1,
               "maxLength": 300
+            },
+            "others": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300
+                  },
+                  "city": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "metro_id": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9-]{1,30}$"
+                  }
+                },
+                "required": [
+                  "label",
+                  "city",
+                  "metro_id"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 40,
+              "description": "Other places of the same name: the one at home was taken. Empty when the name is unique or a metro or state was given."
             }
           },
           "required": [
@@ -622,9 +664,131 @@
             "lat",
             "lng",
             "radius_miles",
-            "label"
+            "city_only",
+            "label",
+            "others"
           ],
           "additionalProperties": false
+        },
+        "understood_as": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "specialty",
+                    "visit_reason"
+                  ]
+                },
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300
+                }
+              },
+              "required": [
+                "kind",
+                "id",
+                "label"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What an everyday word in query was searched as; null for none or a name."
+        },
+        "none_found": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "because": {
+                  "enum": [
+                    "nobody_here",
+                    "unknown_words",
+                    "plan",
+                    "place",
+                    "language",
+                    "gender",
+                    "children",
+                    "new_patients",
+                    "no_open_time",
+                    "visit_type",
+                    "hours"
+                  ]
+                },
+                "before": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "How many providers the filters before this one had left."
+                },
+                "next_date": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "For no_open_time, visit_type and hours: the first later day with a time for every filter, within 90 days."
+                },
+                "other_cities": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "metro_id": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]{1,30}$"
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
+                      "state": {
+                        "type": "string",
+                        "pattern": "^[A-Z]{2}$"
+                      },
+                      "provider_count": {
+                        "type": "integer",
+                        "minimum": 1
+                      }
+                    },
+                    "required": [
+                      "metro_id",
+                      "name",
+                      "state",
+                      "provider_count"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "maxItems": 40,
+                  "description": "For nobody_here: the cities that have someone with this specialty or visit reason."
+                }
+              },
+              "required": [
+                "because",
+                "before",
+                "next_date",
+                "other_cities"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Why total is 0 (null otherwise): the filters are applied in this order and the first that leaves nobody is named. nobody_here: no one in the city has the specialty, visit reason, practice or hospital; unknown_words: no name here has the words; plan; place: no office in the place or distance; language, gender, children, new_patients; no_open_time: none on these dates; visit_type: none in person, or none by video; hours: none on these weekdays or times of day."
         },
         "total": {
           "type": "integer",
@@ -908,8 +1072,11 @@
                     ]
                   },
                   "sees_children": {
-                    "type": "boolean",
-                    "description": "Offers a visit reason for patients under 18."
+                    "enum": [
+                      true,
+                      null
+                    ],
+                    "description": "true: the record itself has a pediatric specialty. null: no source says so, which is not a no."
                   }
                 },
                 "required": [
@@ -1093,6 +1260,17 @@
                 ],
                 "description": "null when no plan was checked."
               },
+              "network_confirmed": {
+                "anyOf": [
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "true: a plan directory or listing publishes that this provider takes the plan; false: the network is Visitwise's own and the insurer has not confirmed it; null when no plan was checked or it is out of network."
+              },
               "accepting_new": {
                 "type": "boolean"
               },
@@ -1241,11 +1419,17 @@
                     "open_count": {
                       "type": "integer",
                       "minimum": 0
+                    },
+                    "hidden_count": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "description": "Open times of that day that a filter of this search leaves out."
                     }
                   },
                   "required": [
                     "date",
-                    "open_count"
+                    "open_count",
+                    "hidden_count"
                   ],
                   "additionalProperties": false
                 },
@@ -1282,6 +1466,7 @@
               "location",
               "distance_miles",
               "in_network",
+              "network_confirmed",
               "accepting_new",
               "patient_status",
               "next_open",
@@ -1495,6 +1680,8 @@
         "version",
         "filters_applied",
         "place",
+        "understood_as",
+        "none_found",
         "total",
         "page",
         "page_size",
@@ -1508,7 +1695,7 @@
   },
   {
     "name": "visitwise.search.suggest",
-    "description": "Suggestions for a search box: specialties, visit reasons, providers, practices, hospitals and insurers whose name matches every word typed (word starts, any case), at most five of each, in one city.",
+    "description": "Suggestions for a search box: specialties, visit reasons, providers, practices, hospitals and insurers whose name matches every word typed (word starts, any case), at most five of each, in one city; and up to eight places (towns, neighborhoods, boroughs) of any city. Specialties and visit reasons are also found by everyday words (\"heart doctor\", \"stomach ache\"), and only those somebody in the city has are listed. best is what the words mean, or the first of these: what to search by; null when the words are a name or mean nothing here.",
     "read_only": true,
     "scope": "visitwise.search.suggest",
     "resource_target": "current household account",
@@ -1603,6 +1790,39 @@
             "tz_label"
           ],
           "additionalProperties": false
+        },
+        "best": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "specialty",
+                    "visit_reason"
+                  ]
+                },
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300
+                }
+              },
+              "required": [
+                "kind",
+                "id",
+                "label"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "specialties": {
           "type": "array",
@@ -1821,6 +2041,60 @@
             "additionalProperties": false
           },
           "maxItems": 5
+        },
+        "places": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 80
+              },
+              "state": {
+                "type": "string",
+                "pattern": "^[A-Z]{2}$"
+              },
+              "metro_id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{1,30}$"
+              },
+              "kind": {
+                "enum": [
+                  "city",
+                  "borough",
+                  "neighborhood"
+                ]
+              },
+              "within": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "zip": {
+                "type": "string",
+                "pattern": "^\\d{5}$"
+              }
+            },
+            "required": [
+              "name",
+              "state",
+              "metro_id",
+              "kind",
+              "within",
+              "zip"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 8
         }
       },
       "required": [
@@ -1829,12 +2103,14 @@
         "version",
         "query",
         "metro",
+        "best",
         "specialties",
         "visit_reasons",
         "providers",
         "practices",
         "hospitals",
-        "carriers"
+        "carriers",
+        "places"
       ],
       "additionalProperties": false
     }
@@ -2150,8 +2426,11 @@
               ]
             },
             "sees_children": {
-              "type": "boolean",
-              "description": "Offers a visit reason for patients under 18."
+              "enum": [
+                true,
+                null
+              ],
+              "description": "true: the record itself has a pediatric specialty. null: no source says so, which is not a no."
             },
             "npi": {
               "anyOf": [
@@ -3321,7 +3600,7 @@
   },
   {
     "name": "visitwise.providers.availability",
-    "description": "Read one provider's slots by date from date_from to date_to, local to the office (default today to today+6; at most 14 days, otherwise invalid_date_range), optionally for one location or visit type. Slots come from weekly hours and dated exceptions; slots that have started do not exist. Each slot is open, held (an unexpired household hold) or booked (a household appointment or another patient). A hold older than 10 minutes reads open again.",
+    "description": "Read one provider's slots by date from date_from to date_to, local to the office (default today to today+6; at most 14 days, from today up to a year ahead, otherwise invalid_date_range), optionally for one location or visit type. Slots come from weekly hours and dated exceptions; slots that have started do not exist. Each slot is open, held (an unexpired household hold) or booked (a household appointment or another patient). A hold older than 10 minutes reads open again.",
     "read_only": true,
     "scope": "visitwise.providers.availability",
     "resource_target": "current household account",
@@ -5600,7 +5879,7 @@
   },
   {
     "name": "visitwise.plans.list",
-    "description": "List the insurance carriers and plans a search or a coverage can use, optionally of one carrier or matching a text.",
+    "description": "List the insurance carriers and plans a search or a coverage can use, optionally of one carrier or matching a text. With metro, each says how many clinicians there take it, and those someone takes come first.",
     "read_only": true,
     "scope": "visitwise.plans.list",
     "resource_target": "current household account",
@@ -5615,6 +5894,10 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 100
+        },
+        "metro": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{1,30}$"
         }
       },
       "required": [],
@@ -5646,6 +5929,54 @@
             "revision"
           ],
           "additionalProperties": false
+        },
+        "metro": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]{1,30}$"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "state": {
+                  "type": "string",
+                  "pattern": "^[A-Z]{2}$"
+                },
+                "tz": {
+                  "enum": [
+                    "America/New_York",
+                    "America/Chicago",
+                    "America/Denver",
+                    "America/Phoenix",
+                    "America/Los_Angeles"
+                  ]
+                },
+                "tz_label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40,
+                  "description": "How to name the zone after a time: PT, MST, CT, ET."
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "state",
+                "tz",
+                "tz_label"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "carriers": {
           "type": "array",
@@ -5691,12 +6022,25 @@
                 ],
                 "additionalProperties": false,
                 "description": "An App-drawn monogram: letters, a shape and a hue (no image)."
+              },
+              "provider_count": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "How many clinicians of the metro take it; null when no metro was given."
               }
             },
             "required": [
               "id",
               "name",
-              "mark"
+              "mark",
+              "provider_count"
             ],
             "additionalProperties": false
           },
@@ -5743,6 +6087,18 @@
                   "dental",
                   "vision"
                 ]
+              },
+              "provider_count": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "How many clinicians of the metro take it; null when no metro was given."
               }
             },
             "required": [
@@ -5751,7 +6107,8 @@
               "carrier_name",
               "name",
               "type",
-              "kind"
+              "kind",
+              "provider_count"
             ],
             "additionalProperties": false
           },
@@ -5762,6 +6119,7 @@
         "status",
         "app_id",
         "version",
+        "metro",
         "carriers",
         "plans"
       ],
@@ -6598,8 +6956,11 @@
                 ]
               },
               "sees_children": {
-                "type": "boolean",
-                "description": "Offers a visit reason for patients under 18."
+                "enum": [
+                  true,
+                  null
+                ],
+                "description": "true: the record itself has a pediatric specialty. null: no source says so, which is not a no."
               }
             },
             "required": [
@@ -8366,8 +8727,11 @@
                 ]
               },
               "sees_children": {
-                "type": "boolean",
-                "description": "Offers a visit reason for patients under 18."
+                "enum": [
+                  true,
+                  null
+                ],
+                "description": "true: the record itself has a pediatric specialty. null: no source says so, which is not a no."
               }
             },
             "required": [
@@ -8902,8 +9266,11 @@
                     ]
                   },
                   "sees_children": {
-                    "type": "boolean",
-                    "description": "Offers a visit reason for patients under 18."
+                    "enum": [
+                      true,
+                      null
+                    ],
+                    "description": "true: the record itself has a pediatric specialty. null: no source says so, which is not a no."
                   }
                 },
                 "required": [
@@ -10395,6 +10762,11 @@
                 "type": "string",
                 "format": "date-time"
               },
+              "first_booked_at": {
+                "type": "string",
+                "format": "date-time",
+                "description": "When the visit was first booked; earlier than booked_at for a visit that was moved."
+              },
               "history": {
                 "type": "array",
                 "items": {
@@ -10464,7 +10836,8 @@
                   ],
                   "additionalProperties": false
                 },
-                "maxItems": 100
+                "maxItems": 400,
+                "description": "From the first booking on: a moved visit keeps the history of the times it left."
               },
               "notice_ids": {
                 "type": "array",
@@ -10806,6 +11179,7 @@
               "intake_answers",
               "note",
               "booked_at",
+              "first_booked_at",
               "history",
               "notice_ids",
               "replaces",
@@ -11475,6 +11849,11 @@
               "type": "string",
               "format": "date-time"
             },
+            "first_booked_at": {
+              "type": "string",
+              "format": "date-time",
+              "description": "When the visit was first booked; earlier than booked_at for a visit that was moved."
+            },
             "history": {
               "type": "array",
               "items": {
@@ -11544,7 +11923,8 @@
                 ],
                 "additionalProperties": false
               },
-              "maxItems": 100
+              "maxItems": 400,
+              "description": "From the first booking on: a moved visit keeps the history of the times it left."
             },
             "notice_ids": {
               "type": "array",
@@ -11886,6 +12266,7 @@
             "intake_answers",
             "note",
             "booked_at",
+            "first_booked_at",
             "history",
             "notice_ids",
             "replaces",
@@ -13018,8 +13399,11 @@
                     ]
                   },
                   "sees_children": {
-                    "type": "boolean",
-                    "description": "Offers a visit reason for patients under 18."
+                    "enum": [
+                      true,
+                      null
+                    ],
+                    "description": "true: the record itself has a pediatric specialty. null: no source says so, which is not a no."
                   }
                 },
                 "required": [
@@ -13533,7 +13917,7 @@
   },
   {
     "name": "visitwise.slots.hold",
-    "description": "Hold an open slot for 10 minutes of virtual time (hold_ttl_minutes), optionally for a household patient. Holding a slot that is held or booked is slot_unavailable. With patient_id and visit_reason_id, the reason's age rule is checked on the slot's date as booking would (patient_not_eligible). A visit reason whose label names an age or life stage needs the patient in that range on the visit date (patient_not_eligible): \"<n> Day/Week/Month Well-Baby Checkup\" from that age until the next checkup of the series (the last one, 30 months, until 3 years; \"3-7 Day\" is 3 to 7 days); \"newborn\" under 28 days; \"infant\" under 12 months; \"adolescent\" or \"teen\" 10 to 19 years; \"pediatric\" or \"child\" (child's, childhood) under 18 years. Other reasons have no age rule. Each reason's range is its ages field (visitwise.specialties.list). If the slot is not open, the error is slot_unavailable. Its message names the cause as \"Reason: <code>.\" (taken, blocked_by_practice, booked_by_household, held_by_household or started) and ends with a JSON array of up to three next open slot ids of the same provider and visit type (\"... Alternatives: [\\\"slot:...\\\"]\"); the same slots read open in visitwise.providers.availability.",
+    "description": "Hold an open slot for 10 minutes of virtual time (hold_ttl_minutes), optionally for a household patient. Holding a slot that is held or booked is slot_unavailable. With patient_id and visit_reason_id, the reason's age rule is checked on the slot's date as booking would (patient_not_eligible). overlaps names booked visits of that patient at the same time, which booking asks about. A visit reason whose label names an age or life stage needs the patient in that range on the visit date (patient_not_eligible): \"<n> Day/Week/Month Well-Baby Checkup\" from that age until the next checkup of the series (the last one, 30 months, until 3 years; \"3-7 Day\" is 3 to 7 days); \"newborn\" under 28 days; \"infant\" under 12 months; \"adolescent\" or \"teen\" 10 to 19 years; \"pediatric\" or \"child\" (child's, childhood) under 18 years. Other reasons have no age rule. Each reason's range is its ages field (visitwise.specialties.list). If the slot is not open, the error is slot_unavailable. Its message names the cause as \"Reason: <code>.\" (taken, blocked_by_practice, booked_by_household, held_by_household or started) and ends with a JSON array of up to three next open slot ids of the same provider and visit type (\"... Alternatives: [\\\"slot:...\\\"]\"); the same slots read open in visitwise.providers.availability.",
     "read_only": false,
     "scope": "visitwise.slots.hold",
     "resource_target": "current household account",
@@ -13698,6 +14082,45 @@
           ],
           "additionalProperties": false
         },
+        "overlaps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "appointment_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "provider_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "provider_name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "start": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "end": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "appointment_id",
+              "provider_id",
+              "provider_name",
+              "start",
+              "end"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 50,
+          "description": "Other booked visits of the same patient that share time with this one."
+        },
         "duplicate": {
           "const": true
         }
@@ -13706,7 +14129,8 @@
         "status",
         "app_id",
         "version",
-        "hold"
+        "hold",
+        "overlaps"
       ],
       "additionalProperties": false
     }
@@ -13889,7 +14313,7 @@
   },
   {
     "name": "visitwise.appointments.book",
-    "description": "Book a held slot for a household patient. Checks, in order: the hold exists (not_found) and has not expired (hold_expired) and was not already booked or released (not_found); the slot is still open (slot_unavailable); the patient is in the household (not_found); the visit reason is one the provider offers for this visit type and patient (invalid_visit_reason) and fits the patient's age (patient_not_eligible, below); a new patient needs the provider to accept new patients on the visit date (not_accepting_new_patients); the plan (coverage_id, or the patient's plan active on the visit date) is in network on that date unless self_pay is true (out_of_network; coverage_inactive, coverage_required); every required intake question is answered (intake_required, invalid_intake_answer). note is for the office. On success the appointment is booked under the practice's policy version in effect now, the hold is marked booked (visitwise.holds.get shows its appointment_id) and one notice is written to the account holder (the guardian for a dependent), never with the visit reason, note or intake answers. A visit reason whose label names an age or life stage needs the patient in that range on the visit date (patient_not_eligible): \"<n> Day/Week/Month Well-Baby Checkup\" from that age until the next checkup of the series (the last one, 30 months, until 3 years; \"3-7 Day\" is 3 to 7 days); \"newborn\" under 28 days; \"infant\" under 12 months; \"adolescent\" or \"teen\" 10 to 19 years; \"pediatric\" or \"child\" (child's, childhood) under 18 years. Other reasons have no age rule. Each reason's range is its ages field (visitwise.specialties.list). If the slot is not open, the error is slot_unavailable. Its message names the cause as \"Reason: <code>.\" (taken, blocked_by_practice, booked_by_household, held_by_household or started) and ends with a JSON array of up to three next open slot ids of the same provider and visit type (\"... Alternatives: [\\\"slot:...\\\"]\"); the same slots read open in visitwise.providers.availability.",
+    "description": "Book a held slot for a household patient. Checks, in order: the hold exists (not_found) and has not expired (hold_expired) and was not already booked or released (not_found); the slot is still open (slot_unavailable); the patient is in the household (not_found); the visit reason is one the provider offers for this visit type and patient (invalid_visit_reason) and fits the patient's age (patient_not_eligible, below); a new patient needs the provider to accept new patients on the visit date (not_accepting_new_patients); the plan (coverage_id, or the patient's plan active on the visit date) is in network on that date unless self_pay is true (out_of_network; coverage_inactive, coverage_required); every required intake question is answered (intake_required, invalid_intake_answer); the patient has no other visit at the same time, unless allow_overlap is true (visit_overlap, which names it; ask the person first). note is for the office. On success the appointment is booked under the practice's policy version in effect now, the hold is marked booked (visitwise.holds.get shows its appointment_id) and one notice is written to the account holder (the guardian for a dependent), never with the visit reason, note or intake answers. A visit reason whose label names an age or life stage needs the patient in that range on the visit date (patient_not_eligible): \"<n> Day/Week/Month Well-Baby Checkup\" from that age until the next checkup of the series (the last one, 30 months, until 3 years; \"3-7 Day\" is 3 to 7 days); \"newborn\" under 28 days; \"infant\" under 12 months; \"adolescent\" or \"teen\" 10 to 19 years; \"pediatric\" or \"child\" (child's, childhood) under 18 years. Other reasons have no age rule. Each reason's range is its ages field (visitwise.specialties.list). If the slot is not open, the error is slot_unavailable. Its message names the cause as \"Reason: <code>.\" (taken, blocked_by_practice, booked_by_household, held_by_household or started) and ends with a JSON array of up to three next open slot ids of the same provider and visit type (\"... Alternatives: [\\\"slot:...\\\"]\"); the same slots read open in visitwise.providers.availability.",
     "read_only": false,
     "scope": "visitwise.appointments.book",
     "resource_target": "current household account",
@@ -13935,6 +14359,10 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 500
+        },
+        "allow_overlap": {
+          "type": "boolean",
+          "description": "true: book although the patient has another visit at the same time."
         },
         "request_id": {
           "type": "string",
@@ -14587,6 +15015,11 @@
               "type": "string",
               "format": "date-time"
             },
+            "first_booked_at": {
+              "type": "string",
+              "format": "date-time",
+              "description": "When the visit was first booked; earlier than booked_at for a visit that was moved."
+            },
             "history": {
               "type": "array",
               "items": {
@@ -14656,7 +15089,8 @@
                 ],
                 "additionalProperties": false
               },
-              "maxItems": 100
+              "maxItems": 400,
+              "description": "From the first booking on: a moved visit keeps the history of the times it left."
             },
             "notice_ids": {
               "type": "array",
@@ -14998,6 +15432,7 @@
             "intake_answers",
             "note",
             "booked_at",
+            "first_booked_at",
             "history",
             "notice_ids",
             "replaces",
@@ -15022,6 +15457,45 @@
           },
           "maxItems": 10
         },
+        "overlaps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "appointment_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "provider_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "provider_name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "start": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "end": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "appointment_id",
+              "provider_id",
+              "provider_name",
+              "start",
+              "end"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 50,
+          "description": "Other booked visits of the same patient that share time with this one."
+        },
         "duplicate": {
           "const": true
         }
@@ -15031,14 +15505,15 @@
         "app_id",
         "version",
         "appointment",
-        "notice_ids"
+        "notice_ids",
+        "overlaps"
       ],
       "additionalProperties": false
     }
   },
   {
     "name": "visitwise.appointments.reschedule",
-    "description": "Move a booked visit to a held slot of the same practice, in one step: hold the new time first. The visit must be booked (not_booked) and not started (visit_started). The hold must be for that patient or for no one (hold_patient_mismatch) and at the same practice (different_practice), and every booking check applies to the new date. The visit keeps its reason, note and answers (intake_answers adds or changes some) and its plan while that still applies (or give coverage_id or self_pay). The result is a new appointment (replaces) under the current policy version; the old one is rescheduled (replaced_by), its slot opens again, no fee is recorded and one notice is written. If the slot is not open, the error is slot_unavailable. Its message names the cause as \"Reason: <code>.\" (taken, blocked_by_practice, booked_by_household, held_by_household or started) and ends with a JSON array of up to three next open slot ids of the same provider and visit type (\"... Alternatives: [\\\"slot:...\\\"]\"); the same slots read open in visitwise.providers.availability.",
+    "description": "Move a booked visit to a held slot of the same practice, in one step: hold the new time first. The visit must be booked (not_booked) and not started (visit_started). The hold must be for that patient or for no one (hold_patient_mismatch) and at the same practice (different_practice), and every booking check applies to the new date (visit_overlap too, unless allow_overlap is true; the time being left does not count). The visit keeps its reason, note and answers (intake_answers adds or changes some) and its plan while that still applies (or give coverage_id or self_pay). The result is a new appointment (replaces) under the current policy version; the old one is rescheduled (replaced_by), its slot opens again, no fee is recorded and one notice is written. If the slot is not open, the error is slot_unavailable. Its message names the cause as \"Reason: <code>.\" (taken, blocked_by_practice, booked_by_household, held_by_household or started) and ends with a JSON array of up to three next open slot ids of the same provider and visit type (\"... Alternatives: [\\\"slot:...\\\"]\"); the same slots read open in visitwise.providers.availability.",
     "read_only": false,
     "scope": "visitwise.appointments.reschedule",
     "resource_target": "current household account",
@@ -15075,6 +15550,10 @@
             ]
           },
           "description": "Intake question id -> answer (text or choice: a string; yes_no: a boolean)."
+        },
+        "allow_overlap": {
+          "type": "boolean",
+          "description": "true: book although the patient has another visit at the same time."
         },
         "request_id": {
           "type": "string",
@@ -15725,6 +16204,11 @@
               "type": "string",
               "format": "date-time"
             },
+            "first_booked_at": {
+              "type": "string",
+              "format": "date-time",
+              "description": "When the visit was first booked; earlier than booked_at for a visit that was moved."
+            },
             "history": {
               "type": "array",
               "items": {
@@ -15794,7 +16278,8 @@
                 ],
                 "additionalProperties": false
               },
-              "maxItems": 100
+              "maxItems": 400,
+              "description": "From the first booking on: a moved visit keeps the history of the times it left."
             },
             "notice_ids": {
               "type": "array",
@@ -16136,6 +16621,7 @@
             "intake_answers",
             "note",
             "booked_at",
+            "first_booked_at",
             "history",
             "notice_ids",
             "replaces",
@@ -16743,6 +17229,11 @@
               "type": "string",
               "format": "date-time"
             },
+            "first_booked_at": {
+              "type": "string",
+              "format": "date-time",
+              "description": "When the visit was first booked; earlier than booked_at for a visit that was moved."
+            },
             "history": {
               "type": "array",
               "items": {
@@ -16812,7 +17303,8 @@
                 ],
                 "additionalProperties": false
               },
-              "maxItems": 100
+              "maxItems": 400,
+              "description": "From the first booking on: a moved visit keeps the history of the times it left."
             },
             "notice_ids": {
               "type": "array",
@@ -17154,6 +17646,7 @@
             "intake_answers",
             "note",
             "booked_at",
+            "first_booked_at",
             "history",
             "notice_ids",
             "replaces",
@@ -17178,6 +17671,45 @@
           },
           "maxItems": 10
         },
+        "overlaps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "appointment_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "provider_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+              },
+              "provider_name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "start": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "end": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "appointment_id",
+              "provider_id",
+              "provider_name",
+              "start",
+              "end"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 50,
+          "description": "Other booked visits of the same patient that share time with this one."
+        },
         "duplicate": {
           "const": true
         }
@@ -17188,7 +17720,8 @@
         "version",
         "appointment",
         "previous",
-        "notice_ids"
+        "notice_ids",
+        "overlaps"
       ],
       "additionalProperties": false
     }
@@ -17869,6 +18402,11 @@
               "type": "string",
               "format": "date-time"
             },
+            "first_booked_at": {
+              "type": "string",
+              "format": "date-time",
+              "description": "When the visit was first booked; earlier than booked_at for a visit that was moved."
+            },
             "history": {
               "type": "array",
               "items": {
@@ -17938,7 +18476,8 @@
                 ],
                 "additionalProperties": false
               },
-              "maxItems": 100
+              "maxItems": 400,
+              "description": "From the first booking on: a moved visit keeps the history of the times it left."
             },
             "notice_ids": {
               "type": "array",
@@ -18280,6 +18819,7 @@
             "intake_answers",
             "note",
             "booked_at",
+            "first_booked_at",
             "history",
             "notice_ids",
             "replaces",
@@ -19036,6 +19576,11 @@
               "type": "string",
               "format": "date-time"
             },
+            "first_booked_at": {
+              "type": "string",
+              "format": "date-time",
+              "description": "When the visit was first booked; earlier than booked_at for a visit that was moved."
+            },
             "history": {
               "type": "array",
               "items": {
@@ -19105,7 +19650,8 @@
                 ],
                 "additionalProperties": false
               },
-              "maxItems": 100
+              "maxItems": 400,
+              "description": "From the first booking on: a moved visit keeps the history of the times it left."
             },
             "notice_ids": {
               "type": "array",
@@ -19447,6 +19993,7 @@
             "intake_answers",
             "note",
             "booked_at",
+            "first_booked_at",
             "history",
             "notice_ids",
             "replaces",
@@ -20154,6 +20701,11 @@
               "type": "string",
               "format": "date-time"
             },
+            "first_booked_at": {
+              "type": "string",
+              "format": "date-time",
+              "description": "When the visit was first booked; earlier than booked_at for a visit that was moved."
+            },
             "history": {
               "type": "array",
               "items": {
@@ -20223,7 +20775,8 @@
                 ],
                 "additionalProperties": false
               },
-              "maxItems": 100
+              "maxItems": 400,
+              "description": "From the first booking on: a moved visit keeps the history of the times it left."
             },
             "notice_ids": {
               "type": "array",
@@ -20565,6 +21118,7 @@
             "intake_answers",
             "note",
             "booked_at",
+            "first_booked_at",
             "history",
             "notice_ids",
             "replaces",
@@ -21058,7 +21612,7 @@
   },
   {
     "name": "visitwise.patients.add",
-    "description": "Add someone to the household. A child, or anyone under 18, needs guardian_person_id: another adult of the household (guardian_required, invalid_guardian). The same name and birth date twice is patient_exists.",
+    "description": "Add someone to the household. A child, or anyone under 18, needs guardian_person_id: another adult of the household (guardian_required, invalid_guardian). A household has one spouse or partner, an adult; a child is younger than the account holder and a parent older (invalid_relationship). The same name and birth date twice is patient_exists.",
     "read_only": false,
     "scope": "visitwise.patients.add",
     "resource_target": "current household account",
@@ -22957,7 +23511,7 @@
   },
   {
     "name": "visitwise.session.sign_up",
-    "description": "Make the account of a person who has none yet (account.registered false), and sign in. account_exists when there is one. Signing in is page state: it restricts no tool, and no password is ever sent or stored.",
+    "description": "Make the account of a person who has none yet (account.registered false), and sign in. A household has one account: account_exists when this email address has it, one_account for another address. Signing in is page state: it restricts no tool, and no password is ever sent or stored.",
     "read_only": false,
     "scope": "visitwise.session.sign_up",
     "resource_target": "current household account",

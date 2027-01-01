@@ -12,6 +12,9 @@ const takesCarrier = (ix, provider, carrierId, d) =>
   provider.accepted_plans.some(a => ix.plans.get(a.plan_id)?.carrier_id === carrierId && activeOn(a, d)) ||
   (provider.accepted_carriers || []).some(a => a.carrier_id === carrierId && activeOn(a, d));
 
+// Whether a published record puts the provider in network on d for a plan that `of` picks (the others are Visitwise's own).
+const publishedOn = (provider, of, d) => provider.accepted_plans.some(a => of(a) && activeOn(a, d) && (a.source ?? 'published') === 'published');
+
 // A patient may have one medical, one dental and one vision plan at a time. The plans active on d, medical first.
 const KIND_ORDER = {medical: 0, dental: 1, vision: 2};
 const coveragesOn = (ix, patient, d) => patient.coverages.filter(c => activeOn(c, d))
@@ -31,6 +34,11 @@ function acceptingOn(provider, d) {
   }
   return current ? current.accepting : false;
 }
+// The patient's other booked visits that share time with [start, end): nobody is in two places at once. `except`: a visit that
+// is about to move.
+const overlapping = (ix, patientId, start, end, except = null) => ix.data.appointments
+  .filter(a => a.patient_id === patientId && a.status === 'booked' && a.id !== except && Date.parse(a.start) < Date.parse(end) && Date.parse(start) < Date.parse(a.end))
+  .map(a => ({appointment_id: a.id, provider_id: a.provider_id, provider_name: ix.published.get(a.provider_id).display_name, start: a.start, end: a.end}));
 // Practices where the patient had a completed visit that started before `beforeMs`.
 function seenAt(ix, patient, beforeMs) {
   const out = new Set();
@@ -42,4 +50,4 @@ function seenAt(ix, patient, beforeMs) {
 // Returning when the patient has a completed visit at the same practice that started before `beforeMs`.
 const patientStatus = (ix, patient, practiceId, beforeMs) => (seenAt(ix, patient, beforeMs).has(practiceId) ? 'returning' : 'new');
 
-module.exports = {inNetwork, acceptsInRange, takesCarrier, coveragesOn, coverageOn, acceptingOn, seenAt, patientStatus};
+module.exports = {overlapping, inNetwork, publishedOn, acceptsInRange, takesCarrier, coveragesOn, coverageOn, acceptingOn, seenAt, patientStatus};

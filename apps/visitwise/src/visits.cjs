@@ -34,6 +34,7 @@ function reschedule(ctx, data, args) {
   const keepsSelfPay = old.coverage.self_pay === true && !args.coverage_id;
   const visit = booking.checkVisit(ix, ctx, {slot, patientId: old.patient_id, reasonId: old.visit_reason_id, answers,
     choice: {coverage_id: args.coverage_id, self_pay: args.self_pay === true || (args.self_pay === undefined && keepsSelfPay)}, preferred: old.coverage.coverage_id});
+  const overlaps = booking.checkOverlap(ix, {slot, patientId: old.patient_id, allowed: args.allow_overlap === true, except: old.id});
   const next = booking.newAppointment(ix, ctx, data, {slot, visit, answers, note: old.note});
   next.replaces = old.id;
   old.status = 'rescheduled';
@@ -46,7 +47,7 @@ function reschedule(ctx, data, args) {
   catalog.invalidate(data);
   log(ctx, 'visitwise.appointment.rescheduled', {appointment_id: next.id, replaces: old.id, hold_id: hold.id, notice_id: notice.id});
   const after = catalog.index(data);
-  return {appointment: appointments.view(after, ctx, next), previous: appointments.view(after, ctx, old), notice_ids: [notice.id]};
+  return {appointment: appointments.view(after, ctx, next), previous: appointments.view(after, ctx, old), notice_ids: [notice.id], overlaps};
 }
 
 function cancel(ctx, data, args) {

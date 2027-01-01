@@ -71,7 +71,8 @@ test('sign-up: a person without an account makes one, in any covered city, and c
   refuses(f, () => f.call(T('session.sign_up'), {...FORM, home_zip: '94105'}), 'not_found');
   const out = f.call(T('session.sign_up'), FORM);
   assert.deepEqual([out.account.registered, out.holder.patient_id, out.home.metro.id, out.session.signed_in, out.account.created_at], [true, 'pat-001', 'chicago', true, '2026-12-19T11:00:00-06:00']);
-  refuses(f, () => f.call(T('session.sign_up'), {...FORM, email: 'second@example.com'}), 'account_exists');
+  refuses(f, () => f.call(T('session.sign_up'), {...FORM, email: 'second@example.com'}), 'one_account');
+  refuses(f, () => f.call(T('session.sign_up'), FORM), 'account_exists');
   const plan = f.call(T('insurance.set'), {patient_id: 'pat-001', action: 'add', plan_id: 'cobaltcare-ppo-silver', member_id: 'CCS-1'  + '000-1'}).coverage;
   assert.equal(plan.from, '2026-12-19');
   const slot = f.call(T('search'), {patient_id: 'pat-001', specialty_id: 'family-physicians'}).results[0].next_open;

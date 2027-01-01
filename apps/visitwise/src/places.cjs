@@ -1,10 +1,10 @@
 'use strict';
-// Where a search looks: a ZIP, a city, a neighborhood or New York borough, or a whole metro. Without one, the account's home
-// ZIP. ZIP centroids and neighborhoods are the ZIP table's (data/zcta.json); the middle of a city or neighborhood is that of its
-// offices. Distances are great-circle miles.
+// Where a search looks: a ZIP, a town, a neighborhood or New York borough, or a whole metro. Without one, the account's home
+// ZIP. ZIP centroids are the ZIP table's (data/zcta.json), the points of towns and neighborhoods those of data/places.json; the
+// middle of a place without a point is that of its offices, or of its ZIPs. Distances are great-circle miles.
 const {fail, fold, byText} = require('./common.cjs');
 
-const DEFAULT_RADIUS = 10;    // miles around a ZIP
+const DEFAULT_RADIUS = 10;    // miles around a ZIP, a town or a neighborhood
 const EARTH_MILES = 3958.7613;
 const rad = x => x * Math.PI / 180;
 function miles(a, b) {
@@ -56,45 +56,53 @@ function neighborhoods(ix, part) {
   });
 }
 const inNeighborhood = (ix, key) => l => fold(ix.pkg.zcta.get(l.zip)?.neighborhood || '') === key;
-
-// What a name means inside one metro: a city offices are in, or else a neighborhood they are in. `has` tells whether an office is.
-function withOffices(ix, metro, key) {
-  const part = ix.store.part(metro.id), city = part.cities().find(c => fold(c.name) === key);
-  if (city) return {metro, ...city, has: l => fold(l.city) === key};
-  const hood = neighborhoods(ix, part).find(h => fold(h.name) === key);
-  return hood ? {metro, ...hood, has: inNeighborhood(ix, key)} : null;
-}
-// A city or neighborhood of the ZIP table that no office is in: an empty place, not an unknown one.
-function withoutOffices(ix, metro, key) {
-  for (const field of ['city', 'neighborhood']) {
-    const rows = [...ix.pkg.zcta.values()].filter(r => r[field] && fold(r[field]) === key && metroOfZip(ix, r)?.id === metro.id);
-    if (rows.length) { const [lat, lng] = middle(rows); return {metro, name: rows[0][field], state: metro.state, lat, lng, has: () => false}; }
-  }
-  return null;
-}
 const isMetroName = (metro, key) => fold(metro.name) === key || fold(metro.name).replace(/ city$/, '') === key;
 
-// "Brooklyn", "Queens, NY", "The Bronx" or a metro's own name. Where offices are comes first; a name that several metros have
-// is refused with the choices, never guessed, unless a metro or a state is given.
-function find(ix, text, metros) {
-  const m = /^(.*?)(?:,\s*([A-Za-z]{2}))?$/.exec(text.trim()), full = fold(m[1]).trim(), state = m[2] ? m[2].toUpperCase() : null;
-  const among = metros.filter(x => !state || x.state === state);
-  for (const key of full.startsWith('the ') ? [full, full.slice(4)] : [full]) if (key) {
-    for (const look of [withOffices, (_ix, x) => (isMetroName(x, key) ? {metro: x, whole: true} : null), withoutOffices]) {
-      const found = among.map(x => look(ix, x, key)).filter(Boolean);
-      if (found.length > 1) {
-        fail('ambiguous_place', '"' + text.trim() + '" is the name of ' + found.length + ' places: ' + found.map(p => (p.name || p.metro.name) + ', ' + p.metro.state + ' (metro ' + p.metro.id + ')').join('; ') + '. Say which with metro, or a state after a comma.');
-      }
-      if (found.length) return found[0];
-    }
+// What a name means inside one metro, the surest reading first: a town offices are in, a neighborhood or borough they are in,
+// the metro's own name, a row of data/places.json (towns, boroughs and neighborhoods of the city, by their names and other
+// spellings), and last a name of the ZIP table. `has` tells whether an office is in it by its address; a place that no address
+// names reaches one mile around its point. `itself`: the metro's main city and a borough, which are too large for a circle
+// around their middle, so their name means the place itself; every other place means the usual distance around it.
+function inMetro(ix, metro, key) {
+  const part = ix.store.part(metro.id), row = (ix.pkg.placesOf.get(metro.id + '|' + key) || [])[0] || null;
+  const point = row && {lat: row.lat, lng: row.lng, zip: row.zip}, main = isMetroName(metro, key);
+  // The ZIP table's neighborhoods are the boroughs in New York, where a borough can also be the city of an address (Brooklyn).
+  const hood = neighborhoods(ix, part).find(h => fold(h.name) === key), borough = metro.id === 'nyc' && (row ? row.kind === 'borough' : Boolean(hood));
+  const city = borough && hood ? null : part.cities().find(c => fold(c.name) === key);
+  if (city) return {metro, ...city, ...point, has: l => fold(l.city) === key, offices: true, itself: main || borough};
+  if (hood) return {metro, ...hood, ...(borough ? null : point), has: inNeighborhood(ix, key), offices: true, itself: borough};
+  if (main) return {metro, whole: true, offices: true};
+  if (row) return {metro, name: row.name, state: metro.state, ...point, has: l => miles(row, l) <= 1, itself: borough};
+  for (const field of ['city', 'neighborhood']) {
+    const rows = [...ix.pkg.zcta.values()].filter(r => r[field] && fold(r[field]) === key && metroOfZip(ix, r)?.id === metro.id);
+    if (rows.length) { const [lat, lng] = middle(rows); return {metro, name: rows[0][field], state: metro.state, lat, lng, has: () => false, itself: metro.id === 'nyc' && field === 'neighborhood'}; }
   }
   return null;
 }
-function cityPlace(ix, text, metro, radius) {
+
+// "Brooklyn", "Santa Monica", "Park Slope, NY", "The Bronx" or a metro's own name. Where several metros have the name, the
+// account's home wins, and the answer names the others; away from home the one place with offices, and else the choices
+// (ambiguous_place), never a guess. A metro or a state settles it.
+function find(ix, text, metros) {
+  const m = /^(.*?)(?:,\s*([A-Za-z]{2}))?$/.exec(text.trim()), full = fold(m[1]).trim().replace(/\s+/g, ' '), state = m[2] ? m[2].toUpperCase() : null;
+  const among = metros.filter(x => !state || x.state === state), nameOf = p => p.name || p.metro.name;
+  for (const key of full.startsWith('the ') ? [full, full.slice(4)] : [full]) if (key) {
+    const found = among.map(x => inMetro(ix, x, key)).filter(Boolean);
+    if (!found.length) continue;
+    const home = found.length > 1 && found.find(p => p.metro.id === ix.home.id), sure = found.filter(p => p.offices);
+    const pick = found.length === 1 ? found[0] : home || (sure.length === 1 ? sure[0] : null);
+    if (pick) return {...pick, others: found.filter(p => p !== pick).map(p => ({label: nameOf(p) + ', ' + p.metro.state, city: nameOf(p), metro_id: p.metro.id}))};
+    fail('ambiguous_place', '"' + text.trim() + '" is the name of ' + found.length + ' places: ' + found.map(p => nameOf(p) + ', ' + p.metro.state + ' (metro ' + p.metro.id + ')').join('; ') + '. Say which with metro, or a state after a comma.');
+  }
+  return null;
+}
+function cityPlace(ix, text, metro, radius, only) {
   const p = find(ix, text, metro ? [metro] : [...ix.store.metros.values()]);
   if (!p) fail('not_found', 'No city or neighborhood Visitwise covers is called "' + text + '"' + (metro ? ' in ' + metro.name : '') + '.');
-  if (p.whole) return metroPlace(p.metro, radius);
-  return {metro: p.metro, city: p.name, state: p.state, zip: null, lat: p.lat, lng: p.lng, radius: radius ?? null, label: p.name + ', ' + p.state, within: radius ? null : p.has};
+  if (p.whole) return {...metroPlace(p.metro, radius), others: p.others};
+  const inside = !radius && (only || p.itself);
+  return {metro: p.metro, city: p.name, state: p.state, zip: null, lat: p.lat, lng: p.lng, radius: inside ? null : radius ?? DEFAULT_RADIUS, label: p.name + ', ' + p.state,
+    within: inside ? p.has : null, others: p.others};
 }
 // For the browse pages: whether an office of the metro is in the city or neighborhood named.
 function officeIn(ix, metro, text) {
@@ -103,15 +111,26 @@ function officeIn(ix, metro, text) {
   return p.whole ? () => true : p.has;
 }
 
-function resolve(ix, {metro = null, city = null, zip = null, radius_miles = null}) {
+function resolve(ix, {metro = null, city = null, zip = null, radius_miles = null, city_only = false}) {
   const m = metro === null ? null : ix.store.metros.get(metro);
   if (metro !== null && !m) fail('not_found', 'Visitwise has no city with the id ' + metro + '.');
   if (zip !== null) return zipPlace(ix, zip, m, radius_miles);
-  if (city !== null) return cityPlace(ix, city, m, radius_miles);
+  if (city !== null) return cityPlace(ix, city, m, radius_miles, city_only);
   if (m) return metroPlace(m, radius_miles);
   return zipPlace(ix, ix.data.home_zip, null, radius_miles);
 }
-const view = (ix, p) => ({metro: require('./catalog.cjs').metroRef(p.metro), city: p.city, state: p.state, zip: p.zip, lat: p.lat, lng: p.lng,
-  radius_miles: p.radius, label: p.label});
 
-module.exports = {resolve, view, zipRow, miles, metroOfZip, neighborhoods, officeIn, DEFAULT_RADIUS};
+// Places whose name, or a word of it, starts with what was typed: those of the metro first, then the larger ones. A name that
+// is in several metros is listed once for each.
+function suggest(ix, text, metro, limit) {
+  const key = fold(text).trim().replace(/,\s*[a-z]{2}$/, '');
+  if (key.length < 2) return [];
+  const rows = ix.pkg.places.filter(p => ix.store.metros.has(p.metro_id) && [p.name, ...p.aka].some(n => { const x = fold(n); return x.startsWith(key) || x.includes(' ' + key); }));
+  const KIND = {city: 0, borough: 0, neighborhood: 1}, rank = p => (p.metro_id === metro.id ? 0 : 10) + (fold(p.name).startsWith(key) ? 0 : 4) + KIND[p.kind];
+  return rows.map((p, i) => ({p, i})).sort((a, b) => rank(a.p) - rank(b.p) || a.i - b.i).filter((x, i, all) => all.findIndex(y => y.p.name === x.p.name && y.p.metro_id === x.p.metro_id) === i)
+    .slice(0, limit).map(({p}) => ({name: p.name, state: p.state, metro_id: p.metro_id, kind: p.kind, within: p.within, zip: p.zip}));
+}
+const view = (ix, p) => ({metro: require('./catalog.cjs').metroRef(p.metro), city: p.city, state: p.state, zip: p.zip, lat: p.lat, lng: p.lng,
+  radius_miles: p.radius, city_only: Boolean(p.within), label: p.label, others: p.others || []});
+
+module.exports = {resolve, view, suggest, zipRow, miles, metroOfZip, neighborhoods, officeIn, DEFAULT_RADIUS};

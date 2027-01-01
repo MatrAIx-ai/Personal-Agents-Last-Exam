@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const packageData = require('../../src/data.cjs');
 const catalog = require('../../src/catalog.cjs');
 const availability = require('../../src/availability.cjs');
-const {fixture, TEST_CATALOG, T, MIA, HUI, refuses, openSlot} = require('./util.cjs');
+const {fixture, catalogWith, TEST_CATALOG, T, MIA, HUI, refuses, openSlot} = require('./util.cjs');
 const {dateRange, addDays} = require('../../src/common.cjs');
 
 const ids = out => out.results.map(r => r.provider.id);
@@ -58,7 +58,8 @@ test('filters: time of day, weekdays, children, hospital, practice and insurer',
   const weekend = f.call(T('search'), {...week, weekdays: [7, 6]});
   assert.deepEqual(weekend.filters_applied.weekdays, [6, 7]);
   assert.ok(weekend.results.length && weekend.results.every(r => ['2026-12-19', '2026-12-20'].includes(day(r)) && r.days.every(d => ['2026-12-19', '2026-12-20'].includes(d.date) || d.open_count === 0)));
-  assert.deepEqual(new Set(ids(f.call(T('search'), {...week, sees_children: true}))), new Set(['prv-001', 'prv-002', 'prv-003']), 'those who offer a reason for children');
+  const kids = fixture({catalog: catalogWith(({la}) => { for (const p of la.providers) if (['prv-001', 'prv-002'].includes(p.id)) p.sees_children = true; })}).call(T('search'), {...week, sees_children: true});
+  assert.deepEqual(new Set(ids(kids)), new Set(['prv-001', 'prv-002']), 'those whose record says so');
   const harbor = f.call(T('search'), {...week, hospital_id: 'hosp-harbor-test-hospital'});
   assert.deepEqual([ids(harbor).sort(), harbor.filters_applied.labels.hospital], [['prv-004', 'prv-005'], 'Harbor Test Hospital']);
   assert.equal(f.call(T('search'), {...week, hospital_id: 'hosp-st-example-medical-center-harlem'}).total, 0, 'a hospital of another city is known and empty here');

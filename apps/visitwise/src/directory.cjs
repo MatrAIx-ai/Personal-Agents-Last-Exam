@@ -5,6 +5,7 @@
 const catalog = require('./catalog.cjs');
 const {kindOf} = require('./reasons.cjs');
 const places = require('./places.cjs');
+const everyday = require('./everyday-words.cjs');
 const {fold, tokens, byText, fail} = require('./common.cjs');
 
 const PAGE_SIZE = 30;
@@ -157,22 +158,38 @@ function locationGet(ctx, data, args) {
 }
 
 // ---- the search box -------------------------------------------------------------------------------------------------
-const SUGGESTIONS = 5;
+const SUGGESTIONS = 5, PLACES = 8;
+const reasonCounts = (ix, part) => keep(part, 'reason counts', () => {
+  const n = new Map();
+  for (const p of part.list) for (const id of part.factsOf(p).reasons) n.set(id, (n.get(id) || 0) + 1);
+  return n;
+});
+// What was typed, as the search box lists it. Specialties and visit reasons are found by everyday words too, and only those
+// someone in the city has are offered; `best` is the one to search by when the visitor just presses Enter (null: the words are
+// a name, or mean nothing here).
 function suggest(ctx, data, args) {
   const ix = catalog.index(data), part = partFor(ix, args.metro), words = tokens(args.query), whole = fold(args.query).trim();
   // Names that start with what was typed come first, then those with every word somewhere; then the more common, then A to Z.
-  const best = (rows, text, extra = () => [], common = () => 0) => (words.length ? rows.map(r => ({r, name: fold(text(r))})).filter(x => matches(words, [...tokens(x.name), ...extra(x.r)]))
+  const best = (rows, text, common = () => 0) => (words.length ? rows.map(r => ({r, name: fold(text(r))})).filter(x => matches(words, tokens(x.name)))
     .sort((a, b) => b.name.startsWith(whole) - a.name.startsWith(whole) || common(b.r) - common(a.r) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)).slice(0, SUGGESTIONS).map(x => x.r) : []);
   const place = p => { const l = part.locations.get(p.location_ids[0]); return {city: l.city, state: l.state}; };
-  return {query: args.query, metro: catalog.metroRef(part.metro),
-    specialties: best(ix.pkg.specialties, s => s.label, s => tokens([s.plural || '', ...(s.aliases || [])].join(' ')), s => (part.bySpecialty.get(s.id) || []).length).map(s => ({id: s.id, label: s.label})),
-    visit_reasons: best(ix.pkg.reasons, r => r.label).map(r => ({id: r.id, label: r.label, kind: kindOf(r)})),
+  const meant = everyday.meaning(ix.pkg, args.query), starts = everyday.starting(ix.pkg, args.query), reasons = reasonCounts(ix, part);
+  const care = (rows, kind, count) => rows.filter(r => count(r) && (starts[kind].has(r.id) || (words.length && matches(words, tokens(r.label))))).map(r => ({r, name: fold(r.label)}))
+    .sort((a, b) => (b.r.id === meant?.id) - (a.r.id === meant?.id) || b.name.startsWith(whole) - a.name.startsWith(whole) || count(b.r) - count(a.r) || (a.name < b.name ? -1 : 1)).slice(0, SUGGESTIONS).map(x => x.r);
+  const specialties = care(ix.pkg.specialties, 'specialty', s => (part.bySpecialty.get(s.id) || []).length), visitReasons = care(ix.pkg.reasons, 'visit_reason', r => reasons.get(r.id) || 0);
+  // "Park" begins "Parkinson's", but where somebody is called Park it is a name.
+  const isName = () => words.length && [...part.list.map(p => (p.first_name ?? '') + ' ' + (p.last_name ?? p.display_name)), ...[...part.practices.values()].map(p => p.name)].some(n => { const has = tokens(n); return words.every(w => has.includes(w)); });
+  const ref = (kind, r) => (r ? {kind, id: r.id, label: r.label} : null);
+  const first = meant ? ref(meant.kind, meant.kind === 'specialty' ? ix.pkg.specialty.get(meant.id) : ix.pkg.reason.get(meant.id))
+    : (specialties.length || visitReasons.length) && !isName() ? ref('specialty', specialties[0]) || ref('visit_reason', visitReasons[0]) : null;
+  return {query: args.query, metro: catalog.metroRef(part.metro), best: first,
+    specialties: specialties.map(s => ({id: s.id, label: s.label})), visit_reasons: visitReasons.map(r => ({id: r.id, label: r.label, kind: kindOf(r)})),
     providers: best(part.list, p => (p.first_name && p.last_name ? p.first_name + ' ' + p.last_name : p.display_name)).map(p => ({id: p.id, display_name: p.display_name,
       specialty_label: p.specialty_label || catalog.specialtyRef(ix, p.primary_specialty_id).label, ...place(p), photo: catalog.photoView(p)})),
     practices: best([...part.practices.values()], p => p.name).map(p => ({id: p.id, name: p.name, ...place(p)})),
     hospitals: best([...part.hospitals.values()], h => h.name).map(h => ({id: h.id, name: h.name})),
-    carriers: best([...ix.carriers.values()], c => c.name).map(c => ({id: c.id, name: c.name}))};
+    carriers: best([...ix.carriers.values()], c => c.name).map(c => ({id: c.id, name: c.name})), places: places.suggest(ix, args.query, part.metro, PLACES)};
 }
 
 module.exports = {providersList, practicesList, hospitalsList, hospitalGet, insurersList, insurerGet, specialtiesList, specialtyGet, reasonsList, reasonGet,
-  locationsList, locationGet, suggest, PAGE_SIZE};
+  locationsList, locationGet, suggest, takers, PAGE_SIZE};

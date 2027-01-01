@@ -12,6 +12,7 @@ const HOLD_TTL_MINUTES = 10;   // a package constant, returned on every hold rec
 // visitwise.holds.get but no longer hold their slot.
 const holdEnded = h => Boolean(h.released_at || h.appointment_id);
 const MAX_RANGE_DAYS = 14;     // availability and search ranges, inclusive
+const BOOK_AHEAD_DAYS = 365;   // the last day that can be looked at or booked, counted from today
 
 // ---- deterministic ids -------------------------------------------------------------------------
 // Generated kinds use <prefix><zero-padded number>. data.counters keeps the last number used, so a deleted record's id
@@ -50,6 +51,13 @@ function requireDate(value, label) {
   if (!isDate(value)) fail('invalid_arguments', 'The ' + label + ' is not a calendar date (YYYY-MM-DD).');
   return value;
 }
+// A range of days to book in: it starts no earlier than `first` and no later than BOOK_AHEAD_DAYS after it.
+function checkBookable(from, to, first) {
+  const dates = checkRange(from, to);
+  if (from < first) fail('invalid_date_range', 'The dates start on ' + from + ', before today (' + first + ').');
+  if (daysBetween(first, from) > BOOK_AHEAD_DAYS) fail('invalid_date_range', 'The dates start on ' + from + '. Visits can be booked up to a year ahead.');
+  return dates;
+}
 // An inclusive local-date range of at most MAX_RANGE_DAYS (invalid_date_range otherwise).
 function checkRange(from, to) {
   requireDate(from, 'start date'); requireDate(to, 'end date');
@@ -86,5 +94,5 @@ const byText = key => (a, b) => { const x = fold(key(a)), y = fold(key(b)); retu
 const round1 = x => Math.round(x * 10) / 10;
 const round2 = x => Math.round(x * 100) / 100;
 
-module.exports = {APP, HOLD_TTL_MINUTES, holdEnded, MAX_RANGE_DAYS, ID_FORMATS, fail, copy, log, idNumber, highestId, nextId, keepId,
-  requireDate, checkRange, ageOn, activeOn, FNV_START, fnvAdd, fnv1a32, fold, tokens, slug, byText, round1, round2, ...time};
+module.exports = {APP, HOLD_TTL_MINUTES, holdEnded, MAX_RANGE_DAYS, BOOK_AHEAD_DAYS, ID_FORMATS, fail, copy, log, idNumber, highestId, nextId, keepId,
+  requireDate, checkRange, checkBookable, ageOn, activeOn, FNV_START, fnvAdd, fnv1a32, fold, tokens, slug, byText, round1, round2, ...time};

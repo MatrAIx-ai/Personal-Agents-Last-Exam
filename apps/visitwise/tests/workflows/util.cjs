@@ -79,7 +79,7 @@ function catalogWith(change) {
   const {index, ...metros} = files;
   fs.writeFileSync(path.join(dir, 'index.json'), JSON.stringify(index));
   for (const [id, file] of Object.entries(metros)) fs.writeFileSync(path.join(dir, id + '.json'), JSON.stringify(file));
-  fs.copyFileSync(path.join(TEST_CATALOG, 'zcta.json'), path.join(dir, 'zcta.json'));
+  for (const name of ['zcta.json', 'places.json']) fs.copyFileSync(path.join(TEST_CATALOG, name), path.join(dir, name));
   return dir;
 }
 

@@ -3,7 +3,7 @@
 //   weekly templates (from <= date < to, on the weekday) -> slots of slot_minutes that fit each block
 //   - `closed` exceptions (whole day, or the blocks given; one location or all; a clinician or the whole metro)
 //   + `extra` exception blocks   + opened overrides  - closed overrides
-// Slots that have started (start <= virtual_now) do not exist. Each remaining slot is
+// Slots that have started (start <= virtual_now) do not exist, nor do those more than BOOK_AHEAD_DAYS away. Each remaining slot is
 //   booked  a household appointment on it (or overlapping it for the same provider), or taken by another patient
 //   held    an unexpired household hold on it (or overlapping it for the same provider)
 //   open    otherwise.
@@ -15,7 +15,7 @@
 const {slotPrefix, startsOf} = require('./store.cjs');
 const {slotIdFor, parseSlotId, HHMM_COMPACT} = require('./slot-id.cjs');
 const {fail, fnv1a32, fnvAdd, minutesOf, isoWeekday, localToMs, localStamp, daysBetween, addDays, today, nowMs, dayInfo,
-  MAX_RANGE_DAYS, dateRange, activeOn} = require('./common.cjs');
+  MAX_RANGE_DAYS, BOOK_AHEAD_DAYS, dateRange, activeOn} = require('./common.cjs');
 
 // Near dates fill more: 1.0 today, falling linearly to 0.35 at 14 days ahead (and beyond).
 const leadFactor = daysAhead => 1 - 0.65 * Math.min(Math.max(daysAhead, 0), 14) / 14;
@@ -71,14 +71,16 @@ function providerSlots(ix, ctx, provider, dates, options = {}) {
   for (const date of dates) {
     const out = [];
     for (const s of daySlots(ix, provider, date, options).values()) {
-      const tz = ix.locations.get(s.location_id).tz, startMs = s.start ? Date.parse(s.start) : localToMs(date, s.startMin, tz);
+      const tz = ix.locations.get(s.location_id).tz, ahead = daysBetween(today(ctx, tz), date);
+      if (ahead > BOOK_AHEAD_DAYS) continue;
+      const startMs = s.start ? Date.parse(s.start) : localToMs(date, s.startMin, tz);
       if (startMs === null || startMs <= now) continue;      // the skipped hour of a spring-forward day, or already started
       const endMs = s.end ? Date.parse(s.end) : startMs + s.length * 60000;
       const booked = hits(intervals.booked, s.slot_id, startMs, endMs), held = booked ? null : hits(intervals.held, s.slot_id, startMs, endMs);
       let state = 'open', by = null;
       if (booked) { state = 'booked'; by = 'household'; }
       else if (held) { state = 'held'; by = held.id; }
-      else if (s.source !== 'opened' && takenByOthers(s.slot_id, provider.fill_rate, daysBetween(today(ctx, tz), date))) { state = 'booked'; by = 'others'; }
+      else if (s.source !== 'opened' && takenByOthers(s.slot_id, provider.fill_rate, ahead)) { state = 'booked'; by = 'others'; }
       out.push({slot_id: s.slot_id, start: s.start || localStamp(date, s.startMin, startMs, tz), end: s.end || localStamp(date, s.startMin + s.length, endMs, tz),
         state, location_id: s.location_id, visit_type: s.visit_type, date, startMs, minutes: s.startMin, by});
     }
@@ -130,8 +132,10 @@ function addOpen(groups, info, limit, locationId, type, prefix, length, starts, 
 const touched = (ix, providerId) => ix.overridesByProvider.has(providerId) || ix.holdsByProvider.has(providerId) ||
   (ix.appointmentsByProvider.get(providerId) || []).some(a => a.status === 'booked');
 function openTimes(ix, ctx, part, p, date, todayDate = today(ctx, part.metro.tz)) {
+  const ahead = daysBetween(todayDate, date);
+  if (ahead > BOOK_AHEAD_DAYS) return NONE;
   if (!touched(ix, p.id)) {
-    const groups = catalogOpen(part, p, date, daysBetween(todayDate, date));
+    const groups = catalogOpen(part, p, date, ahead);
     if (date > todayDate) return groups;
     const now = nowMs(ctx);
     return groups.map(g => ({...g, starts: g.starts.filter(m => localToMs(date, m, g.tz) > now)}));
