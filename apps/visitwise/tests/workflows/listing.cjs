@@ -194,3 +194,9 @@ test('pager: page numbers carry a gap mark exactly where pages are skipped', asy
     });
   }
 });
+
+test('a pediatrician whose profile counts plans and whose card counts insurers: the page counts insurers', () => {
+  const f = fixture({packaged: true}), p = f.call(T('providers.get'), {provider_id: 'prv-z12637'});
+  // The saved card reads "Aetna, BlueCross BlueShield, Cigna + 95 more"; the saved profile "200+ more in-network plans".
+  assert.deepEqual([p.accepts.carriers.length, p.accepts.more_count, p.accepted_carriers.length, p.insurance_more_count], [3, 95, 5, 93]);
+});

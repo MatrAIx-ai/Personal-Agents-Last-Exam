@@ -130,7 +130,7 @@ export async function specialtyPage(ctx) {
     elsewhere.length ? h('div', {class: 'chip-list'}, elsewhere.map(c => link(specialtyHref(id, {metro: c.metro_id}), {class: 'chip'}, metroName(c) + ' (' + num(c.provider_count) + ')'))) : h('p', {}, link('/specialties' + (metroId ? '?metro=' + metroId : ''), {class: 'ulink'}, 'See all specialties')))
     : h('section', {class: 'city-section'},
     h('div', {class: 'city-count'}, h('h2', {class: 'city-count-title'}, count(info.total, inWords(s.label), inWords(plural)) + ' in ' + city),
-      h('p', {class: 'city-count-sub'}, 'Listed from public records. Open times are the ones you can book on Visitwise.'), link('/help/how-search-works', {class: 'ulink'}, 'How our search works')),
+      h('p', {class: 'city-count-sub'}, 'Open times are the ones you can book on Visitwise.'), link('/help/how-search-works', {class: 'ulink'}, 'How our search works')),
     h('div', {class: 'city-layout'},
       h('div', {}, h('div', {class: 'city-list-head'}, h('h3', {class: 'city-list-title'}, planId || carrierId ? count(found.total, 'provider') + ' in network' : 'All providers'), h('span', {class: 'city-updated'}, today ? 'Open times as of ' + numericDate(today) : '')),
         results.length ? h('div', {class: 'srows'}, results.map(r => srow(r, {today, back: backQuery, map, planId, patientId, network: labels.plan || labels.carrier})))

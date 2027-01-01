@@ -356,7 +356,7 @@ test('the demonstration is stated on About and in the Terms, which every footer 
     const t = await textOf(main());
     assert.match(t, /This is a demonstration site/, r);
     assert.match(t, /nothing you book, cancel or write here reaches a doctor’s office/, r);
-    assert.match(t, /clinicians, practices and hospitals are real and come from public records/, r);
+    assert.match(t, /clinicians, practices and hospitals are real and come from public sources/, r);
     assert.match(t, /open times, cancellation terms, fees and questions before a visit are made up\. So are some of the insurance networks/, r);
   }
   const of = s => past.find(a => a.status === s), one = [of('no_show'), of('cancelled_by_practice'), past.find(a => a.moved_by_practice), past.find(a => a.fee), upcoming[0]].filter(Boolean);

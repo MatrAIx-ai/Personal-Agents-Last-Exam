@@ -30,6 +30,9 @@ const APP = path.join(__dirname, '..'), VERSION = '3.0.0', BUILT_AT = '2026-12-3
 const CMS_SOURCE = 'cms-ndf-2026-12-04', NPPES_SOURCE = 'nppes-2026-12-14', ZOCDOC_SOURCE = 'zocdoc-pages';
 // v2's public records (apps/visitwise/seeds/seed-1.json at commit 73005727), kept as they were.
 const V2 = {file: 'visitwise-v3/zocdoc-v2/seed-1.json', sha256: '70373e9e5a55d1562a49c899ad345064ba2d24d96eb5d840bca14372dec6992a'};
+// "+ N more" of a listing counts insurers. The profile page of this clinician says "200+ more in-network plans", which v2 took for it; the
+// card on the specialty page has the insurers: three named and 95 more, so 93 after the five that the profile names.
+const V2_MORE = {'prv-z12637': {was: 200, is: 93}};
 const HOSPITAL_MILES = 40;
 const CITY = {Phila: 'Philadelphia', 'N Hollywood': 'North Hollywood', 'Cambria Hts': 'Cambria Heights', 'New York City': 'New York', 'Jbsa Ft Sam Houston': 'Fort Sam Houston'};
 
@@ -164,7 +167,8 @@ function addV2(out, v2, m) {
   const holiday = new Set(S.metroClosures().map(e => e.date));
   out.practices.push(...v2.practices);
   out.locations.push(...v2.locations.map(({provenance, ...l}) => ({...l, tz: m.tz, coord_source: l.coord_source || 'zocdoc', provenance})));
-  out.providers.push(...v2.providers.map(p => ({...p, specialty_ids: P.primaryCare(p.specialty_ids), sees_children: P.seesChildren({ids: p.specialty_ids, label: p.specialty_label}, []), source: 'zocdoc', medical_school: null, grad_year: null, medicare_assignment: null, enrolled_since: null, accepted_plans: p.accepted_plans.map(a => ({...a, source: 'published'}))})));
+  for (const [id, {was}] of Object.entries(V2_MORE)) if (v2.providers.find(p => p.id === id)?.insurance_more_count !== was) throw new Error(id + ': the count to correct is not ' + was);
+  out.providers.push(...v2.providers.map(p => ({...p, ...(V2_MORE[p.id] ? {insurance_more_count: V2_MORE[p.id].is} : {}), specialty_ids: P.primaryCare(p.specialty_ids), sees_children: P.seesChildren({ids: p.specialty_ids, label: p.specialty_label}, []), source: 'zocdoc', medical_school: null, grad_year: null, medicare_assignment: null, enrolled_since: null, accepted_plans: p.accepted_plans.map(a => ({...a, source: 'published'}))})));
   out.templates.push(...v2.templates);
   out.exceptions.push(...v2.exceptions.filter(e => !(e.reason === 'holiday' && !e.blocks && holiday.has(e.date))));   // the metro-wide record covers them
   out.reviews.push(...v2.reviews);
