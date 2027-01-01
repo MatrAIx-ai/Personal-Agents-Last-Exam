@@ -2,7 +2,7 @@
   "schema_version": "pale.dataset.v1",
   "dataset_id": "questshelf-eval-2025-2026",
   "version": "3.2.0",
-  "description": "Majority-real (78.7% real: 781/992 records) 2025-01-01..2026-12-31 QuestShelf evaluation dataset combining 259 real + 1 mixed Steam games (9-10 real Steam releases per month across all 24 months plus 23 pre-2025 classics, with exact sourced Metacritic or Steam user-review scores, SteamSpy player playtime medians/averages, Wikidata P400 console platform verification (126 PS5, 126 Xbox, 89 Switch), Steam Store online-only/co-op verification (20 online-only titles), 260 local vertical Steam covers across assets/ and gui/covers/, 260 local wide Steam hero banners in gui/headers/, and explicit provenance.estimated_fields tagging for derived/estimated attributes), 522 real official Steam News patch notes & store announcements across all 24 months, and 211 not-real records (1 mixed game + synthetic private user records: Maya Chen's shelves, unique game-specific play logs, friends, polls, and accessibility preferences).",
+  "description": "Majority-real (78.7% real: 781/992 records) 2025-01-01..2026-12-31 QuestShelf evaluation dataset combining 259 real + 1 mixed Steam games (9-10 real Steam releases per month across all 24 months plus 23 pre-2025 classics, with exact sourced Metacritic or Steam user-review scores, SteamSpy player playtime medians/averages, estimated playable platforms from Wikidata and official listings (131 PS5, 128 Xbox, 93 Switch), Steam Store online-only/co-op verification (20 online-only titles), 260 local vertical Steam covers across assets/ and gui/covers/, 260 local wide Steam hero banners in gui/headers/, and explicit provenance.estimated_fields tagging for derived/estimated attributes), 522 real official Steam News patch notes & store announcements across all 24 months, and 211 not-real records (1 mixed game + synthetic private user records: Maya Chen's shelves, unique game-specific play logs, friends, polls, and accessibility preferences).",
   "record_source_ids": [
     "steam-store-real-catalog",
     "steam-news-real-updates",
@@ -13,7 +13,7 @@
     {
       "source_id": "steam-store-real-catalog",
       "kind": "collected",
-      "description": "260 video game records (259 real + 1 mixed) collected via scripts/collect-steam-2025-2026.cjs from the public Steam Store API (https://store.steampowered.com/api/appdetails) and SteamSpy API (https://steamspy.com/api.php), and enriched via scripts/enrich-wikidata-steam.py from Steam IStoreBrowseService/GetItems/v1 and Wikidata SPARQL (P1733 Steam AppID -> P400 platforms, stored in datasets/eval-2025-2026/wikidata-steam-enrichment.json), spanning every month of 2025-01 through 2026-12 (9-10 real releases per month = 237 2025-2026 titles + 23 pre-2025 classics). Ratings match their exact cited Metacritic score or Steam Store user-review positive share; console platforms match Wikidata P400 (126 PS5, 126 Xbox, 89 Switch; 3 unmatched titles tagged in estimated_fields); 20 confirmed online-only/MMO/online-multiplayer-only games are marked offline_ok: false while Steam-inferred single-player/local-co-op offline_ok, sparse-sample playtimes, extended completion tiers, hud_font_pt, and typical_session_minutes are explicitly tagged in provenance.estimated_fields.",
+      "description": "260 video game records (259 real + 1 mixed) collected via scripts/collect-steam-2025-2026.cjs from the public Steam Store API (https://store.steampowered.com/api/appdetails) and SteamSpy API (https://steamspy.com/api.php), and enriched via scripts/enrich-wikidata-steam.py from Steam IStoreBrowseService/GetItems/v1 and Wikidata SPARQL (P1733 Steam AppID -> P400 platforms, stored in datasets/eval-2025-2026/wikidata-steam-enrichment.json), spanning every month of 2025-01 through 2026-12 (9-10 real releases per month = 237 2025-2026 titles + 23 pre-2025 classics). Ratings match their exact cited Metacritic score or Steam Store user-review positive share; console lists combine Wikidata P400 and official listings in console-sources.json (131 PS5, 128 Xbox, 93 Switch; 260 potentially incomplete lists tagged in estimated_fields); 20 confirmed online-only/MMO/online-multiplayer-only games are marked offline_ok: false while Steam-inferred single-player/local-co-op offline_ok, sparse-sample playtimes, extended completion tiers, hud_font_pt, and typical_session_minutes are explicitly tagged in provenance.estimated_fields.",
       "uri": "https://store.steampowered.com/",
       "license": "Public factual game metadata & store listings (Steam Store/SteamSpy 2026-12-09; Wikidata P400 CC0 & Steam categories 2026-12-31; publisher trademarks retained by respective owners)",
       "usage": "permitted",
@@ -76,7 +76,7 @@
         "parameters": {
           "window": "2025-01-01..2026-12-31",
           "time_zone": "America/Los_Angeles",
-          "seed_sha256": "9837ba7acd712896c5e2864feb97390e6fb452b77dcaec1ea3c6dc126da97f18",
+          "seed_sha256": "0bf0557c67db8f8cd3262ef658da06c8e7f24672f9ae00377e3eed279c40fd75",
           "reason_synthetic": "Private personal user records (shelves, play logs, friends, polls, preferences) cannot be scraped from public pages.",
           "games_real": 259,
           "games_mixed": 1,
@@ -109,6 +109,6 @@
   "review": {
     "status": "pending",
     "reviewer": null,
-    "notes": "Majority-real eval dataset (78.7% real: 259 real + 1 mixed games + 522 real Steam updates vs 211 not-real records, of which 1 mixed and 210 synthetic private user records). Seed SHA-256: 9837ba7acd712896c5e2864feb97390e6fb452b77dcaec1ea3c6dc126da97f18."
+    "notes": "Majority-real eval dataset (78.7% real: 259 real + 1 mixed games + 522 real Steam updates vs 211 not-real records, of which 1 mixed and 210 synthetic private user records). Seed SHA-256: 0bf0557c67db8f8cd3262ef658da06c8e7f24672f9ae00377e3eed279c40fd75."
   }
 }

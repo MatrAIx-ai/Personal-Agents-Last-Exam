@@ -157,7 +157,7 @@ for (const g of games) {
   const enr = enrichment[g.id];
   const est = new Set(g.provenance.estimated_fields || []);
   if (enr) {
-    // 1. Apply verified Wikidata P400 console platforms (switch/ps5/xbox) cleanly while keeping pc/handheld
+    // 1. Merge console evidence (switch/ps5/xbox) cleanly while keeping pc/handheld
     const basePlats = (g.platforms || ['pc']).filter(p => p === 'pc' || p === 'handheld');
     const mergedPlats = new Set(basePlats.length ? basePlats : ['pc']);
     for (const c of (enr.consoles || [])) mergedPlats.add(c);
@@ -197,7 +197,7 @@ for (const g of games) {
 }
 const gameById = new Map(games.map(g => [g.id, g]));
 
-// Carry the same verified platforms, offline_ok, co-op count, release dates, and estimated tags
+// Carry the same platform estimates, offline_ok, co-op count, release dates, and estimated tags
 // into both fixtures, so the App's default seed and casual seed agree with the eval seed.
 for (const name of ['minimal.json', 'seed-casual.json']) {
   const fixturePath = path.join(APP_ROOT, 'fixtures', name);
@@ -905,13 +905,13 @@ const evalDatasetMeta = {
   schema_version: 'pale.dataset.v1',
   dataset_id: 'questshelf-eval-2025-2026',
   version: '3.2.0',
-  description: `Majority-real (${realSharePct}% real: ${totalRealRecords}/${totalRecords} records) 2025-01-01..2026-12-31 QuestShelf evaluation dataset combining ${gamesLabel} Steam games (9-10 real Steam releases per month across all 24 months plus ${pre2025Count} pre-2025 classics, with exact sourced Metacritic or Steam user-review scores, SteamSpy player playtime medians/averages, Wikidata P400 console platform verification (${ps5Count} PS5, ${xboxCount} Xbox, ${switchCount} Switch), Steam Store online-only/co-op verification (${offlineFalseCount} online-only titles), 260 local vertical Steam covers across assets/ and gui/covers/, 260 local wide Steam hero banners in gui/headers/, and explicit provenance.estimated_fields tagging for derived/estimated attributes), ${gameUpdates.length} real official Steam News patch notes & store announcements across all 24 months, and ${totalSyntheticRecords} not-real records (${mixedGames ? `${mixedGames} mixed game + ` : ''}synthetic private user records: Maya Chen's shelves, unique game-specific play logs, friends, polls, and accessibility preferences).`,
+  description: `Majority-real (${realSharePct}% real: ${totalRealRecords}/${totalRecords} records) 2025-01-01..2026-12-31 QuestShelf evaluation dataset combining ${gamesLabel} Steam games (9-10 real Steam releases per month across all 24 months plus ${pre2025Count} pre-2025 classics, with exact sourced Metacritic or Steam user-review scores, SteamSpy player playtime medians/averages, estimated playable platforms from Wikidata and official listings (${ps5Count} PS5, ${xboxCount} Xbox, ${switchCount} Switch), Steam Store online-only/co-op verification (${offlineFalseCount} online-only titles), 260 local vertical Steam covers across assets/ and gui/covers/, 260 local wide Steam hero banners in gui/headers/, and explicit provenance.estimated_fields tagging for derived/estimated attributes), ${gameUpdates.length} real official Steam News patch notes & store announcements across all 24 months, and ${totalSyntheticRecords} not-real records (${mixedGames ? `${mixedGames} mixed game + ` : ''}synthetic private user records: Maya Chen's shelves, unique game-specific play logs, friends, polls, and accessibility preferences).`,
   record_source_ids: ['steam-store-real-catalog', 'steam-news-real-updates', 'steam-store-real-covers', 'synthetic-private-user-activity'],
   sources: [
     {
       source_id: 'steam-store-real-catalog',
       kind: 'collected',
-      description: `${games.length} video game records (${gamesLabel}) collected via scripts/collect-steam-2025-2026.cjs from the public Steam Store API (https://store.steampowered.com/api/appdetails) and SteamSpy API (https://steamspy.com/api.php), and enriched via scripts/enrich-wikidata-steam.py from Steam IStoreBrowseService/GetItems/v1 and Wikidata SPARQL (P1733 Steam AppID -> P400 platforms, stored in datasets/eval-2025-2026/wikidata-steam-enrichment.json), spanning every month of 2025-01 through 2026-12 (9-10 real releases per month = ${in2025_2026Count} 2025-2026 titles + ${pre2025Count} pre-2025 classics). Ratings match their exact cited Metacritic score or Steam Store user-review positive share; console platforms match Wikidata P400 (${ps5Count} PS5, ${xboxCount} Xbox, ${switchCount} Switch; ${platEstCount} unmatched titles tagged in estimated_fields); ${offlineFalseCount} confirmed online-only/MMO/online-multiplayer-only games are marked offline_ok: false while Steam-inferred single-player/local-co-op offline_ok, sparse-sample playtimes, extended completion tiers, hud_font_pt, and typical_session_minutes are explicitly tagged in provenance.estimated_fields.`,
+      description: `${games.length} video game records (${gamesLabel}) collected via scripts/collect-steam-2025-2026.cjs from the public Steam Store API (https://store.steampowered.com/api/appdetails) and SteamSpy API (https://steamspy.com/api.php), and enriched via scripts/enrich-wikidata-steam.py from Steam IStoreBrowseService/GetItems/v1 and Wikidata SPARQL (P1733 Steam AppID -> P400 platforms, stored in datasets/eval-2025-2026/wikidata-steam-enrichment.json), spanning every month of 2025-01 through 2026-12 (9-10 real releases per month = ${in2025_2026Count} 2025-2026 titles + ${pre2025Count} pre-2025 classics). Ratings match their exact cited Metacritic score or Steam Store user-review positive share; console lists combine Wikidata P400 and official listings in console-sources.json (${ps5Count} PS5, ${xboxCount} Xbox, ${switchCount} Switch; ${platEstCount} potentially incomplete lists tagged in estimated_fields); ${offlineFalseCount} confirmed online-only/MMO/online-multiplayer-only games are marked offline_ok: false while Steam-inferred single-player/local-co-op offline_ok, sparse-sample playtimes, extended completion tiers, hud_font_pt, and typical_session_minutes are explicitly tagged in provenance.estimated_fields.`,
       uri: 'https://store.steampowered.com/',
       license: 'Public factual game metadata & store listings (Steam Store/SteamSpy 2026-12-09; Wikidata P400 CC0 & Steam categories 2026-12-31; publisher trademarks retained by respective owners)',
       usage: 'permitted',

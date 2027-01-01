@@ -142,6 +142,15 @@ SELECT ?appid ?item ?plat WHERE {{
     return items, {aid: sorted(ps) for aid, ps in consoles.items()}
 
 
+# A store page establishes playability on one console, never an exhaustive list.
+# Original Dying Light on PS5 uses PS4 backward compatibility.
+CONSOLE_SOURCES = json.loads(OUT_PATH.with_name("console-sources.json").read_text(encoding="utf-8"))
+
+
+def playable_consoles(appid, wikidata):
+    return sorted(set(wikidata).union(CONSOLE_SOURCES.get(str(appid), {})))
+
+
 def main():
     catalog = load_catalog_games()
     appids = [aid for _, aid, _ in catalog]
@@ -172,14 +181,13 @@ def main():
             offline_estimated = True
 
         wd_item = wd_items.get(aid)
-        consoles = wd_consoles.get(aid, [])
-        platforms_estimated = wd_item is None
+        consoles = playable_consoles(aid, wd_consoles.get(aid, []))
 
         rec = {
             "appid": int(aid),
             "wikidata_item": wd_item,
             "consoles": consoles,
-            "platforms_estimated": platforms_estimated,
+            "platforms_estimated": True,
             "offline_ok": offline_ok,
             "offline_estimated": offline_estimated,
             "steam_has_coop": has_coop,

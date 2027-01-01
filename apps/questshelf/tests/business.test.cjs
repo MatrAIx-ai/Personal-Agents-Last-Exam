@@ -892,7 +892,7 @@ test('catalog.search ignores trademark signs, accents, and apostrophes; eval dat
 
   const enr = JSON.parse(fs.readFileSync(path.join(root, 'datasets/eval-2025-2026/wikidata-steam-enrichment.json'), 'utf8'));
   const ps5Ids = new Set(h.call('questshelf.catalog.search', { platform: 'ps5' }).items.map(g => g.id));
-  assert.equal(ps5Ids.size, enr.summary.ps5_count, 'PS5 count in seed must match Wikidata P400 enrichment exactly');
+  assert.equal(ps5Ids.size, enr.summary.ps5_count, 'PS5 count in seed must match the enriched console catalog');
   for (const id of ['game-final-fantasy-vii-rebirth-2909400', 'game-borderlands-4-1285190', 'game-resident-evil-requiem-3764200']) {
     assert.ok(ps5Ids.has(id), `Expected ${id} to list PS5 platform`);
   }
@@ -918,4 +918,53 @@ test('catalog.search ignores trademark signs, accents, and apostrophes; eval dat
     assert.ok(row.width > row.height, `Header for ${row.game_id} must be landscape`);
     assert.ok(fs.existsSync(path.join(root, row.local_path)), `Missing header file ${row.local_path}`);
   }
+});
+
+test('incomplete console lists stay marked estimated across enrichment, eval and both fixtures', () => {
+  const enrichment = require('../datasets/eval-2025-2026/wikidata-steam-enrichment.json');
+  const { games } = require('../datasets/eval-2025-2026/seed.json');
+  assert.equal(games.length, 260);
+  assert.equal(enrichment.summary.platforms_estimated_count, games.length);
+  const sources = require('../datasets/eval-2025-2026/console-sources.json');
+  for (const [appid, platforms] of Object.entries(sources)) {
+    const row = Object.values(enrichment.games).find(r => String(r.appid) === appid);
+    for (const [platform, url] of Object.entries(platforms)) {
+      assert.equal(new URL(url).protocol, 'https:');
+      assert.ok(row.consoles.includes(platform), appid + ' missing ' + platform);
+    }
+  }
+  for (const game of games) {
+    const row = enrichment.games[game.id];
+    assert.equal(row.platforms_estimated, true, game.id);
+    assert.ok(game.provenance.estimated_fields.includes('platforms'), game.id);
+    const consoles = game.platforms.filter(p => !['pc', 'handheld'].includes(p));
+    assert.deepEqual(consoles.sort(), [...row.consoles].sort(), game.id);
+  }
+  const byId = new Map(games.map(g => [g.id, g]));
+  for (const fixture of [require('../fixtures/minimal.json'), require('../fixtures/seed-casual.json')]) {
+    for (const game of fixture.games) {
+      assert.deepEqual(game.platforms, byId.get(game.id).platforms, game.id);
+      assert.ok(game.provenance.estimated_fields.includes('platforms'), game.id);
+    }
+  }
+});
+
+test('Abiotic Factor can be found and saved on PS5 and Xbox while unsupported copies are rejected', () => {
+  const seed = require('../datasets/eval-2025-2026/seed.json');
+  const app = createHarness({ seed, clock: '2026-12-28T18:00:00-08:00' });
+  const game_id = 'game-abiotic-factor-427410';
+  const search = platform => app.call('questshelf.catalog.search', { query: 'Abiotic Factor', platform }).items;
+  const save = platform => app.call('questshelf.shelf.upsert', { game_id, status: 'backlog', owned_platforms: [platform] });
+  const read = () => app.call('questshelf.game.get', { game_id }).shelf_entry;
+  for (const platform of ['ps5', 'xbox']) {
+    const match = search(platform).find(g => g.id === game_id);
+    assert.ok(match, platform);
+    assert.ok(match.provenance.estimated_fields.includes('platforms'));
+    assert.equal(save(platform).status, 'committed');
+    assert.deepEqual(read().owned_platforms, [platform]);
+  }
+  const before = read();
+  assert.ok(!search('switch').some(g => g.id === game_id));
+  assert.throws(() => save('switch'), { code: 'invalid_arguments' });
+  assert.deepEqual(read(), before);
 });
