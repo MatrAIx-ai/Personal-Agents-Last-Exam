@@ -8,7 +8,7 @@ const T = require('./catalog-text.cjs');
 const SM = require('./specialty-map.cjs');
 const PL = require('./catalog-plans.cjs');
 const {METROS} = require('./metros.cjs');
-const {QUOTA} = require('./catalog-pool.cjs');
+const {QUOTA, VIDEO_FOR, VIDEO_TARGET} = require('./catalog-pool.cjs');
 const {SOURCES, LEFT_OUT} = require('./catalog-sources.cjs');
 
 const sum = o => Object.values(o).reduce((a, b) => a + b, 0);
@@ -21,8 +21,9 @@ const FIELDS = [
   ['providers.npi, first_name, middle_name, last_name, suffix, display_name', REAL, 'CMS or NPPES; upper case turned into usual case, which is our casing. The title "Dr." is ours, for doctoral credentials'],
   ['providers.credential, credentials', REAL, 'CMS, with NPPES\'s own list where it has more; academic degrees alone are dropped'],
   ['providers.gender', REAL, 'CMS or NPPES (F or M, as the source has it)'],
-  ['providers.primary_specialty_id, specialty_ids, specialty_label', DERIVED, 'the CMS primary specialty or the NPPES primary taxonomy, mapped to the 72 specialties (tools/specialty-map.cjs, tools/taxonomy-map.cjs); broader entries are added by a table (ALSO in tools/catalog-pool.cjs)'],
+  ['providers.primary_specialty_id, specialty_ids, specialty_label', DERIVED, 'the CMS primary specialty or the NPPES primary taxonomy, mapped to the 72 specialties (tools/specialty-map.cjs, tools/taxonomy-map.cjs); broader entries are added by a table (ALSO in tools/catalog-pool.cjs). Primary care is every family physician and every internist without a subspecialty'],
   ['providers.telehealth, visit_types', REAL, 'CMS telehealth flag. NPPES publishes none, so its clinicians are in-person only'],
+  ['providers.sees_children', REAL, 'true where the record has a pediatric specialty: the one the clinician is listed under, or any taxonomy registered in NPPES (Pediatrics, Pediatric Cardiology, Child and Adolescent Psychiatry, ...); null for everyone else, because no source says so or not'],
   ['providers.medical_school, grad_year', REAL, 'CMS (null for NPPES clinicians and where CMS says OTHER); our casing, abbreviations written out and listed in names_written_out'],
   ['providers.medicare_assignment', REAL, 'CMS: true for "accepts", false for "may accept"; null for NPPES'],
   ['providers.enrolled_since', REAL, 'NPPES: the day the NPI was issued'],
@@ -57,7 +58,7 @@ function city(m, b, ctx) {
     metro_id: m.id,
     local: {cms: sum(all.cms), cms_in_offered_specialties: sum(kinds(all.cms)), nppes_not_in_cms: sum(all.nppes), eligible: people.length, eligible_by_source: count(people, p => p.source), dropped: {cms: dropped.cms, nppes: dropped.nppes}},
     shipped: {providers: d.providers.length, by_source: count(d.providers, p => p.source), by_specialty_group: count(d.providers, p => HOURS.get(p.primary_specialty_id)), women: persons.filter(p => p.gender === 'female').length, men: persons.filter(p => p.gender === 'male').length, care_sites: own.length - persons.length,
-      telehealth: own.filter(p => p.telehealth).length, in_a_group: own.filter(p => prac.get(p.practice_id).cms_group_name).length, practices: d.practices.length, offices: d.locations.length, zip_codes: new Set(d.locations.map(l => l.zip)).size},
+      telehealth: own.filter(p => p.telehealth).length, sees_children: d.providers.filter(p => p.sees_children === true).length, in_a_group: own.filter(p => prac.get(p.practice_id).cms_group_name).length, practices: d.practices.length, offices: d.locations.length, zip_codes: new Set(d.locations.map(l => l.zip)).size},
     addresses: {tried: b.tally.tried, exact_and_inside_the_city: b.tally.tried - b.tally.no_exact_match - b.tally.outside_city, no_exact_match: b.tally.no_exact_match, outside_the_city: b.tally.outside_city, offices_with_an_exact_point: offices.length},
     insurance: {with_a_published_plan: d.providers.filter(pub).length, with_a_published_plan_besides_original_medicare: d.providers.filter(p => p.accepted_plans.some(a => a.source === 'published' && a.plan_id !== 'original-medicare')).length, with_synthetic_plans_only: d.providers.filter(p => syn(p) && !pub(p)).length, with_no_plan: d.providers.filter(p => !p.accepted_plans.length).length,
       published_entries: d.providers.reduce((n, p) => n + p.accepted_plans.filter(a => a.source === 'published').length, 0), synthetic_entries: d.providers.reduce((n, p) => n + p.accepted_plans.filter(a => a.source === 'synthetic').length, 0)},
@@ -101,17 +102,22 @@ function report({built, metros, ctx, raw}) {
   const schools = new Map(), cities = metros.map((m, i) => city(m, built[i], ctx)), byCity = specialties(metros, built, ctx);
   for (const {people} of ctx.pool.values()) for (const p of people) if (p.school && p.school !== 'OTHER') { const n = T.schoolName(p.school); if (n.written_out) schools.set(n.published, n.name); }
   const total = f => cities.reduce((n, c) => n + f(c), 0);
+  // Per city and specialty: [clinicians with the flag who pass the rules, shipped with the flag].
+  const video = {columns: ['eligible with the CMS telehealth flag', 'shipped with it'], target: VIDEO_TARGET, cities: Object.fromEntries(metros.map((m, i) => [m.id, Object.fromEntries([...VIDEO_FOR.map(s => [s, [ctx.pool.get(m.id).people.filter(p => p.sp.slug === s && p.telehealth).length, built[i].doc.providers.filter(p => p.primary_specialty_id === s && p.telehealth).length]]),
+    ['primary-care-doctors', [ctx.pool.get(m.id).people.filter(p => p.telehealth && p.sp.ids.includes('primary-care-doctors')).length, built[i].doc.providers.filter(p => p.telehealth && p.specialty_ids.includes('primary-care-doctors')).length]]])])),
+    added: Object.fromEntries(metros.map((m, i) => [m.id, built[i].added]))};
   return {schema: 'visitwise.catalog-report.v1',
     totals: {cities: cities.length, providers: total(c => c.shipped.providers), local_clinicians: total(c => c.local.cms + c.local.nppes_not_in_cms), eligible: total(c => c.local.eligible), practices: total(c => c.shipped.practices), offices: total(c => c.shipped.offices), with_a_published_plan: total(c => c.insurance.with_a_published_plan), with_languages: total(c => c.with_languages), with_hospital_affiliations: total(c => c.with_hospital_affiliations)},
     selection: {
       rule: 'Per city and specialty: eligible clinicians in the order of the city\'s ZIP codes in turn, one per ZIP and round, women and men alternating, within a ZIP by a hash of the NPI; the first ones whose office has a map point inside the city, up to the specialty\'s limit. Nothing about quality enters.',
+      second_look: 'Then clinicians are only added. Video: for ' + VIDEO_FOR.join(', ') + ' the same order goes on with those whose own CMS record has the telehealth flag, until ' + VIDEO_TARGET + ' are in or the file has no more that pass the rules. Care sites: where a kind has fewer than its limit, sites whose legal name does not say what they are but whose other name in NPPES does.',
       eligible: 'A full name, gender, a professional credential, a phone and a street address; NPPES records updated since 2020 with a licence of the city\'s state. Clinicians on the HHS exclusion list or inactive in the National Provider Directory are left out.',
       workplaces_only: 'An office is shown only when CMS\'s National Provider Directory publishes the address for that clinician (it withholds addresses marked as residential) and it has a suite, floor or room, or another person or organisation, not named after the clinician, is at the same street address. local.dropped counts the clinicians this left out under "address not published by the National Provider Directory" and "no sign of a workplace at the address".',
       map_points: 'An office is kept only with an exact match of the Census geocoder, the same ZIP code, and a point inside the city\'s boundary. No nearest-street or ZIP-center points are used.'},
     cities, specialties: {columns: ['local in CMS', 'local in NPPES and not in CMS', 'eligible', 'shipped, primary specialty', 'shipped, listed under it'], list: byCity,
       note: 'Zocdoc lists one clinician under several of its entries; so does the catalogue. below_five has every specialty and city with fewer than five clinicians listed: the open data has no more that pass the rules and have a map point in the city.',
       below_five: byCity.flatMap(s => Object.entries(s.cities).filter(([, v]) => v[4] < 5).map(([m, v]) => ({specialty_id: s.id, metro_id: m, local: v[0] + v[1], eligible: v[2], listed: v[4]})))},
-    fields: FIELDS, zocdoc_providers: 'The 25 providers of source "zocdoc" (Los Angeles) are version 2\'s records unchanged; evidence/data/real-data.json says what is real in them.',
+    video, fields: FIELDS, zocdoc_providers: 'The 25 providers of source "zocdoc" (Los Angeles) are version 2\'s records; only the primary care entry and sees_children are added by the rules above; evidence/data/real-data.json says what is real in them.',
     insurance: {...INSURANCE, plans: plans(built, ctx)}, sources: sources(raw), sources_left_out: LEFT_OUT,
     corrections: metros.flatMap((m, i) => built[i].corrections.map(c => ({metro_id: m.id, ...c}))).sort((a, b) => (a.location_id < b.location_id ? -1 : 1)),
     // Names of practices, hospitals and schools whose abbreviations are written out (tools/catalog-text.cjs).

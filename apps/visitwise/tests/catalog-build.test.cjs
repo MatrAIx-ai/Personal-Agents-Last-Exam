@@ -8,6 +8,7 @@ const path = require('node:path');
 const {execFileSync} = require('node:child_process');
 const T = require('../tools/catalog-text.cjs');
 const PL = require('../tools/catalog-plans.cjs');
+const P = require('../tools/catalog-pool.cjs');
 const {SOURCES, LEFT_OUT} = require('../tools/catalog-sources.cjs');
 const {METROS} = require('../tools/metros.cjs');
 const SM = require('../tools/specialty-map.cjs');
@@ -37,6 +38,35 @@ test('names: a slip in the published file is corrected by facility number, and l
   assert.ok(everyone.every(p => !/UT of Texas|Cedar-Sinai/.test(p.hospital_affiliations.join())));
 });
 test('names: a surname after a hyphen keeps its inner capital', () => assert.equal(T.personName('ROE-MCDOE'), 'Roe-McDoe'));
+
+test('addresses: what is not part of an address goes, and each change is noted', () => {
+  const at = (a1, a2) => { const {street, suite, notes} = T.addressLines({a1, a2, city: 'SAN DIEGO', state: 'CA', zip: '92130'}); return [street, suite, notes.length]; };
+  assert.deepEqual(at('12625 EXAMPLE BLUFF DRIVE SUITE 202, SAN DIEGO CA 92130', 'SUITE 202'), ['12625 Example Bluff Drive', 'Suite 202', 2]);
+  assert.deepEqual(at('100 EXAMPLE ST STE 5', ''), ['100 Example St', 'Ste 5', 0]);
+  assert.deepEqual(at('100 EXAMPLE ST', 'BLDG 3, ATTN: CREDENTIALS'), ['100 Example St', 'Bldg 3', 1]);
+  assert.deepEqual(at('100 EXAMPLE ST', 'SUITE 92130'), ['100 Example St', null, 1]);
+  assert.deepEqual(at('100 EXAMPLE ST # 92130', ''), ['100 Example St', null, 1]);
+  assert.deepEqual(at('100 EXAMPLE ST FL', '14 EAST WING'), ['100 Example St', 'Fl 14 East Wing', 1]);
+  assert.deepEqual(at('100 SAN DIEGO AVE', 'STE 1'), ['100 San Diego Ave', 'Ste 1', 0]);
+});
+test('primary care: every family physician, and internists without a subspecialty', () => {
+  const pcp = ids => P.primaryCare(ids).includes('primary-care-doctors');
+  assert.deepEqual([pcp(['family-physicians']), pcp(['family-physicians', 'sports-medicine-specialists']), pcp(['internists']), pcp(['internists', 'pediatricians'])], [true, true, true, true]);
+  assert.deepEqual([pcp(['internists', 'cardiologists']), pcp(['cardiologists', 'internists']), pcp(['dentists']), pcp(['internists', 'primary-care-doctors', 'nephrologists'])], [false, false, false, false]);
+});
+test('sees children: only from a pediatric specialty or a registered pediatric taxonomy', () => {
+  const sees = (slug, label, tax = []) => P.seesChildren({ids: [slug], label}, tax);
+  assert.deepEqual([sees('pediatricians', 'Pediatrician'), sees('cardiologists', 'Pediatric Cardiologist'), sees('psychiatrists', 'Psychiatrist', ['2084P0800X', '2084P0804X'])], [true, true, true]);
+  assert.deepEqual([sees('family-physicians', 'Family Physician', ['207Q00000X']), sees('internists', 'Geriatrician', ['207RG0300X']), sees('podiatrists', 'Podiatrist')], [null, null, null]);
+});
+test('second look: telehealth clinicians in the usual order, care sites by their other name, nobody already in', () => {
+  const doc = (npi, telehealth) => ({npi, telehealth, gender: 'F', sp: {slug: 'psychologists'}, rows: [{zip: '10001'}]}), site = npi => ({npi, facility: true, gender: null, sp: {slug: 'urgent-care'}, rows: [{zip: '10001'}]});
+  const look = P.second('nyc', {people: [doc('1', false), doc('2', true), doc('3', true)], more: [site('9')]}), of = slug => look.find(x => x.slug === slug);
+  assert.deepEqual(of('psychologists').list.map(p => p.npi).sort(), ['2', '3']);
+  assert.equal(of('psychologists').target, P.VIDEO_TARGET);
+  assert.deepEqual([of('psychologists').counts({telehealth: true}), of('psychologists').counts({telehealth: false})], [true, false]);
+  assert.deepEqual(of('urgent-care').list.map(p => p.npi), ['9']);
+});
 
 // A clinician as tools/catalog-pool.cjs gives one, and directory data with nothing in it.
 const person = (over = {}) => ({npi: '1000000000', facility: false, assign: null, sp: {slug: 'family-physicians'}, rows: [{pac: '123', org: 'EXAMPLE GROUP'}], ...over});
@@ -93,6 +123,34 @@ test('catalogue: open-data clinicians carry nothing the sources do not have', ()
     if (p.source === 'nppes') assert.deepEqual([p.telehealth, p.medical_school, p.grad_year, p.medicare_assignment, p.hospital_affiliations.length], [false, null, null, null, 0], p.id);
   }
 });
+test('catalogue: video visits with therapists, psychologists, psychiatrists and primary care doctors in every city', () => {
+  for (const [metro, by] of Object.entries(report.video.cities)) for (const [s, [eligible, shipped]] of Object.entries(by)) {
+    const people = everyone.filter(p => p.metro === metro && p.telehealth && (s === 'primary-care-doctors' ? p.specialty_ids.includes(s) : p.primary_specialty_id === s));
+    assert.equal(people.length, shipped, metro + ' ' + s);
+    if (eligible > 6) assert.ok(shipped >= 5, metro + ' has ' + shipped + ' of ' + eligible + ' ' + s);
+  }
+});
+test('catalogue: primary care and "sees children" follow the record', () => {
+  const pediatric = /^(Pediatric|Child|Adolescent|Developmental) |Pediatrician/;
+  for (const p of everyone) {
+    assert.deepEqual(P.primaryCare(p.specialty_ids).includes('primary-care-doctors'), p.specialty_ids.includes('primary-care-doctors'), p.id);
+    assert.ok(p.sees_children === true || p.sees_children === null, p.id);
+    if (p.specialty_ids.includes('pediatricians') || pediatric.test(p.specialty_label)) assert.equal(p.sees_children, true, p.id);
+    if (/geriatr|geronto/i.test(p.specialty_label)) assert.equal(p.sees_children, null, p.id);
+  }
+  for (const r of read('data/visit-reasons.json').reasons) if (/\b(child|childhood|newborn|infant|adolescent|school|baby)\b/i.test(r.label)) assert.ok(!r.specialty_ids.includes('primary-care-doctors') && !r.specialty_ids.includes('internists'), r.id);
+});
+test('catalogue: no address is printed twice or carries a mail-routing line', () => {
+  for (const d of docs) for (const l of d.locations) {
+    const both = l.street + ' ' + (l.suite || '');
+    assert.doesNotMatch(both, /\battn\b|\bc\/o\b|mail ?stop/i, l.id);
+    assert.ok(!l.street.includes(l.zip) && !(l.suite || '').includes(l.zip), l.id + ' ' + both);
+    if (l.suite) assert.ok(!l.street.toLowerCase().endsWith(' ' + l.suite.toLowerCase()), l.id + ' ' + both);
+  }
+});
+test('catalogue: urgent care in every city', () => {
+  for (const d of docs) assert.ok(d.providers.filter(p => p.specialty_ids.includes('urgent-care')).length >= 3, d.metro_id);
+});
 test('catalogue: at least 300 clinicians in each city, women and men, and no home addresses', () => {
   for (const d of docs) {
     const people = d.providers.filter(p => p.gender);
@@ -121,6 +179,33 @@ test('report: every source has an address, a date and its terms; no source is bo
   const used = new Set(SOURCES.map(s => s.id));
   assert.deepEqual(LEFT_OUT.filter(s => used.has(s.id)), []);
   assert.deepEqual(Object.keys(require('../tools/catalog-networks.cjs').FILES).sort(), ['christus', 'community-first', 'emi-health']);
+});
+
+const miles = (a, b) => Math.hypot(a.lat - b.lat, (a.lng - b.lng) * Math.cos(a.lat * Math.PI / 180)) * 69.05;
+test('places: the neighborhoods and towns people type are there, in the right city, on the right spot', () => {
+  const {places} = read('data/places.json'), zips = new Map(read('data/zcta.json').zctas.map(z => [z.zip, z]));
+  const find = (metro, name) => places.find(p => p.metro_id === metro && (p.name === name || p.aka.includes(name)));
+  const spots = [['nyc', 'Park Slope', 40.671, -73.98], ['nyc', 'Harlem', 40.811, -73.946], ['nyc', 'Upper West Side', 40.787, -73.975], ['nyc', 'Upper East Side', 40.773, -73.957], ['nyc', 'Astoria', 40.768, -73.924], ['la', 'Silver Lake', 34.087, -118.27], ['la', 'Santa Monica', 34.019, -118.491],
+    ['la', 'Beverly Hills', 34.073, -118.4], ['la', 'Venice', 33.99, -118.46], ['phoenix', 'Ahwatukee', 33.34, -111.98], ['phoenix', 'Arcadia', 33.495, -111.98], ['la', 'Arcadia', 34.14, -118.035], ['phoenix', 'Tempe', 33.425, -111.94], ['dallas', 'Deep Ellum', 32.784, -96.783], ['chicago', 'The Loop', 41.882, -87.63]];
+  for (const [metro, name, lat, lng] of spots) { const p = find(metro, name); assert.ok(p, metro + ' ' + name); assert.ok(miles(p, {lat, lng}) < 2.5, name + ' is ' + miles(p, {lat, lng}).toFixed(1) + ' miles off'); }
+  for (const p of places) {
+    assert.ok(['city', 'borough', 'neighborhood'].includes(p.kind) && Array.isArray(p.aka), p.name);
+    assert.equal(zips.get(p.zip).metro_id, p.metro_id, p.name + ' ' + p.zip);
+  }
+  assert.ok(new Set(places.filter(p => p.name === 'Glendale').map(p => p.metro_id)).size >= 2, 'a name of several cities is kept for each');
+});
+test('maps: the ground covers the first view of a narrow, tall panel with pins at the city\'s farthest offices', async () => {
+  for (const d of docs) {
+    const src = fs.readFileSync(path.join(APP, 'gui', 'src', 'geo', d.metro_id + '.js'), 'utf8'), geo = new Function('return ' + src.slice(src.indexOf('export default') + 14).replace(/;\s*$/, ''))();
+    const lat = d.locations.map(l => l.lat), lng = d.locations.map(l => l.lng), b = [Math.min(...lng), Math.min(...lat), Math.max(...lng), Math.max(...lat)], c = Math.cos((b[1] + b[3]) / 2 * Math.PI / 180);
+    // gui/src/map.js fitTo: the pins' extent plus a tenth, in what the controls leave of the panel, at least 30% of it.
+    for (const [w, h] of [[260, 750], [260, 1300], [420, 1000], [900, 700], [1900, 1000]]) {
+      const iw = Math.max(w - 100 - 2 * 44, w * 0.3), ih = Math.max(h - 138, h * 0.3), k = Math.max((b[2] - b[0]) * c * 1.1 / iw, (b[3] - b[1]) * 1.1 / ih), x = (b[0] + b[2]) / 2, y = (b[1] + b[3]) / 2;
+      assert.ok(x - w * k / c > geo.bbox[0] && x + w * k / c < geo.bbox[2] && y - h * k * 0.6 > geo.bbox[1] && y + h * k * 0.6 < geo.bbox[3], d.metro_id + ' ' + w + ' x ' + h);
+    }
+    assert.ok(geo.detail[0] > geo.bbox[0] && geo.detail[3] < geo.bbox[3], d.metro_id);
+    for (const l of d.locations) assert.ok(l.lng > geo.detail[0] && l.lng < geo.detail[2] && l.lat > geo.detail[1] && l.lat < geo.detail[3], l.id + ' is outside the detailed frame');
+  }
 });
 
 test('build: a fresh build gives the committed files', {skip: process.env.VISITWISE_RAW ? false : 'set VISITWISE_RAW to the raw folder'}, () => {

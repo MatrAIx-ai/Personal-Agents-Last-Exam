@@ -17,6 +17,10 @@
 //   3. Order inside a specialty: the city's ZIP codes in turn, one clinician per ZIP and round, alternating between
 //      women and men; within a ZIP by a hash of the NPI. Nothing about a clinician's quality enters.
 //   4. The first QUOTA of that order whose office has a map point inside the city are kept.
+//   5. Then a second look, which only adds. (a) Video: in the specialties people see by video most (VIDEO_FOR), the order is
+//      continued with clinicians whose own CMS record has the telehealth flag, until VIDEO_TARGET of them are in or the
+//      file has no more. (b) Care sites: where a kind of care site has fewer than its quota, sites whose legal name does
+//      not say what they are but whose published other name does ("Somagen Healthcare Inc", "AFC Urgent Care San Diego").
 const crypto = require('node:crypto');
 const path = require('node:path');
 const X = require('./catalog-extract.cjs');
@@ -42,6 +46,17 @@ const ALSO = {'family-physicians': ['primary-care-doctors'], internists: ['prima
   audiologists: ['hearing-specialist'], 'therapist-counselors': ['psychotherapists'], 'marriage-and-family-therapists': ['psychotherapists'], psychologists: ['psychotherapists'], dietitians: ['nutritionists'],
   'infectious-disease-specialists': ['travel-medicine-specialists'], 'urgent-care': ['immediate-care-clinics'], 'pediatric-immediate-care-clinics': ['urgent-care', 'immediate-care-clinics'],
   'orthopedic-immediate-care-clinics': ['urgent-care', 'immediate-care-clinics'], 'retail-clinics': ['immediate-care-clinics']};
+const VIDEO_FOR = ['therapist-counselors', 'marriage-and-family-therapists', 'psychologists', 'psychiatrists', 'family-physicians', 'internists'], VIDEO_TARGET = 8;
+// Primary care: every family physician, and every internist without a subspecialty. What counts as general here leaves an
+// internist one; any other specialty on the record (cardiology, rheumatology, ...) is a subspecialty.
+const GENERAL = new Set(['internists', 'family-physicians', 'primary-care-doctors', 'pediatricians', 'urgent-care', 'emergency-medicine-physicians', 'nurse-practitioners', 'physician-assistants', 'travel-medicine-specialists']);
+function primaryCare(ids) {
+  const is = ids.includes('family-physicians') || (ids.includes('internists') && ids.every(s => GENERAL.has(s))), rest = ids.filter(s => s !== 'primary-care-doctors');
+  return is ? [...rest.slice(0, 1), 'primary-care-doctors', ...rest.slice(1)] : rest;
+}
+// "Sees children" only from a pediatric specialty: the one the clinician is listed under, or a registered taxonomy.
+const PEDIATRIC_SPECIALTY = new Set(['pediatricians', 'pediatric-dentists', 'pediatric-immediate-care-clinics']), PEDIATRIC_LABEL = /^(Pediatric|Child|Adolescent|Developmental) |Pediatrician/;
+const seesChildren = (sp, tax) => (sp.ids.some(s => PEDIATRIC_SPECIALTY.has(s)) || PEDIATRIC_LABEL.test(sp.label) || tax.some(c => TAXONOMY[c] && (PEDIATRIC_SPECIALTY.has(TAXONOMY[c][0]) || PEDIATRIC_LABEL.test(TAXONOMY[c][1]))) ? true : null);
 const CMS_LABEL = {'GERIATRIC MEDICINE': 'Geriatrician', 'GENERAL PRACTICE': 'General Practitioner', 'INTERVENTIONAL CARDIOLOGY': 'Interventional Cardiologist', 'CARDIAC ELECTROPHYSIOLOGY': 'Cardiac Electrophysiologist',
   'ADVANCED HEART FAILURE AND TRANSPLANT CARDIOLOGY': 'Heart Failure Cardiologist', 'MICROGRAPHIC DERMATOLOGIC SURGERY (MDS)': 'Mohs Surgeon', 'GYNECOLOGICAL ONCOLOGY': 'Gynecologic Oncologist', 'MEDICAL ONCOLOGY': 'Medical Oncologist',
   'RADIATION ONCOLOGY': 'Radiation Oncologist', 'SURGICAL ONCOLOGY': 'Surgical Oncologist', 'HEMATOLOGY/ONCOLOGY': 'Hematologist / Oncologist', 'INTERVENTIONAL PAIN MANAGEMENT': 'Interventional Pain Specialist',
@@ -63,15 +78,16 @@ function specialtyOfCms(c, np) {
   if (c.spec === 'PEDIATRIC MEDICINE' && t && PEDIATRIC.test(np.tax[0])) [slug, label] = t;
   else label = t && t[0] === slug ? t[1] : CMS_LABEL[c.spec] || LABEL.get(slug);
   const more = c.spec === 'PEDIATRIC MEDICINE' ? [] : c.sec.map(SM.slugOfCms);
-  return {slug, label, ids: [...new Set([slug, ...(ALSO[slug] || []), ...more.filter(Boolean)])].slice(0, 6)};
+  return {slug, label, ids: primaryCare([...new Set([slug, ...(ALSO[slug] || []), ...more.filter(Boolean)])]).slice(0, 6)};
 }
 const IMAGING = [['mri-facilities', /\bM\.?R\.?I\b|MAGNETIC/], ['ct-scan-facilities', /\bC\.?T\b|TOMOGRAPH|\bCAT SCAN/], ['ultrasound-facilities', /ULTRA ?SOUND|SONOGRA/], ['mammography-facilities', /MAMMO|BREAST/], ['x-ray-facilities', /X-? ?RAY|RADIOLOG/]];
 // A care site's own name must say what it is; many NPPES organisation records are holding companies.
 const SAYS = {imaging: /IMAG|RADIOLOGY (CENTER|CLINIC)|\bM\.?R\.?I\b|SCAN|X-? ?RAY|DIAGNOSTIC (CENTER|CLINIC)|MAMMO|BREAST|ULTRA ?SOUND|SONOGRA/, urgent: /URGENT|IMMEDIATE|WALK.?IN|EXPRESS CARE|CITYMD|CONCENTRA|NEXTCARE|FASTMED|CARENOW|MINUTE ?CLINIC|LITTLE CLINIC|WALGREEN|\bCVS\b|WALMART|TARGET|KROGER|REDICLINIC/};
 const NOT_A_SITE = /TELERAD|CONSULTANT|PROFESSIONAL|PHYSICIANS|HOLDING|MANAGEMENT|MOBILE|STAFFING|BILLING|LEASING|EQUIPMENT/;
 const otherName = r => (/^<|^NONE$|^N\/A$/i.test(r.other) ? '' : r.other);
-function facilityOf(r) {
-  const name = (r.org + ' ' + otherName(r)).toUpperCase(), f = FACILITY.find(x => x.codes.some(c => r.tax.includes(c)) && x.name.test(name));
+// The care site's kind by its legal name, or by one of its other names when that is given.
+function facilityOf(r, alias) {
+  const name = (alias || r.org + ' ' + otherName(r)).toUpperCase(), f = FACILITY.find(x => x.codes.some(c => r.tax.includes(c)) && x.name.test(name));
   if (!f || !SAYS[['radiology', 'mri-facilities', 'mammography-facilities'].includes(f.slug) ? 'imaging' : 'urgent'].test(name) || NOT_A_SITE.test(name)) return null;
   if (!['radiology', 'mri-facilities', 'mammography-facilities'].includes(f.slug)) return {slug: f.slug, label: f.label, ids: [f.slug, ...(ALSO[f.slug] || [])]};
   // An imaging centre files under the scans its taxonomy or its own name states.
@@ -92,12 +108,12 @@ const addressOk = r => STREET.test(r.a1) && !NOT_OFFICE.test(r.a1 + ' ' + r.a2) 
 // The whole pool: per metro, the eligible records, the counts before eligibility and why records fell out.
 function loadPool(raw) {
   const dir = poolDir(raw), read = f => X.readLines(path.join(dir, f)), join = new Map(read('nppes-join.jsonl').map(r => [r.npi, r]));
-  const aff = new Map(read('affiliations.jsonl').map(r => [r.npi, r.ccn])), listed = new Map(read('directory.jsonl').map(r => [r.npi, r]));
+  const aff = new Map(read('affiliations.jsonl').map(r => [r.npi, r.ccn])), listed = new Map(read('directory.jsonl').map(r => [r.npi, r])), aliases = new Map(read('facility-names.jsonl').map(r => [r.npi, r.names]));
   const cms = new Map(), home = new Map();
   for (const m of METROS) { const list = read('cms-' + m.id + '.jsonl'); cms.set(m.id, list); for (const c of list) { const h = home.get(c.npi); if (!h || c.rows.length > h.n) home.set(c.npi, {id: m.id, n: c.rows.length}); } }
   const metros = new Map(), number = s => (/^\s*(\d+)/.exec(s) || [])[1];
   for (const m of METROS) {
-    const nppes = read('nppes-' + m.id + '.jsonl'), sites = new Map(read('sites-' + m.id + '.jsonl').map(r => [r.at, r])), people = [], all = {cms: {}, nppes: {}}, dropped = {cms: {}, nppes: {}};
+    const nppes = read('nppes-' + m.id + '.jsonl'), sites = new Map(read('sites-' + m.id + '.jsonl').map(r => [r.at, r])), people = [], more = [], all = {cms: {}, nppes: {}}, dropped = {cms: {}, nppes: {}};
     const bump = (o, k) => { o[k] = (o[k] || 0) + 1; };
     const published = (npi, r) => { const d = listed.get(npi); return Boolean(d) && d.at.some(([line, zip]) => zip === r.zip && number(line) === number(r.a1)); };
     const shared = (npi, last, r) => { const s = sites.get(officeKey(r.a1, r.zip)), L = last.toUpperCase(); return Boolean(s) && (s.p.some(x => x !== npi) || s.o.some(([org, by]) => by !== L && !(' ' + org.toUpperCase().replace(/[^A-Z0-9]+/g, ' ') + ' ').includes(' ' + L.replace(/[^A-Z0-9]+/g, ' ').trim() + ' '))); };
@@ -121,27 +137,28 @@ function loadPool(raw) {
       const counselor = sp.slug === 'therapist-counselors', creds = T.credentialsOf(c.cred, {counselor}).concat(np ? T.credentialsOf(np.cred, {counselor}) : []);
       const rows = screen('cms', c.npi, c, c.rows, creds, /^\d{4}$/.test(c.grad));
       if (!rows) continue;
-      people.push({source: 'cms', npi: c.npi, first: c.first, middle: c.middle, last: c.last, suffix: c.suffix, gender: c.gender, creds: T.tidyCredentials(creds), sp, rows: officesOf(rows), telehealth: c.telehealth, assign: c.assign,
+      people.push({source: 'cms', npi: c.npi, children: seesChildren(sp, np ? np.tax : []), first: c.first, middle: c.middle, last: c.last, suffix: c.suffix, gender: c.gender, creds: T.tidyCredentials(creds), sp, rows: officesOf(rows), telehealth: c.telehealth, assign: c.assign,
         school: c.school, grad: Number(c.grad), since: np ? np.since : null, ccn: aff.get(c.npi) || []});
     }
     for (const r of nppes) {
       const row = {org: '', pac: '', size: null, a1: r.a1, a2: r.a2, city: r.city, state: r.state, zip: r.zip, phone: r.phone}, fresh = Number(r.updated.slice(6)) >= 2020;
       if (r.type === 2) {
-        const sp = facilityOf(r);
+        const own = facilityOf(r), named = own ? null : (aliases.get(r.npi) || []).map(name => ({name, sp: facilityOf(r, name)})).find(x => x.sp), sp = own || (named && named.sp);
         if (!sp) continue;
         bump(all.nppes, sp.slug);
-        if (addressOk(r) && fresh) people.push({source: 'nppes', npi: r.npi, facility: true, name: otherName(r) || r.org, legal: r.org, sp, rows: [row], since: r.since, gender: null, ccn: []});
+        if (addressOk(r) && fresh) (own ? people : more).push({source: 'nppes', npi: r.npi, children: seesChildren(sp, []), facility: true, name: own ? otherName(r) || r.org : named.name, legal: r.org, sp, rows: [row], since: r.since, gender: null, ccn: []});
         continue;
       }
       if (home.has(r.npi)) continue;
       const [slug, label] = TAXONOMY[r.tax[0]];
       bump(all.nppes, slug);
       const creds = T.credentialsOf(r.cred, {counselor: slug === 'therapist-counselors'});
-      const ids = [...new Set([slug, ...(ALSO[slug] || []), ...(slug === 'pediatricians' ? [] : r.tax.slice(1).map(c => TAXONOMY[c] && TAXONOMY[c][0]).filter(Boolean))])].slice(0, 6);
+      const ids = primaryCare([...new Set([slug, ...(ALSO[slug] || []), ...(slug === 'pediatricians' ? [] : r.tax.slice(1).map(c => TAXONOMY[c] && TAXONOMY[c][0]).filter(Boolean))])]).slice(0, 6);
+      const sp = {slug, label, ids};
       if (!screen('nppes', r.npi, r, [row], creds, fresh && r.lic === m.state && r.state === m.state)) continue;
-      people.push({source: 'nppes', npi: r.npi, first: r.first, middle: r.middle, last: r.last, suffix: r.suffix, gender: r.gender, creds: T.tidyCredentials(creds), sp: {slug, label, ids}, rows: [row], telehealth: false, assign: null, school: null, grad: null, since: r.since, ccn: []});
+      people.push({source: 'nppes', npi: r.npi, children: seesChildren(sp, r.tax), first: r.first, middle: r.middle, last: r.last, suffix: r.suffix, gender: r.gender, creds: T.tidyCredentials(creds), sp, rows: [row], telehealth: false, assign: null, school: null, grad: null, since: r.since, ccn: []});
     }
-    metros.set(m.id, {people, all, dropped});
+    metros.set(m.id, {people, more, all, dropped});
   }
   return metros;
 }
@@ -173,4 +190,11 @@ function ranked(metroId, people) {
   }
   return out;
 }
-module.exports = {loadPool, ranked, QUOTA, ALSO, officeKey, sha1};
+// The second look of rule 5: for each list, who counts toward its target and who can still be added, in order.
+const SPARES = 24;
+function second(metroId, {people, more}) {
+  const order = ranked(metroId, people), sites = ranked(metroId, more);
+  return [...VIDEO_FOR.map(slug => ({slug, target: VIDEO_TARGET, counts: p => p.telehealth === true, list: (order.get(slug) || []).filter(p => p.telehealth).slice(0, SPARES)})),
+    ...SM.SPECIALTIES.filter(x => x.facility).map(x => ({slug: x.slug, target: QUOTA[x.slug], counts: () => true, list: (sites.get(x.slug) || []).slice(0, SPARES)}))];
+}
+module.exports = {loadPool, ranked, second, primaryCare, seesChildren, QUOTA, ALSO, VIDEO_FOR, VIDEO_TARGET, officeKey, sha1};

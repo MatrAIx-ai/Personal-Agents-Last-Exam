@@ -14,7 +14,8 @@ name or address that was corrected.
 | `specialties.json` | `tools/build-reasons.cjs` | Zocdoc's 72 specialties, each with the CMS specialties and NPPES taxonomy codes that correspond. |
 | `visit-reasons.json` | `tools/build-reasons.cjs` | Zocdoc's labels from the saved profile, and reasons in our own words for the specialties it does not cover. |
 | `zcta.json` | `tools/build-geo.cjs` | 1,330 ZIP codes of the ten metros: point, land area, Census place name; in New York City the borough. |
-| `gui/src/geo/<city>.js` | `tools/build-geo.cjs` | Ten base maps: land, water, roads, place labels. |
+| `places.json` | `tools/build-places.cjs` | 3,621 towns, boroughs and neighborhoods with a point each: Census places, GNIS populated places, and a table of names the GNIS lacks. |
+| `gui/src/geo/<city>.js` | `tools/build-geo.cjs` (`tools/geo-ground.cjs`) | Ten base maps: land, water, roads, place labels; the city in detail (`detail`), and coarse ground for about 400 miles around it (`bbox`). |
 | `gui/public/photos/` | version 2 | 25 portraits of the Zocdoc-sourced providers ([NOTICE](../gui/public/photos/NOTICE.md)). |
 | `clock.json`, `PROVENANCE.md`, `NOTICE-*.md` | by hand | |
 
@@ -29,7 +30,8 @@ node --max-old-space-size=10000 tools/catalog-networks.cjs --raw <raw> --governm
 node tools/catalog-networks.cjs --raw <raw> --files                                #    network: three insurers' directory files
 node tools/build-catalog.cjs --raw <raw> [--check]                                 # 5. the package files; --check compares (30 s)
 node tools/build-reasons.cjs --raw <raw> [--check]
-node tools/build-geo.cjs --census <raw>/census [--check]
+node --max-old-space-size=8000 tools/build-geo.cjs --census <raw>/census [--check]
+node --max-old-space-size=8000 tools/build-places.cjs --raw <raw> [--check]
 node tools/build-photos.cjs --check
 VISITWISE_RAW=<raw> node --test tests/catalog-build.test.cjs
 ```
@@ -50,10 +52,21 @@ Steps 1 and 4 record the size and SHA-256 of every file they read; the report re
   it has a suite, floor or room, or another person or organization, not named after the clinician, is at the address.
 - **Order.** Per specialty: the city's ZIP codes in turn, one clinician per ZIP and round, women and men alternating, within
   a ZIP by a hash of the NPI, up to a limit per specialty (22, 13 or 7 clinicians; 6 care sites). Nothing about quality.
+- **Second look.** Then clinicians are only added, never exchanged. *Video:* for therapists, marriage and family therapists,
+  psychologists, psychiatrists, family physicians and internists the same order goes on with those whose own CMS record has
+  the telehealth flag, until eight are in or the file has no more that pass the rules. *Care sites:* where a kind has fewer
+  than its limit, sites whose legal name does not say what they are but whose other name in NPPES does ("Somagen
+  Healthcare Inc" does business as "AFC Urgent Care San Diego").
+- **Primary care** is every family physician and every internist without a subspecialty. A visit reason about a child belongs
+  to family physicians and pediatric specialties only.
+- **Sees children** (`sees_children`) is true where the record has a pediatric specialty or a registered pediatric taxonomy,
+  and null for everyone else, because no source says.
 - **Inside the city.** The office needs an exact match of the Census geocoder, the same ZIP code and a point inside the
   city's boundary. The state must be the city's, or the build stops.
 - **Practices.** The CMS group practice, by its group number; a clinician without one is a practice of their own. Ids:
   `prv-<NPI>`, `prac-<city>-<group number or NPI>`, `loc-<city>-<hash of practice and address>`.
+- **Addresses** are the source's two lines without what is no address: a repeated city and ZIP code, a suite on both lines, a
+  mail-routing line. Every such change is in the report under `corrections`.
 - **Names.** Upper case becomes usual case, with the inner capitals a company writes itself (AdvantageCare). Abbreviated
   hospital and school names are written out from a table and never changed to a current brand; two hospitals with one name get
   their city added. Three slips in the files are corrected ("UT OF TEXAS SOUTHWESTERN", "CEDAR-SINAI", "UNIVERISTY"). Every
@@ -70,11 +83,22 @@ Office hours, slot lengths, closures and time off, how full a calendar is, cance
 intake cutoff and questions, "taking new patients" (true unless an insurer's file says no), monograms, and every plan link
 marked `synthetic`. The report's `fields` list has them one by one.
 
-## Census files
+## Map and place files
 
-All from `https://www2.census.gov/geo/`; SHA-256 values in `tools/census-inputs.json`.
+SHA-256 values are in `tools/census-inputs.json` and `tools/places-inputs.json`. From `https://www2.census.gov/geo/`:
 
 - `tiger/TIGER2026/`: `ZCTA520/tl_2026_us_zcta520.zip`, `COUNTY/tl_2026_us_county.zip`, `PLACE/tl_2026_<state>_place.zip`,
   `AREAWATER/tl_2026_<county>_areawater.zip`, `PRISECROADS/tl_2026_<state>_prisecroads.zip`
 - `docs/maps-data/data/gazetteer/2026_Gazetteer/`: `2026_Gaz_zcta_national.zip`, `2026_Gaz_place_national.zip`
 - `docs/maps-data/data/rel2020/zcta520/`: `tab20_zcta520_county20_natl.txt`, `tab20_zcta520_place20_natl.txt`
+- `tiger/TIGER2026/PRIMARYROADS/tl_2026_us_primaryroads.zip` and `tiger/GENZ2025/shp/cb_2025_us_state_500k.zip` (the ground
+  around the cities)
+- `tiger/TIGER2026/`: `POINTLM/tl_2026_<state>_pointlm.zip`, `AREALM/tl_2026_<state>_arealm.zip` (the points of six
+  neighborhoods)
+
+From the U.S. Board on Geographic Names, `https://prd-tnm.s3.amazonaws.com/StagedProducts/GeographicNames/DomesticNames/`:
+`DomesticNames_<state>_Text.zip` for AZ, CA, IL, NY, PA and TX. The files' metadata gives their use constraints as "None".
+
+From Natural Earth, `https://naturalearth.s3.amazonaws.com/`: `10m_cultural/ne_10m_admin_0_countries_lakes.zip`,
+`10m_physical/ne_10m_lakes.zip`, `10m_cultural/ne_10m_populated_places_simple.zip`. Public domain
+(https://www.naturalearthdata.com/about/terms-of-use/).

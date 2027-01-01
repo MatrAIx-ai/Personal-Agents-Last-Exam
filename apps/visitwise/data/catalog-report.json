@@ -2,17 +2,18 @@
  "schema": "visitwise.catalog-report.v1",
  "totals": {
   "cities": 10,
-  "providers": 6966,
-  "local_clinicians": 482644,
+  "providers": 7200,
+  "local_clinicians": 483002,
   "eligible": 170053,
-  "practices": 5139,
-  "offices": 6062,
-  "with_a_published_plan": 4458,
+  "practices": 5270,
+  "offices": 6225,
+  "with_a_published_plan": 4663,
   "with_languages": 8,
-  "with_hospital_affiliations": 1831
+  "with_hospital_affiliations": 1867
  },
  "selection": {
   "rule": "Per city and specialty: eligible clinicians in the order of the city's ZIP codes in turn, one per ZIP and round, women and men alternating, within a ZIP by a hash of the NPI; the first ones whose office has a map point inside the city, up to the specialty's limit. Nothing about quality enters.",
+  "second_look": "Then clinicians are only added. Video: for therapist-counselors, marriage-and-family-therapists, psychologists, psychiatrists, family-physicians, internists the same order goes on with those whose own CMS record has the telehealth flag, until 8 are in or the file has no more that pass the rules. Care sites: where a kind has fewer than its limit, sites whose legal name does not say what they are but whose other name in NPPES does.",
   "eligible": "A full name, gender, a professional credential, a phone and a street address; NPPES records updated since 2020 with a licence of the city's state. Clinicians on the HHS exclusion list or inactive in the National Provider Directory are left out.",
   "workplaces_only": "An office is shown only when CMS's National Provider Directory publishes the address for that clinician (it withholds addresses marked as residential) and it has a suite, floor or room, or another person or organisation, not named after the clinician, is at the same street address. local.dropped counts the clinicians this left out under \"address not published by the National Provider Directory\" and \"no sign of a workplace at the address\".",
   "map_points": "An office is kept only with an exact match of the Census geocoder, the same ZIP code, and a point inside the city's boundary. No nearest-street or ZIP-center points are used."
@@ -23,7 +24,7 @@
    "local": {
     "cms": 53431,
     "cms_in_offered_specialties": 47837,
-    "nppes_not_in_cms": 106784,
+    "nppes_not_in_cms": 106883,
     "eligible": 46098,
     "eligible_by_source": {
      "cms": 30145,
@@ -47,57 +48,58 @@
     }
    },
    "shipped": {
-    "providers": 715,
+    "providers": 736,
     "by_source": {
-     "cms": 414,
-     "nppes": 301
+     "cms": 434,
+     "nppes": 302
     },
     "by_specialty_group": {
      "dental": 64,
      "eye": 44,
-     "imaging": 17,
-     "primary": 108,
+     "imaging": 18,
+     "primary": 111,
      "specialist": 313,
-     "therapy": 86,
+     "therapy": 103,
      "therapy-pt": 29,
      "urgent": 13,
      "wellness": 41
     },
-    "women": 363,
-    "men": 336,
-    "care_sites": 16,
-    "telehealth": 127,
-    "in_a_group": 338,
-    "practices": 539,
-    "offices": 684,
+    "women": 380,
+    "men": 339,
+    "care_sites": 17,
+    "telehealth": 147,
+    "sees_children": 43,
+    "in_a_group": 355,
+    "practices": 556,
+    "offices": 705,
     "zip_codes": 169
    },
    "addresses": {
-    "tried": 757,
-    "exact_and_inside_the_city": 717,
-    "no_exact_match": 40,
+    "tried": 780,
+    "exact_and_inside_the_city": 738,
+    "no_exact_match": 42,
     "outside_the_city": 0,
-    "offices_with_an_exact_point": 684
+    "offices_with_an_exact_point": 705
    },
    "insurance": {
-    "with_a_published_plan": 519,
-    "with_a_published_plan_besides_original_medicare": 489,
-    "with_synthetic_plans_only": 160,
+    "with_a_published_plan": 539,
+    "with_a_published_plan_besides_original_medicare": 509,
+    "with_synthetic_plans_only": 161,
     "with_no_plan": 36,
-    "published_entries": 1600,
-    "synthetic_entries": 2373
+    "published_entries": 1676,
+    "synthetic_entries": 2413
    },
    "with_languages": 0,
-   "with_hospital_affiliations": 181,
+   "with_hospital_affiliations": 183,
    "not_taking_new_patients": 0,
-   "with_medical_school": 201
+   "with_medical_school": 203
   },
   {
    "metro_id": "la",
    "local": {
     "cms": 20095,
     "cms_in_offered_specialties": 17762,
-    "nppes_not_in_cms": 48423,
+    "nppes_not_in_cms": 48466,
     "eligible": 23421,
     "eligible_by_source": {
      "cms": 13721,
@@ -121,9 +123,9 @@
     }
    },
    "shipped": {
-    "providers": 735,
+    "providers": 757,
     "by_source": {
-     "cms": 386,
+     "cms": 408,
      "nppes": 324,
      "zocdoc": 25
     },
@@ -133,46 +135,47 @@
      "imaging": 20,
      "primary": 132,
      "specialist": 310,
-     "therapy": 82,
+     "therapy": 104,
      "therapy-pt": 29,
      "urgent": 14,
      "wellness": 40
     },
-    "women": 346,
-    "men": 345,
+    "women": 357,
+    "men": 356,
     "care_sites": 19,
-    "telehealth": 131,
-    "in_a_group": 280,
-    "practices": 603,
-    "offices": 670,
+    "telehealth": 153,
+    "sees_children": 53,
+    "in_a_group": 295,
+    "practices": 616,
+    "offices": 684,
     "zip_codes": 102
    },
    "addresses": {
-    "tried": 871,
-    "exact_and_inside_the_city": 710,
-    "no_exact_match": 115,
-    "outside_the_city": 46,
-    "offices_with_an_exact_point": 652
+    "tried": 896,
+    "exact_and_inside_the_city": 732,
+    "no_exact_match": 117,
+    "outside_the_city": 47,
+    "offices_with_an_exact_point": 666
    },
    "insurance": {
-    "with_a_published_plan": 529,
-    "with_a_published_plan_besides_original_medicare": 486,
+    "with_a_published_plan": 551,
+    "with_a_published_plan_besides_original_medicare": 504,
     "with_synthetic_plans_only": 147,
     "with_no_plan": 59,
-    "published_entries": 1403,
-    "synthetic_entries": 2083
+    "published_entries": 1475,
+    "synthetic_entries": 2136
    },
    "with_languages": 3,
    "with_hospital_affiliations": 154,
    "not_taking_new_patients": 0,
-   "with_medical_school": 211
+   "with_medical_school": 212
   },
   {
    "metro_id": "chicago",
    "local": {
     "cms": 18608,
     "cms_in_offered_specialties": 16570,
-    "nppes_not_in_cms": 33873,
+    "nppes_not_in_cms": 33897,
     "eligible": 18063,
     "eligible_by_source": {
      "cms": 9296,
@@ -195,57 +198,58 @@
     }
    },
    "shipped": {
-    "providers": 680,
+    "providers": 700,
     "by_source": {
-     "cms": 377,
-     "nppes": 303
+     "cms": 395,
+     "nppes": 305
     },
     "by_specialty_group": {
      "dental": 49,
      "eye": 44,
-     "imaging": 9,
-     "primary": 108,
+     "imaging": 11,
+     "primary": 114,
      "specialist": 310,
-     "therapy": 79,
+     "therapy": 91,
      "therapy-pt": 29,
      "urgent": 13,
      "wellness": 39
     },
-    "women": 338,
-    "men": 334,
-    "care_sites": 8,
-    "telehealth": 96,
-    "in_a_group": 323,
-    "practices": 510,
-    "offices": 607,
+    "women": 348,
+    "men": 342,
+    "care_sites": 10,
+    "telehealth": 114,
+    "sees_children": 56,
+    "in_a_group": 339,
+    "practices": 520,
+    "offices": 622,
     "zip_codes": 55
    },
    "addresses": {
-    "tried": 762,
-    "exact_and_inside_the_city": 680,
-    "no_exact_match": 82,
+    "tried": 791,
+    "exact_and_inside_the_city": 700,
+    "no_exact_match": 91,
     "outside_the_city": 0,
-    "offices_with_an_exact_point": 607
+    "offices_with_an_exact_point": 622
    },
    "insurance": {
-    "with_a_published_plan": 347,
-    "with_a_published_plan_besides_original_medicare": 233,
-    "with_synthetic_plans_only": 287,
+    "with_a_published_plan": 363,
+    "with_a_published_plan_besides_original_medicare": 243,
+    "with_synthetic_plans_only": 291,
     "with_no_plan": 46,
-    "published_entries": 760,
-    "synthetic_entries": 2018
+    "published_entries": 788,
+    "synthetic_entries": 2074
    },
    "with_languages": 0,
-   "with_hospital_affiliations": 228,
+   "with_hospital_affiliations": 235,
    "not_taking_new_patients": 1,
-   "with_medical_school": 195
+   "with_medical_school": 199
   },
   {
    "metro_id": "houston",
    "local": {
     "cms": 19374,
     "cms_in_offered_specialties": 16328,
-    "nppes_not_in_cms": 22338,
+    "nppes_not_in_cms": 22401,
     "eligible": 18260,
     "eligible_by_source": {
      "cms": 11792,
@@ -268,57 +272,58 @@
     }
    },
    "shipped": {
-    "providers": 708,
+    "providers": 735,
     "by_source": {
-     "cms": 392,
-     "nppes": 316
+     "cms": 414,
+     "nppes": 321
     },
     "by_specialty_group": {
      "dental": 64,
      "eye": 44,
-     "imaging": 25,
-     "primary": 108,
+     "imaging": 26,
+     "primary": 117,
      "specialist": 308,
-     "therapy": 79,
+     "therapy": 92,
      "therapy-pt": 29,
-     "urgent": 16,
+     "urgent": 20,
      "wellness": 35
     },
-    "women": 334,
-    "men": 347,
-    "care_sites": 27,
-    "telehealth": 100,
-    "in_a_group": 320,
-    "practices": 546,
-    "offices": 620,
+    "women": 347,
+    "men": 356,
+    "care_sites": 32,
+    "telehealth": 122,
+    "sees_children": 52,
+    "in_a_group": 337,
+    "practices": 563,
+    "offices": 640,
     "zip_codes": 67
    },
    "addresses": {
-    "tried": 915,
-    "exact_and_inside_the_city": 708,
-    "no_exact_match": 180,
-    "outside_the_city": 27,
-    "offices_with_an_exact_point": 620
+    "tried": 951,
+    "exact_and_inside_the_city": 736,
+    "no_exact_match": 187,
+    "outside_the_city": 28,
+    "offices_with_an_exact_point": 640
    },
    "insurance": {
-    "with_a_published_plan": 417,
-    "with_a_published_plan_besides_original_medicare": 282,
-    "with_synthetic_plans_only": 238,
+    "with_a_published_plan": 438,
+    "with_a_published_plan_besides_original_medicare": 295,
+    "with_synthetic_plans_only": 244,
     "with_no_plan": 53,
-    "published_entries": 868,
-    "synthetic_entries": 1815
+    "published_entries": 913,
+    "synthetic_entries": 1869
    },
    "with_languages": 0,
-   "with_hospital_affiliations": 181,
+   "with_hospital_affiliations": 187,
    "not_taking_new_patients": 1,
-   "with_medical_school": 195
+   "with_medical_school": 198
   },
   {
    "metro_id": "phoenix",
    "local": {
     "cms": 11251,
     "cms_in_offered_specialties": 9955,
-    "nppes_not_in_cms": 14284,
+    "nppes_not_in_cms": 14323,
     "eligible": 11821,
     "eligible_by_source": {
      "cms": 7550,
@@ -341,57 +346,58 @@
     }
    },
    "shipped": {
-    "providers": 704,
+    "providers": 729,
     "by_source": {
-     "cms": 370,
-     "nppes": 334
+     "cms": 393,
+     "nppes": 336
     },
     "by_specialty_group": {
      "dental": 60,
      "eye": 44,
-     "imaging": 17,
-     "primary": 108,
+     "imaging": 18,
+     "primary": 116,
      "specialist": 309,
-     "therapy": 79,
+     "therapy": 94,
      "therapy-pt": 29,
-     "urgent": 17,
+     "urgent": 18,
      "wellness": 41
     },
-    "women": 337,
-    "men": 347,
-    "care_sites": 20,
-    "telehealth": 100,
-    "in_a_group": 329,
-    "practices": 542,
-    "offices": 649,
+    "women": 347,
+    "men": 360,
+    "care_sites": 22,
+    "telehealth": 123,
+    "sees_children": 56,
+    "in_a_group": 350,
+    "practices": 553,
+    "offices": 663,
     "zip_codes": 42
    },
    "addresses": {
-    "tried": 736,
-    "exact_and_inside_the_city": 706,
-    "no_exact_match": 24,
-    "outside_the_city": 6,
-    "offices_with_an_exact_point": 649
+    "tried": 765,
+    "exact_and_inside_the_city": 731,
+    "no_exact_match": 27,
+    "outside_the_city": 7,
+    "offices_with_an_exact_point": 663
    },
    "insurance": {
-    "with_a_published_plan": 398,
-    "with_a_published_plan_besides_original_medicare": 317,
-    "with_synthetic_plans_only": 244,
+    "with_a_published_plan": 421,
+    "with_a_published_plan_besides_original_medicare": 331,
+    "with_synthetic_plans_only": 246,
     "with_no_plan": 62,
-    "published_entries": 1267,
-    "synthetic_entries": 1859
+    "published_entries": 1322,
+    "synthetic_entries": 1899
    },
    "with_languages": 0,
-   "with_hospital_affiliations": 156,
+   "with_hospital_affiliations": 160,
    "not_taking_new_patients": 0,
-   "with_medical_school": 193
+   "with_medical_school": 199
   },
   {
    "metro_id": "philadelphia",
    "local": {
     "cms": 13375,
     "cms_in_offered_specialties": 11784,
-    "nppes_not_in_cms": 20699,
+    "nppes_not_in_cms": 20721,
     "eligible": 13623,
     "eligible_by_source": {
      "cms": 8839,
@@ -414,57 +420,58 @@
     }
    },
    "shipped": {
-    "providers": 689,
+    "providers": 710,
     "by_source": {
-     "cms": 397,
-     "nppes": 292
+     "cms": 415,
+     "nppes": 295
     },
     "by_specialty_group": {
      "dental": 64,
      "eye": 44,
-     "imaging": 9,
-     "primary": 108,
+     "imaging": 12,
+     "primary": 112,
      "specialist": 306,
-     "therapy": 80,
+     "therapy": 94,
      "therapy-pt": 29,
      "urgent": 15,
      "wellness": 34
     },
-    "women": 354,
-    "men": 325,
-    "care_sites": 10,
-    "telehealth": 121,
-    "in_a_group": 360,
-    "practices": 452,
-    "offices": 565,
+    "women": 365,
+    "men": 332,
+    "care_sites": 13,
+    "telehealth": 139,
+    "sees_children": 56,
+    "in_a_group": 374,
+    "practices": 463,
+    "offices": 580,
     "zip_codes": 47
    },
    "addresses": {
-    "tried": 827,
-    "exact_and_inside_the_city": 689,
-    "no_exact_match": 138,
+    "tried": 861,
+    "exact_and_inside_the_city": 710,
+    "no_exact_match": 151,
     "outside_the_city": 0,
-    "offices_with_an_exact_point": 565
+    "offices_with_an_exact_point": 580
    },
    "insurance": {
-    "with_a_published_plan": 412,
-    "with_a_published_plan_besides_original_medicare": 362,
-    "with_synthetic_plans_only": 237,
+    "with_a_published_plan": 429,
+    "with_a_published_plan_besides_original_medicare": 374,
+    "with_synthetic_plans_only": 241,
     "with_no_plan": 40,
-    "published_entries": 1861,
-    "synthetic_entries": 1963
+    "published_entries": 1916,
+    "synthetic_entries": 2025
    },
    "with_languages": 0,
-   "with_hospital_affiliations": 236,
+   "with_hospital_affiliations": 240,
    "not_taking_new_patients": 0,
-   "with_medical_school": 249
+   "with_medical_school": 250
   },
   {
    "metro_id": "san-antonio",
    "local": {
     "cms": 9783,
     "cms_in_offered_specialties": 8345,
-    "nppes_not_in_cms": 15494,
+    "nppes_not_in_cms": 15519,
     "eligible": 10765,
     "eligible_by_source": {
      "cms": 6861,
@@ -487,57 +494,58 @@
     }
    },
    "shipped": {
-    "providers": 693,
+    "providers": 721,
     "by_source": {
-     "cms": 392,
-     "nppes": 301
+     "cms": 417,
+     "nppes": 304
     },
     "by_specialty_group": {
      "dental": 61,
      "eye": 44,
-     "imaging": 18,
-     "primary": 108,
+     "imaging": 21,
+     "primary": 117,
      "specialist": 309,
-     "therapy": 79,
+     "therapy": 95,
      "therapy-pt": 29,
      "urgent": 14,
      "wellness": 31
     },
-    "women": 353,
-    "men": 322,
-    "care_sites": 18,
-    "telehealth": 72,
-    "in_a_group": 325,
-    "practices": 497,
-    "offices": 614,
+    "women": 364,
+    "men": 336,
+    "care_sites": 21,
+    "telehealth": 97,
+    "sees_children": 60,
+    "in_a_group": 346,
+    "practices": 510,
+    "offices": 632,
     "zip_codes": 41
    },
    "addresses": {
-    "tried": 991,
-    "exact_and_inside_the_city": 695,
-    "no_exact_match": 208,
-    "outside_the_city": 88,
-    "offices_with_an_exact_point": 614
+    "tried": 1039,
+    "exact_and_inside_the_city": 723,
+    "no_exact_match": 223,
+    "outside_the_city": 93,
+    "offices_with_an_exact_point": 632
    },
    "insurance": {
-    "with_a_published_plan": 439,
-    "with_a_published_plan_besides_original_medicare": 341,
-    "with_synthetic_plans_only": 215,
-    "with_no_plan": 39,
-    "published_entries": 1207,
-    "synthetic_entries": 1798
+    "with_a_published_plan": 463,
+    "with_a_published_plan_besides_original_medicare": 359,
+    "with_synthetic_plans_only": 218,
+    "with_no_plan": 40,
+    "published_entries": 1273,
+    "synthetic_entries": 1853
    },
    "with_languages": 0,
-   "with_hospital_affiliations": 180,
+   "with_hospital_affiliations": 184,
    "not_taking_new_patients": 0,
-   "with_medical_school": 206
+   "with_medical_school": 210
   },
   {
    "metro_id": "san-diego",
    "local": {
     "cms": 11274,
     "cms_in_offered_specialties": 10036,
-    "nppes_not_in_cms": 23780,
+    "nppes_not_in_cms": 23795,
     "eligible": 13465,
     "eligible_by_source": {
      "cms": 8086,
@@ -561,48 +569,49 @@
     }
    },
    "shipped": {
-    "providers": 697,
+    "providers": 723,
     "by_source": {
-     "cms": 362,
-     "nppes": 335
+     "cms": 382,
+     "nppes": 341
     },
     "by_specialty_group": {
      "dental": 64,
      "eye": 44,
      "imaging": 12,
-     "primary": 108,
+     "primary": 109,
      "specialist": 312,
-     "therapy": 80,
+     "therapy": 99,
      "therapy-pt": 29,
-     "urgent": 7,
+     "urgent": 13,
      "wellness": 41
     },
-    "women": 346,
-    "men": 346,
-    "care_sites": 5,
-    "telehealth": 152,
-    "in_a_group": 314,
-    "practices": 479,
-    "offices": 551,
+    "women": 354,
+    "men": 358,
+    "care_sites": 11,
+    "telehealth": 172,
+    "sees_children": 58,
+    "in_a_group": 328,
+    "practices": 496,
+    "offices": 573,
     "zip_codes": 35
    },
    "addresses": {
-    "tried": 767,
-    "exact_and_inside_the_city": 697,
-    "no_exact_match": 66,
-    "outside_the_city": 4,
-    "offices_with_an_exact_point": 551
+    "tried": 796,
+    "exact_and_inside_the_city": 723,
+    "no_exact_match": 67,
+    "outside_the_city": 6,
+    "offices_with_an_exact_point": 573
    },
    "insurance": {
-    "with_a_published_plan": 520,
-    "with_a_published_plan_besides_original_medicare": 502,
-    "with_synthetic_plans_only": 133,
+    "with_a_published_plan": 540,
+    "with_a_published_plan_besides_original_medicare": 518,
+    "with_synthetic_plans_only": 139,
     "with_no_plan": 44,
-    "published_entries": 1640,
-    "synthetic_entries": 1917
+    "published_entries": 1715,
+    "synthetic_entries": 1981
    },
    "with_languages": 2,
-   "with_hospital_affiliations": 180,
+   "with_hospital_affiliations": 181,
    "not_taking_new_patients": 0,
    "with_medical_school": 210
   },
@@ -611,7 +620,7 @@
    "local": {
     "cms": 12724,
     "cms_in_offered_specialties": 10852,
-    "nppes_not_in_cms": 14593,
+    "nppes_not_in_cms": 14616,
     "eligible": 10361,
     "eligible_by_source": {
      "cms": 6574,
@@ -635,57 +644,58 @@
     }
    },
    "shipped": {
-    "providers": 707,
+    "providers": 729,
     "by_source": {
-     "cms": 369,
-     "nppes": 338
+     "cms": 390,
+     "nppes": 339
     },
     "by_specialty_group": {
      "dental": 64,
      "eye": 44,
      "imaging": 21,
-     "primary": 108,
+     "primary": 111,
      "specialist": 312,
-     "therapy": 80,
+     "therapy": 98,
      "therapy-pt": 29,
-     "urgent": 13,
+     "urgent": 14,
      "wellness": 36
     },
-    "women": 355,
-    "men": 332,
-    "care_sites": 20,
-    "telehealth": 115,
-    "in_a_group": 310,
-    "practices": 529,
-    "offices": 618,
+    "women": 367,
+    "men": 341,
+    "care_sites": 21,
+    "telehealth": 136,
+    "sees_children": 74,
+    "in_a_group": 326,
+    "practices": 543,
+    "offices": 634,
     "zip_codes": 44
    },
    "addresses": {
-    "tried": 823,
-    "exact_and_inside_the_city": 707,
-    "no_exact_match": 102,
-    "outside_the_city": 14,
-    "offices_with_an_exact_point": 618
+    "tried": 864,
+    "exact_and_inside_the_city": 729,
+    "no_exact_match": 116,
+    "outside_the_city": 19,
+    "offices_with_an_exact_point": 634
    },
    "insurance": {
-    "with_a_published_plan": 377,
-    "with_a_published_plan_besides_original_medicare": 215,
-    "with_synthetic_plans_only": 270,
+    "with_a_published_plan": 398,
+    "with_a_published_plan_besides_original_medicare": 230,
+    "with_synthetic_plans_only": 271,
     "with_no_plan": 60,
-    "published_entries": 646,
-    "synthetic_entries": 1827
+    "published_entries": 690,
+    "synthetic_entries": 1862
    },
    "with_languages": 0,
-   "with_hospital_affiliations": 186,
+   "with_hospital_affiliations": 190,
    "not_taking_new_patients": 2,
-   "with_medical_school": 216
+   "with_medical_school": 223
   },
   {
    "metro_id": "san-jose",
    "local": {
     "cms": 3699,
     "cms_in_offered_specialties": 3307,
-    "nppes_not_in_cms": 8762,
+    "nppes_not_in_cms": 8767,
     "eligible": 4176,
     "eligible_by_source": {
      "cms": 2554,
@@ -709,48 +719,49 @@
     }
    },
    "shipped": {
-    "providers": 638,
+    "providers": 660,
     "by_source": {
-     "cms": 351,
-     "nppes": 287
+     "cms": 372,
+     "nppes": 288
     },
     "by_specialty_group": {
      "dental": 44,
      "eye": 44,
-     "imaging": 9,
-     "primary": 108,
+     "imaging": 10,
+     "primary": 112,
      "specialist": 278,
-     "therapy": 79,
+     "therapy": 96,
      "therapy-pt": 29,
      "urgent": 10,
      "wellness": 37
     },
-    "women": 332,
-    "men": 301,
-    "care_sites": 5,
-    "telehealth": 108,
-    "in_a_group": 273,
-    "practices": 442,
-    "offices": 484,
+    "women": 344,
+    "men": 310,
+    "care_sites": 6,
+    "telehealth": 129,
+    "sees_children": 36,
+    "in_a_group": 290,
+    "practices": 450,
+    "offices": 492,
     "zip_codes": 23
    },
    "addresses": {
-    "tried": 762,
-    "exact_and_inside_the_city": 638,
-    "no_exact_match": 30,
-    "outside_the_city": 94,
-    "offices_with_an_exact_point": 484
+    "tried": 797,
+    "exact_and_inside_the_city": 660,
+    "no_exact_match": 39,
+    "outside_the_city": 98,
+    "offices_with_an_exact_point": 492
    },
    "insurance": {
-    "with_a_published_plan": 500,
-    "with_a_published_plan_besides_original_medicare": 475,
-    "with_synthetic_plans_only": 111,
+    "with_a_published_plan": 521,
+    "with_a_published_plan_besides_original_medicare": 494,
+    "with_synthetic_plans_only": 112,
     "with_no_plan": 27,
-    "published_entries": 1239,
-    "synthetic_entries": 1841
+    "published_entries": 1309,
+    "synthetic_entries": 1899
    },
    "with_languages": 3,
-   "with_hospital_affiliations": 149,
+   "with_hospital_affiliations": 153,
    "not_taking_new_patients": 0,
    "with_medical_school": 197
   }
@@ -1233,7 +1244,7 @@
      ],
      "la": [
       0,
-      0,
+      1,
       0,
       0,
       0
@@ -1644,7 +1655,7 @@
       661,
       494,
       7,
-      8
+      9
      ],
      "san-antonio": [
       327,
@@ -1926,43 +1937,43 @@
       1039,
       989,
       1087,
-      22,
-      27
+      24,
+      29
      ],
      "houston": [
       1101,
       560,
       1124,
-      22,
-      26
+      26,
+      30
      ],
      "phoenix": [
       520,
       466,
       537,
-      22,
-      27
+      25,
+      30
      ],
      "philadelphia": [
       587,
       509,
       639,
-      22,
-      29
+      25,
+      32
      ],
      "san-antonio": [
       586,
       719,
       666,
-      22,
-      29
+      24,
+      31
      ],
      "san-diego": [
       818,
       701,
       906,
-      22,
-      26
+      23,
+      27
      ],
      "dallas": [
       574,
@@ -1976,7 +1987,7 @@
       158,
       261,
       22,
-      24
+      25
      ]
     }
    },
@@ -2259,7 +2270,7 @@
       60,
       84,
       7,
-      10
+      11
      ],
      "san-diego": [
       119,
@@ -2314,14 +2325,14 @@
       0,
       0,
       0,
-      9
+      13
      ],
      "phoenix": [
       0,
       0,
       0,
       0,
-      10
+      11
      ],
      "philadelphia": [
       0,
@@ -2342,14 +2353,14 @@
       0,
       0,
       0,
-      0
+      6
      ],
      "dallas": [
       0,
       0,
       0,
       0,
-      6
+      7
      ],
      "san-jose": [
       0,
@@ -2520,8 +2531,8 @@
       4437,
       3735,
       3830,
-      22,
-      73
+      25,
+      76
      ],
      "la": [
       2048,
@@ -2534,36 +2545,36 @@
       1169,
       2018,
       1689,
-      22,
-      59
+      26,
+      63
      ],
      "houston": [
       1307,
       608,
       1345,
-      22,
-      72
+      27,
+      78
      ],
      "phoenix": [
       771,
       386,
       813,
-      22,
-      63
+      27,
+      68
      ],
      "philadelphia": [
       1206,
       1191,
       1443,
-      22,
-      53
+      23,
+      54
      ],
      "san-antonio": [
       612,
       433,
       643,
-      22,
-      71
+      29,
+      78
      ],
      "san-diego": [
       913,
@@ -2576,15 +2587,15 @@
       1022,
       453,
       750,
-      22,
-      65
+      25,
+      68
      ],
      "san-jose": [
       477,
       197,
       497,
-      22,
-      71
+      26,
+      75
      ]
     }
    },
@@ -2594,35 +2605,35 @@
     "cities": {
      "nyc": [
       0,
-      3,
+      4,
       0,
-      0,
-      0
+      1,
+      1
      ],
      "la": [
       0,
-      2,
+      3,
       1,
       1,
       1
      ],
      "chicago": [
       0,
-      0,
+      2,
       0,
       0,
       0
      ],
      "houston": [
       0,
-      5,
+      6,
       4,
       4,
       5
      ],
      "phoenix": [
       0,
-      3,
+      4,
       0,
       0,
       0
@@ -2636,14 +2647,14 @@
      ],
      "san-antonio": [
       0,
+      3,
+      1,
       2,
-      1,
-      1,
-      1
+      2
      ],
      "san-diego": [
       0,
-      2,
+      3,
       2,
       2,
       2
@@ -2672,71 +2683,71 @@
       56,
       734,
       79,
-      13,
-      13
+      17,
+      17
      ],
      "la": [
       444,
       7218,
       1098,
-      13,
-      13
+      19,
+      19
      ],
      "chicago": [
       24,
       524,
       77,
-      13,
-      13
+      15,
+      15
      ],
      "houston": [
       35,
       283,
       88,
-      13,
-      13
+      19,
+      19
      ],
      "phoenix": [
       28,
       143,
       50,
-      13,
-      13
+      15,
+      15
      ],
      "philadelphia": [
       15,
       295,
       39,
-      13,
-      13
+      14,
+      14
      ],
      "san-antonio": [
       28,
       189,
       68,
-      13,
-      14
+      14,
+      15
      ],
      "san-diego": [
       417,
       2661,
       637,
-      13,
-      14
+      21,
+      22
      ],
      "dallas": [
       16,
       165,
       55,
-      13,
-      13
+      15,
+      15
      ],
      "san-jose": [
       118,
       1325,
       225,
-      13,
-      13
+      20,
+      20
      ]
     }
    },
@@ -2905,45 +2916,45 @@
      ],
      "la": [
       0,
-      23,
+      27,
       7,
       6,
       6
      ],
      "chicago": [
       0,
-      17,
+      18,
       3,
       2,
       2
      ],
      "houston": [
       0,
-      27,
+      32,
       9,
-      5,
-      7
+      6,
+      8
      ],
      "phoenix": [
       0,
-      7,
+      9,
       4,
-      4,
-      4
+      5,
+      5
      ],
      "philadelphia": [
       0,
+      7,
+      1,
       3,
-      1,
-      1,
-      1
+      3
      ],
      "san-antonio": [
       0,
-      14,
+      17,
       6,
-      4,
-      4
+      6,
+      6
      ],
      "san-diego": [
       0,
@@ -2954,7 +2965,7 @@
      ],
      "dallas": [
       0,
-      27,
+      28,
       9,
       6,
       6
@@ -4197,7 +4208,7 @@
      ],
      "la": [
       0,
-      0,
+      2,
       0,
       0,
       0
@@ -4211,17 +4222,17 @@
      ],
      "houston": [
       0,
-      5,
+      7,
       2,
-      1,
-      1
+      3,
+      3
      ],
      "phoenix": [
       0,
+      2,
       0,
-      0,
-      0,
-      0
+      1,
+      1
      ],
      "philadelphia": [
       0,
@@ -4246,10 +4257,10 @@
      ],
      "dallas": [
       0,
+      1,
       0,
-      0,
-      0,
-      0
+      1,
+      1
      ],
      "san-jose": [
       0,
@@ -4325,7 +4336,7 @@
       354,
       213,
       22,
-      31
+      32
      ],
      "san-jose": [
       13,
@@ -4801,70 +4812,70 @@
       0,
       0,
       0,
-      44
+      47
      ],
      "la": [
       0,
       0,
       0,
       0,
-      44
+      65
      ],
      "chicago": [
       0,
       0,
       0,
       0,
-      44
+      53
      ],
      "houston": [
       0,
       0,
       0,
       0,
-      44
+      57
      ],
      "phoenix": [
       0,
       0,
       0,
       0,
-      44
+      54
      ],
      "philadelphia": [
       0,
       0,
       0,
       0,
-      44
+      55
      ],
      "san-antonio": [
       0,
       0,
       0,
       0,
-      44
+      58
      ],
      "san-diego": [
       0,
       0,
       0,
       0,
-      44
+      49
      ],
      "dallas": [
       0,
       0,
       0,
       0,
-      44
+      51
      ],
      "san-jose": [
       0,
       0,
       0,
       0,
-      44
+      49
      ]
     }
    },
@@ -4952,22 +4963,22 @@
       1807,
       3353,
       1885,
-      22,
-      22
+      24,
+      24
      ],
      "la": [
       576,
       1016,
       830,
-      22,
-      24
+      23,
+      25
      ],
      "chicago": [
       376,
       701,
       482,
-      22,
-      24
+      24,
+      26
      ],
      "houston": [
       355,
@@ -4980,8 +4991,8 @@
       189,
       235,
       246,
-      22,
-      26
+      25,
+      30
      ],
      "philadelphia": [
       368,
@@ -4994,29 +5005,29 @@
       165,
       263,
       208,
-      22,
-      23
+      24,
+      25
      ],
      "san-diego": [
       289,
       527,
       436,
-      22,
-      22
+      23,
+      23
      ],
      "dallas": [
       216,
       323,
       255,
-      22,
-      22
+      26,
+      26
      ],
      "san-jose": [
       164,
       117,
       183,
-      22,
-      23
+      25,
+      26
      ]
     }
    },
@@ -5028,71 +5039,71 @@
       951,
       6487,
       1473,
-      22,
-      22
+      26,
+      26
      ],
      "la": [
       468,
       2768,
       896,
-      22,
-      22
+      29,
+      29
      ],
      "chicago": [
       450,
       1684,
       658,
-      22,
-      22
+      25,
+      25
      ],
      "houston": [
       202,
       789,
       329,
-      22,
-      22
+      25,
+      25
      ],
      "phoenix": [
       138,
       526,
       211,
-      22,
-      22
+      27,
+      27
      ],
      "philadelphia": [
       191,
       1022,
       336,
-      22,
-      22
+      29,
+      29
      ],
      "san-antonio": [
       142,
       561,
       202,
-      22,
-      22
+      27,
+      27
      ],
      "san-diego": [
       347,
       1474,
       653,
-      22,
-      22
+      27,
+      27
      ],
      "dallas": [
       173,
       588,
       241,
-      22,
-      23
+      27,
+      28
      ],
      "san-jose": [
       61,
       303,
       125,
-      22,
-      22
+      24,
+      24
      ]
     }
    },
@@ -5105,70 +5116,70 @@
       599,
       20,
       7,
-      64
+      79
      ],
      "la": [
       0,
       34,
       4,
       3,
-      60
+      81
      ],
      "chicago": [
       0,
       9,
       0,
       0,
-      57
+      67
      ],
      "houston": [
       0,
       2,
       0,
       0,
-      57
+      70
      ],
      "phoenix": [
       0,
       0,
       0,
       0,
-      57
+      69
      ],
      "philadelphia": [
       0,
       17,
       1,
       1,
-      58
+      72
      ],
      "san-antonio": [
       0,
       1,
       0,
       0,
-      57
+      71
      ],
      "san-diego": [
       0,
       6,
       1,
       1,
-      58
+      76
      ],
      "dallas": [
       0,
       2,
       1,
       1,
-      58
+      72
      ],
      "san-jose": [
       0,
       1,
       0,
       0,
-      57
+      71
      ]
     }
    },
@@ -5344,17 +5355,17 @@
      ],
      "chicago": [
       0,
-      2,
+      4,
       0,
       0,
       0
      ],
      "houston": [
       0,
-      6,
+      11,
       2,
-      2,
-      2
+      4,
+      4
      ],
      "phoenix": [
       0,
@@ -5788,71 +5799,71 @@
       3577,
       25664,
       3702,
-      22,
-      25
+      29,
+      32
      ],
      "la": [
       580,
       12497,
       1387,
-      22,
-      25
+      30,
+      33
      ],
      "chicago": [
       1254,
       9083,
       2542,
-      22,
-      24
+      27,
+      29
      ],
      "houston": [
       734,
       4382,
       1345,
-      22,
-      28
+      26,
+      32
      ],
      "phoenix": [
       588,
       2675,
       1079,
-      22,
-      23
+      27,
+      28
      ],
      "philadelphia": [
       450,
       4096,
       712,
-      22,
-      24
+      28,
+      30
      ],
      "san-antonio": [
       597,
       3363,
       1051,
-      22,
-      25
+      30,
+      33
      ],
      "san-diego": [
       443,
       5827,
       764,
-      22,
-      25
+      27,
+      30
      ],
      "dallas": [
       414,
       2912,
       774,
-      22,
-      27
+      29,
+      34
      ],
      "san-jose": [
       136,
       2480,
       243,
-      22,
-      24
+      27,
+      29
      ]
     }
    },
@@ -5952,10 +5963,10 @@
      ],
      "chicago": [
       0,
+      1,
       0,
-      0,
-      0,
-      0
+      1,
+      1
      ],
      "houston": [
       0,
@@ -6014,70 +6025,70 @@
     "cities": {
      "nyc": [
       0,
-      48,
+      144,
       20,
       6,
       6
      ],
      "la": [
       0,
-      70,
+      102,
       37,
       7,
       7
      ],
      "chicago": [
       0,
-      33,
+      49,
       20,
       6,
       6
      ],
      "houston": [
       0,
-      40,
+      77,
       24,
       6,
-      7
+      9
      ],
      "phoenix": [
       0,
-      47,
+      77,
       20,
       6,
-      6
+      7
      ],
      "philadelphia": [
       0,
-      29,
+      43,
       13,
       6,
       6
      ],
      "san-antonio": [
       0,
-      19,
+      38,
       13,
       6,
       7
      ],
      "san-diego": [
       0,
-      2,
+      16,
       0,
-      0,
-      0
-     ],
-     "dallas": [
-      0,
-      11,
-      7,
       6,
       6
      ],
+     "dallas": [
+      0,
+      25,
+      7,
+      6,
+      7
+     ],
      "san-jose": [
       0,
-      6,
+      10,
       3,
       3,
       3
@@ -6166,49 +6177,49 @@
     "cities": {
      "nyc": [
       0,
-      27,
+      29,
       13,
       6,
       8
      ],
      "la": [
       0,
-      27,
+      30,
       12,
       6,
       9
      ],
      "chicago": [
       0,
-      5,
+      7,
       0,
-      0,
-      1
+      1,
+      3
      ],
      "houston": [
       0,
-      36,
+      49,
       24,
       6,
-      13
+      14
      ],
      "phoenix": [
       0,
-      43,
+      47,
       36,
       6,
       8
      ],
      "philadelphia": [
       0,
-      4,
+      8,
       1,
-      1,
-      1
+      2,
+      3
      ],
      "san-antonio": [
       0,
-      13,
+      15,
       13,
       6,
       7
@@ -6222,17 +6233,17 @@
      ],
      "dallas": [
       0,
-      21,
+      28,
       15,
       6,
       10
      ],
      "san-jose": [
       0,
-      3,
+      4,
       1,
-      1,
-      1
+      2,
+      2
      ]
     }
    }
@@ -6277,7 +6288,7 @@
    {
     "specialty_id": "ct-scan-facilities",
     "metro_id": "la",
-    "local": 0,
+    "local": 1,
     "eligible": 0,
     "listed": 0
    },
@@ -6353,13 +6364,6 @@
    },
    {
     "specialty_id": "immediate-care-clinics",
-    "metro_id": "san-diego",
-    "local": 0,
-    "eligible": 0,
-    "listed": 0
-   },
-   {
-    "specialty_id": "immediate-care-clinics",
     "metro_id": "san-jose",
     "local": 0,
     "eligible": 0,
@@ -6396,28 +6400,28 @@
    {
     "specialty_id": "mammography-facilities",
     "metro_id": "nyc",
-    "local": 3,
+    "local": 4,
     "eligible": 0,
-    "listed": 0
+    "listed": 1
    },
    {
     "specialty_id": "mammography-facilities",
     "metro_id": "la",
-    "local": 2,
+    "local": 3,
     "eligible": 1,
     "listed": 1
    },
    {
     "specialty_id": "mammography-facilities",
     "metro_id": "chicago",
-    "local": 0,
+    "local": 2,
     "eligible": 0,
     "listed": 0
    },
    {
     "specialty_id": "mammography-facilities",
     "metro_id": "phoenix",
-    "local": 3,
+    "local": 4,
     "eligible": 0,
     "listed": 0
    },
@@ -6431,14 +6435,14 @@
    {
     "specialty_id": "mammography-facilities",
     "metro_id": "san-antonio",
-    "local": 2,
+    "local": 3,
     "eligible": 1,
-    "listed": 1
+    "listed": 2
    },
    {
     "specialty_id": "mammography-facilities",
     "metro_id": "san-diego",
-    "local": 2,
+    "local": 3,
     "eligible": 2,
     "listed": 2
    },
@@ -6466,30 +6470,16 @@
    {
     "specialty_id": "mri-facilities",
     "metro_id": "chicago",
-    "local": 17,
+    "local": 18,
     "eligible": 3,
     "listed": 2
    },
    {
     "specialty_id": "mri-facilities",
-    "metro_id": "phoenix",
-    "local": 7,
-    "eligible": 4,
-    "listed": 4
-   },
-   {
-    "specialty_id": "mri-facilities",
     "metro_id": "philadelphia",
-    "local": 3,
+    "local": 7,
     "eligible": 1,
-    "listed": 1
-   },
-   {
-    "specialty_id": "mri-facilities",
-    "metro_id": "san-antonio",
-    "local": 14,
-    "eligible": 6,
-    "listed": 4
+    "listed": 3
    },
    {
     "specialty_id": "mri-facilities",
@@ -6648,7 +6638,7 @@
    {
     "specialty_id": "pediatric-immediate-care-clinics",
     "metro_id": "la",
-    "local": 0,
+    "local": 2,
     "eligible": 0,
     "listed": 0
    },
@@ -6662,16 +6652,16 @@
    {
     "specialty_id": "pediatric-immediate-care-clinics",
     "metro_id": "houston",
-    "local": 5,
+    "local": 7,
     "eligible": 2,
-    "listed": 1
+    "listed": 3
    },
    {
     "specialty_id": "pediatric-immediate-care-clinics",
     "metro_id": "phoenix",
-    "local": 0,
+    "local": 2,
     "eligible": 0,
-    "listed": 0
+    "listed": 1
    },
    {
     "specialty_id": "pediatric-immediate-care-clinics",
@@ -6697,9 +6687,9 @@
    {
     "specialty_id": "pediatric-immediate-care-clinics",
     "metro_id": "dallas",
-    "local": 0,
+    "local": 1,
     "eligible": 0,
-    "listed": 0
+    "listed": 1
    },
    {
     "specialty_id": "pediatric-immediate-care-clinics",
@@ -6753,16 +6743,16 @@
    {
     "specialty_id": "retail-clinics",
     "metro_id": "chicago",
-    "local": 2,
+    "local": 4,
     "eligible": 0,
     "listed": 0
    },
    {
     "specialty_id": "retail-clinics",
     "metro_id": "houston",
-    "local": 6,
+    "local": 11,
     "eligible": 2,
-    "listed": 2
+    "listed": 4
    },
    {
     "specialty_id": "retail-clinics",
@@ -6844,9 +6834,9 @@
    {
     "specialty_id": "ultrasound-facilities",
     "metro_id": "chicago",
-    "local": 0,
+    "local": 1,
     "eligible": 0,
-    "listed": 0
+    "listed": 1
    },
    {
     "specialty_id": "ultrasound-facilities",
@@ -6899,31 +6889,24 @@
    },
    {
     "specialty_id": "urgent-care",
-    "metro_id": "san-diego",
-    "local": 2,
-    "eligible": 0,
-    "listed": 0
-   },
-   {
-    "specialty_id": "urgent-care",
     "metro_id": "san-jose",
-    "local": 6,
+    "local": 10,
     "eligible": 3,
     "listed": 3
    },
    {
     "specialty_id": "x-ray-facilities",
     "metro_id": "chicago",
-    "local": 5,
+    "local": 7,
     "eligible": 0,
-    "listed": 1
+    "listed": 3
    },
    {
     "specialty_id": "x-ray-facilities",
     "metro_id": "philadelphia",
-    "local": 4,
+    "local": 8,
     "eligible": 1,
-    "listed": 1
+    "listed": 3
    },
    {
     "specialty_id": "x-ray-facilities",
@@ -6935,11 +6918,362 @@
    {
     "specialty_id": "x-ray-facilities",
     "metro_id": "san-jose",
-    "local": 3,
+    "local": 4,
     "eligible": 1,
-    "listed": 1
+    "listed": 2
    }
   ]
+ },
+ "video": {
+  "columns": [
+   "eligible with the CMS telehealth flag",
+   "shipped with it"
+  ],
+  "target": 8,
+  "cities": {
+   "nyc": {
+    "therapist-counselors": [
+     553,
+     8
+    ],
+    "marriage-and-family-therapists": [
+     4,
+     4
+    ],
+    "psychologists": [
+     212,
+     8
+    ],
+    "psychiatrists": [
+     573,
+     8
+    ],
+    "family-physicians": [
+     468,
+     8
+    ],
+    "internists": [
+     1233,
+     8
+    ],
+    "primary-care-doctors": [
+     1559,
+     17
+    ]
+   },
+   "la": {
+    "therapist-counselors": [
+     75,
+     8
+    ],
+    "marriage-and-family-therapists": [
+     49,
+     8
+    ],
+    "psychologists": [
+     174,
+     8
+    ],
+    "psychiatrists": [
+     293,
+     8
+    ],
+    "family-physicians": [
+     491,
+     10
+    ],
+    "internists": [
+     692,
+     8
+    ],
+    "primary-care-doctors": [
+     1080,
+     20
+    ]
+   },
+   "chicago": {
+    "therapist-counselors": [
+     222,
+     8
+    ],
+    "marriage-and-family-therapists": [
+     2,
+     2
+    ],
+    "psychologists": [
+     134,
+     8
+    ],
+    "psychiatrists": [
+     134,
+     8
+    ],
+    "family-physicians": [
+     211,
+     8
+    ],
+    "internists": [
+     286,
+     8
+    ],
+    "primary-care-doctors": [
+     473,
+     18
+    ]
+   },
+   "houston": {
+    "therapist-counselors": [
+     141,
+     8
+    ],
+    "marriage-and-family-therapists": [
+     12,
+     8
+    ],
+    "psychologists": [
+     71,
+     8
+    ],
+    "psychiatrists": [
+     150,
+     9
+    ],
+    "family-physicians": [
+     416,
+     8
+    ],
+    "internists": [
+     349,
+     8
+    ],
+    "primary-care-doctors": [
+     724,
+     16
+    ]
+   },
+   "phoenix": {
+    "therapist-counselors": [
+     164,
+     8
+    ],
+    "marriage-and-family-therapists": [
+     4,
+     4
+    ],
+    "psychologists": [
+     30,
+     8
+    ],
+    "psychiatrists": [
+     60,
+     8
+    ],
+    "family-physicians": [
+     216,
+     8
+    ],
+    "internists": [
+     153,
+     8
+    ],
+    "primary-care-doctors": [
+     354,
+     16
+    ]
+   },
+   "philadelphia": {
+    "therapist-counselors": [
+     93,
+     8
+    ],
+    "marriage-and-family-therapists": [
+     3,
+     2
+    ],
+    "psychologists": [
+     65,
+     8
+    ],
+    "psychiatrists": [
+     144,
+     8
+    ],
+    "family-physicians": [
+     241,
+     8
+    ],
+    "internists": [
+     323,
+     8
+    ],
+    "primary-care-doctors": [
+     524,
+     17
+    ]
+   },
+   "san-antonio": {
+    "therapist-counselors": [
+     92,
+     8
+    ],
+    "marriage-and-family-therapists": [
+     1,
+     1
+    ],
+    "psychologists": [
+     33,
+     8
+    ],
+    "psychiatrists": [
+     68,
+     8
+    ],
+    "family-physicians": [
+     180,
+     8
+    ],
+    "internists": [
+     142,
+     8
+    ],
+    "primary-care-doctors": [
+     320,
+     16
+    ]
+   },
+   "san-diego": {
+    "therapist-counselors": [
+     108,
+     8
+    ],
+    "marriage-and-family-therapists": [
+     88,
+     8
+    ],
+    "psychologists": [
+     136,
+     8
+    ],
+    "psychiatrists": [
+     142,
+     8
+    ],
+    "family-physicians": [
+     338,
+     8
+    ],
+    "internists": [
+     341,
+     12
+    ],
+    "primary-care-doctors": [
+     642,
+     20
+    ]
+   },
+   "dallas": {
+    "therapist-counselors": [
+     63,
+     8
+    ],
+    "marriage-and-family-therapists": [
+     4,
+     2
+    ],
+    "psychologists": [
+     54,
+     8
+    ],
+    "psychiatrists": [
+     79,
+     8
+    ],
+    "family-physicians": [
+     148,
+     11
+    ],
+    "internists": [
+     191,
+     8
+    ],
+    "primary-care-doctors": [
+     323,
+     19
+    ]
+   },
+   "san-jose": {
+    "therapist-counselors": [
+     16,
+     8
+    ],
+    "marriage-and-family-therapists": [
+     10,
+     7
+    ],
+    "psychologists": [
+     6,
+     4
+    ],
+    "psychiatrists": [
+     64,
+     8
+    ],
+    "family-physicians": [
+     77,
+     9
+    ],
+    "internists": [
+     90,
+     8
+    ],
+    "primary-care-doctors": [
+     157,
+     18
+    ]
+   }
+  },
+  "added": {
+   "nyc": {
+    "video": 20,
+    "care_sites": 1
+   },
+   "la": {
+    "video": 22,
+    "care_sites": 0
+   },
+   "chicago": {
+    "video": 18,
+    "care_sites": 2
+   },
+   "houston": {
+    "video": 22,
+    "care_sites": 5
+   },
+   "phoenix": {
+    "video": 23,
+    "care_sites": 2
+   },
+   "philadelphia": {
+    "video": 18,
+    "care_sites": 3
+   },
+   "san-antonio": {
+    "video": 25,
+    "care_sites": 3
+   },
+   "san-diego": {
+    "video": 20,
+    "care_sites": 6
+   },
+   "dallas": {
+    "video": 21,
+    "care_sites": 1
+   },
+   "san-jose": {
+    "video": 21,
+    "care_sites": 1
+   }
+  }
  },
  "fields": [
   {
@@ -6960,12 +7294,17 @@
   {
    "field": "providers.primary_specialty_id, specialty_ids, specialty_label",
    "status": "derived",
-   "from": "the CMS primary specialty or the NPPES primary taxonomy, mapped to the 72 specialties (tools/specialty-map.cjs, tools/taxonomy-map.cjs); broader entries are added by a table (ALSO in tools/catalog-pool.cjs)"
+   "from": "the CMS primary specialty or the NPPES primary taxonomy, mapped to the 72 specialties (tools/specialty-map.cjs, tools/taxonomy-map.cjs); broader entries are added by a table (ALSO in tools/catalog-pool.cjs). Primary care is every family physician and every internist without a subspecialty"
   },
   {
    "field": "providers.telehealth, visit_types",
    "status": "real",
    "from": "CMS telehealth flag. NPPES publishes none, so its clinicians are in-person only"
+  },
+  {
+   "field": "providers.sees_children",
+   "status": "real",
+   "from": "true where the record has a pediatric specialty: the one the clinician is listed under, or any taxonomy registered in NPPES (Pediatrics, Pediatric Cardiology, Child and Adolescent Psychiatry, ...); null for everyone else, because no source says so or not"
   },
   {
    "field": "providers.medical_school, grad_year",
@@ -7088,7 +7427,7 @@
    "from": "data/visit-reasons.json: Zocdoc's labels from the saved profile, and our own wording (source \"visitwise\") for specialties it does not cover; no clinician's own list is published"
   }
  ],
- "zocdoc_providers": "The 25 providers of source \"zocdoc\" (Los Angeles) are version 2's records unchanged; evidence/data/real-data.json says what is real in them.",
+ "zocdoc_providers": "The 25 providers of source \"zocdoc\" (Los Angeles) are version 2's records; only the primary care entry and sees_children are added by the rules above; evidence/data/real-data.json says what is real in them.",
  "insurance": {
   "published": "accepted_plans[].source is \"published\" when a list names the clinician or the practice: CMS's Medicare assignment, the California and New York Medicaid provider lists, three insurers' marketplace files (by the clinician's NPI), or CMS's National Provider Directory (by the practice).",
   "directory_match": "A practice is found in the National Provider Directory by its CMS group number: Medicare's enrolment file gives the group's organisation NPIs, those enrolled in the city's state are kept, and the directory lists the networks each one is a member of. All of the practice's clinicians shown here get the network. The directory does not name them one by one, so for a clinician the status means \"their practice is in this network\".",
@@ -7134,8 +7473,8 @@
     "cities": "all",
     "status": "published",
     "link": "clinician: CMS says they accept Medicare assignment",
-    "clinicians": 3588,
-    "practices": 1862
+    "clinicians": 3787,
+    "practices": 1960
    },
    {
     "plan_id": "medi-cal",
@@ -7146,8 +7485,8 @@
     ],
     "status": "published",
     "link": "clinician: named by NPI in the program's provider list",
-    "clinicians": 1341,
-    "practices": 868
+    "clinicians": 1385,
+    "practices": 888
    },
    {
     "plan_id": "new-york-medicaid",
@@ -7156,8 +7495,8 @@
     ],
     "status": "published",
     "link": "clinician: named by NPI in the program's provider list",
-    "clinicians": 453,
-    "practices": 304
+    "clinicians": 466,
+    "practices": 314
    },
    {
     "plan_id": "community-first-epo",
@@ -7166,8 +7505,8 @@
     ],
     "status": "published",
     "link": "clinician: named by NPI in the insurer's directory file",
-    "clinicians": 208,
-    "practices": 99
+    "clinicians": 215,
+    "practices": 101
    },
    {
     "plan_id": "christus-health-plan-texas-hmo",
@@ -7178,7 +7517,7 @@
     ],
     "status": "published",
     "link": "clinician: named by NPI in the insurer's directory file",
-    "clinicians": 121,
+    "clinicians": 122,
     "practices": 90
    },
    {
@@ -7231,8 +7570,8 @@
       "Anthem Veteran (PPO)"
      ]
     },
-    "clinicians": 583,
-    "practices": 258
+    "clinicians": 622,
+    "practices": 268
    },
    {
     "plan_id": "anthem-medicare-hmo-california",
@@ -7250,8 +7589,8 @@
       "Anthem Medicare Advantage (HMO-POS)"
      ]
     },
-    "clinicians": 458,
-    "practices": 175
+    "clinicians": 492,
+    "practices": 183
    },
    {
     "plan_id": "anthem-select-hmo-pos",
@@ -7269,8 +7608,8 @@
       "Anthem Select (HMO-POS)"
      ]
     },
-    "clinicians": 347,
-    "practices": 102
+    "clinicians": 375,
+    "practices": 108
    },
    {
     "plan_id": "blue-shield-65-plus",
@@ -7295,7 +7634,7 @@
       "Blue Shield TotalDual Plan (HMO D-SNP)"
      ]
     },
-    "clinicians": 241,
+    "clinicians": 249,
     "practices": 56
    },
    {
@@ -7326,8 +7665,8 @@
       "Senior Whole Health of New York NHC (HMO D-SNP)"
      ]
     },
-    "clinicians": 786,
-    "practices": 222
+    "clinicians": 810,
+    "practices": 226
    },
    {
     "plan_id": "anthem-medicare-ppo-new-york",
@@ -7347,8 +7686,8 @@
       "Anthem Veteran (PPO)"
      ]
     },
-    "clinicians": 286,
-    "practices": 113
+    "clinicians": 302,
+    "practices": 125
    },
    {
     "plan_id": "healthfirst-signature-ppo",
@@ -7364,8 +7703,8 @@
       "Healthfirst Signature (PPO)"
      ]
     },
-    "clinicians": 154,
-    "practices": 38
+    "clinicians": 161,
+    "practices": 42
    },
    {
     "plan_id": "healthfirst-signature-hmo",
@@ -7381,8 +7720,8 @@
       "Healthfirst Signature (HMO)"
      ]
     },
-    "clinicians": 154,
-    "practices": 38
+    "clinicians": 162,
+    "practices": 43
    },
    {
     "plan_id": "healthfirst-medicare-h3359",
@@ -7402,8 +7741,8 @@
       "Healthfirst Life Improvement Plan (HMO D-SNP)"
      ]
     },
-    "clinicians": 154,
-    "practices": 38
+    "clinicians": 162,
+    "practices": 43
    },
    {
     "plan_id": "villagecaremax-total-advantage",
@@ -7419,8 +7758,8 @@
       "VillageCareMAX Medicare Total Advantage Plan (HMO D-SNP)"
      ]
     },
-    "clinicians": 22,
-    "practices": 12
+    "clinicians": 27,
+    "practices": 16
    },
    {
     "plan_id": "independence-medicare-ppo",
@@ -7437,8 +7776,8 @@
       "Personal Choice 65 Rx (PPO)"
      ]
     },
-    "clinicians": 344,
-    "practices": 111
+    "clinicians": 356,
+    "practices": 114
    },
    {
     "plan_id": "independence-medicare-hmo",
@@ -7463,8 +7802,8 @@
       "Personal Choice 65 Rx (PPO)"
      ]
     },
-    "clinicians": 343,
-    "practices": 110
+    "clinicians": 355,
+    "practices": 113
    },
    {
     "plan_id": "jefferson-medicare-hmo",
@@ -7486,7 +7825,7 @@
       "Jefferson Health Plans Special (HMO D-SNP)"
      ]
     },
-    "clinicians": 239,
+    "clinicians": 243,
     "practices": 79
    },
    {
@@ -7503,7 +7842,7 @@
       "Jefferson Health Plans Flex (PPO)"
      ]
     },
-    "clinicians": 235,
+    "clinicians": 239,
     "practices": 76
    },
    {
@@ -7520,7 +7859,7 @@
       "Keystone First VIP Choice (HMO D-SNP)"
      ]
     },
-    "clinicians": 208,
+    "clinicians": 212,
     "practices": 69
    },
    {
@@ -7545,7 +7884,7 @@
       "DEVOTED GIVEBACK 015 PA (HMO)"
      ]
     },
-    "clinicians": 78,
+    "clinicians": 81,
     "practices": 18
    },
    {
@@ -7566,8 +7905,8 @@
       "Anthem Veteran (PPO)"
      ]
     },
-    "clinicians": 185,
-    "practices": 89
+    "clinicians": 191,
+    "practices": 90
    },
    {
     "plan_id": "devoted-hmo-illinois",
@@ -7584,7 +7923,7 @@
       "DEVOTED GIVEBACK 003 IL (HMO)"
      ]
     },
-    "clinicians": 60,
+    "clinicians": 61,
     "practices": 23
    },
    {
@@ -7602,7 +7941,7 @@
       "DEVOTED CHOICE 010 IL (PPO)"
      ]
     },
-    "clinicians": 60,
+    "clinicians": 61,
     "practices": 23
    },
    {
@@ -7623,8 +7962,8 @@
       "Anthem Veteran (PPO)"
      ]
     },
-    "clinicians": 229,
-    "practices": 141
+    "clinicians": 243,
+    "practices": 148
    },
    {
     "plan_id": "wellpoint-medicare-advantage",
@@ -7640,8 +7979,8 @@
       "Wellpoint Medicare Advantage (HMO-POS)"
      ]
     },
-    "clinicians": 152,
-    "practices": 80
+    "clinicians": 156,
+    "practices": 81
    },
    {
     "plan_id": "wellpoint-medicare-advantage-1",
@@ -7657,8 +7996,8 @@
       "Wellpoint Medicare Advantage 1 (HMO-POS)"
      ]
     },
-    "clinicians": 153,
-    "practices": 81
+    "clinicians": 157,
+    "practices": 82
    },
    {
     "plan_id": "devoted-hmo-arizona",
@@ -7681,7 +8020,7 @@
       "DEVOTED MA ONLY 005 AZ (HMO)"
      ]
     },
-    "clinicians": 66,
+    "clinicians": 67,
     "practices": 26
    },
    {
@@ -7702,7 +8041,7 @@
       "DEVOTED CHOICE MA ONLY 005 AZ (PPO)"
      ]
     },
-    "clinicians": 66,
+    "clinicians": 67,
     "practices": 26
    },
    {
@@ -7721,8 +8060,8 @@
       "Aetna Medicare Dual Care (HMO D-SNP)"
      ]
     },
-    "clinicians": 484,
-    "practices": 164
+    "clinicians": 514,
+    "practices": 177
    },
    {
     "plan_id": "blue-cross-medicare-ppo-texas",
@@ -7744,8 +8083,8 @@
       "Anthem Veteran (PPO)"
      ]
     },
-    "clinicians": 359,
-    "practices": 144
+    "clinicians": 386,
+    "practices": 157
    },
    {
     "plan_id": "devoted-hmo-texas",
@@ -7774,8 +8113,8 @@
       "DEVOTED PREMIUM 002 TX (HMO)"
      ]
     },
-    "clinicians": 88,
-    "practices": 35
+    "clinicians": 97,
+    "practices": 36
    },
    {
     "plan_id": "devoted-ppo-texas",
@@ -7794,32 +8133,32 @@
       "DEVOTED CHOICE MA ONLY 006 TX (PPO)"
      ]
     },
-    "clinicians": 42,
-    "practices": 28
+    "clinicians": 50,
+    "practices": 29
    },
    {
     "plan_id": "aetna-ppo",
     "cities": "all",
     "status": "synthetic",
     "share": 0.68,
-    "clinicians": 3752,
-    "practices": 2648
+    "clinicians": 3868,
+    "practices": 2714
    },
    {
     "plan_id": "cigna-ppo",
     "cities": "all",
     "status": "synthetic",
     "share": 0.6,
-    "clinicians": 3205,
-    "practices": 2338
+    "clinicians": 3290,
+    "practices": 2388
    },
    {
     "plan_id": "unitedhealthcare-ppo",
     "cities": "all",
     "status": "synthetic",
     "share": 0.65,
-    "clinicians": 3482,
-    "practices": 2541
+    "clinicians": 3590,
+    "practices": 2607
    },
    {
     "plan_id": "anthem-pathway-epo",
@@ -7830,8 +8169,8 @@
     ],
     "status": "synthetic",
     "share": 0.5,
-    "clinicians": 718,
-    "practices": 565
+    "clinicians": 742,
+    "practices": 578
    },
    {
     "plan_id": "blue-shield-ca-exclusive-ppo",
@@ -7842,8 +8181,8 @@
     ],
     "status": "synthetic",
     "share": 0.55,
-    "clinicians": 816,
-    "practices": 635
+    "clinicians": 840,
+    "practices": 648
    },
    {
     "plan_id": "blue-shield-ca-trio-hmo",
@@ -7854,8 +8193,8 @@
     ],
     "status": "synthetic",
     "share": 0.28,
-    "clinicians": 381,
-    "practices": 306
+    "clinicians": 388,
+    "practices": 310
    },
    {
     "plan_id": "kaiser-permanente-california",
@@ -7866,7 +8205,7 @@
     ],
     "status": "synthetic",
     "rule": "practices whose CMS group name is a Permanente medical group, and no other synthetic plan for them",
-    "clinicians": 145,
+    "clinicians": 146,
     "practices": 3
    },
    {
@@ -7876,8 +8215,8 @@
     ],
     "status": "synthetic",
     "share": 0.3,
-    "clinicians": 113,
-    "practices": 107
+    "clinicians": 116,
+    "practices": 110
    },
    {
     "plan_id": "sharp-premier-hmo",
@@ -7886,8 +8225,8 @@
     ],
     "status": "synthetic",
     "share": 0.35,
-    "clinicians": 226,
-    "practices": 124
+    "clinicians": 231,
+    "practices": 127
    },
    {
     "plan_id": "valley-health-plan-hmo",
@@ -7896,8 +8235,8 @@
     ],
     "status": "synthetic",
     "share": 0.35,
-    "clinicians": 160,
-    "practices": 108
+    "clinicians": 166,
+    "practices": 109
    },
    {
     "plan_id": "anthem-individual-hmo-new-york",
@@ -7906,8 +8245,8 @@
     ],
     "status": "synthetic",
     "share": 0.45,
-    "clinicians": 258,
-    "practices": 171
+    "clinicians": 264,
+    "practices": 175
    },
    {
     "plan_id": "healthfirst-leaf",
@@ -7916,8 +8255,8 @@
     ],
     "status": "synthetic",
     "share": 0.4,
-    "clinicians": 215,
-    "practices": 146
+    "clinicians": 218,
+    "practices": 147
    },
    {
     "plan_id": "ambetter-fidelis-care",
@@ -7926,8 +8265,8 @@
     ],
     "status": "synthetic",
     "share": 0.36,
-    "clinicians": 192,
-    "practices": 139
+    "clinicians": 194,
+    "practices": 141
    },
    {
     "plan_id": "metroplus",
@@ -7936,8 +8275,8 @@
     ],
     "status": "synthetic",
     "share": 0.28,
-    "clinicians": 152,
-    "practices": 103
+    "clinicians": 154,
+    "practices": 104
    },
    {
     "plan_id": "emblemhealth-select-care",
@@ -7946,8 +8285,8 @@
     ],
     "status": "synthetic",
     "share": 0.32,
-    "clinicians": 193,
-    "practices": 133
+    "clinicians": 199,
+    "practices": 138
    },
    {
     "plan_id": "blue-choice-preferred-ppo",
@@ -7956,8 +8295,8 @@
     ],
     "status": "synthetic",
     "share": 0.66,
-    "clinicians": 393,
-    "practices": 272
+    "clinicians": 407,
+    "practices": 278
    },
    {
     "plan_id": "blue-precision-hmo",
@@ -7966,8 +8305,8 @@
     ],
     "status": "synthetic",
     "share": 0.35,
-    "clinicians": 183,
-    "practices": 130
+    "clinicians": 188,
+    "practices": 132
    },
    {
     "plan_id": "personal-choice-ppo",
@@ -7976,8 +8315,8 @@
     ],
     "status": "synthetic",
     "share": 0.68,
-    "clinicians": 341,
-    "practices": 228
+    "clinicians": 355,
+    "practices": 233
    },
    {
     "plan_id": "keystone-hmo",
@@ -7986,8 +8325,8 @@
     ],
     "status": "synthetic",
     "share": 0.48,
-    "clinicians": 203,
-    "practices": 139
+    "clinicians": 207,
+    "practices": 143
    },
    {
     "plan_id": "jefferson-health-plans-ppo",
@@ -7996,8 +8335,8 @@
     ],
     "status": "synthetic",
     "share": 0.3,
-    "clinicians": 129,
-    "practices": 92
+    "clinicians": 137,
+    "practices": 95
    },
    {
     "plan_id": "blue-advantage-hmo",
@@ -8008,8 +8347,8 @@
     ],
     "status": "synthetic",
     "share": 0.5,
-    "clinicians": 782,
-    "practices": 567
+    "clinicians": 800,
+    "practices": 579
    },
    {
     "plan_id": "ambetter-superior-premier",
@@ -8020,8 +8359,8 @@
     ],
     "status": "synthetic",
     "share": 0.34,
-    "clinicians": 470,
-    "practices": 364
+    "clinicians": 479,
+    "practices": 370
    },
    {
     "plan_id": "bcbsaz-neighborhood-hmo",
@@ -8030,8 +8369,8 @@
     ],
     "status": "synthetic",
     "share": 0.5,
-    "clinicians": 279,
-    "practices": 201
+    "clinicians": 286,
+    "practices": 206
    },
    {
     "plan_id": "ambetter-arizona-premier",
@@ -8040,8 +8379,8 @@
     ],
     "status": "synthetic",
     "share": 0.34,
-    "clinicians": 191,
-    "practices": 131
+    "clinicians": 195,
+    "practices": 133
    },
    {
     "plan_id": "ambetter-illinois-premier",
@@ -8050,8 +8389,8 @@
     ],
     "status": "synthetic",
     "share": 0.28,
-    "clinicians": 106,
-    "practices": 89
+    "clinicians": 112,
+    "practices": 93
    },
    {
     "plan_id": "oscar-individual-epo",
@@ -8063,8 +8402,8 @@
     ],
     "status": "synthetic",
     "share": 0.24,
-    "clinicians": 561,
-    "practices": 370
+    "clinicians": 575,
+    "practices": 380
    },
    {
     "plan_id": "oscar-individual-hmo",
@@ -8075,8 +8414,8 @@
     ],
     "status": "synthetic",
     "share": 0.24,
-    "clinicians": 390,
-    "practices": 249
+    "clinicians": 406,
+    "practices": 255
    },
    {
     "plan_id": "delta-dental-ppo",
@@ -8210,16 +8549,37 @@
    "url": "https://geocoding.geo.census.gov/geocoder/locations/addressbatch",
    "used_for": "Map points of the offices (street, city, state and ZIP code sent, no names)",
    "terms": "17 U.S.C. 105: a work of the United States Government has no copyright; see data/NOTICE-census.md",
-   "bytes": 1297381,
-   "sha256": "1a0661f849affd45193f3b3cacd2ad315e89055752816da8a225ea63f1adab0e"
+   "bytes": 1330324,
+   "sha256": "c10fd259551c694c6facccd9d619f9be77da0fef1ed03945224bc54159f2766c"
   },
   {
    "id": "census-tiger",
    "name": "U.S. Census Bureau TIGER/Line 2026, Gazetteer 2026 and 2020 ZCTA relationship files",
    "date": "2026",
    "url": "https://www2.census.gov/geo/tiger/TIGER2026/",
-   "used_for": "City boundaries, ZIP code points, base maps (inputs in tools/census-inputs.json)",
+   "used_for": "City boundaries, ZIP code points, towns, base maps and the state outline around them (the outline is the 2025 cartographic boundary file; inputs in tools/census-inputs.json and tools/places-inputs.json)",
    "terms": "Free to reproduce, cite the Census Bureau; see data/NOTICE-census.md"
+  },
+  {
+   "id": "gnis",
+   "name": "U.S. Board on Geographic Names, Geographic Names Information System, Domestic Names (AZ, CA, IL, NY, PA, TX)",
+   "date": "2026-11-02 (CA and PA 2027-01-01)",
+   "url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/GeographicNames/DomesticNames/",
+   "used_for": "Names and points of neighborhoods, data/places.json (inputs in tools/places-inputs.json)",
+   "terms": "The files' own metadata: access constraints \"None\", use constraints \"None. Acknowledgment of the U.S. Geological Survey would be appreciated\"; 17 U.S.C. 105: a work of the United States Government has no copyright"
+  },
+  {
+   "id": "natural-earth",
+   "name": "Natural Earth 1:10m, countries, lakes and populated places",
+   "date": "2021-12-08 to 2022-05-13",
+   "url": "https://www.naturalearthdata.com",
+   "more_urls": [
+    "https://naturalearth.s3.amazonaws.com/10m_cultural/ne_10m_admin_0_countries_lakes.zip",
+    "https://naturalearth.s3.amazonaws.com/10m_physical/ne_10m_lakes.zip",
+    "https://naturalearth.s3.amazonaws.com/10m_cultural/ne_10m_populated_places_simple.zip"
+   ],
+   "used_for": "Canada, Mexico, lakes and large towns on the coarse ground around each map (inputs in tools/census-inputs.json)",
+   "terms": "Terms of Use: \"All versions of Natural Earth raster + vector map data found on this website are in the public domain\""
   },
   {
    "id": "medi-cal",
@@ -8459,6 +8819,33 @@
  ],
  "corrections": [
   {
+   "metro_id": "dallas",
+   "location_id": "loc-dallas-27abea1e08",
+   "provider_id": "prv-1851592752",
+   "field": "address",
+   "published": "2222 WELBORN ST / SUITE 75219",
+   "used": "2222 Welborn St",
+   "basis": "the ZIP code stood in the suite's place"
+  },
+  {
+   "metro_id": "dallas",
+   "location_id": "loc-dallas-daab0a7b4b",
+   "provider_id": "prv-1013111806",
+   "field": "address",
+   "published": "2350 N STEMMONS FWY / SUITE D-4300, MC F4.04",
+   "used": "2350 N Stemmons Fwy, Suite D-4300",
+   "basis": "a mail-routing line is not part of the address"
+  },
+  {
+   "metro_id": "houston",
+   "location_id": "loc-houston-eb2f4b9535",
+   "provider_id": "prv-1427342674",
+   "field": "address",
+   "published": "3120 SOUTHWEST FWY STE 101 HOUSTON TX / 983043",
+   "used": "3120 Southwest Fwy, Ste 101",
+   "basis": "the city and state were repeated on the street line; a number that is no suite, beside the suite"
+  },
+  {
    "metro_id": "la",
    "location_id": "loc-la-4dc3b686fb",
    "provider_id": "prv-1659328185",
@@ -8505,6 +8892,15 @@
   },
   {
    "metro_id": "philadelphia",
+   "location_id": "loc-philadelphia-0ef0d2a2d3",
+   "provider_id": "prv-1568819043",
+   "field": "address",
+   "published": "800 WALNUT ST FL / 14 PENN OB/GYN AND MIDWIFERY CARE",
+   "used": "800 Walnut St, Fl 14 Penn OB/GYN and Midwifery Care",
+   "basis": "the unit word stood on the street line, its number on the next"
+  },
+  {
+   "metro_id": "philadelphia",
    "location_id": "loc-philadelphia-1b84786993",
    "provider_id": "prv-1962588335",
    "field": "city",
@@ -8520,6 +8916,15 @@
    "published": "Phila",
    "used": "Philadelphia",
    "basis": "the same city, abbreviated"
+  },
+  {
+   "metro_id": "philadelphia",
+   "location_id": "loc-philadelphia-28a079840a",
+   "provider_id": "prv-1083751275",
+   "field": "address",
+   "published": "230 W WASHINGTON SQUARE FL / 4 GASTRO PAH",
+   "used": "230 W Washington Square, Fl 4 Gastro PAH",
+   "basis": "the unit word stood on the street line, its number on the next"
   },
   {
    "metro_id": "philadelphia",
@@ -8541,6 +8946,24 @@
   },
   {
    "metro_id": "philadelphia",
+   "location_id": "loc-philadelphia-769df40960",
+   "provider_id": "prv-1013125384",
+   "field": "address",
+   "published": "1500 JOHN F KENNEDY BOULEVARD / 2 PENN CENTER, SUITE 1410, C/O O'HANLON",
+   "used": "1500 John F Kennedy Boulevard, 2 Penn Center, Suite 1410",
+   "basis": "a mail-routing line is not part of the address"
+  },
+  {
+   "metro_id": "philadelphia",
+   "location_id": "loc-philadelphia-86dbb5eadc",
+   "provider_id": "prv-1346229705",
+   "field": "address",
+   "published": "230 N BROAD ST / MAILSTOP 200",
+   "used": "230 N Broad St",
+   "basis": "a mail-routing line is not part of the address"
+  },
+  {
+   "metro_id": "philadelphia",
    "location_id": "loc-philadelphia-a76ed521c7",
    "provider_id": "prv-1053687004",
    "field": "city",
@@ -8550,12 +8973,75 @@
   },
   {
    "metro_id": "philadelphia",
+   "location_id": "loc-philadelphia-d4b3da0ab4",
+   "provider_id": "prv-1376212654",
+   "field": "address",
+   "published": "1501 N BROAD ST UNIT / 10 MYDOC URGENT CARE TEMPLE U",
+   "used": "1501 N Broad St, Unit 10 MyDoc Urgent Care Temple U",
+   "basis": "the unit word stood on the street line, its number on the next"
+  },
+  {
+   "metro_id": "philadelphia",
    "location_id": "loc-philadelphia-e52b2b8c38",
    "provider_id": "prv-1871502559",
    "field": "city",
    "published": "Phila",
    "used": "Philadelphia",
    "basis": "the same city, abbreviated"
+  },
+  {
+   "metro_id": "philadelphia",
+   "location_id": "loc-philadelphia-e8279e1405",
+   "provider_id": "prv-1376698852",
+   "field": "address",
+   "published": "230 W WASHINGTON SQ FL / 3 FARM JOURNAL BLDG DIV OF CARD",
+   "used": "230 W Washington Sq, Fl 3 Farm Journal Bldg Div of Card",
+   "basis": "the unit word stood on the street line, its number on the next"
+  },
+  {
+   "metro_id": "phoenix",
+   "location_id": "loc-phoenix-3e6c321c6e",
+   "provider_id": "prv-1922205186",
+   "field": "address",
+   "published": "2444 W. LAS PALMARITAS DR / MAIL STOP A 112",
+   "used": "2444 W. Las Palmaritas Dr",
+   "basis": "a mail-routing line is not part of the address"
+  },
+  {
+   "metro_id": "san-antonio",
+   "location_id": "loc-san-antonio-2b8c5c0a4f",
+   "provider_id": "prv-1124080494",
+   "field": "address",
+   "published": "3851 ROGER BROOKE DR / BAMC, ATTN: MCHE-QD (CREDENTIALS)",
+   "used": "3851 Roger Brooke Dr, BAMC",
+   "basis": "a mail-routing line is not part of the address"
+  },
+  {
+   "metro_id": "san-antonio",
+   "location_id": "loc-san-antonio-33e8df51b9",
+   "provider_id": "prv-1225027246",
+   "field": "address",
+   "published": "3851 ROGER BROOKE DR / MCHE-QD (CREDENTIALS)",
+   "used": "3851 Roger Brooke Dr",
+   "basis": "a mail-routing line is not part of the address"
+  },
+  {
+   "metro_id": "san-antonio",
+   "location_id": "loc-san-antonio-511078dc96",
+   "provider_id": "prv-1780665620",
+   "field": "address",
+   "published": "3851 ROGER BROOKE DR / MCHE-QD (CREDS)",
+   "used": "3851 Roger Brooke Dr",
+   "basis": "a mail-routing line is not part of the address"
+  },
+  {
+   "metro_id": "san-antonio",
+   "location_id": "loc-san-antonio-a9e7a4b342",
+   "provider_id": "prv-1275513574",
+   "field": "address",
+   "published": "3851 ROGER BROOKE DR / MCHE-QD (CREDENTIALS)",
+   "used": "3851 Roger Brooke Dr",
+   "basis": "a mail-routing line is not part of the address"
   },
   {
    "metro_id": "san-antonio",
@@ -8568,12 +9054,120 @@
   },
   {
    "metro_id": "san-antonio",
+   "location_id": "loc-san-antonio-cf9e1bbe48",
+   "provider_id": "prv-1538141114",
+   "field": "address",
+   "published": "3851 ROGER BROOKE DR / MCHE-QD (CREDS)",
+   "used": "3851 Roger Brooke Dr",
+   "basis": "a mail-routing line is not part of the address"
+  },
+  {
+   "metro_id": "san-antonio",
    "location_id": "loc-san-antonio-e1e11b7b4b",
    "provider_id": "prv-1245468776",
    "field": "city",
    "published": "Jbsa Ft Sam Houston",
    "used": "Fort Sam Houston",
    "basis": "the same city, abbreviated"
+  },
+  {
+   "metro_id": "san-diego",
+   "location_id": "loc-san-diego-0c0a5261d3",
+   "provider_id": "prv-1942459730",
+   "field": "address",
+   "published": "12625 HIGH BLUFF DRIVE SUITE 202, SAN DIEGO CA 92130 / SUITE 202",
+   "used": "12625 High Bluff Drive, Suite 202",
+   "basis": "the city and state were repeated on the street line; the suite was on both lines"
+  },
+  {
+   "metro_id": "san-diego",
+   "location_id": "loc-san-diego-1e0ac18b1c",
+   "provider_id": "prv-1245202209",
+   "field": "address",
+   "published": "34800 BOB WILSON DR / : NMCSD, ATTN: MEDICAL STAFF SERVICES",
+   "used": "34800 Bob Wilson Dr, NMCSD",
+   "basis": "a mail-routing line is not part of the address"
+  },
+  {
+   "metro_id": "san-diego",
+   "location_id": "loc-san-diego-2fe0d37494",
+   "provider_id": "prv-1710959473",
+   "field": "address",
+   "published": "34800 BOB WILSON DR / NMCSD, ATTN:MEDICAL STAFF SERVICES",
+   "used": "34800 Bob Wilson Dr, NMCSD",
+   "basis": "a mail-routing line is not part of the address"
+  },
+  {
+   "metro_id": "san-diego",
+   "location_id": "loc-san-diego-3639811d73",
+   "provider_id": "prv-1013980242",
+   "field": "address",
+   "published": "34800 BOB WILSON DR / NMCSD, ATTN: MEDICAL STAFF SERVICES",
+   "used": "34800 Bob Wilson Dr, NMCSD",
+   "basis": "a mail-routing line is not part of the address"
+  },
+  {
+   "metro_id": "san-diego",
+   "location_id": "loc-san-diego-7d920d186a",
+   "provider_id": "prv-1275504466",
+   "field": "address",
+   "published": "34800 BOB WILSON DR / NMCSD, ATTN: MEDICAL STAFF SERVICES",
+   "used": "34800 Bob Wilson Dr, NMCSD",
+   "basis": "a mail-routing line is not part of the address"
+  },
+  {
+   "metro_id": "san-diego",
+   "location_id": "loc-san-diego-9c2678a01c",
+   "provider_id": "prv-1346211497",
+   "field": "address",
+   "published": "34800 BOB WILSON DR / NMCSD, ATTN: MEDICAL STAFF SERVICES",
+   "used": "34800 Bob Wilson Dr, NMCSD",
+   "basis": "a mail-routing line is not part of the address"
+  },
+  {
+   "metro_id": "san-diego",
+   "location_id": "loc-san-diego-aabf2c7990",
+   "provider_id": "prv-1730151051",
+   "field": "address",
+   "published": "34800 BOB WILSON DR / NMCSD, ATTN: MEDICAL STAFF SERVICES",
+   "used": "34800 Bob Wilson Dr, NMCSD",
+   "basis": "a mail-routing line is not part of the address"
+  },
+  {
+   "metro_id": "san-diego",
+   "location_id": "loc-san-diego-b78f7024a3",
+   "provider_id": "prv-1619948577",
+   "field": "address",
+   "published": "34800 BOB WILSON DR / NMCSD, ATTN: MEDICAL STAFF SERVICES",
+   "used": "34800 Bob Wilson Dr, NMCSD",
+   "basis": "a mail-routing line is not part of the address"
+  },
+  {
+   "metro_id": "san-diego",
+   "location_id": "loc-san-diego-b84b8d38b5",
+   "provider_id": "prv-1417920869",
+   "field": "address",
+   "published": "34800 BOB WILSON DR / NMCSD, ATTN: MEDICAL STAFF SERVICES",
+   "used": "34800 Bob Wilson Dr, NMCSD",
+   "basis": "a mail-routing line is not part of the address"
+  },
+  {
+   "metro_id": "san-diego",
+   "location_id": "loc-san-diego-c98cd4a57c",
+   "provider_id": "prv-1619956406",
+   "field": "address",
+   "published": "34800 BOB WILSON DR / NMCSD,ATTN:MEDICAL STAFF SERVICES",
+   "used": "34800 Bob Wilson Dr, NMCSD",
+   "basis": "a mail-routing line is not part of the address"
+  },
+  {
+   "metro_id": "san-diego",
+   "location_id": "loc-san-diego-e7411364a7",
+   "provider_id": "prv-1942456124",
+   "field": "address",
+   "published": "5454 EL CAJON BLVD # 92115",
+   "used": "5454 El Cajon Blvd",
+   "basis": "the ZIP code stood in the suite's place"
   }
  ],
  "names_written_out": {

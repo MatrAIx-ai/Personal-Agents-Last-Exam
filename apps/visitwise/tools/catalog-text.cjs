@@ -119,11 +119,37 @@ function streetName(s) {
 const phone = s => { const d = String(s || '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, ''); return /^[2-9]\d{2}[2-9]\d{6}$/.test(d) ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : null; };
 // "18444 N 25th Ave Ste 210" to its street and its suite, when the file put both on the first line.
 const TAIL = /^(.*?\S)[\s,]+((?:SUITES?|STE|UNIT|RM|ROOM|FL|FLOOR|BLDG|BUILDING)\b\.?\s*\S.*|#\s*\S.*|\d+(?:ST|ND|RD|TH) (?:FL|FLOOR))$/i;
+const SUITE_WORDS = {NMCSD: 'NMCSD', BAMC: 'BAMC', HSS: 'HSS', HUP: 'HUP', PAH: 'PAH', ENT: 'ENT', OB: 'OB', GYN: 'GYN', MD: 'MD', WELLMED: 'WellMed', SIMONMED: 'SimonMed', ALPHAHEALTH: 'AlphaHealth', DAVITA: 'DaVita', HLTH: 'Health', CTR: 'Center', MYDOC: 'MyDoc'};
+function suiteName(s) {
+  const caps = isCaps(collapse(s)), t = streetName(s);
+  return t && caps ? t.replace(/[A-Za-z]+/g, (w, i) => SUITE_WORDS[w.toUpperCase()] || (i > 0 && /^(of|and|to|for|at|the|with)$/i.test(w) ? w.toLowerCase() : w)) : t;
+}
 function splitStreet(a1, a2) {
   const one = collapse(a1).replace(/[.,;]+$/, ''), two = collapse(a2), m = two ? null : TAIL.exec(one);
-  return m && m[2].length <= 40 ? {street: streetName(m[1]), suite: streetName(m[2])} : {street: streetName(one), suite: two ? streetName(two) : null};
+  return m && m[2].length <= 40 ? {street: streetName(m[1]), suite: suiteName(m[2])} : {street: streetName(one), suite: two ? suiteName(two) : null};
+}
+// The two address lines as the source has them, without what is not part of an address: the city, state and ZIP repeated on
+// the street line, a suite given on both lines, a ZIP or a mail-routing line in the suite's place, and a unit word left at
+// the end of the street line whose number starts the next. `notes` has each such change for the report.
+const MAIL = /\bATTN\b|\bC\/O\b|CREDENTIAL|\(CREDS\)|MEDICAL STAFF SERV|MAIL ?STOP|^MC [A-Z]?\d[\d.]*$/i, DANGLING = /^(.*\S)\s+(FL|FLOOR|STE|SUITE|UNIT|RM|ROOM|BLDG)$/i;
+const reg = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function addressLines({a1, a2, city, state, zip}) {
+  let one = collapse(a1), two = collapse(a2);
+  const notes = [], bare = t => t.toUpperCase().replace(/\bSUITE\b/g, 'STE').replace(/[^A-Z0-9]/g, '');
+  const tail = new RegExp(',?\\s+' + reg(city) + ',?\\s+' + state + '(,?\\s+' + zip + ')?$', 'i');
+  if (tail.test(one)) { one = one.replace(tail, ''); notes.push('the city and state were repeated on the street line'); }
+  if (two && bare(one).endsWith(bare(two)) && /^(SUITE|STE|#|UNIT)/i.test(two)) { const m = TAIL.exec(one); if (m && bare(m[2]) === bare(two)) { one = m[1]; notes.push('the suite was on both lines'); } }
+  const kept = two.replace(/^[\s:]+/, '').split(',').map(t => t.trim()).filter(t => t && !MAIL.test(t)), was = two.replace(/^[\s:]+/, '').split(',').map(t => t.trim()).filter(Boolean);
+  if (kept.length < was.length) { two = kept.join(', '); notes.push('a mail-routing line is not part of the address'); }
+  const own = two ? null : TAIL.exec(one);
+  if (own && own[2].replace(/^(SUITE|STE|#)\s*/i, '') === zip) { one = own[1]; notes.push('the ZIP code stood in the suite\'s place'); }
+  if (two && two.replace(/^(SUITE|STE|#)\s*/i, '') === zip) { two = ''; notes.push('the ZIP code stood in the suite\'s place'); }
+  if (/^\d{6,}$/.test(two) && TAIL.test(one)) { two = ''; notes.push('a number that is no suite, beside the suite'); }
+  const d = DANGLING.exec(one);
+  if (d && /^\d/.test(two)) { one = d[1]; two = d[2] + ' ' + two; notes.push('the unit word stood on the street line, its number on the next'); }
+  return {...splitStreet(one, two), notes};
 }
 // The street line the geocoder gets: everything from a unit word on is dropped.
 const UNIT = /\s*(?:[,#]|\b(?:SUITE|SUITES|STE|SUIT|RM|ROOM|UNIT|FLOOR|FLR|FL|BLDG|BUILDING|DEPT|APT|LEVEL|LOWR|LBBY|MEZZ|OFC|OFFICE|PMB|BOX|TOWER|PAVILION|WING|SPC)\b)[\s\S]*$/i;
 const geocodeStreet = s => collapse(s).toUpperCase().replace(UNIT, '').replace(/\s+\d+(ST|ND|RD|TH)\s+FL.*$/, '').replace(/[.,]/g, '').trim();
-module.exports = {collapse, personName, suffixOf, credentialsOf, tidyCredentials, DEGREE, splitStreet, DOCTORAL, orgName, hospitalName, schoolName, practiceName, PRACTICE, streetName, phone, geocodeStreet};
+module.exports = {collapse, personName, suffixOf, credentialsOf, tidyCredentials, DEGREE, splitStreet, addressLines, DOCTORAL, orgName, hospitalName, schoolName, practiceName, PRACTICE, streetName, phone, geocodeStreet};

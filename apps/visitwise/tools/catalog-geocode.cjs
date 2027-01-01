@@ -23,12 +23,11 @@ const depth = slug => Math.ceil(P.QUOTA[slug] * 1.8) + 6;
 
 function wanted(pool, metros) {
   const out = new Map();
-  for (const [id, {people}] of pool) {
+  const add = p => { for (const r of p.rows) { const k = P.officeKey(r.a1, r.zip); if (!out.has(k)) out.set(k, {street: T.geocodeStreet(r.a1), city: r.city, state: r.state, zip: r.zip}); } };
+  for (const [id, entry] of pool) {
     if (metros && !metros.includes(id)) continue;
-    for (const [slug, list] of P.ranked(id, people)) for (const p of list.slice(0, depth(slug))) for (const r of p.rows) {
-      const k = P.officeKey(r.a1, r.zip);
-      if (!out.has(k)) out.set(k, {street: T.geocodeStreet(r.a1), city: r.city, state: r.state, zip: r.zip});
-    }
+    for (const [slug, list] of P.ranked(id, entry.people)) list.slice(0, depth(slug)).forEach(add);
+    for (const {list} of P.second(id, entry)) list.forEach(add);
   }
   return out;
 }

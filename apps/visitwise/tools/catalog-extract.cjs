@@ -2,13 +2,15 @@
 'use strict';
 // Local step 1 of the v3 catalogue: every clinician and care site the open files list in the ten cities.
 //
-//   node tools/catalog-extract.cjs [--raw <raw>] [--only cms|nppes]
+//   node tools/catalog-extract.cjs [--raw <raw>]
+//   node tools/catalog-extract.cjs [--raw <raw>] --names      only facility-names.jsonl, from the pool already written
 //
 // Reads (never writes) the raw files below and writes, outside the repository,
 //   <raw>/visitwise-v3/pool/cms-<metro>.jsonl    one line per clinician of the CMS Doctors and Clinicians file with an
 //                                                office in the city: the published fields and every city office row
 //   <raw>/visitwise-v3/pool/nppes-<metro>.jsonl  one line per NPPES record (person or care site) whose practice
 //                                                location is in the city and whose taxonomy tools/taxonomy-map.cjs maps
+//   <raw>/visitwise-v3/pool/facility-names.jsonl  the names those care sites do business under (NPPES other-name file)
 //   <raw>/visitwise-v3/pool/nppes-join.jsonl     the NPPES taxonomy, credential and enumeration date of the CMS clinicians
 //   <raw>/visitwise-v3/pool/affiliations.jsonl   their hospital CCNs from the CMS facility affiliation file
 //   <raw>/visitwise-v3/pool/sites-<metro>.jsonl  who is at each street address of the city: every person and organisation of
@@ -40,7 +42,7 @@ const INPUTS = {
   directory: 'npd/06-Practitioner.ndjson.zst',
   relPlace: 'census/rel2020-zcta520-place20/tab20_zcta520_place20_natl.txt'
 };
-const NPPES_MEMBER = 'npidata_pfile_20050523-20261213.csv';
+const NPPES_MEMBER = 'npidata_pfile_20050523-20261213.csv', OTHER_NAMES = 'othername_pfile_20050523-20261213.csv';
 
 // One CSV line to its fields (quotes doubled inside a quoted field). The files have no line breaks inside fields.
 function csvLine(line) {
@@ -175,6 +177,29 @@ async function readAffiliations(raw, npis) {
   return {of, rows};
 }
 
+// The names an organisation does business under. The main file says only "<UNAVAIL>" where there is one; the names are in
+// the archive's second file. Types 3 (doing business as) and 5 (other name); 4 is a former legal name and is left out.
+async function readOtherNames(raw, orgs) {
+  const names = new Map(), child = spawn('unzip', ['-p', path.join(raw, INPUTS.nppes), OTHER_NAMES], {stdio: ['ignore', 'pipe', 'inherit']});
+  const done = new Promise((resolve, reject) => child.on('close', code => (code ? reject(new Error('unzip exit ' + code)) : resolve())));
+  let head = null, rows = 0;
+  await eachLine(child.stdout, line => {
+    const v = csvLine(line);
+    if (!head) { head = v; if (v[0] !== 'NPI' || v[2] !== 'Provider Other Organization Name Type Code') throw new Error('NPPES other names header'); return; }
+    rows++;
+    if (orgs.has(v[0]) && (v[2] === '3' || v[2] === '5')) names.set(v[0], (names.get(v[0]) || new Set()).add(T.collapse(v[1])));
+  });
+  await done;
+  return {names, rows};
+}
+async function writeOtherNames(raw, dir) {
+  const orgs = new Set();
+  for (const m of METROS) for (const r of readLines(path.join(dir, 'nppes-' + m.id + '.jsonl'))) if (r.type === 2) orgs.add(r.npi);
+  const {names, rows} = await readOtherNames(raw, orgs);
+  writeLines(path.join(dir, 'facility-names.jsonl'), [...names].map(([npi, s]) => ({npi, names: [...s].sort()})).sort((a, b) => (a.npi < b.npi ? -1 : 1)));
+  return rows + ' other names, ' + names.size + ' of the pool\'s ' + orgs.size + ' organisations have one';
+}
+
 const writeLines = (file, list) => { const fd = fs.openSync(file, 'w'); for (let i = 0; i < list.length; i += 5000) fs.writeSync(fd, list.slice(i, i + 5000).map(x => (typeof x === 'string' ? x : JSON.stringify(x))).join('\n') + '\n'); fs.closeSync(fd); };
 const readLines = file => fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l));
 
@@ -182,6 +207,7 @@ async function main(argv = process.argv.slice(2)) {
   const raw = argv.includes('--raw') ? path.resolve(argv[argv.indexOf('--raw') + 1]) : DEFAULT_RAW;
   const dir = path.join(raw, 'visitwise-v3', 'pool');
   fs.mkdirSync(dir, {recursive: true});
+  if (argv.includes('--names')) { console.log(await writeOtherNames(raw, dir)); return; }
   const zips = cityZips(raw), byNpi = (a, b) => (a.npi < b.npi ? -1 : 1), t0 = Date.now(), log = s => console.log(((Date.now() - t0) / 1000).toFixed(0) + ' s  ' + s);
   const hashes = Promise.all(Object.entries(INPUTS).map(async ([k, f]) => [k, {file: f, bytes: fs.statSync(path.join(raw, f)).size, sha256: await sha256Of(path.join(raw, f))}]));
   const cms = await readCms(raw, zips), npis = new Set(), sites = new Map(METROS.map(m => [m.id, new Map()]));
@@ -196,6 +222,7 @@ async function main(argv = process.argv.slice(2)) {
   for (const [id, list] of np.pools) writeLines(path.join(dir, 'nppes-' + id + '.jsonl'), list.sort());        // each line starts with the NPI
   writeLines(path.join(dir, 'nppes-join.jsonl'), np.join.sort());
   log('NPPES: ' + np.rows + ' records; in the cities ' + [...np.pools].map(([k, l]) => k + ' ' + l.length).join(', ') + '; joined to CMS ' + np.join.length);
+  log('NPPES: ' + await writeOtherNames(raw, dir));
   const people = new Set(npis);
   for (const list of np.pools.values()) for (const l of list) people.add(l.slice(8, 18));
   const npd = await readDirectory(raw, people);

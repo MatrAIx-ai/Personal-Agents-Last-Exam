@@ -76,6 +76,7 @@ const OF = {
 };
 const NO_FOLLOW_UP = /-facilities$|^retail-clinics$|^travel-medicine/;
 
+const CHILD = /\b(child|childhood|newborn|infant|adolescent|teen|pediatric|school|baby)\b/i;
 function build(raw) {
   const v2 = f => { const t = fs.readFileSync(path.join(raw, 'visitwise-v3', 'zocdoc-v2', f), 'utf8'); if (crypto.createHash('sha256').update(t).digest('hex') !== V2[f]) throw new Error(f + ' is not v2\'s file'); return JSON.parse(t); };
   const reasons = v2('visit-reasons.json'), specs = v2('specialties.json'), byId = new Map(reasons.reasons.map(r => [r.id, r])), slugs = new Set(specs.specialties.map(s => s.id));
@@ -87,6 +88,9 @@ function build(raw) {
     if (!r) throw new Error(s + ': unknown reason ' + id);
     if (!r.specialty_ids.includes(s)) r.specialty_ids.push(s);
   }
+  // A visit that is about a child belongs to those who see children by their specialty: family physicians and the pediatric
+  // ones, not to every primary care doctor, because internists and geriatricians are primary care too.
+  for (const r of byId.values()) if (CHILD.test(r.label)) r.specialty_ids = r.specialty_ids.filter(s => s !== 'primary-care-doctors' && s !== 'internists');
   const list = [...byId.values()].filter(r => r.specialty_ids.length).sort((a, b) => (a.id < b.id ? -1 : 1));
   for (const r of list) r.specialty_ids.sort();
   const unused = Object.keys(NEW).filter(id => !byId.get(id).specialty_ids.length);

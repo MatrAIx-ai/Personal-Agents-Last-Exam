@@ -82,19 +82,27 @@ function buildMetro(m, ctx) {
   const point = r => { const g = geo.results[P.officeKey(r.a1, r.zip)]; return g && g.match === 'Exact' && g.address.endsWith(' ' + r.zip) && G.pointInRings([g.lng, g.lat], city) ? g : null; };
   const tally = {tried: 0, no_exact_match: 0, outside_city: 0};
   const chosen = [], seenSite = new Set();
-  for (const [slug, list] of P.ranked(m.id, pool.get(m.id).people)) {
+  // One candidate of a specialty's order: in when the office has a map point inside the city and is not in already.
+  const take = (slug, p) => {
+    if (taken.has(p.npi) || (!p.facility && names.has((p.first + ' ' + p.last).toUpperCase()))) return false;
+    tally.tried++;
+    const g = geo.results[P.officeKey(p.rows[0].a1, p.rows[0].zip)];
+    if (!g) throw new Error(m.id + ': no geocoder answer for an office of ' + p.npi + '; run tools/catalog-geocode.cjs');
+    if (!point(p.rows[0])) { if (g.match === 'Exact' && g.address.endsWith(' ' + p.rows[0].zip)) tally.outside_city++; else tally.no_exact_match++; return false; }
+    if (p.facility) { const k = P.officeKey(p.rows[0].a1, p.rows[0].zip) + slug; if (seenSite.has(k)) return false; seenSite.add(k); }
+    chosen.push({...p, rows: p.rows.filter((r, i) => i === 0 || point(r))});
+    return true;
+  };
+  const entry = pool.get(m.id), added = {video: 0, care_sites: 0};
+  for (const [slug, list] of P.ranked(m.id, entry.people)) {
     let n = 0;
-    for (const p of list.slice(0, GEO.depth(slug))) {
-      if (n >= P.QUOTA[slug]) break;
-      if (taken.has(p.npi) || (!p.facility && names.has((p.first + ' ' + p.last).toUpperCase()))) continue;
-      tally.tried++;
-      const g = geo.results[P.officeKey(p.rows[0].a1, p.rows[0].zip)];
-      if (!g) throw new Error(m.id + ': no geocoder answer for an office of ' + p.npi + '; run tools/catalog-geocode.cjs');
-      if (!point(p.rows[0])) { if (g.match === 'Exact' && g.address.endsWith(' ' + p.rows[0].zip)) tally.outside_city++; else tally.no_exact_match++; continue; }
-      if (p.facility) { const k = P.officeKey(p.rows[0].a1, p.rows[0].zip) + slug; if (seenSite.has(k)) continue; seenSite.add(k); }
-      chosen.push({...p, rows: p.rows.filter((r, i) => i === 0 || point(r))});
-      n++;
-    }
+    for (const p of list.slice(0, GEO.depth(slug))) { if (n >= P.QUOTA[slug]) break; if (take(slug, p)) n++; }
+  }
+  // The second look only adds, after every specialty had its first, so nobody of the first look changes.
+  for (const {slug, target, counts, list} of P.second(m.id, entry)) {
+    const have = new Set(chosen.map(p => p.npi));
+    let n = chosen.filter(p => p.sp.slug === slug && counts(p)).length;
+    for (const p of list) { if (n >= target) break; if (!have.has(p.npi) && take(slug, p)) { n++; added[p.facility ? 'care_sites' : 'video']++; } }
   }
   // Practices and their offices.
   const prac = new Map(), locs = new Map(), corrections = [];
@@ -111,9 +119,11 @@ function buildMetro(m, ctx) {
       const matched = /, ([A-Z]{2}), \d{5}$/.exec(g.address)[1], city = T.orgName(r.city), fixed = {};
       if (matched !== r.state && matched === m.state) fixed.state = [r.state, matched, 'ZIP ' + r.zip + ' and the Census geocoder match ' + g.address];
       if (CITY[city]) fixed.city = [city, CITY[city], 'the same city, abbreviated'];
+      const {notes, ...lines} = T.addressLines(r);
+      if (notes.length) fixed.address = [[r.a1, r.a2].filter(Boolean).join(' / '), [lines.street, lines.suite].filter(Boolean).join(', '), notes.join('; ')];
       if (!locs.has(id)) for (const [field, [published, used, basis]] of Object.entries(fixed)) corrections.push({location_id: id, provider_id: 'prv-' + p.npi, field, published, used, basis});
-      const wrong = Object.keys(fixed);
-      if (!locs.has(id)) locs.set(id, {id, practice_id: pid, ...T.splitStreet(r.a1, r.a2), city: fixed.city ? fixed.city[1] : city, state: fixed.state ? matched : r.state, zip: r.zip, lat: g.lat, lng: g.lng, phone: ph, tz: m.tz, coord_source: 'census-geocoder',
+      const wrong = Object.keys(fixed).flatMap(f => (f === 'address' ? ['street', 'suite'] : [f]));
+      if (!locs.has(id)) locs.set(id, {id, practice_id: pid, ...lines, city: fixed.city ? fixed.city[1] : city, state: fixed.state ? matched : r.state, zip: r.zip, lat: g.lat, lng: g.lng, phone: ph, tz: m.tz, coord_source: 'census-geocoder',
         provenance: {label: wrong.length ? 'mixed' : 'real', source_id: p.source === 'cms' ? CMS_SOURCE : NPPES_SOURCE, ...(wrong.length ? {fields_real: ['practice_id', 'street', 'suite', 'city', 'state', 'zip', 'lat', 'lng', 'phone'].filter(f => !wrong.includes(f))} : {})}});
       pr.locs.add(id); pr.phones.set(ph, (pr.phones.get(ph) || 0) + 1);
       return id;
@@ -134,7 +144,7 @@ function buildMetro(m, ctx) {
     const net = N.networkOf(p, m, networks);
     const r = {id: 'prv-' + p.npi, source: p.source, npi: p.npi, first_name: n.first, middle_name: n.middle, last_name: n.last, suffix: n.suffix, display_name: p.facility ? T.orgName(p.name) : displayName(p), credential: p.facility ? null : p.creds[0], credentials: p.facility ? [] : p.creds,
       gender: p.facility ? null : p.gender === 'F' ? 'female' : 'male', specialty_ids: p.sp.ids, primary_specialty_id: p.sp.slug, specialty_label: p.sp.label, telehealth: Boolean(p.telehealth), visit_types: p.telehealth ? ['in_person', 'video'] : ['in_person'],
-      languages: net.languages, bio: null, photo: null, practice_id: p.practice_id, location_ids: p.location_ids, visit_reason_ids: [], accepting_new: [{from: null, accepting: net.accepting}], accepted_plans: net.plans, fill_rate: 0, listed_since: null, review_summary: null,
+      languages: net.languages, sees_children: p.children, bio: null, photo: null, practice_id: p.practice_id, location_ids: p.location_ids, visit_reason_ids: [], accepting_new: [{from: null, accepting: net.accepting}], accepted_plans: net.plans, fill_rate: 0, listed_since: null, review_summary: null,
       hospital_affiliations: near.map(h => h.ccn).sort(), medical_school: p.school && p.school !== 'OTHER' ? T.schoolName(p.school).name : null, grad_year: p.grad || null, medicare_assignment: p.assign === 'Y' ? true : p.assign === 'M' ? false : null, enrolled_since: usDate(p.since),
       provenance: {label: 'mixed', source_id: p.source === 'cms' ? CMS_SOURCE : NPPES_SOURCE}};
     r.fill_rate = S.fillRate(r);
@@ -147,14 +157,14 @@ function buildMetro(m, ctx) {
   out.exceptions = [...S.metroClosures(), ...out.exceptions].map((e, i) => ({id: 'exc-' + m.id + '-' + pad(i + 1, 5), ...e}));
   if (m.id === 'la') addV2(out, v2, m);
   const renamed = [...prac.values()].sort(byId).filter(p => T.PRACTICE[p.pac]).map(p => ({practice_id: p.id, published: p.org, used: p.name}));
-  return {doc: out, tally, corrections, renamed};
+  return {doc: out, tally, added, corrections, renamed};
 }
 // The 25 Zocdoc-sourced providers with their practices, offices, hours, closures and reviews, as v2 had them.
 function addV2(out, v2, m) {
   const holiday = new Set(S.metroClosures().map(e => e.date));
   out.practices.push(...v2.practices);
   out.locations.push(...v2.locations.map(({provenance, ...l}) => ({...l, tz: m.tz, coord_source: l.coord_source || 'zocdoc', provenance})));
-  out.providers.push(...v2.providers.map(p => ({...p, source: 'zocdoc', medical_school: null, grad_year: null, medicare_assignment: null, enrolled_since: null, accepted_plans: p.accepted_plans.map(a => ({...a, source: 'published'}))})));
+  out.providers.push(...v2.providers.map(p => ({...p, specialty_ids: P.primaryCare(p.specialty_ids), sees_children: P.seesChildren({ids: p.specialty_ids, label: p.specialty_label}, []), source: 'zocdoc', medical_school: null, grad_year: null, medicare_assignment: null, enrolled_since: null, accepted_plans: p.accepted_plans.map(a => ({...a, source: 'published'}))})));
   out.templates.push(...v2.templates);
   out.exceptions.push(...v2.exceptions.filter(e => !(e.reason === 'holiday' && !e.blocks && holiday.has(e.date))));   // the metro-wide record covers them
   out.reviews.push(...v2.reviews);

@@ -6,8 +6,12 @@ addresses are in [PROVENANCE.md](PROVENANCE.md).
 
 Visitwise uses them for `data/zcta.json` (ZIP code points, land area and Census place names), the ten base maps
 `gui/src/geo/<city>.js` (county land, area water, roads, place labels), the city boundaries that decide which offices are
-inside a city, and the offices' map points in `data/catalog/`. The maps' geometry was clipped and simplified by
+inside a city, the towns and some points of `data/places.json`, and the offices' map points in `data/catalog/`. The maps' geometry was clipped and simplified by
 `tools/build-geo.cjs`; it is not the Census Bureau's original geometry.
+
+Two other public-domain sources stand beside it: neighborhood names and points come from the Geographic Names Information
+System of the U.S. Board on Geographic Names (U.S. Geological Survey), and Canada, Mexico, lakes and distant towns on the
+maps are made with Natural Earth.
 
 **TIGER/Line® is a registered trademark of the U.S. Census Bureau.** Visitwise is not a Census Bureau product and is
 not endorsed by the Census Bureau. The name TIGER/Line is used here only to say where the map data comes from.

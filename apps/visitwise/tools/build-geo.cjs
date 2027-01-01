@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 'use strict';
 // Build the ZIP table and the ten base maps from U.S. Census Bureau TIGER/Line 2026 shapefiles, the 2026 Gazetteer
-// files and the 2020 ZCTA relationship files.
+// files, the 2020 ZCTA relationship files and, for the ground outside the city, Natural Earth.
 //
 // Build time only: nothing here runs in the App. Node built-ins only, no network, deterministic (inputs are checked
 // against the SHA-256 values in tools/census-inputs.json; every list is sorted; no clock, no randomness).
@@ -19,7 +19,8 @@
 //     a CDP holding at least 25% of the land when the city is a different, incorporated place, else null; in New York
 //     City, the borough, which is the county. Census has no names for other neighbourhoods, so none are invented.
 //   - A metro's map: everything inside the city's bounding box plus a margin (Los Angeles: the county's mainland,
-//     because its catalogue has offices outside the city), clipped to the box and simplified with Douglas-Peucker. Draw
+//     because its catalogue has offices outside the city), clipped to the box (`detail`) and simplified with Douglas-Peucker.
+//     Around it, out to `bbox`, lies coarse ground (tools/geo-ground.cjs), so that no view of the map runs out. Draw
 //     order: fill the frame with water, then land (counties), then water (TIGER area water), roads, places.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -27,10 +28,11 @@ const zlib = require('node:zlib');
 const crypto = require('node:crypto');
 
 const {METROS} = require('./metros.cjs');
+const GROUND = require('./geo-ground.cjs');
 
 const APP_DIR = path.join(__dirname, '..');
 const OUT_REL = {zcta: 'data/zcta.json', geoDir: 'gui/src/geo'};
-const SIZE_LIMIT = 300 * 1024;
+const SIZE_LIMIT = 420 * 1024;
 const RECORD = path.join(__dirname, 'census-inputs.json');
 const FILES = {
   relCounty: 'rel2020-zcta520-county20/tab20_zcta520_county20_natl.txt',
@@ -40,7 +42,10 @@ const FILES = {
   county: 'tiger2026-county/tl_2026_us_county.zip',
   place: st => `tiger2026-place-${st}/tl_2026_${st}_place.zip`,
   water: c => `tiger2026-areawater-${c}/tl_2026_${c}_areawater.zip`,
-  roads: st => `tiger2026-prisecroads-${st}/tl_2026_${st}_prisecroads.zip`
+  roads: st => `tiger2026-prisecroads-${st}/tl_2026_${st}_prisecroads.zip`,
+  // The ground around the frame (tools/geo-ground.cjs). Natural Earth is in the public domain too.
+  states: 'cb2025-state/cb_2025_us_state_500k.zip', primary: 'tiger2026-primaryroads/tl_2026_us_primaryroads.zip',
+  countries: '../natural-earth/ne_10m_admin_0_countries_lakes.zip', lakes: '../natural-earth/ne_10m_lakes.zip', towns: '../natural-earth/ne_10m_populated_places_simple.zip'
 };
 const BOROUGH = {'36005': 'Bronx', '36047': 'Brooklyn', '36061': 'Manhattan', '36081': 'Queens', '36085': 'Staten Island'};
 // Simplification in degrees (0.0003 is about 30 m) and the smallest unnamed water kept, in square degrees.
@@ -384,8 +389,11 @@ async function build(census, {only, record, log}) {
   }
   log('ZIPs: ' + METROS.map(m => m.id + ' ' + zctas.filter(z => z.metro_id === m.id).length).join(', '));
 
-  // 3. One base map per metro.
-  const geo = {};
+  // 3. One base map per metro: the frame in detail, and the ground around it.
+  const geo = {}, {ground, dissolve} = GROUND.make({clipRing, clipLine, ringArea}, routeRef), withBox = f => ({...f, bb: bboxOf(f.parts)});
+  const around = {states: dissolve(await loadLayer(input(FILES.states), ['STUSPS'], r => !/^(AK|HI|PR|VI|GU|AS|MP)$/.test(r.STUSPS))), countries: await loadLayer(input(FILES.countries), ['ADM0_A3'], r => /^(CAN|MEX)$/.test(r.ADM0_A3)),
+    lakes: await loadLayer(input(FILES.lakes), ['name'], (r, x0, y0) => x0 < -50 && y0 > 10), towns: await loadLayer(input(FILES.towns), ['name', 'pop_max'], (r, x, y) => x < -50 && y > 10), primary: (await loadLayer(input(FILES.primary), ['LINEARID', 'FULLNAME', 'RTTYP', 'MTFCC'], r => r.RTTYP === 'I' || r.RTTYP === 'U')).map(withBox)};
+  log('ground: ' + around.states.length + ' outlines, ' + around.primary.length + ' roads');
   for (const m of METROS) {
     if (only && !only.includes(m.id)) continue;
     const la = m.id === 'la', D = la ? LA_COUNTY.detail : DETAIL, st = m.place.slice(0, 2);
@@ -400,10 +408,11 @@ async function build(census, {only, record, log}) {
     const inBox = ({lat, lng}) => lng >= box[0] && lng <= box[2] && lat >= box[1] && lat <= box[3];
     const places = gazPlaces.map(p => ({name: placeName(p.NAME), kind: p.LSAD === '57' ? 'cdp' : 'city', rank: p.LSAD === '57' ? 2 : 1, lat: r5(Number(p.INTPTLAT)), lng: r5(Number(p.INTPTLONG)), geoid: p.GEOID})).filter(p => inBox(p) && !(m.id === 'nyc' && p.geoid === m.place)).map(({geoid, ...p}) => p);   // New York City is labelled by borough
     if (m.id === 'nyc') for (const [g, name] of Object.entries(BOROUGH)) { const c = counties.find(x => x.attrs.GEOID === g).attrs; places.push({name, kind: 'borough', rank: 1, lat: r5(Number(c.INTPTLAT)), lng: r5(Number(c.INTPTLON))}); }
-    geo[m.id] = {schema: 'visitwise.geo.v1', slice: m.id, source: 'census-tiger-2026', bbox: box, background: 'water', layers: {
-      water: waters.sort((a, b) => (a.attrs.HYDROID < b.attrs.HYDROID ? -1 : 1)).map(w => ({name: w.attrs.FULLNAME || null, kind: waterKind(w.attrs.MTFCC), rings: polygonLayer(w.parts, box, D.water, D.min_water)})).filter(f => f.rings.length),
-      land, zcta: [], roads: buildRoads(roads, box, D.roads, st === '06' ? 'CA-' : 'SR-'),
-      places: places.sort((a, b) => a.rank - b.rank || (a.name < b.name ? -1 : 1))}};
+    const wide = ground(box, around), lap = [box[0] - 0.0015, box[1] - 0.0015, box[2] + 0.0015, box[3] + 0.0015];   // water laps over the frame's edge, or a hairline of land shows there
+    geo[m.id] = {schema: 'visitwise.geo.v2', slice: m.id, source: 'census-tiger-2026', bbox: wide.bbox, detail: box, background: 'water', layers: {
+      water: [...wide.water, ...waters.sort((a, b) => (a.attrs.HYDROID < b.attrs.HYDROID ? -1 : 1)).map(w => ({name: w.attrs.FULLNAME || null, kind: waterKind(w.attrs.MTFCC), rings: polygonLayer(w.parts, lap, D.water, D.min_water)})).filter(f => f.rings.length)],
+      land: [...wide.land, ...land], zcta: [], roads: [...buildRoads(roads, box, D.roads, st === '06' ? 'CA-' : 'SR-'), ...wide.roads],
+      places: [...places.sort((a, b) => a.rank - b.rank || (a.name < b.name ? -1 : 1)), ...wide.places]}};
   }
   return {zctas, geo, used};
 }
@@ -497,9 +506,10 @@ function geoModuleText(mod) {
   const line = v => JSON.stringify(v);
   const layer = (name, items) => `"${name}":[\n` + items.map(line).join(',\n') + '\n]';
   const L = mod.layers;
-  const head = {schema: mod.schema, slice: mod.slice, source: mod.source, bbox: mod.bbox, background: mod.background};
+  const head = {schema: mod.schema, slice: mod.slice, source: mod.source, bbox: mod.bbox, detail: mod.detail, background: mod.background};
   return '// Generated by tools/build-geo.cjs from U.S. Census Bureau TIGER/Line(R) 2026 shapefiles and the 2026\n' +
     '// Gazetteer. Do not edit. Coordinates are [lng, lat] (NAD83), rounded to 5 decimals and simplified.\n' +
+    '// `detail` is the city\'s frame; the coarse ground out to `bbox` is the Census state outline and Natural Earth.\n' +
     '// Draw order: fill the frame with water, then land, water, zcta, roads, places. See data/NOTICE-census.md.\n' +
     'export default {' + line(head).slice(1, -1) + ',"layers":{\n' +
     [layer('water', L.water), layer('land', L.land), layer('zcta', L.zcta), layer('roads', L.roads), layer('places', L.places)].join(',\n') +
@@ -521,17 +531,17 @@ async function main() {
   for (const [id, mod] of Object.entries(result.geo)) {
     const L = mod.layers, bytes = Buffer.byteLength(files[`${OUT_REL.geoDir}/${id}.js`]);
     log(`${id.padEnd(13)}${(bytes / 1024).toFixed(0)} KB  water ${L.water.length}, land ${L.land.length}, roads ${L.roads.length}, places ${L.places.length}`);
-    if (bytes >= SIZE_LIMIT) failures.push(`${id}.js is ${(bytes / 1024).toFixed(0)} KB (limit 300 KB)`);
+    if (bytes >= SIZE_LIMIT) failures.push(`${id}.js is ${(bytes / 1024).toFixed(0)} KB (limit 420 KB)`);
   }
   if (args.includes('--check')) {
     for (const [rel, text] of Object.entries(files)) if (!fs.existsSync(path.join(APP_DIR, rel)) || fs.readFileSync(path.join(APP_DIR, rel), 'utf8') !== text) failures.push(rel + ' differs from a fresh build');
     if (!failures.length) log('check: ' + Object.keys(files).length + ' files are what a fresh build gives');
   } else if (!failures.length) {
     for (const [rel, text] of Object.entries(files)) { fs.mkdirSync(path.dirname(path.join(APP_DIR, rel)), {recursive: true}); fs.writeFileSync(path.join(APP_DIR, rel), text); }
-    if (args.includes('--record')) fs.writeFileSync(RECORD, JSON.stringify({note: 'SHA-256 of every Census file tools/build-geo.cjs reads, relative to <raw>/census (URLs in data/PROVENANCE.md).', files: Object.fromEntries(Object.entries(result.used).sort((a, b) => (a[0] < b[0] ? -1 : 1)))}, null, 1) + '\n');
+    if (args.includes('--record')) fs.writeFileSync(RECORD, JSON.stringify({note: 'SHA-256 of every file tools/build-geo.cjs reads, relative to <raw>/census (URLs in data/PROVENANCE.md).', files: Object.fromEntries(Object.entries(result.used).sort((a, b) => (a[0] < b[0] ? -1 : 1)))}, null, 1) + '\n');
   }
   if (failures.length) { process.stderr.write('FAILED:\n  ' + failures.join('\n  ') + '\n'); process.exit(1); }
 }
 
 if (require.main === module) main().catch(e => { process.stderr.write(String(e && e.stack || e) + '\n'); process.exit(1); });
-module.exports = {openZip, readDbf, readShp, simplifyLine, simplifyRing, clipRing, clipLine, build, pointInRings};
+module.exports = {openZip, readDbf, readShp, loadLayer, pipeTable, sha256File, simplifyLine, simplifyRing, clipRing, clipLine, polygonLayer, roundPts, ringArea, build, pointInRings};
