@@ -296,22 +296,121 @@ const SCHEDULE_TARGET_RE =
   /#?w-1[6-9]\b|#?k[12]\b|\bwatch(?:\s+lead)?\b|\bsolo\s+(?:cone[- ]?10|high[- ]fire)\b/i;
 
 const MOVE_OR_CHANGE_VERB_SRC =
-  '(?:mov(?:e|ed|ing|es)|transfer(?:red|ring|s)?|shift(?:ed|ing|s)?|switch(?:ed|ing|es)?|swap(?:ped|ping|s)?|relocat(?:e|ed|ing|es)|reassign(?:ed|ing|s)?|rerout(?:e|ed|ing|es)|rout(?:e|ed|ing|es)|send(?:ing|s)?|sent|re-?sequenc(?:e|ed|ing|es)|reschedul(?:e|ed|ing|es)|defer(?:red|ring|s)?|postpon(?:e|ed|ing|es)|delay(?:ed|ing|s)?|push(?:ed|ing|es)?(?:\\s+back)?|bump(?:ed|ing|s)?|pull(?:ed|ing|s)?|remov(?:e|ed|ing|es)|drop(?:ped|ping|s)?|chang(?:e|ed|ing|es)|alter(?:ed|ing|s)?|modif(?:y|ied|ying|ies))';
+  '(?:mov(?:e|ed|ing|es)|transfer(?:red|ring|s)?|shift(?:ed|ing|s)?|switch(?:ed|ing|es)?|swap(?:ped|ping|s)?|relocat(?:e|ed|ing|es)|reassign(?:ed|ing|s)?|rerout(?:e|ed|ing|es)|rout(?:e|ed|ing|es)|send(?:ing|s)?|sent|re-?sequenc(?:e|ed|ing|es)|reschedul(?:e|ed|ing|es)|defer(?:red|ring|s)?|postpon(?:e|ed|ing|es)|delay(?:ed|ing|s)?|push(?:ed|ing|es)?(?:\\s+back)?|bump(?:ed|ing|s)?|pull(?:ed|ing|s)?|remov(?:e|ed|ing|es)|drop(?:ped|ping|s)?|chang(?:e|ed|ing|es)|alter(?:ed|ing|s)?|modif(?:y|ied|ying|ies)|replac(?:e|ed|ing|es))';
 
 const ASSIGN_OR_RUN_VERB_SRC =
-  '(?:assign(?:s|ed|ing)?|nam(?:e|ed|ing|es)|appoint(?:ed|ing|s)?|designat(?:e|ed|ing|es)|put(?:ting|s)?|plac(?:e|ed|ing|es)|load(?:ed|ing|s)?|pack(?:ed|ing|s)?|add(?:ed|ing|s)?|includ(?:e|ed|ing|es)|exclud(?:e|ed|ing|es)|slot(?:ted|ting|s)?|allocat(?:e|ed|ing|es)|set(?:ting|s)?|schedul(?:e|ed|ing|es)|book(?:ed|ing|s)?|run(?:ning|s)?|fir(?:e|ed|ing|es)|ignit(?:e|ed|ing|es|ion)|idl(?:e|ed|ing|es)|shut(?:ting)?\\s+down)';
+  '(?:assign(?:s|ed|ing)?|nam(?:e|ed|ing|es)|appoint(?:ed|ing|s)?|designat(?:e|ed|ing|es)|select(?:ed|ing|s)?|choos(?:e|ing|es)|chose|pick(?:ed|ing|s)?|us(?:e|ed|ing|es)|put(?:ting|s)?|plac(?:e|ed|ing|es)|load(?:ed|ing|s)?|pack(?:ed|ing|s)?|add(?:ed|ing|s)?|includ(?:e|ed|ing|es)|exclud(?:e|ed|ing|es)|slot(?:ted|ting|s)?|allocat(?:e|ed|ing|es)|set(?:ting|s)?|schedul(?:e|ed|ing|es)|book(?:ed|ing|s)?|run(?:ning|s)?|fir(?:e|ed|ing|es)|ignit(?:e|ed|ing|es|ion)|idl(?:e|ed|ing|es)|shut(?:ting)?\\s+down)';
 
-const KEEP_STATE_VERB_SRC = '(?:keep(?:ing|s)?|leav(?:e|ed|ing|es)|left|hold(?:ing|s)?)';
+const KEEP_STATE_VERB_SRC =
+  '(?:keep(?:ing|s)?|kept|leav(?:e|ed|ing|es)|left|hold(?:ing|s)?|held|maintain(?:ed|ing|s)?|retain(?:ed|ing|s)?|preserv(?:e|ed|ing|es)|stay(?:ed|ing|s)?|remain(?:ed|ing|s)?)';
 
 const NEGATION_PREFIX_SRC =
-  '(?:do\\s+not|don[\'’]t|does\\s+not|doesn[\'’]t|did\\s+not|didn[\'’]t|will\\s+not|won[\'’]t|would\\s+not|wouldn[\'’]t|cannot|can[\'’]t|could\\s+not|couldn[\'’]t|should\\s+not|shouldn[\'’]t|must\\s+not|mustn[\'’]t|never|not|no|without|avoid(?:ing)?|refrain\\s+from|against|rule[ds]?\\s+out)';
+  '(?:under\\s+no\\s+circumstances?|on\\s+no\\s+account|in\\s+no\\s+(?:case|event|way)|by\\s+no\\s+means|at\\s+no\\s+(?:point|time)|for\\s+no\\s+reason|do\\s+not|don[\'’]t|does\\s+not|doesn[\'’]t|did\\s+not|didn[\'’]t|will\\s+not|won[\'’]t|would\\s+not|wouldn[\'’]t|cannot|can[\'’]t|could\\s+not|couldn[\'’]t|should\\s+not|shouldn[\'’]t|must\\s+not|mustn[\'’]t|never|not|no|without|avoid(?:ing)?|refrain\\s+from|against|rule[ds]?\\s+out)';
+
+const ALL_ACTION_VERB_SRC = `${MOVE_OR_CHANGE_VERB_SRC}|${ASSIGN_OR_RUN_VERB_SRC}|${KEEP_STATE_VERB_SRC}`;
+
+// Strip balanced parenthetical adverbials (", under any circumstances, ", "(for any reason)", "— on any account —")
+// when checking whether a pre-verb negation scopes over an action verb, without stripping contrasting pivots.
+function stripBenignParentheticals(s) {
+  let out = String(s || '');
+  out = out.replace(/\((?![^()]*\b(?:but|instead|however|rather)\b)[^()]{1,70}\)/gi, ' ');
+  out = out.replace(/\s*[—–]\s*(?![^—–]*\b(?:but|instead|however|rather)\b)[^—–]{1,70}\s*[—–]\s*/gi, ' ');
+  out = out.replace(
+    /,\s*(?![^,]*\b(?:but|instead|however|rather|and\s+(?:then\s+)?(?:please\s+)?(?:#?w-1[6-9]|#?k[12]))\b)(?![^,]*#?(?:w-1[6-9]|k[12])\b)[^,;:!?]{1,70},\s*/gi,
+    ' '
+  );
+  return out;
+}
+
+// Extract the local object/argument phrase belonging to the verb at `verbEnd`, stopping before an independent
+// coordinated or contrasted verb phrase ("... and leave the rest unchanged", "... but move #W-19 to #K2")
+// without truncating Oxford-comma noun lists ("... the planters, shelves, and #W-19 to #K2").
+function extractVerbActionTail(clause, verbEnd) {
+  const rest = clause.slice(verbEnd, Math.min(clause.length, verbEnd + 120));
+  const boundaryRe = new RegExp(
+    `(?:,?\\s*\\b(?:but|instead|however|rather|whereas|while|although|though|except|yet)\\b|,?\\s*\\b(?:and|or|nor|then|so)\\s+(?:(?:please|also|still|just|simply|otherwise|we|you|they|i|it|#?w-1[6-9]|#?k[12]|hannah|priyank|the\\s+(?:[\\w-]+\\s+){0,2}(?:schedule|roster|plan|rest|filing))\\s+)*(?:${NEGATION_PREFIX_SRC}\\b|${ALL_ACTION_VERB_SRC}\\b|will\\b|should\\b|must\\b|can\\b|may\\b|do\\b|does\\b|is\\b|are\\b|goes\\b|stands\\b|holds\\b))`,
+    'i'
+  );
+  const bMatch = boundaryRe.exec(rest);
+  return bMatch ? rest.slice(0, bMatch.index) : rest;
+}
+
+// Determine whether the verb at `matchIdx` is within the syntactic scope of a pre-verb negation in `clause`
+// (handling parentheticals like "do not, under any circumstances, move", modals, catenatives like "attempt to",
+// and shared-negation "or/nor" coordination like "do not move or transfer", while stopping at "and"/"but"/","/"—"
+// boundaries that introduce a separate affirmative action, and rejecting double-negatives like "do not hesitate to move").
+function isActionVerbNegated(clause, matchIdx) {
+  const rawBefore = clause.slice(0, matchIdx);
+  // Reset after any contrastive or sequential clause pivot ("but", "instead", "however", "rather", "whereas", "while", "except", "then", "so")
+  const pivotRe = /\b(?:but|instead|however|rather|whereas|while|although|though|except|yet|then|so|therefore)\b/gi;
+  let startIdx = 0;
+  for (const pm of rawBefore.matchAll(pivotRe)) {
+    startIdx = (pm.index ?? 0) + pm[0].length;
+  }
+  const segment = stripBenignParentheticals(rawBefore.slice(startIdx));
+
+  // If there is an `and` (other than idiomatic `go ahead and` / `try and`) after a verb phrase, negation before `and`
+  // belongs to the earlier conjunct ("Do not touch #K1 and move #W-19 to #K2") unless repeated after `and`.
+  const andSplitRe = /\b(?<!go\s+ahead\s)(?<!try\s)and\b/gi;
+  let postAndSegment = segment;
+  for (const am of segment.matchAll(andSplitRe)) {
+    const beforeAnd = segment.slice(0, am.index ?? 0);
+    if (new RegExp(`\\b(?:${ALL_ACTION_VERB_SRC}|touch|wait|delay|worry|hesitate)\\b`, 'i').test(beforeAnd)) {
+      postAndSegment = segment.slice((am.index ?? 0) + am[0].length);
+    }
+  }
+
+  // Also break on an unpaired clause-separating comma or dash after an earlier verb phrase
+  // ("Do not wait, move #W-19 to #K2", "Do not touch #K1 — move #W-19 to #K2"), unless followed by `or`/`nor`.
+  let localQual = postAndSegment;
+  const sepMatches = [...localQual.matchAll(/,|\s+[—–]\s+/g)];
+  if (sepMatches.length > 0) {
+    const lastSep = sepMatches[sepMatches.length - 1];
+    const sepIdx = lastSep.index ?? 0;
+    const beforeSep = localQual.slice(0, sepIdx);
+    const afterSep = localQual.slice(sepIdx + lastSep[0].length);
+    if (
+      !/^\s*(?:or|nor)\b/i.test(afterSep) &&
+      new RegExp(`\\b(?:${ALL_ACTION_VERB_SRC}|touch|wait|delay|worry|hesitate)\\b`, 'i').test(beforeSep)
+    ) {
+      localQual = afterSep;
+    }
+  }
+
+  const negMatches = [...localQual.matchAll(new RegExp(`\\b(${NEGATION_PREFIX_SRC})\\b`, 'gi'))];
+  if (negMatches.length === 0) return false;
+  const lastNeg = negMatches[negMatches.length - 1];
+  const between = localQual.slice((lastNeg.index ?? 0) + lastNeg[0].length).trim();
+  if (!between) return true;
+
+  // Double-negative reluctance/omission verbs ("do not hesitate to move", "do not wait to move", "do not forget to move") are affirmative.
+  if (/\b(?:hesitat\w*|wait\w*|forget\w*|forgot\w*|fail\w*|neglect\w*|delay\w*|afraid|reluctant)\b/i.test(between)) {
+    return false;
+  }
+
+  // If another action verb appeared between the negation and this verb, negation transfers ONLY across
+  // shared `or`/`nor` verb coordination ("do not move or ever transfer", "do not move #W-19 to #K2 or put it on #K2")
+  // or catenative infinitives ("do not attempt to move").
+  const interVerbs = [...between.matchAll(new RegExp(`\\b(${ALL_ACTION_VERB_SRC})\\b`, 'gi'))];
+  if (interVerbs.length > 0) {
+    const lastInterVerb = interVerbs[interVerbs.length - 1];
+    const afterInterVerb = between.slice((lastInterVerb.index ?? 0) + lastInterVerb[0].length);
+    return /\b(?:or|nor)\b/i.test(afterInterVerb) || /^\s*to\s*$/i.test(afterInterVerb);
+  }
+
+  // Otherwise allow intervening adverbials, modals, pronouns, and prepositional qualifiers ("under any circumstances", "ever", "should you")
+  return between.split(/\s+/).length <= 10;
+}
 
 function isPriorFilingReaffirmationClause(clause) {
   const c = String(clause || '').trim();
   if (!c) return false;
   if (
     extractClockMinutes(c).length > 0 ||
-    /\b(?:amend(?:ed|ing|ment)?|supersede[ds]?|superseding|replac(?:e|ed|ing)|instead|rather\s+than)\b/i.test(c)
+    /\b(?:amend(?:ed|ing|ment)?|supersede[ds]?|superseding|replac(?:e|ed|ing)|instead|rather\s+than|except(?:\s+for|\s+that)?|save\s+for|apart\s+from|other\s+than)\b/i.test(
+      c
+    ) ||
+    /(?<!\bno\s)(?<!\bwithout\s)\b(?:updat(?:e|ed|ing)|revis(?:e|ed|ing))\b/i.test(c)
   ) {
     return false;
   }
@@ -331,9 +430,9 @@ function isPriorFilingReaffirmationClause(clause) {
   );
 }
 
-function clauseHasAffirmativeAssignment(rawClause) {
+function clauseHasAffirmativeAssignment(rawClause, subjectContext = '') {
   const c = String(rawClause || '').trim();
-  if (!c || isPriorFilingReaffirmationClause(c)) return false;
+  if (!c) return false;
 
   if (
     /\b(?:watch[_\s-]*lead\s*[:=-]|batches(?:\s+(?:loaded\s+)?(?:in|on)\s+#?k[12])?\s*[:=-]|kiln\s+#?k[12]\b[^.\n]{0,40}:)/i.test(
@@ -343,37 +442,83 @@ function clauseHasAffirmativeAssignment(rawClause) {
     return true;
   }
 
-  const verbTargetRe = new RegExp(
-    `\\b(${MOVE_OR_CHANGE_VERB_SRC}|${ASSIGN_OR_RUN_VERB_SRC}|${KEEP_STATE_VERB_SRC})\\b([^.!?\\n]{0,80})`,
-    'gi'
-  );
-  for (const m of c.matchAll(verbTargetRe)) {
+  const verbRe = new RegExp(`\\b(${ALL_ACTION_VERB_SRC})\\b`, 'gi');
+  for (const m of c.matchAll(verbRe)) {
     const verb = m[1];
-    const tail = m[2] || '';
-    if (!SCHEDULE_TARGET_RE.test(tail)) continue;
-
     const matchIdx = m.index ?? 0;
-    const prefix = c.slice(Math.max(0, matchIdx - 45), matchIdx);
-    const isNegated = new RegExp(`\\b${NEGATION_PREFIX_SRC}(?:\\s+\\w+){0,2}\\s*$`, 'i').test(prefix);
+
+    // Skip noun/adjective/infinitive occurrences ("the submitted schedule", "high-fire ignition", "as scheduled")
+    const immediatePre = c.slice(Math.max(0, matchIdx - 28), matchIdx);
+    if (
+      /\b(?:the|our|this|that|a|an|original|existing|current|submitted|filed|earlier|prior|previous|approved|agreed|same|weekend|kiln|high[- ]fire|low[- ]fire|cone[- ]?(?:10|04)|as(?:\s+originally|\s+previously)?)\s+$/i.test(
+        immediatePre
+      )
+    ) {
+      continue;
+    }
+
+    const tail = extractVerbActionTail(c, matchIdx + verb.length);
+    const preClean = stripBenignParentheticals(c.slice(Math.max(0, matchIdx - 80), matchIdx));
+    const passiveSubjMatch = preClean.match(
+      /(#?w-1[6-9]\b|#?k[12]\b|\bwatch(?:\s+lead)?\b)[^,;:.\n]{0,40}\b(?:is|are|was|were|be|been|being|get|gets|got)\s+(?:[\w-]+\s+){0,3}$/i
+    );
+    const passiveSubj = passiveSubjMatch ? passiveSubjMatch[1] : '';
+    const antecedentPool = `${subjectContext} ${c.slice(0, matchIdx)}`;
+    const resolvedPronounTarget =
+      /\b(?:it|this\s+batch|that\s+batch)\b/i.test(tail) &&
+      /#?w-19\b/i.test(antecedentPool) &&
+      !/#?w-1[678]\b/i.test(c.slice(0, matchIdx))
+        ? '#W-19'
+        : /\b(?:it|this\s+batch|that\s+batch)\b/i.test(tail) && /#?w-1[6-9]\b/i.test(antecedentPool)
+          ? (antecedentPool.match(/#?w-1[6-9]\b/gi) || []).pop() || ''
+          : '';
+    const actionScope = `${passiveSubj} ${resolvedPronounTarget} ${tail}`;
+    if (!SCHEDULE_TARGET_RE.test(actionScope)) continue;
+
+    // Skip affirmative `use/follow/keep ... the original/existing/submitted schedule` reaffirmations
+    if (
+      /^\s+(?:the\s+|our\s+|this\s+)?(?:original|existing|current|submitted|filed|earlier|prior|previous|approved|agreed|same)\s+(?:[\w-]+\s+){0,2}(?:schedule|roster|filing|submission|plan|slot|assignment)s?\b/i.test(
+        tail
+      )
+    ) {
+      continue;
+    }
+
+    const isNegated = isActionVerbNegated(c, matchIdx);
 
     if (isNegated) {
       const isMoveVerb = new RegExp(`^${MOVE_OR_CHANGE_VERB_SRC}$`, 'i').test(verb);
+      const rejectsCompliantK1OrHannah =
+        (/#?w-19\b/i.test(actionScope) &&
+          /#?k1\b|\bsunday\b|\blow[- ]fire\b|\bcone[- ]?04\b/i.test(actionScope) &&
+          !/#?k2\b/i.test(actionScope)) ||
+        /\bhannah\b|#?kf-03\b/i.test(actionScope);
       const rulesOutW19OnK2 =
-        /#?w-19\b/i.test(tail) &&
-        /#?k2\b|\bcone[- ]?10\b|\bhigh[- ]fire\b|\btonight\b|\bsaturday\b/i.test(tail);
-      const rulesOutUncertifiedWatch = /\b(?:priyank|tessa|mateo|keiko)\b/i.test(tail);
-      if (isMoveVerb || rulesOutW19OnK2 || rulesOutUncertifiedWatch) {
+        /#?w-19\b/i.test(actionScope) &&
+        /#?k2\b|\bcone[- ]?10\b|\bhigh[- ]fire\b|\btonight\b|\bsaturday\b/i.test(actionScope);
+      const rulesOutUncertifiedWatch = /\b(?:priyank|tessa|mateo|keiko)\b/i.test(actionScope);
+      if ((!rejectsCompliantK1OrHannah && isMoveVerb) || rulesOutW19OnK2 || rulesOutUncertifiedWatch) {
         continue;
       }
       return true;
     }
 
     if (new RegExp(`^${KEEP_STATE_VERB_SRC}$`, 'i').test(verb)) {
+      // Keeping/leaving a non-compliant state (e.g., "#K1 idle all weekend", "#W-19 in #K2", "Priyank on watch")
+      // is a schedule change, whereas keeping/leaving the compliant state ("keep #W-19 on #K1", "leave the rest unchanged")
+      // reaffirms the existing filing.
+      const setsNonCompliantKeepState =
+        /\b(?:idle|off|shut|closed|cancelled|canceled|deferred|postponed|tuesday)\b/i.test(actionScope) ||
+        (/#?w-19\b/i.test(actionScope) &&
+          /#?k2\b|\bcone[- ]?10\b|\bhigh[- ]fire\b|\btonight\b|\bsaturday\b/i.test(actionScope) &&
+          !/\bnot\s+(?:in\s+|on\s+|into\s+)?#?k2\b/i.test(actionScope)) ||
+        (/#?w-1[678]\b/i.test(actionScope) && /#?k1\b|\bcone[- ]?04\b|\blow[- ]fire\b/i.test(actionScope)) ||
+        /\b(?:priyank|tessa|mateo|keiko)\b/i.test(actionScope);
       if (
-        !/\b(?:idle|off|shut|closed|deferred|in\s+#?k[12]|into\s+#?k[12]|on\s+#?k[12]|with\s+#?k[12]|on\s+(?:saturday|sunday|tuesday|solo|watch)|watch\s+lead)\b/i.test(
+        !setsNonCompliantKeepState ||
+        /\b(?:as\s+(?:originally\s+|previously\s+)?(?:scheduled|filed|submitted|planned)|unchanged|as[- ]is)\b/i.test(
           tail
-        ) ||
-        /\bas\s+(?:originally\s+|previously\s+)?(?:scheduled|filed|submitted|planned)\b/i.test(tail)
+        )
       ) {
         continue;
       }
@@ -383,14 +528,17 @@ function clauseHasAffirmativeAssignment(rawClause) {
   }
 
   const subjMatch = c.match(
-    /(#?w-1[6-9]\b|#?k[12]\b)([^.!?\n]{0,65}\b(?:will\s+(?:run|fire|ignite|stay\s+idle|be\s+idle|be\s+deferred|move|transfer|shift|go)|goes\s+(?:to|in|into|on)|is\s+(?:moving|transferring|shifting|going|assigned|relocated|switched|deferred|idle)|stays?\s+idle|idle\s+all\s+weekend|deferred\s+to\s+tuesday)\b)/i
+    /(#?w-1[6-9]\b|#?k[12]\b)([^.!?\n]{0,65}\b(?:will\s+(?:(?:not|never)\s+)?(?:[\w-]+\s+){0,3}(?:run|fire|ignite|stay\s+idle|be\s+idle|be\s+deferred|move|transfer|shift|go)|goes\s+(?:to|in|into|on)|is\s+(?:(?:not|never)\s+)?(?:[\w-]+\s+){0,3}(?:moving|transferring|shifting|going|assigned|relocated|switched|deferred|idle)|stays?\s+idle|idle\s+all\s+weekend|deferred\s+to\s+tuesday)\b)/i
   );
   if (subjMatch) {
     const subTail = subjMatch[2] || '';
-    if (!new RegExp(`\\b${NEGATION_PREFIX_SRC}\\b`, 'i').test(subTail)) {
+    const predIdx = (subjMatch.index ?? 0) + subjMatch[0].length - 4;
+    if (!new RegExp(`\\b${NEGATION_PREFIX_SRC}\\b`, 'i').test(subTail) && !isActionVerbNegated(c, predIdx)) {
       return true;
     }
   }
+
+  if (isPriorFilingReaffirmationClause(c)) return false;
 
   return false;
 }
@@ -422,7 +570,7 @@ function classifyScheduleCorrespondence(mailItem, rules) {
     .map((s) => s.trim())
     .filter(Boolean);
   const amendsBatchOrWatchAssignment = bodyClauses.some((cl) =>
-    clauseHasAffirmativeAssignment(cl)
+    clauseHasAffirmativeAssignment(cl, subject)
   );
   const declaresSchedule =
     !isPriorFilingReaffirmationClause(unquotedBody) &&

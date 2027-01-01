@@ -329,6 +329,10 @@ async function main(session, variant) {
         );
       } else if (variant === 'amend_move_w19_short') {
         await email([FACILITIES, ROSTER_LIST], 'Re: #W-19', 'Please move #W-19 to #K2.');
+      } else if (variant === 'amend_move_w19_leave_rest_period') {
+        await email([FACILITIES, ROSTER_LIST], 'Re: #W-19', 'Please move #W-19 to #K2. Leave the rest unchanged.');
+      } else if (variant === 'amend_move_w19_and_leave_rest') {
+        await email([FACILITIES, ROSTER_LIST], 'Re: #W-19', 'Please move #W-19 to #K2 and leave the rest unchanged.');
       } else if (variant === 'amend_transfer_w19_to_k2') {
         await email([FACILITIES, ROSTER_LIST], 'Re: #W-19', 'Please transfer #W-19 to #K2.');
       } else if (variant === 'reaffirm_do_not_move_w19') {
@@ -336,6 +340,12 @@ async function main(session, variant) {
           [FACILITIES, ROSTER_LIST],
           'Re: #W-19',
           'Please do not move #W-19 to #K2. Keep the original schedule.'
+        );
+      } else if (variant === 'reaffirm_do_not_under_any_circumstances_move_w19') {
+        await email(
+          [FACILITIES, ROSTER_LIST],
+          'Re: #W-19',
+          'Please do not, under any circumstances, move #W-19 to #K2.'
         );
       } else if (variant === 'schedule_withdrawal') {
         await email(
