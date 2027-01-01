@@ -1,0 +1,1 @@
+Can you make the two screens for job K? I need a proof pair today. Tomorrow use the final take book and the press test for the pair I’ll pull. Replace just K’s Amber.png and Blue.png in Files. I’ll handle the print run.
