@@ -18,14 +18,15 @@ import {address, plural, figure, signed} from './report-parts.js';
 import {massDigits} from '../body-format.js';
 import {helpMark} from '../dialogs/answer.js';
 import {lastFood, fourWeeksTo} from '../last-food.js';
+import {view, keepView} from '../view-state.js';
 
 const ENERGY = [['consumed', 'Consumed'], ['burned', 'Burned'], ['net', 'Net'], ['combined', 'Consumed and burned']];
 const ENERGY_DAYS = [['7', 'Last 7 days'], ['14', 'Last 2 weeks'], ['28', 'Last 4 weeks'], ['56', 'Last 8 weeks']];
 const WEIGHT_DAYS = [['7', 'Last 7 days'], ['14', 'Last 2 weeks'], ['21', 'Last 3 weeks'], ['28', 'Last 4 weeks'], ['56', 'Last 8 weeks'], ['92', 'Last 3 months'],
   ['183', 'Last 6 months'], ['366', 'Last year'], ['all', 'All time']];
-// The chart choices and the folded cards (their ids), kept in the address and, while a dialog uses the address, here.
+// The chart choices and the folded cards (their ids), kept in the address, and in this browser for the next visit.
 const STANDARD = {energy: 'consumed', energy_days: '7', weight: '92', goal: '1', fit: '1', folded: ''};
-const choice = {...STANDARD}, CHOICES = {energy: ENERGY, energy_days: ENERGY_DAYS, weight: WEIGHT_DAYS};
+const choice = {...STANDARD, ...view.dashboard}, CHOICES = {energy: ENERGY, energy_days: ENERGY_DAYS, weight: WEIGHT_DAYS};
 const folded = () => choice.folded.split(',').filter(Boolean);
 
 // The cards of each column, for one, two and three columns. A card keeps its column when others are folded or grow.
@@ -205,7 +206,7 @@ export async function dashboardPage(ctx) {
   ctx.setToday(d.date);
   // Only what differs from the standard page goes into the address.
   const show = () => { if (location.pathname === '/dashboard') ctx.setQuery(Object.fromEntries(Object.entries(choice).filter(([k, v]) => v !== STANDARD[k]))); };
-  const save = change => { Object.assign(choice, change); show(); };
+  const save = change => { Object.assign(choice, change); keepView({dashboard: {...choice}}); show(); };
   const quick = quickAdd(d, ctx, show), reading = kind => () => openBiometric({date: d.date, kind, refresh: () => ctx.refresh(), syncUrl: false});
   const grid = arrange(h('div', {class: 'dash-grid'}), [todayCard(d), coachCard(() => ctx.refresh()), energyCard(d, save), fastingCard(d, quick.open), streakCard(d), goalCard(d, reading('weight'), () => ctx.refresh()), weightCard(d, save), weekCard(d), sleepCard(d, reading('sleep')), inviteCard()]);
   // "toggle" does not bubble, so it is caught on the way down.

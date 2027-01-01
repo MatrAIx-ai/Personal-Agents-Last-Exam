@@ -40,19 +40,19 @@ export const volumeNote = per => (per === 'ml' ? h('p', {class: 'fd-missing'}, '
 // Why a restaurant food is counted in servings.
 export const noWeightNote = food => (hasWeight(food) ? null : h('p', {class: 'form-note no-weight'}, 'The restaurant does not publish what a serving weighs, so this food is counted in servings.'));
 
-// What the amount would do to the day's target scores (morselog.reports.scores): each score as it stands and with the food
+// What the amount would do to the day's nutrition scores (morselog.reports.scores): each score as it stands and with the food
 // added. Off until it is ticked; the day is then read once.
 function scoreDetails(food, held, date) {
   const on = h('input', {type: 'checkbox'}), body = h('div', {class: 'score-details', 'aria-live': 'polite'});
   let day = null;
   // A nutrient's part of its target, 0 to 100, by the rule the App scores a day with.
-  const part = (r, value) => (r.maximum !== null && value > r.maximum ? r.maximum / value : r.minimum === null ? 1 : Math.min(1, value / r.minimum)) * 100;
+  const part = (r, value) => { const aim = r.target ?? r.minimum, most = r.target === null ? r.maximum : r.target * 1.1; return (most !== null && value > most ? most / value : aim === null ? 1 : Math.min(1, value / aim)) * 100; };
   function draw() {
     const now = held();
     if (!on.checked || !day) return;
     const row = new Map(day.nutrients.map(r => [r.nutrient, r]));
     clear(body, h('ul', {}, day.scores.map(s => {
-      const parts = s.nutrients.map(id => { const r = row.get(id), add = now && food.nutrients[id] !== undefined ? food.nutrients[id] * now.factor : null; return !r || (r.minimum === null && r.maximum === null) || (r.value === null && add === null) ? null : part(r, (r.value ?? 0) + (add ?? 0)); }).filter(x => x !== null);
+      const parts = s.nutrients.map(id => { const r = row.get(id), add = now && food.nutrients[id] !== undefined ? food.nutrients[id] * now.factor : null; return !r || (r.target === null && r.minimum === null && r.maximum === null) || (r.value === null && add === null) ? null : part(r, (r.value ?? 0) + (add ?? 0)); }).filter(x => x !== null);
       const then = now && parts.length ? Math.round(parts.reduce((a, x) => a + x, 0) / parts.length) : null;
       return h('li', {dataset: {score: s.id}}, h('span', {}, s.name), h('strong', {}, (s.score === null ? '–' : s.score + '%') + ' → ' + (then === null ? '–' : then + '%')));
     })), h('p', {class: 'form-note'}, 'Each score is the average part of its targets that the day reaches: now, and with this amount added.'));
@@ -85,8 +85,7 @@ export function amountForm({food, item = {}, between, amount: startAmount, unit:
     h('div', {class: 'fd-head'}, icon(foodIcon(food), 'food-icon-lg'), h('div', {class: 'fd-titles'}, h('h3', {class: 'fd-name'}, foodName(food.name)), h('p', {class: 'fd-src'}, aboutFood(food)), sourceNameLine(food)),
       star === false ? null : starButton({id: food.id, name: foodName(food.name), favorite: item.favorite, write: star, onchange: onStar})),
     h('div', {class: 'fd-form'}, field('Amount', amount), field('Unit', unit), fields, grams), noWeightNote(food), box, between, details, scores.node, volumeNote(item.per),
-    food.missing && food.missing.length ? h('p', {class: 'fd-missing'}, food.missing.length + ' of ' + NUTRIENTS.length + ' nutrients are not reported for ' + (food.kind === 'recipe' ? 'every ingredient' : 'this food') + ' and show as n/a.' +
-      (food.kind === 'recipe' ? ' The recipe’s own page sums the ingredients that do report them.' : '')) : null);
+    food.missing && food.missing.length ? h('p', {class: 'fd-missing'}, food.missing.length + ' of ' + NUTRIENTS.length + ' nutrients are not reported for ' + (food.kind === 'recipe' ? 'any ingredient' : 'this food') + ' and show as n/a.') : null);
   update();
   // An empty amount is the same mistake as 0: the same message, and nothing is sent.
   const ok = m => { if (amount.value.trim() !== '') return true; m.error({code: 'invalid_amount', message: ERRORS.invalid_amount}); amount.focus(); return false; };
@@ -114,7 +113,7 @@ function chooser(m, {state, tabs, remember, hint, chosen, chosenMeal}) {
   return {search, choose, detail};
 }
 function dialog(title, subtitle, button) {
-  const m = modal({title, cls: 'modal-food', subtitle});
+  const m = modal({title, cls: 'modal-food', subtitle, light: true});
   let run = null;
   const main = h('button', {type: 'button', class: 'btn btn-primary', onclick: () => run && run()}, button);
   m.action = fn => { run = fn; main.disabled = !fn; main.title = fn ? '' : 'Choose a food first'; };
@@ -126,7 +125,7 @@ function dialog(title, subtitle, button) {
 // not a day; `groups` holds the names of renamed meals (settings.diary.groups).
 export function openAddFood({date, meal, refresh, query = '', scope = 'all', category, filter = null, more = false, food = null, amount, unit, pickDate = false, groups = {}}) {
   if (document.querySelector('dialog.modal-food')) return;
-  const {m, main} = dialog('Add Food', pickDate ? null : dateMedium(date), 'ADD TO DIARY');
+  const {m, main} = dialog('Add Food to Diary', pickDate ? null : dateMedium(date), 'ADD TO DIARY');
   const state = {query, scope, filter, more: !!more, category: category ?? new URLSearchParams(location.search).get('cat') ?? '', meal: MEALS.some(x => x.id === meal) ? meal : 'breakfast'};
   const w = writer(m, {reload: () => refresh()});
   const syncUrl = location.pathname.startsWith('/diary') && !food;       // other pages keep their own query

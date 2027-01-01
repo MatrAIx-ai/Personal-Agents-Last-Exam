@@ -26,7 +26,7 @@ export function openDayTarget({view, refresh}) {
     options.replaceChildren(option('', template ? 'The weekly schedule' : 'Your usual targets', template ? weekdayName(list.days[0].weekday) + ' uses “' + template.name + '”' : 'What you set on the Targets page', chosen),
       ...list.templates.map(t => option(t.id, t.name, templateText(t), chosen)),
       h('div', {class: 'option-links'}, h('button', {type: 'button', class: 'link-btn', onclick: () => openMacroTemplate({presets: list.presets, done: t => load(t ? t.id : chosen)})}, icon('plus', 'icon inline-icon'), 'NEW TEMPLATE'),
-        link('/more/macros', {class: 'link-btn', onclick: () => m.close()}, 'OPEN THE MACRO SCHEDULE')));
+        link('/more/macros', {class: 'link-btn', onclick: () => m.close()}, 'OPEN THE MACRO SCHEDULER')));
     saveBtn.disabled = false;
   }
   async function load(chosen) {

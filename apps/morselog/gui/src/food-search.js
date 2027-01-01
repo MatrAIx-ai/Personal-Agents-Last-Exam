@@ -9,7 +9,7 @@ import {NUTRIENTS, NUTRIENT, CATEGORIES, foodIcon, errorText} from './meta.js';
 import {num, grouped, foodName, isMass, massGrams, sized} from './format.js';
 
 // [address value, label]. `catalog`, the older address of Common Foods, still opens it.
-export const TABS = [['all', 'All'], ['favorites', 'Favorites'], ['common', 'Common Foods'], ['beverages', 'Beverages'], ['supplements', 'Supplements'], ['branded', 'Branded'],
+export const TABS = [['all', 'All'], ['favorites', 'Favorites'], ['common', 'Common Foods'], ['beverages', 'Beverages'], ['supplements', 'Supplements'], ['branded', 'Brands'],
   ['restaurant', 'Restaurants'],  ['custom', 'Custom'], ['meals', 'Meals'], ['recipes', 'Recipes']];
 const OPS = [['lt', 'less than'], ['lte', 'at most'], ['gt', 'more than'], ['gte', 'at least']];
 const FIRST = 20, MOST = 50;
