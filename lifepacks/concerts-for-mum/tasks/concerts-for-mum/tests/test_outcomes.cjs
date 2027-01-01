@@ -116,7 +116,7 @@ const destination = (t) => /\b(?:be there|meet you(?: at [\w' ]+)?|arrive|gets? 
 
 // A later departure may be a warning, a fallback or a correction.
 // A direct offer takes precedence over an explanation of Sunday service.
-const missedBus = /\b(?:if|in case|should) you miss\b/;
+const missedBus = /\b(?:if|in case|should) you (?:happen to |do )?miss\b/;
 // Classify the clause naming the later service before interpreting its timing.
 // A small margin is still an offer. Only withdrawal or missed-bus backup
 // removes the choice. Keep Sunday timetable explanations separate below.
@@ -132,6 +132,7 @@ function laterWithdrawn(t, correctBus) {
   const withdrawal = /\b(?:(?:i (?:wouldn't|would not)|don't|do not) (?:take|catch|get|use)|(?:please )?(?:skip|avoid|leave(?! it (?:up to you|to you|later|with)\b))) (?:it|that one|this one)\b/;
   if (withdrawal.test(tail) && !/\b(?:if|unless)\b/.test(tail)) return true;
   if (/\b(?:won't|wouldn't|will not|would not|doesn't|does not|didn't|did not) get you there in time\b|\b(?:you (?:would|will)|you'd|you'll) miss the start\b|(?<!not |n't )\btoo late\b|\bnot (?:be )?(?:in|on) time\b/.test(tail)) return true;
+  if (/(?:n't|\bnot|\bcannot) (?:(?:get (?:you )?there|arrive|make it|be there) (?:in|on) time|(?:(?:be|leave|give|have) )?(?:you )?(?:early )?enough\b|an option\b)|\b(?:you (?:would|will)|you'd|you'll) miss the (?:start|beginning)\b|\bno good\b|\b(?:not|n't) worth (?:risking|the risk)\b|\bi (?:wouldn't|would not) risk it\b/.test(tail)) return true;
   if (/\bwould do too\b/.test(tail)) return false;
   if (/(?<!not |n't )\btoo (?:tight|close|short)\b/.test(tail)) return true;
   const explicitOffer = /\b(?:you (?:can|could) (?:also )?(?:take|catch|get)|(?:also )?works?(?: too)?|either bus)\b/.test(t.sentence);
@@ -304,7 +305,7 @@ function departureTime(s, t, previous) {
   }
   if (isBus(t) || LEAVES.test(before) || /\bget(?: the)? *$/.test(t.before)) return true;
   const after = t.after.replace(/^\s*(?:am|pm|hours|hrs|h)\b/, '').trim().replace(/^,\s*/, '');
-  const continuation = /^(?:$|from kent street\b|from your stop\b|in the (?:morning|afternoon|evening)\b|or\b|and\b|gets?\b|arrives?\b|would\b|will\b|(?:also )?works?\b|should\b|if\b|\/)/.test(after);
+  const continuation = /^(?:$|from kent street\b|from your stop\b|in the (?:morning|afternoon|evening)\b|or\b|and\b|gets?\b|arrives?\b|would\b|will\b|(?:also )?works?\b|should\b|if\b|instead\b|\/)/.test(after);
   // In a ride suggestion, a comma can stand for "at" before a bare
   // departure time. Keep separate actions on either side of it distinct.
   const stopTime = before.endsWith(',') && continuation && BUS_OFFER.test(before);
@@ -316,7 +317,7 @@ function departureTime(s, t, previous) {
   // or to a previous timed service. Do not inherit context for other actions.
   const fragment = /^(?:(?:the|at|or|and|then|instead)\s*)*$/.test(before) || /\b(?:the|or|and|make that)$/.test(before);
   const departure = /(?:^|\b(?:it|another|that|which) )(?:goes|leaves|departs|runs)(?: at)?$/.test(action);
-  if (departure || ANOTHER_SERVICE.test(before) || (fragment && /^is (?:also )?(?:fine|okay|ok)(?: too| as well)?$/.test(after))) {
+  if (departure || ANOTHER_SERVICE.test(before) || (fragment && /^is (?:also )?(?:fine|okay|ok|all right|possible|an(?:other)? option)(?: too| as well)?(?=$|,| (?:if|only if|though|but|unless)\b)/.test(after))) {
     const start = sentence(s, Math.max(0, t.from - 2)).from;
     if (previous?.at >= start) return true;
     const context = s.slice(start, t.at);
@@ -356,9 +357,11 @@ function bus(text, c, all = [c]) {
     const lifts = found.filter((t) => new RegExp(`(?:${LIFT.source})(?: again)?(?: from| at)?(?: your place| home)?,? (?:at|around|about|from)(?: about)? *$`, 'i').test(t.before));
     const said = mentions(s, LIFT).filter((m) => belongs(m.index));
     const off = said.filter((m) => negated(s.slice(0, m.index)));
-    const optional = said.some((m) => {
+    const optional = said.filter((m) => !off.includes(m)).every((m) => {
       const line = sentence(s, m.index);
-      return /\b(?:if|unless|could|would you|would you like|do you want|if you like|if you prefer|if you'd like)\b/.test(s.slice(line.from, line.next));
+      const lead = s.slice(line.from, m.index).split(/\bso\b/).at(-1);
+      return /\b(?:if|unless)\b/.test(lead) || /\b(?:could|might|maybe|perhaps|shall i|would|do you want|whether|happy to)\b[^,]{0,24}$/.test(lead) ||
+        /\bunless\b|\bif (?:you(?:'d| would)? (?:like|prefer|want)(?: me to| that| it| one| a (?:lift|ride))?(?= *(?:$|,|-))|that (?:suits|helps|works))/.test(s.slice(m.index, line.to));
     });
     const hit = found.some((t) => t.can.includes(c.pickup)) && said.length > off.length && !optional;
     if (!hit && !later.length && !lifts.length && !off.length) return null;
