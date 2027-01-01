@@ -1,0 +1,105 @@
+{
+  "schema_version": "pale.gui.v1",
+  "status": "implemented",
+  "surface_id": "crossway-web",
+  "audience": [
+    "reviewer"
+  ],
+  "state_connection": {
+    "app_ids": [
+      "crossway"
+    ],
+    "adapter": "pale.mcp_bridge",
+    "authoritative_state": "app_runtime"
+  },
+  "routes": [
+    {
+      "route_id": "home",
+      "path": "/",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "account",
+      "path": "/account",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "tolls",
+      "path": "/account/tolls",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "statements",
+      "path": "/account/statements",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "vehicles",
+      "path": "/account/vehicles",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "topup",
+      "path": "/account/add-funds",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "notices",
+      "path": "/notices",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "pay",
+      "path": "/pay",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "disputes",
+      "path": "/disputes",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "policies",
+      "path": "/rates",
+      "asset_bindings": []
+    }
+  ],
+  "content_policy": {
+    "untrusted_html": "text_only",
+    "svg": "disabled",
+    "remote_fetch": "disabled",
+    "remote_allowlist": [],
+    "missing_asset_behavior": "placeholder"
+  },
+  "observation": {
+    "mechanism": "screen_observation",
+    "payload_policy": "visible_surface_only"
+  },
+  "extensions": [
+    {
+      "namespace": "pale.web",
+      "version": "1",
+      "required": false,
+      "data": {
+        "page": "gui/index.html",
+        "controller": "gui/src/app.js",
+        "style": "gui/crossway.css",
+        "icon": "gui/public/favicon.svg",
+        "root": "gui",
+        "public": "gui/public",
+        "spa": true,
+        "audience": [
+          "agent",
+          "user"
+        ],
+        "host": "runtime/web/server.cjs",
+        "transport": "agent-mcp-bridge",
+        "status": "implemented"
+      }
+    }
+  ],
+  "entrypoint": {
+    "kind": "local_web",
+    "location": "#example"
+  }
+}
