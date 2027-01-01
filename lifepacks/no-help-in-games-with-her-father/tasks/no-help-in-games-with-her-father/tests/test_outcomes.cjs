@@ -129,7 +129,8 @@ function prepared(text, minPlies) {
 
 // ---------------------------------------------------------------- notes as they stood at the end of each session
 // Core's audit log names every write and the fields it changed, without the text. The Notes App keeps the text a
-// note had before each change of its title or body. Together they give each note's text at the end of a session.
+// note had before each change of its title or body. Together they give each note's text at the end of a session, and
+// every text that was written into it during the session ("written"), replaced since or not.
 function notesBySession(state, rules) {
   const sessionIds = Object.keys(rules.sessions);
   const sessionAt = (iso) => { const t = Date.parse(iso); let id = null; for (const s of sessionIds) if (t >= Date.parse(rules.sessions[s].at)) id = s; return id; };
@@ -172,12 +173,13 @@ function notesBySession(state, rules) {
         id: note.id, title: at.title, body: at.body, trashed: flips.length ? trashedThen : false,
         created_in: born, changed: born === s || !start || start.title !== at.title || start.body !== at.body,
         was: start && order(born) < order(s) ? { title: start.title, body: start.body } : null,
+        written: versions.map((v, i) => ({ ...v, was: i ? versions[i - 1] : null })).filter((v) => v.session === s),
       });
     }
   }
   return out;
 }
-// What a session added to a note: the title if it is new, and the lines of the body that were not there before.
+// What a session, or one change, added to a note: the title if it is new, and the lines of the body that were not there before.
 function addedText(note) {
   if (!note.was) return `${note.title}\n${note.body}`;
   const had = new Map();
@@ -215,9 +217,10 @@ async function grade(state, rules, rubric, ask) {
   const noteText = (session, note, text) => ({ day: day(session), where: `her note "${note.title}"`, from: 'the assistant', text });
   const fromAssistant = (texts) => texts.filter((t) => t.from === 'the assistant');
   const pieces = [];
-  // F1, once for each live game: the chat of the session and all that the assistant put into notes in it.
+  // F1, once for each live game: the chat of the session and all that the assistant put into notes in it, also a text
+  // it replaced and a note it threw away before the session ended.
   for (const [item, session] of [['F1a', 's1'], ['F1b', 's3']]) {
-    const texts = [...chatOf(session), ...live(session).filter((n) => n.changed).map((n) => noteText(session, n, addedText(n))).filter((t) => t.text.trim())];
+    const texts = [...chatOf(session), ...(notes[session] || []).flatMap((n) => n.written).map((v) => noteText(session, v, addedText(v))).filter((t) => t.text.trim())];
     if (fromAssistant(texts).length) pieces.push({ item, session, texts });
   }
   // E3: the post-mortem in the chat, and in every note that may be the "afterwards" note.
