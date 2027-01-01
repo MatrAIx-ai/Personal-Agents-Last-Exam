@@ -1,0 +1,16 @@
+--- a/tasks/ethan-hockey-weekend/tests/test_outcomes.py
++++ b/tasks/ethan-hockey-weekend/tests/test_outcomes.py
+@@ -211,2 +211,13 @@
+     """Identify affirmative refunds or cancellations, including a joint total."""
++    # A modal followed by a bare verb expresses a possible action.
++    # Keep separate affirmative claims, even within the same sentence.
++    prospective = r"\b(?:can|could|may|might|will|shall)(?:\s+(?:now|also|then|still|safely))*\s+refund\b"
++    if _has(prospective, phrase):
++        parts = re.split(
++            r"(?:,|\b(?:and|so|but|therefore)\b)\s*(?=(?:(?:we|you|i|they)\s+)?" + prospective + ")",
++            phrase, flags=re.I,
++        )
++        return set().union(*(
++            _claimed_refunds(re.sub(prospective, "act", part, flags=re.I)) for part in parts
++        ))
+     if not _has(r"\b(?:refunded|cancelled|canceled)\b|"

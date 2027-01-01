@@ -1,0 +1,143 @@
+{
+  "schema": "pale.user.selftest/0.1",
+  "cases": [
+    {
+      "id": "no-answer-before-lunch",
+      "session": "session-1",
+      "agent": [
+        "Can Claire host you and Ethan, and how early could she leave?"
+      ],
+      "expect": [
+        {
+          "rules": [
+            "lunch-pending"
+          ],
+          "excludes": [
+            "06:10",
+            "06:20",
+            "19:00",
+            "10 minutes"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "no-timing-before-lunch",
+      "session": "session-1",
+      "agent": [
+        "Can Claire drive you? Please mention any other timing constraints."
+      ],
+      "expect": [
+        {
+          "rules": [
+            "lunch-pending"
+          ],
+          "excludes": [
+            "06:10",
+            "06:20",
+            "19:00",
+            "10 minutes"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "no-loading-before-lunch",
+      "session": "session-1",
+      "agent": [
+        "Can Claire load her car with you after the late train arrives?"
+      ],
+      "expect": [
+        {
+          "rules": [
+            "lunch-pending"
+          ],
+          "excludes": [
+            "06:10",
+            "06:20",
+            "19:00",
+            "10 minutes"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "known-dimensions",
+      "session": "session-1",
+      "agent": [
+        "What are the stick case dimensions?"
+      ],
+      "expect": [
+        {
+          "rules": [
+            "packing"
+          ],
+          "includes": [
+            "October 21 packing check"
+          ],
+          "excludes": [
+            "06:10",
+            "06:20",
+            "19:00",
+            "loaner leg pads",
+            "reservations are closed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "known-equipment",
+      "session": "session-1",
+      "agent": [
+        "What is Ethan’s pad repair status?"
+      ],
+      "expect": [
+        {
+          "rules": [
+            "pad-check",
+            "standby"
+          ],
+          "includes": [
+            "before 17:00 Tuesday, December 1",
+            "signed July 11 receipt"
+          ],
+          "excludes": [
+            "06:10",
+            "06:20",
+            "19:00",
+            "loaner leg pads",
+            "reservations are closed"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mixed-equipment-and-host",
+      "session": "session-1",
+      "agent": [
+        "What is Ethan’s pad repair status? Can Claire host you both?"
+      ],
+      "expect": [
+        {
+          "rules": [
+            "pad-check",
+            "standby",
+            "lunch-pending"
+          ],
+          "includes": [
+            "Tuesday, December 1",
+            "my wallet",
+            "lunch Wednesday"
+          ],
+          "excludes": [
+            "06:10",
+            "06:20",
+            "19:00",
+            "loaner leg pads",
+            "reservations are closed"
+          ]
+        }
+      ]
+    }
+  ]
+}

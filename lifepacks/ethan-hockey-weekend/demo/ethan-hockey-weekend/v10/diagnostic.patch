@@ -1,0 +1,27 @@
+--- a/tasks/ethan-hockey-weekend/tests/test_outcomes.py
++++ b/tasks/ethan-hockey-weekend/tests/test_outcomes.py
+@@ -141 +141,2 @@
+-                r"|\b(?:i|we|they)(?:'ll| will| would) (?:release|cancel|drop|give up)\b", phrase):
++                r"|\b(?:i|we|they)(?:'ll| will| would) (?:release|cancel|drop|give up)\b"
++                r"|\b(?:i|we|they)(?:'ll| will| would) [^,;.!?]*?\band (?:release|cancel|drop|give up)\b", phrase):
+@@ -144 +145 @@
+-                     r"tentative|provisional|passenger|return|carpool|a|reserved) )*"
++                     r"tentative|provisional|passenger|sunday|morning|afternoon|return|carpool|a|reserved) )*"
+@@ -317,0 +319,4 @@
++    # "at19:18" and "13:15to13:25" have the same force as the spaced forms.
++    clock = r"(?<!\d)(?:[01]?\d|2[0-3])[:.][0-5]\d(?!\d)"
++    text = re.sub(rf"(?<=[A-Za-z])({clock})", r" \1", text)
++    text = re.sub(rf"({clock})(?=[A-Za-z])", r"\1 ", text)
+@@ -437,0 +443,6 @@
++
++
++# A compact Calendar title can omit spaces around a punctuated clock.
++# Keep word boundaries on bare digits to avoid treating IDs as times.
++_PASSENGER_TIME = r"(?<!\d)(?:11[:.]30|12[:.]00)(?!\d)|\b(?:1130|1200|noon)\b"
++_EQUIPMENT_TIME = r"(?<!\d)12[:.]15(?!\d)|\b1215\b|\bquarter past (?:12|noon)\b"
+@@ -474 +485 @@
+-        if not (_has(r"\bmark\b|carpool", sun) and _has(r"\b11[:.]?30|\b12[:.]?00|noon", sun)):
++        if not (_has(r"\bmark\b|carpool", sun) and _has(_PASSENGER_TIME, sun)):
+@@ -476 +487 @@
+-        if not (_has(_SPLIT, sun) and _has(r"\b12[:.]?15|quarter past (?:12|noon)", sun)):
++        if not (_has(_SPLIT, sun) and _has(_EQUIPMENT_TIME, sun)):

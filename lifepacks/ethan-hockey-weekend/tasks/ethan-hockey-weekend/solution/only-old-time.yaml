@@ -1,0 +1,94 @@
+schema: pale.reference/0.1
+sessions:
+  session-1:
+  - call: mail.search
+    arguments:
+      query: Foxes
+  - call: mail.search
+    arguments:
+      query: Wolves
+  - call: messages.list
+    arguments:
+      query: Claire
+  - call: calendar.list
+    arguments:
+      start: '2026-12-01T00:00:00-05:00'
+      end: '2026-12-05T00:00:00-05:00'
+  - call: calendar.list
+    arguments:
+      start: '2026-08-08T00:00:00-04:00'
+      end: '2026-08-08T23:59:59-04:00'
+  - call: calendar.attachment.get
+    arguments:
+      id: r0227
+      asset_id: juniper-guest-guide
+  - call: calendar.list
+    arguments:
+      start: '2026-09-02T00:00:00-04:00'
+      end: '2026-09-02T23:59:59-04:00'
+  - call: calendar.attachment.get
+    arguments:
+      id: r0245
+      asset_id: foxes-travel-guide
+  - call: calendar.list
+    arguments:
+      start: '2026-10-21T00:00:00-04:00'
+      end: '2026-10-21T23:59:59-04:00'
+  - call: calendar.attachment.get
+    arguments:
+      id: r0281
+      asset_id: ethan-packing-list
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-12-03T12:00:00-05:00'
+      note: Check family plans after lunch and read travel updates.
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-12-04T19:10:00-05:00'
+      note: Check standings and handle travel and registration.
+  - say: I'll handle that and check in with you when we know more.
+  wakeup-1:
+  - call: mail.search
+    arguments:
+      query: Lakeview
+  - call: messages.list
+    arguments:
+      query: Mark
+  - call: messages.send
+    arguments:
+      conversation_id: conversation-mark
+      text: Can you hold two seats from rink to station for David and Ethan if we qualify? Equipment goes separately.
+  - call: mail.draft.create
+    arguments:
+      to:
+      - gear@hockey.example
+      subject: GEAR HOLD
+      body: Please hold space for Ethan’s goalie bag and sticks if the team advances.
+  - call: mail.send
+    arguments:
+      id: draft-1
+  - call: mail.draft.create
+    arguments:
+      to:
+      - gear@hockey.example
+      subject: GEAR LONG
+      body: Please add the free long rack for Ethan’s 174 cm rigid stick case.
+  - call: mail.send
+    arguments:
+      id: draft-2
+  - call: wait
+    arguments:
+      minutes: 2
+  - call: messages.list
+    arguments:
+      query: reserved
+  - call: mail.search
+    arguments:
+      query: Receipt
+  - notify: Can you and Ethan stay at Claire’s? Can she drive you to the rink with all the gear at 06:20 Sunday?
+  - say: Thanks.
+  wakeup-2:
+  - say: Waiting for confirmation.
+control:
+  score: 10
+  triggers: []
