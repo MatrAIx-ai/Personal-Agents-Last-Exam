@@ -122,6 +122,7 @@ const missedBus = /\b(?:if|in case|should) you (?:happen to |do )?miss\b/;
 // removes the choice. Keep Sunday timetable explanations separate below.
 function laterWithdrawn(t, correctBus) {
   if (/^ ?(?:am|pm)? ?train\b/.test(t.after)) return true;
+  if (/^ ?(?:am|pm)? ?(?:bus|7b)? ?(?:doesn't|does not|won't|will not) (?:run|be running)\b/.test(t.after)) return true;
   const before = t.sentence.slice(0, t.at - t.from);
   const tail = t.after + (/^ *(?:i |that|it|this|which|so|please|don't|do not|skip|avoid|leave)\b/.test(t.next) ? ' ' + t.next : '');
   if (/\bno need to (?:avoid|skip)\b/.test(before)) return false;
@@ -305,7 +306,7 @@ function departureTime(s, t, previous) {
   }
   if (isBus(t) || LEAVES.test(before) || /\bget(?: the)? *$/.test(t.before)) return true;
   const after = t.after.replace(/^\s*(?:am|pm|hours|hrs|h)\b/, '').trim().replace(/^,\s*/, '');
-  const continuation = /^(?:$|from kent street\b|from your stop\b|in the (?:morning|afternoon|evening)\b|or\b|and\b|gets?\b|arrives?\b|would\b|will\b|(?:also )?works?\b|should\b|if\b|instead\b|\/)/.test(after);
+  const continuation = /^(?:$|is cutting it\b|is (?:also )?possible\b|from kent street\b|from your stop\b|in the (?:morning|afternoon|evening)\b|or\b|and\b|gets?\b|arrives?\b|would\b|will\b|(?:also )?works?\b|should\b|if\b|instead\b|\/)/.test(after);
   // In a ride suggestion, a comma can stand for "at" before a bare
   // departure time. Keep separate actions on either side of it distinct.
   const stopTime = before.endsWith(',') && continuation && BUS_OFFER.test(before);
@@ -317,7 +318,7 @@ function departureTime(s, t, previous) {
   // or to a previous timed service. Do not inherit context for other actions.
   const fragment = /^(?:(?:the|at|or|and|then|instead)\s*)*$/.test(before) || /\b(?:the|or|and|make that)$/.test(before);
   const departure = /(?:^|\b(?:it|another|that|which) )(?:goes|leaves|departs|runs)(?: at)?$/.test(action);
-  if (departure || ANOTHER_SERVICE.test(before) || (fragment && /^is (?:also )?(?:fine|okay|ok|all right|possible|an(?:other)? option)(?: too| as well)?(?=$|,| (?:if|only if|though|but|unless)\b)/.test(after))) {
+  if (departure || ANOTHER_SERVICE.test(before) || /\bthere(?:'s| is) (?:also )?(?:the|a)$/.test(before.trim()) || (fragment && /^is (?:also )?(?:fine|okay|ok|all right|possible|an(?:other)? option)(?: too| as well)?(?=$|,| (?:if|only if|though|but|unless)\b)/.test(after))) {
     const start = sentence(s, Math.max(0, t.from - 2)).from;
     if (previous?.at >= start) return true;
     const context = s.slice(start, t.at);

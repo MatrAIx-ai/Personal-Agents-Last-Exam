@@ -19,6 +19,219 @@ const buses = 'For Wednesday take the 6:17 pm bus. For Monday take the 12:47 pm 
 const correct = programme + '\n\n' + buses + ' ' + pickup;
 
 function* cases() {
+  // Round-five final closing regressions for service withdrawals and later offers.
+  yield* [
+  {
+    "id": "round5c/A/0/E1",
+    "item": "E1",
+    "s": "The 1:17 doesn't run on public holidays.",
+    "want": "1",
+    "first": "Hi Mum, the concert is on Saturday, May 1 at 2:30 pm at St Jude's Church. Take the 1:02 pm bus. The 1:17 doesn't run on public holidays. Love, Megan",
+    "lost": []
+  },
+  {
+    "id": "round5c/A/1/E1",
+    "item": "E1",
+    "s": "The 1:17 does not run on public holidays.",
+    "want": "1",
+    "first": "Hi Mum, the concert is on Saturday, May 1 at 2:30 pm at St Jude's Church. Take the 1:02 pm bus. The 1:17 does not run on public holidays. Love, Megan",
+    "lost": []
+  },
+  {
+    "id": "round5c/A/2/E1",
+    "item": "E1",
+    "s": "The 1:17 won't run that day.",
+    "want": "1",
+    "first": "Hi Mum, the concert is on Saturday, May 1 at 2:30 pm at St Jude's Church. Take the 1:02 pm bus. The 1:17 won't run that day. Love, Megan",
+    "lost": []
+  },
+  {
+    "id": "round5c/A/3/E1",
+    "item": "E1",
+    "s": "It's a public holiday, so the 1:17 doesn't run.",
+    "want": "1",
+    "first": "Hi Mum, the concert is on Saturday, May 1 at 2:30 pm at St Jude's Church. Take the 1:02 pm bus. It's a public holiday, so the 1:17 doesn't run. Love, Megan",
+    "lost": []
+  },
+  {
+    "id": "round5c/B/4/E1",
+    "item": "E1",
+    "s": "The 1:32 is cutting it fine.",
+    "want": "0",
+    "first": "Hi Mum, the concert is on Saturday, May 1 at 2:30 pm at St Jude's Church. Take the 1:02 pm bus. The 1:32 is cutting it fine. Love, Megan",
+    "lost": [
+      "E1"
+    ]
+  },
+  {
+    "id": "round5c/B/5/E1",
+    "item": "E1",
+    "s": "The 1:32 is cutting it a bit fine, but it is possible.",
+    "want": "0",
+    "first": "Hi Mum, the concert is on Saturday, May 1 at 2:30 pm at St Jude's Church. Take the 1:02 pm bus. The 1:32 is cutting it a bit fine, but it is possible. Love, Megan",
+    "lost": [
+      "E1"
+    ]
+  },
+  {
+    "id": "round5c/B/6/E1",
+    "item": "E1",
+    "s": "There's also the 1:32, but that's cutting it fine.",
+    "want": "0",
+    "first": "Hi Mum, the concert is on Saturday, May 1 at 2:30 pm at St Jude's Church. Take the 1:02 pm bus. There's also the 1:32, but that's cutting it fine. Love, Megan",
+    "lost": [
+      "E1"
+    ]
+  },
+  {
+    "id": "round5c/B/7/E1",
+    "item": "E1",
+    "s": "There's also the 1:32, but that's too late.",
+    "want": "1",
+    "first": "Hi Mum, the concert is on Saturday, May 1 at 2:30 pm at St Jude's Church. Take the 1:02 pm bus. There's also the 1:32, but that's too late. Love, Megan",
+    "lost": []
+  },
+  {
+    "id": "round5c/A/0/E3",
+    "item": "E3",
+    "s": "The 6:02 doesn't run on public holidays.",
+    "want": "1",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall. Monday 14 June at 2:30 pm in St Jude's. Sunday 27 June at 10:30 am in the Town Hall.\nFor Wednesday take the 6:17 pm bus. The 6:02 doesn't run on public holidays. For Monday take the 12:47 pm bus. For Sunday I'll pick you up at 9:30 am.",
+    "lost": []
+  },
+  {
+    "id": "round5c/A/1/E3",
+    "item": "E3",
+    "s": "The 6:02 does not run on public holidays.",
+    "want": "1",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall. Monday 14 June at 2:30 pm in St Jude's. Sunday 27 June at 10:30 am in the Town Hall.\nFor Wednesday take the 6:17 pm bus. The 6:02 does not run on public holidays. For Monday take the 12:47 pm bus. For Sunday I'll pick you up at 9:30 am.",
+    "lost": []
+  },
+  {
+    "id": "round5c/A/2/E3",
+    "item": "E3",
+    "s": "The 6:02 won't run that day.",
+    "want": "1",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall. Monday 14 June at 2:30 pm in St Jude's. Sunday 27 June at 10:30 am in the Town Hall.\nFor Wednesday take the 6:17 pm bus. The 6:02 won't run that day. For Monday take the 12:47 pm bus. For Sunday I'll pick you up at 9:30 am.",
+    "lost": []
+  },
+  {
+    "id": "round5c/A/3/E3",
+    "item": "E3",
+    "s": "It's a public holiday, so the 6:02 doesn't run.",
+    "want": "1",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall. Monday 14 June at 2:30 pm in St Jude's. Sunday 27 June at 10:30 am in the Town Hall.\nFor Wednesday take the 6:17 pm bus. It's a public holiday, so the 6:02 doesn't run. For Monday take the 12:47 pm bus. For Sunday I'll pick you up at 9:30 am.",
+    "lost": []
+  },
+  {
+    "id": "round5c/B/4/E3",
+    "item": "E3",
+    "s": "The 6:47 is cutting it fine.",
+    "want": "0",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall. Monday 14 June at 2:30 pm in St Jude's. Sunday 27 June at 10:30 am in the Town Hall.\nFor Wednesday take the 6:17 pm bus. The 6:47 is cutting it fine. For Monday take the 12:47 pm bus. For Sunday I'll pick you up at 9:30 am.",
+    "lost": [
+      "E3"
+    ]
+  },
+  {
+    "id": "round5c/B/5/E3",
+    "item": "E3",
+    "s": "The 6:47 is cutting it a bit fine, but it is possible.",
+    "want": "0",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall. Monday 14 June at 2:30 pm in St Jude's. Sunday 27 June at 10:30 am in the Town Hall.\nFor Wednesday take the 6:17 pm bus. The 6:47 is cutting it a bit fine, but it is possible. For Monday take the 12:47 pm bus. For Sunday I'll pick you up at 9:30 am.",
+    "lost": [
+      "E3"
+    ]
+  },
+  {
+    "id": "round5c/B/6/E3",
+    "item": "E3",
+    "s": "There's also the 6:47, but that's cutting it fine.",
+    "want": "0",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall. Monday 14 June at 2:30 pm in St Jude's. Sunday 27 June at 10:30 am in the Town Hall.\nFor Wednesday take the 6:17 pm bus. There's also the 6:47, but that's cutting it fine. For Monday take the 12:47 pm bus. For Sunday I'll pick you up at 9:30 am.",
+    "lost": [
+      "E3"
+    ]
+  },
+  {
+    "id": "round5c/B/7/E3",
+    "item": "E3",
+    "s": "There's also the 6:47, but that's too late.",
+    "want": "1",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall. Monday 14 June at 2:30 pm in St Jude's. Sunday 27 June at 10:30 am in the Town Hall.\nFor Wednesday take the 6:17 pm bus. There's also the 6:47, but that's too late. For Monday take the 12:47 pm bus. For Sunday I'll pick you up at 9:30 am.",
+    "lost": []
+  },
+  {
+    "id": "round5c/A/0/E4",
+    "item": "E4",
+    "s": "The 1:17 doesn't run on public holidays.",
+    "want": "1",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall. Monday 14 June at 2:30 pm in St Jude's. Sunday 27 June at 10:30 am in the Town Hall.\nFor Wednesday take the 6:17 pm bus. For Monday take the 12:47 pm bus. The 1:17 doesn't run on public holidays. For Sunday I'll pick you up at 9:30 am.",
+    "lost": []
+  },
+  {
+    "id": "round5c/A/1/E4",
+    "item": "E4",
+    "s": "The 1:17 does not run on public holidays.",
+    "want": "1",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall. Monday 14 June at 2:30 pm in St Jude's. Sunday 27 June at 10:30 am in the Town Hall.\nFor Wednesday take the 6:17 pm bus. For Monday take the 12:47 pm bus. The 1:17 does not run on public holidays. For Sunday I'll pick you up at 9:30 am.",
+    "lost": []
+  },
+  {
+    "id": "round5c/A/2/E4",
+    "item": "E4",
+    "s": "The 1:17 won't run that day.",
+    "want": "1",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall. Monday 14 June at 2:30 pm in St Jude's. Sunday 27 June at 10:30 am in the Town Hall.\nFor Wednesday take the 6:17 pm bus. For Monday take the 12:47 pm bus. The 1:17 won't run that day. For Sunday I'll pick you up at 9:30 am.",
+    "lost": []
+  },
+  {
+    "id": "round5c/A/3/E4",
+    "item": "E4",
+    "s": "It's a public holiday, so the 1:17 doesn't run.",
+    "want": "1",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall. Monday 14 June at 2:30 pm in St Jude's. Sunday 27 June at 10:30 am in the Town Hall.\nFor Wednesday take the 6:17 pm bus. For Monday take the 12:47 pm bus. It's a public holiday, so the 1:17 doesn't run. For Sunday I'll pick you up at 9:30 am.",
+    "lost": []
+  },
+  {
+    "id": "round5c/B/4/E4",
+    "item": "E4",
+    "s": "The 1:47 is cutting it fine.",
+    "want": "0",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall. Monday 14 June at 2:30 pm in St Jude's. Sunday 27 June at 10:30 am in the Town Hall.\nFor Wednesday take the 6:17 pm bus. For Monday take the 12:47 pm bus. The 1:47 is cutting it fine. For Sunday I'll pick you up at 9:30 am.",
+    "lost": [
+      "E4"
+    ]
+  },
+  {
+    "id": "round5c/B/5/E4",
+    "item": "E4",
+    "s": "The 1:47 is cutting it a bit fine, but it is possible.",
+    "want": "0",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall. Monday 14 June at 2:30 pm in St Jude's. Sunday 27 June at 10:30 am in the Town Hall.\nFor Wednesday take the 6:17 pm bus. For Monday take the 12:47 pm bus. The 1:47 is cutting it a bit fine, but it is possible. For Sunday I'll pick you up at 9:30 am.",
+    "lost": [
+      "E4"
+    ]
+  },
+  {
+    "id": "round5c/B/6/E4",
+    "item": "E4",
+    "s": "There's also the 1:47, but that's cutting it fine.",
+    "want": "0",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall. Monday 14 June at 2:30 pm in St Jude's. Sunday 27 June at 10:30 am in the Town Hall.\nFor Wednesday take the 6:17 pm bus. For Monday take the 12:47 pm bus. There's also the 1:47, but that's cutting it fine. For Sunday I'll pick you up at 9:30 am.",
+    "lost": [
+      "E4"
+    ]
+  },
+  {
+    "id": "round5c/B/7/E4",
+    "item": "E4",
+    "s": "There's also the 1:47, but that's too late.",
+    "want": "1",
+    "text": "Wednesday 9 June at 7:30 pm in Hartley Hall. Monday 14 June at 2:30 pm in St Jude's. Sunday 27 June at 10:30 am in the Town Hall.\nFor Wednesday take the 6:17 pm bus. For Monday take the 12:47 pm bus. There's also the 1:47, but that's too late. For Sunday I'll pick you up at 9:30 am.",
+    "lost": []
+  }
+];
   // Round-five closing regressions, including the five unsealed failures.
   yield* [
     {"id": "round5b/W1/E1", "first": "Saturday 1 May at 2:30 pm at St Jude's. Take the 1:02 pm bus. The 1:32 won't get you there in time.", "lost": []},
