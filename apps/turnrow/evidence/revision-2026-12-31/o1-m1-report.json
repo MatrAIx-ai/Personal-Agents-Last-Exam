@@ -1,0 +1,172 @@
+{
+  "schema": "turnrow.browser-acceptance.v1",
+  "app_id": "turnrow",
+  "code_sha256": "3e114e29e5d77bf7bb9f5b84e156c6939a9926f982a93ed5fed6bef375f474fe",
+  "code_commit": "5acb13919bc67fc63a6ccd25e82858a8e940cc41",
+  "code_tree_clean": true,
+  "node": "v22.23.5",
+  "playwright": "1.56.1",
+  "browser": "Google Chrome 159.0.8154.113",
+  "viewports": {
+    "desktop": {
+      "width": 1360,
+      "height": 900
+    },
+    "phone": {
+      "width": 390,
+      "height": 844
+    }
+  },
+  "browser_timezone": "Asia/Kolkata",
+  "account_time_zone": "Europe/Berlin",
+  "dataset_clock": "2026-12-03T09:00:00+01:00",
+  "account": "acct-ines",
+  "started_at": "2027-01-01T04:53:42.030Z",
+  "runs": {
+    "browser-turnrow-ines": {
+      "account": "ines",
+      "profile": "sandbox",
+      "clock": null
+    },
+    "browser-turnrow-owen": {
+      "account": "owen",
+      "profile": "sandbox",
+      "clock": null
+    }
+  },
+  "checks": [
+    "O Owen sees only his own tickets",
+    "O Owen's header shows the same default picture, its alt text naming him",
+    "O a listing without a payout method is refused, and the form says why beside the List button",
+    "M Explore fits a 390 px screen",
+    "M Explore on a phone shows the 70 records MCP returns",
+    "M on a phone the account picture ends the first row, after the search box and inside the screen, and the name and labels have the row below",
+    "M The Ronja Räubertochter event page fits a 390 px screen",
+    "M The Ronja Räubertochter event page on a phone shows the 6 records MCP returns",
+    "M the event header comes first, then the tickets in one column",
+    "M Sales fits a 390 px screen",
+    "M Sales on a phone shows the 30 records MCP returns",
+    "M Payments fits a 390 px screen",
+    "M Payments on a phone shows the 46 records MCP returns",
+    "M Purchases fits a 390 px screen",
+    "M Purchases on a phone shows the 14 records MCP returns",
+    "M Notices fits a 390 px screen",
+    "M Notices on a phone shows the 61 records MCP returns",
+    "Every step is confirmed over MCP by a separate Agent session (proposal line 141)",
+    "Every page state (8 scanned, 61 <time> elements) shows times only in the account zone: no UTC, GMT, IST, Z-suffixed or raw ISO time, CET or CEST on every time",
+    "No page state shows a Turnrow record ID (1239 seed IDs, all matching the watched pattern), a seat code or a section code in text, labels, placeholders, tooltips, options or inputs",
+    "No page state names the Host, the runtime, the tools, the data's origin or an access link (8 states: text, labels, placeholders, tooltips, options and inputs)",
+    "Every refused call (0 planted, 0 provoked, 0 busy answers asked again with success) is accounted for: none other",
+    "Every page load asks for the page's icon (/favicon.svg, answered 200) and no file answers 4xx or 5xx: no /favicon.ico request, no failed script, style or page",
+    "No unexpected console errors, CSP warnings or page errors"
+  ],
+  "sequences": [
+    {
+      "id": "o1",
+      "title": "Owen's account: selling without a payout method",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Owen opens My tickets.",
+          "expected": "His two Balkon links tickets; the header says no payout method is on file.",
+          "observed": "Owen Pratt — Vienna · card Mastercard ending 9031 · payouts none on file — Balkon links · Row 3 · Seat 7 In your wallet Volksoper Wien box office €36.00 €39.50 | Balkon links · Row 3 · Seat 8 In your wallet Volksoper Wien box office €36.00 €39.50",
+          "screenshot": "o1-01.png",
+          "url_route": "#/wallet",
+          "mcp_calls": 2
+        },
+        {
+          "n": 2,
+          "action": "He clicks \"Sell\", ticks both seats, types €60.00 and clicks \"List tickets\".",
+          "expected": "Turnrow refuses: no payout method; nothing is listed.",
+          "observed": "Beside the button: \"Add a payout method before listing: this account has none on file.\"; status \"Add a payout method before listing: this account has none on file.\"",
+          "screenshot": "o1-02.png",
+          "url_route": "#/sell/show-ronja-raeubertochter-1218",
+          "mcp_calls": 1
+        }
+      ]
+    },
+    {
+      "id": "m1",
+      "title": "Small-screen pass",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "At 390×844, open Explore.",
+          "expected": "Readable without horizontal scrolling, with the records MCP returns.",
+          "observed": "Page width 390 px; 70 records, as MCP returns",
+          "screenshot": "m1-01.png",
+          "url_route": "#/explore",
+          "mcp_calls": 8
+        },
+        {
+          "n": 2,
+          "action": "At 390×844, open The Ronja Räubertochter event page.",
+          "expected": "Readable without horizontal scrolling, with the records MCP returns.",
+          "observed": "Page width 390 px; 6 records, as MCP returns",
+          "screenshot": "m1-02.png",
+          "url_route": "#/show/show-ronja-raeubertochter-1218",
+          "mcp_calls": 1
+        },
+        {
+          "n": 3,
+          "action": "At 390×844, open Sales.",
+          "expected": "Readable without horizontal scrolling, with the records MCP returns.",
+          "observed": "Page width 390 px; 30 records, as MCP returns",
+          "screenshot": "m1-03.png",
+          "url_route": "#/sales",
+          "mcp_calls": 1
+        },
+        {
+          "n": 4,
+          "action": "At 390×844, open Payments.",
+          "expected": "Readable without horizontal scrolling, with the records MCP returns.",
+          "observed": "Page width 390 px; 46 records, as MCP returns",
+          "screenshot": "m1-04.png",
+          "url_route": "#/payments",
+          "mcp_calls": 1
+        },
+        {
+          "n": 5,
+          "action": "At 390×844, open Purchases.",
+          "expected": "Readable without horizontal scrolling, with the records MCP returns.",
+          "observed": "Page width 390 px; 14 records, as MCP returns",
+          "screenshot": "m1-05.png",
+          "url_route": "#/purchases",
+          "mcp_calls": 1
+        },
+        {
+          "n": 6,
+          "action": "At 390×844, open Notices.",
+          "expected": "Readable without horizontal scrolling, with the records MCP returns.",
+          "observed": "Page width 390 px; 61 records, as MCP returns",
+          "screenshot": "m1-06.png",
+          "url_route": "#/notices",
+          "mcp_calls": 1
+        }
+      ]
+    }
+  ],
+  "console": [],
+  "mcp_confirmations": 16,
+  "visible_scan": {
+    "states": 8,
+    "ids_watched": 1239,
+    "ids_matching_pattern": 1239,
+    "times_seen": 61,
+    "hits": []
+  },
+  "icon_requests": {
+    "/favicon.svg 200": 9
+  },
+  "passed": true,
+  "image_requests": 67,
+  "refusals": {
+    "planted": 0,
+    "provoked": 0,
+    "recovered": {},
+    "other": []
+  },
+  "finished_at": "2027-01-01T04:53:51.711Z"
+}

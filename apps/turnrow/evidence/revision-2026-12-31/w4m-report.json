@@ -1,0 +1,161 @@
+{
+  "schema": "turnrow.browser-acceptance.v1",
+  "app_id": "turnrow",
+  "code_sha256": "3e114e29e5d77bf7bb9f5b84e156c6939a9926f982a93ed5fed6bef375f474fe",
+  "code_commit": "5acb13919bc67fc63a6ccd25e82858a8e940cc41",
+  "code_tree_clean": true,
+  "node": "v22.23.5",
+  "playwright": "1.56.1",
+  "browser": "Google Chrome 159.0.8154.113",
+  "viewports": {
+    "desktop": {
+      "width": 1360,
+      "height": 900
+    },
+    "phone": {
+      "width": 390,
+      "height": 844
+    }
+  },
+  "browser_timezone": "Asia/Kolkata",
+  "account_time_zone": "Europe/Berlin",
+  "dataset_clock": "2026-12-03T09:00:00+01:00",
+  "account": "acct-ines",
+  "started_at": "2027-01-01T04:45:57.313Z",
+  "runs": {
+    "browser-turnrow-many": {
+      "account": "ines",
+      "profile": "sandbox",
+      "clock": null
+    }
+  },
+  "checks": [
+    "W4 a typed maximum total is kept through a background redraw; with the total now above it, the checkout says so at once and \"Buy\" sends nothing",
+    "W4 the checkout warning follows the maximum: raising it clears the old words at once, and a maximum left below the total is said with its own amount; \"Buy\" sends nothing",
+    "W4 an untouched maximum total follows the current total through a background redraw, with nothing said against it; 390 px fits",
+    "W1 the seating plan offers every section with tickets: Block B, outside the 200 cheapest, has its button with its price and count, the listings are read page by page with no partial notice, and Block B lists its pair from its own read",
+    "W1 at 390 px the chosen section, read on its own, lists its pair, and the page fits the width",
+    "W7 a refund refused because its window closed says when it closed and that nothing was refunded, in plain words, and Purchases is read again",
+    "W1 the person's own listings at one price show in the order they were made, as listings.search gives them, cheapest first and by soonest delivery",
+    "W3 Notices counts every notice (notices.list total), shows the newest 200 and reads the rest with \"Show more\"; the focus moves to the first notice added",
+    "W3 at 390 px Notices gives the count of every notice and \"Show more\", within the width",
+    "Every step is confirmed over MCP by a separate Agent session (proposal line 141)",
+    "Every page state (9 scanned, 461 <time> elements) shows times only in the account zone: no UTC, GMT, IST, Z-suffixed or raw ISO time, CET or CEST on every time",
+    "No page state shows a Turnrow record ID (1239 seed IDs, all matching the watched pattern), a seat code or a section code in text, labels, placeholders, tooltips, options or inputs",
+    "No page state names the Host, the runtime, the tools, the data's origin or an access link (9 states: text, labels, placeholders, tooltips, options and inputs)",
+    "Every refused call (0 planted, 0 provoked, 0 busy answers asked again with success) is accounted for: none other",
+    "Every page load asks for the page's icon (/favicon.svg, answered 200) and no file answers 4xx or 5xx: no /favicon.ico request, no failed script, style or page",
+    "No unexpected console errors, CSP warnings or page errors"
+  ],
+  "sequences": [
+    {
+      "id": "w4m",
+      "title": "More than 200 listings or notices, the maximum total through a redraw, and a refund window closed meanwhile",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Infra adds a pair in Block C at €10.00 a ticket (09:20). Choose it, type a maximum total €1.00 above its total and leave the field. Infra raises the pair to €16.00 a ticket (09:25), and the page is drawn anew in the background; then click \"Buy\".",
+          "expected": "The maximum keeps what was typed, and the checkout says at once that the total is now above it; \"Buy\" sends nothing and says the same. Over MCP nothing was bought.",
+          "observed": "Maximum kept at €28.40; total now €40.84; \"The total is now €40.84, above the maximum of €28.40 you entered. Raise the maximum to buy these tickets.\"; \"Buy\" sent 0 purchase calls (MCP: 0 purchases)",
+          "screenshot": "w4m-01.png",
+          "url_route": "#/show/show-hertha-darmstadt-1212/2//mkt-browser-c-0",
+          "mcp_calls": 1
+        },
+        {
+          "n": 2,
+          "action": "Raise the maximum to €1.00 above the new total; then lower it to €1.00 below the total, leave the field and click \"Buy\".",
+          "expected": "Raising the maximum clears the warning at once, and it stays clear after leaving the field. The lowered maximum is said again with its own amount, and \"Buy\" sends nothing.",
+          "observed": "Raised: \"\" (empty), after leaving: \"\" (empty); lowered: \"The total is €40.84, above the maximum of €39.84 you entered. Raise the maximum to buy these tickets.\"; \"Buy\" sent 0 purchase calls (MCP: 0 purchases)",
+          "screenshot": "w4m-02.png",
+          "url_route": "#/show/show-hertha-darmstadt-1212/2//mkt-browser-c-0",
+          "mcp_calls": 1
+        },
+        {
+          "n": 3,
+          "action": "At 390 px, open the same pair and leave the maximum as it is. Infra raises the pair to €17.00 a ticket (09:28), and the page is drawn anew in the background.",
+          "expected": "The untouched maximum follows the new total, with nothing said against it; the page fits the width.",
+          "observed": "Maximum €40.84 → €43.08 with the total €40.84 → €43.08 (MCP €43.08); width 390 px",
+          "screenshot": "w4m-03.png",
+          "url_route": "#/show/show-hertha-darmstadt-1212/2//mkt-browser-c-0",
+          "mcp_calls": 1
+        },
+        {
+          "n": 4,
+          "action": "Infra adds 201 pairs in Block A at €20.00 a ticket and one pair in Block B at €50.00 to Hertha BSC v SV Darmstadt 98 (one market.update at 09:30). Open the event page, then click Block B on the seating plan.",
+          "expected": "The page reads the listings page by page, so the seating plan offers Block B, the dearest and outside the 200 cheapest, with its price and count, and no notice says that only some listings are covered. Block B then lists its pair, read for Block B on its own. Over MCP the counts match listings.search.",
+          "observed": "216 listings for 2 tickets, cheapest first; Block B on the plan: \"Block B, 1 listing, from €58.50 each including fees\"; then 1 listing for 2 tickets in Block B, cheapest first (MCP: 216 listings, pages of 200 with next_offset 200 then null)",
+          "screenshot": "w4m-04.png",
+          "url_route": "#/show/show-hertha-darmstadt-1212/2/B",
+          "mcp_calls": 3
+        },
+        {
+          "n": 5,
+          "action": "At 390 px, open the event page with Block B chosen.",
+          "expected": "Block B lists its pair, and the page fits the width.",
+          "observed": "Block B lists [\"mkt-browser-b-0\"]; width 390 px",
+          "screenshot": "w4m-05.png",
+          "url_route": "#/show/show-hertha-darmstadt-1212/2/B",
+          "mcp_calls": 1
+        },
+        {
+          "n": 6,
+          "action": "Over MCP, buy Block B's pair; Infra reschedules Hertha BSC v SV Darmstadt 98 to 19 December (09:45), so purchases can be refunded for 14 days. On Purchases, click \"Refund\" and confirm, while Turnrow answers that the refund window has closed (a planted not_eligible answer).",
+          "expected": "The status line says in plain words when the refund window closed and that nothing was refunded, and Purchases is read again. Over MCP the purchase is not refunded.",
+          "observed": "Status \"The refund window for this purchase closed at Dec 17, 2026, 9:45 AM CET, so nothing was refunded.\"; redraws 5 → 6 (MCP: awaiting_delivery, refunded €0.00)",
+          "screenshot": "w4m-06.png",
+          "url_route": "#/purchases",
+          "mcp_calls": 3
+        },
+        {
+          "n": 7,
+          "action": "Over MCP, list Hänsel und Gretel seat 9, then seat 10, each at €90.00 with any split. Open the event page for 1 ticket, then sort by soonest delivery.",
+          "expected": "Both listings read \"Your listing\" at the same price, seat 9's first (the order they were made), in both sorts, as listings.search gives them.",
+          "observed": "Made 2 listings; the page shows them in that order (cheapest first and soonest delivery), as MCP listings.search does, at €103.30 each",
+          "screenshot": "w4m-07.png",
+          "url_route": "#/show/show-haensel-und-gretel-1212/1/////delivery",
+          "mcp_calls": 3
+        },
+        {
+          "n": 8,
+          "action": "Infra loads the account again with 200 more notices (261 in all) at the dataset clock. Open Notices, then click \"Show 61 more notices\".",
+          "expected": "Notices says \"261 notices, newest first; the newest 200 are shown\" above 200 notices, with \"Show 61 more notices\"; after it all 261 are listed and the button is gone. Over MCP notices.list gives the same total.",
+          "observed": "\"261 notices, newest first; the newest 200 are shown\", 200 shown, \"Show 61 more notices\"; then \"261 notices, newest first\", 261 shown (MCP total 261)",
+          "screenshot": "w4m-08.png",
+          "url_route": "#/notices",
+          "mcp_calls": 1
+        },
+        {
+          "n": 9,
+          "action": "At 390 px, open Notices.",
+          "expected": "The count of every notice, the newest 200 and the \"Show more\" button, within the width.",
+          "observed": "\"261 notices, newest first; the newest 200 are shown\"; \"Show 61 more notices\"; width 390 px",
+          "screenshot": "w4m-09.png",
+          "url_route": "#/notices",
+          "mcp_calls": 1
+        }
+      ]
+    }
+  ],
+  "console": [],
+  "mcp_confirmations": 15,
+  "visible_scan": {
+    "states": 9,
+    "ids_watched": 1239,
+    "ids_matching_pattern": 1239,
+    "times_seen": 461,
+    "hits": []
+  },
+  "icon_requests": {
+    "/favicon.svg 200": 12
+  },
+  "passed": true,
+  "image_requests": 48,
+  "refusals": {
+    "planted": 0,
+    "provoked": 0,
+    "recovered": {},
+    "other": []
+  },
+  "finished_at": "2027-01-01T04:46:23.084Z"
+}
