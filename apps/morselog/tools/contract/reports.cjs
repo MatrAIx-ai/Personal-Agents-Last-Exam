@@ -15,10 +15,10 @@ module.exports = ({P, views, tool}) => {
   // ---- dashboard ----
   const account = obj({display_name: str(1, 200), timezone: str(1, 64)});
   const nullableDate = nullable(date), dated = obj({date, value: num});
-  const pointer = obj({nutrient: comparedId, name: str(1, 100), unit: str(1, 20), average: num, limit: num, percent: num, partial: {...bool, description: 'On some of the days a food did not report it, so the average is a lower bound.'}, lacking: share});
+  const pointer = obj({nutrient: comparedId, name: str(1, 100), unit: str(1, 20), average: num, limit: num, percent: {...nullable(num), description: 'The average as a percent of the limit; null for a limit of 0.'}, partial: {...bool, description: 'On some of the days a food did not report it, so the average is a lower bound.'}, lacking: share});
   const fast = obj({id, preset: str(1, 40), goal_hours: num, start_at: instant, end_at: nullable(instant), hours: nonneg});
   tool('dashboard.get', true,
-    'Read the dashboard: the food-logging streak, all-time counts, today\'s energy, the last 56 days of energy (consumed, burned, exercise and target, in kcal), every day\'s weight with the active weight goal, the 28-day trend and a forecast, fasting statistics, hours slept in the last 28 days (the biometric `sleep`), the nutrients that were short of or over their targets on average in the last 7 days, and the devices that have sent readings. ' +
+    'Read the dashboard: the food-logging streak, all-time counts, today\'s energy, the last 56 days of energy (consumed, burned, exercise and target, in kcal), every day\'s weight with the active weight goal, the 28-day trend and a forecast, fasting statistics, hours slept in the last 28 days (the biometric `sleep`), the nutrients whose average over the seven days before today is above the maximum (all of them) or below the target (the three furthest), by the same rule as the report, and the devices that have sent readings. ' +
     'The streak counts days in a row with at least one food, up to today or, when nothing is logged yet today, yesterday. `burned` is null without a weight reading. Weights are in `weight.unit` (the profile\'s unit).',
     {}, {
       date, account,
@@ -31,7 +31,7 @@ module.exports = ({P, views, tool}) => {
         trend: nullable(obj({per_week: num, readings: int(2), from: date})), forecast_date: nullableDate}),
       fasting: obj({current: nullable(fast), completed: int(0), longest_hours: num, total_hours: num, average_hours: nullable(num)}),
       sleep: obj({latest: nullable(dated), average: nullable(num), points: arr(dated, 28)}),
-      week: obj({from: date, to: date, days: int(0), short: arr(pointer, 3), over: arr(pointer, 3)}),
+      week: obj({from: date, to: date, days: int(0), short: arr(pointer, 3), over: arr(pointer, COMPARED)}),
       devices: views.deviceList
     }, []);
 

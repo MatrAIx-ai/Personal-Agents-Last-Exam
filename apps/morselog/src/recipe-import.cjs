@@ -29,7 +29,7 @@ const PREP = new Set(('chopped diced minced sliced grated shredded crushed peele
   'divided optional packed heaping scant level rinsed drained washed cleaned thawed beaten sifted toasted thinly finely roughly coarsely freshly fresh thick thin ' +
   'cut into bite sized size inch pieces chunks rounds strips plus more extra about approximately for serving garnish needed desired taste to as with and or the of your ' +
   'favorite good quality room temperature cold warm hot boneless skinless bone in skin on ripe organic store bought homemade large medium small whole virgin kosher ' +
-  'separated reserved lightly well firmly crumbled cubed floret kernel wedge trimmed uncooked').split(' '));
+  'separated reserved lightly well firmly crumbled cubed floret kernel wedge trimmed uncooked shucked husked smashed pressed snipped pounded broken rubbed').split(' '));
 // Words that make a food another one ("Blueberries, dried", "Oat milk"), and words that only say how it was prepared. Both
 // count against a food when the line does not hold them, the first far more.
 const OTHER = new Set(('powder dried dry juice sauce soup flour oil butter milk bread mix paste syrup chip cracker cake pie cookie salad sandwich candy baby babyfood ' +
@@ -42,6 +42,8 @@ const PREPARED = new Set('canned frozen cooked baked boiled roasted toasted broi
 const TRIMMINGS = /\b(?:fat|skin) only\b|\b(?:seam|external) fat\b|, skin$/i;
 // What a food is cut to. Where no food is called so ("halibut fillet", "asparagus spear"), the food is the word before it.
 const BITS = new Set('strip chunk piece cube half ring segment wedge kernel meat'.split(' ')), CUTS = new Set([...BITS, ...'steak fillet filet cutlet medallion spear tip bulb heart'.split(' ')]);
+// The same of a count word behind the food in a line with a weight or a volume: "1/2 cup basil leaves", "30 g garlic cloves".
+const PARTS = new Set([...CUTS, ...'clove rib stalk stick head ear leaf link sprig bunch'.split(' ')]);
 
 // Household names whose foods the catalog lists under other words. A single word counts only as the last word of the line's
 // food: "2 tsp cinnamon", not "cinnamon rolls". A star marks the head when it is not the last word.
@@ -84,10 +86,10 @@ const isStep = (line, quantity) => LASTS.test(line) || (quantity === null && (DO
 function clean(line) {
   return line.replace(/[½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞]/g, c => ' ' + FRACTIONS[c]).replace(/⁄/g, '/').replace(/^\s*(?:[-*•‣▢☐□·–—]+|\d+[.)]\s(?=\s*\S))\s*/, '').replace(/\s+/g, ' ').trim();
 }
-// {quantity, implied (no number is written), unit: {mass | volume | count}, size, each: {quantity, mass}, text, rest, names (what follows the
-// amount, word for word), note}
+// {quantity, implied (no number is written), unit: {mass | volume | count}, size, each: {quantity, mass}, text (the food), word (a count word as it
+// is written), whole (the food with that word), rest (what is said about it), names (what follows the amount, word for word), note}
 function parseLine(raw) {
-  let s = clean(raw).replace(new RegExp('^(juice|zest)\\s+(?:of|from)\\s+(' + NUM + '|an?|one|half)\\s+(.*)$', 'i'), '$2 $3 $1'), quantity = null, note = null, each = null, size = null, unit = null, implied = false;
+  let s = clean(raw).replace(new RegExp('^(juice|zest)\\s+(?:of|from)\\s+(' + NUM + '|an?|one|half)\\s+(.*)$', 'i'), '$2 $3 $1'), quantity = null, note = null, each = null, size = null, unit = null, said = null, implied = false;
   const lead = new RegExp('^(' + NUM + ')(?:\\s*(?:-|–|to|or)\\s*(' + NUM + '))?\\s*').exec(s);
   if (lead) {
     quantity = toNumber(lead[1]);
@@ -110,22 +112,25 @@ function parseLine(raw) {
     const key = [w, singular(w), w.replace(/s$/, ''), w === 'leaves' ? 'leaf' : w === 'loaves' ? 'loaf' : null]
       .find(k => k && (Object.hasOwn(MASS, k) || Object.hasOwn(VOLUME, k) || COUNT.has(k)));
     if (key && (quantity !== null || key.length > 1)) {
+      said = key;
       unit = Object.hasOwn(MASS, key) ? {mass: MASS[key]} : Object.hasOwn(VOLUME, key) ? {volume: VOLUME[key]} : {count: SAME[key] || key};
       s = s.slice(m[0].length);
       if (quantity === null) { quantity = 1; implied = true; }           // "pinch of salt"
     }
   }
   names.push(s);
-  let text = s.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
-  // "4 salmon fillets", "3 garlic cloves": the last word is the unit.
-  const tail = !unit && /^([^,]*\S)\s+([A-Za-z]+)(,.*)?$/.exec(text), word = tail && singular(tail[2].toLowerCase());
-  if (tail && COUNT.has(word)) { unit = {count: SAME[word] || word}; text = tail[1] + (tail[3] || ''); }
-  const comma = text.search(/,| - /);
-  const named = SIZES.find(z => new RegExp('\\b' + z + '\\b', 'i').test(text)) || null;
-  // "2 carrots, diced": the food is before the comma; what follows still helps to choose between its forms. A comma
-  // inside a list of adjectives ("boneless, skinless chicken") does not end the food.
-  const before = comma > 0 ? text.slice(0, comma) : text, adjectives = comma > 0 && foodWords(before, true).length === 0;
-  return {quantity, implied, names, unit, size: size || named, each, text: adjectives ? text.replace(/,/g, ' ') : before, rest: adjectives || comma < 0 ? '' : text.slice(comma), note};
+  // A last bracket that only says how the food is prepared ("(minced)", "(cooked)") belongs to the line; no other does.
+  const aside = /\(([^)]*)\)\s*$/.exec(s), how = aside && words(aside[1]).every(w => PREP.has(w) || COOKED.has(w)) ? ', ' + aside[1] : '';
+  const text = s.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
+  // "2 carrots, diced": the food is before the comma or dash; what follows still helps to choose between its forms. A comma inside
+  // a list of adjectives ("boneless, skinless chicken") does not end the food.
+  const stop = [...text.matchAll(/,| - /g)].find(x => foodWords(text.slice(0, x.index), true).length), cut = /\s(?:cut|torn|broken|sliced|chopped|separated|divided)\s+(?:in|into)\s/i.exec(stop ? text.slice(0, stop.index) : text);
+  const end = cut ? cut.index : stop ? stop.index : text.length, food = text.slice(0, end).replace(/,/g, ' ').trim().split(/\s+/);
+  let rest = text.slice(end) + how, word = unit && unit.count ? said : null, whole = word && word + ' ' + food.join(' ');
+  // "4 salmon fillets", "3 garlic cloves, minced", "3 garlic cloves minced": the last word of the food is the unit.
+  const at = food.findLastIndex(w => { const x = singular(w.toLowerCase()); return !PREP.has(x) && !COOKED.has(x); }), tail = at > 0 && !unit ? singular(food[at].toLowerCase()) : null;
+  if (COUNT.has(tail)) { unit = {count: SAME[tail] || tail}; word = tail; whole = food.slice(0, at + 1).join(' '); rest = ' ' + food.splice(at).slice(1).join(' ') + rest; }
+  return {quantity, implied, names, unit, size: size || SIZES.find(z => new RegExp('\\b' + z + '\\b', 'i').test(text)) || null, each, text: food.join(' '), word, whole, rest, note};
 }
 
 // ---- matching ----
@@ -234,7 +239,7 @@ function convert(food, p, asked) {
   const portion = best(food.portions.flatMap(x => {
     const w = words(x.label), count = /^(\d+\/\d+|\d*\.?\d+)\s/.exec(x.label);
     if (VOLUME_PORTION.test(x.label) || /yields?\b(?! after cooking)|refuse|surface|cubic|^juice of/i.test(x.label)) return [];
-    const named = want ? w.includes(want) || (CUTS.has(want) && called.some(k => w.includes(k))) : called.some(k => w.includes(k)) || ['whole', 'each', 'fruit', 'item'].some(k => w.includes(k)) || x.label === 'regular', sized = SIZES.some(z => w.includes(z));
+    const named = want ? w.includes(want) || (CUTS.has(want) && !BITS.has(want) && called.some(k => w.includes(k))) : called.some(k => w.includes(k)) || ['whole', 'each', 'fruit', 'item'].some(k => w.includes(k)) || x.label === 'regular', sized = SIZES.some(z => w.includes(z));
     if (want ? !named : !named && !sized) return [];
     if (!want && /slice|piece|leaf|ring|stick|strip/i.test(x.label) && !named) return [];
     return [{label: x.label, per: count ? toNumber(count[1]) : 1, fit: (named ? 4 : 0) + (w.includes(p.size ? p.size.split(' ').pop() : 'medium') ? 3 : 0) -
@@ -246,26 +251,45 @@ function convert(food, p, asked) {
 // "1 tsp pepper" is the spice; "1 cup peppers, chopped" and "2 peppers" are not.
 const isVegetable = p => /^(?:\w+ )?peppers?$/i.test(p.text) && foodWords(p.text).join(' ') === 'black pepper' && p.quantity !== null && !(p.unit && (['tsp', 'tbsp'].includes(p.unit.volume) || ['pinch', 'dash'].includes(p.unit.count) || ['g', 'oz'].includes(p.unit.mass)));
 
+// Whether a food is called by all these words, and by none that makes it another one: "fish sticks" and "pork ribs", not "garlic cloves".
+const other = (name, wanted, asked) => name.list.some(w => (OTHER.has(w) || PREPARED.has(w)) && !wanted.includes(w) && !answers(w, asked));
+const isCalled = (wanted, asked) => nameWords().some(n => wanted.every(w => n.list.includes(w)) && !other(n, wanted, asked));
+// The foods a line can mean, the best first. A count word is a measure where the food has a portion of that name ("garlic cloves"). Else
+// it can belong to the food ("fish sticks", "rib eye steaks"), and where the line names no other food it is the food ("whole cloves").
 function match(r, state, p) {
+  if (!p.word) return fit(r, state, p);
+  if (!foodWords(p.text, true).length) return fit(r, state, nameWords().some(n => n.first.join(' ') === p.word) ? {...p, text: p.word, unit: null} : p);
+  const found = fit(r, state, p), wanted = foodWords(p.whole), asked = new Set(words(p.whole + ' ' + p.rest)), ways = [...asked].filter(w => COOKED.has(w));
+  if (ways.some(w => JUST_COOKED.has(w))) asked.add('cooked');
+  // "Mozzarella sticks, fried" are no sticks of cheese: the line cooks them as the food of that name is cooked.
+  const cooked = ways.length > 0 && nameWords().some(n => n.first.length === wanted.length && wanted.every(w => n.first.includes(w)) && ways.some(w => n.list.includes(w)));
+  if (!cooked && ((found.length && found[0].amount) || !isCalled(wanted, asked))) return found;
+  // "4 fish sticks" are counted by the stick, "2 rib eye steaks" by the steak.
+  const own = unit => fit(r, state, {...p, text: p.whole, unit, called: true}), counted = own({count: p.word});
+  return counted.length && counted[0].amount ? counted : own(null);
+}
+function fit(r, state, p) {
   const asked = new Set([...words(p.text), ...words(p.rest), ...(p.unit && p.unit.count === 'can' ? ['canned'] : [])]);
   const cooked = [...asked].some(w => COOKED.has(w)) && !asked.has('raw') && !asked.has('dry') && !asked.has('uncooked'), said = foodWords(isVegetable(p) ? 'bell ' + p.text : p.text, false, cooked);
   if (LOWER.some(w => asked.has(w))) for (const w of LOWER) asked.add(w);      // "low-sodium" is "reduced sodium" on another label
   if (!said.length) return [];
-  const nameless = said.length > 1 && CUTS.has(said[said.length - 1]) && !nameWords().some(n => said.every(w => n.list.includes(w))), wanted = nameless ? foodWords(said.slice(0, -1).join(' '), false, cooked) : said;
+  const nameless = !p.called && said.length > 1 && PARTS.has(said[said.length - 1]) && !isCalled(said, asked), wanted = nameless ? foodWords(said.slice(0, -1).join(' '), false, cooked) : said;
   const head = wanted[wanted.length - 1], phrases = new Set([p.text, ...p.names].map(s => catalog.searchText(s))), found = [], same = named(p);
   let usual = 0;
   // A custom food or recipe with exactly this name comes first.
   for (const c of [...foods.pool(state, {source: 'custom'}), ...foods.pool(state, {source: 'recipes'})]) if (phrases.has(wholeName(c.name))) found.push({id: c.id, s: 500});
   if (same) found.push({id: same, s: 400});
-  for (const name of nameWords()) { const s = cooked && name.raw ? 0 : score(name, wanted, asked, head); if (name.id === same) usual = s; else if (s > 40) found.push({id: name.id, s, name}); }
+  for (const name of nameWords()) { const s = cooked && name.raw ? 0 : score(name, wanted, asked, head) + (p.called && wanted.every(w => name.list.includes(w)) ? 40 : 0); if (name.id === same) usual = s; else if (s > 40) found.push({id: name.id, s, name}); }
   found.sort((a, b) => b.s - a.s || (a.id < b.id ? -1 : 1));
   // Of names that fit nearly alike, one that the line's amount converts with comes first ("1 cup" needs a food with a cup).
   // It never outweighs a name that says more of the line, or one that is another food; between two foods that are all the line
   // says and nothing else, it does.
-  const whole = name => !!name && wanted.every(w => name.list.includes(w) || name.source.has(w)) && !name.list.some(w => (OTHER.has(w) || PREPARED.has(w)) && w !== 'canned' && !wanted.includes(w) && !answers(w, asked));
-  return found.slice(0, 40).map(x => { const food = r.resolve(x.id), amount = convert(food, p, asked); 
+  const has = (name, w) => name.list.includes(w) || name.source.has(w), whole = name => !!name && wanted.every(w => has(name, w)) && !name.list.some(w => w !== 'canned' && other({list: [w]}, wanted, asked));
+  // What is in a can is the canned food where there is one that says as much of the line: canned coconut milk, not the drink.
+  const best = found.find(x => x.name), tinned = name => !!name && p.unit?.count === 'can' && name.list.includes('canned') && !LOWER.some(w => asked.has(w)) && wanted.every(w => has(name, w) || !has(best.name, w)) && !other(name, wanted, asked);
+  return found.slice(0, 40).map(x => { const food = r.resolve(x.id), amount = convert(food, p, asked);
     // A food that is named exactly but has no portion for the amount ("1 cup") is measured with the others.
-    return {food, amount, s: (x.id === same && !amount && p.quantity !== null ? usual : x.s) + (amount ? whole(x.name) ? 30 : 14 : 0)}; })
+    return {food, amount, s: (x.id === same && !amount && p.quantity !== null ? usual : x.s) + (amount ? whole(x.name) ? 30 : 14 : 0) + (tinned(x.name) ? 40 : 0)}; })
     .sort((a, b) => b.s - a.s || a.food.name.length - b.food.name.length).slice(0, 6);
 }
 

@@ -8,7 +8,7 @@ const {fixture, T, refuses, close, entriesOf, catalog} = require('./util.cjs');
 const foods = require('../../src/foods.cjs');
 const units = require('../../src/units.cjs');
 
-const {SEEDS, MAYA, users, account, near, one, sameTargets, sameRecipes, wrongWords} = require('./people.cjs');
+const {SEEDS, MAYA, users, account, near, one, sameTargets, sameRecipes, sameWeek, wrongWords} = require('./people.cjs');
 const scope = require('./scope.cjs');
 
 // The foods behind an amount of a food, a recipe opened down to what it is made of: [{factor, values, share}], `share`
@@ -563,4 +563,54 @@ test('walk, second list: no short name is cut off in the middle of a phrase', ()
   assert.doesNotMatch(named('Orange juice, chilled, includes from concentrate, with added calcium and vitamins A, D, E'), /concentrate, D, E/);
   const cut = x => !x.id.startsWith('rst-') && /,\s*$|, [A-K]\d{0,2}(,|$)|\b(with|and|or|of|the|for|from)$/i.test(x.name) && !/(added|vitamins)[^,]*(, [^,]+)*, [A-K]\d{0,2}$/.test(x.name) || (/\bin$/.test(x.name) && !/\d in$|(drive|walk|mix)[- ]in$/i.test(x.name));
   assert.deepEqual(list.filter(cut).map(x => x.name), []);
+});
+
+// ==== The third walk (2027-01-01) ====
+test('walk N10: a count word after the food is its measure, whatever follows it, and the three ways to write it are one line', () => {
+  const f = fixture(), read = lines => f.call(T('recipes.import'), {text: 'Ingredients:\n' + lines.join('\n')}).items;
+  // [the food, its count word, the same for several, how it is cut, the food's name, whether it has a portion for it]
+  const rows = [['garlic', 'clove', 'cloves', 'minced', /^Garlic, raw$/, true], ['garlic', 'clove', 'cloves', 'finely chopped', /^Garlic, raw$/, true], ['garlic', 'head', 'heads', 'halved', /^Garlic, raw$/, false], ['celery', 'rib', 'ribs', 'diced', /^Celery, raw$/, true], ['celery', 'stalk', 'stalks', 'chopped', /^Celery, raw$/, true],
+    ['celery', 'stick', 'sticks', 'chopped', /^Celery, raw$/, false], ['cabbage', 'head', 'heads', 'shredded', /^Cabbage, raw$/, true], ['cauliflower', 'head', 'heads', 'chopped', /^Cauliflower, raw$/, true], ['romaine lettuce', 'head', 'heads', 'shredded', /^Romaine lettuce, raw$/, true], ['corn', 'ear', 'ears', 'shucked', /^Corn, raw$/, true],
+    ['basil', 'leaf', 'leaves', 'torn', /^Basil, fresh$/, true], ['lettuce', 'leaf', 'leaves', 'torn', /^Lettuce, raw$/, true], ['cabbage', 'leaf', 'leaves', 'rinsed', /^Cabbage, raw$/, true], ['spinach', 'leaf', 'leaves', 'chopped', /^Spinach, raw$/, true], ['sage', 'leaf', 'leaves', 'chopped', /^Sage/, false],
+    ['butter', 'stick', 'sticks', 'softened', /^Butter, salted$/, true], ['cinnamon', 'stick', 'sticks', 'broken', /^Cinnamon/, false], ['sausage', 'link', 'links', 'sliced', /^Sausage/, true], ['Italian sausage', 'link', 'links', 'grilled', /^Italian sausage/, true], ['bacon', 'strip', 'strips', 'crumbled', /^Bacon, cooked$/, false],
+    ['bacon', 'slice', 'slices', 'crumbled', /^Bacon, cooked$/, true], ['bread', 'slice', 'slices', 'cubed', /^White bread$/, true], ['parsley', 'sprig', 'sprigs', 'chopped', /^Parsley, fresh$/, true], ['kale', 'bunch', 'bunches', 'chopped', /^Kale, raw$/, false], ['salmon', 'fillet', 'fillets', 'grilled', /^Salmon.*grilled/, true]];
+  for (const [food, unit, units, cut, name, measured] of scope.few(rows, x => ['garlic', 'butter', 'basil', 'corn', 'cinnamon', 'Italian sausage'].includes(x[0]))) for (const [n, word] of [[1, unit], [4, units]]) {
+    const lines = [n + ' ' + word + ' ' + food + ', ' + cut, n + ' ' + food + ' ' + word + ', ' + cut, n + ' ' + word + ' of ' + food + ' (' + cut + ')', n + ' ' + food + ' ' + word + ' ' + cut, n + ' ' + food + ' ' + word + ' - ' + cut], found = read(lines);
+    found.forEach((x, i) => {
+      assert.match(x.food ? x.food.name : 'nothing', name, lines[i]);
+      assert.equal(x.amount !== null, measured, lines[i] + ' has an amount');
+      assert.deepEqual([x.food.id, x.amount, x.unit], [found[0].food.id, found[0].amount, found[0].unit], lines[i] + ' is ' + lines[0]);
+    });
+  }
+  // The word belongs to the food where a food is called so, and is the food where the line names no other.
+  const own = [['4 fish sticks', /^Fish stick/], ['4 fish sticks, baked', /^Fish stick/], ['8 grape leaves, rinsed', /^Grape leaves, raw$/], ['2 bay leaves, crumbled', /^Bay leaf$/], ['4 mozzarella sticks, fried', /^Mozzarella sticks/], ['4 pork ribs, trimmed', /^Pork.*\bribs\b/], ['4 beef short ribs, trimmed', /^Beef.*short ribs.*raw$/],
+    ['2 rib eye steaks, grilled', /^Beef.*\brib ?eye\b.*grilled/], ['2 strip steaks, trimmed', /^Beef.*\bstrip\b/], ['4 cube steaks', /^Beef.*\bcube\b/], ['4 whole cloves, crushed', /^Cloves, ground$/], ['6 whole cloves', /^Cloves, ground$/], ['5 cloves', /^Cloves, ground$/]];
+  read(own.map(x => x[0])).forEach((x, i) => assert.match(x.food ? x.food.name : 'nothing', own[i][1], own[i][0]));
+});
+
+test('walk N10: a can or a tin holds the canned food where there is one', () => {
+  const f = fixture(), read = lines => f.call(T('recipes.import'), {text: 'Ingredients:\n' + lines.join('\n')}).items;
+  const milk = read(['1 can (13.5 oz) coconut milk', '1 (13.5 oz) can coconut milk', '1 can coconut milk (13.5 oz)', '1 tin (383 g) coconut milk', '1 can (13.5 oz) unsweetened coconut milk, shaken', '13.5 oz canned coconut milk']);
+  for (const x of milk) assert.ok(/^Coconut milk, canned/.test(x.food.name) && x.energy > 700 && x.energy < 800, x.line + ' became ' + x.food.name + ', ' + x.energy + ' kcal');
+  // What is sold in cans and has no canned food of its own stays what it is.
+  const rows = [['1 (15 oz) can tomato sauce', /^Tomato sauce/], ['1 (15 oz) can black beans, drained', /^Black beans.*canned/], ['1 (15 oz) can corn', /^Corn.*canned/], ['1 (14 oz) can sweetened condensed milk', /condensed/i], ['1 (12 oz) can beer', /^Beer/], ['1 (6 oz) can tomato paste', /^Tomato paste/]];
+  read(rows.map(x => x[0])).forEach((x, i) => assert.match(x.food.name, rows[i][1], rows[i][0]));
+  assert.doesNotMatch(read(['1 cup coconut milk'])[0].food.name, /canned/, 'without a can nothing says so');
+});
+
+test('walk N11: the week on the Dashboard lists what the report of the same days has above and below', t => {
+  const week = account('walt-jorgensen').call(T('dashboard.get')).week, sodium = one(week.over, 'sodium');
+  assert.deepEqual([sodium && Math.round(sodium.percent), sodium.limit], [113, 1700], 'an average above the limit, over on three days of seven');
+  const all = scope.few(users, u => ['chicago-deshawn-harris', 'san-diego-zahra-warsame', 'houston-marisol-garza', 'san-diego-fernando-cota'].includes(u.id)).map(u => sameWeek(u.id)).filter(Boolean);
+  const count = key => all.reduce((a, x) => a + x[key], 0);
+  t.diagnostic(all.length + ' people with food in the week, ' + count('over') + ' nutrients above, ' + count('under') + ' below');
+  assert.ok(all.length >= (scope.all ? 50 : 4) && count('over') >= (scope.all ? 50 : 3) && count('under') >= 20);
+});
+
+test('walk N11: a limit of nothing is above its maximum with the first gram', () => {
+  const f = account(MAYA);
+  f.call(T('targets.set'), {effective_from: '2026-11-11', nutrients: {alcohol: {maximum: 0}, caffeine: {maximum: 0}}});
+  const {week} = f.call(T('dashboard.get')), s = f.call(T('reports.summary'), {from: week.from, to: week.to, nutrients: ['alcohol', 'caffeine']});
+  for (const n of s.nutrients) if (n.shown) assert.equal(!!one(week.over, n.nutrient), n.average > 0, n.name);
+  sameWeek(f);
 });

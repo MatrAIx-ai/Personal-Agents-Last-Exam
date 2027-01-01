@@ -32006,7 +32006,7 @@
   },
   {
     "name": "morselog.dashboard.get",
-    "description": "Read the dashboard: the food-logging streak, all-time counts, today's energy, the last 56 days of energy (consumed, burned, exercise and target, in kcal), every day's weight with the active weight goal, the 28-day trend and a forecast, fasting statistics, hours slept in the last 28 days (the biometric `sleep`), the nutrients that were short of or over their targets on average in the last 7 days, and the devices that have sent readings. The streak counts days in a row with at least one food, up to today or, when nothing is logged yet today, yesterday. `burned` is null without a weight reading. Weights are in `weight.unit` (the profile's unit).",
+    "description": "Read the dashboard: the food-logging streak, all-time counts, today's energy, the last 56 days of energy (consumed, burned, exercise and target, in kcal), every day's weight with the active weight goal, the 28-day trend and a forecast, fasting statistics, hours slept in the last 28 days (the biometric `sleep`), the nutrients whose average over the seven days before today is above the maximum (all of them) or below the target (the three furthest), by the same rule as the report, and the devices that have sent readings. The streak counts days in a row with at least one food, up to today or, when nothing is logged yet today, yesterday. `burned` is null without a weight reading. Weights are in `weight.unit` (the profile's unit).",
     "read_only": true,
     "scope": "morselog.dashboard.get",
     "resource_target": "current account",
@@ -32722,7 +32722,15 @@
                     "type": "number"
                   },
                   "percent": {
-                    "type": "number"
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The average as a percent of the limit; null for a limit of 0."
                   },
                   "partial": {
                     "type": "boolean",
@@ -32869,7 +32877,15 @@
                     "type": "number"
                   },
                   "percent": {
-                    "type": "number"
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The average as a percent of the limit; null for a limit of 0."
                   },
                   "partial": {
                     "type": "boolean",
@@ -32893,7 +32909,7 @@
                 ],
                 "additionalProperties": false
               },
-              "maxItems": 3
+              "maxItems": 95
             }
           },
           "required": [

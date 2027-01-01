@@ -32,7 +32,7 @@ const round0 = x => Math.round(x || 0);
 // Energy totals are whole kcal with a thousands separator, everywhere on the page; one food's energy keeps its decimals below 1,000.
 const foodKcal = x => grouped(x, x >= 1000 ? 0 : 2);
 
-// Per-meal summary line, as the reference shows it: "339 kcal • 10 g protein • 59 g carbs • 5 g fat", whole numbers,
+// Per-meal summary line: the energy and the grams of protein, carbs and fat in whole numbers, with a dot between them,
 // summed over the meal's entries (entry.macros, grams per entry). A macro no entry of the meal reports is left out;
 // when only some entries report it, the sum counts those and the title says how many.
 const MACRO_KEYS = ['protein', 'carbs', 'fat'];

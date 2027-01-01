@@ -180,11 +180,11 @@ const every = (from, to) => { const out = []; for (let date = from; date <= to; 
 function weekCard(d) {
   const w = d.week;
   const row = (n, over) => h('li', {class: 'week-row'}, h('span', {class: 'week-name'}, link('/trends/charts?' + new URLSearchParams({period: '28', charts: n.nutrient}), {}, n.name),
-    h('span', {class: 'muted', title: n.partial ? 'On some days a food does not report it' : null}, atLeast(figure(n.average), n.lacking) + ' of ' + figure(n.limit) + ' ' + n.unit)), bar(n.percent / 100, over ? 'fill-red' : 'fill-grey'), h('span', {class: 'week-pct'}, num(n.percent, 0) + '%'));
+    h('span', {class: 'muted', title: n.partial ? 'On some days a food does not report it' : null}, atLeast(figure(n.average), n.lacking) + ' of ' + figure(n.limit) + ' ' + n.unit)), bar(n.percent === null ? 1 : n.percent / 100, over ? 'fill-red' : 'fill-grey'), h('span', {class: 'week-pct'}, n.percent === null ? '' : num(n.percent, 0) + '%'));
   return card('week', 'Last Week’s Nutrients', !w.days ? [h('p', {class: 'dash-lead'}, 'Nothing was logged in the seven days before today.'), lastFood(w.from, day => ['The last day with food is ' + dateMedium(day) + '. ', link(address('/trends/report', fourWeeksTo(day)), {}, 'Show the four weeks before it')], 'dash-small')] : [
     h('p', {class: 'muted dash-small'}, 'Daily averages, ' + dateDay(w.from) + ' to ' + dateDay(w.to) + ', against your targets.'),
-    w.short.length ? [h('h3', {class: 'mini-title'}, 'Furthest below target'), h('ul', {class: 'week-list'}, w.short.map(n => row(n, false)))] : h('p', {class: 'dash-small'}, 'No nutrient was regularly below its target.'),
-    w.over.length ? [h('h3', {class: 'mini-title'}, 'Above the maximum'), h('ul', {class: 'week-list'}, w.over.map(n => row(n, true)))] : h('p', {class: 'dash-small'}, 'No nutrient was regularly above its maximum.')],
+    w.short.length ? [h('h3', {class: 'mini-title'}, 'Furthest below target'), h('ul', {class: 'week-list'}, w.short.map(n => row(n, false)))] : h('p', {class: 'dash-small'}, 'On average no nutrient that can be judged was below its target.'),
+    w.over.length ? [h('h3', {class: 'mini-title'}, 'Above the maximum'), h('ul', {class: 'week-list'}, w.over.map(n => row(n, true)))] : h('p', {class: 'dash-small'}, 'On average no nutrient was above its maximum.')],
   h('div', {class: 'dash-actions'}, link(address('/trends/report', {from: w.from, to: w.to}), {class: 'btn'}, 'FULL REPORT'), w.short.length ? link('/foods/suggest', {class: 'btn'}, 'SUGGEST FOODS') : null));
 }
 
@@ -193,7 +193,7 @@ function sleepCard(d, addSleep) {
   return card('sleep', 'Sleep', h('div', {class: 'goal-row'}, icon('sleep', 'goal-icon'), h('div', {}, h('strong', {class: 'dash-lead'}, s.latest ? hoursText(s.latest.value) : 'No sleep recorded'),
     h('p', {class: 'muted dash-small'}, s.latest ? 'On ' + dateDay(s.latest.date) + (s.average === null ? '' : '. Average, last 4 weeks: ' + hoursText(s.average)) : 'Add how long you slept as a biometric.'))),
   s.points.length ? timeChart({series: [{name: 'Sleep', color: 1, points: s.points}], from: addDays(d.date, -27), to: d.date, unit: 'hours', height: 150, label: 'Hours slept, last 4 weeks'}) : null,
-  h('p', {class: 'muted dash-small'}, 'This is the time you slept; sleep stages are not recorded. ' + devicesText(d.devices)),
+  h('p', {class: 'muted dash-small'}, (s.latest ? 'This is the time you slept; sleep stages are not recorded. ' : '') + devicesText(d.devices)),
   h('div', {class: 'dash-actions'}, h('button', {type: 'button', class: 'btn btn-primary', onclick: addSleep}, 'ADD SLEEP'), link('/more/devices', {class: 'btn'}, 'DEVICES')));
 }
 const inviteCard = () => card('invite', 'Bring a Friend', h('div', {class: 'goal-row'}, icon('invite', 'goal-icon'), h('p', {class: 'dash-small'}, 'Keeping a diary is easier in company. See how an invitation to Morselog works.')),

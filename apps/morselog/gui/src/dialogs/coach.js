@@ -43,7 +43,7 @@ async function cheer() {
   if (d.streak.current > 1) good.push(days(d.streak.current) + ' in a row with food in the diary. ' + (d.streak.current === d.streak.longest ? 'You have never kept it up longer.' : d.streak.longest - d.streak.current + 1 + ' more beat your record.'));
   if (d.totals.foods) good.push(grouped(d.totals.foods) + ' foods on ' + days(d.totals.days_logged) + ' since ' + dateDay(d.totals.first_day) + '. That is a record worth keeping.');
   if (g && g.progress_percent >= 10) good.push(g.reached ? 'You reached your weight goal of ' + num(g.goal, massDigits(d.weight.unit)) + ' ' + d.weight.unit + '.' : 'You are ' + Math.round(g.progress_percent) + '% of the way to ' + num(g.goal, massDigits(d.weight.unit)) + ' ' + d.weight.unit + '.');
-  if (w.days && !w.over.length) good.push('In the last seven days nothing was regularly above its maximum.');
+  if (w.days && !w.over.length) good.push('On average over the last seven days nothing was above its maximum.');
   if (d.fasting.completed) good.push(d.fasting.completed + (d.fasting.completed === 1 ? ' fast' : ' fasts') + ' finished, the longest ' + num(d.fasting.longest_hours, 1) + ' hours.');
   return {say: good.length ? [good.slice(0, 3), d.streak.logged_today ? 'Today is under way already. Keep going.' : 'One food logged today keeps it going.'] : ['Every diary starts with one food. Add the last thing you ate, and tomorrow there is something to look back on.'], go: [['OPEN THE DIARY', '/diary']]};
 }

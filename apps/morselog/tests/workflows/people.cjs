@@ -66,4 +66,21 @@ function wrongWords(only) {
   return list.map(([q, must, not]) => [q, f.call(T('foods.search'), {query: q, limit: 1}).items[0]?.name ?? '', must, not]).filter(([, name, must, not]) => !new RegExp(must, 'i').test(name) || (not && new RegExp(not, 'i').test(name))).map(x => x.slice(0, 2));
 }
 
-module.exports = {wrongWords, SEEDS, MAYA, users, account, near, one, sameTargets, sameRecipes};
+// The week on the Dashboard lists the nutrients that the report of the same days marks: above its maximum, or with one number for a
+// macro more than a tenth beyond it. Of those below, which the report counts a day under for, it has the three furthest. `who` is
+// a person or an open account. Returns how many there are, or null for a week without food.
+function sameWeek(who) {
+  const f = typeof who === 'string' ? account(who) : who, {week} = f.call(T('dashboard.get')), tell = f.data.profile.display_name + ': ';
+  const s = f.call(T('reports.summary'), {from: week.from, to: week.to, nutrients: catalog().registry.map(n => n.id)});
+  assert.equal(week.days, s.counts.counted, tell + 'days');
+  if (!week.days) { assert.deepEqual([week.short, week.over], [[], []]); return null; }
+  const rows = s.nutrients.filter(n => n.shown && n.nutrient !== 'energy' && n.average !== null), macro = n => n.minimum !== null && n.minimum === n.maximum, ids = list => list.map(n => n.nutrient).sort();
+  const over = rows.filter(n => (macro(n) ? n.percent > 110 : n.maximum !== null && n.average > n.maximum));
+  const under = rows.filter(n => n.days_under > 0 && (macro(n) ? n.percent < 90 : n.minimum !== null && n.average < n.minimum)).sort((a, b) => a.average / a.minimum - b.average / b.minimum);
+  assert.deepEqual(ids(week.over), ids(over), tell + 'above');
+  assert.deepEqual(week.short.map(n => n.nutrient), under.slice(0, 3).map(n => n.nutrient), tell + 'below');
+  for (const n of [...week.over, ...week.short]) { const r = one(rows, n.nutrient); assert.deepEqual([n.average, n.lacking, n.limit], [r.average, r.lacking, week.over.includes(n) ? r.maximum : r.minimum], tell + n.nutrient); }
+  return {over: over.length, under: under.length};
+}
+
+module.exports = {wrongWords, SEEDS, MAYA, users, account, near, one, sameTargets, sameRecipes, sameWeek};

@@ -71,6 +71,36 @@ for (const id of PEOPLE) {
   });
 }
 
+// The week of the Dashboard, the coach and the report are about the same seven days: Walt's sodium averages 113% of his limit though it
+// is over on three days of seven, and Marisol's is over on two days of three and averages below it. Neither has a sleep reading; Maya has.
+test('the week card and the coach say of an average what the report says, and hours of sleep are spoken of only where there are some', {timeout: 600000}, async () => {
+  for (const [id, above] of [['phoenix-walt-jorgensen', ['sodium']], ['houston-marisol-garza', []], ['los-angeles-maya-chen', null]]) {
+    const host = await startMorselog({user: id});
+    try {
+      const page = await open(host), card = name => page.locator('.dash-card[data-card="' + name + '"]'), read = async l => (await l.innerText()).replace(/\s+/g, ' ');
+      await visit(page, host.url, '/dashboard');
+      const d = await host.agent.call('morselog.dashboard.get', {}), {over} = d.week, week = await read(card('week')), sleep = await read(card('sleep'));
+      if (above) assert.deepEqual(over.map(n => n.nutrient), above, id);
+      assert.equal(/above the maximum/i.test(week), over.length > 0, week);
+      assert.equal(week.includes('On average no nutrient was above its maximum.'), !over.length, week);
+      for (const n of over) assert.match(week, new RegExp(n.name + ' .*' + Math.round(n.percent) + '%'));
+      assert.equal(/No sleep recorded/.test(sleep), d.sleep.latest === null);
+      assert.equal(/time you slept/.test(sleep), d.sleep.latest !== null, sleep);
+      await act(page, card('coach').getByRole('button', {name: 'ASK THE COACH', exact: true}));
+      await act(page, page.locator('[data-ask="cheer"]'));
+      const cheer = await read(page.locator('.coach-answer').last());
+      if (above) assert.equal(cheer.includes('On average over the last seven days nothing was above its maximum.'), !over.length, cheer);
+      assert.doesNotMatch(week + cheer, /regularly/);
+      await page.keyboard.press('Escape'); await idle(page);
+      await act(page, card('week').getByText('FULL REPORT'));
+      for (const n of over) assert.ok(await page.locator('[data-nutrient="' + n.nutrient + '"] .fill-red').count() > 0, n.name + ' is above in the report');
+      if (above) assert.equal(await page.locator('tr[data-nutrient] .fill-red').count(), over.length, 'and nothing else is');
+      assert.deepEqual(page.morselog.errors, []);
+      await page.context().close();
+    } finally { await host.close(); }
+  }
+});
+
 test('a Host that is open changes person when the loader puts another one into its run', async () => {
   const host = await startMorselog({seed: 'default'});
   try {
