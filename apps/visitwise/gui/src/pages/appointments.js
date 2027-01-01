@@ -4,7 +4,7 @@
 // the office (changeable until the office closes them), the terms it was booked under, its history and the messages
 // about it; ?booked=1 (or moved, canceled, reviewed) adds the confirmation (?booked=again when a resent request returned
 // the same booking).
-import {h, icon, link, denied} from '../dom.js';
+import {h, icon, link, denied, notHere} from '../dom.js';
 import {read, allowed} from '../bridge.js';
 import {portrait} from '../avatar.js';
 import {practiceMark} from '../marks.js';
@@ -13,6 +13,7 @@ import {inline, writer, toast} from '../dialog.js';
 import {addressText, providerHref, showMore} from '../parts.js';
 import {dateLong, time, timeTz, instant, instantLong, localDate, money, plural, count, dowShort, monDay} from '../format.js';
 import {statusLabel, visitTypeLabel, historyText, relationshipLabel, sliceFor, planText, errorText, TERMS_NOTE} from '../meta.js';
+import {NOT_HERE} from '../links.js';
 import {accountPage} from './account.js';
 
 export function chip(status) {
@@ -117,7 +118,7 @@ export async function appointmentPage(ctx) {
   const questions = (practice && practice.intake_questions) || [];
   const spec = a.provider.primary_specialty.id, asked = questions.filter(q => !q.specialty_ids || q.specialty_ids.includes(spec) || Object.hasOwn(a.intake_answers || {}, q.id));
 
-  const actions = a.upcoming ? [actionLink('appointments.reschedule', visitHref(id, 'reschedule'), 'btn btn-primary', 'Reschedule'), actionLink('appointments.cancel', visitHref(id, 'cancel'), 'btn btn-outline', 'Cancel visit'),
+  const actions = a.upcoming ? [a.visit_type === 'video' ? notHere('button', {class: 'btn btn-outline'}, NOT_HERE.videoRoom, icon('video'), 'Join video visit') : null, actionLink('appointments.reschedule', visitHref(id, 'reschedule'), 'btn btn-primary', 'Reschedule'), actionLink('appointments.cancel', visitHref(id, 'cancel'), 'btn btn-outline', 'Cancel visit'),
     allowed('appointments.export_ics') ? h('button', {type: 'button', class: 'btn btn-outline', onclick: () => toCalendar([id])}, icon('calendar'), 'Add to calendar') : null]
     : [a.status !== 'rescheduled' ? link(bookAgainHref(a), {class: 'btn btn-primary'}, 'Book again') : null, a.review && a.review.can_review ? actionLink('reviews.submit', visitHref(id, 'review'), 'btn btn-outline', 'Leave a review') : null,
       a.review && a.review.review_id ? link(visitHref(id, 'review'), {class: 'btn btn-outline'}, 'Your review') : null];
@@ -141,7 +142,8 @@ export async function appointmentPage(ctx) {
   const right = h('aside', {},
     h('section', {class: 'ap-card'}, h('div', {class: 'summary-head'}, portrait(a.provider, {size: 72}), h('div', {}, link(providerHref(a.provider.id), {class: 'pcard-name'}, a.provider.display_name), h('p', {class: 'pcard-spec'}, a.provider.primary_specialty.label))),
       map ? h('div', {class: 'ap-map-wrap'}, map.el) : null, h('p', {class: 'loc-practice'}, practiceMark(a.practice.mark, {size: 28}), link('/practices/' + encodeURIComponent(a.practice.id), {}, a.practice.name)),
-      h('p', {}, a.visit_type === 'video' ? 'Video visit: the office sends the link before the visit.' : addressText(a.location)), h('p', {class: 'muted'}, (a.location && a.location.phone) || a.practice.phone || 'Phone not listed'),
+      h('p', {}, a.visit_type === 'video' ? 'Video visit, from wherever you are.' : addressText(a.location)), h('p', {class: 'muted'}, (a.location && a.location.phone) || a.practice.phone || 'Phone not listed'),
+      h('p', {}, notHere('button', {class: 'link-btn'}, NOT_HERE.officeMessage, 'Message the office')),
       next ? h('p', {class: 'small'}, 'Next open time: ' + instantLong(next.start, tz)) : null),
     h('section', {class: 'ap-card'}, h('h2', {class: 'ap-card-title'}, 'If you cannot make it'), h('dl', {class: 'review-list'},
       a.upcoming && terms.free_until ? [row('Free to cancel', terms.inside_window ? (terms.fee_waived ? 'Yes, since the visit was moved' : 'No longer; it was free until ' + instant(terms.free_until, tz)) : 'Until ' + instantLong(terms.free_until, tz))] : row('Free to cancel', 'Up to ' + policy.cancel_window_hours + ' ' + plural(policy.cancel_window_hours, 'hour') + ' before'),
@@ -155,9 +157,10 @@ export async function appointmentPage(ctx) {
 
 // A card that shows something and can turn into the form that changes it. `form(ui)` builds the fields and returns
 // {node, send: () => [tool, args]}; the page is read again once the App has the change.
-function editable(ctx, {title, view, label, tool, form, off}) {
+// `beside` is a control next to its button, for what cannot be done here.
+function editable(ctx, {title, view, label, tool, form, off, beside}) {
   const card = h('section', {class: 'ap-card'}), ui = inline(card), w = writer(ui, {reload: () => ctx.refresh()});
-  const show = () => card.replaceChildren(h('h2', {class: 'ap-card-title'}, title), ...[view].flat(9).filter(Boolean), ...(label ? [h('div', {class: 'btn-row'}, (() => { const b = h('button', {type: 'button', class: 'btn btn-outline btn-small', onclick: edit}, label); return allowed(tool) ? b : denied(b); })())] : []), ...(off ? [h('p', {class: 'policy-note muted'}, off)] : []));
+  const show = () => card.replaceChildren(h('h2', {class: 'ap-card-title'}, title), ...[view].flat(9).filter(Boolean), ...(label || beside ? [h('div', {class: 'btn-row'}, label ? (() => { const b = h('button', {type: 'button', class: 'btn btn-outline btn-small', onclick: edit}, label); return allowed(tool) ? b : denied(b); })() : null, beside || null)] : []), ...(off ? [h('p', {class: 'policy-note muted'}, off)] : []));
   const edit = () => {
     const f = form();
     ui.clearError();
@@ -185,7 +188,7 @@ function coverageCard(ctx, household, a, check) {
 function intakeCard(ctx, a, asked, practice, homeTz) {
   const answers = a.intake_answers || {}, say = v => (typeof v === 'boolean' ? (v ? 'Yes' : 'No') : String(v)), can = a.upcoming && a.intake && a.intake.can_update && asked.length;
   const known = Object.entries(answers), label = id => (asked.find(q => q.id === id) || {}).label || 'Your answer', open = openQuestions(a);
-  return editable(ctx, {title: 'Answers for the office', tool: 'intake.update', label: can ? (open.length ? 'Answer the rest' : 'Change your answers') : '',
+  return editable(ctx, {title: 'Answers for the office', tool: 'intake.update', label: can ? (open.length ? 'Answer the rest' : 'Change your answers') : '', beside: a.upcoming ? notHere('button', {class: 'btn btn-ghost btn-small'}, NOT_HERE.formUpload, 'Upload a form') : null,
     off: a.upcoming && a.intake && !a.intake.can_update && asked.length ? 'Answers could be changed until ' + instant(a.intake.cutoff_at, a.tz_label) + '.' : '',
     view: [open.length ? h('p', {class: 'np-note'}, 'The office still needs ' + count(open.length, 'answer') + ' from you before this visit.') : null,
       known.length || open.length ? h('dl', {class: 'review-list'}, known.flatMap(([k, v]) => [h('dt', {}, label(k)), h('dd', {}, say(v))]), open.flatMap(k => [h('dt', {}, label(k)), h('dd', {class: 'muted'}, 'Not answered yet')])) : h('p', {class: 'muted'}, 'No questions were answered for this visit.'),

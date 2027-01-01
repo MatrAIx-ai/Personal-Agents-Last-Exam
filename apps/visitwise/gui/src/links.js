@@ -19,11 +19,21 @@ export const NOT_HERE = {
   enterprise: {title: 'Health system partnerships are not available here', text: 'Health systems cannot sign up. You can still find their clinicians by hospital.', alternative: ['Browse hospitals', '/hospitals']},
   jobs: {title: 'There are no job openings here', text: BRAND + ' is not hiring.', alternative: ['About ' + BRAND, '/about']},
   social: {title: 'We have no page there', text: BRAND + ' does not run channels on other sites.', alternative: ['Help center', '/help']},
+  qr: {title: 'The QR code is not available here', text: 'It would lead to a phone app, and there is none. ' + BRAND + ' runs in the browser: open the site on your phone and use the menu at the top right.'},
+  location: {title: 'Your current location is not available here', text: BRAND + ' does not ask your device where you are. A search starts from the ZIP code on your profile, or from the place you type in the search bar.', alternative: ['Change where searches start', '/account/profile']},
+  outsideMap: {title: 'Outside maps are not available here', text: BRAND + ' does not open other companies’ maps. Each doctor’s profile has the full address under “Get directions”, with a button to copy it for your maps app.'},
+  mapError: {title: 'Map corrections are not available here', text: 'The map is drawn from files of the U.S. Census Bureau, so a wrong street or name cannot be corrected through ' + BRAND + '.', alternative: ['About our maps', '/about/listings']},
+  officeMessage: {title: 'Messages to the office are not available here', text: ['A doctor’s office cannot read messages sent from ' + BRAND + '.', 'For an upcoming visit you can write a note for the office on the visit’s page. For anything else, call the office: the number is there too.'], alternative: ['Your appointments', '/appointments']},
+  videoRoom: {title: 'Joining a video visit is not available here', text: [BRAND + ' has no video room, so a video visit cannot take place on this page.', 'You can still move or cancel it here, or call the office to ask how it will see you.']},
+  formUpload: {title: 'Uploading forms is not available here', text: [BRAND + ' keeps no files. Type your answers to the questions on this page instead.', 'If you have a form on paper, take it with you to the visit.']},
+  cardPhoto: {title: 'A photo of your card is not available here', text: BRAND + ' keeps no photos. Choose “Add insurance” and type the member ID and the group number from the card: that is all a booking needs.'},
   doctorLogin: {title: 'Practice accounts are not available here', text: 'Only patients can log in.', alternative: ['Log in as a patient', '/login']}
 };
 export const newTag = () => h('span', {class: 'tag-new'}, 'New');
 
 const storeBadge = (name, small, ic) => notHere('button', {class: 'store-badge', 'aria-label': small + ' ' + name}, NOT_HERE.app, icon(ic, 'icon'), h('span', {}, h('small', {}, small), name));
+// The phone app where the reference has it on a wide window: a QR code to scan, here a drawing that is no code, beside the stores.
+export const appCode = () => notHere('button', {class: 'app-qr', 'aria-label': 'QR code for the phone app', title: 'QR code for the phone app'}, NOT_HERE.qr, icon('qr', ''));
 export const storeBadges = () => h('div', {class: 'store-badges'}, storeBadge('App Store', 'Get it from the', 'app-ios'), storeBadge('Google Play', 'Get it from', 'app-android'));
 
 // [label, href], [label, {not: key, tag: true}]

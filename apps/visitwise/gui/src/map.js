@@ -1,11 +1,14 @@
 // SVG map of a metro slice: base layers from the slice's geometry module (gui/src/geo/<slice>.js, Census TIGER/Line
 // water, land, ZCTA outlines, primary roads with route shields and place labels), equirectangular at the map's own latitude,
-// with numbered pins from a search result. Zoom with + and −, pan by dragging; the target button returns to the first view.
+// with numbered pins from a search result. Zoom with + and −, pan by dragging or with the arrow keys; Re-center returns to the
+// first view. The other controls of the reference's map (your location, open in maps, shortcuts, terms) stand where it has them.
 // Pins keep their size on screen at any zoom. Hovering a pin highlights its list card and the reverse.
 // The first view is fitted once the map is in the page and has its size, before the router marks the page ready
 // (mapsSettled): every pin is on it, clear of the map's edges and controls. Place names and route shields that would
 // be cut by the edge, or would cover a pin, a control or a more important label, are hidden in that view.
-import {h, s, icon} from './dom.js';
+import {h, s, icon, link, notHere} from './dom.js';
+import {modal} from './dialog.js';
+import {NOT_HERE} from './links.js';
 
 // Each map draws at its own latitude, so a city keeps its shape in Phoenix (33° N) as in Chicago (42° N). createMap sets the
 // factor before it projects anything; a map draws in one go, so two maps on a page never mix theirs.
@@ -149,6 +152,14 @@ function fanOut(pins) {
   return out;
 }
 
+// The keys of a map that has the focus: what each does, for the map and for the list its button opens.
+const KEYS = [['←', 'Move left'], ['→', 'Move right'], ['↑', 'Move up'], ['↓', 'Move down'], ['+', 'Zoom in'], ['-', 'Zoom out'], ['Home', 'Jump left by most of the map'], ['End', 'Jump right by most of the map'], ['Page Up', 'Jump up by most of the map'], ['Page Down', 'Jump down by most of the map']];
+function keyHelp() {
+  const m = modal({title: 'Keyboard shortcuts', cls: 'key-help'});
+  m.body.append(h('p', {class: 'muted'}, 'Click the map or move to it with Tab first.'), h('table', {}, h('tbody', {}, KEYS.map(([k, what]) => h('tr', {}, h('th', {scope: 'row'}, h('kbd', {}, k)), h('td', {}, what))))));
+  m.foot.append(h('button', {type: 'button', class: 'btn btn-primary', onclick: () => m.close()}, 'OK'));
+}
+
 // createMap({slice, pins:[{id, lat, lng, index, label}], cls, onPinEnter, onPinLeave, onPinClick, controls, expand, round, center})
 // expand: {label, icon, onclick} adds a button at the top left ("Expand map"); center {lat, lng} is the first view without pins.
 export function createMap({slice = 'la', pins = [], cls = '', onPinEnter, onPinLeave, onPinClick, controls = true, label = 'Map of results', span = 0.06, expand = null, round = false, center = null} = {}) {
@@ -156,10 +167,13 @@ export function createMap({slice = 'la', pins = [], cls = '', onPinEnter, onPinL
   // drawing (sea, shapes, roads, place names) is hidden from assistive technology; the pins are a list of buttons, one
   // list item each, in list order. That order never changes: a hot pin (its row hovered, or the pin hovered or focused)
   // is lifted above its neighbors by a copy in the top layer, hidden from assistive technology and from the pointer.
-  const svg = s('svg', {class: 'map-svg', role: 'group', 'aria-label': label, preserveAspectRatio: 'xMidYMid slice', viewBox: '0 0 100 100'});
+  const svg = s('svg', {class: 'map-svg', role: 'group', tabindex: '0', 'aria-label': label, preserveAspectRatio: 'xMidYMid slice', viewBox: '0 0 100 100'});
   const base = s('g', {class: 'map-base', 'aria-hidden': 'true'}), labels = s('g', {class: 'map-labels', 'aria-hidden': 'true'}),
     pinLayer = s('g', {class: 'map-pins', role: 'list'}), hotLayer = s('g', {class: 'map-hot', 'aria-hidden': 'true'});
   svg.append(s('rect', {class: 'map-sea', 'aria-hidden': 'true', x: -1e6, y: -1e6, width: 2e6, height: 2e6}), base, labels, pinLayer, hotLayer);
+  // The line at the bottom: open in maps at the left; the shortcuts, the credit, the terms and a correction at the right.
+  const foot = h('div', {class: 'map-foot'}, controls ? notHere('button', {class: 'map-link map-out'}, NOT_HERE.outsideMap, 'Open in Maps') : null, controls ? h('button', {type: 'button', class: 'map-link', onclick: keyHelp}, 'Keyboard shortcuts') : null,
+    h('span', {class: 'map-credit'}, 'Map: U.S. Census Bureau TIGER/Line®'), controls ? [link('/about/listings', {class: 'map-link', 'aria-label': 'Terms of the map'}, 'Terms'), notHere('button', {class: 'map-link map-report'}, NOT_HERE.mapError, 'Report a map error')] : null);
   const note = h('div', {class: 'map-note', hidden: true}, 'Base map unavailable; pins are placed by coordinates.');
   const box = h('div', {class: 'map is-fitting ' + cls}, svg, note);
   let view = null, home = null, unit = 1, frame = null, moved = false;
@@ -188,7 +202,7 @@ export function createMap({slice = 'la', pins = [], cls = '', onPinEnter, onPinL
     const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
     const r = svg.getBoundingClientRect();
     if (!(r.width > 0 && r.height > 0)) { const w = Math.max(ew, eh * 0.6), hh = Math.max(eh, ew * 0.6); return {x: cx - w / 2, y: cy - hh / 2, w, h: hh}; }
-    const pad = {l: fanHalf + 18, r: fanHalf + 18 + (controls ? 64 : 0), t: 46 + (controls ? 62 : 0), b: 30};
+    const pad = {l: fanHalf + 18, r: fanHalf + 18 + (controls ? 64 : 0), t: 46 + (controls ? 62 : 0), b: 16 + (foot.getBoundingClientRect().height || 14)};
     let iw = r.width - pad.l - pad.r, ih = r.height - pad.t - pad.b, il = pad.l, it = pad.t;
     if (iw < r.width * 0.3) { iw = r.width * 0.3; il = (r.width - iw) / 2; }
     if (ih < r.height * 0.3) { ih = r.height * 0.3; it = (r.height - ih) / 2; }
@@ -225,7 +239,7 @@ export function createMap({slice = 'la', pins = [], cls = '', onPinEnter, onPinL
     const all = [...labels.children];
     if (!all.length) return;
     const fr = svg.getBoundingClientRect();
-    const blocks = [...pinLayer.querySelectorAll('.pin'), ...box.querySelectorAll('.map-zoom, .map-expand, .map-credit')].map(e => e.getBoundingClientRect());
+    const blocks = [...pinLayer.querySelectorAll('.pin'), ...box.querySelectorAll('.map-zoom, .map-expand, .map-foot > *')].map(e => e.getBoundingClientRect());
     const prio = t => t.classList.contains('shield') ? 1.5 : Number(t.dataset.rank || 3);
     const items = all.map(t => ({t, r: t.getBoundingClientRect(), p: prio(t)})).sort((a, b) => a.p - b.p);
     const hit = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
@@ -256,6 +270,11 @@ export function createMap({slice = 'la', pins = [], cls = '', onPinEnter, onPinL
     moved = true;
     apply();
   }
+  // Move the view by a share of its width and height.
+  function pan(dx, dy) { if (!view) return; view = {...view, x: view.x + view.w * dx, y: view.y + view.h * dy}; moved = true; apply(); }
+  const KEY = {ArrowLeft: () => pan(-0.12, 0), ArrowRight: () => pan(0.12, 0), ArrowUp: () => pan(0, -0.12), ArrowDown: () => pan(0, 0.12), '+': () => zoom(1 / 1.5), '=': () => zoom(1 / 1.5), '-': () => zoom(1.5), _: () => zoom(1.5),
+    Home: () => pan(-0.75, 0), End: () => pan(0.75, 0), PageUp: () => pan(0, -0.75), PageDown: () => pan(0, 0.75)};
+  svg.addEventListener('keydown', ev => { const f = !ev.ctrlKey && !ev.metaKey && !ev.altKey && KEY[ev.key]; if (f) { ev.preventDefault(); f(); } });
   function recenter() { if (!view) return; home = fitTo(pts, frame); view = {...home}; moved = false; apply(); }
 
   // Pins, numbered as the result list numbers its rows.
@@ -298,10 +317,11 @@ export function createMap({slice = 'la', pins = [], cls = '', onPinEnter, onPinL
     box.append(h('div', {class: 'map-zoom'},
       h('button', {type: 'button', class: 'map-btn', 'aria-label': 'Zoom in', title: 'Zoom in', onclick: () => zoom(1 / 1.5)}, icon('plus')),
       h('button', {type: 'button', class: 'map-btn', 'aria-label': 'Zoom out', title: 'Zoom out', onclick: () => zoom(1.5)}, icon('minus')),
-      h('button', {type: 'button', class: 'map-btn map-recenter', 'aria-label': 'Re-center', title: 'Back to the first view', onclick: recenter}, icon('target'))));
+      notHere('button', {class: 'map-btn map-location', 'aria-label': 'Your location', title: 'Your location'}, NOT_HERE.location, icon('target')),
+      h('button', {type: 'button', class: 'map-btn', 'aria-label': 'Re-center', title: 'Back to the first view', onclick: recenter}, icon('recenter'))));
   }
   if (expand) box.append(h('button', {type: 'button', class: 'map-btn map-expand', onclick: expand.onclick}, icon(expand.icon || 'chevron-left'), h('span', {}, expand.label)));
-  box.append(h('div', {class: 'map-credit'}, 'Map: U.S. Census Bureau TIGER/Line®'));
+  box.append(foot);
 
   const api = {
     el: box,

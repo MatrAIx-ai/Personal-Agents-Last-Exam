@@ -1,7 +1,7 @@
 // The pages of someone's account, each beside the same list of sections: vw-care-team /care-team, vw-messages /messages,
 // vw-insurance-cards /account/insurance, vw-family /account/family, vw-my-reviews /account/reviews, vw-fees /account/fees,
 // vw-profile /account/profile and vw-settings /account/settings. Every change is one tool call from a dialog or a switch.
-import {h, icon, link, denied} from '../dom.js';
+import {h, icon, link, denied, notHere} from '../dom.js';
 import {read, allowed} from '../bridge.js';
 import {portrait} from '../avatar.js';
 import {carrierLogo} from '../marks.js';
@@ -9,7 +9,7 @@ import {modal, inline, writer, field, select, toast} from '../dialog.js';
 import {catalog, starRow, providerHref, saveButton, orNotListed, metroName, showMore} from '../parts.js';
 import {dateLong, dateMedium, localDate, instant, instantLong, money, count, addDays, ageText} from '../format.js';
 import {relationshipLabel, planText, planShort, TERMS_NOTE} from '../meta.js';
-import {ACCOUNT_LINKS} from '../links.js';
+import {ACCOUNT_LINKS, NOT_HERE} from '../links.js';
 import {logOut} from '../session.js';
 
 // The frame of an account page: the sections at the left, the page at the right.
@@ -82,7 +82,7 @@ export async function messagesPage(ctx) {
   const topics = TOPICS.filter(([k]) => !k || all.some(n => n.category === k));
   return accountPage(household, 'messages', {title: 'Your messages', heading: 'Messages', line: unread ? count(unread, 'unread message') : 'You have read everything.', route: 'messages'},
     h('div', {class: 'acct-tools'}, h('div', {class: 'chip-list'}, topics.map(([k, l]) => link(href({topic: k}), {class: 'chip' + (k === topic ? ' is-on' : ''), 'aria-current': k === topic ? 'page' : null}, l)), link(href({unread: unreadOnly ? '' : '1'}), {class: 'chip' + (unreadOnly ? ' is-on' : '')}, 'Unread only')),
-      unread ? may('notices.mark_read', btn('Mark all as read', () => mark({all: true}))) : null), holder, ui.conflictBox, ui.errorBox,
+      h('div', {class: 'btn-row'}, unread ? may('notices.mark_read', btn('Mark all as read', () => mark({all: true}))) : null, notHere('button', {class: 'btn btn-outline btn-small'}, NOT_HERE.officeMessage, 'Message an office'))), holder, ui.conflictBox, ui.errorBox,
     xs.length ? h('div', {class: 'cards'}, xs.slice(0, shown).map(row)) : h('p', {class: 'empty ap-empty'}, 'No messages here.'), xs.length > shown ? h('p', {class: 'ap-empty'}, link(href({n: String(shown + 20)}), {class: 'btn btn-outline'}, 'Show older messages')) : null);
 }
 
@@ -102,10 +102,11 @@ export async function insurancePage(ctx) {
     return {planSel, node: [kinds.length > 1 ? field('Kind of plan', kind) : null, field('Carrier', carrier), field('Plan', planSel, {cls: 'is-wide'})]};
   };
   const affected = r => { const n = (r.affected_appointments || []).length; toast(n ? 'Saved. ' + count(n, 'upcoming visit needs', 'upcoming visits need') + ' another way to pay: see Appointments.' : 'Saved.'); return ctx.refresh(); };
+  const cardPhoto = cls => notHere('button', {class: cls}, NOT_HERE.cardPhoto, cls === 'link-btn' ? 'take a photo of it' : 'Upload a photo of your card');
   const add = pid => {
     const f = planFields(), member = input({'aria-label': 'Member ID', maxlength: 40}), group = input({'aria-label': 'Group number', maxlength: 40}), start = input({type: 'date', 'aria-label': 'First day'}, today), end = input({type: 'date', 'aria-label': 'Last day'});
     const who = select(people.map(p => [p.id, full(p)]), pid || (people[0] || {}).id, {class: 'select', 'aria-label': 'Who is covered'});
-    formDialog(ctx, {title: 'Add insurance', submit: 'Add this plan', fields: h('div', {class: 'form-grid'}, field('Who is covered', who, {cls: 'is-wide'}), f.node, field('Member ID', member), field('Group number (optional)', group), field('First day', start), field('Last day (optional)', end)),
+    formDialog(ctx, {title: 'Add insurance', submit: 'Add this plan', fields: h('div', {class: 'form-grid'}, h('p', {class: 'is-wide small'}, 'Copy the details from the card, or ', cardPhoto('link-btn'), '.'), field('Who is covered', who, {cls: 'is-wide'}), f.node, field('Member ID', member), field('Group number (optional)', group), field('First day', start), field('Last day (optional)', end)),
       send: () => (!f.planSel.value ? 'Choose a carrier and a plan.' : !member.value.trim() ? 'Enter the member ID from your card.' : ['insurance.set', {patient_id: who.value, action: 'add', plan_id: f.planSel.value, member_id: member.value.trim(), ...(group.value.trim() ? {group_number: group.value.trim()} : {}), ...(start.value ? {start_date: start.value} : {}), ...(end.value ? {end_date: end.value} : {})}]), done: affected});
   };
   const replace = c => {
@@ -129,7 +130,7 @@ export async function insurancePage(ctx) {
     h('div', {class: 'ins-card-foot'}, c.state === 'ended' ? null : may('insurance.set', h('button', {type: 'button', class: 'link-btn', onclick: () => replace(c)}, 'Switch plans')), may('insurance.set', h('button', {type: 'button', class: 'link-btn', onclick: () => edit(c)}, 'Edit')),
       c.state === 'ended' ? null : may('insurance.set', h('button', {type: 'button', class: 'link-btn', onclick: () => end(c)}, 'End')), may('insurance.set', h('button', {type: 'button', class: 'link-btn', onclick: () => remove(c)}, 'Remove'))));
   const newBtn = may('insurance.set', btn('Add insurance', () => add(''), 'btn btn-primary'));
-  return accountPage(household, 'insurance', {title: 'Your insurance', heading: 'Insurance', line: 'The cards we use to show who is in network and to book your visits.', route: 'insurance'}, h('div', {class: 'btn-row acct-tools'}, newBtn),
+  return accountPage(household, 'insurance', {title: 'Your insurance', heading: 'Insurance', line: 'The cards we use to show who is in network and to book your visits.', route: 'insurance'}, h('div', {class: 'btn-row acct-tools is-start'}, newBtn, cardPhoto('btn btn-outline')),
     h('div', {class: 'ins-people'}, people.map(p => { const mine = cards.filter(c => c.patient.id === p.id), now = mine.filter(c => c.state !== 'ended'), old = mine.filter(c => c.state === 'ended');
       return h('section', {class: 'ap-group'}, h('h2', {class: 'ap-group-title'}, full(p), h('span', {class: 'muted'}, relationshipLabel(p.relationship))), now.length ? h('div', {class: 'cards-2 is-tight'}, now.map(cardOf)) : h('p', {class: 'empty'}, 'No plan on file. ', may('insurance.set', h('button', {type: 'button', class: 'link-btn', onclick: () => add(p.id)}, 'Add one'))),
         old.length ? h('details', {class: 'older'}, h('summary', {}, count(old.length, 'earlier plan')), h('div', {class: 'cards-2 is-tight'}, old.map(cardOf))) : null); })));

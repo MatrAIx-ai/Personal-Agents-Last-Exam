@@ -285,6 +285,42 @@ test('profile and availability: the profile sheet over the results, offices, pla
   seq.write();
 });
 
+test('map controls: the keys move and zoom it, Re-center brings it back, and what it cannot do says so', async () => {
+  await fresh();
+  const {page} = kit, e0 = errorsMark();
+  const seq = new Sequence('map-controls', 'The map’s own controls: keys, shortcuts, terms, location and outside maps');
+  await go('/search?specialty=' + kit.PED);
+  const map = page.getByRole('complementary', {name: 'Map'}), svg = map.locator('.map-svg');
+  const view = async () => (await svg.getAttribute('viewBox')).split(' ').map(Number), first = await view();
+  const moved = async key => { const a = await view(); await svg.press(key); const b = await view(); return [Math.sign(Math.round(b[0] - a[0])), Math.sign(Math.round(b[1] - a[1])), Math.sign(Math.round(b[2] - a[2]))]; };
+  await svg.focus();
+  assert.deepEqual([await moved('ArrowRight'), await moved('ArrowLeft'), await moved('ArrowDown'), await moved('ArrowUp')].map(x => x.join()), ['1,0,0', '-1,0,0', '0,1,0', '0,-1,0']);
+  assert.deepEqual([(await moved('End'))[0], (await moved('Home'))[0], (await moved('PageDown'))[1], (await moved('PageUp'))[1]], [1, -1, 1, -1]);
+  assert.deepEqual([(await moved('+'))[2], (await moved('-'))[2]], [-1, 1], 'closer, then farther');
+  await svg.press('ArrowRight');
+  await map.getByRole('button', {name: 'Re-center'}).click();
+  assert.deepEqual(await view(), first, 'the first view again');
+  let m = mark(page);
+  await map.getByRole('button', {name: 'Keyboard shortcuts'}).click();
+  const keys = page.getByRole('dialog', {name: 'Keyboard shortcuts'});
+  for (const k of ['Move left', 'Zoom in', 'Page Down']) assert.ok((await textOf(keys)).includes(k), k);
+  await seq.step(page, 'shortcuts', 'Keyboard shortcuts: what each key does', {since: m});
+  await keys.getByRole('button', {name: 'OK'}).click();
+  for (const [name, words] of [['Your location', /does not ask your device where you are/], ['Open in Maps', /button to copy it/], ['Report a map error', /Census Bureau/]]) {
+    m = mark(page);
+    await map.getByRole('button', {name}).click();
+    const d = page.getByRole('dialog'), text = await textOf(d);
+    assert.match(text, /not available here/, name);
+    assert.match(text, words);
+    await seq.step(page, name.toLowerCase().replace(/ /g, '-'), name + ': it says so', {since: m});
+    await d.getByRole('button', {name: 'OK'}).click();
+  }
+  await act(page, map.getByRole('link', {name: 'Terms of the map'}));
+  assert.match(await textOf(main()), /Maps are drawn from U\.S\. Census Bureau TIGER\/Line® data\. The data is in the public domain/);
+  noNewErrors(e0);
+  seq.write();
+});
+
 test('other cities: New York, Chicago and Phoenix each show their own clinicians, map and time zone, from the results to a booked visit', async () => {
   await fresh();
   const {page, PED} = kit, e0 = errorsMark();

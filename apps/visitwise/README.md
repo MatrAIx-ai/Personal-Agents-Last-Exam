@@ -40,7 +40,7 @@ Visitwise needs Mail beside it, so always use the registry `visitwise.registry.j
 | Reviews and notices | `reviews.submit`, `.update`, `.mine`; `notices.list`, `.mark_read`, `.outbound` |
 | Account | `account.get`, `.update`; `preferences.update`; `session.sign_up`, `.sign_in`, `.sign_out`, `.request_password_reset`, `.reset_password` |
 
-What Zocdoc has and an offline App cannot do (its phone and chat assistants, the app stores, joining as a practice) keeps its place on the page and says so when clicked. [`evidence/functions.md`](evidence/functions.md) lists every function of the reference and where ours is.
+What Zocdoc has and an offline App cannot do (its phone and chat assistants, the phone app, joining as a practice, messages to an office, uploads, the video room) keeps its place on the page and says so when clicked. [`evidence/functions.md`](evidence/functions.md) lists every function of the reference and where ours is.
 
 ### Rules a task depends on
 

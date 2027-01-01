@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const {Sequence} = require('../support/browser.cjs');
 const {kit, call, ok, soon, event, fresh, esc, dayLabel, localDateOf, timeText, timeRe, act, go, pathOf, paramsOf, h1, main, textOf, errorsMark, noNewErrors, lastCall, committed, bookCard, dayCell, gridLabels,
-  openCount, savedIds, openDays, slotState, pickSlot, bookable, bookOne, intakeFor, holdOf, appointment, mark, idle, vtext} = require('../support/kit.cjs');
+  openCount, savedIds, openDays, slotState, pickSlot, bookable, bookOne, intakeFor, holdOf, appointment, mark, callsSince, idle, vtext} = require('../support/kit.cjs');
 
 const card = title => kit.page.locator('.ap-card').filter({has: kit.page.getByRole('heading', {name: title, exact: true})});
 const upcoming = async () => (await ok('appointments.list', {when: 'upcoming'})).appointments.filter(a => a.status === 'booked');
@@ -232,6 +232,65 @@ test('visit history in words: every history row is a sentence from the App, with
     for (const r of rows) assert.ok(!/\b[a-z]+_[a-z_]+\b/.test(r) && !/\b(pat|appt|person|slot|hold)-/.test(r) && !/by visitwise\b/.test(r), a.id + ': ' + r);
   }
   noNewErrors(e0);
+});
+
+// What needs a practice, a file or a camera at the other end keeps its place, and a click says in plain words that it is not
+// available here and what to do instead. Nothing is sent, and no file picker opens.
+test('not available here: a message to the office, a form, a photo of the card, the video room and the app’s code each say so where they belong', async () => {
+  await fresh();
+  const {page} = kit, e0 = errorsMark();
+  const seq = new Sequence('not-available', 'What keeps its place and says that it is not available here');
+  let pickers = 0;
+  const picker = () => { pickers++; };
+  page.on('filechooser', picker);
+  const says = async (button, words, step) => {
+    const before = page.url(), m = mark(page), open = await page.getByRole('dialog').count();
+    await act(page, button);
+    const d = page.getByRole('dialog').last(), text = await textOf(d);
+    assert.equal(await page.getByRole('dialog').count(), open + 1);
+    assert.match(text, /not available here/);
+    for (const w of words) assert.match(text, w);
+    assert.deepEqual([page.url(), callsSince(page, m).length], [before, 0], 'and does nothing else');
+    if (step) await seq.step(page, ...step, {since: m});
+    await d.getByRole('button', {name: 'OK'}).click();
+  };
+  const a = (await upcoming()).find(x => x.visit_type === 'in_person');
+  await go('/appointments/' + a.id);
+  assert.equal(await page.getByRole('button', {name: 'Join video visit'}).count(), 0, 'no video room on a visit in person');
+  await says(page.getByRole('button', {name: 'Message the office'}), [/note for the office/, /call the office/], ['message', 'A visit, Message the office: what to do instead']);
+  await says(card('Answers for the office').getByRole('button', {name: 'Upload a form'}), [/Type your answers/], ['form', 'Answers for the office, Upload a form']);
+  await go('/messages');
+  await says(page.getByRole('button', {name: 'Message an office'}), [/cannot read messages/]);
+  await go('/account/insurance');
+  await says(page.getByRole('button', {name: 'Upload a photo of your card'}), [/member ID and the group number/], ['card', 'Insurance, Upload a photo of your card']);
+  await act(page, page.getByRole('button', {name: 'Add insurance'}));
+  await says(page.getByRole('dialog', {name: 'Add insurance'}).getByRole('button', {name: 'take a photo of it'}), [/member ID and the group number/]);
+  await act(page, page.getByRole('dialog', {name: 'Add insurance'}).getByRole('button', {name: 'Never mind'}));
+  await go('/');
+  await says(page.getByRole('button', {name: 'QR code for the phone app'}).first(), [/runs in the browser/], ['code', 'The home page, the QR code of the phone app']);
+
+  // A video visit, booked by an Agent, offers its room.
+  const found = (await ok('search', {visit_type: 'video', metro: kit.H.metro.id})).results;
+  let visit = null;
+  for (const x of found) {
+    const s = await pickSlot(x.provider.id, x.location.id, {after: 3, visitType: 'video'});
+    if (!s) continue;
+    const me = kit.H.patients[0], g = await ok('providers.get', {provider_id: x.provider.id, patient_id: me.id}), reason = g.visit_reasons.find(v => v.video_ok && v.new_patient_ok && !v.ages);
+    if (!reason) continue;
+    const write = async (name, args) => { const r = await call(name, {...args, request_id: 'gui-video-' + name, expected_version: (await ok('household.get')).version}); assert.equal(r.status, 'committed', JSON.stringify(r).slice(0, 300)); return r; };
+    const hold = (await write('slots.hold', {slot_id: s.slot.slot_id, patient_id: me.id, visit_reason_id: reason.id})).hold, answers = {};
+    for (const q of (await intakeFor(x.provider.id)).filter(y => y.required)) answers[q.id] = q.kind === 'yes_no' ? false : q.kind === 'choice' ? q.options[0] : 'None';
+    visit = (await write('appointments.book', {hold_id: hold.hold_id, patient_id: me.id, visit_reason_id: reason.id, self_pay: true, intake_answers: answers})).appointment;
+    break;
+  }
+  assert.ok(visit, 'a video visit near home');
+  await go('/appointments/' + visit.id);
+  assert.match(await textOf(card('Visit')), /Video visit/);
+  await says(card('Visit').getByRole('button', {name: 'Join video visit'}), [/no video room/, /move or cancel it here/], ['video', 'A video visit, Join video visit']);
+  page.off('filechooser', picker);
+  assert.equal(pickers, 0);
+  noNewErrors(e0);
+  seq.write();
 });
 
 test('independent update: Infra opens and closes slots and an Agent saves a provider while the page is open; the page shows them on its next read', async () => {

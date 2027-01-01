@@ -75,8 +75,11 @@ links of notices), and an unknown record has its own page with a way on.
 - **Filters lead somewhere.** They offer the values the App counted for this search (`filter_options`).
 - **Logging in is page state.** The App is told an email address. A password is checked for its length in the field and is
   never sent or kept; the page says so.
-- **What cannot exist offline stays where the reference has it and says so**: the care assistant, the phone assistant, the
-  app stores, social accounts, and joining as a practice (`data-nothere`).
+- **What cannot exist offline stays where the reference has it and says so**, with what to do instead: the care assistant,
+  the phone assistant, the phone app and its code, social accounts, joining as a practice, messages to an office, form and
+  card uploads, the video room, the device's location, and outside maps (`data-nothere`; the texts are `NOT_HERE` in
+  `src/links.js`). Only advertising labels (sponsored rows, top practice, Patient Choice) are left out.
+- **The map works from the keyboard**: arrow keys, + and −, Home, End, Page Up and Page Down, listed under "Keyboard shortcuts".
 
 ## Sources
 

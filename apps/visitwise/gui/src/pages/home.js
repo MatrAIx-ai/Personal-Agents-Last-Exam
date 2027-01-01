@@ -12,7 +12,7 @@ import {localDate, daysBetween, dateShort, count, instantDay, timeTz, inWords} f
 import {specialtyIcon, statusLabel, BRAND} from '../meta.js';
 import {setSpecialties} from '../shell.js';
 import {signedIn} from '../session.js';
-import {NOT_HERE, storeBadges} from '../links.js';
+import {NOT_HERE, appCode, storeBadges} from '../links.js';
 import {navigate} from '../router.js';
 
 const CARDS = 10;
@@ -138,7 +138,7 @@ export async function homePage(ctx) {
       prop('prop-book', 'Pick a time and book it online', 'See open times', searchHref({zip, from: today, to: today}))));
 
   const app = h('section', {class: 'home-app', 'aria-labelledby': 'app-title'}, h('div', {class: 'home-app-inner'},
-    h('div', {class: 'home-app-text'}, h('h2', {id: 'app-title'}, 'Every visit,', h('br'), ' in your pocket'), h('p', {}, 'Search, book and keep track of your family’s visits from your phone.'), storeBadges()),
+    h('div', {class: 'home-app-text'}, h('h2', {id: 'app-title'}, 'Every visit,', h('br'), ' in your pocket'), h('p', {}, 'Search, book and keep track of your family’s visits from your phone.'), h('div', {class: 'app-get'}, appCode(), storeBadges())),
     h('img', {class: 'home-app-art', src: '/art/app-phone.svg', alt: '', width: 696, height: 570})));
 
   const practices = h('section', {class: 'home-two', 'aria-labelledby': 'prac-title'}, h('img', {src: '/art/practice-desk.svg', alt: '', width: 696, height: 475}),

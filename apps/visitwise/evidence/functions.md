@@ -2,7 +2,7 @@
 
 From the five public Zocdoc pages saved from the author's own browser session on 2026-12-18 (home, search results, one profile, the specialty list, one specialty in a city), opened offline. Repeated rows (doctor cards, day cells, city links) are one line. No saved page shows what a signed-in account sees; those functions follow from what the public pages link to and from the reviews.
 
-86 rows: 78 work, in full or in part; 4 keep their place and say they are not available here; 4 are left out, each with its reason.
+90 rows: 79 work, in full or in part; 10 keep their place and say they are not available here; 1 is left out, with the reason.
 
 **Status**
 - **Works**: it does the job, on the App's own data.
@@ -26,7 +26,7 @@ From the five public Zocdoc pages saved from the author's own browser session on
 | Footer, five columns | the same columns and order | Works | each opens a page |
 | The Paper Gown, The Script, Tech Blog, Press, Careers | `/about/stories`, `practice-resources`, `tech-blog`, `press`, `careers` | Works, ours differs | one honest page each: there are no articles, posts or jobs |
 | Zo, the AI phone assistant; EHR partner; Developers; Health Systems | the same entries | Says so | services for practices, which cannot exist offline |
-| App Store, Google Play, QR code | the store buttons | Says so | no phone app; the site works on a phone. The QR code is left out: it would lead nowhere |
+| App Store, Google Play, QR code | the store buttons, and a drawing in the code's place | Says so | there is no phone app; the site works on a phone. The drawing is no code: a real one would lead nowhere |
 | Terms, Privacy, Consumer Health, privacy choices | `/about/terms`, `/about/privacy`, `/about/consumer-health` | Works | our own text |
 | Site map | Site map menu, nine directories | Works | |
 | Social links | five icons | Says so | no accounts to link to |
@@ -63,8 +63,10 @@ From the five public Zocdoc pages saved from the author's own browser session on
 | Day cells, More, Next available | the same | Works | |
 | In-person / Video tabs over the days | one grid; the filter and the profile separate them | Works, ours differs | each open time says its kind on the profile |
 | Sponsored rows and badge tooltip, Top practices tag, Patient Choice badge | — | Left out | paid or editorial labels we cannot give truthfully |
-| Map: numbered pins, zoom, current location, Expand map | numbered pins, zoom, Re-center, Expand map | Works, ours differs | the base map is our own from Census data; Re-center goes back to the first view, since the site does not ask for the device's position |
-| Google's keyboard help, terms, report an error, open in Maps | — | Left out | they belong to Google Maps |
+| Map: numbered pins, zoom, Expand map | the same, and Re-center | Works, ours differs | the base map is our own from Census data |
+| Map: keyboard shortcuts, terms | the same two, at the bottom of every map | Works | the arrow keys, + and −, Home, End, Page Up and Page Down work as listed; Terms opens the page about our maps |
+| Map: current location | the same button | Says so | the site does not ask a device where it is; a search starts from the ZIP on the profile or the place typed |
+| Map: open in Google Maps, report a map error | Open in Maps, Report a map error | Says so | no outside site is opened; Get directions copies the address. Census files cannot be corrected through the site |
 | Pages | the same | Works | |
 
 ## Doctor profile
@@ -116,10 +118,12 @@ From the five public Zocdoc pages saved from the author's own browser session on
 | Care team: saved and seen clinicians, next and last visit | `/care-team` | Works |
 | Messages: topics, unread, mark as read | `/messages` | Works |
 | Insurance: add, edit, switch, end, remove | `/account/insurance` | Works |
-| Photo of the insurance card | — | Left out: the App keeps no files, and a card photo is sensitive |
+| Photo of the insurance card | on the Insurance page and in Add insurance | Says so: the App keeps no files, and a card photo is sensitive; the member ID is typed instead |
 | Family: add, edit, remove, responsible adult | `/account/family` | Works |
 | Fees | `/account/fees` | Works: the terms are Visitwise's own, nothing is paid |
 | Profile: contact details, address, where searches start | `/account/profile` | Works |
 | Settings: reminders, review requests, news; password; log out | `/account/settings` | Works; text messages are kept as a choice and the page says they cannot be sent |
 | Log in, sign up, forgotten password | `/login`, `/signup`, `/password` | Works; a password is never sent to the App, and the pages say so |
-| Video visit room, message to the doctor, medical forms upload | — | Left out: they need the practice at the other end |
+| Message to the doctor's office | on a visit's page and on Messages | Says so: no office is at the other end; an upcoming visit takes a note for the office |
+| Joining a video visit | Join video visit, on the page of an upcoming video visit | Says so: there is no video room |
+| Uploading a medical form | beside the answers for the office, on an upcoming visit | Says so: the App keeps no files; the questions are answered on the page |

@@ -410,7 +410,7 @@ export async function bookPage(ctx) {
         h('p', {}, time(hold.start) + ' – ' + timeTz(hold.end, tz)))),
       h('div', {class: 'summary-line'}, icon(parsed.visit_type === 'video' ? 'video' : 'pin', 'icon'), h('div', {},
         h('p', {class: 'summary-strong'}, parsed.visit_type === 'video' ? 'Video visit' : prov.practice.name),
-        h('p', {}, parsed.visit_type === 'video' ? 'The practice sends the link before the visit.' : addressText(loc)))),
+        h('p', {}, parsed.visit_type === 'video' ? 'From wherever you are.' : addressText(loc)))),
       h('div', {class: 'summary-line'}, practiceMark(prov.practice.mark, {size: 22}), h('p', {}, prov.practice.name + ' · ' + ((loc && loc.phone) || prov.practice.phone || 'Phone not listed')))));
 
   const node = h('div', {class: 'book-page'},
