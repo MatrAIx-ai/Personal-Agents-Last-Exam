@@ -4,6 +4,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
+const scope = require('./scope.cjs');
 const root = path.resolve(__dirname, '..', '..') + path.sep;
 
 const ID = 'rst-test-1', NAME = 'Test Grill, Harbor fish taco', TODAY = '2026-11-18', BANANA = 'fdc-173944';
@@ -21,7 +22,9 @@ function withFood(run) {
     const [food] = data.unpack({nutrient_ids: ids.join(' '), releases: [{id: 'test-tables'}],
       foods: [{id: ID, r: 0, name: NAME, s: 'Harbor Fish Taco, Tacos & More', c: 'meals-sides', per: 'serving', n: ids.map(id => VALUES[id] ?? '').join(','), p: [['serving', null]]}]});
     d.releases.set('test-tables', {id: 'test-tables', dataset: 'Test tables'});
-    d.foodList.push(food); d.foods.set(ID, food);
+    // The whole catalog with the long tests; else every eighth food and the ones in the two diaries, which is enough to rank among.
+    const eaten = new Set([BANANA, ...[require('../../seeds/default.json'), require('../../fixtures/minimal.json')].flatMap(s => JSON.stringify(s).match(/(fdc|rst)-\d+/g))]);
+    d.foodList.splice(0, d.foodList.length, ...d.foodList.filter((x, i) => scope.all || i % 8 === 0 || eaten.has(x.id)), food); d.foods.set(ID, food);
     return run(require('../harness.cjs').fixture);
   } finally {
     other = mine().map(k => [k, require.cache[k]]);

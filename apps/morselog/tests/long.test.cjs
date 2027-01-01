@@ -4,6 +4,7 @@
 require('./workflows/scope.cjs').all = true;
 require('./workflows/model.cjs');
 require('./workflows/foods.cjs');
+require('./workflows/no-weight.cjs');
 require('./workflows/meals.cjs');
 require('./workflows/reports.cjs');
 require('./workflows/sharing.cjs');
