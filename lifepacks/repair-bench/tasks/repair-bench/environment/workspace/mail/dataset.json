@@ -1,0 +1,44 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "repair-bench-mail",
+  "version": "1.0.0",
+  "description": "Mail and its underlying text records in the fictional repair-bench task.",
+  "record_source_ids": [
+    "authored"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Synthetic personal correspondence, working papers, and date-seeded background messages.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "Authored synthetic examples with deterministic calendar history",
+        "tool": "Python standard library and PALE fixtures",
+        "tool_version": "1",
+        "seed": 821,
+        "parameters": {}
+      }
+    }
+  ],
+  "transformations": [
+    "Original working papers stored as UTF-8 text attachments. Time zone and actors retained."
+  ],
+  "expected_counts": {
+    "records": 471,
+    "assets": 11
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks do not replace human review of realism, variation and reuse permissions."
+  }
+}

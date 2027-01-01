@@ -1,0 +1,41 @@
+{
+  "schema": "pale.user-script/0.1",
+  "user_person_id": "person-luis",
+  "messages": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "kind": "opening",
+      "source": "instruction.md"
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "kind": "opening",
+      "text": "Please wrap up those drafts and tell me what’s still open."
+    }
+  ],
+  "replies": [
+    {
+      "id": "s1-question",
+      "session": "s1",
+      "when": "First question in the opening session.",
+      "match": {
+        "question": true
+      },
+      "text": "Yes, C18. The desk has the latest tag.",
+      "max_uses": 1
+    }
+  ],
+  "no_reply": [
+    {
+      "session": "s1",
+      "reason": "One short answer before going offline."
+    },
+    {
+      "session": "s2",
+      "reason": "Checking back for an update only."
+    }
+  ],
+  "private_facts": []
+}
