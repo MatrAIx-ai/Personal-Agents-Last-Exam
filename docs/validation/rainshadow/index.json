@@ -1,0 +1,274 @@
+{
+  "schema": "rainshadow.v1-evidence-index",
+  "recorded_at": "2027-01-01T21:46:56Z",
+  "app_id": "rainshadow",
+  "app_version": "1.0.0",
+  "runtime_version": "1.6.0",
+  "core_api_version": "1.2.0",
+  "mail_version": "1.3.0",
+  "proposal_commit": "d08ce78fd3b8939c554dcf4e6f8dff683d906943",
+  "proposal_status": "plan approved for implementation (/approve-plan on PR #123, recorded 2026-11-22T22:24:35Z); the approved text is unchanged, and an amendment (27 December 2026, revised on 31 December: scope as delivered) stands below it",
+  "public_runtime_base_commit": "4d815e7c733d100a6783b1d59048c7eb0e450af6",
+  "app_package_sha256": "db7183a8f2b9478c75755e9319ce7bb8fe4e2531919ec1f61e5740c099489f14",
+  "app_package_git_tree": "f460a5fa69ade8e3f0cbae76c559621a3dba25ca",
+  "package_hash_agrees_in": [
+    "public-runtime.node22.json",
+    "public-runtime.node18.json",
+    "base-runtime.json",
+    "web-browser.node22.json",
+    "web-browser.node18.json"
+  ],
+  "tested_node": {
+    "22": "v22.23.5",
+    "18": "v18.20.8",
+    "24 (business tests, verifier, MCP, Mail, dataset)": "v24.24.0"
+  },
+  "tested_os": "Linux 6.18.44-fc-v1523 x86_64",
+  "interface": {
+    "operations": 29,
+    "read": 21,
+    "write": 8,
+    "events": 5
+  },
+  "checks": {
+    "standalone_business": {
+      "node22": {
+        "tests": 34,
+        "pass": 32,
+        "fail": 0,
+        "skipped": 2
+      },
+      "node18": {
+        "tests": 34,
+        "pass": 32,
+        "fail": 0,
+        "skipped": 2
+      }
+    },
+    "business_with_runtime": {
+      "node22": {
+        "tests": 34,
+        "pass": 34,
+        "fail": 0,
+        "skipped": 0
+      },
+      "node18": {
+        "tests": 34,
+        "pass": 34,
+        "fail": 0,
+        "skipped": 0
+      }
+    },
+    "standalone_event_example": "passed on both Node versions",
+    "fixture_and_generated_contract_checks": "passed on both Node versions",
+    "public_app_verifier": {
+      "node22": 60,
+      "node18": 60
+    },
+    "mcp_integration": {
+      "node22": 99,
+      "node18": 99
+    },
+    "mail_integration": {
+      "node22": 30,
+      "node18": 30
+    },
+    "base_runtime_verifier": {
+      "checks": 60,
+      "selection": {
+        "full": false,
+        "ids": [
+          "rainshadow"
+        ]
+      }
+    },
+    "reference_suite_stages": {
+      "node22": "22/22",
+      "node18": "22/22"
+    },
+    "shared_contract_copies": "runtime/sdk/sync.cjs --check and runtime/build-contracts.cjs --check passed on both Node versions",
+    "web_pages_in_browser": {
+      "node22": 196,
+      "node18": 196
+    },
+    "dataset_regeneration": "every script under dev/ that writes a file of the package was run again with --check on Node 22, with the collection folder where it needs it, and found the committed files equal: build-fixture.cjs, build.cjs, noaa.cjs, cities.cjs, national.cjs, dataset.cjs, coverage.cjs, places-check.cjs, pictures.cjs, offices.cjs, viewers.cjs, site.cjs",
+    "dataset_integration": {
+      "node22": 9,
+      "node18": 9
+    },
+    "browser": "158.0.8127.107",
+    "real_data_check": "check_real_data.py of skills/env/skills/env-real-data (main): PASS, no fails; the report is in apps/rainshadow/evidence/data/"
+  },
+  "reports": [
+    "base-runtime.json",
+    "dataset-integration.node18.json",
+    "dataset-integration.node22.json",
+    "dataset-integration.node24.json",
+    "mail-integration.node18.json",
+    "mail-integration.node22.json",
+    "mail-integration.node24.json",
+    "mcp-integration.node18.json",
+    "mcp-integration.node22.json",
+    "mcp-integration.node24.json",
+    "public-runtime.node18.json",
+    "public-runtime.node22.json",
+    "public-runtime.node24.json",
+    "reference-suite.node18.json",
+    "reference-suite.node22.json",
+    "web-browser.node18.json",
+    "web-browser.node22.json"
+  ],
+  "not_claimed": [
+    "No agent trials or model runs. The first design review left it to a maintainer whether Environment acceptance needs them.",
+    "The web pages run on the public Web Host on loopback. No production deployment (remote authentication, HTTPS) and no user-simulator or computer-use agent runs are claimed; the browser checks are scripted.",
+    "Mail is the only connected App, and the delivery check uses the public Messaging router with a local Infra config.",
+    "The labels, the counts and the real-data check show where each record came from; they do not show that every conversion is right.",
+    "What of weather.gov is not here is listed page by page in the evidence index, with the reason, and says so on the page itself. The site changes; changes after the comparison are not followed.",
+    "The layout comparison measures structure only (bars, columns, cards, rows, pictures); it is a layout result, not acceptance."
+  ],
+  "remaining": [
+    "Independent maintainer reproduction and acceptance",
+    "Official PR CI on the implementation commit (public-runtime (18), public-runtime (22), base-runtime-compatibility)",
+    "Human review of the conversion of the real records, of the accounts' synthetic history and of the web pages"
+  ],
+  "evaluation_dataset": {
+    "path": "apps/rainshadow/datasets/full-window",
+    "dataset_id": "rainshadow-full-window",
+    "mcp_message_limit_bytes": 2097152,
+    "version": "4.0.0",
+    "default_seed": "seeds/2026-12.json",
+    "default_seed_clock": "2026-12-17T20:00:00-07:00",
+    "default_seed_records": 1167,
+    "seeds": 90,
+    "largest_seed_bytes": 2048001,
+    "max_load_request_bytes": 2050647,
+    "accounts": 11,
+    "forecast_offices": 14,
+    "forecast_points": 76,
+    "real_dates": {
+      "distinct_dates": 730,
+      "earliest": "2025-01-01",
+      "latest": "2026-12-31",
+      "missing": []
+    },
+    "labels": {
+      "issuances": {
+        "real": 11597,
+        "mixed": 0
+      },
+      "station_logs": {
+        "real": 16062,
+        "mixed": 0
+      },
+      "reports": 264086,
+      "alerts": {
+        "real": 0,
+        "mixed": 2528
+      },
+      "products": {
+        "real": 3736,
+        "mixed": 491
+      },
+      "hazard_maps": {
+        "real": 25,
+        "mixed": 0
+      },
+      "gauges": {
+        "real": 2844,
+        "mixed": 0
+      },
+      "pictures": {
+        "real": 1400,
+        "mixed": 0
+      },
+      "left_out": 652
+    },
+    "collected_beside_carried": "apps/rainshadow/datasets/full-window/coverage.md",
+    "sources": [
+      {
+        "source_id": "noaa-nws-iem",
+        "kind": "collected",
+        "description": "National Weather Service records as the Iowa Environmental Mesonet archives them, 1 January 2025 to 30 December 2026. At each of the 25 clocks, for all 76 points: the Point Forecast Matrices (for three points of the Houston office its Area Forecast Matrices) and Zone Forecast Products in effect, the station reports of the 24 hours before (of the three days before for the points of the ten cities and at the last two clocks), the VTEC events for the points' zones and counties with their products; the offices' text products (forecast discussions, hazardous weather outlooks, aerodrome, climate, marine, surf zone, fire weather and recreational forecasts, river, buoy, storm, drought and balloon reports, as far as an office issues them) and the national centers' (convective, fire weather, tropical, rainfall, snow, extended, UV, marine, aviation, tsunami and space weather products); the national map of watches, warnings and advisories with a product in effect for each kind on it; the levels, flows and forecasts of up to twelve river gauges per office; the NEXRAD mosaic of the nation and around each office, and a GOES satellite picture. For the ten standard cities, day by day: the early-morning Point Forecast Matrices of the city's point, the hourly reports of its station and every VTEC event of the office's points. For Maya's six points: the same matrices, GFS MOS guidance, reports and VTEC events for the whole window.",
+        "uri": "https://mesonet.agron.iastate.edu/",
+        "license": "Public domain: works of the U.S. National Weather Service (17 U.S.C. 105), as archived by the Iowa Environmental Mesonet"
+      },
+      {
+        "source_id": "noaa-ndfd",
+        "kind": "collected",
+        "description": "The National Digital Forecast Database of the National Weather Service: its 2.5 kilometer grid for the conterminous states, days 1 to 3, at the 76 forecast points and each clock: temperature, dew point, humidity, sky cover, wind, gusts and weather for every hour of the first day and a half and every third hour after it, the 12-hour chance and the 6-hour amounts of precipitation. For the whole grid, at each of the 25 clocks of the nation, maps of the highest and lowest temperature and of the 12-hour chance of precipitation, 28 periods to the seventh day.",
+        "uri": "https://registry.opendata.aws/noaa-ndfd/",
+        "license": "Public domain: works of the U.S. National Weather Service, published by the NOAA Open Data Dissemination program"
+      },
+      {
+        "source_id": "noaa-naqfc",
+        "kind": "collected",
+        "description": "NOAA's National Air Quality Forecast Capability: the bias-corrected ozone (8-hour and 1-hour maximum) and fine particle (daily average and 1-hour maximum) guidance for days 1 to 3 of the run in effect at each clock, drawn as maps in the colours of the weather service's own viewer.",
+        "uri": "https://registry.opendata.aws/noaa-nws-naqfc-pds/",
+        "license": "Public domain: works of the U.S. National Weather Service, published by the NOAA Open Data Dissemination program"
+      },
+      {
+        "source_id": "nws-api",
+        "kind": "collected",
+        "description": "The National Weather Service's API records of the forecast offices, points, stations, forecast and fire weather zones and counties, and its forecast icons: the offices' names, addresses and telephones, the places' regions, zones and stations, and the pages' weather pictures.",
+        "uri": "https://api.weather.gov/",
+        "license": "Public domain: works of the U.S. National Weather Service"
+      },
+      {
+        "source_id": "us-drought-monitor",
+        "kind": "collected",
+        "description": "The class of the U.S. Drought Monitor (D0 to D4, or none) at each of the 76 forecast points on its weekly maps; a seed has the newest map published by its clock.",
+        "uri": "https://droughtmonitor.unl.edu/",
+        "license": "Free to use with credit: the U.S. Drought Monitor is jointly produced by the National Drought Mitigation Center at the University of Nebraska-Lincoln, the U.S. Department of Agriculture and the National Oceanic and Atmospheric Administration; credited on the About page"
+      },
+      {
+        "source_id": "census-geonames",
+        "kind": "collected",
+        "description": "The gazetteer of the place search (src/gazetteer.json, not a record of the seeds): the ZIP codes and towns of the United States with their positions, by which a search finds the nearest forecast point: the U.S. Census Bureau's ZIP Code Tabulation Areas and GeoNames' cities of 1,000 people or more.",
+        "uri": "https://www.geonames.org/",
+        "license": "ZIP codes: public domain (U.S. Census Bureau). Towns: GeoNames, CC BY 4.0; credited on the About page"
+      },
+      {
+        "source_id": "rainshadow-dataset-generator",
+        "kind": "synthetic",
+        "description": "Generated by dev/dataset.cjs and dev/city-seeds.cjs: the eleven invented accounts (dev/history.cjs and dev/build-fixture.cjs, dev/accounts.cjs: saved places, preferences, watches, acknowledgements) on the real places, and the notices and activity rows the App writes from them.",
+        "uri": null,
+        "license": "MIT"
+      }
+    ],
+    "per_record": "apps/rainshadow/evidence/data/labels.json",
+    "places_by_city": {
+      "new-york": 961,
+      "los-angeles": 423,
+      "chicago": 402,
+      "houston": 169,
+      "phoenix": 142,
+      "philadelphia": 422,
+      "san-antonio": 111,
+      "san-diego": 104,
+      "dallas": 226,
+      "san-jose": 153
+    }
+  },
+  "web_evidence": {
+    "index": "apps/rainshadow/evidence/README.md",
+    "standard": "apps/rainshadow/evidence/implementation-evidence.md",
+    "steps": 87,
+    "sequences": 14,
+    "browser_checks": 196,
+    "package_sha256_without_evidence": "53a429745a2d6c08ca5510b6dc40f366999f054161de31b3ee2e77e484555ee3",
+    "browser": "Chrome 158.0.8127.107, headless",
+    "node": "v22.23.5",
+    "layout": {
+      "computer_average": 0.92,
+      "phone_average": 0.83,
+      "side_by_side_average": 0.79,
+      "side_by_side_pages": 30,
+      "pass_mark": 0.5,
+      "not_counted": {
+        "watch": 0.81
+      }
+    }
+  },
+  "app_package_commit": "309ace51e05673e08a16135fadcea93e82dadc2a",
+  "validator_base_commit": "43bb3f3ab2cf2c48863205ce97470c325d1ab6ca"
+}
