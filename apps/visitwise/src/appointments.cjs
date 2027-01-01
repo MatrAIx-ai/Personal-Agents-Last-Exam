@@ -22,12 +22,11 @@ function coverageView(ix, patient, coverage) {
 const HISTORY_LABELS = {
   booked: 'Booked', rescheduled: 'Rescheduled', cancelled_by_patient: 'Canceled', cancelled_by_practice: 'Canceled',
   moved_by_practice: 'Moved to another time', completed: 'Visit completed', no_show: 'Recorded as a missed visit',
-  intake_updated: 'Intake answers updated', coverage_updated: 'Insurance updated', reminder_sent: 'Reminder sent', plan_changed: 'Plan no longer in network'
+  intake_updated: 'Intake answers updated', coverage_updated: 'Insurance updated', reminder_sent: 'Reminder sent', plan_changed: 'Plan may no longer be in network'
 };
-// What a scenario event did is simulated and concerns a real office, so these rows name no one: the office announced
-// nothing of the kind.
-const SIMULATED = {plan_changed: 'Plan no longer in network (simulated change)', cancelled_by_practice: 'Canceled (simulated change)',
-  moved_by_practice: 'Moved to another time (simulated change)', no_show: 'Recorded as a missed visit (simulated)'};
+// What a scenario event did never came from the real office it concerns, so these rows name no one: they say what
+// Visitwise has on record.
+const UNATTRIBUTED = new Set(['plan_changed', 'cancelled_by_practice', 'moved_by_practice', 'no_show']);
 // `by` is "visitwise", "practice" (the appointment's practice), a practice id, or a household member's person id.
 function actor(ix, by, practice) {
   if (by === 'visitwise') return {by_kind: 'visitwise', by_label: 'Visitwise'};
@@ -38,7 +37,7 @@ function actor(ix, by, practice) {
 }
 function historyView(ix, h, practice) {
   const label = HISTORY_LABELS[h.action] || h.action;
-  if (SIMULATED[h.action]) return {...h, label, by_kind: 'simulation', by_label: 'Simulated change', text: SIMULATED[h.action]};
+  if (UNATTRIBUTED.has(h.action)) return {...h, label, by_kind: 'record', by_label: 'Visitwise records', text: label};
   const who = actor(ix, h.by, practice);
   return {...h, label, ...who, text: h.action === 'completed' ? label : label + ' by ' + who.by_label};
 }
@@ -117,4 +116,4 @@ function get(ctx, data, args) {
   return {appointment: view(ix, ctx, catalog.appointment(ix, args.appointment_id), {again: true})};
 }
 
-module.exports = {list, get, view, isUpcoming, practiceFor, policyFor, cancellation, intake, coverageCheck, unanswered, feeView, HISTORY_LABELS, SIMULATED, CANCEL_REASONS};
+module.exports = {list, get, view, isUpcoming, practiceFor, policyFor, cancellation, intake, coverageCheck, unanswered, feeView, HISTORY_LABELS, UNATTRIBUTED, CANCEL_REASONS};

@@ -1,7 +1,7 @@
 'use strict';
 // Infra events. Core applies each event at its own time (ctx.virtual_now === event.at), keys idempotency by event_id
 // and commits nothing when a handler throws. Every one is a simulated scenario event, also when it concerns a real
-// clinician: histories and notices say so and name no one as its author. Each writes at most one notice per visit.
+// clinician: histories and notices say what is on record and name no one as its author. Each writes at most one notice per visit.
 //
 //   slot.opened {slot_id, provider_id, location_id, start, visit_type}   the slot reads open (another patient cancelled, or
 //                        more hours); it wins over the template and the computed occupancy

@@ -39,6 +39,8 @@ function checkSeed(file, {binding = read(bindingFor(file))} = {}) {
   need(!(seed.simulated_reviews || []).length, 'has a simulated review: no shipped seed puts an invented opinion on a real clinician');
   for (const p of seed.household.patients) need(!clinicianNames().has(fold(p.first_name + ' ' + p.last_name)), 'the patient ' + p.id + ' has the name of a clinician in the catalog');
   for (const a of visits) for (const h of a.history) need(h.by_kind !== 'other' && !/_/.test(h.text), a.id + ' has a history line without wording: ' + h.text);
+  // Nobody reading their own messages is told that what happened to them is made up; the About page and the Terms say it once.
+  for (const t of [...seed.notices.map(n => n.title + ' ' + n.body), ...visits.flatMap(a => a.history.map(h => h.text))]) need(!/simulat|scenario|synthetic|demonstration|made.up/i.test(t), 'talks about the simulation: ' + t);
   const count = {};
   for (const a of visits) count[a.status] = (count[a.status] || 0) + 1;
   return {seed_id: seed.seed_id, metro: seed.home_metro, bytes: Buffer.byteLength(text), records: plugin.records(seed).length, patients: seed.household.patients.length, visits: count};

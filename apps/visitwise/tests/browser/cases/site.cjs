@@ -346,7 +346,33 @@ test('home page: two rows of real clinicians, the city and visit-reason lists op
   noNewErrors(e0);
 });
 
-test('help: the search box filters the answers, topics open, and the pages say what is simulated', async () => {
+// One statement that the site is a demonstration, in full, on two pages; every other page speaks as a booking site does.
+const TEST_TALK = /simulat|demonstration|made up|scenario|synthetic|fictional|not a real|real (office|visit)|this run/i;
+test('the demonstration is stated on About and in the Terms, which every footer links to, and on no other page', async () => {
+  await fresh();
+  const {page} = kit, e0 = errorsMark(), past = (await ok('appointments.list', {when: 'past'})).appointments, upcoming = (await ok('appointments.list', {when: 'upcoming'})).appointments;
+  for (const r of ['/about', '/about/terms']) {
+    await go(r);
+    const t = await textOf(main());
+    assert.match(t, /This is a demonstration site/, r);
+    assert.match(t, /nothing you book, cancel or write here reaches a doctor’s office/, r);
+    assert.match(t, /clinicians, practices and hospitals are real and come from public records/, r);
+    assert.match(t, /open times, cancellation terms, fees and questions before a visit are made up\. So are some of the insurance networks/, r);
+  }
+  const of = s => past.find(a => a.status === s), one = [of('no_show'), of('cancelled_by_practice'), past.find(a => a.moved_by_practice), past.find(a => a.fee), upcoming[0]].filter(Boolean);
+  assert.ok(one.length >= 4, 'visits with a fee, a change and a cancellation');
+  for (const r of ['/', '/search', '/doctor/' + upcoming[0].provider.id, '/practices/' + upcoming[0].practice.id, '/specialties', '/insurance', '/appointments', '/appointments?tab=past', '/messages', '/messages?n=400', '/care-team', '/account/insurance',
+    '/account/fees', '/account/settings', '/password', '/how-it-works', '/help', '/help/insurance', '/help/changes', '/about/listings', '/about/verified-reviews', '/about/press', '/about/careers', '/about/contact', '/about/practices', '/about/privacy',
+    '/about/consumer-health', '/about/app', ...one.flatMap(a => ['/appointments/' + a.id]), '/appointments/' + upcoming[0].id + '/cancel']) {
+    await go(r);
+    const t = await textOf(page.locator('body')), hit = TEST_TALK.exec(t);
+    assert.ok(!hit, r + ' says “' + (hit && t.slice(Math.max(0, hit.index - 60), hit.index + 60)) + '”');
+    assert.equal(await page.locator('footer a[href="/about"]').filter({hasText: 'About this site'}).count(), 1, r + ' links to the statement');
+  }
+  noNewErrors(e0);
+});
+
+test('help: the search box filters the answers, topics open, and the listings page says what comes from public records', async () => {
   const {page} = kit, e0 = errorsMark();
   await go('/help');
   await page.getByRole('searchbox').or(page.getByRole('textbox', {name: /help/i})).first().fill('cancel');
@@ -356,7 +382,7 @@ test('help: the search box filters the answers, topics open, and the pages say w
   await go('/about');
   assert.match(await textOf(main()), /demonstration site/);
   await go('/about/listings');
-  assert.match(await textOf(main()), /simulated/);
+  assert.match(await textOf(main()), /Open times, cancellation terms, fees and the questions before a visit are ours\. No practice has published them/);
   assert.match(await textOf(main()), /Centers for Medicare/);
   noNewErrors(e0);
 });

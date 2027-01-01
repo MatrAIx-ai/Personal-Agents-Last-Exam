@@ -4,16 +4,20 @@ export const BRAND = 'Visitwise';
 // The base map of a city: gui/src/geo/<metro id>.js (Census TIGER/Line, built by tools/build-geo.cjs).
 export const sliceFor = metro => (metro && (metro.metro_id || metro.id || metro)) || 'la';
 
-// Where a clinician's listing comes from, said under the profile and on "How our listings work" (/about/listings).
-// The one place the pages name another site is honest attribution of the listings that came from it.
+// Where a clinician's listing comes from: one line under the profile, which leads to "How our listings work"
+// (/about/listings) with the whole of it. ZOCDOC_NOTE is the one place the pages name another site: honest attribution of
+// the listings that came from it.
 export const SOURCE_NOTES = {
-  zocdoc: 'Name, photo, practice, plans and rating as published on Zocdoc’s public pages, saved December 2026; review texts are reworded. Zocdoc does not endorse Visitwise.',
-  cms: 'Listed from the Doctors and Clinicians file published by the Centers for Medicare & Medicaid Services, which does not endorse Visitwise.',
-  nppes: 'Listed from the National Provider Identifier registry published by the Centers for Medicare & Medicaid Services, which does not endorse Visitwise.'
+  zocdoc: 'Listed from another public directory.',
+  cms: 'Listed from the Doctors and Clinicians file of the Centers for Medicare & Medicaid Services.',
+  nppes: 'Listed from the National Provider Identifier registry of the Centers for Medicare & Medicaid Services.'
 };
-// Cancellation terms are the site's own (simulated); no page says a practice published them.
-export const TERMS_NOTE = BRAND + '’s own booking terms, not ones the office has published. Fees are only noted here; there is nothing to pay.';
-export const LISTING_NOTE = 'Open times on Visitwise are simulated.';
+export const ZOCDOC_NOTE = 'Their name, photo, practice, plans and rating are as published on Zocdoc’s public pages in December 2026; review texts are reworded. Zocdoc does not endorse Visitwise.';
+// The pages speak as a booking site does. That this is a demonstration site, and what is made up, is said once and in full on
+// /about and in the terms (DEMO in pages/info.js), which the footer of every page links to. What follows keeps the pages honest
+// without it: no fee, window, question or unpublished network is put in a practice's or an insurer's mouth.
+export const TERMS_NOTE = BRAND + '’s own booking terms. Fees are noted on your account; nothing is charged here.';
+export const networkNote = name => 'The insurer has not confirmed our network information for ' + name + '. Check with your plan before the visit.';
 export const MAP_NOTE = 'Maps are drawn from U.S. Census Bureau TIGER/Line® data.';
 
 export const VISIT_TYPES = [['in_person', 'In-person visit'], ['video', 'Video visit']];
@@ -53,8 +57,8 @@ export const relationshipLabel = r => RELATIONSHIPS[r] || (r ? r[0].toUpperCase(
 
 export const APPOINTMENT_STATUS = {
   booked: ['Booked', 'ok'], completed: ['Completed', 'done'], cancelled: ['Canceled', 'off'],
-  cancelled_by_patient: ['Canceled', 'off'], cancelled_by_practice: ['Canceled by the practice', 'warn'],
-  patient_cancelled: ['Canceled', 'off'], practice_cancelled: ['Canceled by the practice', 'warn'],
+  cancelled_by_patient: ['Canceled', 'off'], cancelled_by_practice: ['Canceled', 'warn'],
+  patient_cancelled: ['Canceled', 'off'], practice_cancelled: ['Canceled', 'warn'],
   no_show: ['Missed', 'warn'], rescheduled: ['Rescheduled', 'off'], moved: ['Rescheduled', 'off']
 };
 export const statusLabel = s => (APPOINTMENT_STATUS[s] || [s ? String(s).replace(/_/g, ' ') : '', 'off']);
@@ -62,8 +66,8 @@ export const statusLabel = s => (APPOINTMENT_STATUS[s] || [s ? String(s).replace
 // its action code here, never shown as the code.
 export const HISTORY_ACTIONS = {
   booked: 'Booked', rescheduled: 'Rescheduled', cancelled_by_patient: 'Canceled', cancelled_by_practice: 'Canceled',
-  moved_by_practice: 'Moved to another time', completed: 'Marked as completed', no_show: 'Marked as a missed visit',
-  intake_updated: 'Intake answers updated', coverage_updated: 'Insurance updated', reminder_sent: 'Reminder sent', plan_changed: 'Plan no longer in network',
+  moved_by_practice: 'Moved to another time', completed: 'Visit completed', no_show: 'Recorded as a missed visit',
+  intake_updated: 'Intake answers updated', coverage_updated: 'Insurance updated', reminder_sent: 'Reminder sent', plan_changed: 'Plan may no longer be in network',
   held: 'Time held', cancelled: 'Canceled', practice_cancelled: 'Canceled', practice_rescheduled: 'Moved to another time',
   reminder: 'Reminder sent', notice: 'Message sent'};
 // A code without a label reads as words ("some_code" -> "Some code"), never as the code.
@@ -115,7 +119,7 @@ export const ERRORS = {
   different_practice: 'A visit can only move to another time with the same practice. Book a new visit instead, and cancel this one.',
   hold_patient_mismatch: 'The new time is held for someone else in your household. Pick the time again for this patient.',
   patient_not_eligible: 'This reason does not fit the patient’s age. Choose another reason, or the patient the visit is for.',
-  intake_closed: 'The office has closed its questions for this visit, so the answers cannot be changed here any more.',
+  intake_closed: 'It is too close to the visit to change these answers here.',
   plan_overlap: 'These dates overlap a plan of the same kind already on file. End that plan first, or use “Switch plans” on its card.',
   coverage_in_use: 'A visit was booked with this plan, so it stays on file. You can set the day it ended instead.',
   guardian_required: 'Choose the adult responsible for this child.',
@@ -131,7 +135,7 @@ export const ERRORS = {
   unknown_email: 'We have no account with that email address.',
   reset_expired: 'This password link has run out. Ask for a new one.',
   slot_booked: 'Your household already booked that time.',
-  stale_version: 'Something on your account changed after this page opened (another tab or the assistant made a change).',
+  stale_version: 'Something on your account changed after this page opened (in another tab or on another device).',
   idempotency_conflict: 'This form was already sent with different details. Reload before sending it again.',
   permission_denied: 'This action is not allowed in the current session.',
   access_denied: 'Your session has ended. Open the site’s link again.',

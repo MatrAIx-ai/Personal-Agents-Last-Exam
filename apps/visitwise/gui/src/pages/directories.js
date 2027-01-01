@@ -144,7 +144,7 @@ export async function insurerPage(ctx) {
     h('section', {class: 'dir'}, h('div', {class: 'dir-head'}, carrierLogo(c, {width: 180}), h('div', {class: 'dir-tools'}, cityPicker(b.cat, m.id, x => ctx.navigate('/insurance/' + encodeURIComponent(c.id) + query({metro: x}))))),
       r.specialties.length ? h('div', {class: 'dir-block'}, h('h2', {}, 'By specialty'), h('ul', {class: 'dir-links'}, r.specialties.map(s => h('li', {}, link(specialtyHref(s.id, {metro: b.metroId, carrier: c.id}), {}, s.label), h('span', {class: 'az-count'}, num(s.count)))))) : h('p', {class: 'empty'}, 'Nobody in ' + metroName(m) + ' is listed with ' + c.name + '. Try another city.'),
       kinds.map(([label, xs]) => h('div', {class: 'dir-block'}, h('h2', {}, label), h('ul', {class: 'dir-links'}, xs.map(p => h('li', {}, p.provider_count ? link(searchHref({plan: p.id, metro: m.id}), {}, p.name) : p.name, h('span', {class: 'az-count'}, [p.type && planType(p.type) !== p.name ? planType(p.type) : null, num(p.provider_count)].filter(Boolean).join(' · '))))))),
-      h('p', {class: 'review-note muted dir-block'}, 'Networks change. Ask the office and your carrier before a real visit.')), crumbs([['Insurance carriers', '/insurance' + query({metro: b.metroId})], [c.name, null]])]);
+      h('p', {class: 'review-note muted dir-block'}, 'Networks change. Check with the office and your carrier before your visit.')), crumbs([['Insurance carriers', '/insurance' + query({metro: b.metroId})], [c.name, null]])]);
 }
 
 // vw-locations /locations

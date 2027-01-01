@@ -352,7 +352,7 @@ test('a clinician from public records alone: no photo, rating or languages; the 
   assert.ok(!/New patient appointments/.test(text), 'taking new patients is how the site books, not a published fact');
   assert.ok(!/does not accept Medicare/i.test(text));
   if (p.medicare_assignment === false) assert.match(text, /May accept Medicare; ask the office/);
-  assert.match(text, /Open times on Visitwise are simulated/, 'where the record comes from, and what is simulated');
+  assert.match(text, /Listed from the (Doctors and Clinicians file|National Provider Identifier registry) of the Centers for Medicare .*How our listings work/, 'where the record comes from, and the way to the whole of it');
   await seq.step(page, 'profile', 'The profile of ' + p.display_name, {fullPage: true});
   noNewErrors(e0);
   seq.write();

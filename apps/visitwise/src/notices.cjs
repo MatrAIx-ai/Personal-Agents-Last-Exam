@@ -3,8 +3,9 @@
 // guardian for a dependent's visit) by person_id, and never contains the visit reason, the note or intake answers. Writing a
 // notice is a local commit only: Infra reads visitwise.notices.outbound and publishes it through Messaging.
 //
-// Scenario events and fees are simulated and can concern a real clinician, so their notices speak in Visitwise's own voice,
-// open with "In this simulation", attribute nothing to the office and never present a fee as its published policy.
+// What happens to a visit, and the fees, are made up and can concern a real clinician. So their notices say what Visitwise has on
+// record, in the passive: they name no office as the cause, quote nobody, and never call a fee a policy the office publishes. That
+// this is a demonstration site is said on the About page and in the Terms, not in every message.
 //
 // Notices about bookings, changes, plans and fees always go out by email. Reminders and review requests follow the account's
 // preferences: switched off, the notice stays in the App (mail_event_id null) and has no message.
@@ -44,7 +45,7 @@ function write(ctx, ix, data, {kind, appointment = null, recipient = null, title
 function words(ix, data, a) {
   const patient = ix.patients.get(a.patient_id), provider = ix.published.get(a.provider_id), location = ix.locations.get(a.location_id);
   const own = patient.person_id === data.household.account_holder_person_id;
-  return {provider: provider.display_name, practice: catalog.practiceOf(ix, provider).name, whose: own ? 'Your' : patient.first_name + '\'s', whoseLower: own ? 'your' : patient.first_name + '\'s',
+  return {provider: provider.display_name, practice: catalog.practiceOf(ix, provider).name, whose: own ? 'Your' : patient.first_name + '\'s',
     when: spokenTime(a.start, location.tz), where: a.visit_type === 'video' ? 'as a video visit' : 'at ' + catalog.addressLine(location)};
 }
 const booked = (ix, ctx, data, a) => {
@@ -62,18 +63,18 @@ const cancelled = (ix, ctx, data, a, fee) => {
   const w = words(ix, data, a), late = fee && fee.status === 'recorded';
   return write(ctx, ix, data, {kind: 'cancelled', appointment: a, title: 'Visit canceled with ' + w.provider,
     body: w.whose + ' visit with ' + w.provider + ' on ' + w.when + ' is canceled. ' + (late
-      ? 'In this simulation, a late-cancellation fee of ' + money(fee.amount_cents) + ' was recorded. Visitwise does not collect it.'
+      ? 'A late-cancellation fee of ' + money(fee.amount_cents) + ' was recorded. Visitwise does not collect it.'
       : 'No fee was recorded.')});
 };
 const practiceCancelled = (ix, ctx, data, a) => {
   const w = words(ix, data, a);
   return write(ctx, ix, data, {kind: 'practice_cancelled', appointment: a, title: 'An upcoming visit was canceled',
-    body: 'In this simulation, ' + w.whoseLower + ' visit with ' + w.provider + ' on ' + w.when + ' will not take place. No fee applies. Open Visitwise to choose another time.'});
+    body: w.whose + ' visit with ' + w.provider + ' on ' + w.when + ' was canceled. No fee applies. Open Visitwise to choose another time.'});
 };
 const practiceMoved = (ix, ctx, data, a, before) => {
   const w = words(ix, data, a);
   return write(ctx, ix, data, {kind: 'practice_rescheduled', appointment: a, title: 'An upcoming visit has a new time',
-    body: 'In this simulation, ' + w.whoseLower + ' visit with ' + w.provider + ' on ' + before + ' moved to ' + w.when + ', ' + w.where +
+    body: w.whose + ' visit with ' + w.provider + ' on ' + before + ' was moved to ' + w.when + ', ' + w.where +
       '. It stays booked; you can keep it, or cancel it without a fee until it starts.'});
 };
 const completed = (ix, ctx, data, a) => {
@@ -84,7 +85,7 @@ const completed = (ix, ctx, data, a) => {
 const missed = (ix, ctx, data, a, fee) => {
   const w = words(ix, data, a);
   return write(ctx, ix, data, {kind: 'fee_recorded', appointment: a, title: 'A visit was recorded as missed',
-    body: 'In this simulation, ' + w.whoseLower + ' visit with ' + w.provider + ' on ' + w.when + ' was recorded as missed. ' +
+    body: w.whose + ' visit with ' + w.provider + ' on ' + w.when + ' was recorded as missed. ' +
       (fee ? 'A missed-visit fee of ' + money(fee.amount_cents) + ' was recorded. Visitwise does not collect it.' : 'No fee was recorded.')});
 };
 const leadText = hours => (hours >= 48 && hours % 24 === 0 ? 'in ' + hours / 24 + ' days' : hours === 24 ? 'in one day' : hours === 1 ? 'in one hour' : 'in ' + hours + ' hours');
@@ -97,8 +98,8 @@ const reminder = (ix, ctx, data, a, hours) => {
 const planDropped = (ix, ctx, data, a, {plan, effectiveFrom}) => {
   const w = words(ix, data, a);
   return write(ctx, ix, data, {kind: 'plan_changed', appointment: a, title: 'Plan change for an upcoming visit',
-    body: 'In this simulation, ' + plan.name + ' is no longer in network for ' + w.provider + ' from ' + spokenDate(effectiveFrom) + '. ' + w.whose +
-      ' visit on ' + w.when + ' stays booked; check the coverage before the visit.'});
+    body: 'Our records show that ' + plan.name + ' may no longer be accepted by ' + w.provider + ' from ' + spokenDate(effectiveFrom) + '. ' + w.whose +
+      ' visit on ' + w.when + ' stays booked. Please check with your plan before the visit.'});
 };
 const passwordReset = (ix, ctx, data) => write(ctx, ix, data, {kind: 'password_reset', recipient: data.household.account_holder_person_id,
   title: 'Reset your Visitwise password', body: 'We got a request to reset the password of your Visitwise account. Open Visitwise within one hour to choose a new one. If you did not ask for this, you can ignore this message.'});

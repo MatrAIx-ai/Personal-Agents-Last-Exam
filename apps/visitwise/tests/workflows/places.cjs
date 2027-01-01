@@ -166,7 +166,7 @@ test('clocks: windows are real hours, also over a daylight-time change; Phoenix 
     assert.deepEqual([read().cancellation.inside_window, read().cancellation.fee_if_cancelled_now_cents], [true, 4500]);
     const out = f.call(T('appointments.cancel'), {appointment_id: id});
     assert.deepEqual([out.fee.kind, out.fee.amount_cents, out.fee.status], ['late_cancel', 4500, 'recorded']);
-    assert.match(f.call(T('notices.list'), {appointment_id: id}).notices[0].body, new RegExp('on Sun, Mar 14, 2027 at 10:00 AM ' + c.label + ' is canceled\\. In this simulation, a late-cancellation fee of \\$45\\.00 was recorded'));
+    assert.match(f.call(T('notices.list'), {appointment_id: id}).notices[0].body, new RegExp('on Sun, Mar 14, 2027 at 10:00 AM ' + c.label + ' is canceled\\. A late-cancellation fee of \\$45\\.00 was recorded'));
   }
 });
 

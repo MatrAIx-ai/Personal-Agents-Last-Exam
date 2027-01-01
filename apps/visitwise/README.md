@@ -54,7 +54,7 @@ What Zocdoc has and an offline App cannot do (its phone and chat assistants, the
 
 ### Events and notices
 
-Infra applies eleven events: a slot opens or closes; a practice cancels or moves a visit; a visit is completed or missed; a reminder is due; a clinician drops a plan, takes a new one or stops taking new patients; a review is published. All are simulated. Because the clinicians are real, histories and notices call each change simulated and attribute nothing to an office.
+Infra applies eleven events: a slot opens or closes; a practice cancels or moves a visit; a visit is completed or missed; a reminder is due; a clinician drops a plan, takes a new one or stops taking new patients; a review is published. All are made up. Because the clinicians are real, histories and notices say only what Visitwise has on record: they name no office as the cause, quote nobody, and call no fee an office's policy. Messages and pages use a customer's wording. That the site is a demonstration, and what on it is made up, is said in full on the About page and in the Terms, which every footer links to.
 
 Ten kinds of notice go to the account holder. A notice never names the visit reason or an intake answer. Infra delivers them to Mail 1.3.0 through the Messaging Router: [`examples/deliver-to-mail.cjs`](examples/deliver-to-mail.cjs).
 

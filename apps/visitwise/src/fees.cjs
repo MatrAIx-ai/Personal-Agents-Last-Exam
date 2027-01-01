@@ -1,6 +1,6 @@
 'use strict';
 // Fee records: a late cancellation or a missed visit, at the amount of the booked policy version. Records only: Visitwise
-// collects nothing, and the policies are part of the simulation, not what an office publishes.
+// collects nothing, and the terms are its own, not what an office publishes.
 const catalog = require('./catalog.cjs');
 const {tzLabel} = require('./common.cjs');
 

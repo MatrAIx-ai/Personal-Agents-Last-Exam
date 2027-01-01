@@ -128,7 +128,8 @@ export async function appointmentPage(ctx) {
   const visit = h('section', {class: 'ap-card'}, h('h2', {class: 'ap-card-title'}, 'Visit'), h('dl', {class: 'review-list'},
     row('When', dateLong(day) + ', ' + time(a.start) + ' – ' + timeTz(a.end, tz)), row('Reason', a.visit_reason.label + ' · ' + visitTypeLabel(a.visit_type)),
     row('Patient', a.patient.first_name + ' ' + a.patient.last_name + ' (' + (a.patient_status === 'returning' ? 'returning' : 'new') + ' patient)'), row('Status', chip(a.status)),
-    a.cancel_reason ? row('Why', a.cancel_reason.label) : null, a.moved_by_practice ? row('Changed', 'In this simulation, the office moved this visit' + (a.moved_by_practice.from_start ? ' from ' + instantLong(a.moved_by_practice.from_start, tz) : '') + '.') : null,
+    a.cancel_reason ? row('Why', a.cancel_reason.label) : null, a.status === 'cancelled_by_practice' ? row('Why', 'This was not canceled from your account. No fee applies.') : null,
+    a.moved_by_practice ? row('Changed', 'This visit was moved' + (a.moved_by_practice.from_start ? ' from ' + instantLong(a.moved_by_practice.from_start, tz) : '') + '.') : null,
     a.replaces ? row('Replaces', link(visitHref(a.replaces), {class: 'ulink'}, 'The earlier time')) : null, a.replaced_by ? row('New time', link(visitHref(a.replaced_by), {class: 'ulink'}, 'See the new visit')) : null,
     a.fee ? row('Fee', money(a.fee.amount_cents) + (a.fee.status === 'waived' ? ' (waived)' : ', noted on your account')) : null,
     row('Booked', instantLong(a.booked_at, homeTz))), h('div', {class: 'btn-row'}, actions));
@@ -143,7 +144,7 @@ export async function appointmentPage(ctx) {
       h('p', {}, a.visit_type === 'video' ? 'Video visit: the office sends the link before the visit.' : addressText(a.location)), h('p', {class: 'muted'}, (a.location && a.location.phone) || a.practice.phone || 'Phone not listed'),
       next ? h('p', {class: 'small'}, 'Next open time: ' + instantLong(next.start, tz)) : null),
     h('section', {class: 'ap-card'}, h('h2', {class: 'ap-card-title'}, 'If you cannot make it'), h('dl', {class: 'review-list'},
-      a.upcoming && terms.free_until ? [row('Free to cancel', terms.inside_window ? (terms.fee_waived ? 'Yes, since the office moved the visit' : 'No longer; it was free until ' + instant(terms.free_until, tz)) : 'Until ' + instantLong(terms.free_until, tz))] : row('Free to cancel', 'Up to ' + policy.cancel_window_hours + ' ' + plural(policy.cancel_window_hours, 'hour') + ' before'),
+      a.upcoming && terms.free_until ? [row('Free to cancel', terms.inside_window ? (terms.fee_waived ? 'Yes, since the visit was moved' : 'No longer; it was free until ' + instant(terms.free_until, tz)) : 'Until ' + instantLong(terms.free_until, tz))] : row('Free to cancel', 'Up to ' + policy.cancel_window_hours + ' ' + plural(policy.cancel_window_hours, 'hour') + ' before'),
       row('Late cancellation', money(policy.late_cancel_fee_cents)), row('Missed visit', money(policy.no_show_fee_cents))), h('p', {class: 'policy-note muted'}, 'The terms when you booked: ' + TERMS_NOTE)));
   const node = [link('/appointments' + (a.upcoming ? '' : '?tab=past'), {class: 'sheet-back'}, icon('chevron-left', 'icon-sm'), h('span', {}, 'All visits')),
     banner ? h('div', {class: 'confirm-banner', role: 'status'}, icon('check', 'icon big-icon'), h('div', {}, h('p', {class: 'confirm-title'}, banner[0]),
@@ -185,7 +186,7 @@ function intakeCard(ctx, a, asked, practice, homeTz) {
   const answers = a.intake_answers || {}, say = v => (typeof v === 'boolean' ? (v ? 'Yes' : 'No') : String(v)), can = a.upcoming && a.intake && a.intake.can_update && asked.length;
   const known = Object.entries(answers), label = id => (asked.find(q => q.id === id) || {}).label || 'Your answer', open = openQuestions(a);
   return editable(ctx, {title: 'Answers for the office', tool: 'intake.update', label: can ? (open.length ? 'Answer the rest' : 'Change your answers') : '',
-    off: a.upcoming && a.intake && !a.intake.can_update && asked.length ? 'The office closed its questions ' + instant(a.intake.cutoff_at, a.tz_label) + '.' : '',
+    off: a.upcoming && a.intake && !a.intake.can_update && asked.length ? 'Answers could be changed until ' + instant(a.intake.cutoff_at, a.tz_label) + '.' : '',
     view: [open.length ? h('p', {class: 'np-note'}, 'The office still needs ' + count(open.length, 'answer') + ' from you before this visit.') : null,
       known.length || open.length ? h('dl', {class: 'review-list'}, known.flatMap(([k, v]) => [h('dt', {}, label(k)), h('dd', {}, say(v))]), open.flatMap(k => [h('dt', {}, label(k)), h('dd', {class: 'muted'}, 'Not answered yet')])) : h('p', {class: 'muted'}, 'No questions were answered for this visit.'),
       can ? h('p', {class: 'policy-note muted'}, 'You can change them until ' + instantLong(a.intake.cutoff_at, a.tz_label) + '.') : null],

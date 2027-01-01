@@ -228,9 +228,9 @@ const appointmentCoverage = {oneOf: [obj({coverage_id: id}), obj({self_pay: {con
 const historyRow = obj({at: instant, action: oneOfValues(...HISTORY_ACTIONS), by: id});
 const historyView = obj({...historyRow.properties,
   label: describe(str(1, 80), 'The action in words, e.g. "Reminder sent".'),
-  by_kind: describe(oneOfValues('account_holder', 'household_member', 'practice', 'visitwise', 'simulation', 'other'),
-    'simulation: a scenario event did it; no office announced anything.'),
-  by_label: describe(str(1, 200), 'Who acted: a household member\'s name, the practice\'s name, "Visitwise" or "Simulated change".'),
+  by_kind: describe(oneOfValues('account_holder', 'household_member', 'practice', 'visitwise', 'record', 'other'),
+    'record: a change Visitwise has on record; nobody is named as its author.'),
+  by_label: describe(str(1, 200), 'Who acted: a household member\'s name, the practice\'s name, "Visitwise" or "Visitwise records".'),
   text: describe(str(1, 300), 'The sentence to show, e.g. "Reminder sent by Visitwise".')});
 const visitNote = str(1, 500);
 const appointment = obj({
@@ -245,7 +245,7 @@ const appointment = obj({
 const fee = describe(obj({
   id, appointment_id: id, kind: oneOfValues('late_cancel', 'no_show'), amount_cents: int(1), status: oneOfValues('recorded', 'waived'),
   policy_version: int(1), created_at: instant
-}), 'A record at the booked policy version\'s amount; nothing is collected. The policies are part of the simulation.');
+}), 'A record at the booked policy version\'s amount; nothing is collected. The terms are Visitwise\'s own.');
 const notice = obj({
   id, kind: oneOfValues(...NOTICE_KINDS), recipient_person_id: id, appointment_id: describe(nullable(id), 'null for an account notice (password_reset).'),
   title: str(1, 200), body: str(1, 2000), created_at: instant, mail_event_id: describe(nullable(id), 'null: the account turned this kind of email off, so the notice stays in Visitwise.'),
@@ -279,9 +279,9 @@ const address = obj({street: str(1, 160), city: str(1, 80), state: usState, zip}
 const account = obj({
   registered: describe(bool, 'false: the person has no Visitwise account yet; visitwise.session.sign_up makes it.'),
   email: nullable(email), phone, address: nullable(address), preferred_language: nullable(str(1, 60)), created_at: nullable(instant),
-  password_updated_at: describe(nullable(instant), 'When the simulated password was last set. No password is stored.')
+  password_updated_at: describe(nullable(instant), 'When the password was last set. No password is stored.')
 });
-const session = describe(obj({signed_in: bool, since: nullable(instant)}), 'Page state of the simulated sign-in. No tool checks it.');
+const session = describe(obj({signed_in: bool, since: nullable(instant)}), 'Signing in is page state. No tool checks it.');
 const PREFERENCES = ['reminders_email', 'reminders_text', 'review_requests_email', 'news_email'];
 const preferences = describe(obj(Object.fromEntries(PREFERENCES.map(k => [k, bool]))), 'reminders_email and review_requests_email decide whether those notices also go to Mail. ' +
   'reminders_text and news_email are kept and send nothing: there are no text messages or newsletters. Other notices always go out.');
@@ -388,7 +388,7 @@ const locationView = obj({
   id, practice_id: id, name: nullable(str(1, 200)), street: str(1, 160), suite: nullable(str(1, 40)), city: str(1, 80),
   state: usState, zip, neighborhood: nullable(str(1, 80)), lat, lng, phone, coord_source: nullable(oneOfValues(...CATALOG_COORD_SOURCES)), metro_id: metroId, tz, tz_label: tzLabel
 });
-const policyView = describe(obj(policyVersion.properties), 'Part of the simulation, not a policy the office publishes.');
+const policyView = describe(obj(policyVersion.properties), 'Visitwise\'s own booking terms, not a policy the office publishes.');
 const slotRef = obj({slot_id: id, start: instant, end: instant, location_id: id, visit_type: visitType});
 const slotView = obj({slot_id: id, start: instant, end: instant, state: oneOfValues(...SLOT_STATES), location_id: id, visit_type: visitType});
 const planKind = oneOfValues(...PLAN_KINDS);
@@ -421,7 +421,7 @@ const appointmentView = obj({
   visit_reason: named, coverage: appointmentCoverageView,
   coverage_check: describe(nullable(oneOfValues('ok', 'out_of_network', 'coverage_not_active', 'self_pay')), 'How the plan stands now for the visit date; null once the visit is over.'),
   patient_status: oneOfValues('new', 'returning'),
-  policy: describe(policyView, 'The version the visit was booked under. Part of the simulation, not a policy the office publishes.'), intake_answers: intakeAnswers, note: nullable(visitNote),
+  policy: describe(policyView, 'The version the visit was booked under. Visitwise\'s own booking terms, not a policy the office publishes.'), intake_answers: intakeAnswers, note: nullable(visitNote),
   booked_at: instant, history: arr(historyView, 100),
   notice_ids: arr(id, 100), replaces: nullable(id), replaced_by: nullable(id), cancelled_at: nullable(instant),
   cancel_reason: nullable(obj({code: oneOfValues(...CANCEL_REASONS), label: str(1, 60)})),
@@ -464,7 +464,7 @@ const accountView = obj({account_id: id, registered: bool, email: nullable(email
   password_updated_at: nullable(instant)});
 const holderView = nullable(obj({patient_id: id, first_name: personName, last_name: personName, birth_date: date, sex}));
 const homeView = obj({metro: metroRef, zip, city: nullable(str(1, 80))});
-const sessionView = describe(obj({signed_in: bool, email: nullable(email), since: nullable(instant)}), 'Page state of the simulated sign-in; it restricts no tool.');
+const sessionView = describe(obj({signed_in: bool, email: nullable(email), since: nullable(instant)}), 'Signing in is page state; it restricts no tool.');
 const resetView = obj({reset_id: id, requested_at: instant, expires_at: instant});
 
 // ---- tools ----------------------------------------------------------------------------------------
@@ -522,7 +522,7 @@ const ALT = 'If the slot is not open, the error is slot_unavailable. Its message
   'blocked_by_practice, booked_by_household, held_by_household or started) and ends with a JSON array of up to three next ' +
   'open slot ids of the same provider and visit type ("... Alternatives: [\\"slot:...\\"]"); the same slots read open in ' +
   'visitwise.providers.availability.';
-const SESSION = 'The sign-in is simulated page state: it restricts no tool and no password is ever sent or stored.';
+const SESSION = 'Signing in is page state: it restricts no tool, and no password is ever sent or stored.';
 
 tool('search', true,
   'Search providers with an open slot in a date range (default today to today+6, at most 14 days; dates are local to the city searched). Place: zip (any ZIP of the covered cities, within ' +
@@ -554,8 +554,8 @@ const factList = max => arr(str(1, 300), max);
 tool('providers.get', true,
   'Read a provider profile: name and credentials, photo, NPI, specialties, languages, highlights, board certifications, ' +
   'hospital affiliations, medical school, education and awards as published, visit types, the scheduling and popular visit reasons, the ' +
-  'practice (name, mark, phone, size band, CMS group and the simulated cancellation policy in effect now), locations, accepted plans ' +
-  '(source says whether a plan directory published it, it is synthetic, or a scenario added it; from and to are null where no date is known), whether the simulation books new patients today (not a published fact), the published review ' +
+  'practice (name, mark, phone, size band, CMS group and the cancellation terms in effect now, which are Visitwise\'s own), locations, accepted plans ' +
+  '(source says whether a plan directory published it, it is synthetic, or a scenario added it; from and to are null where no date is known), whether Visitwise books new patients today (not a published fact), the published review ' +
   'summary and what the household has had to do with the provider (care_team). A null or empty fact was not published. With patient_id, also new or returning status for that patient.',
   {provider_id: id, patient_id: id},
   {provider: obj({...providerSummary.properties, npi: nullable(str(10, 10)), credentials: arr(str(1, 40), 20),
@@ -564,7 +564,7 @@ tool('providers.get', true,
       'that lists the clinician, so "listed by then"; null without one.'), enrolled_since: nullable(str(4, 10)), medical_school: nullable(str(1, 200)), grad_year: nullable(int(1930, 2030)),
     medicare_assignment: describe(nullable(bool), 'As CMS publishes it: true, the clinician accepts Medicare assignment; false, the clinician may accept it (not a refusal); null when not published.'),
     highlights: arr(str(1, 120), 20), board_certifications: factList(30), hospital_affiliations: factList(30), hospitals: arr(obj({id, name: str(1, 300)}), 30),
-    education: factList(30), awards: factList(30), accepting_new_today: describe(bool, 'A booking rule of the simulation, true unless a scenario says otherwise; not a published fact.'),
+    education: factList(30), awards: factList(30), accepting_new_today: describe(bool, 'Visitwise\'s own booking rule, true unless changed; not a published fact.'),
     accepting_new: arr(obj({from: nullable(date), accepting: bool}), 50)}),
   metro: metroRef,
   practice: obj({id, name: str(1, 200), mark, phone, size_band: nullable(sizeBand), cms_group_name: nullable(str(1, 200)),
@@ -594,7 +594,7 @@ const cityArg = describe(str(1, 80), 'A city, neighborhood or New York borough o
 tool('providers.list', true, 'Browse every provider of a city A to Z by last name, 30 a page, with or without open times (visitwise.search finds times). practice_id lists one practice, in its own city unless metro is given. letters counts the rows per first letter.',
   {metro: metroArg, letter, query: str(1, 100), city: cityArg, specialty_id: id, practice_id: id, page}, {...listHead, providers: arr(providerRow, 30)});
 tool('practices.get', true,
-  'Read a practice: name, mark, phone, size band (how many clinicians, as a band; null when unknown), locations, the simulated ' +
+  'Read a practice: name, mark, phone, size band (how many clinicians, as a band; null when unknown), locations, Visitwise\'s own ' +
   'cancellation policy in effect now and every policy version, the intake questions (with the specialties each applies ' +
   'to), how many providers it has and the first 30 of them (providers.list with practice_id has them all).',
   {practice_id: id},
@@ -661,7 +661,7 @@ tool('care_team.get', true, 'Read the care team: saved clinicians and those the 
 tool('insurance.cards', true, 'Read the insurance cards on file, for the household or one patient: carrier, plan, member id and group number, with the current ones first.',
   {patient_id: id}, {cards: arr(obj({coverage_id: id, patient: obj({id, first_name: personName, last_name: personName}), carrier: markedRef, plan_id: id, plan_name: str(1, 200), plan_type: nullable(str(1, 40)),
     kind: planKind, member_id: str(1, 30), group_number: nullable(str(1, 20)), from: date, to: nullable(date), last_day: nullable(date), state: oneOfValues('active', 'upcoming', 'ended')}), 1200)});
-tool('account.get', true, 'Read the account: contact details, home, notification preferences, an open password reset and the simulated session. ' + SESSION, {},
+tool('account.get', true, 'Read the account: contact details, home, notification preferences, an open password reset and the session. ' + SESSION, {},
   {account: accountView, holder: holderView, home: homeView, session: sessionView, preferences, password_reset: nullable(resetView)});
 tool('appointments.list', true,
   'List the household\'s appointments, optionally for one patient or status. when: upcoming (booked, not yet started; soonest first, ' +
@@ -678,7 +678,7 @@ tool('appointments.export_ics', true,
   'Export visits as iCalendar text (default: every upcoming visit; or appointment_ids, or one patient\'s upcoming visits). files has one file per visit with one UTC event, as calendar.import_ics takes it; ' +
   'calendar holds them all. An event names the patient, clinician and place, never the visit reason. A canceled visit exports as canceled, with a higher sequence, so a re-import updates it.',
   {appointment_ids: uniq(id, 200, 1), patient_id: id}, {files: arr(obj({appointment_id: id, ...icsFile}), 5000), calendar: obj(icsFile)});
-tool('fees.list', true, 'List fee records, latest first: late cancellations and missed visits at the booked policy version\'s amount, recorded or waived. Records only; Visitwise collects nothing, and the policies are simulated.',
+tool('fees.list', true, 'List fee records, latest first: late cancellations and missed visits at the booked policy version\'s amount, recorded or waived. Records only; Visitwise collects nothing, and the terms are its own.',
   {patient_id: id, status: oneOfValues('recorded', 'waived')},
   {fees: arr(obj({...feeView.properties, policy_version: int(1), appointment: obj({id, start: instant, tz_label: tzLabel, provider_name: str(1, 200), practice_name: str(1, 200), patient_id: id})}), 5000),
     totals: obj({recorded_cents: int(0), waived_cents: int(0)})});

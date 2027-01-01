@@ -35,11 +35,11 @@ let again = null;                    // the reads of this page, kept for one re-
 // slot_unavailable message).
 const LOST = {
   taken: 'Someone else took this time',
-  blocked_by_practice: 'The practice blocked this time',
+  blocked_by_practice: 'This time was taken off the calendar',
   held_by_household: 'Another of your holds holds this time',
   booked_by_household: 'Your household already booked this time'
 };
-const SINCE = {taken: 'someone else has taken the time since', blocked_by_practice: 'the practice has blocked the time since'};
+const SINCE = {taken: 'someone else has taken the time since', blocked_by_practice: 'the time has been taken off the calendar since'};
 // "Someone else took this time after you held it, so it cannot be booked."
 function lostSentence(code, afterHold) {
   if (code === 'started') return 'This time has already started, so it cannot be booked.';
@@ -310,7 +310,7 @@ export async function bookPage(ctx) {
       control.value = answers[x.id] || '';
     }
     return h('div', {class: 'question'}, h('span', {class: 'question-label'}, x.label, x.required ? h('span', {class: 'question-req', 'aria-label': 'required'}, '*') : null), control);
-  }) : h('p', {class: 'muted'}, 'The practice asks no questions before this visit.');
+  }) : h('p', {class: 'muted'}, 'There are no questions to answer before this visit.');
   const s4 = step(4, 'intake', 'Questions from the practice', questions.length ? answeredText() : '', intakeBody);
 
   const policy = practice.policy || {};

@@ -105,7 +105,7 @@ test('cancel with a fee: inside the late window the page names the fee before ca
   await go('/account/fees');
   const row = page.locator('[data-id="' + got.fee.id + '"]');
   assert.ok((await textOf(row)).includes(dollars) && (await textOf(row)).includes(a.provider.display_name));
-  assert.match(await textOf(main()), /not ones the office has published/);
+  assert.match(await textOf(main()), /Visitwise’s own booking terms/);
   await seq.step(page, 'fees', 'Your account, Fees: the fee with its visit', {since: m});
   noNewErrors(e0);
   seq.write();
@@ -209,10 +209,12 @@ test('the office changes a visit: a visit it moves shows the new time and is fre
   assert.ok((await textOf(page.locator('[data-id="' + moved.id + '"]'))).includes(timeText(to.slot.start)));
   assert.match(await page.getByRole('link', {name: /^Messages, \d+ unread$/}).first().getAttribute('aria-label'), new RegExp('^Messages, ' + (n0 + 1) + ' unread'), 'a new message in the header');
   await go('/appointments/' + moved.id + '/cancel');
-  assert.match(await textOf(main()), /The office moved this visit, so canceling is free until it starts/);
+  assert.match(await textOf(main()), /This visit was moved, so canceling is free until it starts/);
   await event('appointment.practice_cancelled', {appointment_id: moved.id, reason_code: 'provider_unavailable'});
   await go('/appointments/' + moved.id);
-  assert.match(await textOf(card('Visit')), /Canceled by the practice/i);
+  const shown = await textOf(card('Visit'));
+  assert.match(shown, /Status Canceled Why This was not canceled from your account\. No fee applies\./);
+  assert.doesNotMatch(shown, /by the practice|the office (moved|canceled)/i, 'the office is not blamed');
   await go('/messages');
   assert.ok(await page.locator('.msg-row.is-unread').count() >= 2, 'both changes are unread messages');
   noNewErrors(e0);

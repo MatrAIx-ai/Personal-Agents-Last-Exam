@@ -65,8 +65,11 @@ links of notices), and an unknown record has its own page with a way on.
 - **Nothing invented.** A value the App does not have reads "Not listed" or "No reviews yet". Most clinicians come from
   public records, with no photograph, rating or languages; they get an outline, and a care site a building. "New patient
   appointments" is said only where a listing published it.
-- **What is simulated is said.** Open times, bookings, networks no insurer publishes, and the cancellation terms are
-  simulated. The terms are called Visitwise's own, never the office's. The footer and `/about/listings` say so.
+- **A customer's wording, and one plain statement.** Pages and messages speak as a booking site does. `/about` and
+  `/about/terms` say that this is a demonstration site, that nothing reaches an office, and that open times, terms, fees,
+  questions, some networks and every account are made up; the footer of every page links to both. Elsewhere, fees and windows
+  are called Visitwise's own terms, a network no insurer publishes is called unconfirmed, and a change on the practice's side
+  is told in the passive. A review made up by an event is the exception: it is boxed and marked where it stands.
 - **Times are the office's.** The App sends each time with its offset, and the page prints it as written with the zone
   (`10:10 AM ET`), whatever zone the visitor is in.
 - **Filters lead somewhere.** They offer the values the App counted for this search (`filter_options`).

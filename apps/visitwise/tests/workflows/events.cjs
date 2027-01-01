@@ -125,16 +125,16 @@ test('provider.plan_dropped: the plan ends on the date; a booked visit after it 
   assert.equal(fixture().call(T('providers.get'), {provider_id: 'prv-003'}).accepted_plans.find(a => a.plan_id === 'sunmesa-hmo-bronze').to, null, 'another run is untouched');
   const after = f.call(T('appointments.get'), {appointment_id: 'appt-0004'}).appointment;
   assert.deepEqual([after.status, after.out_of_network_after_change, after.slot_id], ['booked', true, before.slot_id]);
-  // A simulated scenario event: Visitwise records the change in its own voice and attributes it to no one.
-  assert.deepEqual(after.history.at(-1), {at: '2026-12-19T09:30:00-08:00', action: 'plan_changed', by: 'visitwise', label: 'Plan no longer in network',
-    by_kind: 'simulation', by_label: 'Simulated change', text: 'Plan no longer in network (simulated change)'});
+  // Visitwise says what it has on record, and attributes the change to no one.
+  assert.deepEqual(after.history.at(-1), {at: '2026-12-19T09:30:00-08:00', action: 'plan_changed', by: 'visitwise', label: 'Plan may no longer be in network',
+    by_kind: 'record', by_label: 'Visitwise records', text: 'Plan may no longer be in network'});
   assert.equal(f.call(T('appointments.get'), {appointment_id: early.appointment.id}).appointment.out_of_network_after_change, false);
   const notices = f.call(T('notices.list'), {appointment_id: 'appt-0004'}).notices.filter(n => n.kind === 'plan_changed');
   assert.equal(notices.length, 1);
   const n = notices[0];
   assert.deepEqual([n.recipient_person_id, n.created_at, n.title], [HOLDER, '2026-12-19T09:30:00-08:00', 'Plan change for an upcoming visit']);
-  assert.equal(n.body, 'In this simulation, Sunmesa HMO Bronze is no longer in network for Dr. Wenqi Tsao from December 25, 2026. ' +
-    'Mia\'s visit on Sat, Dec 26, 2026 at 10:00 AM PT stays booked; check the coverage before the visit.');
+  assert.equal(n.body, 'Our records show that Sunmesa HMO Bronze may no longer be accepted by Dr. Wenqi Tsao from December 25, 2026. ' +
+    'Mia\'s visit on Sat, Dec 26, 2026 at 10:00 AM PT stays booked. Please check with your plan before the visit.');
   assert.ok(!/Cedarline|says/.test(n.title + n.body), 'nothing is attributed to the practice');
   assert.ok(!/sick|well-child|intake/i.test(n.body), 'no visit reason or intake in the notice');
   assert.deepEqual(after.notice_ids.includes(n.id), true);

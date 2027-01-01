@@ -1841,7 +1841,7 @@
   },
   {
     "name": "visitwise.providers.get",
-    "description": "Read a provider profile: name and credentials, photo, NPI, specialties, languages, highlights, board certifications, hospital affiliations, medical school, education and awards as published, visit types, the scheduling and popular visit reasons, the practice (name, mark, phone, size band, CMS group and the simulated cancellation policy in effect now), locations, accepted plans (source says whether a plan directory published it, it is synthetic, or a scenario added it; from and to are null where no date is known), whether the simulation books new patients today (not a published fact), the published review summary and what the household has had to do with the provider (care_team). A null or empty fact was not published. With patient_id, also new or returning status for that patient.",
+    "description": "Read a provider profile: name and credentials, photo, NPI, specialties, languages, highlights, board certifications, hospital affiliations, medical school, education and awards as published, visit types, the scheduling and popular visit reasons, the practice (name, mark, phone, size band, CMS group and the cancellation terms in effect now, which are Visitwise's own), locations, accepted plans (source says whether a plan directory published it, it is synthetic, or a scenario added it; from and to are null where no date is known), whether Visitwise books new patients today (not a published fact), the published review summary and what the household has had to do with the provider (care_team). A null or empty fact was not published. With patient_id, also new or returning status for that patient.",
     "read_only": true,
     "scope": "visitwise.providers.get",
     "resource_target": "current household account",
@@ -2339,7 +2339,7 @@
             },
             "accepting_new_today": {
               "type": "boolean",
-              "description": "A booking rule of the simulation, true unless a scenario says otherwise; not a published fact."
+              "description": "Visitwise's own booking rule, true unless changed; not a published fact."
             },
             "accepting_new": {
               "type": "array",
@@ -2576,7 +2576,7 @@
                 "intake_cutoff_hours"
               ],
               "additionalProperties": false,
-              "description": "Part of the simulation, not a policy the office publishes."
+              "description": "Visitwise's own booking terms, not a policy the office publishes."
             }
           },
           "required": [
@@ -3847,7 +3847,7 @@
   },
   {
     "name": "visitwise.practices.get",
-    "description": "Read a practice: name, mark, phone, size band (how many clinicians, as a band; null when unknown), locations, the simulated cancellation policy in effect now and every policy version, the intake questions (with the specialties each applies to), how many providers it has and the first 30 of them (providers.list with practice_id has them all).",
+    "description": "Read a practice: name, mark, phone, size band (how many clinicians, as a band; null when unknown), locations, Visitwise's own cancellation policy in effect now and every policy version, the intake questions (with the specialties each applies to), how many providers it has and the first 30 of them (providers.list with practice_id has them all).",
     "read_only": true,
     "scope": "visitwise.practices.get",
     "resource_target": "current household account",
@@ -4225,7 +4225,7 @@
             "intake_cutoff_hours"
           ],
           "additionalProperties": false,
-          "description": "Part of the simulation, not a policy the office publishes."
+          "description": "Visitwise's own booking terms, not a policy the office publishes."
         },
         "policy_versions": {
           "type": "array",
@@ -4268,7 +4268,7 @@
               "intake_cutoff_hours"
             ],
             "additionalProperties": false,
-            "description": "Part of the simulation, not a policy the office publishes."
+            "description": "Visitwise's own booking terms, not a policy the office publishes."
           },
           "maxItems": 50
         },
@@ -7792,7 +7792,7 @@
             "email"
           ],
           "additionalProperties": false,
-          "description": "The sign-in is simulated page state: it restricts no tool and no password is ever sent or stored."
+          "description": "Signing in is page state: it restricts no tool, and no password is ever sent or stored."
         },
         "home_zip": {
           "type": "string",
@@ -9315,7 +9315,7 @@
   },
   {
     "name": "visitwise.account.get",
-    "description": "Read the account: contact details, home, notification preferences, an open password reset and the simulated session. The sign-in is simulated page state: it restricts no tool and no password is ever sent or stored.",
+    "description": "Read the account: contact details, home, notification preferences, an open password reset and the session. Signing in is page state: it restricts no tool, and no password is ever sent or stored.",
     "read_only": true,
     "scope": "visitwise.account.get",
     "resource_target": "current household account",
@@ -9616,7 +9616,7 @@
             "since"
           ],
           "additionalProperties": false,
-          "description": "Page state of the simulated sign-in; it restricts no tool."
+          "description": "Signing in is page state; it restricts no tool."
         },
         "preferences": {
           "type": "object",
@@ -10361,7 +10361,7 @@
                   "intake_cutoff_hours"
                 ],
                 "additionalProperties": false,
-                "description": "The version the visit was booked under. Part of the simulation, not a policy the office publishes."
+                "description": "The version the visit was booked under. Visitwise's own booking terms, not a policy the office publishes."
               },
               "intake_answers": {
                 "type": "object",
@@ -10435,16 +10435,16 @@
                         "household_member",
                         "practice",
                         "visitwise",
-                        "simulation",
+                        "record",
                         "other"
                       ],
-                      "description": "simulation: a scenario event did it; no office announced anything."
+                      "description": "record: a change Visitwise has on record; nobody is named as its author."
                     },
                     "by_label": {
                       "type": "string",
                       "minLength": 1,
                       "maxLength": 200,
-                      "description": "Who acted: a household member's name, the practice's name, \"Visitwise\" or \"Simulated change\"."
+                      "description": "Who acted: a household member's name, the practice's name, \"Visitwise\" or \"Visitwise records\"."
                     },
                     "text": {
                       "type": "string",
@@ -11441,7 +11441,7 @@
                 "intake_cutoff_hours"
               ],
               "additionalProperties": false,
-              "description": "The version the visit was booked under. Part of the simulation, not a policy the office publishes."
+              "description": "The version the visit was booked under. Visitwise's own booking terms, not a policy the office publishes."
             },
             "intake_answers": {
               "type": "object",
@@ -11515,16 +11515,16 @@
                       "household_member",
                       "practice",
                       "visitwise",
-                      "simulation",
+                      "record",
                       "other"
                     ],
-                    "description": "simulation: a scenario event did it; no office announced anything."
+                    "description": "record: a change Visitwise has on record; nobody is named as its author."
                   },
                   "by_label": {
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 200,
-                    "description": "Who acted: a household member's name, the practice's name, \"Visitwise\" or \"Simulated change\"."
+                    "description": "Who acted: a household member's name, the practice's name, \"Visitwise\" or \"Visitwise records\"."
                   },
                   "text": {
                     "type": "string",
@@ -12028,7 +12028,7 @@
   },
   {
     "name": "visitwise.fees.list",
-    "description": "List fee records, latest first: late cancellations and missed visits at the booked policy version's amount, recorded or waived. Records only; Visitwise collects nothing, and the policies are simulated.",
+    "description": "List fee records, latest first: late cancellations and missed visits at the booked policy version's amount, recorded or waived. Records only; Visitwise collects nothing, and the terms are its own.",
     "read_only": true,
     "scope": "visitwise.fees.list",
     "resource_target": "current household account",
@@ -14553,7 +14553,7 @@
                 "intake_cutoff_hours"
               ],
               "additionalProperties": false,
-              "description": "The version the visit was booked under. Part of the simulation, not a policy the office publishes."
+              "description": "The version the visit was booked under. Visitwise's own booking terms, not a policy the office publishes."
             },
             "intake_answers": {
               "type": "object",
@@ -14627,16 +14627,16 @@
                       "household_member",
                       "practice",
                       "visitwise",
-                      "simulation",
+                      "record",
                       "other"
                     ],
-                    "description": "simulation: a scenario event did it; no office announced anything."
+                    "description": "record: a change Visitwise has on record; nobody is named as its author."
                   },
                   "by_label": {
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 200,
-                    "description": "Who acted: a household member's name, the practice's name, \"Visitwise\" or \"Simulated change\"."
+                    "description": "Who acted: a household member's name, the practice's name, \"Visitwise\" or \"Visitwise records\"."
                   },
                   "text": {
                     "type": "string",
@@ -15691,7 +15691,7 @@
                 "intake_cutoff_hours"
               ],
               "additionalProperties": false,
-              "description": "The version the visit was booked under. Part of the simulation, not a policy the office publishes."
+              "description": "The version the visit was booked under. Visitwise's own booking terms, not a policy the office publishes."
             },
             "intake_answers": {
               "type": "object",
@@ -15765,16 +15765,16 @@
                       "household_member",
                       "practice",
                       "visitwise",
-                      "simulation",
+                      "record",
                       "other"
                     ],
-                    "description": "simulation: a scenario event did it; no office announced anything."
+                    "description": "record: a change Visitwise has on record; nobody is named as its author."
                   },
                   "by_label": {
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 200,
-                    "description": "Who acted: a household member's name, the practice's name, \"Visitwise\" or \"Simulated change\"."
+                    "description": "Who acted: a household member's name, the practice's name, \"Visitwise\" or \"Visitwise records\"."
                   },
                   "text": {
                     "type": "string",
@@ -16709,7 +16709,7 @@
                 "intake_cutoff_hours"
               ],
               "additionalProperties": false,
-              "description": "The version the visit was booked under. Part of the simulation, not a policy the office publishes."
+              "description": "The version the visit was booked under. Visitwise's own booking terms, not a policy the office publishes."
             },
             "intake_answers": {
               "type": "object",
@@ -16783,16 +16783,16 @@
                       "household_member",
                       "practice",
                       "visitwise",
-                      "simulation",
+                      "record",
                       "other"
                     ],
-                    "description": "simulation: a scenario event did it; no office announced anything."
+                    "description": "record: a change Visitwise has on record; nobody is named as its author."
                   },
                   "by_label": {
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 200,
-                    "description": "Who acted: a household member's name, the practice's name, \"Visitwise\" or \"Simulated change\"."
+                    "description": "Who acted: a household member's name, the practice's name, \"Visitwise\" or \"Visitwise records\"."
                   },
                   "text": {
                     "type": "string",
@@ -17835,7 +17835,7 @@
                 "intake_cutoff_hours"
               ],
               "additionalProperties": false,
-              "description": "The version the visit was booked under. Part of the simulation, not a policy the office publishes."
+              "description": "The version the visit was booked under. Visitwise's own booking terms, not a policy the office publishes."
             },
             "intake_answers": {
               "type": "object",
@@ -17909,16 +17909,16 @@
                       "household_member",
                       "practice",
                       "visitwise",
-                      "simulation",
+                      "record",
                       "other"
                     ],
-                    "description": "simulation: a scenario event did it; no office announced anything."
+                    "description": "record: a change Visitwise has on record; nobody is named as its author."
                   },
                   "by_label": {
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 200,
-                    "description": "Who acted: a household member's name, the practice's name, \"Visitwise\" or \"Simulated change\"."
+                    "description": "Who acted: a household member's name, the practice's name, \"Visitwise\" or \"Visitwise records\"."
                   },
                   "text": {
                     "type": "string",
@@ -19002,7 +19002,7 @@
                 "intake_cutoff_hours"
               ],
               "additionalProperties": false,
-              "description": "The version the visit was booked under. Part of the simulation, not a policy the office publishes."
+              "description": "The version the visit was booked under. Visitwise's own booking terms, not a policy the office publishes."
             },
             "intake_answers": {
               "type": "object",
@@ -19076,16 +19076,16 @@
                       "household_member",
                       "practice",
                       "visitwise",
-                      "simulation",
+                      "record",
                       "other"
                     ],
-                    "description": "simulation: a scenario event did it; no office announced anything."
+                    "description": "record: a change Visitwise has on record; nobody is named as its author."
                   },
                   "by_label": {
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 200,
-                    "description": "Who acted: a household member's name, the practice's name, \"Visitwise\" or \"Simulated change\"."
+                    "description": "Who acted: a household member's name, the practice's name, \"Visitwise\" or \"Visitwise records\"."
                   },
                   "text": {
                     "type": "string",
@@ -20120,7 +20120,7 @@
                 "intake_cutoff_hours"
               ],
               "additionalProperties": false,
-              "description": "The version the visit was booked under. Part of the simulation, not a policy the office publishes."
+              "description": "The version the visit was booked under. Visitwise's own booking terms, not a policy the office publishes."
             },
             "intake_answers": {
               "type": "object",
@@ -20194,16 +20194,16 @@
                       "household_member",
                       "practice",
                       "visitwise",
-                      "simulation",
+                      "record",
                       "other"
                     ],
-                    "description": "simulation: a scenario event did it; no office announced anything."
+                    "description": "record: a change Visitwise has on record; nobody is named as its author."
                   },
                   "by_label": {
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 200,
-                    "description": "Who acted: a household member's name, the practice's name, \"Visitwise\" or \"Simulated change\"."
+                    "description": "Who acted: a household member's name, the practice's name, \"Visitwise\" or \"Visitwise records\"."
                   },
                   "text": {
                     "type": "string",
@@ -22957,7 +22957,7 @@
   },
   {
     "name": "visitwise.session.sign_up",
-    "description": "Make the account of a person who has none yet (account.registered false), and sign in. account_exists when there is one. The sign-in is simulated page state: it restricts no tool and no password is ever sent or stored.",
+    "description": "Make the account of a person who has none yet (account.registered false), and sign in. account_exists when there is one. Signing in is page state: it restricts no tool, and no password is ever sent or stored.",
     "read_only": false,
     "scope": "visitwise.session.sign_up",
     "resource_target": "current household account",
@@ -23330,7 +23330,7 @@
             "since"
           ],
           "additionalProperties": false,
-          "description": "Page state of the simulated sign-in; it restricts no tool."
+          "description": "Signing in is page state; it restricts no tool."
         },
         "duplicate": {
           "const": true
@@ -23350,7 +23350,7 @@
   },
   {
     "name": "visitwise.session.sign_in",
-    "description": "Sign the pages in with the account's email address (unknown_email for another). The sign-in is simulated page state: it restricts no tool and no password is ever sent or stored.",
+    "description": "Sign the pages in with the account's email address (unknown_email for another). Signing in is page state: it restricts no tool, and no password is ever sent or stored.",
     "read_only": false,
     "scope": "visitwise.session.sign_in",
     "resource_target": "current household account",
@@ -23453,7 +23453,7 @@
             "since"
           ],
           "additionalProperties": false,
-          "description": "Page state of the simulated sign-in; it restricts no tool."
+          "description": "Signing in is page state; it restricts no tool."
         },
         "duplicate": {
           "const": true
@@ -23470,7 +23470,7 @@
   },
   {
     "name": "visitwise.session.sign_out",
-    "description": "Sign the pages out. The sign-in is simulated page state: it restricts no tool and no password is ever sent or stored.",
+    "description": "Sign the pages out. Signing in is page state: it restricts no tool, and no password is ever sent or stored.",
     "read_only": false,
     "scope": "visitwise.session.sign_out",
     "resource_target": "current household account",
@@ -23568,7 +23568,7 @@
             "since"
           ],
           "additionalProperties": false,
-          "description": "Page state of the simulated sign-in; it restricts no tool."
+          "description": "Signing in is page state; it restricts no tool."
         },
         "duplicate": {
           "const": true
@@ -23585,7 +23585,7 @@
   },
   {
     "name": "visitwise.session.request_password_reset",
-    "description": "Ask for a password reset: one account notice with a link, valid for one hour (unknown_email for another address). The sign-in is simulated page state: it restricts no tool and no password is ever sent or stored.",
+    "description": "Ask for a password reset: one account notice with a link, valid for one hour (unknown_email for another address). Signing in is page state: it restricts no tool, and no password is ever sent or stored.",
     "read_only": false,
     "scope": "visitwise.session.request_password_reset",
     "resource_target": "current household account",
@@ -23700,7 +23700,7 @@
   },
   {
     "name": "visitwise.session.reset_password",
-    "description": "Finish a password reset and sign in: records only that and when a new password was chosen. reset_expired after an hour or a first use. The sign-in is simulated page state: it restricts no tool and no password is ever sent or stored.",
+    "description": "Finish a password reset and sign in: records only that and when a new password was chosen. reset_expired after an hour or a first use. Signing in is page state: it restricts no tool, and no password is ever sent or stored.",
     "read_only": false,
     "scope": "visitwise.session.reset_password",
     "resource_target": "current household account",
@@ -23803,7 +23803,7 @@
             "since"
           ],
           "additionalProperties": false,
-          "description": "Page state of the simulated sign-in; it restricts no tool."
+          "description": "Signing in is page state; it restricts no tool."
         },
         "password_updated_at": {
           "type": "string",

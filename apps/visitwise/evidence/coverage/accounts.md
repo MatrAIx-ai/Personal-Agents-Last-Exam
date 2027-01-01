@@ -5,7 +5,7 @@ Written by `tools/coverage.cjs`; do not edit. Every account was loaded on its ow
 - 101 accounts in 10 cities, 206 people, 731 clinicians seen. The people are invented; the clinicians are the catalog's.
 - 3,483 records: 2,875 visits, 89 fees, 264 reviews, 208 saved clinicians, 33 plan changes, 14 family changes. Each account has 26 / 34 / 87 (min / median / max). The App's 8,067 notices about them are counted apart.
 - Visits from 2025-01-13 to 2027-04-19; the clock starts at 2026-12-19T09:00:00-08:00. By status: 171 booked, 108 cancelled by patient, 3 cancelled by practice, 2,513 completed, 16 no show, 64 rescheduled.
-- Core loaded 12,045 objects in all (people and their plans, visits, fees, reviews, notices and saved clinicians); the files are 6,774,082 bytes.
+- Core loaded 12,045 objects in all (people and their plans, visits, fees, reviews, notices and saved clinicians); the files are 6,772,201 bytes.
 
 A record is counted under visits: the day of the visit; fees: the day the fee was recorded; reviews: the day the review was written; saved clinicians: the day the clinician was saved; plan changes: the day a plan was entered after sign-up; family changes: the day a person was added or removed. Dates are local to the account's city.
 

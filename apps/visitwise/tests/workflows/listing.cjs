@@ -10,7 +10,7 @@ const {fixture, household, catalogWith, T, MIA} = require('./util.cjs');
 const {compile} = require('../schema-validator.cjs');
 const languages = require('../../src/languages.cjs');
 const {NEXT_AVAILABLE_DAYS} = require('../../src/search.cjs');
-const {HISTORY_LABELS, SIMULATED} = require('../../src/appointments.cjs');
+const {HISTORY_LABELS, UNATTRIBUTED} = require('../../src/appointments.cjs');
 const generated = require('../../tools/build-tools.cjs');
 const {addDays} = require('../../src/common.cjs');
 const {seedFiles, checkSeed} = require('../seed-check.cjs');
@@ -135,19 +135,19 @@ test('accepts: the first three carriers of the plans taken on date_from, in name
   }
 });
 
-test('history: every row has its action in words, who acted, and one line of text (no raw codes); simulated rows name no one', () => {
+test('history: every row has its action in words, who acted, and one line of text (no raw codes); what happened on the practice\'s side names no one', () => {
   const actions = generated.tools.find(t => t.name === 'visitwise.appointments.get').outputSchema.properties.appointment.properties.history.items.properties.action.enum;
   assert.deepEqual(Object.keys(HISTORY_LABELS).sort(), [...actions].sort(), 'a label for every action');
   const rows = [fixture(), fixture({packaged: true})].flatMap(f => f.call(T('appointments.list'), {when: 'all'}).appointments.flatMap(a => a.history.map(h => ({a, h}))));
   for (const {a, h} of rows) {
     assert.doesNotMatch(h.text, /_|\bprac-|\bperson-/, h.text);
-    if (SIMULATED[h.action]) assert.deepEqual([h.text, h.by_kind, h.by_label], [SIMULATED[h.action], 'simulation', 'Simulated change']);
+    if (UNATTRIBUTED.has(h.action)) assert.deepEqual([h.text, h.by_kind, h.by_label], [h.label, 'record', 'Visitwise records']);
     else if (h.action === 'completed') assert.equal(h.text, 'Visit completed');
     else assert.equal(h.text, h.label + ' by ' + h.by_label);
     assert.ok(!h.text.includes(a.practice.name) && !h.text.includes(a.provider.display_name), 'no row names the office: ' + h.text);
   }
   const texts = new Set(rows.map(({h}) => h.text));
-  for (const t of ['Booked by Hui Lin', 'Canceled by Hui Lin', 'Visit completed', 'Rescheduled by Hui Lin', 'Reminder sent by Visitwise', 'Recorded as a missed visit (simulated)']) assert.ok(texts.has(t), t);
+  for (const t of ['Booked by Hui Lin', 'Canceled by Hui Lin', 'Visit completed', 'Rescheduled by Hui Lin', 'Reminder sent by Visitwise', 'Recorded as a missed visit']) assert.ok(texts.has(t), t);
 });
 
 test('seeds: every v3 seed passes the seed check: schema and rules on the package catalog, size, wording, no real clinician\'s name', t => {

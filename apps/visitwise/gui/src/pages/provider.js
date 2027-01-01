@@ -20,7 +20,7 @@ import {stateOf} from './results.js';
 import {popularSpecialties} from '../shell.js';
 import {signedIn, loginHref} from '../session.js';
 import {addDays, rangeText, rangeWords, rating, count, dateLong, dateMedium, dateShort, timeTz, instantLong, monthYear, localDate, plural, listText, listComma, isDate, inWords, aOrAn} from '../format.js';
-import {languageName, slotIdsIn, sliceFor, planText, planShort, SOURCE_NOTES, LISTING_NOTE, MAP_NOTE, eligibleText, BRAND} from '../meta.js';
+import {languageName, slotIdsIn, sliceFor, planText, planShort, SOURCE_NOTES, MAP_NOTE, networkNote, eligibleText, BRAND} from '../meta.js';
 import {navigate} from '../router.js';
 
 const DAYS = 14;
@@ -332,8 +332,8 @@ export async function providerPage(ctx) {
       + (prov.practice.name && prov.practice.name !== name.replace(/^Dr\. /, '') ? ' with ' + prov.practice.name : '') + (loc ? ' in ' + loc.city + ', ' + loc.state : '') + '.'),
     prov.bio && prov.bio.length > 180 ? bioBtn : null);
 
-  // Networks that no insurer or practice published are said to be simulated, never put in the practice's mouth.
-  const madeUpPlans = (prov.accepted_plans || []).some(a => a.source && a.source !== 'published') ? 'Insurance networks for ' + shortName + ' are simulated on ' + BRAND + '. Ask the office before a real visit.' : '';
+  // Networks that no insurer or practice published are said to be unconfirmed, never put in the practice's mouth.
+  const unconfirmed = (prov.accepted_plans || []).some(a => a.source && a.source !== 'published') ? networkNote(shortName) : '';
   // The plan check: the same plan choice as the booking card.
   const checkSel = planSel.cloneNode(true);
   checkSel.value = planSel.value;
@@ -346,7 +346,7 @@ export async function providerPage(ctx) {
     self: ['', 'Self-pay visits need no network.'], none: ['', 'Choose a plan to check.']}[net.kind];
   const check = h('section', {class: 'psec', id: 'insurance'}, h('h2', {class: 'psec-title'}, facility ? 'Is this place in your insurance network?' : 'Is this doctor in your insurance network?'),
     h('p', {class: 'psec-lead'}, 'Choose your insurance carrier and plan'), h('div', {class: 'net-check'}, checkSel),
-    h('p', {class: 'net-result ' + checkText[0]}, checkText[1]), madeUpPlans ? h('p', {class: 'muted small'}, madeUpPlans) : null);
+    h('p', {class: 'net-result ' + checkText[0]}, checkText[1]), unconfirmed ? h('p', {class: 'muted small'}, unconfirmed) : null);
 
   // Accepted plans, by carrier, in two columns of carrier marks.
   const byCarrier = new Map();
@@ -474,7 +474,7 @@ export async function providerPage(ctx) {
     ['How soon can I see ' + shortName + '?', firstOpen ? 'The next open time at this office is ' + instantLong(firstOpen, tz) + '.' : 'There is no open time at this office in the two weeks from ' + dateShort(from) + '. Try later dates in the calendar above.'],
     ['Can I book with ' + shortName + ' online?', 'Yes. Choose a day and a time above, then tell us who the visit is for and how you will pay.'],
     ['Where is the office?', loc ? addressText(loc) + (locs.length > 1 ? ', and ' + count(locs.length - 1, 'other office') + '.' : '.') + (phoneOf ? ' Phone: ' + phoneOf + '.' : ' The record lists no phone number.') : 'The record lists no address.'],
-    [(facility ? 'Is it' : 'Is ' + shortName) + ' in my insurance network?', 'Choose your plan at the top of this page to check the dates you need. ' + (madeUpPlans || 'Ask the office to confirm before the visit.')],
+    [(facility ? 'Is it' : 'Is ' + shortName) + ' in my insurance network?', 'Choose your plan at the top of this page to check the dates you need. ' + (unconfirmed || 'Ask the office to confirm before the visit.')],
     ordered.length ? ['What can I be seen for?', 'Among others: ' + listText(ordered.slice(0, 6).map(r => inWords(r.label)), 6) + '.'] : null,
     ['Can I see ' + shortName + ' by video?', (prov.visit_types || []).includes('video') ? 'Yes, for some visit reasons. Times by video are marked when you book.' : 'No, only in person.'],
     facility ? null : ['Which hospitals does ' + shortName + ' work with?', (prov.hospitals || []).length ? listText(prov.hospitals.map(x => x.name), 5) + '.' : 'The record lists none.'],
@@ -503,7 +503,7 @@ export async function providerPage(ctx) {
     h('div', {class: 'profile-sections'},
       prov.discovery_only ? h('div', {class: 'note-box'}, icon('warning', 'icon'), h('span', {}, 'We have only part of the listing of ' + shortName + ': some plans, visit reasons and reviews are missing. Ask the office about anything you do not find here.')) : null,
       about, check, plansSec, reasonsSec, locSec, background, reviewsSec, faqs, top),
-    farm, trail, h('p', {class: 'sheet-credit'}, [SOURCE_NOTES[prov.source], LISTING_NOTE, MAP_NOTE].filter(Boolean).join(' ')));
+    farm, trail, h('p', {class: 'sheet-credit'}, [SOURCE_NOTES[prov.source], MAP_NOTE].filter(Boolean).join(' ') + ' ', link('/about/listings', {class: 'ulink'}, 'How our listings work')));
   const scrim = h('div', {class: 'scrim', 'aria-hidden': 'true', onclick: close});
   const backdrop = h('div', {class: 'backdrop', 'aria-hidden': 'true'});   // the picture of a results page
   const node = h('div', {class: 'sheet-page'}, backdrop, scrim, h('div', {class: 'sheet-wrap', onclick: ev => { if (ev.target === ev.currentTarget) close(); }}, sheet));

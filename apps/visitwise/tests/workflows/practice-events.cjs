@@ -11,13 +11,14 @@ const event = (name, payload, at = '2026-12-19T09:30:00-08:00') => ({event_id: '
 const get = (f, id) => f.call(T('appointments.get'), {appointment_id: id}).appointment;
 const noticesOf = (f, id) => f.call(T('notices.list'), {appointment_id: id}).notices;
 const VISIT = 'appt-0004', SLOT = 'slot:prv-003:loc-001:in_person:20261226T1000';
-// No history row or notice may present a simulated change as the office's own doing.
+// No history row or notice may present such a change as the office's own doing, or tell the patient that it is made up: the
+// About page and the Terms say that once.
 function neutral(f, id) {
   const a = get(f, id), text = [a.history.at(-1).text, noticesOf(f, id)[0].title, noticesOf(f, id)[0].body].join(' ');
   assert.ok(!text.includes(a.practice.name), 'the practice is not named: ' + text);
   assert.doesNotMatch(text, /practice|office (canceled|cancelled|moved)|unavailable|policy/i);
-  assert.match(noticesOf(f, id)[0].body, /^In this simulation, /);
-  assert.deepEqual([a.history.at(-1).by_kind, a.history.at(-1).by_label], ['simulation', 'Simulated change']);
+  assert.doesNotMatch(text, /simulat|scenario|demonstration|made.up|test/i);
+  assert.deepEqual([a.history.at(-1).by_kind, a.history.at(-1).by_label, a.history.at(-1).text], ['record', 'Visitwise records', a.history.at(-1).label]);
 }
 
 test('practice_cancelled: the visit is canceled, its slot withdrawn, no fee, one neutral notice', () => {
@@ -29,9 +30,9 @@ test('practice_cancelled: the visit is canceled, its slot withdrawn, no fee, one
   assert.equal(f.data.notices.length, before + 1);
   const [notice] = noticesOf(f, VISIT);
   assert.deepEqual([notice.kind, notice.category, notice.recipient_person_id, notice.title], ['practice_cancelled', 'visits', HOLDER, 'An upcoming visit was canceled']);
-  assert.equal(notice.body, 'In this simulation, Mia\'s visit with Dr. Wenqi Tsao on Sat, Dec 26, 2026 at 10:00 AM PT will not take place. No fee applies. Open Visitwise to choose another time.');
+  assert.equal(notice.body, 'Mia\'s visit with Dr. Wenqi Tsao on Sat, Dec 26, 2026 at 10:00 AM PT was canceled. No fee applies. Open Visitwise to choose another time.');
   neutral(f, VISIT);
-  assert.equal(a.history.at(-1).text, 'Canceled (simulated change)');
+  assert.equal(a.history.at(-1).text, 'Canceled');
   refuses(f, () => f.event(event('appointment.practice_cancelled', {appointment_id: VISIT, reason_code: 'other'}, '2026-12-19T09:40:00-08:00')), 'not_booked');
   refuses(f, () => f.event(event('appointment.practice_cancelled', {appointment_id: 'appt-0999', reason_code: 'other'}, '2026-12-19T09:40:00-08:00')), 'not_found');
   // Inside the window too, there is no fee: Hui's visit today.
@@ -48,7 +49,7 @@ test('practice_rescheduled: still booked at the new time, fee-free to cancel unt
   assert.deepEqual([a.id, a.status, a.slot_id, a.moved_by_practice], [VISIT, 'booked', to, {from_slot_id: SLOT, from_start: '2026-12-26T10:00:00-08:00', moved_at: '2026-12-19T09:30:00-08:00'}]);
   assert.deepEqual([stateOf(f, SLOT), stateOf(f, to)], ['absent', 'booked']);
   assert.equal(a.cancellation.free_until, a.start, 'free until it starts');
-  assert.match(noticesOf(f, VISIT)[0].body, /^In this simulation, Mia's visit with Dr\. Wenqi Tsao on Sat, Dec 26, 2026 at 10:00 AM PT moved to Mon, Dec 28, 2026 at .* PT, at 3265 .* It stays booked; you can keep it, or cancel it without a fee until it starts\.$/);
+  assert.match(noticesOf(f, VISIT)[0].body, /^Mia's visit with Dr\. Wenqi Tsao on Sat, Dec 26, 2026 at 10:00 AM PT was moved to Mon, Dec 28, 2026 at .* PT, at 3265 .* It stays booked; you can keep it, or cancel it without a fee until it starts\.$/);
   neutral(f, VISIT);
   // Two hours ahead, inside the 24-hour window: canceled by the patient, with a waived record of what would have applied.
   f.advance(new Date(Date.parse(a.start) - 2 * 3600000).toISOString());
@@ -98,7 +99,7 @@ test('no_show: the booked policy version\'s fee is recorded and one notice says 
   f.event(event('appointment.no_show', {appointment_id: 'appt-0003'}, '2026-12-19T11:40:00-08:00'));
   const a = get(f, 'appt-0003');
   assert.deepEqual([a.status, a.fee.kind, a.fee.amount_cents, a.fee.status], ['no_show', 'no_show', 5000, 'recorded']);
-  assert.equal(noticesOf(f, 'appt-0003')[0].body, 'In this simulation, your visit with Dr. Priya Raman on Sat, Dec 19, 2026 at 11:00 AM PT was recorded as missed. A missed-visit fee of $50.00 was recorded. Visitwise does not collect it.');
+  assert.equal(noticesOf(f, 'appt-0003')[0].body, 'Your visit with Dr. Priya Raman on Sat, Dec 19, 2026 at 11:00 AM PT was recorded as missed. A missed-visit fee of $50.00 was recorded. Visitwise does not collect it.');
   neutral(f, 'appt-0003');
   refuses(f, () => f.call(T('reviews.submit'), {appointment_id: 'appt-0003', ratings: {overall: 3, bedside: 3, wait: 3}}), 'visit_not_completed');
 });

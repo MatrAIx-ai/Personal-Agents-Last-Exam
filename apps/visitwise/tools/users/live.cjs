@@ -220,7 +220,7 @@ function live(p, city, chosen, NOW) {
     pref([field, value]) { r.write('preferences.update', {[field]: value === 'on'}); if (field === 'reminders_email' && value !== 'on') return; },
     reset() { const {reset} = r.write('session.request_password_reset', {email: r.data.account.email}); at(clock + 6 * MIN, () => r.write('session.reset_password', {reset_id: reset.reset_id}), 'reset'); },
     signout() { r.write('session.sign_out'); },
-    // A simulated scenario change: the clinician stops taking the plan. Worded by the App as "In this simulation".
+    // A change on the practice's side: the clinician stops taking the plan. The App words the notice as what its own records show.
     drop([role, key, from]) { r.event('provider.plan_dropped', {provider_id: holderOf(role).id, plan_id: table[key], effective_from: from}); }
   };
   let day = null, then = 0;

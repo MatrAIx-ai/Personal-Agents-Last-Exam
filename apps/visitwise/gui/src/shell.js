@@ -158,7 +158,7 @@ export function buildShell() {
     h('nav', {class: 'footer-cols', 'aria-label': 'Site links'}, footerColumns()),
     h('div', {class: 'footer-text'},
       h('p', {}, 'What you read on ' + BRAND + ' is general information. It is not medical advice, a diagnosis or a treatment. Ask your own clinician about your health, and in an emergency call 911.'),
-      h('p', {}, BRAND + ' is a demonstration site. Clinicians are listed from public records; open times and bookings are simulated, and nothing booked here reaches a real office. ', link('/about/listings', {}, 'How our listings work'))),
+      h('p', {}, 'Clinicians are listed from public records, which can be out of date. ', link('/about', {}, 'About this site'), ' · ', link('/about/listings', {}, 'How our listings work'))),
     h('div', {class: 'footer-bar'}, h('div', {class: 'footer-bar-inner'}, year,
       link('/about/terms', {class: 'footer-link'}, 'Terms'), link('/about/privacy', {class: 'footer-link'}, 'Privacy'), link('/about/consumer-health', {class: 'footer-link'}, 'Consumer health'),
       siteMap.root, link('/privacy-choices', {class: 'footer-link privacy-pill'}, icon('privacy'), 'Your privacy choices'),

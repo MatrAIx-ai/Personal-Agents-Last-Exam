@@ -9,7 +9,7 @@ import {instantLong} from '../format.js';
 import {BRAND} from '../meta.js';
 import {NOT_HERE} from '../links.js';
 
-const NOTE = 'This is a demonstration site. Your password is never sent or stored, so any one of eight characters or more works. Do not use one you use elsewhere.';
+const NOTE = 'We never send or store your password, so any eight characters or more will do. Do not use one you use elsewhere.';
 const input = (attrs, value = '') => h('input', {class: 'input', type: 'text', ...attrs, value});
 function passwordBox(label, auto) {
   const el = input({type: 'password', autocomplete: auto, 'aria-label': label, minlength: 8});
@@ -45,7 +45,7 @@ export async function loginPage(ctx) {
 
 export async function signupPage(ctx) {
   const household = await ctx.household(), next = safeNext(ctx.query.get('next')), today = await ctx.today();
-  if (household.account && household.account.registered) return authPage({title: 'Sign up', heading: 'You already have an account', line: 'There is one ' + BRAND + ' account here, for ' + household.account.email + '.', fields: [], submit: 'Log in instead', send: () => { ctx.navigate('/login?email=' + encodeURIComponent(household.account.email) + (next === '/' ? '' : '&next=' + encodeURIComponent(next))); return ''; }});
+  if (household.account && household.account.registered) return authPage({title: 'Sign up', heading: 'You already have an account', line: 'Your ' + BRAND + ' account is ' + household.account.email + '.', fields: [], submit: 'Log in instead', send: () => { ctx.navigate('/login?email=' + encodeURIComponent(household.account.email) + (next === '/' ? '' : '&next=' + encodeURIComponent(next))); return ''; }});
   const first = input({autocomplete: 'given-name', 'aria-label': 'First name', maxlength: 60}), last = input({autocomplete: 'family-name', 'aria-label': 'Last name', maxlength: 60}), email = input({type: 'email', autocomplete: 'username', 'aria-label': 'Email'}, (household.account && household.account.email) || '');
   const born = input({type: 'date', max: today, 'aria-label': 'Date of birth'}), sex = select([['', 'Choose'], ['female', 'Female'], ['male', 'Male']], '', {class: 'select', 'aria-label': 'Sex'}), zip = input({inputmode: 'numeric', maxlength: 5, 'aria-label': 'Home ZIP code'}, household.home_zip || ''), phone = input({type: 'tel', 'aria-label': 'Phone'}), pw = passwordBox('Password', 'new-password');
   const agree = h('input', {type: 'checkbox', 'aria-label': 'I agree to the terms'});

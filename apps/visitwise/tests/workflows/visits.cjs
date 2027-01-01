@@ -81,7 +81,7 @@ test('cancel: free up to the window, a recorded fee after it, once; the slot ope
   const late = f.call(T('appointments.cancel'), {appointment_id: 'appt-0003'});
   assert.deepEqual([late.fee.kind, late.fee.amount_cents, late.fee.status, late.fee.id], ['late_cancel', 5000, 'recorded', 'fee-0002']);
   assert.deepEqual(get(f, 'appt-0003').fee, late.fee);
-  assert.match(noticesOf(f, 'appt-0003')[0].body, /is canceled\. In this simulation, a late-cancellation fee of \$50\.00 was recorded\. Visitwise does not collect it\.$/);
+  assert.match(noticesOf(f, 'appt-0003')[0].body, /is canceled\. A late-cancellation fee of \$50\.00 was recorded\. Visitwise does not collect it\.$/);
   refuses(f, () => f.call(T('appointments.cancel'), {appointment_id: 'appt-0003'}), 'not_booked');
   assert.equal(f.data.fees.length, 2, 'a second try does not charge twice');
   const fees = f.call(T('fees.list'));

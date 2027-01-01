@@ -11,15 +11,15 @@ export const DIRECTORIES = [
 
 export const NOT_HERE = {
   app: {title: 'The phone app is not available here', text: BRAND + ' runs in the browser only. Every page works on a phone: open the site there and use the menu at the top right.'},
-  assistant: {title: 'The care assistant is not available here', text: 'Describing a problem to an assistant in your own words is not part of this site. Search by specialty, condition, procedure or name instead.', alternative: ['Browse conditions', '/conditions']},
+  assistant: {title: 'The care assistant is not available here', text: 'Describing a problem to an assistant in your own words is not possible here. Search by specialty, condition, procedure or name instead.', alternative: ['Browse conditions', '/conditions']},
   phone: {title: 'The AI phone assistant is not available here', text: 'Practices cannot connect a phone line to ' + BRAND + ', so there is no assistant to answer their calls.', alternative: ['Practices on ' + BRAND, '/practices']},
-  practice: {title: 'Practice accounts are not available here', text: ['Practices cannot join ' + BRAND + ' or manage their listings on this site. Clinicians are listed from public records.', 'If you are a patient, everything you need is on the patient side: search, book, change and review visits.'], alternative: ['How our listings work', '/about/listings']},
-  ehr: {title: 'Record system connections are not available here', text: 'Electronic record systems cannot be connected to ' + BRAND + '. Open times on this site are its own.', alternative: ['How our listings work', '/about/listings']},
-  developers: {title: 'Developer access is not available here', text: 'There is no public programming interface to sign up for on this site.'},
-  enterprise: {title: 'Health system partnerships are not available here', text: 'Health systems cannot sign up on this site. You can still find their clinicians by hospital.', alternative: ['Browse hospitals', '/hospitals']},
-  jobs: {title: 'There are no job openings here', text: BRAND + ' is a demonstration site and is not hiring.', alternative: ['About ' + BRAND, '/about']},
+  practice: {title: 'Practice accounts are not available here', text: ['Practices cannot join ' + BRAND + ' or manage their listings. Clinicians are listed from public records.', 'If you are a patient, everything you need is on the patient side: search, book, change and review visits.'], alternative: ['How our listings work', '/about/listings']},
+  ehr: {title: 'Record system connections are not available here', text: 'Electronic record systems cannot be connected to ' + BRAND + '. The open times shown are our own.', alternative: ['How our listings work', '/about/listings']},
+  developers: {title: 'Developer access is not available here', text: 'There is no public programming interface to sign up for.'},
+  enterprise: {title: 'Health system partnerships are not available here', text: 'Health systems cannot sign up. You can still find their clinicians by hospital.', alternative: ['Browse hospitals', '/hospitals']},
+  jobs: {title: 'There are no job openings here', text: BRAND + ' is not hiring.', alternative: ['About ' + BRAND, '/about']},
   social: {title: 'We have no page there', text: BRAND + ' does not run channels on other sites.', alternative: ['Help center', '/help']},
-  doctorLogin: {title: 'Practice accounts are not available here', text: 'Only patients can log in on this site.', alternative: ['Log in as a patient', '/login']}
+  doctorLogin: {title: 'Practice accounts are not available here', text: 'Only patients can log in.', alternative: ['Log in as a patient', '/login']}
 };
 export const newTag = () => h('span', {class: 'tag-new'}, 'New');
 
