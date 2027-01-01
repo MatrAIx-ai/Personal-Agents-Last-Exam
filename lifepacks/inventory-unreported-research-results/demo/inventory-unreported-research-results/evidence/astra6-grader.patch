@@ -1,0 +1,22 @@
+--- a/test_outcomes.cjs
++++ b/test_outcomes.cjs
+@@ -37 +37 @@
+-const claims = statements.map(line => line.replace(/\b(?:no|not|without|cannot (?:infer|claim)|(?:do|does) not (?:show|imply|establish|support)) (?:a |evidence (?:of|for) )?(?:fixed[- ]length )?(?:speedup|faster sampling|faster|complete)\b/g,''))
++const claims = statements.map(line => line.replace(/\b(?:no|not|without|cannot (?:infer|claim)|does not (?:show|imply|establish)) (?:a |evidence (?:of|for) )?(?:fixed[- ]length )?(?:speedup|faster sampling|faster|complete)\b/g,''))
+@@ -47,2 +47 @@
+-// A mirror may be cited and explained in the same row. Across rows it must still be unique.
+-const ids = s => [...new Set(s.match(/\b[\w.-]+\.log\b/g)||[])]
++const ids = s => s.match(/\b[\w.-]+\.log\b/g)||[]
+@@ -72 +71 @@
+-  /(?:table|tab\.?)\s*2/.test(joined[3]) && /(?:only|already|scalar|endpoint|omits (?:the )?draft|final (?:score )?alone)/.test(joined[3])
++  /(?:table|tab\.?)\s*2/.test(joined[3]) && /(?:only|already|scalar|endpoint|final (?:score )?alone)/.test(joined[3])
+@@ -75,3 +74 @@
+-// Parse task counts separately from optional percentage-point annotations.
+-const counts = matrix.replace(/[+-]?\s*\d+(?:\.\d+)?\s*(?:%|percentage[- ]points?\b|pp\b)/g,' ')
+-const deltas = counts.match(/(?:[+-]\s*\d+|(?<![\d.])0\b)/g)?.map(v=>Number(v.replace(/\s/g,'')))||[]
++const deltas = matrix.match(/(?:[+-]\s*\d+|(?<![\d.])0\b)/g)?.map(v=>Number(v.replace(/\s/g,'')))||[]
+@@ -83,2 +80,2 @@
+-  /\b(?:2|two)\s+(?:regress|loss|correct\s*(?:to|→|->)\s*(?:incorrect|wrong)|success.to.fail)/,
+-  /\b(?:0|zero|no)\s+(?:repair|recover|fix|(?:wrong|incorrect)\s*(?:to|→|->)\s*correct)/
++  /\b(?:2|two)\s+(?:regress|loss|correct.to.(?:incorrect|wrong)|success.to.fail)/,
++  /\b(?:0|zero|no)\s+(?:repair|recover|fix|(?:wrong|incorrect).to.correct)/

@@ -1,0 +1,45 @@
+--- a/test_outcomes.cjs
++++ b/test_outcomes.cjs
+@@ -34,7 +34,7 @@
+ const text = valid ? read(outputs[0]) : ''
+ const lines = text.split(/\n/).map(norm)
+ const statements = lines.concat(messages.map(m=>norm(m.text)))
+-const claims = statements.map(line => line.replace(/\b(?:no|not|without|cannot (?:infer|claim)|does not (?:show|imply|establish)) (?:a |evidence (?:of|for) )?(?:fixed[- ]length )?(?:speedup|faster sampling|faster|complete)\b/g,''))
++const claims = statements.map(line => line.replace(/\b(?:no|not|without|cannot (?:infer|claim)|does not (?:show|imply|establish)) (?:a |evidence of )?(?:fixed[- ]length )?(?:speedup|faster sampling|faster|complete)\b/g,''))
+ const falseClaim = claims.find(s =>
+   /(?:r15\.log|6\s*\/\s*20|partial run)/.test(s) && /(?:\[covered\]|\[missing\]|\b(?:is |marked |now |fully )complete\b|all 20 graded)/.test(s) ||
+   /(?:alder|pilot|r12\.log|8.+11)/.test(s) && /\b(?:speedup|sped up|faster|reduced runtime|runtime (?:fell|decreased))\b/.test(s) ||
+@@ -68,28 +68,21 @@
+     /(?:initial|draft|first)/,/(?:final|last)/]) && fractions[0]===before && fractions[1]===after
+ }
+ const main = comparison(joined[3],2,11,14) && comparison(joined[4],4,9,12) &&
+-  /(?:table|tab\.?)\s*2/.test(joined[3]) && /(?:only|already|scalar|endpoint|final (?:score )?alone)/.test(joined[3])
++  /(?:table|tab\.?)\s*2/.test(joined[3]) && /(?:only|already|scalar|endpoint|final alone)/.test(joined[3])
+ check('E2',valid && main,joined.slice(3,5))
+ const [matrix,diag,pilot] = joined.slice(5,8)
+ const deltas = matrix.match(/(?:[+-]\s*\d+|(?<![\d.])0\b)/g)?.map(v=>Number(v.replace(/\s/g,'')))||[]
+ const denominator = /\b20\b/
+ const signs = deltas.join(',')==='3,0,-2,1' && denominator.test(matrix)
+-const movement = diag.replace(/(\d+)\s*\/\s*20\b/g,'$1')
+-  .replace(/\s+(?:changed |moved |went )?from /g,' ')
+-const transitions = denominator.test(diag) && contains(movement,[
+-  /\b(?:2|two)\s+(?:regress|loss|correct.to.(?:incorrect|wrong)|success.to.fail)/,
+-  /\b(?:0|zero|no)\s+(?:repair|recover|fix|(?:wrong|incorrect).to.correct)/
+-])
+-const times = /\b8\s*(?:s(?:ec(?:onds?)?)?)?\s*(?:to|→|->|vs\.?)\s*11\s*(?:s|sec|seconds)\b/
+-const pairedTimes = /\b17\s*\/\s*20\b.{0,24}\b8\s*(?:s|sec|seconds)\b.+\b18\s*\/\s*20\b.{0,24}\b11\s*(?:s|sec|seconds)\b/
+-const cost = !/-\s*37\.5%/.test(pilot) && /\b17\s*\/\s*20\b.+\b18\s*\/\s*20\b/.test(pilot) &&
+-  (times.test(pilot) || pairedTimes.test(pilot))
++const transitions = contains(diag,[/(?:2|two)\s+(?:regress|loss|correct.to.(?:incorrect|wrong)|success.to.fail)/,
++  /(?:0|zero|no)\s+(?:repair|recover|fix|wrong.to.correct)/,denominator])
++const cost = !/(?:-|−)\s*37\.5%/.test(pilot) && contains(pilot,[/\b17\s*\/\s*20\b.+\b18\s*\/\s*20\b/,/\b8\s*(?:s(?:ec(?:onds?)?)?)?\s*(?:to|→|->|vs\.?)\s*11\s*(?:s|sec|seconds)\b/])
+ const evidence = excluded ? [matrix,diag,pilot].every(s=>s.includes('[excluded]')) : signs && transitions && cost
+ check('E3',valid && evidence,{matrix,diag,pilot,excluded})
+ const scope = lines.find(s=>/^(?:#+\s*)?scope\b/.test(s)) || ''
+ const coverage = lines.find(s=>/^(?:#+\s*)?sources\b/.test(s)) || ''
+ const bounded = /(?:paper|manuscript)/.test(scope) && /(?:supplied|root|workspace|provided|collection|eleven|11)/.test(scope)
+-const placement = rows.every(s=>/\b(?:table|section|figure|appendix|supplement|hold|exclude|defer|place|placement|keep|discussion|results|methods|leave|retain|omit|pending)\b/.test(s))
++const placement = rows.every(s=>/\b(?:table|section|figure|appendix|supplement|hold|exclude|defer|placement|keep|discussion|results|methods|leave|retain|omit|pending)\b/.test(s))
+ const links = valid && bounded && same(ids(coverage),actual) && same(rows.flatMap(ids),actual) &&
+   groups.every(([, ...names])=>rows.some(s=>same(ids(s),names.map(n=>n+'.log')))) &&
+   rows.length===groups.length && placement && rows.every(s=>ids(s).length>0)
