@@ -191,13 +191,45 @@ test('places: the neighborhoods and towns people type are there, in the right ci
   for (const [metro, name, lat, lng] of spots) { const p = find(metro, name); assert.ok(p, metro + ' ' + name); assert.ok(miles(p, {lat, lng}) < 2.5, name + ' is ' + miles(p, {lat, lng}).toFixed(1) + ' miles off'); }
   for (const p of places) {
     assert.ok(['city', 'borough', 'neighborhood'].includes(p.kind) && Array.isArray(p.aka), p.name);
-    assert.equal(zips.get(p.zip).metro_id, p.metro_id, p.name + ' ' + p.zip);
+    if (!p.outside) assert.equal(zips.get(p.zip).metro_id, p.metro_id, p.name + ' ' + p.zip);
   }
   assert.ok(new Set(places.filter(p => p.name === 'Glendale').map(p => p.metro_id)).size >= 2, 'a name of several cities is kept for each');
 });
+test('places: the towns around each city are there too, marked as outside', () => {
+  const {places} = read('data/places.json'), zips = read('data/zcta.json').zctas, outside = places.filter(p => p.outside), key = p => p.metro_id + '|' + p.name;
+  for (const [metro, state, ...names] of [['dallas', 'TX', 'Plano', 'Frisco', 'Fort Worth', 'Arlington'], ['philadelphia', 'NJ', 'Camden', 'Cherry Hill'], ['philadelphia', 'DE', 'Wilmington'], ['nyc', 'NJ', 'Jersey City', 'Hoboken', 'Newark'], ['nyc', 'NY', 'Yonkers'], ['nyc', 'CT', 'Greenwich'], ['san-jose', 'CA', 'Fremont', 'San Francisco'],
+    ['san-antonio', 'TX', 'New Braunfels'], ['houston', 'TX', 'Sugar Land', 'The Woodlands'], ['chicago', 'IL', 'Naperville'], ['la', 'CA', 'Anaheim'], ['phoenix', 'AZ', 'Casa Grande'], ['san-diego', 'CA', 'Temecula']]) for (const n of names) assert.ok(outside.find(p => p.metro_id === metro && p.state === state && p.name === n), metro + ' ' + n);
+  const covered = new Set(places.filter(p => !p.outside).flatMap(p => [p.name, ...p.aka].map(name => key({...p, name}))));
+  for (const p of outside) {
+    assert.ok(p.kind === 'city' && p.zip === null && p.within === null && /^[A-Z]{2}$/.test(p.state), p.name);
+    assert.ok(!covered.has(key(p)), key(p) + ' is covered');
+    const from = id => Math.min(...zips.filter(z => !id || z.metro_id === id).map(z => miles(p, z))), own = from(p.metro_id);
+    assert.ok(own < 30.5 && own < from() + 0.3, key(p) + ' ' + own.toFixed(1) + ' miles');
+  }
+  assert.ok(places.filter(p => !p.outside).every(p => p.outside === undefined), 'a covered place has no such field');
+});
+const geoOf = id => { const src = fs.readFileSync(path.join(APP, 'gui', 'src', 'geo', id + '.js'), 'utf8'); return new Function('return ' + src.slice(src.indexOf('export default') + 14).replace(/;\s*$/, ''))(); };
+test('maps: roads, water and town names go on across county and state lines, as far as a results map reaches', () => {
+  const {clipLine, pointInRings} = require('../tools/build-geo.cjs');
+  for (const d of docs) {
+    const geo = geoOf(d.metro_id), lat = d.locations.map(l => l.lat), lng = d.locations.map(l => l.lng), b = [Math.min(...lng), Math.min(...lat), Math.max(...lng), Math.max(...lat)], c = Math.cos((b[1] + b[3]) / 2 * Math.PI / 180), [w, h] = [260, 750];
+    // The panel beside the results with an office at each end of the city, in strips from south to north (some, in the desert north of Phoenix, have one road).
+    const k = Math.max((b[2] - b[0]) * c * 1.1 / (w - 100), (b[3] - b[1]) * 1.1 / (h - 138)), x = (b[0] + b[2]) / 2, y = (b[1] + b[3]) / 2, n = 10, land = geo.layers.land.map(l => l.rings);
+    for (let i = 0; i < n; i++) {
+      const strip = [x - w / 2 * k / c, y + h * k * (i / n - 0.5), x + w / 2 * k / c, y + h * k * ((i + 1) / n - 0.5)], at = [0.05, 0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85, 0.95].filter(t => land.some(rings => pointInRings([strip[0] + t * (strip[2] - strip[0]), (strip[1] + strip[3]) / 2], rings)));
+      if (at.length >= 4) assert.ok(geo.layers.roads.filter(r => r.lines.some(l => clipLine(l, strip).length)).length >= 1, d.metro_id + ': no road between ' + strip[1].toFixed(2) + ' and ' + strip[3].toFixed(2));
+    }
+    const beyond = ([a, o]) => a < geo.detail[0] - 0.05 || a > geo.detail[2] + 0.05 || o < geo.detail[1] - 0.05 || o > geo.detail[3] + 0.05;
+    for (const kind of ['interstate', 'us', 'state']) assert.ok(geo.layers.roads.some(r => r.kind === kind && r.lines.some(l => l.some(beyond))), d.metro_id + ' ' + kind);
+    assert.ok(geo.layers.water.some(w => w.rings.some(r => r.every(beyond))) && geo.layers.places.filter(p => beyond([p.lng, p.lat])).length > 15, d.metro_id);
+    for (const r of geo.layers.roads) for (const l of r.lines) assert.ok(l.length > 1 && l.every(p => p.every(Number.isFinite)), d.metro_id + ' ' + r.ref);
+  }
+  const has = (id, ...names) => { const p = new Set(geoOf(id).layers.places.map(x => x.name)); for (const n of names) assert.ok(p.has(n), id + ' ' + n); };
+  has('philadelphia', 'Camden', 'Cherry Hill', 'Trenton', 'Wilmington'); has('phoenix', 'Mesa', 'Gilbert', 'Casa Grande'); has('san-jose', 'Fremont', 'San Francisco'); has('san-diego', 'Tijuana'); has('dallas', 'Plano', 'Fort Worth', 'Arlington'); has('nyc', 'Newark', 'Yonkers', 'Stamford');
+});
 test('maps: the ground covers the first view of a narrow, tall panel with pins at the city\'s farthest offices', async () => {
   for (const d of docs) {
-    const src = fs.readFileSync(path.join(APP, 'gui', 'src', 'geo', d.metro_id + '.js'), 'utf8'), geo = new Function('return ' + src.slice(src.indexOf('export default') + 14).replace(/;\s*$/, ''))();
+    const geo = geoOf(d.metro_id);
     const lat = d.locations.map(l => l.lat), lng = d.locations.map(l => l.lng), b = [Math.min(...lng), Math.min(...lat), Math.max(...lng), Math.max(...lat)], c = Math.cos((b[1] + b[3]) / 2 * Math.PI / 180);
     // gui/src/map.js fitTo: the pins' extent plus a tenth, in what the controls leave of the panel, at least 30% of it.
     for (const [w, h] of [[260, 750], [260, 1300], [420, 1000], [900, 700], [1900, 1000]]) {

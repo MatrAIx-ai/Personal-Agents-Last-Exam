@@ -1,7 +1,7 @@
 # Notice: U.S. Census Bureau data
 
 Source: **U.S. Census Bureau**, TIGER/Line® Shapefiles 2026, 2026 Gazetteer Files, the 2020 ZIP Code Tabulation Area
-relationship files and the Census Geocoder. The files and their SHA-256 values are in `tools/census-inputs.json`; the
+relationship files, the American Community Survey 2020-2024 (population, table B01003) and the Census Geocoder. The files and their SHA-256 values are in `tools/census-inputs.json`; the
 addresses are in [PROVENANCE.md](PROVENANCE.md).
 
 Visitwise uses them for `data/zcta.json` (ZIP code points, land area and Census place names), the ten base maps
@@ -10,8 +10,8 @@ inside a city, the towns and some points of `data/places.json`, and the offices'
 `tools/build-geo.cjs`; it is not the Census Bureau's original geometry.
 
 Two other public-domain sources stand beside it: neighborhood names and points come from the Geographic Names Information
-System of the U.S. Board on Geographic Names (U.S. Geological Survey), and Canada, Mexico, lakes and distant towns on the
-maps are made with Natural Earth.
+System of the U.S. Board on Geographic Names (U.S. Geological Survey), and Canada, Mexico with their main roads, and distant
+lakes and towns on the maps are made with Natural Earth.
 
 **TIGER/Line® is a registered trademark of the U.S. Census Bureau.** Visitwise is not a Census Bureau product and is
 not endorsed by the Census Bureau. The name TIGER/Line is used here only to say where the map data comes from.

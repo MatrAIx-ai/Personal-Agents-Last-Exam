@@ -20,7 +20,8 @@
 //     City, the borough, which is the county. Census has no names for other neighbourhoods, so none are invented.
 //   - A metro's map: everything inside the city's bounding box plus a margin (Los Angeles: the county's mainland,
 //     because its catalogue has offices outside the city), clipped to the box (`detail`) and simplified with Douglas-Peucker.
-//     Around it, out to `bbox`, lies coarse ground (tools/geo-ground.cjs), so that no view of the map runs out. Draw
+//     Around it, out to `bbox`, lie roads, water, towns and land, coarser with the distance (tools/geo-ground.cjs), so that no
+//     view of the map runs out. Draw
 //     order: fill the frame with water, then land (counties), then water (TIGER area water), roads, places.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -29,10 +30,11 @@ const crypto = require('node:crypto');
 
 const {METROS} = require('./metros.cjs');
 const GROUND = require('./geo-ground.cjs');
+const AROUND = require('./geo-around.cjs');
 
 const APP_DIR = path.join(__dirname, '..');
 const OUT_REL = {zcta: 'data/zcta.json', geoDir: 'gui/src/geo'};
-const SIZE_LIMIT = 420 * 1024;
+const SIZE_LIMIT = 800 * 1024;
 const RECORD = path.join(__dirname, 'census-inputs.json');
 const FILES = {
   relCounty: 'rel2020-zcta520-county20/tab20_zcta520_county20_natl.txt',
@@ -45,10 +47,13 @@ const FILES = {
   roads: st => `tiger2026-prisecroads-${st}/tl_2026_${st}_prisecroads.zip`,
   // The ground around the frame (tools/geo-ground.cjs). Natural Earth is in the public domain too.
   states: 'cb2025-state/cb_2025_us_state_500k.zip', primary: 'tiger2026-primaryroads/tl_2026_us_primaryroads.zip',
-  countries: '../natural-earth/ne_10m_admin_0_countries_lakes.zip', lakes: '../natural-earth/ne_10m_lakes.zip', towns: '../natural-earth/ne_10m_populated_places_simple.zip'
+  countries: '../natural-earth/ne_10m_admin_0_countries_lakes.zip', lakes: '../natural-earth/ne_10m_lakes.zip', towns: '../natural-earth/ne_10m_populated_places_simple.zip',
+  // Written by tools/geo-around.cjs.
+  around: n => `around-2026/${n}.json.gz`, cousubs: 'gaz2026-cousubs/2026_Gaz_cousubs_national.zip'
 };
 const BOROUGH = {'36005': 'Bronx', '36047': 'Brooklyn', '36061': 'Manhattan', '36081': 'Queens', '36085': 'Staten Island'};
 // Simplification in degrees (0.0003 is about 30 m) and the smallest unnamed water kept, in square degrees.
+const OPEN_WATER = 1e-3;                                       // square degrees
 const DETAIL = {land: 0.0003, water: 0.0003, roads: 0.0003, min_water: 1.5e-5};
 // Los Angeles County's mainland is a much larger frame: coarser, and without the islands south of this latitude.
 const LA_COUNTY = {geoid: '06037', mainland_min_lat: 33.65, detail: {land: 0.0004, water: 0.0004, roads: 0.0005, min_water: 5e-5}};
@@ -228,42 +233,57 @@ function simplifyLine(pts, tol) {
   return pts.filter((_, i) => keep[i]);
 }
 
-// A closed ring: split at the point farthest from the first so both halves keep their shape.
-function simplifyRing(ring, tol) {
-  const pts = ring[0][0] === ring[ring.length - 1][0] && ring[0][1] === ring[ring.length - 1][1] ? ring.slice(0, -1) : ring.slice();
-  if (pts.length < 4) return null;
+// A closed ring, thinned with `thin(points)` in pieces: split at the point farthest from the first, so that both halves keep
+// their shape, and at the corners where the ring meets or leaves an edge of the box it was cut to, so that shapes still join there.
+function thinRing(ring, thin, box) {
+  const pts = ring[0][0] === ring[ring.length - 1][0] && ring[0][1] === ring[ring.length - 1][1] ? ring.slice(0, -1) : ring.slice(), n = pts.length;
+  if (n < 4) return null;
   let far = 0, fd = -1;
-  for (let i = 1; i < pts.length; i++) { const d = (pts[i][0] - pts[0][0]) ** 2 + (pts[i][1] - pts[0][1]) ** 2; if (d > fd) { fd = d; far = i; } }
-  const a = simplifyLine(pts.slice(0, far + 1), tol), b = simplifyLine(pts.slice(far).concat([pts[0]]), tol);
-  const out = a.concat(b.slice(1));
+  for (let i = 1; i < n; i++) { const d = (pts[i][0] - pts[0][0]) ** 2 + (pts[i][1] - pts[0][1]) ** 2; if (d > fd) { fd = d; far = i; } }
+  const edge = p => (!box ? 0 : (p[0] === box[0] ? 1 : 0) | (p[1] === box[1] ? 2 : 0) | (p[0] === box[2] ? 4 : 0) | (p[1] === box[3] ? 8 : 0)), on = pts.map(edge), out = [pts[0]];
+  for (let i = 1, a = 0; i <= n; i++) {
+    const k = i % n;
+    if (i !== n && i !== far && !(on[k] && (!(on[k] & on[(k + 1) % n]) || !(on[k] & on[k - 1])))) continue;
+    out.push(...thin(i === n ? [...pts.slice(a), pts[0]] : pts.slice(a, i + 1)).slice(1));
+    a = i;
+  }
   return out.length >= 4 ? out : null; // closed: last point equals the first
 }
+const simplifyRing = (ring, tol, box) => thinRing(ring, pts => simplifyLine(pts, tol), box);
 
 const ringArea = r => { let s = 0; for (let i = 0, j = r.length - 1; i < r.length; j = i++) s += (r[j][0] + r[i][0]) * (r[j][1] - r[i][1]); return s / 2; };
 
-// Sutherland-Hodgman clip of a ring to an axis-aligned box.
-function clipRing(ring, box) {
-  let pts = ring;
-  const edges = [
-    [p => p[0] >= box[0], (p, q) => [box[0], p[1] + (q[1] - p[1]) * (box[0] - p[0]) / (q[0] - p[0])]],
-    [p => p[0] <= box[2], (p, q) => [box[2], p[1] + (q[1] - p[1]) * (box[2] - p[0]) / (q[0] - p[0])]],
-    [p => p[1] >= box[1], (p, q) => [p[0] + (q[0] - p[0]) * (box[1] - p[1]) / (q[1] - p[1]), box[1]]],
-    [p => p[1] <= box[3], (p, q) => [p[0] + (q[0] - p[0]) * (box[3] - p[1]) / (q[1] - p[1]), box[3]]]
-  ];
-  for (const [inside, cross] of edges) {
-    if (!pts.length) break;
-    const out = [];
-    for (let i = 0; i < pts.length; i++) {
-      const p = pts[i], q = pts[(i + 1) % pts.length];
-      const pi = inside(p), qi = inside(q);
-      if (pi) out.push(p);
-      if (pi !== qi) out.push(cross(p, q));
+// A shape (closed rings, holes running the other way) cut to an axis-aligned box, as closed rings. One side after the other:
+// the rings are cut into chains where they cross the side's line; sorted along the line, the crossings pair up as the ends of the
+// stretches inside the shape, and each chain goes on with the one at the other end of its stretch. So nothing runs along the
+// line but where the shape really meets it.
+function clipRings(rings, box) {
+  for (const [axis, at, sign] of [[0, box[0], 1], [0, box[2], -1], [1, box[1], 1], [1, box[3], -1]]) rings = cutRings(rings, axis, at, sign);
+  return rings;
+}
+function cutRings(rings, axis, at, sign) {
+  const other = 1 - axis, inside = p => (p[axis] - at) * sign >= 0, out = [], chains = [];
+  const cross = (p, q) => { const c = []; c[axis] = at; c[other] = p[other] + (q[other] - p[other]) * (at - p[axis]) / (q[axis] - p[axis]); return c; };
+  for (const ring of rings) {
+    const n = ring.length - 1, on = ring.map(inside), first = on.indexOf(false);
+    if (first < 0) { out.push(ring); continue; }
+    for (let k = 0, cur = null; k < n; k++) {
+      const i = (first + k) % n, j = (i + 1) % n;
+      if (!on[i] && on[j]) cur = [cross(ring[i], ring[j]), ring[j]];
+      else if (on[i] && on[j]) cur.push(ring[j]);
+      else if (on[i]) { cur.push(cross(ring[i], ring[j])); chains.push(cur); }
     }
-    pts = out;
   }
-  if (pts.length < 3) return null;
-  pts.push(pts[0]);
-  return pts;
+  const ends = chains.flatMap((c, i) => [{v: c[0][other], i, out: false}, {v: c[c.length - 1][other], i, out: true}]).sort((a, b) => a.v - b.v), leave = new Map(), used = new Set();
+  ends.forEach((e, j) => { if (e.out) leave.set(e.i, ends[j ^ 1]); });
+  chains.forEach((_, i) => {
+    if (used.has(i)) return;
+    const r = [];
+    for (let k = i; !used.has(k);) { used.add(k); for (const p of chains[k]) r.push(p); const e = leave.get(k); if (e.out) break; k = e.i; }
+    r.push(r[0]);
+    if (r.length > 3) out.push(r);
+  });
+  return out;
 }
 
 // Liang-Barsky clip of a polyline to a box; returns the inside runs.
@@ -304,10 +324,8 @@ const roundPts = pts => {
 
 function polygonLayer(parts, box, tol, minArea) {
   const rings = [];
-  for (const ring of parts) {
-    const clipped = clipRing(ring, box);
-    if (!clipped) continue;
-    const s = simplifyRing(clipped, tol);
+  for (const clipped of clipRings(parts, box)) {
+    const s = simplifyRing(clipped, tol, box);
     if (!s) continue;
     const r = roundPts(s);
     if (r.length < 4 || Math.abs(ringArea(r)) < (minArea || 0)) continue;
@@ -390,29 +408,39 @@ async function build(census, {only, record, log}) {
   log('ZIPs: ' + METROS.map(m => m.id + ' ' + zctas.filter(z => z.metro_id === m.id).length).join(', '));
 
   // 3. One base map per metro: the frame in detail, and the ground around it.
-  const geo = {}, {ground, dissolve} = GROUND.make({clipRing, clipLine, ringArea}, routeRef), withBox = f => ({...f, bb: bboxOf(f.parts)});
+  const geo = {}, {ground, dissolve} = GROUND.make({clipRings, clipLine, ringArea, thinRing}), withBox = f => ({...f, bb: bboxOf(f.parts)});
   const around = {states: dissolve(await loadLayer(input(FILES.states), ['STUSPS'], r => !/^(AK|HI|PR|VI|GU|AS|MP)$/.test(r.STUSPS))), countries: await loadLayer(input(FILES.countries), ['ADM0_A3'], r => /^(CAN|MEX)$/.test(r.ADM0_A3)),
-    lakes: await loadLayer(input(FILES.lakes), ['name'], (r, x0, y0) => x0 < -50 && y0 > 10), towns: await loadLayer(input(FILES.towns), ['name', 'pop_max'], (r, x, y) => x < -50 && y > 10), primary: (await loadLayer(input(FILES.primary), ['LINEARID', 'FULLNAME', 'RTTYP', 'MTFCC'], r => r.RTTYP === 'I' || r.RTTYP === 'U')).map(withBox)};
-  log('ground: ' + around.states.length + ' outlines, ' + around.primary.length + ' roads');
+    lakes: await loadLayer(input(FILES.lakes), ['name'], (r, x0, y0) => x0 < -50 && y0 > 10), towns: await loadLayer(input(FILES.towns), ['name', 'pop_max', 'adm0_a3'], (r, x, y) => x < -50 && y > 10)};
+  const rows = name => AROUND.rowsOf(input(FILES.around(name))), interstates = (await loadLayer(input(FILES.primary), ['FULLNAME', 'RTTYP'], r => r.RTTYP === 'I')).map(r => ({...routeRef(r.attrs, 'SR-'), freeway: 1, state: '', parts: r.parts})).filter(r => r.ref);
+  around.roads = [...interstates, ...rows('roads').filter(r => r[1] !== 'interstate').map(([state, kind, ref, freeway, parts]) => ({kind, ref, freeway, state, parts}))].map(withBox);
+  around.abroad = rows('abroad').map(([, type, , parts]) => ({major: type !== 'Secondary Highway', parts}));
+  around.water = id => rows('water-' + id);
+  around.places = AROUND.townsOf(gazPlaces, pipeTable(unzipText(FILES.cousubs)), new Map(rows('people')));
+  log('ground: ' + around.states.length + ' outlines, ' + around.roads.length + ' roads, ' + around.places.length + ' towns');
   for (const m of METROS) {
     if (only && !only.includes(m.id)) continue;
     const la = m.id === 'la', D = la ? LA_COUNTY.detail : DETAIL, st = m.place.slice(0, 2);
     const city = (await loadLayer(input(FILES.place(st)), ['GEOID'], r => r.GEOID === m.place)).flatMap(c => c.parts);
     const b = bboxOf(la ? core.get('la').filter(r => r.every(([, y]) => y > LA_COUNTY.mainland_min_lat)) : city), box = [r5(b[0] - m.pad), r5(b[1] - m.pad), r5(b[2] + m.pad), r5(b[3] + m.pad)];
-    const near = counties.filter(c => boxesMeet(bboxOf(c.parts), box)).map(c => ({c, rings: polygonLayer(c.parts, box, D.land, 0)})).filter(x => x.rings.length).sort((a, b) => (a.c.attrs.GEOID < b.c.attrs.GEOID ? -1 : 1));
-    const waters = [], roads = [], states = [...new Set(near.map(x => x.c.attrs.GEOID.slice(0, 2)))].sort();
-    for (const {c} of near) if (!la || c.attrs.GEOID === '06037') waters.push(...await loadLayer(input(FILES.water(c.attrs.GEOID)), ['HYDROID', 'FULLNAME', 'MTFCC'], (r, ...bb) => boxesMeet(bb, box)));
+    const near = counties.filter(c => boxesMeet(bboxOf(c.parts), box) && polygonLayer(c.parts, box, D.land, 0).length).sort((a, b) => (a.attrs.GEOID < b.attrs.GEOID ? -1 : 1));
+    const waters = [], roads = [], land = [], states = [...new Set(near.map(c => c.attrs.GEOID.slice(0, 2)))].sort();
+    for (const c of near) {
+      const mine = await loadLayer(input(FILES.water(c.attrs.GEOID)), ['HYDROID', 'FULLNAME', 'MTFCC'], (r, ...bb) => boxesMeet(bb, box));
+      waters.push(...mine);
+      // A county reaches miles out to sea or into a Great Lake; its land ends at the shore.
+      const sea = mine.filter(w => w.parts.some(r => Math.abs(ringArea(r)) > OPEN_WATER)).flatMap(w => w.parts.map(r => [...r].reverse()));
+      land.push({name: c.attrs.NAMELSAD, rings: polygonLayer(sea.length ? AROUND.join([...c.parts, ...sea]) : c.parts, box, D.land, sea.length ? D.min_water : 0)});
+    }
     for (const s of states) roads.push(...await loadLayer(input(FILES.roads(s)), ['LINEARID', 'FULLNAME', 'RTTYP', 'MTFCC'], (r, ...bb) => boxesMeet(bb, box)));
-    const land = near.map(x => ({name: x.c.attrs.NAMELSAD, rings: x.rings}));
     if (m.id === 'san-diego') land.push({name: null, rings: [southOfBorder(core.get('san-diego'), box)]});
     const inBox = ({lat, lng}) => lng >= box[0] && lng <= box[2] && lat >= box[1] && lat <= box[3];
-    const places = gazPlaces.map(p => ({name: placeName(p.NAME), kind: p.LSAD === '57' ? 'cdp' : 'city', rank: p.LSAD === '57' ? 2 : 1, lat: r5(Number(p.INTPTLAT)), lng: r5(Number(p.INTPTLONG)), geoid: p.GEOID})).filter(p => inBox(p) && !(m.id === 'nyc' && p.geoid === m.place)).map(({geoid, ...p}) => p);   // New York City is labelled by borough
-    if (m.id === 'nyc') for (const [g, name] of Object.entries(BOROUGH)) { const c = counties.find(x => x.attrs.GEOID === g).attrs; places.push({name, kind: 'borough', rank: 1, lat: r5(Number(c.INTPTLAT)), lng: r5(Number(c.INTPTLON))}); }
-    const wide = ground(box, around), lap = [box[0] - 0.0015, box[1] - 0.0015, box[2] + 0.0015, box[3] + 0.0015];   // water laps over the frame's edge, or a hairline of land shows there
+    const places = around.places.filter(t => inBox(t) && !(m.id === 'nyc' && t.geoid === m.place)).map(t => ({name: t.name, kind: t.cdp ? 'cdp' : 'city', rank: t.cdp || (t.township && t.people < 50000) ? 2 : 1, lat: t.lat, lng: t.lng, people: t.people || 0}));   // New York City is labelled by borough
+    if (m.id === 'nyc') for (const [g, name] of Object.entries(BOROUGH)) { const c = counties.find(x => x.attrs.GEOID === g).attrs; places.push({name, kind: 'borough', rank: 1, lat: r5(Number(c.INTPTLAT)), lng: r5(Number(c.INTPTLON)), people: 1e7}); }
+    const wide = ground(m.id, box, around), lap = [box[0] - 0.0015, box[1] - 0.0015, box[2] + 0.0015, box[3] + 0.0015];   // water laps over the frame's edge, or a hairline of land shows there
     geo[m.id] = {schema: 'visitwise.geo.v2', slice: m.id, source: 'census-tiger-2026', bbox: wide.bbox, detail: box, background: 'water', layers: {
       water: [...wide.water, ...waters.sort((a, b) => (a.attrs.HYDROID < b.attrs.HYDROID ? -1 : 1)).map(w => ({name: w.attrs.FULLNAME || null, kind: waterKind(w.attrs.MTFCC), rings: polygonLayer(w.parts, lap, D.water, D.min_water)})).filter(f => f.rings.length)],
       land: [...wide.land, ...land], zcta: [], roads: [...buildRoads(roads, box, D.roads, st === '06' ? 'CA-' : 'SR-'), ...wide.roads],
-      places: [...places.sort((a, b) => a.rank - b.rank || (a.name < b.name ? -1 : 1)), ...wide.places]}};
+      places: [...places, ...wide.places].sort((a, b) => a.rank - b.rank || b.people - a.people || (a.name < b.name ? -1 : 1)).map(({people, ...p}) => p)}};
   }
   return {zctas, geo, used};
 }
@@ -426,6 +454,9 @@ function southOfBorder(parts, box) {
   const line = [...low].sort((a, b) => a[0] - b[0]).map(([, p]) => [r5(Math.min(p[0], box[2])), r5(p[1])]);
   return [...line, [box[2], line[line.length - 1][1]], [box[2], box[1]], [line[0][0], box[1]], line[0]];
 }
+
+// The frame of a city as its committed map has it.
+const frameOf = id => JSON.parse(/"detail":(\[[^\]]*\])/.exec(fs.readFileSync(path.join(APP_DIR, OUT_REL.geoDir, id + '.js'), 'utf8'))[1]);
 
 // Even-odd point in polygon over all rings (holes included).
 function pointInRings([x, y], rings) {
@@ -451,8 +482,8 @@ function routeRef(r, prefix) {
   const n = r.FULLNAME.replace(/\s+/g, ' ').trim();
   let m;
   if (r.RTTYP === 'I' && (m = /^I- ?(\d+[A-Z]?)\b/.exec(n))) return {kind: 'interstate', ref: 'I-' + m[1]};
-  if (r.RTTYP === 'U' && (m = /^US Hwy (\d+[A-Z]?)\b/.exec(n))) return {kind: 'us', ref: 'US-' + m[1]};
-  if (r.RTTYP === 'S' && (m = /^(?:[NSEW] )?State (?:Rte|Hwy|Loop|Spur) (\d+[A-Za-z]?)\b/.exec(n))) return {kind: 'state', ref: prefix + m[1].toUpperCase()};
+  if (r.RTTYP === 'U' && (m = /^(?:[NSEW] )?US (?:Hwy|Rte) (\d+[A-Z]?)\b/.exec(n))) return {kind: 'us', ref: 'US-' + m[1]};
+  if (r.RTTYP === 'S' && (m = /^(?:[NSEW] )?State (?:Rte|Hwy|Rd|Loop|Spur) (?:M ?)?(\d+[A-Za-z]?)\b/.exec(n))) return {kind: 'state', ref: prefix + m[1].toUpperCase()};
   return null;
 }
 
@@ -509,7 +540,7 @@ function geoModuleText(mod) {
   const head = {schema: mod.schema, slice: mod.slice, source: mod.source, bbox: mod.bbox, detail: mod.detail, background: mod.background};
   return '// Generated by tools/build-geo.cjs from U.S. Census Bureau TIGER/Line(R) 2026 shapefiles and the 2026\n' +
     '// Gazetteer. Do not edit. Coordinates are [lng, lat] (NAD83), rounded to 5 decimals and simplified.\n' +
-    '// `detail` is the city\'s frame; the coarse ground out to `bbox` is the Census state outline and Natural Earth.\n' +
+    '// `detail` is the city\'s frame; what lies around it, out to `bbox`, is coarser; Mexico, Canada and distant lakes and towns are Natural Earth\'s.\n' +
     '// Draw order: fill the frame with water, then land, water, zcta, roads, places. See data/NOTICE-census.md.\n' +
     'export default {' + line(head).slice(1, -1) + ',"layers":{\n' +
     [layer('water', L.water), layer('land', L.land), layer('zcta', L.zcta), layer('roads', L.roads), layer('places', L.places)].join(',\n') +
@@ -531,7 +562,7 @@ async function main() {
   for (const [id, mod] of Object.entries(result.geo)) {
     const L = mod.layers, bytes = Buffer.byteLength(files[`${OUT_REL.geoDir}/${id}.js`]);
     log(`${id.padEnd(13)}${(bytes / 1024).toFixed(0)} KB  water ${L.water.length}, land ${L.land.length}, roads ${L.roads.length}, places ${L.places.length}`);
-    if (bytes >= SIZE_LIMIT) failures.push(`${id}.js is ${(bytes / 1024).toFixed(0)} KB (limit 420 KB)`);
+    if (bytes >= SIZE_LIMIT) failures.push(`${id}.js is ${(bytes / 1024).toFixed(0)} KB (limit ${SIZE_LIMIT / 1024} KB)`);
   }
   if (args.includes('--check')) {
     for (const [rel, text] of Object.entries(files)) if (!fs.existsSync(path.join(APP_DIR, rel)) || fs.readFileSync(path.join(APP_DIR, rel), 'utf8') !== text) failures.push(rel + ' differs from a fresh build');
@@ -544,4 +575,4 @@ async function main() {
 }
 
 if (require.main === module) main().catch(e => { process.stderr.write(String(e && e.stack || e) + '\n'); process.exit(1); });
-module.exports = {openZip, readDbf, readShp, loadLayer, pipeTable, sha256File, simplifyLine, simplifyRing, clipRing, clipLine, polygonLayer, roundPts, ringArea, build, pointInRings};
+module.exports = {openZip, readDbf, readShp, loadLayer, pipeTable, sha256File, simplifyLine, simplifyRing, clipRings, clipLine, polygonLayer, roundPts, ringArea, build, pointInRings, routeRef, frameOf};

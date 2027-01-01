@@ -14,8 +14,8 @@ name or address that was corrected.
 | `specialties.json` | `tools/build-reasons.cjs` | Zocdoc's 72 specialties, each with the CMS specialties and NPPES taxonomy codes that correspond. |
 | `visit-reasons.json` | `tools/build-reasons.cjs` | Zocdoc's labels from the saved profile, and reasons in our own words for the specialties it does not cover. |
 | `zcta.json` | `tools/build-geo.cjs` | 1,330 ZIP codes of the ten metros: point, land area, Census place name; in New York City the borough. |
-| `places.json` | `tools/build-places.cjs` | 3,621 towns, boroughs and neighborhoods with a point each: Census places, GNIS populated places, and a table of names the GNIS lacks. |
-| `gui/src/geo/<city>.js` | `tools/build-geo.cjs` (`tools/geo-ground.cjs`) | Ten base maps: land, water, roads, place labels; the city in detail (`detail`), and coarse ground for about 400 miles around it (`bbox`). |
+| `places.json` | `tools/build-places.cjs` | 5,754 rows with a point each. 3,621 towns, boroughs and neighborhoods of the cities: Census places, GNIS populated places, and a table of names the GNIS lacks. 2,133 towns within 30 miles that the catalog does not cover (`outside`: true). |
+| `gui/src/geo/<city>.js` | `tools/build-geo.cjs` (`tools/geo-ground.cjs`, `tools/geo-around.cjs`) | Ten base maps: land, water, roads, place labels. The city is in detail (`detail`); roads, water and town names go on across county and state lines, coarser with the distance, as far as a results map reaches; beyond that, coarse ground to about 400 miles (`bbox`). |
 | `gui/public/photos/` | version 2 | 25 portraits of the Zocdoc-sourced providers ([NOTICE](../gui/public/photos/NOTICE.md)). |
 | `clock.json`, `PROVENANCE.md`, `NOTICE-*.md` | by hand | |
 
@@ -30,6 +30,7 @@ node --max-old-space-size=10000 tools/catalog-networks.cjs --raw <raw> --governm
 node tools/catalog-networks.cjs --raw <raw> --files                                #    network: three insurers' directory files
 node tools/build-catalog.cjs --raw <raw> [--check]                                 # 5. the package files; --check compares (30 s)
 node tools/build-reasons.cjs --raw <raw> [--check]
+node --max-old-space-size=8000 tools/geo-around.cjs --census <raw>/census --from <downloads>   # only when its files change
 node --max-old-space-size=8000 tools/build-geo.cjs --census <raw>/census [--check]
 node --max-old-space-size=8000 tools/build-places.cjs --raw <raw> [--check]
 node tools/build-photos.cjs --check
@@ -89,12 +90,21 @@ SHA-256 values are in `tools/census-inputs.json` and `tools/places-inputs.json`.
 
 - `tiger/TIGER2026/`: `ZCTA520/tl_2026_us_zcta520.zip`, `COUNTY/tl_2026_us_county.zip`, `PLACE/tl_2026_<state>_place.zip`,
   `AREAWATER/tl_2026_<county>_areawater.zip`, `PRISECROADS/tl_2026_<state>_prisecroads.zip`
-- `docs/maps-data/data/gazetteer/2026_Gazetteer/`: `2026_Gaz_zcta_national.zip`, `2026_Gaz_place_national.zip`
+- `docs/maps-data/data/gazetteer/2026_Gazetteer/`: `2026_Gaz_zcta_national.zip`, `2026_Gaz_place_national.zip`,
+  `2026_Gaz_cousubs_national.zip`
 - `docs/maps-data/data/rel2020/zcta520/`: `tab20_zcta520_county20_natl.txt`, `tab20_zcta520_place20_natl.txt`
 - `tiger/TIGER2026/PRIMARYROADS/tl_2026_us_primaryroads.zip` and `tiger/GENZ2025/shp/cb_2025_us_state_500k.zip` (the ground
   around the cities)
 - `tiger/TIGER2026/`: `POINTLM/tl_2026_<state>_pointlm.zip`, `AREALM/tl_2026_<state>_arealm.zip` (the points of six
   neighborhoods)
+
+`tools/geo-around.cjs` filters some 280 large files into thirteen small ones, `<raw>/census/around-2026/*.json.gz`; each says in
+its first line which files it is from, with their SHA-256. Those not needed otherwise were deleted afterwards. They are
+`tiger/TIGER2026/PRISECROADS/` for 28 states and `AREAWATER/` for the 258 counties around the cities, and two more:
+
+- `https://www2.census.gov/programs-surveys/acs/summary_file/2024/table-based-SF/data/5YRData/acsdt5y2024-b01003.dat`: the
+  population of each town (American Community Survey 2020-2024), which decides which names a map shows first
+- `https://naturalearth.s3.amazonaws.com/10m_cultural/ne_10m_roads.zip`: the main roads of Mexico and Canada
 
 From the U.S. Board on Geographic Names, `https://prd-tnm.s3.amazonaws.com/StagedProducts/GeographicNames/DomesticNames/`:
 `DomesticNames_<state>_Text.zip` for AZ, CA, IL, NY, PA and TX. The files' metadata gives their use constraints as "None".

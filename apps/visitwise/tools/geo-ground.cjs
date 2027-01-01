@@ -1,27 +1,31 @@
 'use strict';
-// The ground around a city's base map (tools/build-geo.cjs): land, lakes, highways and large towns for several degrees on
-// each side, coarse, so that a map zoomed out or drawn in a tall narrow panel never runs out. The city's own frame keeps
-// its detail and is drawn on top.
+// The ground around a city's base map (tools/build-geo.cjs): land, water, highways and towns for several degrees on each
+// side, so that a map zoomed out or drawn in a tall narrow panel never runs out. The city's own frame keeps its detail and is
+// drawn on top.
 //
 //   - Land: the 48 states of the Census cartographic boundary file (1:500,000, clipped to the shoreline), joined into one
 //     outline by dropping every border two states share; Canada and Mexico from Natural Earth (1:10,000,000), pushed out by
 //     about a kilometer, because their borders do not fit the Census line exactly.
-//   - Lakes: Natural Earth, outside the frame; the Great Lakes are already cut out of the land.
-//   - Highways: TIGER/Line primary roads outside the frame: Interstates everywhere, other numbered freeways near the city.
-//     The two carriageways become one line. A road is cut into pieces of two degrees, each with its shield.
-//   - Towns: Natural Earth populated places.
-// The farther from the frame, the coarser: shapes are simplified with a tolerance that grows with the distance.
+//   - Over the ring (tools/geo-around.cjs), which is as far as a first view of a results map reaches, the frame goes on across
+//     county and state lines: rivers, bays and lakes from TIGER area water, US and state highways, towns from the Gazetteer.
+//     A state highway goes on the farther the longer it is, so that no line shows where the ring ends.
+//   - Beyond it: US highways to between two and three degrees, Interstates everywhere, Natural Earth lakes and large towns.
+//   - Mexico and Canada: the main roads of Natural Earth; TIGER has none there.
+// The two carriageways of a road become one line, and a stretch two numbers share is drawn once. A road is cut into pieces of
+// one or two degrees, each with its shield. The farther from the frame, the coarser: shapes are simplified with a tolerance
+// that grows with the distance.
+const {ringOf} = require('./geo-around.cjs');
 const HALF = 6;                                                 // degrees of latitude from the frame's middle to the edge; longitude so that it is as wide as high
-const CELL = 2, SAME = 0.006;
+const CELL = 2, SAME = 0.006, SHARED = 0.03, STATE_REACH = 1.2;
 const GREAT = /^Lake (Superior|Michigan|Huron|Erie|Ontario)$|Saint Clair/;
 const cosOf = lat => Math.cos(lat * Math.PI / 180);
 
-function make(G, routeRef) {
+function make(G) {
   const mid = b => [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
   function area(box) { const [x, y] = mid(box), w = HALF / cosOf(y); return [x - w, y - HALF, x + w, y + HALF].map(v => Math.round(v * 1000) / 1000); }
   const away = (box, [x, y]) => Math.hypot(Math.max(box[0] - x, 0, x - box[2]) * cosOf(y), Math.max(box[1] - y, 0, y - box[3]));
-  const tolOf = r => Math.min(0.0012 + 0.003 * r, 0.012);
-  const snap = (box, p) => { const k = away(box, p) < 1 ? 1e4 : 1e3; return [Math.round(p[0] * k) / k, Math.round(p[1] * k) / k]; };
+  const tolOf = r => Math.min(0.0005 + 0.0025 * r, 0.012);
+  const snap = (box, p) => { const k = away(box, p) < 0.5 ? 1e4 : 1e3; return [Math.round(p[0] * k) / k, Math.round(p[1] * k) / k]; };
 
   // Douglas-Peucker with a tolerance that depends on where the point is.
   function simplify(pts, tol) {
@@ -40,12 +44,11 @@ function make(G, routeRef) {
   }
   function ringsIn(parts, big, box) {
     const out = [];
-    for (const ring of parts) {
-      const c = G.clipRing(ring, big);
-      if (!c || c.length < 5) continue;
-      const open = c.slice(0, -1), far = open.reduce((m, p, i) => { const d = Math.hypot(p[0] - open[0][0], p[1] - open[0][1]); return d > m.d ? {d, i} : m; }, {d: -1, i: 0}).i, tol = open.map(p => tolOf(away(box, p)));
-      const s = [...simplify(open.slice(0, far + 1), tol.slice(0, far + 1)), ...simplify([...open.slice(far), open[0]], [...tol.slice(far), tol[0]]).slice(1)].map(p => snap(box, p)).filter((p, i, all) => !i || p[0] !== all[i - 1][0] || p[1] !== all[i - 1][1]);
-      if (s.length >= 4 && Math.abs(G.ringArea(s)) > (5 * Math.min(...tol)) ** 2) out.push(s);
+    for (const c of G.clipRings(parts, big)) {
+      const tol = new Map(c.map(p => [p, 1.6 * tolOf(away(box, p))])), thin = G.thinRing(c, pts => simplify(pts, pts.map(p => tol.get(p))), big);
+      if (!thin) continue;
+      const s = thin.map(p => snap(box, p)).filter((p, i, all) => !i || p[0] !== all[i - 1][0] || p[1] !== all[i - 1][1]);
+      if (s.length >= 4 && Math.abs(G.ringArea(s)) > (6 * Math.min(...tol.values())) ** 2) out.push(s);
     }
     return out;
   }
@@ -77,64 +80,117 @@ function make(G, routeRef) {
     return [...out, out[0]];
   }
 
-  // Rectangles that tile the area outside the frame, none larger than CELL.
-  function tiles(big, box) {
+  // What lies outside the frame, in rectangles: of one degree where the ring is, of two beyond it, counted from the frame.
+  function tiles(big, box, ring) {
+    const cuts = (lo, a, b, hi, r0, r1) => { const out = [a, b]; for (let v = a; v > lo;) out.unshift(v = Math.max(lo, v - (v > r0 ? CELL / 2 : CELL))); for (let v = b; v < hi;) out.push(v = Math.min(hi, v + (v < r1 ? CELL / 2 : CELL))); return out; };
+    const xs = cuts(big[0], box[0], box[2], big[2], ring[0], ring[2]), ys = cuts(big[1], box[1], box[3], big[3], ring[1], ring[3]), out = [];
+    for (let i = 0; i + 1 < xs.length; i++) for (let j = 0; j + 1 < ys.length; j++) if (xs[i] !== box[0] || ys[j] !== box[1]) out.push([xs[i], ys[j], xs[i + 1], ys[j + 1]]);
+    return out;
+  }
+  const length = lines => lines.reduce((n, l) => n + l.slice(1).reduce((m, p, i) => m + Math.hypot((p[0] - l[i][0]) * cosOf(p[1]), p[1] - l[i][1]), 0), 0);
+  const dense = (run, step) => { const out = []; for (let k = 0; k < run.length; k++) { if (k) { const a = run[k - 1], b = run[k], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / step); for (let j = 1; j < n; j++) out.push([a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n]); } out.push(run[k]); } return out; };
+  const apart = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+  // Runs of consecutive points that pass, each with the line around it for `pad` degrees more, so that pieces join.
+  function runsOf(pts, ok, pad) {
     const out = [];
-    for (let x = big[0]; x < big[2]; x += CELL) for (let y = big[1]; y < big[3]; y += CELL) {
-      const c = [x, y, Math.min(x + CELL, big[2]), Math.min(y + CELL, big[3])];
-      if (c[2] <= box[0] || c[0] >= box[2] || c[3] <= box[1] || c[1] >= box[3]) { out.push(c); continue; }
-      const m = [Math.max(c[0], box[0]), Math.max(c[1], box[1]), Math.min(c[2], box[2]), Math.min(c[3], box[3])];
-      for (const r of [[c[0], c[1], m[0], c[3]], [m[2], c[1], c[2], c[3]], [m[0], c[1], m[2], m[1]], [m[0], m[3], m[2], c[3]]]) if (r[2] - r[0] > 1e-9 && r[3] - r[1] > 1e-9) out.push(r);
+    for (let k = 0; k < pts.length; k++) {
+      if (!ok[k]) continue;
+      let e = k, a = k;
+      while (e + 1 < pts.length && ok[e + 1]) e++;
+      const next = e;
+      for (let d = 0; a > 0 && d < pad; a--) d += apart(pts[a], pts[a - 1]);
+      for (let d = 0; e + 1 < pts.length && d < pad; e++) d += apart(pts[e], pts[e + 1]);
+      out.push(pts.slice(a, e + 1)); k = next;
     }
     return out;
   }
-  function roadsIn(recs, big, box) {
-    const out = new Map(), seen = new Map(), rects = tiles(big, box).map((r, i) => ({r, i}));
-    for (const r of recs) {
-      const ref = routeRef(r.attrs, 'SR-');
-      if (!ref || ref.kind === 'state' || r.bb[2] < big[0] || r.bb[0] > big[2] || r.bb[3] < big[1] || r.bb[1] > big[3]) continue;
-      if (!seen.has(ref.ref)) seen.set(ref.ref, new Set());
-      const marks = [], cells = seen.get(ref.ref), cell = ([x, y]) => Math.round(x / SAME) + ',' + Math.round(y / SAME);
-      for (const {r: t, i} of rects) {
-        if (r.bb[2] < t[0] || r.bb[0] > t[2] || r.bb[3] < t[1] || r.bb[1] > t[3]) continue;
-        if (ref.kind !== 'interstate' && away(box, mid(t)) > 1.5) continue;
-        for (const part of r.parts) for (const run of G.clipLine(part, t)) {
-          // Points not yet near a kept line of this road; the second carriageway has none.
-          const dense = [];
-          for (let k = 0; k < run.length; k++) { if (k) { const [a, b] = [run[k - 1], run[k]], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / SAME); for (let j = 1; j < n; j++) dense.push([a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n]); } dense.push(run[k]); }
-          // A piece reaches two points into what is there already, so that pieces join.
-          const fresh = dense.map(p => !cells.has(cell(p))), runs = [];
-          for (let k = 0; k < dense.length; k++) { if (!fresh[k]) continue; let e = k; while (e + 1 < dense.length && fresh[e + 1]) e++; runs.push(dense.slice(Math.max(0, k - 3), e + 4)); k = e; }
-          marks.push(...dense);
-          for (const line of runs) {
-            if (line.length < 2) continue;
-            const s = simplify(line, line.map(p => 1.3 * tolOf(away(box, p)))).map(p => snap(box, p)).filter((p, k, all) => !k || p[0] !== all[k - 1][0] || p[1] !== all[k - 1][1]);
-            if (s.length < 2) continue;
-            const id = ref.kind + '|' + ref.ref + '|' + String(i).padStart(4, '0');
-            if (!out.has(id)) out.set(id, {name: null, ref: ref.ref, kind: ref.kind, class: 'freeway', lines: []});
-            out.get(id).lines.push(s);
-          }
+
+  // The pieces of a route end to end, the longest line first; where several go on from a point, the straightest.
+  function chains(parts) {
+    const key = p => p[0] + ',' + p[1], at = new Map(), used = new Set(), out = [];
+    parts = [...new Map(parts.map(p => [JSON.stringify(key(p[0]) < key(p[p.length - 1]) ? p : [...p].reverse()), p])).values()];
+    parts.forEach((p, i) => { for (const k of new Set([key(p[0]), key(p[p.length - 1])])) { if (!at.has(k)) at.set(k, []); at.get(k).push(i); } });
+    const extend = line => {
+      for (;;) {
+        const z = line[line.length - 1], y = line[line.length - 2], k = key(z);
+        let best = null;
+        for (const i of at.get(k)) {
+          if (used.has(i)) continue;
+          const q = key(parts[i][0]) === k ? parts[i] : [...parts[i]].reverse(), u = [z[0] - y[0], z[1] - y[1]], v = [q[1][0] - z[0], q[1][1] - z[1]], turn = (u[0] * v[0] + u[1] * v[1]) / (Math.hypot(...u) * Math.hypot(...v) || 1);
+          if (!best || turn > best.turn) best = {i, q, turn};
         }
+        if (!best || best.turn < 0) return line;
+        used.add(best.i); line.push(...best.q.slice(1));
       }
-      for (const p of marks) { const x = Math.round(p[0] / SAME), y = Math.round(p[1] / SAME); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) cells.add((x + a) + ',' + (y + b)); }
-    }
-    const long = g => g.lines.reduce((n, l) => n + l.slice(1).reduce((m, p, i) => m + Math.hypot(p[0] - l[i][0], p[1] - l[i][1]), 0), 0);
-    return [...out].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([, g]) => (long(g) < 0.35 ? {...g, ref: null} : g)).filter(g => long(g) > (g.kind === 'interstate' ? 0.03 : 0.1));
+    };
+    parts.forEach((p, i) => { if (!used.has(i)) { used.add(i); out.push(extend(extend([...p]).reverse())); } });
+    return out.map(l => ({l, d: length([l])})).sort((a, b) => b.d - a.d).map(x => x.l);
   }
 
-  function ground(box, {states, countries, lakes, towns, primary}) {
-    const big = area(box), inBig = p => p[0] > big[0] && p[0] < big[2] && p[1] > big[1] && p[1] < big[3];
+  // recs: {kind, ref, freeway, state, parts, bb}.
+  function roadsIn(recs, big, box, ring) {
+    const out = new Map(), rects = tiles(big, box, ring).map((r, i) => ({r, i})), routes = new Map(), order = {interstate: 0, us: 1, state: 2}, side = (ring[3] - box[3]), wide = (ring[2] - box[2]) * cosOf(box[1]);
+    for (const r of recs) {
+      if (r.bb[2] < big[0] || r.bb[0] > big[2] || r.bb[3] < big[1] || r.bb[1] > big[3]) continue;
+      if (r.kind === 'state' && (r.bb[2] < ring[0] - 0.3 || r.bb[0] > ring[2] + 0.3 || r.bb[3] < ring[1] - 0.3 || r.bb[1] > ring[3] + 0.3)) continue;
+      const k = order[r.kind] + r.ref + '|' + (r.kind === 'state' ? r.state : '');
+      if (!routes.has(k)) routes.set(k, []);
+      routes.get(k).push(r);
+    }
+    const taken = new Set(), cell = ([x, y], size = SAME) => Math.round(x / size) + ',' + Math.round(y / size);
+    const mark = (set, pts, size = SAME) => { for (const p of pts) { const x = Math.round(p[0] / size), y = Math.round(p[1] / size); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) set.add((x + a) + ',' + (y + b)); } };
+    for (const [, list] of [...routes].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
+      const {kind, ref} = list[0], own = new Set(), fast = new Set(), lines = [];
+      for (const r of list) if (r.freeway) for (const p of r.parts) mark(fast, dense(p, SAME));
+      // One line of the two carriageways, without the stretches a road drawn before has; cut where a freeway begins or ends.
+      for (const part of chains(list.flatMap(r => r.parts))) {
+        const marks = [];
+        for (const run of G.clipLine(part, big)) {
+          const pts = dense(run, SAME), other = pts.map(p => taken.has(cell(p, SAME / 2))), fresh = pts.map(p => !own.has(cell(p)));
+          for (let k = 0; k < pts.length; k++) if (other[k]) { let e = k, d = 0; while (e + 1 < pts.length && other[e + 1]) { d += apart(pts[e], pts[e + 1]); e++; } if (d > SHARED) for (let j = k; j <= e; j++) fresh[j] = false; k = e; }
+          for (const l of runsOf(pts, fresh, 3 * SAME)) for (let k = 0; k + 1 < l.length;) { const freeway = fast.has(cell(l[k])); let e = k + 1; while (e + 1 < l.length && fast.has(cell(l[e])) === freeway) e++; lines.push({freeway: freeway ? 1 : 0, l: l.slice(k, e + 1)}); k = e; }
+          marks.push(...pts);
+        }
+        mark(own, marks);
+      }
+      // How far it goes: a state highway by its length, a US highway to between two and three degrees.
+      const long = length(lines.map(x => x.l)), spread = [...ref].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 97, 7) / 97;
+      const far = kind === 'interstate' ? () => true : kind === 'us' ? p => away(box, p) < 2 + spread : p => Math.hypot(Math.max(box[0] - p[0], 0, p[0] - box[2]) * cosOf(p[1]) / wide, Math.max(box[1] - p[1], 0, p[1] - box[3]) / side) < Math.min(0.25 + STATE_REACH * long, 1 + 0.15 * spread);
+      for (const {freeway, l} of lines) for (const run of runsOf(l, l.map(far), 0)) if (length([run]) > 0.01) {
+        mark(taken, run, SAME / 2);
+        for (const {r: t, i} of rects) for (const piece of G.clipLine(run, t)) {
+          const s = simplify(piece, piece.map(p => 1.5 * tolOf(away(box, p)))).map(p => snap(box, p)).filter((p, k, all) => !k || p[0] !== all[k - 1][0] || p[1] !== all[k - 1][1]);
+          if (s.length < 2) continue;
+          const id = order[kind] + '|' + ref + '|' + list[0].state + '|' + freeway + '|' + String(i).padStart(4, '0');
+          if (!out.has(id)) out.set(id, {name: null, ref, kind, class: freeway ? 'freeway' : 'highway', lines: []});
+          out.get(id).lines.push(s);
+        }
+      }
+    }
+    return [...out].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([, g]) => ({g, d: length(g.lines)})).map(({g, d}) => (d < (g.kind === 'state' ? 0.5 : 0.3) ? {...g, ref: null} : g));
+  }
+  function ground(id, box, {states, countries, lakes, towns, roads, abroad, water: waterOf, places: named}) {
+    const big = area(box), ring = ringOf(id, box), within = (b, p) => p[0] > b[0] && p[0] < b[2] && p[1] > b[1] && p[1] < b[3];
     const land = [{name: null, rings: ringsIn(states, big, box)}];
     for (const c of countries) { const rings = ringsIn(c.parts.map(r => grow(r, 0.012)), big, box); if (rings.length) land.push({name: null, rings}); }
-    const water = [];
+    // Water: the ring's, in four strips around the frame that lap over each other, and the large lakes beyond.
+    const water = [], all = waterOf(id), LAP = 0.0015, hole = [box[0] + LAP, box[1] + LAP, box[2] - LAP, box[3] - LAP], rings = [];
+    for (const strip of [[big[0], hole[3], big[2], big[3]], [big[0], big[1], big[2], hole[1]], [big[0], box[1], hole[0], box[3]], [hole[2], box[1], big[2], box[3]]]) rings.push(...ringsIn(all, strip, box));
+    if (rings.length) water.push({name: null, kind: 'water', rings});
     for (const l of lakes) {
       if (GREAT.test(l.attrs.name || '')) continue;
-      const rings = ringsIn(l.parts, big, box).filter(r => r.every(p => away(box, p) > 0));
+      const rings = ringsIn(l.parts.filter(r => !r.some(p => within(ring, p))), big, box);
       if (rings.length) water.push({name: l.attrs.name || null, kind: 'lake', rings});
     }
-    const places = towns.filter(t => inBig(t.point) && away(box, t.point) > 0.02 && t.attrs.pop_max >= (away(box, t.point) < 1 ? 50000 : 90000)).map(t => ({name: t.attrs.name, kind: 'city', rank: t.attrs.pop_max >= 900000 ? 1 : 2, lat: Math.round(t.point[1] * 1e4) / 1e4, lng: Math.round(t.point[0] * 1e4) / 1e4, pop: t.attrs.pop_max}))
-      .sort((a, b) => a.rank - b.rank || b.pop - a.pop || (a.name < b.name ? -1 : 1)).map(({pop, ...p}) => p);
-    return {bbox: big, land, water, roads: roadsIn(primary, big, box), places};
+    // Towns: in the ring the smaller ones too, the nearer the smaller.
+    const row = (name, people, [lng, lat], rank) => ({name, kind: 'city', rank, lat: Math.round(lat * 1e4) / 1e4, lng: Math.round(lng * 1e4) / 1e4, people}), rank = t => (t.people < 15000 ? 3 : t.cdp || (t.township && t.people < 50000) ? 2 : 1);
+    const places = [...named.filter(t => within(ring, [t.lng, t.lat]) && away(box, [t.lng, t.lat]) > 0 && t.people >= 8000 + 24000 * away(box, [t.lng, t.lat])).map(t => row(t.name, t.people, [t.lng, t.lat], rank(t))),
+      ...towns.filter(t => within(big, t.point) && (t.attrs.adm0_a3 !== 'USA' || (away(box, t.point) > 0.02 && !within(ring, t.point))) && t.attrs.pop_max >= (away(box, t.point) < 1 ? 50000 : 90000)).map(t => row(t.attrs.name, t.attrs.pop_max, t.point, t.attrs.pop_max >= 900000 ? 1 : 2))];
+    return {bbox: big, land, water, roads: [...roadsIn(roads, big, box, ring), ...abroadIn(abroad, big, box)], places};
+  }
+  // Roads of Mexico and Canada, as Natural Earth has them, one piece a road; no numbers.
+  function abroadIn(list, big, box) {
+    return list.map(r => ({name: null, ref: null, kind: 'us', class: r.major ? 'freeway' : 'highway', lines: r.parts.flatMap(p => G.clipLine(p, big)).map(l => simplify(l, l.map(p => tolOf(away(box, p)))).map(p => snap(box, p)))})).filter(r => r.lines.length);
   }
   return {ground, dissolve};
 }
