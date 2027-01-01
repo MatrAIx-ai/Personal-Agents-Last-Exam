@@ -2,7 +2,7 @@
 
 Elin needs two print plates. A correction changes the venue behind a window, then a press slip shifts the whole blue plate. Registration depends on the building and the windows together.
 
-[Task proposal #773](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/773) · [Scoring and controls](demo/two-ink-encore/evidence/failure-analysis.md) · [Session results](demo/two-ink-encore/evidence/controls.json)
+[Task proposal #773](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/773) · [Model results and controls](demo/two-ink-encore/evidence/failure-analysis.md) · [Session results](demo/two-ink-encore/evidence/controls.json)
 
 The synthetic history covers [24 distinct dates](demo/two-ink-encore/evidence/history.json) in America/Chicago before the opening request. It excludes scheduled deliveries, opening chat and later agent actions. The task uses 2 sessions and a fixed event schedule. Start each trial in a fresh environment. Use the App permissions in [the task](tasks/two-ink-encore/context/permissions.yaml). Keep solutions, hints and verifier files outside the agent workspace.
 
