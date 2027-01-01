@@ -462,8 +462,10 @@ dialog .close-x{position:absolute;top:12px;right:12px;width:34px;height:34px;bor
 @media (min-width:861px) and (max-width:1099px){.tracks .alb{width:36%}}
 @media (min-width:861px) and (max-width:1059px){.member{grid-template-columns:52px minmax(0,1fr)}.member .acts{grid-column:2;justify-content:flex-start}}
 @media (max-width:979px){.tracks .alb{display:none}}
+/* A song found by a search gives up its "Song" badge here, under the heading "Songs". Under 1280 px its "Clean version" mark, which tells it from its explicit twin, keeps its place, and the names beside it give way (below). */
+@media (min-width:861px) and (max-width:1099px){.tracks.results .kind-badge{width:72px}.tracks.results .type-badge{display:none}}
 /* A search row at full width keeps its names and marks on one line; there is room for both. */
-@media (min-width:861px){
+@media (min-width:1280px){
 .tracks.results tr:not(.skipped,.filtered,.unavailable) small[data-marked]{display:block}
 .tracks.results tr:not(.skipped,.filtered,.unavailable) .who{display:contents}
 }

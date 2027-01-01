@@ -4941,6 +4941,25 @@ const git = args => { try { return execFileSync('git', ['-C', pkg, ...args], {en
         check('At ' + width + ' px a song\'s menu names what its row has no column for ' + JSON.stringify(said), / · Added by .+ on [A-Z][a-z]{2} \d+, \d{4}$/.test(said[0]) && / · Added on [A-Z][a-z]{2} \d+, \d{4}$/.test(said[1]));
         return least.join(', ') + '; ' + said.join('; ');
       });
+      await step(p, 'Search for "the" at 861, 900 and 1024 px and for "Clipse" at 1100 and 1180 px, and open Songs.', 'Every clean song shows its whole "Clean version" mark, every explicit one its E, and every title can be read; the heading says that the rows are songs.', async () => {
+        const wrong = [], seen = [];
+        for (const [width, words] of [[861, 'the'], [900, 'the'], [1024, 'the'], [1100, 'Clipse'], [1180, 'Clipse']]) {
+          await p.setViewportSize({width, height: 900}); await route(p, '#/search/' + words + '/songs');
+          const got = await p.evaluate(() => {
+            // How much of an element can be seen: its own width less what the boxes around it cut off.
+            const share = e => { const all = document.createRange(); all.selectNodeContents(e); const at = all.getBoundingClientRect(); let left = at.left, right = at.right;
+              for (let q = e; q.tagName !== 'TABLE'; q = q.parentElement) { const s = getComputedStyle(q); if (s.overflowX !== 'visible' && s.display !== 'contents') { const b = q.getBoundingClientRect(); left = Math.max(left, b.left); right = Math.min(right, b.right); } }
+              return Math.round(Math.max(0, right - left) / at.width * 100); };
+            const of = sel => [...document.querySelectorAll('#page .tracks.results ' + sel)].map(share);
+            return {heading: document.querySelector('#page [data-section=songs] h3')?.textContent, songs: of('.t-title strong'), clean: of('.tag.clean'), explicit: of('.e')};
+          });
+          for (const [what, list] of [['title', got.songs], ['"Clean version"', got.clean], ['E', got.explicit]]) { const cut = list.filter(x => x < 99).length; if (!list.length || cut) wrong.push(width + ' px: ' + what + ' cut in ' + cut + ' of ' + list.length); }
+          if (!/Songs/.test(got.heading || '')) wrong.push(width + ' px: no heading');
+          seen.push(width + ' px: ' + got.songs.length + ' songs, ' + got.clean.length + ' clean versions, ' + got.explicit.length + ' explicit');
+        }
+        check('A clean song found by a search can be told from its explicit twin from 861 to 1180 px ' + JSON.stringify(wrong), !wrong.length);
+        return seen.join('; ');
+      });
       await p.context().close();
     }
     // ================= Run N: typed text replaced elsewhere, a late request, and other accounts in the same tab =================
