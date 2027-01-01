@@ -6,7 +6,7 @@ import {read} from '../bridge.js';
 import {field, select, confirm, toast} from '../dialog.js';
 import {pageForms} from '../forms.js';
 import {fieldProblem, changed} from '../form-problem.js';
-import {num, grouped, tagsOf, TAG_RULE} from '../format.js';
+import {num, plain, grouped, tagsOf, TAG_RULE} from '../format.js';
 import {recipePage, missingRecipe} from './foods.js';
 import {foodList, toRow, fromPick, toItem, rowOk} from '../food-list.js';
 import {factsLabel, labelHtml, LABEL_STYLES, nutrientTables, energySplit, ofSums} from '../nutrition.js';
@@ -17,7 +17,7 @@ import {goldCard, openAnswer} from '../dialogs/answer.js';
 
 const FEWEST = 0.1, MOST = 1000, HEAVIEST = 10000, MOST_COOKED = 100000;      // servings of a recipe, grams of a serving size (src/recipes.cjs)
 const blank = () => ({name: '', servings: '1', basis: 'count', weight: '', serving_name: '', sizes: [], note: '', cooked: '', tags: '', rows: [], based: null});
-const fromRecipe = r => ({name: r.name, servings: num(r.servings, 4), basis: 'count', weight: num(r.serving.grams, 2), serving_name: r.serving.label === 'serving' ? '' : r.serving.label, sizes: r.sizes.map(x => ({label: x.label, grams: num(x.grams, 2)})), note: r.note, cooked: r.cooked_grams === null ? '' : num(r.cooked_grams, 2), tags: r.tags.join(', '),
+const fromRecipe = r => ({name: r.name, servings: plain(r.servings, 4), basis: 'count', weight: plain(r.serving.grams, 2), serving_name: r.serving.label === 'serving' ? '' : r.serving.label, sizes: r.sizes.map(x => ({label: x.label, grams: plain(x.grams, 2)})), note: r.note, cooked: r.cooked_grams === null ? '' : plain(r.cooked_grams, 2), tags: r.tags.join(', '),
   rows: r.ingredients.map(toRow), based: r.version});
 
 export async function recipeEditorPage(ctx) {

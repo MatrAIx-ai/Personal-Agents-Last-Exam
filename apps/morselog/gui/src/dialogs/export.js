@@ -8,7 +8,7 @@ import {isDate} from '../format.js';
 // The nutrients of a printed food label.
 const LABEL = ['energy', 'protein', 'carbs', 'fiber', 'sugars', 'added_sugars', 'fat', 'saturated', 'trans', 'cholesterol', 'sodium', 'potassium', 'calcium', 'iron', 'vitamin_d'];
 
-const KINDS = [['diary', 'Foods in the diary', 'One row for each food, with its amount and nutrients.'], ['nutrients', 'Daily nutrition', 'One row for each day: totals, day status, exercise, water and the day note.'],
+const KINDS = [['diary', 'Foods in the diary', 'One row for each food, with its amount and nutrients.'], ['nutrients', 'Daily nutrition', 'One row for each day with a record: totals, day status, exercise, water and the day note.'],
   ['biometrics', 'Biometrics', 'One row for each value of a reading, in the unit it was entered in.'], ['exercise', 'Exercise', 'One row for each exercise, with minutes and energy burned.']];
 export const EXPORT_KINDS = KINDS.map(([id]) => id);
 

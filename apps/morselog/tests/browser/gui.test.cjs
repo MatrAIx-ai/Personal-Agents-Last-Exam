@@ -28,6 +28,7 @@ const dlg = (p, title) => p.locator('dialog.modal[open]').filter({has: p.locator
 // The menu remembers which groups are open, so an open one is left alone.
 async function openGroup(page, name) { const b = page.locator('.nav-toggle', {hasText: name}); if (await b.getAttribute('aria-expanded') === 'false') await b.click(); }
 const btn = (scope, name) => scope.getByRole('button', {name, exact: true});
+const many = n => n.toLocaleString('en-US');      // as a page writes a count
 const entriesOf = day => Object.values(day.meals).flat();
 const diary = date => host.agent.call('morselog.diary.get', {date});
 // The meal header line the reference shows ("339 kcal • 10 g protein • 59 g carbs • 5 g fat"), worked out here from
@@ -241,7 +242,7 @@ test('add food: search, scope tabs, nutrient filter, units of the food, live pre
   await act(page, btn(d, 'SEARCH'));
   const status = await d.locator('.results-status').innerText();
   const searched = await host.agent.call('morselog.foods.search', {query: 'avocado', scope: 'all', limit: 20});
-  assert.equal(status, 'Showing ' + searched.items.length + ' of ' + searched.total + ' matches');
+  assert.equal(status, 'Showing ' + searched.items.length + ' of ' + many(searched.total) + ' matches');
   assert.equal(await d.locator('tr.result').count(), searched.items.length);
   const shownNames = await d.locator('tr.result .r-desc').allInnerTexts();
   assert.deepEqual(shownNames, searched.items.map(i => i.name.replace(/\s*\(Includes foods for USDA's Food Distribution Program\)/i, '')), 'results in the App’s order');
@@ -260,7 +261,7 @@ test('add food: search, scope tabs, nutrient filter, units of the food, live pre
   assert.ok(searched.total > searched.items.length, 'avocado has more matches than the first 20');
   assert.equal(await btn(d, 'Show more (up to ' + top + ')').isVisible(), true, 'a way to the rest of the matches');
   await seq.step(page, 'search-avocado', 'FOOD, type “avocado”, SEARCH: the plain food first; the whole page is dimmed behind the dialog', {since: m,
-    readback: 'foods.search avocado: ' + searched.total + ' matches, first “' + searched.items[0].name + '”'});
+    readback: 'foods.search avocado: ' + many(searched.total) + ' matches, first “' + searched.items[0].name + '”'});
 
   // Show more asks for the first 50 (the most foods.search returns); the address keeps it, so a reload shows the same.
   m = mark(page);
@@ -269,10 +270,10 @@ test('add food: search, scope tabs, nutrient filter, units of the food, live pre
   const searched50 = await host.agent.call('morselog.foods.search', {query: 'avocado', scope: 'all', limit: 50});
   assert.equal(await d.locator('tr.result').count(), searched50.items.length);
   assert.equal(searched50.items.length, top, 'the most a search lists');
-  assert.ok((await d.locator('.results-status').innerText()).startsWith('Showing ' + top + ' of ' + searched.total + ' matches'));
+  assert.ok((await d.locator('.results-status').innerText()).startsWith('Showing ' + top + ' of ' + many(searched.total) + ' matches'));
   assert.equal(await d.locator('.more-btn').isVisible(), false, 'nothing more to show');
   assert.equal(new URL(page.url()).searchParams.get('more'), '1');
-  await seq.step(page, 'show-more', 'Show more: ' + top + ' of ' + searched.total + ' avocado matches; the address keeps more=1 (a reload after this step shows the same list)', {since: m,
+  await seq.step(page, 'show-more', 'Show more: ' + top + ' of ' + many(searched.total) + ' avocado matches; the address keeps more=1 (a reload after this step shows the same list)', {since: m,
     readback: 'foods.search avocado limit 50: ' + searched50.items.length + ' of ' + searched50.total});
   const beforeReload = mark(page);
   await page.reload(); await idle(page);
@@ -310,10 +311,10 @@ test('add food: search, scope tabs, nutrient filter, units of the food, live pre
   await act(page, btn(d, 'Show more (up to 50)'));
   assert.equal(await d.locator('tr.result').count(), 50);
   assert.equal(await d.locator('.results-status').innerText(),
-    'Showing 50 of ' + chicken.total + ' matches. Only the first 50 are listed; type more of the name to narrow the list.');
+    'Showing 50 of ' + many(chicken.total) + ' matches. Only the first 50 are listed; type more of the name to narrow the list.');
   assert.equal(await d.locator('.more-btn').isVisible(), false, '50 is the most the App returns');
-  await seq.step(page, 'show-more-many', 'Search “chicken” (' + chicken.total + ' matches), Show more: the first 50, and the page says to type more of the name', {since: m,
-    readback: 'foods.search chicken limit 50: ' + chicken.items.length + ' of ' + chicken.total});
+  await seq.step(page, 'show-more-many', 'Search “chicken” (' + many(chicken.total) + ' matches), Show more: the first 50, and the page says to type more of the name', {since: m,
+    readback: 'foods.search chicken limit 50: ' + chicken.items.length + ' of ' + many(chicken.total)});
 
   // The plan's example: sodium under 140 mg per serving narrows the chicken matches.
   m = mark(page);
@@ -327,15 +328,15 @@ test('add food: search, scope tabs, nutrient filter, units of the food, live pre
   const readFiltered = await host.agent.call('morselog.foods.search', {...filtered.args, limit: 50});
   assert.ok(readFiltered.total > 20 && readFiltered.total < chicken.total, 'the filter narrows the matches');
   const most = Math.min(50, readFiltered.total);
-  assert.equal(await d.locator('.results-status').innerText(), 'Showing 20 of ' + readFiltered.total + ' matches', 'a new search starts again at 20');
+  assert.equal(await d.locator('.results-status').innerText(), 'Showing 20 of ' + many(readFiltered.total) + ' matches', 'a new search starts again at 20');
   await act(page, btn(d, 'Show more (up to ' + most + ')'));
   assert.deepEqual(await d.locator('tr.result').evaluateAll(rs => rs.map(r => r.dataset.foodId)), readFiltered.items.map(i => i.id), 'the foods the App returns, in its order');
   assert.equal(new URL(page.url()).searchParams.get('fn'), 'sodium', 'the filter is kept in the URL');
   const menu = async label => d.getByLabel(label).evaluate(sel => sel.options[sel.selectedIndex].text);
   const said = [await menu('Filter nutrient'), await menu('Filter comparison'), '140', await d.locator('.f-unit').innerText(), await menu('Filter basis')].join(' ');
   assert.equal(said, 'Sodium less than 140 mg per serving', 'the caption below uses the menus’ own words');
-  await seq.step(page, 'nutrient-filter', 'Nutrient filter: ' + said + ', Apply: ' + readFiltered.total + ' of the ' + chicken.total + ' chicken matches; Show more lists ' + most,
-    {since: m, readback: 'foods.search chicken, sodium lt 140 per serving: ' + readFiltered.total + ' matches'});
+  await seq.step(page, 'nutrient-filter', 'Nutrient filter: ' + said + ', Apply: ' + many(readFiltered.total) + ' of the ' + many(chicken.total) + ' chicken matches; Show more lists ' + most,
+    {since: m, readback: 'foods.search chicken, sodium lt 140 per serving: ' + many(readFiltered.total) + ' matches'});
   m = mark(page);
   await act(page, btn(d, 'Clear'));
   assert.equal(lastCall(page, m).args.filters, undefined);

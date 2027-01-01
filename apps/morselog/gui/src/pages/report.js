@@ -40,7 +40,7 @@ export function nutrientTable(group, s, {all = false, href = null} = {}) {
       const n = by.get(spec.id), written = average(n), c = written === 'n/a' ? {percent: null} : comparison(n), judged = n.days_averaged > 0;
       return h('tr', {dataset: {nutrient: n.nutrient}}, h('td', {class: spec.indent ? 'indent-' + spec.indent : ''}, href ? link(href(n.nutrient), {class: 'quiet-link'}, n.name) : n.name),
         h('td', {class: 'num', title: n.average !== null && n.days_partial ? partlyText(n) : null}, written === 'n/a' ? h('span', {class: 'muted'}, written) : written), h('td', {class: 'r-target' + (n.minimum === null && n.maximum === null ? ' r-unset' : '')}, targetText(n)), h('td', {class: 'r-bar'}, c.percent === null ? null : bar(c.percent / 100, c.color)),
-        h('td', {class: 'num'}, c.percent === null ? '' : c.percent + '%'), h('td', {class: 'num'}, judged && n.minimum !== null ? n.days_under : '–'), h('td', {class: 'num'}, judged && n.maximum !== null ? n.days_over : '–'));
+        h('td', {class: 'num'}, c.percent === null ? '' : grouped(c.percent) + '%'), h('td', {class: 'num'}, judged && n.minimum !== null ? n.days_under : '–'), h('td', {class: 'num'}, judged && n.maximum !== null ? n.days_over : '–'));
     })))));
 }
 // "Steps" are counted in steps: a unit that only repeats the name is left out.

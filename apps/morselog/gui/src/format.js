@@ -73,11 +73,12 @@ export function zoneOffset(date, hhmm) {
 }
 export const localInstant = (date, hhmm) => date + 'T' + hhmm + ':00' + zoneOffset(date, hhmm);
 
-// Numbers.
+// Numbers as they are read: 1,480.5. `num` gives up to one decimal, `grouped` none; `plain` is the value of a field, without separators.
 export function num(x, max = 1, min = 0) {
   if (x === null || x === undefined || Number.isNaN(x)) return '—';
-  return Number(x).toLocaleString('en-US', {maximumFractionDigits: max, minimumFractionDigits: min, useGrouping: false});
+  return Number(x).toLocaleString('en-US', {maximumFractionDigits: max, minimumFractionDigits: min});
 }
+export const plain = (x, digits = 1) => (x === null || x === undefined ? '' : String(Number(x.toFixed(digits))));
 export const grouped = (x, max = 0) => x === null || x === undefined ? '—' : Number(x).toLocaleString('en-US', {maximumFractionDigits: max});
 // The one sign of Morselog for a sum that may be higher in truth, see Help, "missing-values": "≥" before the number, where the foods that
 // do not report the value hold 10% or more of the energy (`lacking`, a share from 0 to 1). A sum of 0 says nothing then: "n/a".

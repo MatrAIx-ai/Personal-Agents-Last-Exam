@@ -24,7 +24,7 @@ export const ofSums = (sums, {missing, lacking}, count, of = 'foods') => ({of, c
 const withNet = (amounts, id) => (id === 'net_carbs' ? {value: netCarbs(x => amounts.get(x).value), missing: 0, lacking: 0} : amounts.get(id));
 const written = (a, id, digits) => (known(a.value) ? atLeast(grouped(a.value, id === 'energy' ? 1 : a.value >= 1000 ? 0 : a.value >= 100 ? 1 : digits) + ' ' + nutrientUnit(id), a.lacking) : 'n/a');
 const gap = (a, amounts) => (a.missing && known(a.value) ? a.missing + ' of ' + amounts.count + ' ' + amounts.of + ' do not report this nutrient, or only in part' : null);
-const percent = (a, id, of = DAILY_VALUE) => (known(a.value) && of[id] && written(a, id, 2) !== 'n/a' ? Math.round(a.value / of[id] * 100) + '%' : '');
+const percent = (a, id, of = DAILY_VALUE) => (known(a.value) && of[id] && written(a, id, 2) !== 'n/a' ? grouped(a.value / of[id] * 100) + '%' : '');
 // The U.S. label before the 2016 rule: its Daily Values, energy from fat, and only the percentages of four vitamins and
 // minerals. It counts vitamin A in international units: 0.3 µg of retinol, 0.6 µg of beta-carotene or 1.2 µg of the other
 // two carotenoids each.
@@ -69,7 +69,7 @@ export function factsLabel({title, serving, amounts, style = 'current', grams = 
       h('span', {class: 'facts-dv'}, id === 'protein' ? '' : percent(a, id, values)));
   };
   // A vitamin or mineral of the older label: its percentage alone.
-  const share = (id, label, a = amounts.get(id)) => h('div', {class: 'facts-line', title: gap(a, amounts), dataset: {nutrient: id}}, h('span', {}, label || nutrientName(id)), h('span', {class: 'facts-amount'}), h('span', {class: 'facts-dv'}, known(a.value) ? atLeast(Math.round(a.value / OLDER[id] * 100) + '%', a.lacking) : 'n/a'));
+  const share = (id, label, a = amounts.get(id)) => h('div', {class: 'facts-line', title: gap(a, amounts), dataset: {nutrient: id}}, h('span', {}, label || nutrientName(id)), h('span', {class: 'facts-amount'}), h('span', {class: 'facts-dv'}, known(a.value) ? atLeast(grouped(a.value / OLDER[id] * 100) + '%', a.lacking) : 'n/a'));
   const gaps = NUTRIENTS.filter(n => !known(amounts.get(n.id).value)).length;
   if (canada) {
     // Saturated and trans fat share one percentage there.

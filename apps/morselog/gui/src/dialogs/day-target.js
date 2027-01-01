@@ -14,12 +14,14 @@ const USUAL = 'usual';
 export function openDayTarget({view, refresh}) {
   const date = view.date, plan = view.targets.plan, own = plan && plan.source === 'day' ? plan.template_id || USUAL : '';
   const m = modal({title: 'Targets for This Day', cls: 'modal-target modal-day', subtitle: dateMedium(date)}), w = writer(m, {reload: () => refresh()});
-  const now = [view.energy.target === null ? null : grouped(view.energy.target) + ' kcal', ...MACROS.map(([id, label]) => (view.macros[id].target === null ? null : num(view.macros[id].target, 0) + ' g ' + label.toLowerCase()))].filter(Boolean).join(', ');
+  // With "Exercise raises the target" the day's target holds the energy of its exercise; the template or the usual target does not.
+  const whole = view.energy.target, more = whole !== null && view.settings?.energy.add_exercise ? view.energy.exercise || 0 : 0, kcal = x => grouped(x) + ' kcal';
+  const now = [whole === null ? null : kcal(whole - more), ...MACROS.map(([id, label]) => (view.macros[id].target === null ? null : num(view.macros[id].target, 0) + ' g ' + label.toLowerCase()))].filter(Boolean).join(', ');
   const options = h('div', {class: 'options', role: 'radiogroup', 'aria-label': 'Targets for this day'});
   const saveBtn = h('button', {type: 'button', class: 'btn btn-primary', disabled: true, onclick: save}, 'SAVE');
   const option = (value, title, text, chosen) => h('label', {class: 'option'}, h('input', {type: 'radio', name: 'day', value, checked: value === chosen}), h('span', {class: 'option-text'}, h('strong', {}, title), h('span', {}, text)));
   let list = null;
-  m.body.append(h('p', {class: 'form-note'}, 'Now: ' + (now || 'no targets') + (plan && plan.template_id ? ', from the template “' + plan.name + '”' : '') + '.'), options);
+  m.body.append(h('p', {class: 'form-note'}, 'Now: ' + (now || 'no targets') + (plan && plan.template_id ? ', from the template “' + plan.name + '”' : '') + '.' + (more ? ' The day’s exercise adds ' + kcal(more) + ', which makes ' + kcal(whole) + '.' : '')), options);
   m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.leave()}, 'CANCEL'), saveBtn);
 
   const scheduled = () => list.templates.find(t => t.id === (list.schedule && list.schedule.days[list.days[0].weekday]));

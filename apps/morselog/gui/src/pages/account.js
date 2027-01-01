@@ -49,7 +49,7 @@ export async function accountPage(ctx) {
       card('units-card', 'Units', 'How amounts are shown. Stored readings keep the unit they were taken in.',
         facts([['Body weight', {oz: 'Pounds (lb)', st: 'Stone (st)'}[a.units.mass] || 'Kilograms (kg)'], ['Blood glucose and labs', a.units.glucose], ['Water', a.units.water === 'ml' ? 'Milliliters (ml)' : 'Fluid ounces (fl oz)']]),
         link('/more/display', {class: 'btn btn-small'}, 'Change units'))),
-    card('data-card', 'Your Records', 'Everything saved in this account. Choose one to see it.', h('ul', {class: 'account-counts'}, HOLDS.map(([id, label, href]) =>
+    card('data-card', 'Your Records', 'What is saved in this account. Archived ones are not counted. Choose one to see it.', h('ul', {class: 'account-counts'}, HOLDS.map(([id, label, href]) =>
       h('li', {}, link(href, {dataset: {count: id}}, h('strong', {}, grouped(a.counts[id])), h('span', {}, label)))))),
     card('export-card', 'Take a Copy', 'A CSV file that opens in any spreadsheet, for up to a year at a time.', exportForm(a)),
     card('account-privacy', 'Privacy', null, h('ul', {class: 'plain-list'}, h('li', {}, link('/more/sharing', {}, 'Sharing'), ': who can read your diary, and what they see.'), h('li', {}, link('/about/privacy', {}, 'Privacy page'), ': what happens to your records.'),),
@@ -65,7 +65,7 @@ const TYPES = [
 export async function devicesPage() {
   const a = await read('account.get', {});
   const node = h('div', {class: 'devices-page'}, head('Sync a Device', 'The devices whose readings are in this diary, and where to type in what another one shows.'),
-    card('devices-card', 'Devices in This Diary', 'Readings from a device are marked with its name wherever they appear.', a.devices.length
+    card('devices-card', 'Devices in This Diary', 'In the diary, a reading from a device carries its name.', a.devices.length
       ? h('ul', {class: 'share-list'}, a.devices.map(d => h('li', {class: 'share-row', dataset: {device: d.label}}, icon('device', 'food-icon-lg'), h('div', {class: 'share-main'}, h('p', {class: 'share-name'}, h('strong', {}, d.label), h('span', {class: 'badge badge-ok'}, grouped(d.readings) + (d.readings === 1 ? ' reading' : ' readings'))),
         h('p', {class: 'share-when'}, listed(d.kinds) + ' · last reading ' + instant(d.last_at))), h('div', {class: 'share-actions'}, link('/trends/charts', {class: 'btn btn-small'}, 'See charts')))))
       : h('p', {class: 'share-none'}, 'No device has sent a reading yet.')),

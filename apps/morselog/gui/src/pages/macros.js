@@ -46,7 +46,7 @@ export async function macrosPage(ctx) {
     h('div', {class: 'template-main'}, h('strong', {}, t.name), h('span', {}, templateText(t)), t.macros ? splitBar(t.macros) : null),
     h('span', {class: 'template-days'}, t.weekdays.length ? WEEKDAYS.filter(([d]) => t.weekdays.includes(d)).map(([, name]) => h('span', {class: 'badge badge-ok'}, name.slice(0, 3))) : h('span', {class: 'muted'}, 'Not in the schedule')),
     h('span', {class: 'template-act'}, linkButton('EDIT', () => openMacroTemplate({template: t, presets: o.presets, done: refresh}), 'Edit ' + t.name), linkButton('ARCHIVE', () => archive(t), 'Archive ' + t.name)))))
-    : h('p', {class: 'list-empty'}, 'No templates yet. Create one, then give it to the weekdays that need it.'));
+    : h('p', {class: 'list-empty'}, 'No templates. Create one, then give it to the weekdays that need it.'));
 
   // ---- the week ----
   const week = h('section', {class: 'card week-card'}), wf = form(() => week);

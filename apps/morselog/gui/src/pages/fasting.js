@@ -5,7 +5,7 @@ import {h, icon} from '../dom.js';
 import {read} from '../bridge.js';
 import {ring, bar} from '../charts.js';
 import {modal, writer, toast} from '../dialog.js';
-import {instant, localParts, dateMedium, time} from '../format.js';
+import {instant, localParts, dateMedium, time, grouped} from '../format.js';
 import {openFast, openEndFast, hoursText, planName, goalAt, hoursUntil} from '../dialogs/fast.js';
 import {helpMark} from '../dialogs/answer.js';
 
@@ -71,7 +71,7 @@ function historyCard({list, refresh, more}) {
   return h('section', {class: 'card fast-history', 'aria-label': 'History'}, h('h2', {class: 'card-title card-title-lg'}, 'History'),
     list.fasts.length ? [h('div', {class: 'fast-row fast-cols', 'aria-hidden': 'true'}, ['Start and end', 'Pattern', 'Fasted', 'Goal', ''].map(x => h('span', {}, x))),
       h('ol', {class: 'fast-list'}, list.fasts.map(row)),
-      h('p', {class: 'list-foot'}, 'Showing ' + list.fasts.length + ' of ' + list.total + '. ', list.fasts.length < list.total ? h('button', {type: 'button', class: 'link-btn', onclick: more}, 'SHOW OLDER FASTS') : null)]
+      h('p', {class: 'list-foot'}, 'Showing ' + list.fasts.length + ' of ' + grouped(list.total) + '. ', list.fasts.length < list.total ? h('button', {type: 'button', class: 'link-btn', onclick: more}, 'SHOW OLDER FASTS') : null)]
       : h('p', {class: 'list-empty'}, 'Fasts you end are listed here with their length and goal.'));
 }
 

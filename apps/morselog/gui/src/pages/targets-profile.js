@@ -1,6 +1,6 @@
 // The Targets page's profile form. Nothing is saved until SAVE PROFILE, and only what changed is sent.
 import {h, icon, clear} from '../dom.js';
-import {num, dateMedium, monthYear} from '../format.js';
+import {num, plain, dateMedium, monthYear} from '../format.js';
 import {select, toast, field} from '../dialog.js';
 import {setRow, linkButton, choice} from '../forms.js';
 import {pageForm} from '../typed.js';
@@ -41,8 +41,8 @@ export function profileCard({o, date, form, refresh}) {
   const day = select(Array.from({length: 31}, (_, i) => [String(i + 1).padStart(2, '0'), String(i + 1)]), d, {'aria-label': 'Birth day'});
   const [ft, inch] = feetInches(p.height_cm), range = (a, b) => Array.from({length: b - a + 1}, (_, i) => [String(a + i), String(a + i)]);
   const feet = select(range(1, 8), String(ft), {'aria-label': 'Height, feet'}), inches = select(range(0, 11), String(inch), {'aria-label': 'Height, inches'});
-  const cm = h('input', {type: 'number', step: 'any', class: 'num-input', 'aria-label': 'Height in centimeters', value: num(p.height_cm, 1)});
-  for (const x of [feet, inches]) x.addEventListener('change', () => { cm.value = num(fromFeet(Number(feet.value), Number(inches.value)), 1); });
+  const cm = h('input', {type: 'number', step: 'any', class: 'num-input', 'aria-label': 'Height in centimeters', value: plain(p.height_cm)});
+  for (const x of [feet, inches]) x.addEventListener('change', () => { cm.value = plain(fromFeet(Number(feet.value), Number(inches.value))); });
   const tall = () => Number(cm.value) >= HEIGHT[0] && Number(cm.value) <= HEIGHT[1];
   // Feet and inches follow once the centimeters are a height; "1" and "16" on the way to 168 are not.
   cm.addEventListener('input', () => { if (!tall()) return; const [a, b] = feetInches(Number(cm.value)); feet.value = String(a); inches.value = String(b); });
@@ -57,7 +57,7 @@ export function profileCard({o, date, form, refresh}) {
 
   async function save(ev) {
     ev.preventDefault();
-    const birth = String(year.value).padStart(4, '0') + '-' + month.value + '-' + day.value, height = cm.value === String(num(p.height_cm, 1)) ? p.height_cm : Number(cm.value);
+    const birth = String(year.value).padStart(4, '0') + '-' + month.value + '-' + day.value, height = cm.value === plain(p.height_cm) ? p.height_cm : Number(cm.value);
     const list = sexes.value() === 'female' ? stages.read() : [];
     if (!name.value.trim()) return problem('Enter your name.', name);
     if (!/^(19|20)\d\d$/.test(year.value)) return problem('Enter your birth year with four digits.', year);

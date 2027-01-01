@@ -4,7 +4,7 @@
 import {h, icon, clear} from '../dom.js';
 import {read} from '../bridge.js';
 import {modal, field} from '../dialog.js';
-import {num, grouped, foodName} from '../format.js';
+import {num, plain, grouped, foodName} from '../format.js';
 import {toRow} from '../food-list.js';
 import {unitOptions, measureOf} from '../food-search.js';
 import {keepDraft} from '../drafts.js';
@@ -99,7 +99,7 @@ export function openImport({navigate}) {
   }
   function finish() {
     const rows = lines.filter(l => l.keep && ready(l)).map(l => toRow({food: l.food, portions: l.portions, amount: l.amount, unit: l.unit, stored: l.stored}));
-    keepDraft('/foods/recipes/new', {name: found.name || '', servings: found.servings ? num(found.servings, 4) : '1', basis: 'count', weight: '', serving_name: '', note: '', rows, based: null,
+    keepDraft('/foods/recipes/new', {name: found.name || '', servings: found.servings ? plain(found.servings, 4) : '1', basis: 'count', weight: '', serving_name: '', note: '', rows, based: null,
       said: 'Imported. Check the amounts and the servings, then save the recipe.'});
     m.close();
     navigate('/foods/recipes/new');

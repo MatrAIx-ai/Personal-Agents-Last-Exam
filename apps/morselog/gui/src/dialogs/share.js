@@ -52,8 +52,8 @@ export function openShare({list, share = null, refresh}) {
     if (!free.some(p => p.person_id === person)) person = null;
     people.replaceChildren(...(shown.length ? shown.map(p => h('label', {class: 'share-person'},
       h('input', {type: 'radio', name: 'share-person', value: p.person_id, checked: p.person_id === person, onchange: () => { person = p.person_id; sync(); }}), avatar(p.name), h('span', {}, p.name)))
-      : [h('p', {class: 'list-empty'}, free.length ? 'Nobody in the directory matches that name.' : 'Everyone in the directory already has a share.')]));
-    taken.textContent = open.size ? 'Already sharing with ' + listed([...open.values()]) + '. Change that share to alter it.' : '';
+      : [h('p', {class: 'list-empty'}, free.length ? 'Nobody in the directory matches that name.' : data.people.length ? 'Everyone in the directory already has a share.' : 'There is nobody in the directory to invite.')]));
+    taken.textContent = open.size ? 'Already invited or sharing: ' + listed([...open.values()]) + '. Change that share to alter it.' : '';
     taken.hidden = !open.size;
   }
   find.addEventListener('input', drawPeople);
@@ -177,7 +177,7 @@ export async function openRecipeText() {
   const {recipes} = await read('recipes.list', {});
   const m = modal({title: 'Share a Recipe', cls: 'modal-small', light: true});
   const close = h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.close()}, 'CLOSE');
-  if (!recipes.length) { m.body.append(h('p', {class: 'confirm-text'}, 'You have no recipes yet. Create one under Custom Recipes first.')); m.foot.append(close); return m; }
+  if (!recipes.length) { m.body.append(h('p', {class: 'confirm-text'}, 'There is no recipe to share. Create one under Custom Recipes first.')); m.foot.append(close); return m; }
   const text = h('textarea', {rows: '10', readonly: true, 'aria-label': 'Recipe as text'}), copy = h('button', {type: 'button', class: 'btn btn-primary', onclick: () => copyText(text)}, 'COPY TEXT');
   const pick = select(recipes.map(r => [r.id, r.name]), recipes[0].id, {onchange: () => show()});
   async function show() {

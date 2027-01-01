@@ -1,7 +1,7 @@
 // The Targets page's energy and macro targets (Ratios, Fixed Targets, Keto Calculator) and the energy used in a day.
 import {h, icon, link, clear} from '../dom.js';
 import {SET_BY} from '../meta.js';
-import {num, grouped, dateMedium, dateDay, isDate} from '../format.js';
+import {num, plain, grouped, dateMedium, dateDay, isDate} from '../format.js';
 import {field, select, toast, askDiscard} from '../dialog.js';
 import {pageForm} from '../typed.js';
 import {setRow, linkButton, toggle, choice, reasonBox} from '../forms.js';
@@ -13,7 +13,6 @@ import {groupText} from './targets-nutrients.js';
 
 const MODES = [['percent', 'Ratios'], ['grams', 'Fixed Targets'], ['keto', 'Keto Calculator']];
 const box = (...children) => h('div', {class: 'box box-narrow'}, children);
-const plain = (x, digits = 1) => (x === null || x === undefined ? '' : String(Number(x.toFixed(digits))));
 
 // Where the day's energy target comes from, in words.
 function energySource({targets: t, goals}) {
@@ -34,7 +33,7 @@ function breakdown(o) {
   const byGoal = g && t.energy.version_id === g.target_version_id && g.direction !== 'maintain', fits = byGoal && Math.abs(goals.suggested_kcal - kcal) < 20;
   const gap = !byGoal ? 'Difference in your target' : fits ? 'Weight goal, ' + g.direction + ' ' + massText(g.kg_per_week, o.profile.units, 2) + ' a week' : 'Weight goal, worked out on ' + dateDay(g.effective_from);
   return h('dl', {class: 'sum'}, line('Basal metabolic rate', grouped(x.bmr) + ' kcal'), line('Baseline activity, ' + baselineName(x.baseline_level).toLowerCase(), signed(x.baseline)),
-    line('Keeps your weight', grouped(kept) + ' kcal', 'sum-total'), kcal === null ? null : line(gap, signed(Math.round(kcal - kept))),
+    line('Keeps your weight before exercise', grouped(kept) + ' kcal', 'sum-total'), kcal === null ? null : line(gap, signed(Math.round(kcal - kept))),
     line(more ? 'Energy target before exercise' : 'Energy target', kcal === null ? 'Not set' : grouped(kcal) + ' kcal', 'sum-total'),
     more ? [line('Exercise logged that day', signed(more)), line('Energy target with that exercise', grouped(kcal + more) + ' kcal', 'sum-total')] : null);
 }

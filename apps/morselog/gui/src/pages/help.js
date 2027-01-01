@@ -9,12 +9,12 @@ const head = (title, ...lines) => h('div', {class: 'page-head'}, h('div', {}, h(
 // [group, [[id, question, [paragraphs], [link label, address]]]]
 const TOPICS = [
   ['Logging', [
-    ['log-food', 'How do I log what I ate?', ['Open the diary on the right day and choose FOOD, or the plus sign beside a meal. Type a name, pick a result, then set the amount and the unit. The numbers below the form change as you type.', 'If a food has no cup or slice, weigh it: grams and ounces always work.'], ['Open the diary', '/diary']],
+    ['log-food', 'How do I log what I ate?', ['Open the diary on the right day and choose FOOD, or the plus sign beside a meal. Type a name, pick a result, then set the amount and the unit. The numbers below the form change as you type.', 'If a food has no cup or slice, weigh it. Grams and ounces work for every food with a published weight. Some restaurant foods have none and are logged in servings.'], ['Open the diary', '/diary']],
     ['fix-entry', 'I logged the wrong amount. Can I fix it?', ['Select the food in the diary. You can change its amount, unit, meal or date, or delete it. Earlier versions stay in the history at the bottom of that form.'], ['Open the diary', '/diary']],
     ['copy-day', 'How do I repeat a meal?', ['The copy button beside a meal puts its foods on another day. To keep a meal for later, save it under Custom Meals.'], ['Custom Meals', '/foods/meals']],
     ['repeat', 'How do Repeat Items work?', ['Give Morselog a food, an amount, a meal and the days of the week. On those days the diary offers it, and one press logs it. Nothing is logged by itself, and you can stop it at any time.'], ['Repeat Items', '/foods/repeat']],
-    ['completed', 'Why can’t I change a day?', ['A day marked complete is locked, so a finished day is not altered by accident. Press the check mark beside the date to open the day again, make the change, and press it once more.'], ['Open the diary', '/diary']],
-    ['exercise-burn', 'How is burned energy worked out?', ['Each activity has a published intensity value. Morselog multiplies it by your body weight that day and the hours you spent. If your watch gives a number you trust more, enter that instead.'], ['Data Sources', '/about/sources']],
+    ['completed', 'Why can’t I change a day?', ['The foods, exercise, water and note of a day marked complete are locked, so that a finished day is not altered by accident. Body readings can still be added. Press the check mark beside the date to open the day again, make the change, and press it once more.'], ['Open the diary', '/diary']],
+    ['exercise-burn', 'How is burned energy worked out?', ['Each activity in the list has a published intensity value. Morselog multiplies it by your body weight that day and the hours you spent. If your watch gives a number you trust more, enter that instead. For an exercise of your own you enter the energy yourself.'], ['Data Sources', '/about/sources']],
     ['fasting', 'How does the fasting timer count?', ['It runs from the start you set to the moment you end it, even with the page closed. You can correct both times afterwards.'], ['Fasting', '/more/fasting']]]],
   ['Foods and recipes', [
     ['not-found', 'My food is not in the list', ['Try fewer words, or a plainer name: “yogurt, plain” finds more than a full product title. If it is still missing, make your own from the label on the pack.'], ['Custom Foods', '/foods/custom']],
@@ -28,8 +28,8 @@ const TOPICS = [
     ['oracle', 'What can I ask the Oracle?', ['Which foods hold the most, or the least, of a nutrient: in 100 g, in a serving or for 100 kcal. Narrow it to a category, or to your own foods.'], ['Ask the Oracle', '/foods/finder']],
     ['source-name', 'Where does a food’s name come from?', ['Morselog shows a short name. Open the food to see the name its source uses, and which source that is.'], ['Search Foods', '/foods/search']]]],
   ['Targets', [
-    ['defaults', 'Where do my targets come from?', ['Until you set one, a target follows public guidance for your age, sex and life stage. The Targets + Profile page names the source of each.'], ['Targets + Profile', '/targets']],
-    ['professional-limit', 'A target says “Professional”. What is that?', ['A dietitian or clinician set it. You can always make it stricter. To loosen it, Morselog asks for a reason and marks the change.'], ['Targets + Profile', '/targets']],
+    ['defaults', 'Where do my targets come from?', ['Until you or a professional set one, a target follows public guidance for your age, sex, activity and life stage, and shows “Not set” where there is none. The Targets + Profile page names the sources.'], ['Targets + Profile', '/targets']],
+    ['professional-limit', 'A target says “Professional”. What is that?', ['A dietitian, clinician or coach set it. You can always make it stricter. To loosen it, Morselog asks for a reason and marks the change.'], ['Targets + Profile', '/targets']],
     ['weekday-macros', 'Can training days have other macros?', ['Yes. Save a template for each kind of day and give it to weekdays.'], ['Macro Scheduler', '/more/macros']],
     ['weight-goal', 'How does a weight goal set my energy?', ['Morselog starts from the energy you use in a day and takes away or adds what your weekly rate needs. It refuses a goal faster than 1 kg a week, or one below what your body uses at rest. Ask a clinician before a large change.'], ['Targets + Profile', '/targets']]]],
   ['Sharing and privacy', [
@@ -49,11 +49,11 @@ const TOPICS = [
     ['plans', 'What is Gold, and do I need it?', ['Gold is the plan with every extra; the Plans page says what it adds. Buying it is not available here. Your account can use what Morselog has from Gold without it.'], ['Plans', '/plans']],
     ['export', 'How do I get my records out?', ['Your Account saves foods, daily totals, readings or exercise as a CSV file. For paper, use Print Report.'], ['Your Account', '/more/account']],
     ['print', 'What does Print Report put on paper?', ['The parts you tick, for the period you choose: averages, scores, body measures, daily totals, foods and notes. PRINT opens your browser’s own print window, where you can also save a PDF.'], ['Print Report', '/trends/print']],
-    ['display', 'What can I change in Display Settings?', ['The units, the look of a diary day, the names of its groups, the highlighted nutrients and the nutrients the tables show. Each card has its own button to save. Hidden nutrients are still counted.'], ['Display Settings', '/more/display']],
-    ['units', 'How do I switch to pounds or milliliters?', ['Every unit is set under Display Settings. Readings you already have are shown in the new unit; what was measured stays as it was.'], ['Display Settings', '/more/display']],
+    ['display', 'What can I change in Display Settings?', ['The units, the look of a diary day, the names of its groups, the highlighted nutrients and the nutrients the tables show. Switches and choices are saved at once; the names and the two lists of nutrients have a button to save. Hidden nutrients are still counted.'], ['Display Settings', '/more/display']],
+    ['units', 'How do I switch to pounds or milliliters?', ['The units are under Display Settings. Readings you already have are shown in the new unit; what was measured stays as it was.'], ['Display Settings', '/more/display']],
     ['device', 'Can Morselog read my scale or watch?', ['Connecting a device is not available here. Type in what it shows; Sync a Device lists where.'], ['Sync a Device', '/more/devices']],
     ['log-out', 'What does LOG OUT do?', ['It shows the log-in page, and every address waits there until you log in again. That page names the e-mail address of the account; any password of eight or more characters works. It is not sent or stored, so do not use one from elsewhere.', 'Logging out hides the pages in this browser. It does not lock your records, and an assistant working for you can still read and write them.'], ['Your Account', '/more/account']],
-    ['time', 'The date is not today’s', ['Morselog has its own clock, shown at the top of each page. Every day, reading and fast follows it.'], null]]]
+    ['time', 'The date is not today’s', ['Morselog has its own clock, shown at the top of the page. Every day, reading and fast follows it.'], null]]]
 ];
 export async function supportPage(ctx) {
   const search = h('input', {type: 'search', class: 'list-search-input', placeholder: 'Search help', 'aria-label': 'Search help topics', value: ctx.query.get('q') || ''});
@@ -112,8 +112,8 @@ export const termsPage = article('Terms of Service', 'The rules for using Morsel
 // The reference's About group also leads to a blog, a forum and a help site. Morselog has none of them: each entry says that it
 // is not available here and names the page that answers instead.
 export const blogPage = article('Blog', 'The blog is not available here.', [
-  ['What is new', 'The megaphone at the top of every page lists what changed in Morselog.'],
-  ['Reading about food', 'Data Sources names the public sources behind the numbers, with their addresses. Support explains how to use each page.', h('p', {}, link('/about/sources', {class: 'link-btn'}, 'DATA SOURCES')), h('p', {}, link('/support', {class: 'link-btn'}, 'HELP TOPICS'))]
+  ['What is new', 'The megaphone at the top of the page lists what changed in Morselog.'],
+  ['Reading about food', 'Data Sources names the public sources behind the numbers, with their addresses. Support answers the usual questions.', h('p', {}, link('/about/sources', {class: 'link-btn'}, 'DATA SOURCES')), h('p', {}, link('/support', {class: 'link-btn'}, 'HELP TOPICS'))]
 ]);
 export const forumsPage = article('Forums', 'The forum is not available here.', [
   ['Where to ask', 'Support answers the usual questions about Morselog. For questions about your diet, ask a dietitian or clinician, and share your diary with them if you like.', h('p', {}, link('/support', {class: 'link-btn'}, 'HELP TOPICS')), h('p', {}, link('/more/sharing', {class: 'link-btn'}, 'SHARING'))]
@@ -122,7 +122,7 @@ export const helpDeskPage = article('Support', 'The help site is not available h
   ['Help inside Morselog', 'The Support page has short answers on logging, foods, targets, sharing and reports, with a search.', h('p', {}, link('/support', {class: 'link-btn'}, 'OPEN SUPPORT'))]
 ]);
 export const aboutPage = article('About Us', 'A food diary that shows more than calories.', [
-  ['What it does', 'Morselog records what you eat and compares each day with targets for energy, macros, vitamins and minerals. It keeps the history behind every number: how a food stood when you logged it, who set a target and from when, and who could read what.'],
+  ['What it does', 'Morselog records what you eat and compares each day with targets for energy, macros, vitamins and minerals. It keeps the history behind its numbers: how a food stood when you logged it, who set a target and from when, and who could read what.'],
   ['What you see here', 'This is a demonstration. The person in this diary, the meals and the readings describe nobody real.'],
   ['Where the numbers come from', 'Food, target and activity figures come from public sources.', h('p', {}, link('/about/sources', {class: 'link-btn'}, 'DATA SOURCES'))],
   ['Independent', 'Morselog is its own work. It has no link to any nutrition company, health service or public agency, including those whose data it uses.']

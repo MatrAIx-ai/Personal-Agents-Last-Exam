@@ -71,7 +71,7 @@ export function waterCard({water, date, refresh, locked = false, total = null}) 
       h('span', {class: 'glass-sign', 'aria-hidden': 'true'}, full ? '−' : '+'));
     });
     const line = (label, value, goal, color) => h('div', {class: 'water-line'},
-      h('div', {class: 'water-nums'}, h('span', {}, label), h('strong', {}, Math.round(value / goal * 100) + '%')), bar(value / goal, color));
+      h('div', {class: 'water-nums'}, h('span', {}, label), h('strong', {}, grouped(value / goal * 100) + '%')), bar(value / goal, color));
     clear(body,
       h('div', {class: 'water-head'}, icon('water', 'icon'), h('h3', {class: 'water-title'}, 'Water'),
         h('span', {class: 'water-sum'}, written(ml, unit) + ' / ' + waterText(goal_ml, unit))),

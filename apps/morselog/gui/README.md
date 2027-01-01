@@ -129,7 +129,7 @@ then a form, each with a way to add one of your own. Their state is in the addre
 `?add=biometric&tab=…&kind=…`, `?add=exercise&…`), so a reload reopens the same step. While a dialog is open the whole
 page is dimmed. Escape closes a dialog and the calendar.
 
-How some values read. A food has a short name; its details add its dataset and, where it differs, the name the source gives it. The Source column names the FoodData Central dataset, "USDA Foundation" or "USDA SR
+How some values read. A number has thousands separators wherever it is read (`num`, `grouped` in `src/format.js`) and none in a field (`plain`). A food has a short name; its details add its dataset and, where it differs, the name the source gives it. The Source column names the FoodData Central dataset, "USDA Foundation" or "USDA SR
 Legacy", when `morselog.foods.search` reports it for an item (field `source.dataset`), so near-identical names from
 the two datasets can be told apart; an item without it reads "USDA FDC". A portion whose label starts with a number
 reads "2 × 0.5 cup, chopped — 78 g" in the diary and in recipe ingredients. In the nutrient tables, protein, carbs

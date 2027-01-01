@@ -3,7 +3,7 @@
 import {h, icon, link} from '../dom.js';
 import {read} from '../bridge.js';
 import {modal, writer, toast, field} from '../dialog.js';
-import {num, grouped, dateMedium, dateDay, addDays} from '../format.js';
+import {num, plain, grouped, dateMedium, dateDay, addDays} from '../format.js';
 import {reasonBox, appWords} from '../forms.js';
 import {massUnit, massText, massDigits, fromKg, toKg} from '../body-format.js';
 
@@ -19,12 +19,12 @@ export function openWeightGoal({o, date, refresh}) {
     m.foot.append(h('button', {type: 'button', class: 'btn btn-primary', onclick: () => m.close()}, 'CLOSE'));
     return m;
   }
-  const start = p.weight.kg, digits = massDigits(unit), shown = kg => num(fromKg(kg, unit), digits);
+  const start = p.weight.kg, digits = massDigits(unit), shown = kg => plain(fromKg(kg, unit), digits);
   const goal = h('input', {type: 'number', step: 'any', class: 'num-input', 'aria-label': 'Goal weight in ' + unit, value: shown(g ? g.goal_kg : start), oninput: sync});
-  const rate = h('input', {type: 'number', step: 'any', min: '0', class: 'num-input', 'aria-label': 'Weekly rate in ' + unit, list: 'goal-rates', value: g && g.kg_per_week ? num(fromKg(g.kg_per_week, unit), digits + 1) : RATES[unit][1], oninput: sync});
+  const rate = h('input', {type: 'number', step: 'any', min: '0', class: 'num-input', 'aria-label': 'Weekly rate in ' + unit, list: 'goal-rates', value: g && g.kg_per_week ? plain(fromKg(g.kg_per_week, unit), digits + 1) : RATES[unit][1], oninput: sync});
   const from = h('input', {type: 'date', class: 'date-input', 'aria-label': 'Effective from', value: date, required: true});
   const rateField = field('Weekly rate (' + unit + ')', rate), preview = h('div', {class: 'goal-preview', 'aria-live': 'polite'}), reason = reasonBox();
-  const change = () => (goal.value === '' ? null : shown(start) === num(Number(goal.value), digits) ? 0 : Math.sign(toKg(Number(goal.value), unit) - start));
+  const change = () => (goal.value === '' ? null : shown(start) === plain(Number(goal.value), digits) ? 0 : Math.sign(toKg(Number(goal.value), unit) - start));
 
   function sync() {
     const way = change(), kg = toKg(Number(goal.value), unit), perWeek = toKg(Number(rate.value), unit), kept = goals.maintenance_kcal;
@@ -32,7 +32,7 @@ export function openWeightGoal({o, date, refresh}) {
     if (way === null || (way && !(perWeek > 0))) return preview.replaceChildren(h('p', {class: 'form-note'}, 'Enter a goal weight and a weekly rate to see the energy target.'));
     const kcal = Math.round(kept + way * perWeek * goals.kcal_per_kg / 7), low = kcal < goals.minimum_kcal, bmi = kg / (p.height_cm / 100) ** 2;
     const most = Math.max(0, Math.floor(fromKg((kept - goals.minimum_kcal) * 7 / goals.kcal_per_kg, unit) * 10 ** (digits + 1)) / 10 ** (digits + 1));
-    return preview.replaceChildren(...[h('p', {class: 'goal-kcal'}, h('strong', {}, grouped(kcal) + ' kcal a day'), h('span', {}, way ? grouped(kept) + (way < 0 ? ' − ' : ' + ') + grouped(Math.abs(kept - kcal)) + ' kcal' : 'the energy that keeps your weight')),
+    return preview.replaceChildren(...[h('p', {class: 'goal-kcal'}, h('strong', {}, grouped(kcal) + ' kcal a day'), h('span', {}, way ? grouped(kept) + (way < 0 ? ' − ' : ' + ') + grouped(Math.abs(kept - kcal)) + ' kcal' : 'the energy that keeps your weight before exercise')),
       way ? h('p', {class: 'form-note'}, 'You would reach ' + num(Number(goal.value), digits) + ' ' + unit + ' around ' + dateDay(addDays(from.value || date, Math.ceil(Math.abs(kg - start) / perWeek * 7))) + '.') : null,
       low ? h('p', {class: 'banner banner-warn'}, icon('warning', 'icon inline-icon'), h('span', {}, 'That is less than your body uses at rest (' + grouped(goals.minimum_kcal) + ' kcal), so it cannot be saved. The fastest rate is ' + num(most, digits + 1) + ' ' + unit + ' a week; a higher baseline activity on the page allows more.')) : null,
       bmi < UNDERWEIGHT ? h('p', {class: 'banner banner-warn'}, icon('warning', 'icon inline-icon'), h('span', {}, 'A BMI of ' + num(bmi, 1) + ' counts as underweight for adults (below 18.5). Talk to a health professional about this goal.')) : null].filter(Boolean));
@@ -58,7 +58,7 @@ export function openEndGoal({o, refresh}) {
   const option = (value, checked, title, text) => h('label', {class: 'option'}, h('input', {type: 'radio', name: 'end', value, checked}), h('span', {class: 'option-text'}, h('strong', {}, title), h('span', {}, text)));
   m.body.append(h('p', {class: 'confirm-text'}, 'The goal moves to your earlier goals. What should the energy target be from today?'),
     h('div', {class: 'options', role: 'radiogroup', 'aria-label': 'Energy target after the goal'},
-      goals.maintenance_kcal === null ? null : option('maintenance', true, grouped(goals.maintenance_kcal) + ' kcal', 'The energy that keeps your present weight'),
+      goals.maintenance_kcal === null ? null : option('maintenance', true, grouped(goals.maintenance_kcal) + ' kcal', 'The energy that keeps your present weight before exercise'),
       option('keep', goals.maintenance_kcal === null, t.energy.kcal === null ? 'As it is' : grouped(t.energy.kcal) + ' kcal', 'Leave the target as it is')), reason.el);
   m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.leave()}, 'CANCEL'), h('button', {type: 'button', class: 'btn btn-primary', onclick: async () => {
     await w.submit('goals.end', {energy: m.el.querySelector('input[type="radio"]:checked').value, ...reason.args()}, async () => { m.close(); toast('Weight goal ended'); await refresh(); });

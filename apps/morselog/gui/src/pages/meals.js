@@ -44,7 +44,7 @@ export async function mealsPage(ctx) {
   const node = listPage({ctx, q, sort, rows, title: 'Custom Meals', help: ['saved-meals', 'custom meals'], desc: DESC,
     actions: [link('/foods/meals?new=1', {class: 'btn btn-text'}, 'CREATE MEAL'),
       h('button', {type: 'button', class: 'btn btn-text', onclick: async () => openSaveMeal({date: await todayOf(), refresh: () => ctx.refresh(), done: x => ctx.navigate('/foods/meals?meal=' + x.id)})}, 'FROM THE DIARY')],
-    searchLabel: 'Search custom meals', searchHint: 'Find a meal by name…', listLabel: 'Your meals', empty: 'You have no saved meals yet. Create one, or save a meal you have already logged.',
+    searchLabel: 'Search custom meals', searchHint: 'Find a meal by name…', listLabel: 'Your meals', empty: away ? 'Your saved meals are all archived.' : 'You have no saved meals yet. Create one, or save a meal you have already logged.',
     foot: [countText(meals.length, meals.length, old ? 'archived meal' : 'meal', old ? 'archived meals' : 'meals', q), ' ', archivedLink('/foods/meals', old, away, 'meals')]});
   return {title: 'Custom Meals', node};
 }
@@ -123,7 +123,7 @@ function mealEditor(ctx, meal) {
 // ---- repeating items ----
 export async function repeatPage(ctx) {
   const asked = ctx.query.get('date'), stopped = ctx.query.get('stopped') === '1';
-  const {date, repeats} = await read('repeats.list', {...(isDate(asked) ? {date: asked} : {}), include_stopped: stopped});
+  const {date, repeats: all} = await read('repeats.list', {...(isDate(asked) ? {date: asked} : {}), include_stopped: true}), repeats = stopped ? all : all.filter(x => x.status === 'active');
   const refresh = () => ctx.refresh(), form = pageForms(refresh)(() => node), active = repeats.filter(x => x.status === 'active'), due = active.filter(x => x.due), open = due.filter(x => !x.logged && x.food.status === 'active');
   const go = changes => ctx.change('/foods/repeat', changes);
   const day = h('input', {type: 'date', class: 'date-input', 'aria-label': 'Day', value: date, required: true});
@@ -139,14 +139,14 @@ export async function repeatPage(ctx) {
     form.el,
     h('section', {class: 'card'}, h('div', {class: 'card-head due-head'}, h('h2', {class: 'card-title'}, 'Due on ' + dateMedium(date)), day),
       due.length ? h('ul', {class: 'due-list'}, due.map(x => h('li', {dataset: {repeatId: x.id}, class: x.logged ? 'is-logged' : ''}, icon(x.logged ? 'check' : 'repeat', 'icon'), h('span', {class: 'due-food'}, h('strong', {}, foodName(x.food.name)), h('span', {class: 'muted'}, mealName(x.meal) + ' · ' + amount(x))),
-        x.logged ? h('span', {class: 'badge badge-ok'}, 'in the diary') : x.food.status === 'archived' ? h('span', {class: 'badge badge-muted'}, 'food archived') : h('button', {type: 'button', class: 'btn btn-small', 'aria-label': 'Log ' + foodName(x.food.name), onclick: () => log([x.id])}, 'Log')))) : h('p', {class: 'detail-empty'}, active.length ? 'None of your repeating items falls on this day.' : 'You have no repeating items yet.'),
+        x.logged ? h('span', {class: 'badge badge-ok'}, 'in the diary') : x.food.status === 'archived' ? h('span', {class: 'badge badge-muted'}, 'food archived') : h('button', {type: 'button', class: 'btn btn-small', 'aria-label': 'Log ' + foodName(x.food.name), onclick: () => log([x.id])}, 'Log')))) : h('p', {class: 'detail-empty'}, active.length ? 'None of your repeating items falls on this day.' : all.length ? 'No repeating item is active.' : 'You have no repeating items yet.'),
       h('div', {class: 'due-foot'}, open.length > 1 ? h('button', {type: 'button', class: 'btn btn-primary', onclick: () => log(null)}, 'LOG ALL ' + open.length) : null, link('/diary/' + date, {class: 'link-btn'}, 'Open this day in the diary'))),
     h('section', {class: 'card list-card'}, h('div', {class: 'card-actions'}, h('button', {type: 'button', class: 'btn btn-text', onclick: add}, 'ADD A REPEATING ITEM')), h('hr', {class: 'divider'}),
       repeats.length ? h('div', {class: 'table-scroll'}, h('table', {class: 'data-table repeat-table'}, h('thead', {}, h('tr', {}, h('th', {}, 'Food'), h('th', {}, 'Amount'), h('th', {}, 'Meal'), h('th', {}, 'Days'), h('th', {}, 'Dates'), h('th', {class: 'num'}, 'Energy'), h('th', {class: 'fl-act'}, h('span', {class: 'visually-hidden'}, 'Actions')))),
         h('tbody', {}, repeats.map(x => h('tr', {dataset: {repeatId: x.id}, class: x.status === 'stopped' ? 'is-stopped' : ''}, h('td', {class: 'rt-food'}, h('span', {title: x.food.name}, foodName(x.food.name)), x.status === 'stopped' ? h('span', {class: 'badge badge-muted'}, 'stopped') : x.food.version < x.food.latest_version ? h('span', {class: 'badge badge-info'}, 'newer data available') : null),
           h('td', {class: 'rt-amount'}, amount(x)), h('td', {}, mealName(x.meal)), h('td', {}, daysText(x.weekdays)), h('td', {}, 'From ' + dateDay(x.from) + (x.to ? ' to ' + dateDay(x.to) : '')), h('td', {class: 'num'}, x.energy === null ? 'n/a' : grouped(x.energy) + ' kcal'),
           h('td', {class: 'fl-act'}, x.status === 'stopped' ? null : [h('button', {type: 'button', class: 'btn btn-small', 'aria-label': 'Change ' + foodName(x.food.name), onclick: () => openRepeat({repeat: x, today: date, refresh})}, 'Change'),
-            h('button', {type: 'button', class: 'btn btn-small btn-danger-ghost', 'aria-label': 'Stop ' + foodName(x.food.name), onclick: () => stop(x)}, 'Stop')])))))) : h('p', {class: 'list-empty'}, 'Nothing repeats yet. Add a food such as a daily coffee or a Friday lunch.'),
+            h('button', {type: 'button', class: 'btn btn-small btn-danger-ghost', 'aria-label': 'Stop ' + foodName(x.food.name), onclick: () => stop(x)}, 'Stop')])))))) : h('p', {class: 'list-empty'}, (all.length ? 'No repeating item is active.' : 'Nothing repeats yet.') + ' Add a food such as a daily coffee or a Friday lunch.'),
       h('p', {class: 'list-foot'}, active.length + ' active. ', h('button', {type: 'button', class: 'link-btn', onclick: () => go({stopped: stopped ? '' : '1'})}, stopped ? 'Hide stopped items' : 'Show stopped items'))));
   return {title: 'Repeat Items', node};
 }

@@ -14,7 +14,7 @@ export const PLANS = [
 const f = (name, basic, gold, here, seen) => ({name, basic, gold, pro: null, here, seen});
 export const FEATURES = [
   ['Diary', [
-    f('Food diary with every nutrient', true, true, '/diary', 'diary.mhtml'),
+    f('Food diary with up to 94 nutrients', true, true, '/diary', 'diary.mhtml'),
     f('Exercise, water, notes and body readings', true, true, '/diary', 'diary.mhtml'),
     f('Your own foods and recipes', true, true, '/foods/recipes', 'custom-foods.mhtml, recipes.mhtml'),
     f('Recipes from a web page', false, true, {instead: 'Paste the text of the recipe instead.'}, 'recipes.mhtml, card'),

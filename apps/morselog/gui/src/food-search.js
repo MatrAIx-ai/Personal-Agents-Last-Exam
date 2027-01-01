@@ -81,7 +81,7 @@ export function foodSearch({tabs = TABS, state, remember = () => {}, onPick, onM
   const input = h('input', {type: 'search', class: 'search-input', placeholder: 'Food or recipe name…', 'aria-label': 'Search foods', value: state.query, autocomplete: 'off'});
   const form = h('form', {class: 'search-row', role: 'search', onsubmit: ev => { ev.preventDefault(); fresh(); }},
     h('span', {class: 'search-box'}, icon('search', 'icon search-icon'), input), h('button', {type: 'submit', class: 'btn btn-text search-btn'}, 'SEARCH'));
-  const note = h('p', {class: 'food-note', hidden: true}, 'Protein powders, nutrition shakes and electrolyte mixes. USDA lists no vitamin or mineral pills: enter one from its label as a custom food.');
+  const note = h('p', {class: 'food-note', hidden: true}, 'Protein powders, nutrition shakes and electrolyte mixes. This list has no vitamin or mineral pills: enter one from its label as a custom food.');
   const tabRow = h('div', {class: 'tabs food-tabs', role: 'tablist', 'aria-label': 'Food sources'}, tabs.map(([id, label]) =>
     h('button', {type: 'button', role: 'tab', class: 'tab', dataset: {scope: id}, onclick: () => { state.scope = id; mark(); fresh(); }}, label)));
   const mark = () => {
@@ -148,7 +148,7 @@ export function foodSearch({tabs = TABS, state, remember = () => {}, onPick, onM
         const {meals} = await read('meals.list', state.query ? {query: state.query} : {});
         if (my !== seq) return;
         clear(tbody, meals.map(m => row(m.id, m.name, m.name, 'saved-meal', ['Meal, ' + m.item_count + (m.item_count === 1 ? ' food' : ' foods'), 'source-recipe'], () => onMeal(m))));
-        status.textContent = meals.length ? meals.length + (meals.length === 1 ? ' saved meal' : ' saved meals') : state.query ? 'No saved meals match this search.' : 'You have no saved meals yet. Build one under Foods, Custom Meals.';
+        status.textContent = meals.length ? meals.length + (meals.length === 1 ? ' saved meal' : ' saved meals') : state.query ? 'No saved meals match this search.' : 'There are no saved meals to log. Build one under Foods, Custom Meals.';
         return;
       }
       const args = {query: state.query, ...sourceArgs(state.scope), limit};
@@ -157,8 +157,8 @@ export function foodSearch({tabs = TABS, state, remember = () => {}, onPick, onM
       const r = await read('foods.search', args);
       if (my !== seq) return;
       clear(tbody, r.items.map(item => row(item.id, foodName(item.name), item.source_name || item.name, foodIcon(item), sourceLabel(item), tr => onPick(item, tr), item.favorite)));
-      const shown = 'Showing ' + r.items.length + ' of ' + r.total + (r.total === 1 ? ' match' : ' matches');
-      status.textContent = !r.total ? (state.scope === 'favorites' && !state.query && !args.filters && !args.category ? 'No favorites yet. Choose a food and press its star to keep it here.' : 'No foods match this search.')
+      const shown = 'Showing ' + r.items.length + ' of ' + grouped(r.total) + (r.total === 1 ? ' match' : ' matches');
+      status.textContent = !r.total ? (state.scope === 'favorites' && !state.query && !args.filters && !args.category ? 'No favorites. Choose a food and press its star to keep it here.' : 'No foods match this search.')
         : r.total > r.items.length && limit === MOST ? shown + '. Only the first ' + r.items.length + ' are listed; type more of the name to narrow the list.' : shown;
       moreBtn.hidden = !(r.total > r.items.length && limit < MOST);
       moreBtn.textContent = 'Show more (up to ' + Math.min(r.total, MOST) + ')';

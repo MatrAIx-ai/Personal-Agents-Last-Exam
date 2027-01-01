@@ -57,7 +57,7 @@ export async function targetsPage(ctx) {
   const node = h('div', {class: 'targets-page'},
     h('div', {class: 'page-head'}, h('div', {}, h('h1', {class: 'page-title'}, 'Targets + Profile', helpMark('defaults', 'where targets come from')),
       h('p', {class: 'page-desc'}, 'Your profile and weight goal decide the starting numbers; you can change any of them.'),
-      h('p', {class: 'page-desc'}, 'Each change is a dated version, so past days keep the targets they had.')),
+      h('p', {class: 'page-desc'}, 'Each change is a version with a date: the days before it keep the targets they had.')),
     h('form', {class: 'date-form', onsubmit: ev => { ev.preventDefault(); if (isDate(dateInput.value)) ctx.navigate('/targets?date=' + dateInput.value); }},
       h('label', {class: 'field'}, h('span', {class: 'field-label'}, 'Targets in effect on'), dateInput), h('button', {type: 'submit', class: 'btn btn-small'}, 'Show'),
       dated ? link('/targets', {class: 'link-btn'}, 'Today') : null)),

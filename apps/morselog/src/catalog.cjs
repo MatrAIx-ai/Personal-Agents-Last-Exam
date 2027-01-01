@@ -80,7 +80,7 @@ const RESTAURANT = new RegExp('\\b(fast foods?|restaurants?)\\b|\\((mcdonalds|bu
   ['applebees', 'arbys', 'burger king', 'carrabbas', 'chick fil a', 'cracker barrel', 'dennys', 'dominos', 'kfc', 'little caesars', 'mcdonalds',
     'olive garden', 'on the border', 'papa johns', 'pizza hut', 'popeyes', 'subway', 't\\.g\\.i\\. fridays', 'taco bell', 'wendys'].join('|') + ')\\b');
 // What people take as a supplement and USDA lists: protein powders and shakes, nutrition drinks and powders, meal
-// replacements, electrolyte and hydration mixes. FoodData Central has no vitamin or mineral pills.
+// replacements, electrolyte and hydration mixes. The catalog leaves vitamin and mineral pills out (tools/build-catalog.cjs).
 const SUPPLEMENT = /\b(protein (powder|shake|supplement|isolate|drink)s?|nutrition(al)? (supplement|powder|drink|shake)s?|meal (replacement|supplement)s?|electrolytes? (drink|solution|mix|beverage|balance)|hydration|balancing electrolyte|protein [\d.]+ ?g\b.*\b(powder|shake|drink))/;
 // How plain a name is: what someone means by a bare word ("banana", "rice", "egg") is the food as it is usually bought or
 // eaten, and its name adds few words, and ordinary ones. An unusual word (dried, powder, imitation, low sodium) costs most.

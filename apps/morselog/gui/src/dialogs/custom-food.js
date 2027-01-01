@@ -4,7 +4,7 @@ import {openAnswer} from './answer.js';
 import {h} from '../dom.js';
 import {modal, writer, toast, field, select} from '../dialog.js';
 import {CATEGORIES, NUTRIENTS, REQUIRED_NUTRIENTS} from '../meta.js';
-import {num, tagsOf, TAG_RULE} from '../format.js';
+import {plain, tagsOf, TAG_RULE} from '../format.js';
 
 export function openCustomFood({food, refresh, navigate}) {
   const editing = !!food;
@@ -19,7 +19,7 @@ export function openCustomFood({food, refresh, navigate}) {
   const tags = h('input', {type: 'text', class: 'text-input', maxlength: '320', 'aria-label': 'Tags', value: editing ? food.tags.join(', ') : '', placeholder: 'e.g. snack, high protein'}), had = tags.value;
   const inputs = {}, start = {};
   const box = n => {
-    const v = editing && food.nutrients[n.id] !== undefined ? num(food.nutrients[n.id] * food.serving.grams / 100, 3) : '';
+    const v = editing && food.nutrients[n.id] !== undefined ? plain(food.nutrients[n.id] * food.serving.grams / 100, 3) : '';
     start[n.id] = v;
     inputs[n.id] = h('input', {type: 'number', step: 'any', min: '0', class: 'num-input', 'aria-label': n.name + ' per serving', value: v});
     return field(n.name + ' (' + n.unit + ')' + (REQUIRED_NUTRIENTS.includes(n.id) ? ' *' : ''), inputs[n.id], {cls: 'nutrient-field'});

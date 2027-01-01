@@ -991,6 +991,101 @@ test('a weight far from the last one is asked about before it is saved', async (
   await reset();
 });
 
+// ---- sentences that were not true for everybody ----
+// Another of the hundred people, on a page of their own.
+async function as(user, run) {
+  const other = await startMorselog({user}), mine = await openPage(await browser.newContext({viewport: {width: 1280, height: 900}}));
+  try {
+    await mine.goto(other.accessUrl);
+    await idle(mine);
+    await run(mine, p => visit(mine, other.url, p), (name, args = {}) => other.agent.call(T(name), args));
+    assert.deepEqual(mine.morselog.errors, []);
+  } finally { await mine.context().close(); await other.close(); }
+}
+
+test('an empty directory and a stopped item are called what they are', async () => {
+  await as('san-antonio-destiny-marroquin', async (mine, open, ask) => {
+    assert.equal((await ask('shares.list')).people.length, 0);
+    await open('/more/sharing');
+    await mine.getByRole('button', {name: '+ FIND A PROFESSIONAL'}).click();
+    await idle(mine);
+    assert.equal(await text(mine.locator('dialog .share-people')), 'There is nobody in the directory to invite.');
+  });
+  await as('new-york-city-yesenia-peralta', async (mine, open, ask) => {
+    const {repeats} = await ask('repeats.list', {include_stopped: true});
+    assert.ok(repeats.length && repeats.every(r => r.status === 'stopped'));
+    await open('/foods/repeat');
+    assert.match(await text(mine.locator('.due-list, .detail-empty').first()), /^No repeating item is active\.$/);
+    assert.match(await text(mine.locator('.list-card .list-empty')), /^No repeating item is active\./);
+    await open('/foods/repeat?stopped=1');
+    assert.equal(await mine.locator('.repeat-table tbody tr').count(), repeats.length);
+  });
+});
+
+test('Support and the Supplements tab say what holds for every food and every person', async () => {
+  const said = async topic => { await go('/support?topic=' + topic); return text(page.locator('details[open]').first()); };
+  assert.match(await said('log-food'), /Grams and ounces work for every food with a published weight\. Some restaurant foods have none and are logged in servings\./);
+  assert.match(await said('display'), /saved at once/);
+  assert.match(await said('professional-limit'), /dietitian, clinician or coach/);
+  await go('/foods/search?scope=supplements&q=protein');
+  assert.match(await text(page.locator('.food-note')), /This list has no vitamin or mineral pills: enter one from its label as a custom food\.$/);
+  await go('/more/account');
+  assert.match(await text(page.locator('#data-card')), /Archived ones are not counted/);
+});
+
+test('a day with exercise names the target and what the exercise adds; the coach compares before exercise', async () => {
+  await as('san-diego-kelsey-brandt', async (mine, open, ask) => {
+    const day = await ask('diary.get', {date: '2026-11-15'}), base = day.energy.target - day.energy.exercise, whole = x => Math.round(x).toLocaleString('en-US');
+    assert.equal(day.targets.plan.name, 'Long day');
+    assert.ok(day.energy.exercise > 0 && day.settings.energy.add_exercise);
+    await open('/diary/2026-11-15');
+    await mine.locator('.target-card').click();
+    await idle(mine);
+    const now = await text(mine.locator('.modal-day .form-note').first());
+    assert.ok(now.startsWith('Now: ' + whole(base) + ' kcal, ') && now.includes('from the template “Long day”. The day’s exercise adds ' + whole(day.energy.exercise) + ' kcal, which makes ' + whole(day.energy.target) + ' kcal.'), now);
+    await open('/dashboard?open=coach');
+    await mine.locator('[data-ask="goals"]').click();
+    await idle(mine);
+    assert.match(await text(mine.locator('.coach-answer').last()), /what keeps your weight before exercise\./);
+  });
+});
+
+test('every number that is read has its thousands separators', async () => {
+  // A number of four or more digits without a comma, in the text of the page or of the open dialog; years and identifiers are none.
+  const long = where => page.evaluate(where => {
+    const out = [], root = [...document.querySelectorAll('dialog[open]')].pop() || document.getElementById('page'), walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let n; (n = walk.nextNode());) {
+      const el = n.parentElement;
+      if (!el || el.closest('textarea, script, .source-list') || (!el.getClientRects().length && !el.closest('option'))) continue;
+      for (const m of n.data.matchAll(/(?<![\w.,:/#-])\d{4,}(?:\.\d+)?(?![\d:/-])( ?(?:kcal|kJ|g|mg|µg|ml|min|matches|foods|rows|steps)\b)?/g)) if (m[1] || !/^(19|20)\d\d$/.test(m[0])) out.push(where + ': ' + n.data.trim().slice(0, 90));
+    }
+    for (const el of root.querySelectorAll('[title], [aria-label]')) for (const words of [el.title, el.getAttribute('aria-label') || '']) if (/(?<![\w.,:/#-])\d{4,}(\.\d+)? ?(kcal|kJ|g|mg|µg|ml|min|foods)\b/.test(words)) out.push(where + ', title: ' + words.slice(0, 90));
+    return out;
+  }, where);
+  const seen = [], look = async (where, scope) => { seen.push(...await long(where, scope)); };
+  for (const p of ['/dashboard', '/diary/' + DAY, '/diary/' + TODAY, '/trends/report?all=1', '/trends/charts', '/trends/print?parts=overview,nutrients,scores,measures,days,foods', '/trends/snapshots', '/foods/meals', '/foods/meals?meal=meal-0001', '/foods/recipes', '/foods/recipes/rcp-0015',
+    '/foods/recipes/rcp-0015/edit', '/foods/custom', '/foods/custom/cf-0009', '/foods/repeat', '/foods/suggest', '/foods/suggest?date=' + DAY, '/foods/finder?n=potassium', '/foods/finder?n=sodium&per=serving', '/foods/search?q=milk', '/foods/search?food=fdc-173944',
+    '/targets', '/more/macros', '/more/fasting', '/more/devices', '/more/sharing', '/more/sharing/preview/share-0003?date=' + DAY, '/more/account', '/plans', '/about/sources']) { await go(p); await look(p); }
+  await go('/diary/' + DAY + '?add=food');
+  await act(btn(dlg('Add Food to Diary'), 'SEARCH'));
+  assert.match(await text(dlg('Add Food to Diary')), /Showing \d+ of \d{2},\d{3} matches/);
+  await go('/diary/' + DAY + '?add=food&q=milk');
+  await look('Add Food, the results');
+  await act(dlg('Add Food to Diary').locator('tr.result').first());
+  await dlg('Add Food to Diary').locator('.amount-input').fill('5000');
+  await act(dlg('Add Food to Diary').locator('.fd-all summary'));
+  await look('Add Food, 5,000 of a food');
+  await go('/dashboard?open=coach');
+  for (const id of ['habits', 'meal', 'cheer', 'today', 'goals']) { await act(page.locator('[data-ask="' + id + '"]')); }
+  await look('the coach');
+  assert.deepEqual(seen, []);
+  // What is typed has none: a form takes the number back as it stands.
+  await go('/foods/custom/cf-0009');
+  await act(btn(page, 'Edit'));
+  const values = await dlg('Edit Custom Food').locator('input[type="number"]').evaluateAll(list => list.map(x => x.value));
+  assert.ok(values.some(Boolean) && values.every(v => !v.includes(',')));
+});
+
 test('the words a page could show are clean in the source too', () => {
   const root = path.join(APP_DIR, 'gui', 'src'), seen = [];
   const files = dir => fs.readdirSync(dir, {withFileTypes: true}).flatMap(f => (f.isDirectory() ? files(path.join(dir, f.name)) : f.name.endsWith('.js') ? [path.join(dir, f.name)] : []));

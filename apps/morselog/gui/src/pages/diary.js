@@ -88,7 +88,7 @@ function nutrientRow(spec, view, rows) {
   const amount = h('td', {class: 'n-amount', title: absent && value !== null ? absent + ' of ' + view.totals.entries + ' foods do not report it, or only in part' : null}, written);
   const p = target && written !== 'n/a' ? pct(value, target) : null;
   const barCell = h('td', {class: 'n-bar'}, p === null ? h('span', {class: 'dashes'}, '–   –   –   –') : bar(p / 100, color));
-  const pctCell = h('td', {class: 'n-pct', title: p === null ? null : p + '% ' + basis, dataset: {basis: basis.split(',')[0]}}, p === null ? '' : p + '%');
+  const pctCell = h('td', {class: 'n-pct', title: p === null ? null : grouped(p) + '% ' + basis, dataset: {basis: basis.split(',')[0]}}, p === null ? '' : grouped(p) + '%');
   return h('tr', {class: 'n-row', dataset: {nutrient: spec.id, status: row ? row.status : 'unset'}}, name, amount, barCell, pctCell);
 }
 
@@ -108,8 +108,8 @@ function highlights(view) {
     const label = nutrientName(id).replace(/^Vitamin /, 'Vit. ').replace(/ \(.*\)$/, '');
     const row = rows.get(id), sum = view.totals.nutrients[id], value = sum === 0 && atLeast('0', lackingIn(view, id)) === 'n/a' ? null : sum, target = rowTarget(row), p = target && (value !== null || !view.totals.entries) ? pct(value || 0, target) : null;
     const color = !row || p === null ? 'ring-grey' : row.status === 'over' ? 'ring-red' : row.status === 'within' ? 'ring-green' : 'ring-amber';
-    return ring({size: 72, stroke: 6, fraction: p === null ? 0 : p / 100, color, value: p === null ? '–' : p + '%', label,
-      title: nutrientName(id) + ': ' + (p !== null ? p + '% of target' : target ? 'not reported by the foods of this day' : 'no target')});
+    return ring({size: 72, stroke: 6, fraction: p === null ? 0 : p / 100, color, value: p === null ? '–' : grouped(p) + '%', label,
+      title: nutrientName(id) + ': ' + (p !== null ? grouped(p) + '% of target' : target ? 'not reported by the foods of this day' : 'no target')});
   }));
 }
 
@@ -128,7 +128,7 @@ function nutritionScore(view) {
   const p = judged.length ? Math.round(met / judged.length * 100) : null;
   const notAvailable = shown.filter(r => r.value === null).length;
   const about = (judged.length ? met + ' of ' + judged.length + ' nutrient targets met. ' : 'No nutrient targets apply to this day. ') + 'A target counts as met when the day’s total is inside its minimum and maximum.' +
-    (notAvailable ? ' ' + notAvailable + ' nutrients are not reported by any food logged today and are shown as n/a.' : '');
+    (notAvailable ? ' ' + notAvailable + ' nutrients are not reported by any food of this day and are shown as n/a.' : '');
   return h('div', {class: 'score-row'},
     h('div', {class: 'score-all', title: about}, ring({size: 78, stroke: 5, fraction: p === null ? 0 : p / 100, color: 'ring-score', value: p === null ? '–' : p + '%', label: 'All targets', title: about}),
       h('p', {class: 'score-count'}, judged.length ? met + ' of ' + judged.length + ' met' : 'No targets')),
@@ -199,12 +199,12 @@ function energyCard(view) {
     if (shown.macrosLeft && tgt) {
       const left = tgt - consumed, share = Math.round(Math.abs(left) / tgt * 100);
       return h('div', {class: 'macro'}, h('div', {class: 'macro-line'}, h('strong', {}, label), h('span', {class: 'macro-val'}, write(Math.abs(left)) + ' ' + unit + (left < 0 ? ' over' : ' left')),
-        h('span', {class: 'macro-pct', title: text}, share + '%')), bar(left < 0 ? 1 : left / tgt, left < 0 ? 'fill-red' : color));
+        h('span', {class: 'macro-pct', title: text}, grouped(share) + '%')), bar(left < 0 ? 1 : left / tgt, left < 0 ? 'fill-red' : color));
     }
     const p = tgt ? Math.round(consumed / tgt * 100) : null;
     return h('div', {class: 'macro'},
       h('div', {class: 'macro-line'}, h('strong', {}, label), h('span', {class: 'macro-val'}, write(consumed) + (tgt ? ' / ' + write(tgt) : '') + ' ' + unit),
-        h('span', {class: 'macro-pct', title: text}, p === null ? 'No target' : p + '%')),
+        h('span', {class: 'macro-pct', title: text}, p === null ? 'No target' : grouped(p) + '%')),
       bar(p === null ? 0 : p / 100, color));
   };
   const bars = h('div', {class: 'macro-bars'}), draw = () => {
@@ -279,7 +279,7 @@ function calendar(date, today, go, first, cycle) {
 }
 
 // Asks to reopen a completed day before a form opens on it; the dashboard asks the same. Resolves to the answer.
-export const askReopen = date => confirm({title: 'This day is complete', text: dateMedium(date) + ' is marked complete, so it takes no changes. Reopen it and go on?', yes: 'Reopen day'});
+export const askReopen = date => confirm({title: 'This day is complete', text: dateMedium(date) + ' is marked complete, so its foods, exercise, water and note are locked. Reopen it and go on?', yes: 'Reopen day'});
 
 export async function diaryPage(ctx) {
   const view = await read('diary.get', ctx.params.date ? {date: ctx.params.date} : {});
@@ -434,7 +434,7 @@ export async function diaryPage(ctx) {
       onclick: () => actions.note(), onkeydown: ev => { if (ev.key === 'Enter') actions.note(); }}, h('span', {class: 'note-text'}, view.day.note)))) : null;
 
   const banner = completed ? h('div', {class: 'banner banner-done', role: 'status'}, icon('lock', 'icon inline-icon'),
-    h('span', {}, 'This day is marked complete. Reopen it to add, change or copy into it.'),
+    h('span', {}, 'This day is marked complete. Reopen it to change its foods, exercise, water or note, or to copy into it.'),
     h('button', {type: 'button', class: 'btn btn-small', onclick: reopen}, 'Reopen day')) : null;
 
   // Repeating items due on this day and not logged yet.

@@ -52,7 +52,7 @@ export function listPage({title, help, desc, banner, actions, searchLabel, searc
 // "37 custom foods", "Showing 50 of 61 custom foods", "2 custom foods match “wrap”".
 export function countText(total, shown, one, many, q) {
   const noun = total === 1 ? one : many;
-  return (total > shown ? 'Showing ' + shown + ' of ' + total + ' ' + many : total + ' ' + noun) +
+  return (total > shown ? 'Showing ' + shown + ' of ' + grouped(total) + ' ' + many : grouped(total) + ' ' + noun) +
     (q ? (total === 1 ? ' matches' : ' match') + ' “' + q + '”' : '') + '.';
 }
 
@@ -79,10 +79,10 @@ export async function customFoodsPage(ctx) {
     icon(foodIcon(f), 'food-icon'),
     h('span', {class: 'row-main'}, h('span', {class: 'row-name'}, f.name),
       h('span', {class: 'row-sub'}, portionText({label: f.serving.label, grams: f.serving.grams}) + ' · ' + grouped(f.energy_per_serving) + ' kcal · ' + categoryName(f.category)))));
-  const node = listPage({ctx, q, sort, rows, title: 'Custom Foods', help: ['custom-food', 'custom foods'], desc: 'Foods you typed in from a nutrition label, ready to log like any other.',
+  const node = listPage({ctx, q, sort, rows, title: 'Custom Foods', help: ['custom-food', 'custom foods'], desc: 'Foods you typed in yourself, for example from a nutrition label, ready to log like any other.',
     actions: h('button', {type: 'button', class: 'btn btn-text', onclick: () => openCustomFood({refresh: () => ctx.refresh(), navigate: ctx.navigate})}, 'CREATE FOOD'),
     searchLabel: 'Search custom foods', searchHint: 'Find a custom food by name…', listLabel: 'Your custom foods',
-    empty: 'You have no custom foods yet. Create one from a nutrition label.',
+    empty: away ? 'Your custom foods are all archived.' : 'You have no custom foods yet. Create one from a nutrition label.',
     foot: [countText(total, items.length, old ? 'archived food' : 'custom food', old ? 'archived foods' : 'custom foods', q), ' ', archivedLink('/foods/custom', old, away, 'custom foods')]});
   return {title: 'Custom Foods', node};
 }
@@ -103,7 +103,7 @@ export async function recipesPage(ctx) {
   const node = listPage({ctx, q, sort, rows, title: 'Custom Recipes', help: ['recipe', 'recipes'], desc: 'Dishes you make often, saved with their ingredients so one entry logs the lot.',
     actions: [link('/foods/recipes/new', {class: 'btn btn-text'}, 'CREATE RECIPE'), h('button', {type: 'button', class: 'btn btn-text', onclick: () => openImport({navigate: ctx.navigate})}, 'IMPORT RECIPE')],
     searchLabel: 'Search recipes', searchHint: 'Find a recipe by name…', listLabel: 'Your recipes',
-    empty: 'You have no recipes yet. Create one from its ingredients, or import one you have written down.',
+    empty: away.length ? 'Your recipes are all archived.' : 'You have no recipes yet. Create one from its ingredients, or import one you have written down.',
     foot: [countText(total, items.length, old ? 'archived recipe' : 'recipe', old ? 'archived recipes' : 'recipes', q), ' ',
       archivedLink('/foods/recipes', old, away.length, 'recipes')]});
   if (used.length && !old) node.querySelector('.list-tools').after(h('p', {class: 'tag-row'}, 'Tags: ', used.map(t => link('/foods/recipes' + (same(t, tag) ? '' : '?tag=' + encodeURIComponent(t)), {class: 'tag', 'aria-current': same(t, tag) ? 'true' : null}, t))));

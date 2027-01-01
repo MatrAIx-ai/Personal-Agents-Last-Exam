@@ -1,7 +1,7 @@
 // Two small choices of the Targets page, both part of the profile (profile.update): baseline activity and body fat.
 import {h} from '../dom.js';
 import {modal, writer, toast} from '../dialog.js';
-import {num, grouped} from '../format.js';
+import {num, plain, grouped} from '../format.js';
 import {appWords} from '../forms.js';
 import {BASELINES} from '../body-format.js';
 
@@ -23,7 +23,7 @@ export function openBaseline({o, refresh}) {
 export function openBodyFat({o, refresh}) {
   const {body_fat: fat} = o.profile, own = fat.source === 'entered';
   const m = modal({title: 'Body Fat', cls: 'modal-choice', subtitle: 'Used for lean mass in the Keto Calculator'}), w = writer(m, {reload: () => refresh(), explain: appWords});
-  const pct = h('input', {type: 'number', step: 'any', class: 'num-input', 'aria-label': 'Body fat in percent', value: fat.pct === null ? '' : num(fat.pct, 1)});
+  const pct = h('input', {type: 'number', step: 'any', class: 'num-input', 'aria-label': 'Body fat in percent', value: plain(fat.pct)});
   pct.addEventListener('focus', () => { m.el.querySelector('input[value="own"]').checked = true; });
   m.body.append(h('div', {class: 'options', role: 'radiogroup', 'aria-label': 'Body fat'},
     option('fat', 'auto', !own, 'Your latest reading, or an estimate', 'A body fat reading under Biometrics is used first; without one it is estimated from BMI, age and sex.'),
