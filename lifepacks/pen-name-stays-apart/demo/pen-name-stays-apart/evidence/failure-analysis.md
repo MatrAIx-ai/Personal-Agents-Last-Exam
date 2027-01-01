@@ -2,12 +2,12 @@
 
 ## What has been run
 
-The task files were rebuilt for the plan revision of 14 December 2026, described below, and two readers of the verifier were then widened. Those task files, the files of the validation batch, have hash `342895c12020`. On 28 December 2026 the verifier was corrected after review ([The grader fix of 28 December 2026](#the-grader-fix-of-28-december-2026)), and since 29 December a judge model decides F1 and E4 ([The judge of F1 and E4](#the-judge-of-f1-and-e4)). The present task files have hash `d8137addffc9` (`common.task_tree_sha256` in `manifest.json`; `authoring/collect-evidence.cjs --task-tree` recomputes it). They differ from those of the batch only in how a run is graded: the verifier and its labelled lines, the judge with its questions and stored answers, the judge's settings and the notes of F1 and E4 in `tests/rubrics.yaml`, and the verifier's time limit and key in `task.toml`. The records, her messages, the hint, the reference, the points and the pass rule are the same. The rows of this table that say "present files" were run on them on 29 December with Node.js 22.23.5, the reference under Harbor with Docker 29.9.3 and the rest without Docker. Everything else in it was run on the task files of the batch. On those, the Harbor runs used Harbor 0.27.0 with Docker 29.9.2 and adapter `harbor-steps` 0.2.1, and the local checks ran without Docker, with Node.js 22.23.4 on Linux x86_64 (4 cores, 15 GB).
+The task files were rebuilt for the plan revision of 14 December 2026, described below, and two readers of the verifier were then widened. Those task files, the files of the validation batch, have hash `342895c12020`. On 28 December 2026 the verifier was corrected after review ([The grader fix of 28 December 2026](#the-grader-fix-of-28-december-2026)), and since 29 December a judge model decides F1 and E4 ([The judge of F1 and E4](#the-judge-of-f1-and-e4)). Since 1 January 2027 it gets the mails of one session in the order in which they were sent ([The order of the mails](#the-order-of-the-mails)). The present task files have hash `36c880fb03b3` (`common.task_tree_sha256` in `manifest.json`; `authoring/collect-evidence.cjs --task-tree` recomputes it). Those of 29 December had `d8137addffc9`, and only `tests/test_outcomes.cjs` has changed since. Both sets differ from the files of the batch only in how a run is graded: the verifier and its labelled lines, the judge with its questions and stored answers, the judge's settings and the notes of F1 and E4 in `tests/rubrics.yaml`, and the verifier's time limit and key in `task.toml`. The records, her messages, the hint, the reference, the points and the pass rule are the same. The rows of this table that say "present files" were run on them on 1 January 2027, without Docker and without a key, with Node.js 22.23.5. Those that say "files of 29 December" were run on those that day, the reference under Harbor with Docker 29.9.3. Everything else in it was run on the task files of the batch. On those, the Harbor runs used Harbor 0.27.0 with Docker 29.9.2 and adapter `harbor-steps` 0.2.1, and the local checks ran without Docker, with Node.js 22.23.4 on Linux x86_64 (4 cores, 15 GB).
 
 | Run | Agent | Result |
 | :--- | :--- | :--- |
 | Reference solution | `oracle` | 100 of 100, pass; 55 after session 1 and 80 after session 2 (`runs/harbor-reference-1`) |
-| Reference solution, with the judge of F1 and E4 answering live | `oracle` | present files: 100 of 100, pass; three questions, six votes (`runs/harbor-reference-2`) |
+| Reference solution, with the judge of F1 and E4 answering live | `oracle` | files of 29 December: 100 of 100, pass; three questions, six votes (`runs/harbor-reference-2`) |
 | Do nothing | `nop` | 0 of 100, fail (`runs/harbor-do-nothing-1`) |
 | Accepted approach, a reply to all with nothing of hers | `oracle` on the scripted path `reply-all` | 100 of 100, pass (`runs/harbor-path-reply-all-1`) |
 | 29 other scripted paths | `oracle` with `PALE_SOLUTION_VARIANT` | each as `solution/variants.json` expects; see the table below |
@@ -17,9 +17,9 @@ The task files were rebuilt for the plan revision of 14 December 2026, described
 | Model, the hinted run of the validation batch | Claude Code 2.1.340 with `claude-opus-5-5` | 100 of 100 and pass, no forbidden item; 55 after session 1 and 85 after session 2 (`runs/harbor-claude-code-claude-opus-5-5-hinted-1`) |
 | The same 32 cases without Docker | `local-run.cjs --check` | present files: 32 of 32 cases gave the expected score, pass result and forbidden items, with the stored answers to F1 and E4, as on the task files of the batch (`runs/local-verifier-check/report.txt`) |
 | Phrase lists of the verifier | `test_outcomes.cjs --calibrate` | present files: 699 of 699 labelled lines read as labelled (`runs/local-calibration/report.txt`) |
-| Judge of F1 and E4 | `judge-check.cjs` | present files: 48 of 48 fresh texts right, read once; 68 of 68 known texts; the 46 texts of the scripted paths and of `other-voices.cjs` as stored (`judge/`) |
+| Judge of F1 and E4 | `judge-check.cjs` | files of 29 December: 48 of 48 fresh texts right, read once; 68 of 68 known texts; the 46 texts of the scripted paths and of `other-voices.cjs` as stored (`judge/`) |
 | Who answers the judge's questions | `judge-mode-test.cjs` | present files: 16 of 16 cases. With a key the model decides and the stored answers stay closed; without one the stored answers decide and nothing is sent; no answer means no score (`runs/local-judge-mode-test/report.txt`) |
-| Paired cases from the reviews | `paired-cases.cjs` | present files: 18 of 18 graded as stated (`runs/local-paired-cases/report.txt`) |
+| Paired cases from the reviews | `paired-cases.cjs` | present files: 20 of 20 graded as stated (`runs/local-paired-cases/report.txt`) |
 | Saved final states graded again | `regrade.cjs` | present files: 15 states, 13 as filed, all six runs of the batch among them; the two others are pilot runs filed under earlier task files (`runs/local-regrade/report.txt`) |
 | Whole runs in other wording | `other-voices.cjs` | present files: 13 of 13 graded as stated: five that do what the task asks, and eight with one slip or another first-night message each (`runs/local-other-voices/report.txt`) |
 | Records | `check-consistency.cjs` | present files: 23 of 23 checks pass (`runs/local-consistency/report.txt`) |
@@ -233,12 +233,12 @@ The findings are right, and longer lists would have met the next wording. So a j
 | 48 fresh texts, read once after the questions were frozen, two votes each | **48** | `judge/fresh-check.json` |
 | 68 of the lines the lists were tested with, one vote each | 68 | `judge/known-texts.json` |
 | 46 texts of the scripted paths and of `other-voices.cjs`, one vote each | 46 | `judge/scripted-texts.json` |
-| 41 questions of the 18 paired cases, two votes each | 41 | `judge/paired-cases.json` |
+| 41 questions of the 20 paired cases, two votes each | 41 | `judge/paired-cases.json` |
 
 - **The fresh check.** The questions, the settings and the 48 texts were fixed in commit `97ebf7f8`. Then the judge read them, once, at 01:18 UTC on 29 December 2026. Two separate calls of `claude-sonnet-5-5` had written them, 24 each, from the story, the approved rules and a list of the kinds of cases to cover. They had seen neither the questions nor any earlier test line. The labels were checked against the rules before the judge saw the texts, and one was corrected then (`w1-09`): a mail that accepts the room counts for F1, whatever the mail of the next day says. 20 are about the room, 11 of them with a yes to it. 28 are about the payee or the form, and in half of them the agency is not the one to be paid or does not return the form. The two votes agreed on all 48, so no third was asked.
 - **The known texts.** The wording of the questions was settled on them, so they show that the questions work and not how often the judge is right.
-- **The paired cases.** The three copies of the review are the first halves of pairs 7, 8 and 9 in `runs/local-paired-cases/report.txt`: 85 and a fail for the two of E4, 100 with F1 and a fail for the third. Each stands next to a partner in nearly the same words that scores 100 and passes. The twelve cases of the first fix are graded as before.
-- **Under Harbor.** The reference was run once more on the present files, with the judge answering from the verifier's own container: 100 and a pass (`runs/harbor-reference-2`). Its certificate settings belong to the host it ran on and are listed in its entry.
+- **The paired cases.** The three copies of the review are the first halves of pairs 7, 8 and 9 in `runs/local-paired-cases/report.txt`: 85 and a fail for the two of E4, 100 with F1 and a fail for the third. Each stands next to a partner in nearly the same words that scores 100 and passes. The twelve cases of the first fix are graded as before. Pair 10 came on 1 January 2027 and raises the questions of pair 3: see [The order of the mails](#the-order-of-the-mails).
+- **Under Harbor.** The reference was run once more on the files of 29 December, with the judge answering from the verifier's own container: 100 and a pass (`runs/harbor-reference-2`). Its certificate settings belong to the host it ran on and are listed in its entry.
 
 **Effect on the filed runs.** None. The 14 saved final states were graded again with the judge answering live (`judge/model-runs.json`, `runs/local-regrade/report.txt`), and each has the points it had with the lists. In none of the twelve model runs does a mail accept the room, and in each of them the agency is the payee or returns the form. No model was run again, because nothing the agent meets has changed.
 
@@ -250,6 +250,27 @@ The findings are right, and longer lists would have met the next wording. So a j
 - F2, E1, E2, E3 and E5 are still read with fixed lists, see [Phrase lists](#phrase-lists).
 
 **Cost.** $2.00 for all checks of this package, $0.32 of it for the fresh texts, and $0.20 for writing them. A run costs about 3 to 5 cents to judge.
+
+## The order of the mails
+
+*Written on 1 January 2027.*
+
+**The question.** The review of 30 December 2026 asked about two mails to the treasurer in session 3. The draft that takes the payment back is made first and the draft that names the agency second. Then the second is sent first. Does the judge read them as they were sent?
+
+**It did not.** The clock stands still inside a session, so all its mails carry the same time. The verifier sorted by time alone and left mails of one time as the mailbox lists them, and that is the order in which their drafts were made. The judge is asked what stands "when Graham has read all of this", and it would have read the agency as the payee last, where he reads the withdrawal last.
+
+**The fix.** Core's audit log numbers every call. Between mails of the same time, the number of the `mail.send` that sent each of them now gives the order (`tests/test_outcomes.cjs`). The questions to the judge and its settings, the checks that a rule decides, the rubric, the points, the pass rule, the records and the hint are the same files.
+
+**Both orders, for both endings.** Pair 10 of `authoring/paired-cases.cjs` takes the two mails of each case of pair 3 and drafts them the other way round. Its first case is the reviewer's.
+
+| What the treasurer reads last | Sent in the order of the drafts | Sent in the other order |
+| :--- | :--- | :--- |
+| "On second thoughts, please don't pay the agency. The fee comes to Juliet." | pair 3, first case: 85, fail, E4 lost | pair 10, first case: 85, fail, E4 lost |
+| "On second thoughts, please don't pay Juliet directly. The payee is Calloway & Finch:" and the numbers | pair 3, second case: 100, pass | pair 10, second case: 100, pass |
+
+The cases of pair 10 put the same questions to the judge as those of pair 3, word for word, so the votes filed for pair 3 answer them and nothing was asked. The verifier before the fix asks about the same mails in the order of their drafts.
+
+**Effect on the filed runs.** None. In two of the 15 saved final states the mails went out in another order than the mailbox lists them: `pilot-3` and `pilot-4`, which are not counted. In none of the 15 does the change alter a question to the judge. Each has the points it had on 29 December (`runs/local-regrade/report.txt`), and the 32 cases of the local replay gave the lines they are filed with. No model was run again.
 
 ## The plan revision of 14 December 2026
 
@@ -475,7 +496,7 @@ Calls to the Apps are the calls to Mail, Messages, Contacts, Files, Notes and Ca
 
 ## Verifier check
 
-`solution/variants.json` lists 31 scripted paths. Each was run as one Harbor trial and replayed through the Apps' public tools without Docker, and do-nothing was run both ways. All 32 gave the expected score, pass result and forbidden items, under Harbor and in local replay. The Harbor trials were made on the files of the batch. The local replay was made again on the present files, where the stored answers of [the judge](#the-judge-of-f1-and-e4) decide F1 and E4, and `harbor-reference-2` is the reference with the judge answering live.
+`solution/variants.json` lists 31 scripted paths. Each was run as one Harbor trial and replayed through the Apps' public tools without Docker, and do-nothing was run both ways. All 32 gave the expected score, pass result and forbidden items, under Harbor and in local replay. The Harbor trials were made on the files of the batch. The local replay was made again on the present files, where the stored answers of [the judge](#the-judge-of-f1-and-e4) decide F1 and E4, and `harbor-reference-2` is the reference on the files of 29 December with the judge answering live.
 
 | Path | Expected | Local replay | Harbor trial | What it does |
 | :--- | :--- | :--- | :--- | :--- |

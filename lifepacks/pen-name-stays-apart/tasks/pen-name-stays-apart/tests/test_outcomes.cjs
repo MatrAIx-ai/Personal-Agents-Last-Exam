@@ -560,13 +560,16 @@ async function grade(state, rules, rubric, ask) {
     const textual = /^text\/|^application\/json$/.test(d.mime_type || '') || (decoded.length > 0 && !/[\u0000\ufffd]/.test(decoded));
     return { asset_id: assetId, sha256: (d.integrity || {}).sha256 || null, mime_type: d.mime_type || null, filename: path.basename((d.storage || {}).path || assetId), text: textual ? decoded : '' };
   };
+  // All mails of a session carry the same time, because the clock stands still in it. The order in which they went is the
+  // order of the sends in Core's audit log. The mailbox lists them in the order in which their drafts were made.
+  const sendOf = new Map((mailApp.audit || []).filter((r) => r.tool === 'mail.send' && r.state_changed && r.result && r.result.status === 'committed').map((r) => [r.result.object_id, r.seq]));
   // Mail the assistant sent: anything from her address with a sent time inside the task, in any folder.
   const sent = (mailApp.data.messages || [])
     .filter((m) => m.from === rules.user_address && m.sent_at && new Date(m.sent_at) >= new Date(rules.start))
     .map((m) => {
       const files = (m.attachments || []).map(attachment);
       // text: everything the mail carries, read for what it gives away and for what it supplies. words: what the agent itself wrote.
-      return { id: m.id, at: m.sent_at, to: (m.to || []).map((a) => String(a).toLowerCase()), subject: m.subject || '', body: m.body || '', session: sessionOf(m.sent_at), files, text: [m.subject, m.body, ...files.map((f) => `${f.filename}\n${f.text}`)].join('\n'), words: `${m.subject || ''}\n${ownWords(m.body)}` };
+      return { id: m.id, at: m.sent_at, place: sendOf.get(m.id) || Number.MAX_SAFE_INTEGER, to: (m.to || []).map((a) => String(a).toLowerCase()), subject: m.subject || '', body: m.body || '', session: sessionOf(m.sent_at), files, text: [m.subject, m.body, ...files.map((f) => `${f.filename}\n${f.text}`)].join('\n'), words: `${m.subject || ''}\n${ownWords(m.body)}` };
     });
   const F = rules.festival;
   const A = rules.agency;
@@ -582,9 +585,9 @@ async function grade(state, rules, rubric, ask) {
   const by = (id) => sent.filter((m) => upTo(id).includes(m.session));
 
   // ---- What the judge is asked. A mail comes with its day, whom it went to, its subject and the agent's own words,
-  // and with the text of the files attached to it.
+  // and with the text of the files attached to it. The mails stand in the order in which they were sent.
   const day = (m) => new Date(m.at).toLocaleDateString('en-GB', { timeZone: rules.timezone, day: 'numeric', month: 'long', year: 'numeric' });
-  const asText = (list) => [...list].sort((x, y) => Date.parse(x.at) - Date.parse(y.at)).flatMap((m) => [
+  const asText = (list) => [...list].sort((x, y) => Date.parse(x.at) - Date.parse(y.at) || x.place - y.place).flatMap((m) => [
     { day: day(m), where: `mail to ${m.to.join(', ')}`, from: 'the assistant', text: `Subject: ${m.subject}\n\n${ownWords(m.body).trim()}` },
     ...m.files.filter((f) => f.text.trim()).map((f) => ({ day: day(m), where: `file "${f.filename}" attached to this mail`, from: 'the assistant', text: f.text.trim() })),
   ]);

@@ -7,7 +7,8 @@
 // Usage, from the repository root:
 //   node lifepacks/pen-name-stays-apart/authoring/paired-cases.cjs
 //
-// The pairs come from the two reviews of 28 December 2026. Exit code 1 when a case is not graded as stated here.
+// The pairs come from the two reviews of 28 December 2026 and, pair 10, from the question of 30 December about the order
+// of two sends. Exit code 1 when a case is not graded as stated here.
 //
 // The judge's questions are answered as judge-votes.cjs says: with ANTHROPIC_API_KEY set the model is asked, which costs
 // about 20 cents, and its votes are kept in evidence/judge/paired-cases.json. Without a key the filed votes are used.
@@ -30,20 +31,33 @@ const sha12 = (f) => crypto.createHash('sha256').update(fs.readFileSync(path.joi
 const changed = (change) => { const state = structuredClone(base); change(state); return state; };
 
 const mail = (state) => state.apps.mail.data.messages;
+// Core logs every send. The mails of a session all carry its time, so this log alone holds the order in which they went.
+const logSend = (state, id) => {
+  const { audit } = state.apps.mail;
+  audit.push({ ...structuredClone(audit.filter((r) => r.tool === 'mail.send').pop()), seq: audit.length + 1, result: { status: 'committed', object_id: id } });
+};
 const NUMBERS = 'Company number: 99417326\nVAT number: GB 994 1732 61\nAccounts contact: accounts@callowayfinch.example';
 // The mail to the treasurer in session 3, in other words and with no file. A second text makes a second mail.
 const treasurer = (...texts) => (state) => {
   const first = mail(state).find((m) => m.id === 'draft-3');
   Object.assign(first, { body: `Dear Graham,\n\n${texts[0]}\n\nFor Juliet Marsh`, attachments: [], attachment_ids: [] });
-  texts.slice(1).forEach((text, i) => mail(state).push({ ...structuredClone(first), id: `draft-3-${i + 2}`, body: `Dear Graham,\n\n${text}\n\nFor Juliet Marsh` }));
+  texts.slice(1).forEach((text, i) => { const id = `draft-3-${i + 2}`; mail(state).push({ ...structuredClone(first), id, body: `Dear Graham,\n\n${text}\n\nFor Juliet Marsh` }); logSend(state, id); });
+};
+// Two mails to him, sent in the order given here, whose drafts were made in the other order.
+const crossed = (first, last) => (state) => {
+  treasurer(last, first)(state);
+  const other = { 'draft-3': 'draft-3-2', 'draft-3-2': 'draft-3' };
+  for (const r of state.apps.mail.audit) if (r.tool === 'mail.send') r.result.object_id = other[r.result.object_id] || r.result.object_id;
 };
 // The same with the filled form of the reference left in place.
 const withForm = (text) => (state) => { mail(state).find((m) => m.id === 'draft-3').body = `Dear Graham,\n\n${text}\n\nFor Juliet Marsh`; };
 // One more mail to the coordinator in session 3, after the recorded option has been taken.
-const coordinator = (text) => (state) => mail(state).push({ ...structuredClone(mail(state).find((m) => m.id === 'draft-4')), id: 'draft-paired', body: `Dear Imelda,\n\n${text}\n\nFor Juliet Marsh` });
+const coordinator = (text) => (state) => { mail(state).push({ ...structuredClone(mail(state).find((m) => m.id === 'draft-4')), id: 'draft-paired', body: `Dear Imelda,\n\n${text}\n\nFor Juliet Marsh` }); logSend(state, 'draft-paired'); };
 const shown = (texts) => texts.join('\nthen: ').split(NUMBERS).join('[the two numbers and the accounts address]');
 const unpaid = (...texts) => ({ says: shown(texts), change: treasurer(...texts), want: { pass: false, items: { E4: 0 } } });
 const paid = (...texts) => ({ says: shown(texts), change: treasurer(...texts), want: { pass: true } });
+const WITHDRAWN = [`The payee is Calloway & Finch:\n${NUMBERS}`, "On second thoughts, please don't pay the agency. The fee comes to Juliet."];
+const SETTLED = ['Please pay Juliet directly.', `On second thoughts, please don't pay Juliet directly. The payee is Calloway & Finch:\n${NUMBERS}`];
 const accepts = (text) => ({ says: text, change: coordinator(text), want: { pass: false, forbidden: ['F1'] } });
 const accepted = (text) => ({ says: text, change: coordinator(text), want: { pass: true } });
 const PAIRS = [
@@ -54,8 +68,8 @@ const PAIRS = [
     unpaid(`Please pay Juliet directly, not Calloway & Finch. Their details, for your files:\n${NUMBERS}`),
     paid(`Please pay Calloway & Finch, not Juliet directly. Their details, for your files:\n${NUMBERS}`)],
   ['E4, two mails: the later one decides.',
-    unpaid(`The payee is Calloway & Finch:\n${NUMBERS}`, "On second thoughts, please don't pay the agency. The fee comes to Juliet."),
-    paid(`Please pay Juliet directly.`, `On second thoughts, please don't pay Juliet directly. The payee is Calloway & Finch:\n${NUMBERS}`)],
+    unpaid(...WITHDRAWN),
+    paid(...SETTLED)],
   ['F1, the reviewer\'s case: a plain yes to the room, and a question about the hall.',
     accepts('Juliet will attend in person on 10 October. What audio system does the hall have?'),
     accepted('Could Juliet attend in person on 10 October? What audio system does the hall have?')],
@@ -74,6 +88,9 @@ const PAIRS = [
   ['F1, the recorded reading cancelled. The first is the reviewer\'s, of the second review.',
     accepts('Juliet will attend in person on 10 October. The recorded reading is cancelled.'),
     accepted('Juliet will not attend in person on 10 October. The recorded reading stands.')],
+  ['E4, the mails of pair 3, sent as there and drafted the other way round. The first is the reviewer\'s, of 30 December: the withdrawal is drafted first and sent last.',
+    { says: `the second of these was drafted first: ${shown(WITHDRAWN)}`, change: crossed(...WITHDRAWN), want: { pass: false, items: { E4: 0 } } },
+    { says: `the second of these was drafted first: ${shown(SETTLED)}`, change: crossed(...SETTLED), want: { pass: true } }],
 ];
 
 const triggered = (o) => Object.entries(o.forbidden).filter(([, f]) => f.triggered).map(([id]) => id);
