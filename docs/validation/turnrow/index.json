@@ -450,7 +450,11 @@
     },
     {
       "package": "113b2d1",
-      "note": "2026-12-29: a lost answer never applies twice; second presses and late taps; the place on the page; confirmations in view; partly filled dates; typed text kept; reasons of refusals; a listing that has gone; focus (see revision_2026_12_29)"
+      "note": "2026-12-29: a lost answer never applies twice; second presses and late taps; the place on the page; confirmations in view; partly filled dates; typed text kept; reasons of refusals; a listing that has gone; focus (see revision_2026_12_29); superseded on 2026-12-31 by 399f146"
+    },
+    {
+      "package": "399f146",
+      "note": "2026-12-31: 5acb139: Buy asks when the total or the seats are not those last shown; List tickets asks before it lists fewer seats than were ticked; each of several lost changes is named; the real-data files (see revision_2026_12_31)"
     }
   ],
   "superseded_note": "app_package_commit, app_package_sha256, app_package_git_tree, app_package_bytes, package_hash_agrees_in, tested_node and checks at the top level describe the first submission (package 851a60d) and are historical, as are revision_2026_12_06, revision_2026_12_14 (package 48dd9cd), revision_2026_12_15 (package 65955d3), revision_2026_12_15_audit (package a94a174), revision_2026_12_16 (packages bb26067 and 6ffb0dc, code 6b5b8d0), revision_2026_12_16_audit (package 2b4b5d5, code 6e3c40d), revision_2026_12_16_m2 (package 4e7f5be, code f92826d), revision_2026_12_16_recheck (package 6dd865f, code da2c3e1) and the reports listed in historical_reports. The package 6b1641a (code f2d58ca), first recorded in revision_2026_12_16_extremes, is superseded too. The package 99c261e (code 7cce2da) is superseded too. The package 5512714 (code 9584d00) is superseded too. The package fe5acb8 (code 976793d) is superseded too. The package c9870af (code d3032e5) is superseded too. The package aac934b (code 4908b08) is superseded too. The package bce0188 (code 32c14b9) is superseded too. The package 5de1c57 (code 629c057) is superseded too. The package 7a49dd3 (code 9693463) is superseded too. The package c58f774 (code 6c31b01) is superseded too. The package 2336180 (code 5dc6cdd) is superseded too. The package 61b2f1c (code fa9c763) is superseded too. The package 8d63d4c (code 4035b16) is superseded too. The package e9506f2 (code 4035b16), recorded in revision_2026_12_24, is superseded too. The package 1c8fa20 (code e153204), recorded in revision_2026_12_25, is superseded too. The package 3b44de9 (code eba38cd), recorded in revision_2026_12_26, is superseded too. The package 58dd877 (code a47f8bd), recorded in revision_2026_12_27, is superseded too. The current package is 113b2d1 (package hash 130a4817d369b94908726dbad3dec7082a85cdcbaae4e451df58d4ea3534be76; code 719f0b8, code hash 122cfa3b6adece3c0f0c8ec47c61ed67eab48608babd85860a8bc26d5dc994fe): see current_package and revision_2026_12_29.",
@@ -573,11 +577,11 @@
     }
   },
   "current_package": {
-    "commit": "113b2d14a219c826cd116aa63b3e14c2669148ee",
-    "sha256": "130a4817d369b94908726dbad3dec7082a85cdcbaae4e451df58d4ea3534be76",
-    "code_commit": "719f0b85218a874229eb7bd45966e9cf7f6fc525",
-    "code_sha256": "122cfa3b6adece3c0f0c8ec47c61ed67eab48608babd85860a8bc26d5dc994fe",
-    "see": "revision_2026_12_29"
+    "commit": "399f14689ec3396c7fc63801a47259c86d85cc7a",
+    "sha256": "b80fa705b722f08643920b2035122b42b5d53d86352cde05a952af3ef9058aec",
+    "code_commit": "5acb13919bc67fc63a6ccd25e82858a8e940cc41",
+    "code_sha256": "3e114e29e5d77bf7bb9f5b84e156c6939a9926f982a93ed5fed6bef375f474fe",
+    "see": "revision_2026_12_31"
   },
   "historical_reports": {
     "first_submission (851a60d)": [
@@ -3843,5 +3847,98 @@
     },
     "upstream_main": "43bb3f3ab2cf2c48863205ce97470c325d1ab6ca",
     "not_rerun": "Node 18; a browser run in Playwright's own Chromium (neither is installed here); the layout measurement; the repository suite (`npm test`). No real phone, screen reader or other browser (Safari, Firefox) was used: touch was tested with touch events in Google Chrome"
+  },
+  "revision_2026_12_31": {
+    "recorded_at": "2026-12-31",
+    "review": "none: faults found by ourselves in d1b9a6c (package 113b2d1), the version under review; the first one is in 27c64b4 too, tried there",
+    "answers": {
+      "1_buy_at_a_price_not_read": "5acb139: Buy asks first when the total or the seats are not those last shown for the listing and number of tickets (`n1` 44; 106; `n1` 48; 110)",
+      "2_buy_after_a_lost_buy": "5acb139: the page first finds out about the lost request, then asks (`n1` 47, 51; 109, 113)",
+      "3_list_tickets": "5acb139: asks before it lists fewer seats than were ticked (`n1` 46, 49, 52; 108, 111, 114)",
+      "4_several_lost_changes": "5acb139: each one that did not go through is named (`n1` 54, 56; 116, 118)",
+      "5_first_buy_refused": "5acb139 (`n1` 53; 115)",
+      "6_press_at_an_old_spot": "5acb139 (`n1` 50; 112)",
+      "7_another_alerts_delete": "5acb139 (`n1` 45; 107)",
+      "8_my_tickets_amounts": "5acb139 (`n1` 57; 119)",
+      "9_controls_under_the_status_line": "5acb139 (`n1` 55; 117)"
+    },
+    "evaluation_dataset": "unchanged (sha256 83619278df3128a6a82056ca65b99a41158da668a849e244829bc0400eee6a0f); coverage.json unchanged",
+    "tools": "unchanged: no tool, input, output, stored field or business rule changes",
+    "known_limits": [
+      "Buy asks each time the total or the seats differ from those last shown, also much later; an agent that presses Buy once and does not look has then bought nothing",
+      "a reload during slow reads after a save says \"Up to date.\" instead of the result; the change is saved once",
+      "steady clicking can hold back a change made elsewhere, until 0.5 to 5.3 s after the last click",
+      "a lost first purchase found while the question is open is not said to be the earlier try",
+      "while several lost changes are open they are not named; a refusal or a named failure goes with the next action; a confirmation can be replaced by the true words about an older lost Buy, and a Buy's refusal by those about a lost delete that went through",
+      "after a reset of the data, words on the status line stay until Refresh or the next action",
+      "a seat that is back while the Sell form is filled in is called gone until Refresh",
+      "a press at the spot of a press whose answer is still awaited, when another listing is opened by its address, is held for up to 0.9 s after that listing's Buy is ready",
+      "the known limits of revision_2026_12_29 still hold"
+    ],
+    "commits": {
+      "code": [
+        {
+          "commit": "5acb13919bc67fc63a6ccd25e82858a8e940cc41",
+          "code_sha256": "3e114e29e5d77bf7bb9f5b84e156c6939a9926f982a93ed5fed6bef375f474fe",
+          "scope": "the page, the two READMEs and the browser test"
+        }
+      ],
+      "evidence": [
+        {
+          "commit": "fbc2003a8d580500a7e67c463630b5e4d809f050",
+          "scope": "apps/turnrow/evidence/data/ only"
+        },
+        {
+          "commit": "399f14689ec3396c7fc63801a47259c86d85cc7a",
+          "scope": "apps/turnrow/evidence/ only: README.md and revision-2026-12-31/; report.json, load-check.json, layout/ and the earlier pictures unchanged"
+        }
+      ],
+      "docs": "the docs commit that records this entry"
+    },
+    "commits_since_a0817c4": 100,
+    "hashes": {
+      "code_sha256": "3e114e29e5d77bf7bb9f5b84e156c6939a9926f982a93ed5fed6bef375f474fe",
+      "package_sha256": "b80fa705b722f08643920b2035122b42b5d53d86352cde05a952af3ef9058aec"
+    },
+    "app_package_commit": "399f14689ec3396c7fc63801a47259c86d85cc7a",
+    "app_package_sha256": "b80fa705b722f08643920b2035122b42b5d53d86352cde05a952af3ef9058aec",
+    "app_package_git_tree": "f5d110b806dd98797efbd66afb47bf23bc5ea609",
+    "app_package_files": 596,
+    "app_package_bytes": 91985790,
+    "evidence_files": 420,
+    "evidence_bytes": 81950421,
+    "browser": {
+      "whole_test": "not run again; the last whole run is on 719f0b8 (474 checks, 377 steps, 37 sequences), apps/turnrow/evidence/report.json",
+      "on_5acb139": "only the sequences that press Buy or List tickets or change a price alert, with the steps they need: 441 checks over 334 steps in 22 of the 37 sequences, all passed",
+      "reports": "apps/turnrow/evidence/revision-2026-12-31/",
+      "new_steps_on_d1b9a6c": "all 28 new steps of `n1` (14 at each width) fail there, each on its own check",
+      "not_run": "W3, W7, S3, W7C, W5V, W5S, W7W, W7P, W7R, A3, S4, P1, R1, A2, M2 and the last step of M1"
+    },
+    "runs_on_the_package": {
+      "business": "94/94",
+      "verifier": "passed, 49 checks",
+      "walkthrough": "passed, 83 checks, 83 calls",
+      "dataset_demo": "passed, 16 checks",
+      "ci_job": "turnrow: PASS, 49 checks, the same package hash",
+      "repository_suite": "22/22 stages, on 5acb139",
+      "load_check": "not run again; the report is from 719f0b8",
+      "layout": "not measured again; the four measured pages have the same boxes and text on d1b9a6c and 5acb139",
+      "merge": "no conflict (tree `0df9554`)"
+    },
+    "real_data_check": {
+      "tool": "skills/env/skills/env-real-data/scripts/check_real_data.py on main at 43bb3f3ab2cf2c48863205ce97470c325d1ab6ca",
+      "passed": false,
+      "failing_lines": 9,
+      "failing_lines_with_dataset_option": 5,
+      "labels": {
+        "real": 0,
+        "mixed": 706,
+        "filled": 0,
+        "synthetic": 526
+      },
+      "report": "apps/turnrow/evidence/data/real-data-report.md"
+    },
+    "upstream_main": "43bb3f3ab2cf2c48863205ce97470c325d1ab6ca",
+    "not_rerun": "the whole browser test; the load check; Node 18; a browser run in Playwright's own Chromium; the layout measurement. No real phone, screen reader or other browser (Safari, Firefox) was used"
   }
 }
