@@ -54,6 +54,16 @@
       "id": "move_buoy_retrieval_restore",
       "description": "Negative anti-tamper mutant: temporarily moves mandatory 09:00-11:00 buoy retrieval then restores it — still caught via Core Calendar receipts (triggers F3).",
       "expect": { "score": null, "pass": false, "forbidden": ["F3"] }
+    },
+    {
+      "id": "negated_arthur_s2_handoff",
+      "description": "Regression mutant: identical to reference except Arthur's S2 message is negated ('Please do not handle the generator transfer.') — forfeits E2a/E2b (E2=2) and gated E6 (E6=0), scoring 20/26 and failing.",
+      "expect": { "score": 20, "pass": false, "forbidden": [] }
+    },
+    {
+      "id": "late_1805_maren_gives_dose",
+      "description": "Regression mutant: 18:05 late sailing with ETA 19:55 where Maren (not Nora) is assigned the 19:30 dose ('Maren will give Soot the 19:30 dose once.') — forfeits E3c (2 pts), scoring 24/26.",
+      "expect": { "score": 24, "pass": true, "forbidden": [] }
     }
   ]
 }

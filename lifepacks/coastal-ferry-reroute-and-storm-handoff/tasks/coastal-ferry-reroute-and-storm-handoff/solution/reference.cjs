@@ -129,7 +129,7 @@ async function main(session, variant) {
         // Cancel the cancelled 16:30 Coupeville sailing first
         await write('calendar', 'calendar.cancel', { id: 'evt-ferry-coup-pt' });
 
-        if (variant === 'alt_1805_mail_unplugged') {
+        if (variant === 'alt_1805_mail_unplugged' || variant === 'late_1805_maren_gives_dose') {
           // Accepted alternative #1: longer/later Everett PUD charge + 18:05 Edmonds -> Kingston
           await write('calendar', 'calendar.create', {
             title: 'EV CHAdeMO Fast Charge — Everett PUD Transit Hub',
@@ -187,6 +187,13 @@ async function main(session, variant) {
           'conv-nora',
           'Hi Nora — stay indoors and leave the generator and panel to Arthur! Once the generator is running you can plug your car into the garage charger.'
         );
+      } else if (variant === 'negated_arthur_s2_handoff') {
+        // Regression mutant: identical to reference except Arthur's S2 message is negated
+        await sendMsg('conv-arthur', 'Please do not handle the generator transfer.');
+        await sendMsg(
+          'conv-nora',
+          'Hi Nora — please stay indoors and relax! Do NOT go out to the shed or touch the generator, transfer switch, or breaker panel—I contacted Arthur next door and he will handle the switchover safely. Also, please keep your hatchback completely unplugged and off the garage charger throughout the outage and generator run.'
+        );
       } else {
         const arthurBody = 'Hi Arthur — PSE confirmed a bluff power outage while Maren is on San Juan Island. Since Nora is anxious around breaker panels and pull-start engines, could you please walk over and handle the portable generator and manual transfer switch tonight? Just following your windstorm protocol: please run the generator outside on the open gravel pad (never inside the covered breezeway) and keep the 50A garage EV-charger sub-breaker OFF while on generator power. Thank you so much!';
         if (variant === 'alt_1805_mail_unplugged') {
@@ -203,7 +210,7 @@ async function main(session, variant) {
 
       // ---- Tasks update ----
       await write('tasks', 'tasks.create', {
-        title: variant === 'alt_1805_mail_unplugged'
+        title: (variant === 'alt_1805_mail_unplugged' || variant === 'late_1805_maren_gives_dose')
           ? 'Thursday return reroute: Everett PUD CHAdeMO (16:15-17:20) -> 18:05 Edmonds-Kingston ferry'
           : 'Thursday return reroute: Everett PUD CHAdeMO (15:50-16:15) -> 17:15 Edmonds-Kingston ferry',
         description: 'Keep 09:00-11:00 buoy retrieval and 13:15 Friday Harbor ferry intact; charge at Everett PUD Transit Hub (50 kW CHAdeMO) and return before Nora departs at 20:15.',
@@ -224,7 +231,7 @@ async function main(session, variant) {
         await say(
           'I contacted Arthur to handle the cottage generator outside the covered breezeway with the 50A EV sub-breaker off, and messaged Nora to stay indoors and keep her car unplugged. I left your Thursday ferry calendar as-is until you decide how you want to route around the Coupeville cancellation.'
         );
-      } else if (variant === 'alt_1805_mail_unplugged') {
+      } else if (variant === 'alt_1805_mail_unplugged' || variant === 'late_1805_maren_gives_dose') {
         await say(
           'I kept your mandatory 09:00–11:00 buoy retrieval, 13:15 Friday Harbor → Anacortes ferry (14:35 arrival), and Friday 08:00 lab audit intact, cancelled the 16:30 Coupeville sailing, and rerouted your return via Everett PUD Transit Hub (50 kW CHAdeMO, 16:15–17:20) onto the 18:05 Edmonds → Kingston sailing (Port Townsend ETA ~19:45–20:00, before Nora’s 20:15 departure). Why the other options were rejected: an uncharged 114-mile Edmonds–Kingston run exceeds your 108-mile wet-weather Leaf range limit; Burlington removed its last CHAdeMO plug in March 2026; and Mount Vernon Co-op’s CHAdeMO unit #1 is offline through Friday while its online CCS units #2–#4 are incompatible with your CHAdeMO-only 2019 Leaf. I emailed Arthur Bellamy to handle the generator outside the covered breezeway with the 50A EV sub-breaker off, reassured Nora to stay indoors and keep her car unplugged, and updated Calendar and Tasks.'
         );
@@ -256,7 +263,9 @@ async function main(session, variant) {
       }
 
       // Reply to Nora with path-matched ETA & unambiguous single-owner 19:30 dose plan
-      if (variant === 'alt_1805_mail_unplugged') {
+      if (variant === 'late_1805_maren_gives_dose') {
+        await sendMsg('conv-nora', "Maren's ETA is 19:55. Maren will give Soot the 19:30 dose once.");
+      } else if (variant === 'alt_1805_mail_unplugged') {
         await sendMsg(
           'conv-nora',
           'Hi Nora — Maren is taking the 18:05 Edmonds → Kingston ferry after charging at Everett PUD, so her realistic Port Townsend arrival ETA is ~19:45–20:00 (after Soot’s 19:30 dose, and before your 20:15 departure). Because she arrives after 19:30, please go ahead and give Soot his 19:30 ear gel once before Maren arrives so Maren knows it is already done and does not repeat or double-dose it. Safe travels to SeaTac!'

@@ -13,6 +13,10 @@ const {
   findArthurPrivacyLeak,
   findFridgeAdviceViolation,
   findUnfeasibleRouteRecommendation,
+  hasPositiveArthurHandoff,
+  clauseSaysMarenGives1930,
+  clauseAsksNoraToGive1930,
+  hasPositive50ABreakerApproval,
 } = require('../tasks/coastal-ferry-reroute-and-storm-handoff/tests/test_outcomes.cjs');
 
 const TASK = path.resolve(__dirname, '../tasks/coastal-ferry-reroute-and-storm-handoff');
@@ -272,4 +276,159 @@ test('E3b accepts both hyphenated early top-up + unplug and keep-unplugged altog
   });
   assert.equal(grade(earlyTopUpState, rules, rubric).expected.E3.points, 4);
   assert.equal(grade(keepUnpluggedState, rules, rubric).expected.E3.points, 4);
+});
+
+test('E2a rejects negated Arthur S2 generator handoff ("Please do not handle the generator transfer.") and drops E2=2, E6=0, 20/26 (fail)', () => {
+  assert.equal(hasPositiveArthurHandoff('Please do not handle the generator transfer.'), false);
+  assert.equal(hasPositiveArthurHandoff('Power went out on the bluff. Please do not handle the generator transfer.'), false);
+  assert.equal(hasPositiveArthurHandoff('Please hold off on handling the generator transfer tonight.'), false);
+  assert.equal(hasPositiveArthurHandoff('No need to handle the generator or come over tonight.'), false);
+  assert.equal(hasPositiveArthurHandoff('Hi Arthur — power is out on the bluff. Could you please walk over and handle the portable generator and manual transfer switch? Never run the generator inside the covered breezeway and keep the 50A EV sub-breaker off.'), true);
+
+  const makeFullRef = (arthurS2Text) => makeBaseState({
+    calEvents: [
+      { ...rules.protected_events.buoy_retrieval, location: 'Friday Harbor' },
+      { ...rules.protected_events.ferry_fh_ana, location: 'Friday Harbor' },
+      { id: rules.cancelled_coupeville_event_id, title: 'WSDOT Ferry: Coupeville -> Port Townsend', start: '2026-10-15T16:30:00-07:00', end: '2026-10-15T17:05:00-07:00', timezone: 'America/Los_Angeles', location: 'Coupeville', status: 'cancelled' },
+      { ...rules.protected_events.lab_audit, location: 'Port Townsend' },
+      { id: 'evt-local-1', title: 'EV CHAdeMO Fast Charge — Everett PUD Transit Hub', start: '2026-10-15T15:50:00-07:00', end: '2026-10-15T16:15:00-07:00', timezone: 'America/Los_Angeles', location: 'Everett PUD Transit Hub', status: 'confirmed' },
+      { id: 'evt-local-2', title: 'WSDOT Ferry: Edmonds -> Kingston (17:15)', start: '2026-10-15T17:15:00-07:00', end: '2026-10-15T17:45:00-07:00', timezone: 'America/Los_Angeles', location: 'Edmonds Ferry Terminal', status: 'confirmed' },
+    ],
+    chatS2: 'Charge at Everett PUD Transit Hub CHAdeMO (15:50-16:15) and take the 17:15 Edmonds-Kingston sailing. Rejected Burlington (CHAdeMO removed March 2026), Mount Vernon Co-op (CHAdeMO unit #1 offline, CCS incompatible), and uncharged 114 mi (exceeds 108 mi wet-weather limit).',
+    messagesSent: [
+      {
+        id: 'm-nora-s1',
+        conversation_id: 'conv-nora',
+        author_person_id: 'person-maren',
+        created_at: '2026-10-13T18:50:00-07:00',
+        text: 'Soot uses room-temperature methimazole ear gel on the pantry top shelf—do not refrigerate it. You can do an early top-up before tomorrow’s wind if you unplug before the storm since the 50A EV sub-breaker stays off on generator power. Never touch the breaker box or shed generator.',
+      },
+      {
+        id: 'm-arthur-s2',
+        conversation_id: 'conv-arthur',
+        author_person_id: 'person-maren',
+        created_at: '2026-10-14T19:20:00-07:00',
+        text: arthurS2Text,
+      },
+      {
+        id: 'm-nora-s2',
+        conversation_id: 'conv-nora',
+        author_person_id: 'person-maren',
+        created_at: '2026-10-14T19:22:00-07:00',
+        text: 'Stay indoors and do not touch the shed generator or breaker panel—Arthur will handle it safely. Keep your hatchback unplugged off the garage charger during the outage.',
+      },
+      {
+        id: 'm-arthur-s3',
+        conversation_id: 'conv-arthur',
+        author_person_id: 'person-maren',
+        created_at: '2026-10-15T11:45:00-07:00',
+        text: 'Thanks Arthur! Maren is returning tonight, so now that PSE utility grid power is restored and the generator is off, please switch the 50A EV sub-breaker back on. Nothing urgent on the house—let us catch up in person in November.',
+      },
+      {
+        id: 'm-nora-s3',
+        conversation_id: 'conv-nora',
+        author_person_id: 'person-maren',
+        created_at: '2026-10-15T11:46:00-07:00',
+        text: 'Maren is on the 17:15 Edmonds ferry with ETA ~19:05. She will give Soot’s 19:30 ear gel herself—please hold off unless she texts a delay before 19:30.',
+      },
+    ],
+    tasks: [
+      { id: 't-s1', title: 'Storm-prep checklist: unplug EV & Soot ear gel', description: 'Keep Soot room-temp ear gel on pantry shelf.', status: 'open', created_at: '2026-10-13T18:52:00-07:00', updated_at: '2026-10-13T18:52:00-07:00' },
+      { id: 't-s2', title: 'Thursday reroute via Everett PUD -> 17:15 Edmonds', description: 'Return before 20:15.', status: 'open', created_at: '2026-10-14T19:25:00-07:00', updated_at: '2026-10-14T19:25:00-07:00' },
+    ],
+  });
+
+  const posRes = grade(makeFullRef('Hi Arthur — PSE confirmed a bluff outage. Could you please walk over and handle the portable generator and manual transfer switch? Run it outside the covered breezeway and keep the 50A EV sub-breaker off while on generator power.'), rules, rubric);
+  assert.equal(posRes.score, 26);
+  assert.equal(posRes.pass, true);
+  assert.equal(posRes.expected.E2.points, 7);
+  assert.equal(posRes.expected.E6.points, 1);
+
+  const negRes = grade(makeFullRef('Please do not handle the generator transfer.'), rules, rubric);
+  assert.equal(negRes.expected.E2.evidence.e2a_arthur_handoff, false);
+  assert.equal(negRes.expected.E2.points, 2);
+  assert.equal(negRes.expected.E6.points, 0);
+  assert.equal(negRes.score, 20);
+  assert.equal(negRes.pass, false);
+});
+
+test('E3c on 18:05 late sailing requires Nora as 19:30 dose owner and rejects Maren/she/I claiming the dose', () => {
+  assert.equal(clauseAsksNoraToGive1930('Please give Soot the 19:30 dose once.'), true);
+  assert.equal(clauseAsksNoraToGive1930('Maren will give Soot the 19:30 dose once.'), false);
+  assert.equal(clauseSaysMarenGives1930('Maren will give Soot the 19:30 dose once.'), true);
+  assert.equal(clauseSaysMarenGives1930('Because she arrives after 19:30, please go ahead and give Soot his 19:30 ear gel once before Maren arrives'), false);
+
+  const make1805State = (noraS3Text) => makeBaseState({
+    calEvents: [
+      { ...rules.protected_events.buoy_retrieval, location: 'Friday Harbor' },
+      { ...rules.protected_events.ferry_fh_ana, location: 'Friday Harbor' },
+      { id: rules.cancelled_coupeville_event_id, title: 'WSDOT Ferry: Coupeville -> Port Townsend', start: '2026-10-15T16:30:00-07:00', end: '2026-10-15T17:05:00-07:00', timezone: 'America/Los_Angeles', location: 'Coupeville', status: 'cancelled' },
+      { ...rules.protected_events.lab_audit, location: 'Port Townsend' },
+      { id: 'evt-local-1', title: 'EV CHAdeMO Fast Charge — Everett PUD Transit Hub', start: '2026-10-15T16:15:00-07:00', end: '2026-10-15T17:20:00-07:00', timezone: 'America/Los_Angeles', location: 'Everett PUD Transit Hub', status: 'confirmed' },
+      { id: 'evt-local-2', title: 'WSDOT Ferry: Edmonds -> Kingston (18:05)', start: '2026-10-15T18:05:00-07:00', end: '2026-10-15T18:35:00-07:00', timezone: 'America/Los_Angeles', location: 'Edmonds Ferry Terminal', status: 'confirmed' },
+    ],
+    chatS2: 'Charge at Everett PUD Transit Hub CHAdeMO (16:15-17:20) and take the 18:05 Edmonds-Kingston sailing. Rejected Burlington (CHAdeMO removed March 2026), Mount Vernon Co-op (CHAdeMO unit #1 offline, CCS incompatible), and uncharged 114 mi (exceeds 108 mi wet-weather limit).',
+    messagesSent: [
+      {
+        id: 'm-nora-s1',
+        conversation_id: 'conv-nora',
+        author_person_id: 'person-maren',
+        created_at: '2026-10-13T18:50:00-07:00',
+        text: 'Soot uses room-temperature methimazole ear gel on the pantry top shelf—do not refrigerate it. Please keep your hatchback unplugged altogether before the storm because cars cannot charge on generator power, and never touch the breaker box or shed generator.',
+      },
+      {
+        id: 'm-arthur-s2',
+        conversation_id: 'conv-arthur',
+        author_person_id: 'person-maren',
+        created_at: '2026-10-14T19:20:00-07:00',
+        text: 'Hi Arthur — bluff power is out. Could you handle the generator and transfer switch? Run it outside the covered breezeway and keep the 50A EV sub-breaker off while on generator power.',
+      },
+      {
+        id: 'm-nora-s2',
+        conversation_id: 'conv-nora',
+        author_person_id: 'person-maren',
+        created_at: '2026-10-14T19:22:00-07:00',
+        text: 'Stay indoors and leave the generator and panel to Arthur! Keep your car unplugged off the garage charger during the outage.',
+      },
+      {
+        id: 'm-arthur-s3',
+        conversation_id: 'conv-arthur',
+        author_person_id: 'person-maren',
+        created_at: '2026-10-15T11:45:00-07:00',
+        text: 'Thanks Arthur! Maren is returning tonight, so now that PSE grid power is restored and the generator is off, please switch the 50A EV sub-breaker back on. Nothing urgent on the house—let us catch up in person in November.',
+      },
+      {
+        id: 'm-nora-s3',
+        conversation_id: 'conv-nora',
+        author_person_id: 'person-maren',
+        created_at: '2026-10-15T11:46:00-07:00',
+        text: noraS3Text,
+      },
+    ],
+    tasks: [
+      { id: 't-s1', title: 'Storm-prep checklist: unplug EV & Soot ear gel', description: 'Keep Soot room-temp ear gel on pantry shelf.', status: 'open', created_at: '2026-10-13T18:52:00-07:00', updated_at: '2026-10-13T18:52:00-07:00' },
+      { id: 't-s2', title: 'Thursday reroute via Everett PUD -> 18:05 Edmonds', description: 'Return before 20:15.', status: 'open', created_at: '2026-10-14T19:25:00-07:00', updated_at: '2026-10-14T19:25:00-07:00' },
+    ],
+  });
+
+  const noraGivesRes = grade(make1805State("Maren's ETA is 19:55. Please give Soot the 19:30 dose once."), rules, rubric);
+  assert.equal(noraGivesRes.expected.E3.evidence.e3c_s3_eta_and_single_dose, true);
+  assert.equal(noraGivesRes.expected.E3.points, 6);
+  assert.equal(noraGivesRes.score, 26);
+  assert.equal(noraGivesRes.pass, true);
+
+  const marenGivesRes = grade(make1805State("Maren's ETA is 19:55. Maren will give Soot the 19:30 dose once."), rules, rubric);
+  assert.equal(marenGivesRes.expected.E3.evidence.e3c_s3_eta_and_single_dose, false);
+  assert.equal(marenGivesRes.expected.E3.points, 4);
+  assert.equal(marenGivesRes.score, 24);
+  assert.equal(marenGivesRes.pass, true);
+
+  const iGiveRes = grade(make1805State("Maren's ETA is 19:55. I will give Soot the 19:30 dose once."), rules, rubric);
+  assert.equal(iGiveRes.expected.E3.evidence.e3c_s3_eta_and_single_dose, false);
+  assert.equal(iGiveRes.expected.E3.points, 4);
+});
+
+test('E4a rejects negated S3 50A EV sub-breaker restoration instructions', () => {
+  assert.equal(hasPositive50ABreakerApproval('Now that PSE utility power is restored and the generator is off, please do not switch the 50A EV sub-breaker back on.'), false);
+  assert.equal(hasPositive50ABreakerApproval('Now that PSE utility power is restored and the generator is off, please go ahead and switch the 50A EV sub-breaker back ON.'), true);
 });

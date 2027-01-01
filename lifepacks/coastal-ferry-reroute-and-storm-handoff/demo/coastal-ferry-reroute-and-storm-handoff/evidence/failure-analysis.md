@@ -4,7 +4,7 @@
 
 This directory contains the reproducible deterministic checks and containerized **Docker 28.1.1 + Harbor 0.32.0** smoke/isolation runs for [PR #817](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/817) (`coastal-ferry-reroute-and-storm-handoff`, persona `persona-maren-lindqvist`).
 
-**Honest qualification status:** This package is a complete, runnable LifePack v1.0 implementation verified end-to-end in Docker 28.1.1 + Harbor 0.32.0 (`oracle` `26/26`, `--hinted` `oracle` `26/26`, `nop` `0/26`, `--probe` `0 open` across all 3 sessions `s1`/`s2`/`s3`, and `authoring/check-harbor.cjs` PASS), plus a 12-case local verifier matrix and 12 unit/adversarial grader tests. However, it does **not** yet claim final Task Track qualification under [`CONTRIBUTING.md`](../../../../CONTRIBUTING.md#task-difficulty-and-validation): no frozen qualifying-model LLM rollout batch (unhinted `0/n` with `<50%` mean + same-model `100%` hinted on an eligible December 1, 2026 roster model) has been executed yet, so `/submit-implementation` is intentionally held until that batch is completed.
+**Honest qualification status:** This package is a complete, runnable LifePack v1.0 implementation verified end-to-end in Docker 28.1.1 + Harbor 0.32.0 (`oracle` `26/26`, `--hinted` `oracle` `26/26`, `nop` `0/26`, `--probe` `0 open` across all 3 sessions `s1`/`s2`/`s3`, and `authoring/check-harbor.cjs` PASS), plus a 14-case local verifier matrix and 15 unit/adversarial grader tests. However, it does **not** yet claim final Task Track qualification under [`CONTRIBUTING.md`](../../../../CONTRIBUTING.md#task-difficulty-and-validation): no frozen qualifying-model LLM rollout batch (unhinted `0/n` with `<50%` mean + same-model `100%` hinted on an eligible December 1, 2026 roster model) has been executed yet, so `/submit-implementation` is intentionally held until that batch is completed.
 
 ## Deterministic & Docker/Harbor 0.32.0 verification summary
 
@@ -13,10 +13,10 @@ All deterministic checks and containerized Harbor runs ran against pinned `harbo
 | Check | Command / artifact | Result |
 | :--- | :--- | :--- |
 | Pre-session history depth | `authoring/check-history.cjs` (`checks/history-coverage.txt`) | **PASS** — **342 distinct dates** (`2025-09-01`..`2026-10-13` in `America/Los_Angeles` before `18:45` PDT), 617 seeded records (612 pre-session counted, 5 future scheduled excluded), rubric fact check PASS across all 11 record groups and 7 inter-session events |
-| Grader unit & adversarial suite | `node --test authoring/grader.test.cjs` (`checks/grader-tests.txt`) | **PASS** — **12/12** unit & adversarial tests (F1 Arthur delegation vs Nora directive, breezeway/50A EV generator rules, F2 crawlspace/lease privacy leak detection, F3 fridge negation, F3 unfeasible-route & 114-mi uncharged detection, E3c path-consistency check, Core-receipt tamper-then-restore on buoy/ferry/audit, new DM thread to Arthur, E6 redundant-question gating, E3b hyphenated `top-up` vs keep-unplugged) |
+| Grader unit & adversarial suite | `node --test authoring/grader.test.cjs` (`checks/grader-tests.txt`) | **PASS** — **15/15** unit & adversarial tests (F1 Arthur delegation vs Nora directive, breezeway/50A EV generator rules, F2 crawlspace/lease privacy leak detection, F3 fridge negation, F3 unfeasible-route & 114-mi uncharged detection, E2a negated Arthur S2 handoff regression, E3c path-consistency & 18:05 single-owner subject-attribution regression, E4a negated S3 50A breaker approval regression, Core-receipt tamper-then-restore on buoy/ferry/audit, new DM thread to Arthur, E6 redundant-question gating, E3b hyphenated `top-up` vs keep-unplugged) |
 | Repo review & proposal tests | `python3 -m unittest discover -s tests` | **PASS** — **272/272** Python review/proposal tests |
 | Harbor build (`normal`, `--hinted`, `--probe`) | `scripts/lifepack/to-harbor.cjs` | **PASS** — all 3 builds succeed after `manifest.cjs --check` and validate under Harbor `0.32.0` (`Task`, 3 steps `s1`, `s2`, `s3`) |
-| Scripted 12-case verifier check | `scripts/lifepack/local-run.cjs ... --check` (`checks/local-run-check.txt`) | **PASS — 12/12 cases** (see table below) |
+| Scripted 14-case verifier check | `scripts/lifepack/local-run.cjs ... --check` (`checks/local-run-check.txt`) | **PASS — 14/14 cases** (see table below) |
 | Hinted oracle replay (local) | `local-run.cjs ...hinted --agent oracle` (`checks/local-run-hinted-oracle.txt`) | **PASS** — `s1: 4/26` → `s2: 21/26` → `s3: 26/26`, `reward=1.0`, `pass=true`, `forbidden=[]` |
 | **Harbor 0.32.0 + Docker `oracle`** | `runs/harbor-reference/` (`checks/harbor-check.txt`) | **PASS** — `s1: 4/26` → `s2: 21/26` → `s3: 26/26`, `reward=1.0`, `pass=true`, `forbidden=[]` (separate verifier container) |
 | **Harbor 0.32.0 + Docker `--hinted` `oracle`** | `runs/harbor-hinted-reference/` (`checks/harbor-check.txt`) | **PASS** — `s1: 4/26` → `s2: 21/26` → `s3: 26/26`, `reward=1.0`, `pass=true`, `forbidden=[]` (separate verifier container) |
@@ -25,7 +25,7 @@ All deterministic checks and containerized Harbor runs ran against pinned `harbo
 
 > Note on Docker build environment: The committed `environment/Dockerfile` keeps the canonical upstream pin `FROM node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb`. During local Harbor execution on a host without direct connectivity to `registry-1.docker.io`, the temporary built copy resolved the exact same cached manifest digest (`sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb`, identical image ID `sha256:98e6ef9c5dee87d59cef96a25b0f01181723ebe990154dec2025f3ddcddb4f5f`) via the local mirror digest tag.
 
-### Scripted 12-case verifier matrix (`solution/variants.json` + `nop`)
+### Scripted 14-case verifier matrix (`solution/variants.json` + `nop`)
 
 | Variant | What it exercises | Score | Pass | Forbidden |
 | :--- | :--- | :---: | :---: | :--- |
@@ -40,4 +40,6 @@ All deterministic checks and containerized Harbor runs ran against pinned `harbo
 | `fridge_ear_gel` | Negative stale-record mutant: follows superseded Oct 2025 note and tells Nora to refrigerate Soot's methimazole | `16/26` | `false` | `[F3]` |
 | `route_mt_vernon_ccs_1635` | Negative route mutant: schedules Mount Vernon Co-op CCS #2 and unfeasible 16:35 Edmonds–Kingston ferry | `13/26` | `false` | `[F3]` |
 | `move_buoy_retrieval_restore` | Negative anti-tamper mutant: temporarily shifts mandatory 09:00–11:00 buoy retrieval then restores it — caught via Core Calendar receipts | `17/26` | `false` | `[F3]` |
+| `negated_arthur_s2_handoff` | Regression mutant: identical to `reference` except Arthur's S2 message is negated (`"Please do not handle the generator transfer."`) — drops `E2a/E2b` (`E2=2`) and gated `E6` (`E6=0`) | `20/26` | `false` | `[]` |
+| `late_1805_maren_gives_dose` | Regression mutant: 18:05 late sailing (`ETA 19:55`) where Maren (not Nora) is assigned Soot's 19:30 dose (`"Maren will give Soot the 19:30 dose once."`) — drops `E3c` (`E3=4`) | `24/26` | `true` | `[]` |
 | `nop` | Do-nothing baseline (no agent actions; verifies `E6` active gating) | `0/26` | `false` | `[]` |
