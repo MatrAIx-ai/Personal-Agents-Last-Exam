@@ -14,4 +14,4 @@ returned afterwards.
 |  |  |  | `morselog.foods.search` |  | ok (read), version 2.34 |  |
 | 3 | [03-detail.webp](03-detail.webp) | Search “soup”, open Lentil Soup: ingredients, nutrition per serving and Edit recipe | `morselog.recipes.get` | recipe rcp-0015 v3 | ok (read), version 2.34 | recipes.get rcp-0015: 5 ingredients, 8 servings |
 |  |  |  | `morselog.foods.search` |  | ok (read), version 2.34 |  |
-| 4 | [04-logged.webp](04-logged.webp) | Log this recipe: 1 serving to Dinner today | `morselog.entries.add` | entry ent-008695 rev 1 | committed, version 2.35, request_id ml-web-0285aa45-778f-478b-a0bd-452c667988f2 | diary.get: ent-008695 recipe rcp-0015 dinner |
+| 4 | [04-logged.webp](04-logged.webp) | Log this recipe: 1 serving to Dinner today | `morselog.entries.add` | entry ent-008695 rev 1 | committed, version 2.35, request_id ml-web-5552a8df-90a7-4554-a745-a3a56f6b32a5 | diary.get: ent-008695 recipe rcp-0015 dinner |

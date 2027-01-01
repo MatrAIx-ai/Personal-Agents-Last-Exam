@@ -17,7 +17,7 @@ catalog.json: 31797 foods, 44850 portions, 22 categories, 94 nutrients, 11,716,5
   menustat-2017: 1703 foods
   must-include foods present: 49 of 49; foods matching "apple": 308
 check: passed
-exit=0 86s
+exit=0 80s
 
 == node tools/build-dri.cjs --check --raw <raw>
 v22.24.0
@@ -30,11 +30,11 @@ exit=0 1s
 
 == node tools/build-met.cjs --check --raw <raw>
 Checked data/met.json: 1111 activities under 22 headings, identical to a rebuild.
-exit=0 0s
+exit=0 1s
 
 == node tools/build-tools.cjs --check
 Checked tools.json, schemas/seed.schema.json, schemas/events.schema.json, schemas/state.schema.json, contribution/contribution.json, fixtures/policies.json (95 tools).
-exit=0 1s
+exit=0 0s
 
 == node tools/generate-seeds.cjs --seed default --check
 {
@@ -228,7 +228,7 @@ exit=0 1s
   }
 }
 PASS: identical bytes, valid seed, all realism rules hold
-exit=0 1s
+exit=0 2s
 
 == node tools/generate-seeds.cjs --users all --check
 how alike two people are, of 4950 pairs: menus 0.123 (median), 0.69 (los-angeles-teodoro-bautista and houston-earl-broussard)
@@ -237,7 +237,7 @@ exit=0 5s
 
 == node tools/coverage.cjs --check
 {"cross_checks":19,"failed":0,"stale":0,"loaded":10473}
-exit=0 15s
+exit=0 14s
 
 == node tools/coverage.cjs --users --check
 checked evidence/coverage/users.{json,md}: 100 seeds loaded through Core, 201520 records
@@ -245,7 +245,7 @@ exit=0 37s
 
 == node tools/lookup-sample.cjs --check
 {"first_list":{"items":604,"found":595,"with_household_unit":566,"first_wording":588,"top_three":557,"mean_nutrients":42,"mean_label_nutrients":12.9},"second_list":{"items":252,"found":218,"with_household_unit":213,"first_wording":216,"top_three":216,"mean_nutrients":19.8,"mean_label_nutrients":11.4}}
-exit=0 10s
+exit=0 9s
 
 == node tools/real-data.cjs --check
 {"check_real_data_exit":0,"foods":31797,"activities":1111,"accounts":100,"account_records":201520,"collected":2090191,"stale_or_failed":0}

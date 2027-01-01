@@ -9,6 +9,6 @@ returned afterwards.
 | # | Screenshot | Action | MCP call | Record / version | Receipt | Readback |
 |---|---|---|---|---|---|---|
 | 1 | [01-start-form.webp](01-start-form.webp) | FAST in the toolbar: 16:8, started at 6:30 this morning | `—` |  |  |  |
-| 2 | [02-running.webp](02-running.webp) | START: the running fast is a row of the day, and the day card says so | `morselog.fasting.start` | fast fast-0038 rev 1 | committed, version 2.6, request_id ml-web-d3f697fe-6346-41ed-9077-49143f699400 | fasting.get: fast-0038, goal 16 h, 2.5 h so far |
+| 2 | [02-running.webp](02-running.webp) | START: the running fast is a row of the day, and the day card says so | `morselog.fasting.start` | fast fast-0038 rev 1 | committed, version 2.6, request_id ml-web-f12013c4-b8db-4e97-b006-80ee32339252 | fasting.get: fast-0038, goal 16 h, 2.5 h so far |
 | 3 | [03-timer.webp](03-timer.webp) | Rail: More, Fasting: the timer on the App’s clock, statistics and history | `—` |  |  |  |
-| 4 | [04-ended.webp](04-ended.webp) | END FAST with a note: it is in the history with its length | `morselog.fasting.end` | fast fast-0038 rev 2 | committed, version 2.7, request_id ml-web-3f7040fc-ade1-495a-9a6c-746f32d5e09f | fasting.list: 38 finished fasts |
+| 4 | [04-ended.webp](04-ended.webp) | END FAST with a note: it is in the history with its length | `morselog.fasting.end` | fast fast-0038 rev 2 | committed, version 2.7, request_id ml-web-e6c9eadd-f3f6-4ea0-b407-5c4519f8ee98 | fasting.list: 38 finished fasts |

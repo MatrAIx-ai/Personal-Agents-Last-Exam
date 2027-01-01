@@ -176,16 +176,16 @@ A control passes when something follows (another address, a dialog, a changed pa
 | dialog of “FAST” | Own lengthFrom 1 to 72 hours | changes the page |
 | dialog of “FAST” | CANCEL | closes the dialog |
 | dialog of “FAST” | START | fasting.start: committed |
-| page | Today, Wed, Nov 18, 2026 | changes the page |
+| page | Today, Wed, Nov 18, 2026 | goes to /dashboard?folded=today (1920, 390 px); changes the page (1280 px) |
 | page | OPEN THE DIARY | goes to /diary/2026-11-18 |
-| page | Energy History | changes the page (1920, 390 px); goes to /dashboard?folded=energy (1280 px) |
+| page | Energy History | goes to /dashboard?folded=energy |
 | page | Show as table | changes the page |
 | page | Energy shown | goes to /dashboard?energy=burned |
 | page | Days shown | goes to /dashboard?energy_days=14 |
-| page | Sleep | changes the page (1920 px); goes to /dashboard?folded=sleep (1280, 390 px) |
+| page | Sleep | goes to /dashboard?folded=sleep (1920, 390 px); changes the page (1280 px) |
 | page | ADD SLEEP | opens “Add Biometric” |
 | page | DEVICES | goes to /more/devices |
-| page | Coach | goes to /dashboard?folded=coach (1920, 1280 px); changes the page (390 px) |
+| page | Coach | goes to /dashboard?folded=coach (1920 px); changes the page (1280, 390 px) |
 | page | ASK THE COACH | opens “Coach” |
 | dialog of “ASK THE COACH” | Close | closes the dialog |
 | dialog of “ASK THE COACH” | How well do I keep my diary? | changes the page |
@@ -196,15 +196,15 @@ A control passes when something follows (another address, a dialog, a changed pa
 | dialog of “ASK THE COACH” | SEND | moves to that part of the page |
 | dialog of “ASK THE COACH” | START OVER | moves to that part of the page |
 | dialog of “ASK THE COACH” | CLOSE | closes the dialog |
-| page | Fasting | changes the page (1920 px); goes to /dashboard?folded=fasting (1280, 390 px) |
+| page | Fasting | changes the page (1920, 1280 px); goes to /dashboard?folded=fasting (390 px) |
 | page | START A FAST | opens “Start a fast” |
 | page | PAST FASTS | goes to /more/fasting |
-| page | Logging Streak | goes to /dashboard?folded=streak |
-| page | Last Week’s Nutrients | goes to /dashboard?folded=week (1920 px); changes the page (1280, 390 px) |
+| page | Logging Streak | goes to /dashboard?folded=streak (1920, 1280 px); changes the page (390 px) |
+| page | Last Week’s Nutrients | goes to /dashboard?folded=week |
 | page | Vitamin D | goes to /trends/charts?period=28&charts=vitamin_d |
 | page | FULL REPORT | goes to /trends/report?from=2026-11-11&to=2026-11-17 |
 | page | SUGGEST FOODS | goes to /foods/suggest |
-| page | Weight Goal | goes to /dashboard?folded=goal |
+| page | Weight Goal | goes to /dashboard?folded=goal (1920, 1280 px); changes the page (390 px) |
 | page | ADD WEIGHT | opens “Add Biometric” |
 | page | CHECK IN | opens “Weekly Check-In” |
 | dialog of “CHECK IN” | Close | closes the dialog |

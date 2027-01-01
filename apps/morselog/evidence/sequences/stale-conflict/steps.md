@@ -9,7 +9,7 @@ returned afterwards.
 | # | Screenshot | Action | MCP call | Record / version | Receipt | Readback |
 |---|---|---|---|---|---|---|
 | 1 | [01-tab-a-open.webp](01-tab-a-open.webp) | Tab A: open the day note and type | `—` |  |  |  |
-| 2 | [02-tab-b-saved.webp](02-tab-b-saved.webp) | Tab B: write and save a different note | `morselog.days.set_note` | day 2026-11-18 rev 9 | committed, version 2.40, request_id ml-web-ec817a67-94d8-4e27-9731-3f16247abcaa | diary.get: note “Written in tab B.” |
-| 3 | [03-tab-a-conflict.webp](03-tab-a-conflict.webp) | Tab A: SAVE NOTE is refused (stale_version) and says so; nothing was overwritten | `morselog.days.set_note` | date 2026-11-18 | stale_version, request_id ml-web-9d9d0f1f-edef-4ca7-8d38-39bda665aa06, nothing applied | diary.get: still tab B’s note |
+| 2 | [02-tab-b-saved.webp](02-tab-b-saved.webp) | Tab B: write and save a different note | `morselog.days.set_note` | day 2026-11-18 rev 9 | committed, version 2.40, request_id ml-web-47fc4f55-9add-4915-b4cb-aa88e67fcc07 | diary.get: note “Written in tab B.” |
+| 3 | [03-tab-a-conflict.webp](03-tab-a-conflict.webp) | Tab A: SAVE NOTE is refused (stale_version) and says so; nothing was overwritten | `morselog.days.set_note` | date 2026-11-18 | stale_version, request_id ml-web-73f41ab8-b766-483b-8032-b9bfdccdf152, nothing applied | diary.get: still tab B’s note |
 | 4 | [04-tab-a-reloaded.webp](04-tab-a-reloaded.webp) | Reload and review: the saved note is shown, the typed text kept | `morselog.diary.get` | exercise  | ok (read), version 2.40 |  |
-| 5 | [05-tab-a-saved.webp](05-tab-a-saved.webp) | SAVE NOTE again with the new version: committed | `morselog.days.set_note` | day 2026-11-18 rev 10 | committed, version 2.41, request_id ml-web-99e37858-256a-4fec-b71f-b1bf5bfab985 | diary.get: note “Written in tab A.” |
+| 5 | [05-tab-a-saved.webp](05-tab-a-saved.webp) | SAVE NOTE again with the new version: committed | `morselog.days.set_note` | day 2026-11-18 rev 10 | committed, version 2.41, request_id ml-web-428bf3ce-e1fc-41a9-89b2-a7fadae60e2b | diary.get: note “Written in tab A.” |

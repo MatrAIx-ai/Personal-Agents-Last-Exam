@@ -8,6 +8,6 @@ returned afterwards.
 
 | # | Screenshot | Action | MCP call | Record / version | Receipt | Readback |
 |---|---|---|---|---|---|---|
-| 1 | [01-completed.webp](01-completed.webp) | Mark day complete on the day card | `morselog.days.complete` | day 2026-11-18 rev 5 | committed, version 2.12, request_id ml-web-8b202fb8-21f5-4699-8243-8ff833f31eb3 | diary.get 2026-11-18: status completed |
+| 1 | [01-completed.webp](01-completed.webp) | Mark day complete on the day card | `morselog.days.complete` | day 2026-11-18 rev 5 | committed, version 2.12, request_id ml-web-910b6b62-328e-4e1f-b4f1-39a7e9a6356f | diary.get 2026-11-18: status completed |
 | 2 | [02-asks-first.webp](02-asks-first.webp) | FOOD on the completed day: the page asks to reopen it before any form opens | `—` |  |  | diary.get: entry count unchanged (24) |
-| 3 | [03-reopened.webp](03-reopened.webp) | Reopen day from the banner | `morselog.days.reopen` | day 2026-11-18 rev 6 | committed, version 2.13, request_id ml-web-ed4c0689-7d44-44b0-a32d-f7661740a790 | diary.get 2026-11-18: status reopened |
+| 3 | [03-reopened.webp](03-reopened.webp) | Reopen day from the banner | `morselog.days.reopen` | day 2026-11-18 rev 6 | committed, version 2.13, request_id ml-web-e8e09fd0-ef40-4583-960b-17ec3178943c | diary.get 2026-11-18: status reopened |

@@ -1,6 +1,6 @@
 # Browser sequences
 
-Written by the browser suite at commit `e903948570ef0b743031ee4aa800a9379201ca31` (package sha256 `3c00364db2a6f84ab4abe734f9d4fe23a784ef918da8d430feb111d40bd5bc48`), on `seeds/default.json`; see [`../runs/README.md`](../runs/README.md#browser). Each folder is one workflow: numbered pictures and `steps.md`, which gives for every step the action, the App calls it made with their replies, and what a separate Agent connection read afterwards.
+Written by the browser suite at commit `e97af5f1221c3dd03a795c4af44c7440b185fa48` (package sha256 `07cdef017c0172e3ffd9e3ecb77861451aab0ca7a70dfce4a373bb92d4d2a46b`), on `seeds/default.json`; see [`../runs/README.md`](../runs/README.md#browser). Each folder is one workflow: numbered pictures and `steps.md`, which gives for every step the action, the App calls it made with their replies, and what a separate Agent connection read afterwards.
 
 Most pictures were made at 1600 × 1000, those of `narrow-windows` at 1280 × 900 and 390 × 844, and a few show only the dialog. They are saved as WebP, at most 1,200 px wide, to keep the folder small ([`../shrink-pictures.sh`](../shrink-pictures.sh)). Everybody in this diary is invented.
 
