@@ -44,7 +44,7 @@ export async function home(ctx) {
       studies.studies.length ? h('div.lobby-studies', {}, studies.studies.slice(0, 3).map(s => link('/study/' + s.id, {class: 'study-card'}, h('h2', {}, s.name),
         h('p', {}, f.plural(s.chapters, 'chapter') + ' • ' + s.visibility), h('time', {}, 'Updated ' + f.date(s.updated_at))))) : null),
     h('aside.lobby-play', {},
-      h('div.lobby-buttons', {}, link('/@/' + ctx.me.id + '?challenge=1', {class: 'button'}, 'Challenge a friend'), link('/analysis', {class: 'button button-empty'}, 'Analysis board'), link('/training', {class: 'button button-empty'}, 'Puzzles')),
+      h('div.lobby-buttons', {}, link('/challenge/new', {class: 'button'}, 'Challenge a friend'), link('/analysis', {class: 'button button-empty'}, 'Analysis board'), link('/training', {class: 'button button-empty'}, 'Puzzles')),
       h('p.lobby-counts', {}, h('strong', {}, String(myTurn)), ' of ', h('strong', {}, String(games.length)), ' games wait for your move'),
       daily ? h('section.box.daily-puzzle', {}, link('/training/daily', {class: 'daily'}, miniBoard(boardAfter(daily.puzzle), sideToPlay(daily.puzzle)), h('span', {}, 'Puzzle of the day'), h('small', {}, (sideToPlay(daily.puzzle) === 'white' ? 'White' : 'Black') + ' to play'))) : null));
 }
@@ -110,7 +110,7 @@ export async function game(ctx, id) {
     h('div.round-board', {}, h('h1.visually-hidden', {}, g.white.display_name + ' vs ' + g.black.display_name), boardEl),
     h('section.round-table', {},
       box(top),
-      h('div.moves', {role: 'log', 'aria-label': 'Moves'}, pairs, result),
+      h('div.moves', {role: 'log', 'aria-label': 'Moves'}, pairs, g.no_moves_note ? h('p.no-moves-note', {}, g.no_moves_note) : null, result),
       offer, controls, confirmSlot, status,
       h('div.analysis-link', {}, g.analysis_locked
         ? h('span.locked', {title: 'Analysis opens when this unassisted game ends.'}, 'Analysis locked until the game ends')
@@ -120,7 +120,8 @@ export async function game(ctx, id) {
 
 function seriesBox(series, opponent, meId) {
   let mine = 0;
-  const rows = series.games.map(x => {
+  const played = series.games.filter(x => x.status !== 'aborted'); // an aborted game has no result to count
+  const rows = played.map(x => {
     const color = x.white.id === meId ? 'white' : 'black';
     const score = !x.winner ? 0.5 : x.winner === color ? 1 : 0;
     mine += score;
@@ -129,7 +130,7 @@ function seriesBox(series, opponent, meId) {
   });
   const half = n => String(Math.floor(n)) + (n % 1 ? '½' : '');
   return h('section.box.series', {}, h('h2', {}, 'Your games with ' + opponent.display_name),
-    series.games.length ? [h('p.series-score', {}, 'You ' + half(mine) + ' – ' + half(series.games.length - mine) + ' ' + opponent.display_name + ' in the last ' + f.plural(series.games.length, 'game')),
+    played.length ? [h('p.series-score', {}, 'You ' + half(mine) + ' – ' + half(played.length - mine) + ' ' + opponent.display_name + ' in the last ' + f.plural(played.length, 'game')),
       h('ul.list.series-games', {}, rows)] : h('p.empty', {}, 'No finished games yet.'));
 }
 
@@ -183,7 +184,7 @@ export async function analysis(ctx) {
   }
   const pgn = gameView ? h('label.pgn', {}, h('span', {}, 'PGN'), h('textarea', {readonly: true, rows: 4, spellcheck: 'false', 'aria-label': 'PGN'},
     '[White "' + gameView.white.display_name + '"]\n[Black "' + gameView.black.display_name + '"]\n[Result "' + (gameView.result || '*') + '"]\n\n' +
-    gameView.moves.map((m, i) => (i % 2 === 0 ? (i / 2 + 1) + '. ' : '') + m.san).join(' ') + ' ' + (gameView.result || '*'))) : null;
+    gameView.moves.map((m, i) => (i % 2 === 0 ? (i / 2 + 1) + '. ' : '') + m.san).join(' ') + (gameView.no_moves_note ? '{ ' + gameView.no_moves_note + ' }' : '') + ' ' + (gameView.result || '*'))) : null;
   const view = h('div.analyse', {}, h('h1.visually-hidden', {}, 'Analysis board'),
     h('aside.analyse-meta', {}, h('section.analyse-game.box', {}, gameView ? link('/game/' + gameView.id, {}, gameView.white.display_name + ' – ' + gameView.black.display_name) : 'Free analysis')),
     h('div.analyse-main', {}, boardWrap, status,

@@ -172,12 +172,24 @@ function exportPgn(data, game) {
   if (game.status !== 'started' && game.status !== 'playing') headers.push(['Termination', terminationText(game)]);
   const parts = [];
   sans(game).forEach((san, i) => { if (i % 2 === 0) parts.push((i / 2 + 1) + '.'); parts.push(san); });
+  const note = noMovesNote(game);
+  if (note) parts.push('{ ' + note + ' }');
   parts.push(game.result);
   const lines = [];
   let line = '';
   for (const token of parts) { if ((line + ' ' + token).trim().length > 79) { lines.push(line.trim()); line = ''; } line += ' ' + token; }
   if (line.trim()) lines.push(line.trim());
   return headers.map(([k, v]) => '[' + k + ' "' + String(v).replace(/"/g, "'") + '"]').join('\n') + '\n\n' + lines.join('\n') + '\n';
+}
+
+// A finished game with no moves shows the starting position; say why, in words, on the page and in the PGN.
+function noMovesNote(game) {
+  if (game.moves.length || isOngoing(game) || game.status === 'aborted') return null;
+  if (game.archived) return 'The moves of this game are not included in this data.';
+  const loser = game.winner === 'white' ? 'Black' : 'White';
+  if (game.status === 'outoftime') return 'No moves were played: ' + loser + ' lost on time before the first move.';
+  if (game.status === 'resign') return 'No moves were played: ' + loser + ' resigned before the first move.';
+  return 'No moves were played.';
 }
 
 function terminationText(game) {
@@ -253,4 +265,4 @@ function notify(data, row) {
 }
 
 module.exports = {sans, colorOf, other, toMove, isOngoing, deadline, lastMoveAt, perfRating, finish, previewResign, settle, applyMove, newGame,
-  assertUnlocked, isLocked, lockedGames, exportPgn, terminationText, swissStatus, standings, enterable, conditionFailures, reminders, notify, me};
+  assertUnlocked, isLocked, lockedGames, exportPgn, noMovesNote, terminationText, swissStatus, standings, enterable, conditionFailures, reminders, notify, me};

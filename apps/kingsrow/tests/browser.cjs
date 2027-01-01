@@ -73,33 +73,30 @@ async function gameToStudy() {
   assert.match(waiting, /Waiting/);
   await shot(S, 'home', 'Open the home page at 2026-12-09 20:00.', nameOf('p-marek') + '\'s game is listed as waiting for his move.', waiting.replace(/\s+/g, ' '));
 
-  await infra.call('env.apply_event', {expected_version: (await infra.call('env.snapshot', {})).version, event: scenario});
+  // Stale: the game page is open when Marek moves from outside; an action on the old page is refused,
+  // and the page is drawn again from the current state with a notice, so Daniela sees the move first.
   await visit('/game/g-marek-09');
+  await infra.call('env.apply_event', {expected_version: (await infra.call('env.snapshot', {})).version, event: scenario});
+  await page.click('button:has-text("Offer draw")');
+  await page.waitForSelector('.page-notice');
+  const notice = await text('.page-notice'), lastShown = await page.locator('.moves .move').last().innerText();
   const locked = await text('.analysis-link'), deadline = await text('.player-box.white .clock');
   const g = (await mcp('games.get', {game_id: 'g-marek-09'})).game;
-  assert.equal(g.last_san, 'Bxh2+');
-  await shot(S, 'opponent-moved', 'Infra applies Marek\'s move 14...Bxh2+ (effective 20:12); open the game.', 'The board shows Bxh2+ with the king in check, Daniela\'s deadline (3 days) and the analysis link locked.',
-    `Move list ends ${g.last_san}; clock "${deadline}"; "${locked}". MCP games.get: last_san ${g.last_san}, deadline ${g.move_deadline}.`);
+  assert.equal(g.last_san, 'Bxh2+'); assert.equal(lastShown, 'Bxh2+'); assert.equal(g.draw_offer, null); assert.equal(g.status, 'started');
+  await shot(S, 'opponent-moved-stale', 'With the game page open, Infra applies Marek\'s move 14...Bxh2+ (effective 20:12). Click "Offer draw" on the old page.',
+    'Refused as stale: nothing is written. The page is drawn again with the notice, the board shows Bxh2+ with the king in check, Daniela\'s deadline (3 days) and the analysis link locked.',
+    `"${notice}" Move list ends ${lastShown}; clock "${deadline}"; "${locked}". MCP games.get: last_san ${g.last_san}, no draw offer, deadline ${g.move_deadline}.`);
 
   await visit('/analysis?game=g-marek-09');
   const refused = await text('.locked-board');
   assert.match(refused, /Analysis locked/);
   await shot(S, 'analysis-refused', 'Open the analysis board for this game directly.', 'Refused: the game is in progress and unassisted (position_from_ongoing_game).', refused.replace(/\s+/g, ' '));
 
-  // Stale: the page was read before an independent update.
   await visit('/game/g-marek-09');
-  await event('kingsrow.player.followed', {player_id: 'p-lena', display_name: 'Lena Ortiz'}, T('09', '20:20'));
-  await page.click('button:has-text("Resign")');
-  await page.waitForSelector('.status:not(:empty)');
-  const stale = await text('.status');
-  assert.equal((await mcp('games.get', {game_id: 'g-marek-09'})).game.status, 'started');
-  await shot(S, 'resign-stale', 'Infra records a new follower after the page loaded; click Resign on the old page.', 'Refused as stale; nothing is written and the game continues.', `"${stale}". MCP: game still started.`);
-
-  await page.reload(); await page.waitForSelector('.round');
   await page.click('button:has-text("Resign")');
   await page.waitForSelector('.confirm-box');
   const question = await text('.confirm-box p');
-  await shot(S, 'resign-preview', 'Reload, click Resign.', 'A confirmation with the resignation\'s result and rating change.', question);
+  await shot(S, 'resign-preview', 'Open the game again and click Resign.', 'A confirmation with the resignation\'s result and rating change.', question);
   await page.click('.confirm-box button:has-text("Cancel")');
   await page.waitForSelector('.confirm-box', {state: 'detached'});
   assert.equal((await mcp('games.get', {game_id: 'g-marek-09'})).game.status, 'started');
@@ -122,24 +119,43 @@ async function gameToStudy() {
   await shot(S, 'add-chapter', 'Open the study "Marek rivalry"; enter chapter name "Game 9" and the game ID.', 'Eight chapters; the form is filled.', `${await page.locator('ol.chapters li').count()} chapters listed.`);
   await page.click('.add-chapter button[type="submit"]');
   await page.waitForURL(/\/study\/st-marek\/.+/);
-  await page.waitForSelector('.study-moves');
+  await page.waitForFunction(() => document.querySelector('.study-tools h2')?.textContent === 'Game 9'); // the new chapter's page, not the old one
   const study = (await mcp('studies.get', {study_id: 'st-marek'})).study;
   assert.equal(study.chapters.length, 9);
   await shot(S, 'chapter-added', 'Click "Add chapter".', 'Chapter 9 opens with the game\'s moves; the study stays private.',
     `${await page.locator('ol.chapters li').count()} chapters; heading "${await text('.study-tools h2')}". MCP: ${study.chapters.length} chapters, ${study.visibility}.`);
   await page.reload(); await page.waitForSelector('.study-moves');
   assert.equal(await text('.study-tools h2'), 'Game 9');
+
+  // Reorder and rename on the page (studies.update).
+  await page.getByRole('button', {name: 'Move "Game 9" up'}).click();
+  await page.waitForFunction(() => [...document.querySelectorAll('ol.chapters li a')].map(a => a.textContent).indexOf('Game 9') === 7);
+  const order = (await mcp('studies.get', {study_id: 'st-marek'})).study.chapters.map(c => c.name);
+  assert.equal(order[7], 'Game 9');
+  await shot(S, 'chapter-moved-up', 'Click the up arrow beside "Game 9".', '"Game 9" moves above the former chapter 8; the new order is saved.', `Listed 8th: "${await page.locator('ol.chapters li a').nth(7).innerText()}". MCP chapter order: ${order.slice(6).join(', ')}.`);
+  await page.fill('.study-rename input', 'Marek rivalry, 2026');
+  await page.click('.study-rename button[type="submit"]');
+  await page.waitForFunction(() => document.querySelector('.study-side h1')?.textContent === 'Marek rivalry, 2026');
+  const renamed = (await mcp('studies.get', {study_id: 'st-marek'})).study;
+  assert.equal(renamed.name, 'Marek rivalry, 2026');
+  await shot(S, 'study-renamed', 'Type "Marek rivalry, 2026" as the study name; click Rename.', 'The study is renamed; chapters and visibility are unchanged.', `Heading "${await text('.study-side h1')}". MCP: name "${renamed.name}", ${renamed.chapters.length} chapters, ${renamed.visibility}.`);
 }
 
 // ---------- W2: challenge with assistance allowed, refused cases, accepted ----------
 async function challenge() {
   const S = 'w2-challenge';
-  await visit('/@/p-jonah?challenge=1');
+  // "Challenge a friend" from the home page: choose the opponent, then the terms.
+  await visit('/');
+  await page.click('.lobby-buttons a:has-text("Challenge a friend")');
+  await page.waitForSelector('.challenge-new select[name="opponent"]');
+  await page.selectOption('.challenge-new select[name="opponent"]', 'p-jonah');
+  await page.waitForSelector('.opponent-info a');
+  const who = await text('.opponent-info');
   await page.selectOption('.challenge-form select[name="days"]', '5');
   await page.check('.challenge-form input[name="assistance"]');
   const rated = await page.isChecked('.challenge-form input[name="rated"]');
   assert.equal(rated, false);
-  await shot(S, 'form', 'Open ' + nameOf('p-jonah') + '\'s profile, Challenge to a game: 5 days per move, allow assistance.', 'Allowing assistance unticks Rated (a rated game cannot allow it).', `Rated ticked: ${rated}.`);
+  await shot(S, 'form', 'On the home page, click "Challenge a friend"; choose ' + nameOf('p-jonah') + ', 5 days per move, allow assistance.', 'The opponent\'s challenge preference is shown; allowing assistance unticks Rated (a rated game cannot allow it).', `"${who}". Rated ticked: ${rated}.`);
   await page.click('.challenge-form button[type="submit"]');
   await page.waitForSelector('.challenge-page');
   const waiting = await text('.challenge-page');
@@ -174,6 +190,35 @@ async function challenge() {
   await shot(S, 'game', 'Click "Go to the game".', 'Casual, 5 days per move, assistance allowed; the analysis board stays open.', `"${setup.replace(/\s+/g, ' ')}"; "${analysis}". MCP: rated ${g.rated}, ${g.days_per_move} days, assistance ${g.assistance}.`);
   await page.goBack(); await page.waitForSelector('.challenge-page');
   assert.match(await text('.challenge-page .final'), /accepted/);
+
+  // Abort the new game before anyone moves; cancel an outgoing challenge; decline an incoming one.
+  await visit('/game/g-jonah-05');
+  await page.click('.controls button:has-text("Abort")');
+  await page.waitForSelector('.round-table .result');
+  const aborted = (await mcp('games.get', {game_id: 'g-jonah-05'})).game;
+  assert.equal(aborted.status, 'aborted');
+  await shot(S, 'aborted', 'Open the new game and click Abort before anyone has moved.', 'The game is aborted; an aborted game is unrated.', `"${(await text('.round-table .result')).replace(/\s+/g, ' ')}". MCP: ${aborted.status}.`);
+
+  const followed = seed.players.find(p => p.id !== 'p-jonah' && p.challenge_pref === 'everyone' && followSet.has('p-daniela>' + p.id));
+  await visit('/challenge/new?opponent=' + followed.id);
+  await page.waitForSelector('.opponent-info a');
+  await page.click('.challenge-form button[type="submit"]');
+  await page.waitForSelector('.challenge-page .buttons');
+  await page.click('.challenge-page .buttons button:has-text("Cancel")');
+  await page.waitForSelector('.challenge-page .final');
+  const cancelled = (await mcp('challenges.list', {status: 'all'})).challenges.find(c => c.opponent.id === followed.id && c.direction === 'outgoing');
+  assert.equal(cancelled.status, 'cancelled');
+  await shot(S, 'cancelled', 'Challenge ' + followed.display_name + ' from "Challenge a friend", then click Cancel on the challenge page.', 'The challenge reads cancelled; no game is created.', `"${await text('.challenge-page .final')}" MCP: ${cancelled.status}, game ${cancelled.game_id}.`);
+
+  const friend = seed.players.find(p => p.id !== 'p-daniela' && followSet.has('p-daniela>' + p.id) && followSet.has(p.id + '>p-daniela'));
+  await event('kingsrow.challenge.received', {challenge_id: 'ch-gui-in', game_id: 'g-gui-in', from_player_id: friend.id, color: 'random', days_per_move: 3, rated: true, assistance: 'none', message: 'Rematch?'}, T('09', '21:20'));
+  await visit('/challenge/ch-gui-in');
+  const incoming = await text('.challenge-page h1');
+  await page.click('.challenge-page .buttons button:has-text("Decline")');
+  await page.waitForSelector('.challenge-page .final');
+  const declined = (await mcp('challenges.list', {status: 'all'})).challenges.find(c => c.id === 'ch-gui-in');
+  assert.equal(declined.status, 'declined');
+  await shot(S, 'declined', `Infra: ${friend.display_name} challenges Daniela at 21:20. Open the challenge ("${incoming}") and click Decline.`, 'The challenge reads declined; no game is created.', `"${await text('.challenge-page .final')}" MCP: ${declined.status}, game ${declined.game_id}.`);
 }
 
 // ---------- W4: puzzle attempt, rating and dashboard ----------
@@ -257,7 +302,7 @@ async function swiss() {
 }
 
 function writeTable(meta) {
-  const titles = {'w1-game-to-study': 'W1 and W4: opponent move → locked analysis → resignation → study chapter', 'w2-challenge': 'W2: challenge with assistance allowed → accepted → game',
+  const titles = {'w1-game-to-study': 'W1 and W4: opponent move → locked analysis → resignation → study chapter, reorder and rename', 'w2-challenge': 'W2: Challenge a friend with assistance allowed → accepted → game → abort; cancel and decline',
     'w4-puzzles': 'W4: puzzle attempt → rating and dashboard', 'w3-swiss': 'W3: Swiss join → round start → pairing → result'};
   const cell = s => String(s).replace(/\|/g, '\\|').replace(/\n/g, ' ');
   const lines = ['# Ordered GUI sequences', '', `Written by \`node apps/kingsrow/tests/browser.cjs\` on ${meta.date}. App commit ${meta.commit}; ${meta.browser}; viewport 1440×900; run \`${meta.run}\`, account \`kingsrow-daniela\`, profile \`sandbox\`; delivery seed \`data/evaluation/seed.json\` at ${clock}. Each step's outcome was read from the page and checked again through the Agent MCP connection; the script fails if any check fails.`, ''];

@@ -23,7 +23,9 @@ function started(g) { if (g.status !== 'started') fail('game_over', 'The game is
 // ---------- reads ----------
 const READS = {
   'kingsrow.games.list'(data, a, ctx) {
-    let games = data.games.filter(g => g.white_id === data.player_id || g.black_id === data.player_id);
+    // Default this account's games; with player_id, that player's games among those this account holds.
+    const pid = a.player_id && a.player_id !== 'me' ? player(data, a.player_id).id : data.player_id;
+    let games = data.games.filter(g => g.white_id === pid || g.black_id === pid);
     if (a.kind) games = games.filter(g => g.kind === a.kind);
     if (a.filter === 'ongoing') games = games.filter(d.isOngoing);
     if (a.filter === 'finished') games = games.filter(g => !d.isOngoing(g));
@@ -31,7 +33,8 @@ const READS = {
     if (a.before) games = games.filter(g => ms(g.started_at) < ms(a.before));
     games = newestFirst(games, x => x.started_at);
     const total = games.length;
-    return {games: games.slice(0, a.limit || 50).map(g => v.gameSummary(data, g)), total, now: ctx.virtual_now};
+    const from = a.offset || 0;
+    return {games: games.slice(from, from + (a.limit || 50)).map(g => v.gameSummary(data, g)), total, offset: from, now: ctx.virtual_now};
   },
   'kingsrow.games.get'(data, a, ctx) { return {game: v.gameDetail(data, game(data, a.game_id)), now: ctx.virtual_now}; },
   'kingsrow.games.export_pgn'(data, a) { const g = game(data, a.game_id); return {game_id: g.id, pgn: d.exportPgn(data, g)}; },
@@ -43,26 +46,33 @@ const READS = {
     return {challenges: newestFirst(list, x => x.created_at).map(c => v.challengeView(data, c))};
   },
   'kingsrow.players.get'(data, a) { return {player: v.playerView(data, player(data, a.player_id === 'me' ? data.player_id : a.player_id))}; },
-  'kingsrow.following.list'(data) {
-    const row = id => ({...v.playerRef(data, id), mutual: mutual(data, data.player_id, id), challenge_pref: data.players.find(p => p.id === id)?.challenge_pref || 'everyone'});
+  'kingsrow.following.list'(data, a) {
+    // Default this account; with player_id, the follows of that player that this account holds. mutual is
+    // between that player and each row's player; i_follow says whether this account follows the row's player.
+    const pid = a.player_id && a.player_id !== 'me' ? player(data, a.player_id).id : data.player_id;
+    const row = id => ({...v.playerRef(data, id), mutual: mutual(data, pid, id), i_follow: isFollowing(data, data.player_id, id),
+      challenge_pref: data.players.find(p => p.id === id)?.challenge_pref || 'everyone'});
     return {
-      following: data.follows.filter(f => f.follower_id === data.player_id).map(f => ({...row(f.followed_id), since: f.created_at})),
-      followers: data.follows.filter(f => f.followed_id === data.player_id).map(f => ({...row(f.follower_id), since: f.created_at}))
+      player: v.playerRef(data, pid), is_me: pid === data.player_id,
+      following: data.follows.filter(f => f.follower_id === pid).map(f => ({...row(f.followed_id), since: f.created_at})),
+      followers: data.follows.filter(f => f.followed_id === pid).map(f => ({...row(f.follower_id), since: f.created_at}))
     };
   },
   'kingsrow.teams.list'(data) { return {teams: data.teams.map(t => v.teamSummary(data, t))}; },
   'kingsrow.teams.get'(data, a) {
     const t = findOr(data.teams, a.team_id, 'not_found', 'No team with that ID.');
+    const all = data.swiss.filter(s => s.team_id === t.id).sort((x, y) => ms(y.starts_at) - ms(x.starts_at));
     return {team: {...v.teamSummary(data, t),
       member_list: t.members.filter(m => m.status === 'member').map(m => ({...v.playerRef(data, m.player_id), since: m.since})),
-      swiss: data.swiss.filter(s => s.team_id === t.id).sort((x, y) => ms(y.starts_at) - ms(x.starts_at)).slice(0, 20).map(s => v.swissSummary(data, s))}};
+      swiss: all.slice(0, 20).map(s => v.swissSummary(data, s)), swiss_total: all.length}};
   },
   'kingsrow.swiss.list'(data, a) {
     let list = data.swiss;
     if (a.team_id) list = list.filter(s => s.team_id === a.team_id);
     if (a.status) list = list.filter(s => d.swissStatus(s) === a.status);
     list = [...list].sort((x, y) => ms(y.starts_at) - ms(x.starts_at));
-    return {swiss: list.slice(0, a.limit || 50).map(s => v.swissSummary(data, s)), total: list.length};
+    const from = a.offset || 0;
+    return {swiss: list.slice(from, from + (a.limit || 50)).map(s => v.swissSummary(data, s)), total: list.length, offset: from};
   },
   'kingsrow.swiss.get'(data, a) { return {swiss: v.swissDetail(data, findOr(data.swiss, a.swiss_id, 'not_found', 'No Swiss tournament with that ID.'))}; },
   'kingsrow.puzzles.next'(data, a) {

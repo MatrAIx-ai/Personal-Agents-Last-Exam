@@ -12,12 +12,13 @@ Node.js 18 or later; nothing to install for the App itself.
 
 ```sh
 cd apps/kingsrow
-npm test                 # App-only business tests (23)
+npm test                 # App-only business tests (25)
 npm run test:mcp         # real MCP through this checkout's runtime: request IDs, stale versions, events, reset
 npm run example          # applies examples/scenario.json to the fixture
 npm run check            # generated tools/schemas, coverage, real-data evidence and puzzle catalogue match the committed files
 npm run check:dataset    # replays every game, puzzle and chapter in the seed and partitions; size limit 1.8 MiB
 npm run test:browser     # GUI sequences in Chromium on the delivery seed (needs `npm ci` and Playwright at the root)
+npm run test:responsive  # the main pages at 1280, 1024, 900, 768 and 390 px: nothing wider than the window
 ```
 
 From the repository root:
@@ -31,7 +32,7 @@ The second command starts the shared Web Host on the App fixture and prints an a
 
 ## What the App holds
 
-One account (`account_id` `kingsrow-daniela`) and what it can see: players, follows, games, challenges, teams, Swiss events, puzzles and attempts, studies and notifications. The 42 tools (18 reads, 24 writes) and 10 event types are in `tools.json` and `schemas/events.schema.json`; both are generated from `dev/defs.cjs` (`npm run build`).
+One account (`account_id` `kingsrow-daniela`) and what it can see: players, follows, games, challenges, teams, Swiss events, puzzles and attempts, studies and notifications. The 42 tools (18 reads, 24 writes) and 10 event types are in `tools.json` and `schemas/events.schema.json`; both are generated from `dev/defs.cjs` (`npm run build`). Long lists return `total` and page with `offset` and `limit` (`games.list`, `swiss.list`), and `games.list` and `following.list` take a `player_id` to read another player's games and follows.
 
 | Workflow | Agent tools | Infra events |
 | --- | --- | --- |
@@ -54,7 +55,7 @@ Rules come from Lichess's source code (lila, commit `f81c7271`), cited in `src/c
 
 | File | What it holds |
 | --- | --- |
-| `seed.json` (1.6 MiB) | The default seed at 2026-12-09 20:00 Chicago: every correspondence game, challenge, study and follow; every Swiss event (final standings for those before 2026-11-25); Daniela's own Swiss games (moves of those before 2025-12-09 are in the partitions); daily puzzles since 2026-09-10 with her attempts; 150 pool puzzles |
+| `seed.json` (1.7 MiB) | The default seed at 2026-12-09 20:00 Chicago: every correspondence game, challenge, study and follow; every Swiss event (final standings for those before 2026-11-25); all of Daniela's own Swiss games, with their moves; daily puzzles since 2026-09-10 with her attempts; 150 pool puzzles |
 | `partitions/swiss-<quarter>.json` | Full pairing tables and every round game of one quarter's Swiss events |
 | `partitions/puzzles-<half>.json` | Daily puzzles and attempts of one half-year |
 | `partitions/puzzle-pool.json` | The rest of the puzzle pool |

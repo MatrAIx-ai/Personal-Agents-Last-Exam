@@ -39,10 +39,14 @@ PAGES = [
 
 # Lichess hides its top bar once the window scrolls down (class "hide" on #top). Two captures were saved scrolled;
 # facts and pictures are taken at the top of the page, where the bar shows, so it is shown before measuring.
+# Without its slide-in transition, so that the bar is in place however soon it is measured.
 UNHIDE = r"""() => {
   const top = document.querySelector('header#top.hide');
-  if (top) top.classList.remove('hide', 'scrolled');
-  return !!top;
+  if (!top) return false;
+  top.style.transition = 'none';
+  top.classList.remove('hide', 'scrolled');
+  void top.offsetHeight;
+  return true;
 }"""
 
 # Blur every username and picture people uploaded: profile links, elements whose class names a user (user links,

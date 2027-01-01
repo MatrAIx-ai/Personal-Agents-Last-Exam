@@ -48,7 +48,7 @@ function gameDetail(data, game) {
     moves: (s => game.moves.map((uci, i) => ({ply: i + 1, uci, san: s[i], played_at: (game.move_times || [])[i] || null})))(d.sans(game)),
     last_san: game.moves.length ? d.sans(game)[game.moves.length - 1] : null,
     in_check: check, legal_moves: legal, draw_offer: game.draw_offer,
-    termination: d.isOngoing(game) ? null : d.terminationText(game),
+    termination: d.isOngoing(game) ? null : d.terminationText(game), no_moves_note: d.noMovesNote(game),
     analysis_locked: d.isLocked(data, game), version_tag: game.rev
   };
 }
@@ -78,7 +78,7 @@ function playerView(data, p) {
     i_follow: isFollowing(data, data.player_id, p.id), follows_me: isFollowing(data, p.id, data.player_id),
     followers: data.follows.filter(f => f.followed_id === p.id).length,
     following: data.follows.filter(f => f.follower_id === p.id).length,
-    recent_games: recent
+    recent_games: recent, games: data.games.filter(g => g.white_id === p.id || g.black_id === p.id).length
   };
 }
 

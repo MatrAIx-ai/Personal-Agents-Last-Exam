@@ -1,13 +1,17 @@
 [
   {
     "name": "kingsrow.games.list",
-    "description": "List this account's games, newest first. Correspondence games show the move deadline; Swiss round games are read-only.",
+    "description": "List games, newest first: this account's by default, or with player_id the games of another player that this account holds. total counts every match; page through them with offset and limit. Correspondence games show the move deadline; Swiss round games are read-only.",
     "read_only": true,
     "scope": "kingsrow.games.list",
     "resource_target": "current account",
     "inputSchema": {
       "type": "object",
       "properties": {
+        "player_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
         "filter": {
           "type": "string",
           "enum": [
@@ -30,6 +34,10 @@
         "before": {
           "type": "string",
           "format": "date-time"
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0
         },
         "limit": {
           "type": "integer",
@@ -78,6 +86,10 @@
           "type": "integer",
           "minimum": 0
         },
+        "offset": {
+          "type": "integer",
+          "minimum": 0
+        },
         "now": {
           "type": "string",
           "format": "date-time"
@@ -89,6 +101,7 @@
         "version",
         "games",
         "total",
+        "offset",
         "now"
       ],
       "additionalProperties": false
@@ -298,7 +311,7 @@
   },
   {
     "name": "kingsrow.players.get",
-    "description": "Read a player profile: ratings, challenge preference, follow relations and recent finished games. \"me\" reads this account's own player.",
+    "description": "Read a player profile: ratings, challenge preference, follow relations, the 10 most recent finished games and the count of their games (games.list with player_id lists them). \"me\" reads this account's own player.",
     "read_only": true,
     "scope": "kingsrow.players.get",
     "resource_target": "current account",
@@ -357,13 +370,18 @@
   },
   {
     "name": "kingsrow.following.list",
-    "description": "List the players this account follows and its followers; mutual follows are friends.",
+    "description": "List the players a player follows and their followers: this account by default, or player_id. Mutual follows are friends; i_follow says whether this account follows each listed player.",
     "read_only": true,
     "scope": "kingsrow.following.list",
     "resource_target": "current account",
     "inputSchema": {
       "type": "object",
-      "properties": {},
+      "properties": {
+        "player_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        }
+      },
       "required": [],
       "additionalProperties": false
     },
@@ -394,6 +412,12 @@
           ],
           "additionalProperties": false
         },
+        "player": {
+          "type": "object"
+        },
+        "is_me": {
+          "type": "boolean"
+        },
         "following": {
           "type": "array",
           "items": {
@@ -413,6 +437,8 @@
         "status",
         "app_id",
         "version",
+        "player",
+        "is_me",
         "following",
         "followers"
       ],
@@ -477,7 +503,7 @@
   },
   {
     "name": "kingsrow.teams.get",
-    "description": "Read one team: description, leaders, members and its recent Swiss tournaments.",
+    "description": "Read one team: description, leaders, members, its 20 most recent Swiss tournaments and swiss_total; swiss.list with team_id lists them all.",
     "read_only": true,
     "scope": "kingsrow.teams.get",
     "resource_target": "current account",
@@ -536,7 +562,7 @@
   },
   {
     "name": "kingsrow.swiss.list",
-    "description": "List Swiss tournaments, newest first, optionally by team or status.",
+    "description": "List Swiss tournaments, newest first, optionally by team or status. total counts every match; page through them with offset and limit.",
     "read_only": true,
     "scope": "kingsrow.swiss.list",
     "resource_target": "current account",
@@ -554,6 +580,10 @@
             "started",
             "finished"
           ]
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0
         },
         "limit": {
           "type": "integer",
@@ -601,6 +631,10 @@
         "total": {
           "type": "integer",
           "minimum": 0
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0
         }
       },
       "required": [
@@ -608,7 +642,8 @@
         "app_id",
         "version",
         "swiss",
-        "total"
+        "total",
+        "offset"
       ],
       "additionalProperties": false
     }

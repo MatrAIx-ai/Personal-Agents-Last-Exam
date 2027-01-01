@@ -57,15 +57,27 @@ export async function study(ctx, id, chapterId) {
   const pgnBox = h('textarea.pgn', {rows: '8', 'aria-label': 'Chapter PGN'}, chapter.pgn);
   const chapterName = h('input', {type: 'text', placeholder: 'Chapter name', maxlength: '100'});
   const source = h('input', {type: 'text', placeholder: 'Game ID, PGN or FEN'});
+  const rename = h('input', {type: 'text', name: 'study-name', required: true, maxlength: '100', value: s.name, 'aria-label': 'Study name'});
+  const move = (i, by) => {
+    const order = s.chapters.map(c => c.id);
+    [order[i], order[i + by]] = [order[i + by], order[i]];
+    act('studies.update', {chapter_order: order});
+  };
   show(ply);
   return h('div.study', {},
     h('aside.study-side.box', {}, h('h1', {}, s.name), h('p.muted', {}, s.visibility + ' • ' + f.plural(s.chapters.length, 'chapter')),
-      h('ol.chapters', {}, s.chapters.map(c => h('li', {class: c.id === chapter.id ? 'active' : ''}, link('/study/' + s.id + '/' + c.id, {}, c.name)))),
+      // Chapters in study order; the arrows move a chapter up or down (studies.update, chapter_order).
+      h('ol.chapters', {}, s.chapters.map((c, i) => h('li', {class: c.id === chapter.id ? 'active' : ''}, link('/study/' + s.id + '/' + c.id, {}, c.name),
+        s.chapters.length > 1 ? h('span.reorder', {},
+          h('button', {type: 'button', 'aria-label': 'Move "' + c.name + '" up', title: 'Move up', disabled: i === 0, onclick: () => move(i, -1)}, '▲'),
+          h('button', {type: 'button', 'aria-label': 'Move "' + c.name + '" down', title: 'Move down', disabled: i === s.chapters.length - 1, onclick: () => move(i, 1)}, '▼')) : null))),
       h('form.add-chapter', {onsubmit: e => {
         e.preventDefault();
         const v = source.value.trim(), arg = /^[A-Za-z0-9][A-Za-z0-9_.:-]*$/.test(v) ? {game_id: v} : v.split('/').length === 8 ? {fen: v} : v ? {pgn: v} : {};
         act('studies.add_chapter', {name: chapterName.value.trim() || 'Chapter ' + (s.chapters.length + 1), ...arg}, r => '/study/' + s.id + '/' + r.chapter_id);
       }}, h('h2', {}, 'Add a chapter'), chapterName, source, h('button.button', {type: 'submit'}, 'Add chapter')),
+      h('form.study-rename', {onsubmit: e => { e.preventDefault(); const name = rename.value.trim(); if (name && name !== s.name) act('studies.update', {name}); }},
+        h('h2', {}, 'Study name'), h('div.row', {}, rename, h('button.button.button-empty', {type: 'submit'}, 'Rename'))),
       h('div.study-settings', {}, h('label', {}, 'Visibility ', h('select', {onchange: e => act('studies.update', {visibility: e.target.value})},
         ['private', 'unlisted', 'public'].map(v => h('option', {value: v, selected: v === s.visibility}, v)))),
         h('button.button.button-empty.danger', {type: 'button', onclick: async () => {

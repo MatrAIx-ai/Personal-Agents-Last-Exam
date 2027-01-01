@@ -10,7 +10,7 @@
 // its 14 days ran out); ratings are taken from each player's last rated game (and Daniela's
 // puzzle rating from her last rated attempt) before T, with today's deviation and volatility.
 // Size rules as for the default seed: full Swiss tables for the last 14 days, final standings
-// before that, Daniela's own Swiss games only, moves archived for those older than a year,
+// before that, Daniela's own Swiss games only (all with their moves),
 // puzzles and attempts of the last 90 days plus 150 pool puzzles. T may not fall inside a
 // Swiss event (Thursday evenings, Chicago time).
 const fs = require('node:fs'), path = require('node:path');
@@ -70,7 +70,7 @@ for (const g of allGames) {
   if (g.kind === 'swiss') {
     if (!swiss.some(s => s.id === g.swiss_id) || !before(g.ended_at)) continue;
     if (!fullTables.has(g.swiss_id) && !mine(g)) continue;
-    games.push(!fullTables.has(g.swiss_id) && at(g.started_at) < T - 365 * DAY ? {...g, moves: [], fen: chess.START, archived: true} : g);
+    games.push(g);
     continue;
   }
   if (before(g.ended_at)) { games.push(g); continue; }

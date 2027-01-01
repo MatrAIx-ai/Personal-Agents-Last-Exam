@@ -2,7 +2,6 @@
 // Assembles the default seed, partitions, manifest and coverage from build_dataset.cjs.
 const fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const B = require('./build_dataset.cjs');
-const chess = require('../../src/chesslib.cjs');
 const glicko = require('../../src/glicko.cjs');
 const fixture = require('../../fixtures/smoke.json');
 const LIMIT = 1.8 * 1024 * 1024;
@@ -120,7 +119,7 @@ function main() {
   // ---------- seed and partitions ----------
   const swissAll = [...rapid, ...blitz];
   const games = new Map(B.allGames.map(g => [g.id, g]));
-  const recentCut = Date.parse('2026-11-25T00:00:00Z'), archiveCut = Date.parse('2025-12-09T00:00:00Z');
+  const recentCut = Date.parse('2026-11-25T00:00:00Z');
   const standingsOf = s => require('../../src/domain.cjs').standings({games: B.allGames, players: [...players.values()], swiss: [s]}, s).map(r => ({player_id: r.player_id, rank: r.rank, points: r.points, tie_break: Math.round(r.tie_break * 100) / 100, state: r.state}));
   const seedSwiss = swissAll.map(s => {
     if (Date.parse(s.starts_at) >= recentCut) return s; // full tables for the last two Thursdays
@@ -131,7 +130,7 @@ function main() {
     const g = games.get(p.game_id);
     const recent = Date.parse(s.starts_at) >= recentCut;
     if (recent) mineSwissGames.push(g);
-    else if (g.white_id === 'p-daniela' || g.black_id === 'p-daniela') mineSwissGames.push(Date.parse(g.started_at) < archiveCut ? {...g, moves: [], fen: chess.START, archived: true} : g);
+    else if (g.white_id === 'p-daniela' || g.black_id === 'p-daniela') mineSwissGames.push(g); // with moves: every game of Daniela's can be replayed
   }
   const seedPuzzlesCut = Date.parse('2026-09-10T00:00:00Z');
   const seedAttempts = attempts.filter(a => Date.parse(a.at) >= seedPuzzlesCut);

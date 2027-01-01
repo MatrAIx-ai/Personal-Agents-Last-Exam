@@ -19,7 +19,7 @@ function check(file) {
   if (!seedValid(data)) bad('seed', 'does not match schemas/seed.schema.json');
   try { model.validateSeed({app_id: 'kingsrow', binding}, data); } catch (e) { bad('seed', e.message); }
   for (const g of data.games) {
-    if (g.archived) continue; // moves live in a partition (proposal §4, seed size)
+    if (g.archived) continue; // a seed from elsewhere may leave out a game's moves; the delivered files do not
     let replay;
     try { replay = chess.replay(null, g.moves); } catch (e) { bad(g.id, e.message); continue; }
     if (replay.chess.fen() !== g.fen) bad(g.id, 'stored FEN differs from the replay');

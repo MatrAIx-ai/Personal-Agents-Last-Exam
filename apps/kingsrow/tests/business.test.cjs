@@ -340,3 +340,46 @@ test('Seed validation rejects broken references', () => {
   bad2.games[0].days_per_move = 4;
   assert.throws(() => plugin.validateSeed(f.ctx, bad2), /days per move/);
 });
+
+// ---------- long lists and games without moves (implementation review of 2027-01-01) ----------
+test('Lists: every game, tournament and follow list can be read in full, for any player', () => {
+  const delivery = require('../data/evaluation/seed.json');
+  const f = fixture(delivery, require('../data/evaluation/clock.json').virtual_now);
+  const pageAll = (name, args, key) => {
+    const seen = [];
+    for (let offset = 0, total = Infinity; offset < total; offset += 200) {
+      const r = f.call(name, {...args, offset, limit: 200});
+      total = r.total; assert.equal(r.offset, offset); seen.push(...r[key].map(x => x.id));
+    }
+    return seen;
+  };
+  const mine = delivery.games.filter(g => g.white_id === 'p-daniela' || g.black_id === 'p-daniela').length;
+  const games = pageAll('kingsrow.games.list', {}, 'games');
+  assert.equal(games.length, mine); assert.equal(new Set(games).size, mine);
+  assert.ok(mine > 500, 'more games than one call returns');
+  const marek = f.call('kingsrow.players.get', {player_id: 'p-marek'}).player;
+  const marekGames = pageAll('kingsrow.games.list', {player_id: 'p-marek'}, 'games');
+  assert.equal(marekGames.length, marek.games); assert.ok(marek.games > marek.recent_games.length);
+  const team = f.call('kingsrow.teams.get', {team_id: 't-halsted'}).team;
+  assert.equal(team.swiss.length, 20); assert.ok(team.swiss_total > 20);
+  assert.equal(new Set(pageAll('kingsrow.swiss.list', {team_id: 't-halsted'}, 'swiss')).size, team.swiss_total);
+  const own = f.call('kingsrow.following.list');
+  assert.equal(own.is_me, true); assert.equal(own.player.id, 'p-daniela');
+  const jonah = f.call('kingsrow.following.list', {player_id: 'p-jonah'}), jp = f.call('kingsrow.players.get', {player_id: 'p-jonah'}).player;
+  assert.equal(jonah.is_me, false);
+  assert.deepEqual([jonah.following.length, jonah.followers.length], [jp.following, jp.followers]);
+  assert.ok(jonah.following.length < own.following.length, 'not Daniela\'s list');
+  refused(f, () => f.call('kingsrow.games.list', {player_id: 'p-nobody'}), 'not_found');
+});
+
+test('Games without moves say why, on the page and in the PGN; Daniela\'s older Swiss games keep their moves', () => {
+  const delivery = require('../data/evaluation/seed.json');
+  const f = fixture(delivery, require('../data/evaluation/clock.json').virtual_now);
+  assert.equal(delivery.games.filter(g => g.archived).length, 0);
+  const old = f.call('kingsrow.games.get', {game_id: 'sw-rapid-250102-r1-8'}).game;
+  assert.ok(old.moves.length > 0); assert.equal(old.no_moves_note, null);
+  const none = delivery.games.find(g => !g.moves.length && g.status === 'outoftime');
+  const g = f.call('kingsrow.games.get', {game_id: none.id}).game;
+  assert.match(g.no_moves_note, /^No moves were played: (White|Black) lost on time before the first move\.$/);
+  assert.ok(f.call('kingsrow.games.export_pgn', {game_id: none.id}).pgn.includes('{ ' + g.no_moves_note + ' }'));
+});
