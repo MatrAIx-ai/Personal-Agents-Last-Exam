@@ -1,5 +1,5 @@
 'use strict';
-// Results an outside tester found wrong, each checked on the diary where it was seen and then over more of them.
+// Results that an agent which had not built the App found wrong, each checked on the diary where it was seen and then over more of them.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -202,7 +202,7 @@ test('walk 9: the parts of a day\'s energy add up to its total, and the rest has
 test('walk 7: the serving offered first is a usual one, and what is in the diary does not change with it', () => {
   const f = account(MAYA), serving = id => f.call(T('foods.get'), {food_id: id}).food.serving, first = query => f.call(T('foods.search'), {query, limit: 1}).items[0];
   const is = (s, unit, amount, low, high, what) => assert.ok(s.amount === amount && unit.test(s.unit) && s.grams >= low && s.grams <= high, what + ': ' + JSON.stringify(s));
-  // As the tester met them: the first result of the search, with the amount left as it is.
+  // As it met them: the first result of the search, with the amount left as it is.
   for (const [query, unit, amount, low, high] of [['olive oil', /^tablespoon|^tbsp/, 1, 12, 15], ['butter', /^tablespoon|^tbsp/, 1, 12, 15], ['honey', /^tbsp|^tablespoon/, 1, 20, 22], ['almonds', /oz/, 1, 28, 29], ['banana', /banana|medium/, 1, 100, 130],
     ['coffee', /^cup/, 1, 230, 250], ['tea', /^cup/, 1, 230, 250], ['milk', /^cup/, 1, 240, 250], ['beer', /12 fl oz/, 1, 350, 365], ['shrimp', /^(oz|3 oz.*)$/, null, 84, 86]]) {
     const {name, serving: s} = first(query);
@@ -415,7 +415,7 @@ test('walk 26: what the App says when it refuses names no field, tool or id', ()
   assert.ok(texts.length > 150, 'the texts were found: ' + texts.length);
   const inner = texts.filter(([, text]) => /[a-z]_[a-z]|[a-z]\.[a-z]|\bIDs?\b|\bid\b|\bnull\b|\bIANA\b|\bkcal or\b|\bUnknown\b|\bfield\b/.test(text));
   assert.deepEqual(inner, []);
-  // The ones the tester met, as they come out.
+  // The ones it met, as they come out.
   const f = fixture(), says = (tool, args, message) => assert.throws(() => f.call(T(tool), args), {message});
   says('fasting.start', {}, 'Choose a fasting plan or a number of hours.');
   says('entries.copy', {from_date: '2026-11-17', to_date: '2026-11-18', to_meal: 'lunch'}, 'Choose the meal to copy from as well.');

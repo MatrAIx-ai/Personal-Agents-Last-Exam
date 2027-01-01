@@ -15,7 +15,7 @@ require('./workflows/meals.cjs');        // 8. recipes, saved meals, repeating i
 require('./workflows/reports.cjs');      // 9. dashboard, reports, export
 require('./workflows/sharing.cjs');      // 10. grants, preview, proposals, notices
 require('./workflows/cycle.cjs');        // 11. the menstrual cycle, and the time of day on an entry
-require('./workflows/walk.cjs');         // what an outside tester found wrong, on the diaries where it was seen
+require('./workflows/walk.cjs');         // what an agent that had not built the App found wrong, on the diaries where it was seen
 require('./workflows/perf.cjs');         // size per 1,000 entries and read speed on a large account
 require('./workflows/coverage.cjs');     // where the foods of a seed come from, as tools/coverage.cjs counts them
 require('./workflows/users.cjs');        // the hundred users of seeds/index.json: believable each, and no two alike

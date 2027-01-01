@@ -1,5 +1,5 @@
 'use strict';
-// Browser tests of the outside tester's walk of 2027-01-01 (Playwright + node:test). Each test is one thing that went wrong for a
+// Browser tests of the walk of 2027-01-01 by an agent that had not built the App (Playwright + node:test). Each test is one thing that went wrong for a
 // person who had never seen Morselog: choices lost while a page loads, Back and Escape that take work away, pages that talk about a
 // test, labels and icons that differ from the reference, settings that come back after a reload.
 //
