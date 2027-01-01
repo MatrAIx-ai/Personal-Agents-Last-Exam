@@ -328,7 +328,7 @@ function weekPart(ctx, state, now) {
   const from = addDays(now, -7), to = addDays(now, -1);
   const ids = nutrients.registry().filter(n => n.id !== 'energy' && isShown(state, n)).map(n => n.id);
   const s = summary(ctx, state, {from, to, nutrients: ids, daily: false}), often = days => days * 2 > s.counts.counted;
-  const pointer = (n, limit) => ({nutrient: n.nutrient, name: n.name, unit: n.unit, average: n.average, limit, percent: round(n.average / limit * 100)});
+  const pointer = (n, limit) => ({nutrient: n.nutrient, name: n.name, unit: n.unit, average: n.average, limit, percent: round(n.average / limit * 100), partial: n.days_partial > 0});
   return {from, to, days: s.counts.counted,
     short: s.nutrients.filter(n => n.minimum && n.average !== null && n.average < n.minimum && often(n.days_under))
       .map(n => pointer(n, n.minimum)).sort((a, b) => a.percent - b.percent).slice(0, 3),
@@ -353,7 +353,7 @@ function dashboard(ctx, state) {
     energy_history: history, weight: weightPart(ctx, state, now),
     fasting: {current: f && {id: f.id, preset: f.preset, goal_hours: f.goal_hours, start_at: f.start_at, end_at: f.end_at, hours: f.hours},
       completed: fasting.stats.completed, longest_hours: fasting.stats.longest_hours, total_hours: fasting.stats.total_hours, average_hours: fasting.stats.average_hours},
-    sleep: sleepPart(state, now), week: weekPart(ctx, state, now)
+    sleep: sleepPart(state, now), week: weekPart(ctx, state, now), devices: require('./people.cjs').devices(state)
   };
 }
 

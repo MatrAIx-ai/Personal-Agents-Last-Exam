@@ -77,6 +77,7 @@ function recipeVersion(record, v, resolve) {
   });
   // The dish as eaten weighs `cooked_grams` when the recipe says so (water boiled away or taken up), else what went in.
   const raw = parts.reduce((s, p) => s + p.grams, 0), total = ver.cooked_grams ?? raw, sum = nutrients.sums(parts), per100 = {}, gaps = {}, perServing = {};
+  if (sum.nutrients.water !== null) sum.nutrients.water = Math.max(0, sum.nutrients.water + total - raw);      // and only the water changed
   for (const [id, value] of Object.entries(sum.nutrients)) {
     perServing[id] = value === null ? null : round(value / ver.servings);
     if (value === null) continue;

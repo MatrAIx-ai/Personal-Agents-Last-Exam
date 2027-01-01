@@ -88,11 +88,12 @@ function assertActive(state, kind) {
   if (measures.find(state, kind).status === 'archived') fail('invalid_state', 'This custom measure is archived and takes no new readings.');
 }
 function add(ctx, state, args) {
-  notInFuture(ctx, args.taken_at);
+  const taken_at = args.taken_at ?? ctx.virtual_now;
+  notInFuture(ctx, taken_at);
   assertActive(state, args.kind);
   const values = pickValues(args), context = args.context ?? null;
   checkReading(args.kind, args.unit, values, context, state);
-  const b = {id: nextId(state, 'biometric'), kind: args.kind, taken_at: args.taken_at, values, unit: args.unit, context,
+  const b = {id: nextId(state, 'biometric'), kind: args.kind, taken_at, values, unit: args.unit, context,
     source: 'manual', device_label: null, rev: 1, ...(args.group ? {group: args.group} : {})};
   state.biometrics.push(b);
   log(ctx, 'morselog.reading_added', {record_id: b.id, kind: b.kind});

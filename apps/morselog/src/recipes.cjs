@@ -142,6 +142,15 @@ function archive(ctx, state, args) {
   log(ctx, 'morselog.recipe_archived', {record_id: record.id});
   return {recipe: view(state, record.id)};
 }
+// An archived recipe is as it was, under its own name unless an active recipe has taken that.
+function restore(ctx, state, args) {
+  const record = find(state, args.recipe_id);
+  if (record.status !== 'archived') fail('invalid_state', 'This recipe is not archived.');
+  checkName(state, latestOf(record).name, record.id);
+  record.status = 'active';
+  log(ctx, 'morselog.recipe_restored', {record_id: record.id});
+  return {recipe: view(state, record.id)};
+}
 
 function validate(state, {bad}) {
   const names = new Set();
@@ -155,4 +164,4 @@ function validate(state, {bad}) {
   }
 }
 
-module.exports = {storeItems, itemView, measured, list, get, create, update, archive, validate};
+module.exports = {storeItems, itemView, measured, list, get, create, update, archive, restore, validate};

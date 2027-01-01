@@ -25,7 +25,7 @@ module.exports = P => {
   // Energy and macros for some weekdays (macro scheduler) or for one date (daily target editor).
   const macroTemplate = obj({id, name: str(1, 80), kcal: nullable(nonneg), macros: nullable(macros), status, created_at: instant});
   const scheduleVersion = obj({id, effective_from: date, created_at: instant, days: obj(Object.fromEntries(WEEKDAYS.map(d => [d, nullable(id)])))});
-  const dayTarget = obj({id, date, template_id: id, created_at: instant});
+  const dayTarget = obj({id, date, template_id: nullable(id), created_at: instant});      // null: the usual targets, without a template
 
   // ---- meals ----
   const savedMeal = obj({id, name: str(1, 200), status, items, created_at: instant, updated_at: instant, rev: int(1)});

@@ -219,7 +219,7 @@ function validate(state, helpers) {
 module.exports = {
   reads: {'recipes.list': recipes.list, 'recipes.get': recipes.get, 'foods.totals': foodsTotals, 'recipes.import': importText, 'meals.list': mealsList,
     'meals.get': (ctx, state, args) => mealView(state, findMeal(state, args.meal_id)), 'repeats.list': repeatsList, 'foods.suggest': suggest, 'foods.rank': rank},
-  writes: {'recipes.create': recipes.create, 'recipes.update': recipes.update, 'recipes.archive': recipes.archive, 'meals.save': mealsSave, 'meals.update': mealsUpdate,
+  writes: {'recipes.create': recipes.create, 'recipes.update': recipes.update, 'recipes.archive': recipes.archive, 'recipes.restore': recipes.restore, 'meals.save': mealsSave, 'meals.update': mealsUpdate,
     'meals.archive': mealsArchive, 'meals.log': mealsLog, 'repeats.save': repeatsSave, 'repeats.stop': repeatsStop, 'repeats.log': repeatsLog, 'favorites.set': favoritesSet},
   events: {}, validate, repeatsDue
 };

@@ -12,8 +12,9 @@ module.exports = ({P, area, views, tool, event}) => {
   // A day's energy use. Every number is null when no weight is known and no BMR was entered.
   const expenditureView = obj({bmr: nullable(num), baseline: nullable(num), baseline_level: oneOfValues('none', 'sedentary', 'light', 'moderate', 'very'),
     exercise: nullable(num), tef: nullable(num), total: nullable(num), formula: oneOfValues('Mifflin-St Jeor', 'entered')});
-  // The macro template behind a day's energy or macro targets: chosen for that day, or by the weekly schedule.
-  const planView = nullable(obj({source: oneOfValues('day', 'schedule'), template_id: id, name: str(1, 80)}));
+  // The macro template behind a day's energy or macro targets: chosen for that day, or by the weekly schedule. template_id is
+  // null for a day that was given its usual targets, without any template.
+  const planView = nullable(obj({source: oneOfValues('day', 'schedule'), template_id: nullable(id), name: str(1, 80)}));
 
   // ---- profile ----
   const lifeStage = obj({kind: oneOfValues('pregnancy', 'lactation'), from: date, to: nullable(date)});
@@ -59,7 +60,7 @@ module.exports = ({P, area, views, tool, event}) => {
     preferred_unit: str(1, 20), readings: int(0), latest: nullable(readingView)});
   tool('measures.list', true,
     'List every measure a reading can record (body, cardio, labs, mental, and the account\'s custom measures) with its value names, units, plausible range per unit, how many readings it has and the latest one up to a date (default: today). Archived custom measures are listed only when requested.',
-    {date, include_archived: bool}, {date, measures: arr(measureView, 150)});
+    {date, include_archived: bool}, {date, now: P.instant, measures: arr(measureView, 150)});
   tool('measures.create', false,
     'Create a custom measure with one unit and an optional plausible range. Its id is then the `kind` for biometrics.add, with the number in `value`. A name already used by a measure is refused (duplicate_name).',
     {name: str(1, 80), unit: str(1, 20), category, minimum: num, maximum: num}, {measure: measureView}, ['name', 'unit', 'category']);
@@ -73,7 +74,7 @@ module.exports = ({P, area, views, tool, event}) => {
   tool('macros.list', true,
     'Read the macro scheduler as of a date (default: today): the templates (energy and macros for a kind of day), the weekly schedule in effect and every schedule version, days with their own target from that date on, common macro splits to start a template from, and the targets of the 14 days from that date with what sets them. A day target goes before the schedule, the schedule before the dated targets; a professional limit always holds.',
     {date, include_archived: bool}, {date, templates: arr(templateView, 100), schedule: nullable(records.scheduleVersion), schedules: arr(records.scheduleVersion, 200),
-      day_targets: arr(obj({date, template_id: id, name: str(1, 80)}), 1000), days: arr(dayPlan, 14),
+      day_targets: arr(obj({date, template_id: nullable(id), name: str(1, 80)}), 1000), days: arr(dayPlan, 14),
       presets});
   tool('macros.save_template', false,
     'Create a macro template, or change one (template_id). It sets kcal, macros (percent of energy adding up to 100, or grams), or both; null leaves that part to the dated targets. Changed numbers apply from today: past days keep the old ones, so the template gets a new id and the schedule and day targets from today on follow it.',
@@ -82,8 +83,8 @@ module.exports = ({P, area, views, tool, event}) => {
   tool('macros.set_schedule', false,
     'Set which template each weekday uses, from effective_from (default: today). A weekday left out keeps its template; null gives it the dated targets. Earlier days keep the schedule they had.',
     {effective_from: date, days: partial(records.scheduleVersion.properties.days)}, {schedule: records.scheduleVersion}, ['days']);
-  tool('macros.set_day', false, 'Use one template for one date, before the weekly schedule, or clear it with template_id null. Refused on a completed day.',
-    {date, template_id: nullable(id)}, {day: dayPlan}, ['date', 'template_id']);
+  tool('macros.set_day', false, 'Choose the targets of one date, before the weekly schedule: a template (template_id), or the usual targets without any template (usual true). template_id null goes back to the schedule. Refused on a completed day.',
+    {date, template_id: nullable(id), usual: {const: true}}, {day: dayPlan}, ['date']);
 
   // ---- settings ----
   const s = settings.properties;
@@ -97,10 +98,10 @@ module.exports = ({P, area, views, tool, event}) => {
 
   // ---- everything the Targets page shows ----
   tool('targets.overview', true,
-    'Read in one call what the targets of a date (default: today) are and rest on: the targets themselves (as targets.get, with the macro template behind them, if any), the profile and the energy used that day (as profile.get), the weight goal (as goals.get), the settings, common macro splits, and every target version, the latest first.',
+    'Read in one call what the targets of a date (default: today) are and rest on: the targets themselves (as targets.get, with the macro template behind them, if any), the profile and the energy used that day (as profile.get), the weight goal (as goals.get), the settings, the devices that have sent readings, common macro splits, and every target version, the latest first.',
     {date}, {date, targets: obj({version_id: nullable(id), effective_from: nullable(date), rows: arr(targetRow, P.COMPARED), energy: energyTarget, macros: macroTarget,
       defaults_source: obj({group: nullable(id), sources: arr(obj({id, title: str(1, 300), url: str(1, 500)}), 60)}), default_kcal: nullable(num), plan: planView, held}),
-      profile: bodyProfile, expenditure: expenditureView, goals: obj(goalsOut), settings, presets, versions: arr(targetVersionOut, 500)});
+      profile: bodyProfile, expenditure: expenditureView, goals: obj(goalsOut), settings, devices: views.deviceList, presets, versions: arr(targetVersionOut, 500)});
 
   return {events: [], views: {expenditureView, planView}};
 };

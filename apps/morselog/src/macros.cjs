@@ -20,7 +20,7 @@ function list(ctx, state, args) {
   return {date, templates: state.macro_templates.filter(t => args.include_archived || t.status === 'active').map(t => ({...copy(t), weekdays: weekdaysOf(schedule, t.id)})),
     schedule: copy(schedule), schedules: copy([...state.macro_schedules].reverse()),
     day_targets: state.day_targets.filter(d => d.date >= date).sort((a, b) => (a.date < b.date ? -1 : 1))
-      .map(d => ({date: d.date, template_id: d.template_id, name: names.get(d.template_id)})),
+      .map(d => ({date: d.date, template_id: d.template_id, name: d.template_id === null ? targets.USUAL.name : names.get(d.template_id)})),
     days: Array.from({length: PREVIEW_DAYS}, (_, i) => dayView(plan, addDays(date, i))), presets: copy(presets)};
 }
 
@@ -83,13 +83,15 @@ function setSchedule(ctx, state, args) {
   log(ctx, 'morselog.macro_schedule_set', {record_id: s.id});
   return {schedule: copy(s)};
 }
+// One date: a template, its usual targets without any, or (template_id null) back to what the weekly schedule says.
 function setDay(ctx, state, args) {
+  if ((args.template_id !== undefined) === (args.usual === true)) fail('invalid_arguments', 'Choose a template, the usual targets or the weekly schedule for the day.');
   const date = requireDate(args.date), i = state.day_targets.findIndex(d => d.date === date);
   if (state.days.some(d => d.date === date && d.status === 'completed')) fail('day_completed', 'This day is completed; reopen it before changing it.');
   if (args.template_id === null && i < 0) fail('invalid_state', 'This day has no target of its own.');
-  if (args.template_id !== null) find(state, args.template_id);
+  if (args.template_id) find(state, args.template_id);
   if (i >= 0) state.day_targets.splice(i, 1);
-  if (args.template_id !== null) state.day_targets.push({id: nextId(state, 'day_target'), date, template_id: args.template_id, created_at: ctx.virtual_now});
+  if (args.template_id !== null) state.day_targets.push({id: nextId(state, 'day_target'), date, template_id: args.template_id ?? null, created_at: ctx.virtual_now});
   log(ctx, 'morselog.day_target_set', {date, cleared: args.template_id === null});
   return {day: dayView(targets.planner(state), date)};
 }
@@ -108,7 +110,7 @@ function validate(d, {bad}) {
   }
   for (const t of d.day_targets) {
     if (!isDate(t.date) || dates.has(t.date)) bad('Day target ' + t.id + ' has an invalid or repeated date.');
-    if (!ids.has(t.template_id)) bad('Day target ' + t.id + ' names an unknown template.');
+    if (t.template_id !== null && !ids.has(t.template_id)) bad('Day target ' + t.id + ' names an unknown template.');
     dates.add(t.date);
   }
 }

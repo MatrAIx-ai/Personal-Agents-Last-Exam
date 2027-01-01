@@ -51,6 +51,10 @@
           "type": "string",
           "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
         },
+        "now": {
+          "type": "string",
+          "format": "date-time"
+        },
         "account": {
           "type": "object",
           "properties": {
@@ -2013,8 +2017,15 @@
                       ]
                     },
                     "template_id": {
-                      "type": "string",
-                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "name": {
                       "type": "string",
@@ -3248,6 +3259,7 @@
         "version",
         "date",
         "today",
+        "now",
         "account",
         "day",
         "meals",
@@ -11379,7 +11391,7 @@
   },
   {
     "name": "morselog.biometrics.add",
-    "description": "Record a reading: weight (weight; kg or lb), blood_pressure (systolic, diastolic, optional pulse; mmHg), glucose (glucose and context; mg/dL or mmol/L), or any other measure with `value`, custom measures (kind = its cm- id) included. measures.list gives every kind with its units and plausible range. Implausible values are refused; the original unit is kept. `group` puts the reading into a diary group, beside its foods; without it the diary lists it under Biometrics.",
+    "description": "Record a reading: weight (weight; kg or lb), blood_pressure (systolic, diastolic, optional pulse; mmHg), glucose (glucose and context; mg/dL or mmol/L), or any other measure with `value`, custom measures (kind = its cm- id) included. measures.list gives every kind with its units and plausible range. Implausible values are refused; the original unit is kept. `taken_at` defaults to the current time. `group` puts the reading into a diary group, beside its foods; without it the diary lists it under Biometrics.",
     "read_only": false,
     "scope": "morselog.biometrics.add",
     "resource_target": "current account",
@@ -11507,7 +11519,6 @@
       },
       "required": [
         "kind",
-        "taken_at",
         "unit",
         "request_id",
         "expected_version"
@@ -17298,6 +17309,10 @@
           "type": "string",
           "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
         },
+        "now": {
+          "type": "string",
+          "format": "date-time"
+        },
         "measures": {
           "type": "array",
           "items": {
@@ -17727,6 +17742,7 @@
         "app_id",
         "version",
         "date",
+        "now",
         "measures"
       ],
       "additionalProperties": false
@@ -19164,8 +19180,15 @@
                 "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
               },
               "template_id": {
-                "type": "string",
-                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               },
               "name": {
                 "type": "string",
@@ -19214,8 +19237,15 @@
                         ]
                       },
                       "template_id": {
-                        "type": "string",
-                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
                       },
                       "name": {
                         "type": "string",
@@ -20152,7 +20182,7 @@
   },
   {
     "name": "morselog.macros.set_day",
-    "description": "Use one template for one date, before the weekly schedule, or clear it with template_id null. Refused on a completed day.",
+    "description": "Choose the targets of one date, before the weekly schedule: a template (template_id), or the usual targets without any template (usual true). template_id null goes back to the schedule. Refused on a completed day.",
     "read_only": false,
     "scope": "morselog.macros.set_day",
     "resource_target": "current account",
@@ -20173,6 +20203,9 @@
               "type": "null"
             }
           ]
+        },
+        "usual": {
+          "const": true
         },
         "request_id": {
           "type": "string",
@@ -20199,7 +20232,6 @@
       },
       "required": [
         "date",
-        "template_id",
         "request_id",
         "expected_version"
       ],
@@ -20262,8 +20294,15 @@
                       ]
                     },
                     "template_id": {
-                      "type": "string",
-                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "name": {
                       "type": "string",
@@ -21362,7 +21401,7 @@
   },
   {
     "name": "morselog.targets.overview",
-    "description": "Read in one call what the targets of a date (default: today) are and rest on: the targets themselves (as targets.get, with the macro template behind them, if any), the profile and the energy used that day (as profile.get), the weight goal (as goals.get), the settings, common macro splits, and every target version, the latest first.",
+    "description": "Read in one call what the targets of a date (default: today) are and rest on: the targets themselves (as targets.get, with the macro template behind them, if any), the profile and the energy used that day (as profile.get), the weight goal (as goals.get), the settings, the devices that have sent readings, common macro splits, and every target version, the latest first.",
     "read_only": true,
     "scope": "morselog.targets.overview",
     "resource_target": "current account",
@@ -21879,8 +21918,15 @@
                       ]
                     },
                     "template_id": {
-                      "type": "string",
-                      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "name": {
                       "type": "string",
@@ -22916,6 +22962,45 @@
           ],
           "additionalProperties": false
         },
+        "devices": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "readings": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "last_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "kinds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "minItems": 1,
+                "maxItems": 200
+              }
+            },
+            "required": [
+              "label",
+              "readings",
+              "last_at",
+              "kinds"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 200
+        },
         "presets": {
           "type": "array",
           "items": {
@@ -23133,6 +23218,7 @@
         "expenditure",
         "goals",
         "settings",
+        "devices",
         "presets",
         "versions"
       ],
@@ -24381,6 +24467,408 @@
     "description": "Archive a recipe. It can no longer be changed, logged or used as a new ingredient; diary entries, meals and recipes that hold it keep it.",
     "read_only": false,
     "scope": "morselog.recipes.archive",
+    "resource_target": "current account",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "recipe_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+        },
+        "expected_version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "recipe_id",
+        "request_id",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "const": "committed"
+        },
+        "app_id": {
+          "const": "morselog"
+        },
+        "version": {
+          "type": "object",
+          "properties": {
+            "epoch": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "revision": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "epoch",
+            "revision"
+          ],
+          "additionalProperties": false
+        },
+        "recipe": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+            },
+            "version": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "latest_version": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "status": {
+              "enum": [
+                "active",
+                "archived"
+              ]
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "servings": {
+              "type": "number"
+            },
+            "note": {
+              "type": "string",
+              "minLength": 0,
+              "maxLength": 2000
+            },
+            "created_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "ingredients": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "food": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,99}$"
+                      },
+                      "version": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "latest_version": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "kind": {
+                        "enum": [
+                          "catalog",
+                          "custom",
+                          "recipe"
+                        ]
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 300
+                      },
+                      "category": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "status": {
+                        "enum": [
+                          "active",
+                          "archived"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "version",
+                      "latest_version",
+                      "kind",
+                      "name",
+                      "category",
+                      "status"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "amount": {
+                    "type": "number"
+                  },
+                  "unit": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "grams": {
+                    "type": "number"
+                  },
+                  "energy": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "portions": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "label": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        "grams": {
+                          "type": "number",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "label",
+                        "grams"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "maxItems": 110
+                  }
+                },
+                "required": [
+                  "food",
+                  "amount",
+                  "unit",
+                  "grams",
+                  "energy",
+                  "portions"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 100
+            },
+            "total_grams": {
+              "type": "number"
+            },
+            "raw_grams": {
+              "type": "number"
+            },
+            "cooked_grams": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "tags": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 30
+              },
+              "maxItems": 10
+            },
+            "serving": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                },
+                "grams": {
+                  "anyOf": [
+                    {
+                      "type": "number",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "amount": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "unit": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                }
+              },
+              "required": [
+                "label",
+                "grams",
+                "amount",
+                "unit"
+              ],
+              "additionalProperties": false,
+              "description": "A usual amount to start from: `amount` of `unit`, as in {amount: 1, unit: \"tablespoon\"} for oil or {amount: 3, unit: \"oz\"} for shrimp."
+            },
+            "sizes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 120
+                  },
+                  "grams": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "label",
+                  "grams"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 10
+            },
+            "per_serving": {
+              "type": "object",
+              "description": "Every nutrient id -> amount in its registry unit; null = no counted food reports it.",
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "missing": {
+              "type": "object",
+              "description": "Every nutrient id -> number of foods (for a recipe: ingredients) that do not report it, or report it only in part. Above 0 the amount is a lower bound.",
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "versions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  "servings": {
+                    "type": "number"
+                  },
+                  "created_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  }
+                },
+                "required": [
+                  "version",
+                  "name",
+                  "servings",
+                  "created_at"
+                ],
+                "additionalProperties": false
+              },
+              "maxItems": 200
+            }
+          },
+          "required": [
+            "id",
+            "version",
+            "latest_version",
+            "status",
+            "name",
+            "servings",
+            "note",
+            "created_at",
+            "ingredients",
+            "total_grams",
+            "raw_grams",
+            "cooked_grams",
+            "tags",
+            "serving",
+            "sizes",
+            "per_serving",
+            "missing",
+            "versions"
+          ],
+          "additionalProperties": false
+        },
+        "duplicate": {
+          "const": true
+        }
+      },
+      "required": [
+        "status",
+        "app_id",
+        "version",
+        "recipe"
+      ],
+      "additionalProperties": false
+    }
+  },
+  {
+    "name": "morselog.recipes.restore",
+    "description": "Bring an archived recipe back, as it was, so it can be logged, changed and used again. Refused when an active recipe has its name (duplicate_name); archived recipes are in recipes.list with include_archived.",
+    "read_only": false,
+    "scope": "morselog.recipes.restore",
     "resource_target": "current account",
     "inputSchema": {
       "type": "object",
@@ -30132,7 +30620,7 @@
   },
   {
     "name": "morselog.dashboard.get",
-    "description": "Read the dashboard: the food-logging streak, all-time counts, today's energy, the last 56 days of energy (consumed, burned, exercise and target, in kcal), every day's weight with the active weight goal, the 28-day trend and a forecast, fasting statistics, hours slept in the last 28 days (the biometric `sleep`), and the nutrients that were short of or over their targets on average in the last 7 days. The streak counts days in a row with at least one food, up to today or, when nothing is logged yet today, yesterday. `burned` is null without a weight reading. Weights are in `weight.unit` (the profile's unit).",
+    "description": "Read the dashboard: the food-logging streak, all-time counts, today's energy, the last 56 days of energy (consumed, burned, exercise and target, in kcal), every day's weight with the active weight goal, the 28-day trend and a forecast, fasting statistics, hours slept in the last 28 days (the biometric `sleep`), the nutrients that were short of or over their targets on average in the last 7 days, and the devices that have sent readings. The streak counts days in a row with at least one food, up to today or, when nothing is logged yet today, yesterday. `burned` is null without a weight reading. Weights are in `weight.unit` (the profile's unit).",
     "read_only": true,
     "scope": "morselog.dashboard.get",
     "resource_target": "current account",
@@ -30849,6 +31337,10 @@
                   },
                   "percent": {
                     "type": "number"
+                  },
+                  "partial": {
+                    "type": "boolean",
+                    "description": "On some of the days a food did not report it, so the average is a lower bound."
                   }
                 },
                 "required": [
@@ -30857,7 +31349,8 @@
                   "unit",
                   "average",
                   "limit",
-                  "percent"
+                  "percent",
+                  "partial"
                 ],
                 "additionalProperties": false
               },
@@ -30985,6 +31478,10 @@
                   },
                   "percent": {
                     "type": "number"
+                  },
+                  "partial": {
+                    "type": "boolean",
+                    "description": "On some of the days a food did not report it, so the average is a lower bound."
                   }
                 },
                 "required": [
@@ -30993,7 +31490,8 @@
                   "unit",
                   "average",
                   "limit",
-                  "percent"
+                  "percent",
+                  "partial"
                 ],
                 "additionalProperties": false
               },
@@ -31008,6 +31506,45 @@
             "over"
           ],
           "additionalProperties": false
+        },
+        "devices": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "readings": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "last_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "kinds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "minItems": 1,
+                "maxItems": 200
+              }
+            },
+            "required": [
+              "label",
+              "readings",
+              "last_at",
+              "kinds"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 200
         }
       },
       "required": [
@@ -31023,7 +31560,8 @@
         "weight",
         "fasting",
         "sleep",
-        "week"
+        "week",
+        "devices"
       ],
       "additionalProperties": false
     }

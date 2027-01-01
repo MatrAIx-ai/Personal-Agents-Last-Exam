@@ -59,7 +59,7 @@ module.exports = ({P, area, views, tool, event}) => {
       app_version: str(1, 20), first_date: nullable(date), last_date: nullable(date),
       counts: obj(Object.fromEntries(['diary_entries', 'days_logged', 'day_notes', 'custom_foods', 'recipes', 'saved_meals', 'target_versions', 'biometric_readings',
         'exercise_entries', 'water_entries', 'fasts', 'shares'].map(k => [k, int(0)]))),
-      devices: arr(obj({label: str(1, 120), readings: int(1), last_at: instant, kinds: arr(str(1, 80), 200, 1)}), 200)});
+      devices: views.deviceList});
 
   // ---- writes ----
   const kindsHint = {...kinds, description: 'Needed when `scopes` has biometrics: the kinds to share (ids from shares.list), or null for every kind.'};

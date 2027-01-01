@@ -43,4 +43,4 @@ function account(ctx, state) {
     devices: devices(state)};
 }
 
-module.exports = {nameOf, person, others, requireOther, account};
+module.exports = {devices, nameOf, person, others, requireOther, account};

@@ -312,16 +312,18 @@ tool('targets.set', false,
     mode: oneOfValues('grams', 'percent'), protein: num, carbs: num, fat: num}), reason: str(1, 500), override_reason: str(1, 500)},
   {target_version: targetVersionOut}, ['effective_from']);
 tool('biometrics.add', false,
-  'Record a reading: weight (weight; kg or lb), blood_pressure (systolic, diastolic, optional pulse; mmHg), glucose (glucose and context; mg/dL or mmol/L), or any other measure with `value`, custom measures (kind = its cm- id) included. measures.list gives every kind with its units and plausible range. Implausible values are refused; the original unit is kept. `group` puts the reading into a diary group, beside its foods; without it the diary lists it under Biometrics.',
+  'Record a reading: weight (weight; kg or lb), blood_pressure (systolic, diastolic, optional pulse; mmHg), glucose (glucose and context; mg/dL or mmol/L), or any other measure with `value`, custom measures (kind = its cm- id) included. measures.list gives every kind with its units and plausible range. Implausible values are refused; the original unit is kept. `taken_at` defaults to the current time. `group` puts the reading into a diary group, beside its foods; without it the diary lists it under Biometrics.',
   {kind: measureKind, taken_at: instant, unit: readingUnit, group: meal, ...readingInput},
-  {reading: readingView}, ['kind', 'taken_at', 'unit']);
+  {reading: readingView}, ['kind', 'unit']);
 tool('biometrics.update', false, 'Change the time, unit, values, context or diary group of a reading (`group` null puts it back under Biometrics). A new unit needs its value too.',
   {reading_id: id, taken_at: instant, unit: readingUnit, group: nullable(meal), ...readingInput}, {reading: readingView}, ['reading_id']);
 tool('biometrics.delete', false, 'Delete a reading. The removed reading is returned.', {reading_id: id}, {reading: readingView}, ['reading_id']);
 
 // ---- write or check -------------------------------------------------------------------------------
 // ---- feature areas --------------------------------------------------------------------------------
-const views = {nutrientValues, missingCounts, per100, serving, foodSummary, entryView, dayView, readingView, foodView, recipeView, recipeRow,
+// The devices that have sent readings, the same list wherever it is shown.
+const deviceList = arr(obj({label: str(1, 120), readings: int(1), last_at: instant, kinds: arr(str(1, 80), 200, 1)}), 200);
+const views = {deviceList, nutrientValues, missingCounts, per100, serving, foodSummary, entryView, dayView, readingView, foodView, recipeView, recipeRow,
   targetVersionOut, targetRow, energyTarget, macroTarget, profileView, searchItem, account, ingredientView};
 for (const name of ['activity', 'body', 'meals', 'reports', 'sharing', 'cycle']) {
   const added = require('./contract/' + name + '.cjs')({P, area, views, tool, event});
@@ -331,7 +333,7 @@ for (const name of ['activity', 'body', 'meals', 'reports', 'sharing', 'cycle'])
 // diary.get shows a part of every area, so its output is declared last.
 const diaryGet = tools.find(t => t.name === APP + '.diary.get');
 diaryGet.description = 'Read one diary day (default: today in the profile time zone): live entries by meal, exercise, biometric readings, fasts and water; nutrient totals with the number of entries that miss each nutrient; every target judged by the version in effect that day; energy eaten, burned and left; repeating items still due; target scores and nutrient balances; and the display settings.';
-diaryGet.outputSchema = output(true, {date, today: date, account, day: dayView,
+diaryGet.outputSchema = output(true, {date, today: date, now: instant, account, day: dayView,
   meals: obj(Object.fromEntries(MEALS.map(m => [m, arr(entryView, 2000)]))), biometrics: arr(readingView, 500),
   exercise: arr(views.exerciseView, 500), fasts: arr(views.fastView, 50), water: views.waterView,
   totals: obj({nutrients: nutrientValues, missing: missingCounts, entries: int(0)}),

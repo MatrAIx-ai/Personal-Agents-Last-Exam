@@ -27,7 +27,7 @@ function measuresList(ctx, state, args) {
     if (!s.latest || Date.parse(b.taken_at) >= Date.parse(s.latest.taken_at)) s.latest = b;
     seen.set(b.kind, s);
   }
-  return {date, measures: measures.all(state).filter(m => args.include_archived || m.status === 'active')
+  return {date, now: ctx.virtual_now, measures: measures.all(state).filter(m => args.include_archived || m.status === 'active')
     .map(m => measureView(state, m, seen.get(m.id)?.readings ?? 0, seen.get(m.id)?.latest))};
 }
 function checkMeasure(m) {
@@ -58,7 +58,7 @@ function measuresArchive(ctx, state, args) {
 function overview(ctx, state, args) {
   const date = args.date === undefined ? today(ctx, state) : requireDate(args.date), {internal, date: _date, ...view} = targets.forDate(state, date);
   return {date, targets: {...view, default_kcal: internal.default_kcal, held: internal.held}, ...profile.get(ctx, state, {date}), goals: goals.get(ctx, state, {date}),
-    ...profile.settingsGet(ctx, state), presets: copy(presets), versions: copy(targets.ordered(state).reverse())};
+    ...profile.settingsGet(ctx, state), devices: require('./people.cjs').devices(state), presets: copy(presets), versions: copy(targets.ordered(state).reverse())};
 }
 
 function validate(d, helpers) {

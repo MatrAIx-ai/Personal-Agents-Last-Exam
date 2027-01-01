@@ -81,7 +81,7 @@ function diaryGet(ctx, state, args) {
   const g = t.macros ? t.macros.grams : {};
   const macro = id => ({consumed: round(eaten[id] ?? 0), target: g[id] === undefined ? null : g[id]});
   return {
-    date, today: now, account: {display_name: state.profile.display_name, timezone: state.profile.time_zone},
+    date, today: now, now: ctx.virtual_now, account: {display_name: state.profile.display_name, timezone: state.profile.time_zone},
     day: dayView(state, date), meals, biometrics: biometrics.onDate(state, date), exercise: activity.exercise, fasts: activity.fasts,
     water: activity.water,
     totals: {...totals, entries: live.length},

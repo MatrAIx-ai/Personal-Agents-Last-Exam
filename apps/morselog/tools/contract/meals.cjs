@@ -32,6 +32,9 @@ module.exports = ({P, area, views, tool}) => {
   tool('recipes.archive', false,
     'Archive a recipe. It can no longer be changed, logged or used as a new ingredient; diary entries, meals and recipes that hold it keep it.',
     {recipe_id: id}, {recipe: recipeView}, ['recipe_id']);
+  tool('recipes.restore', false,
+    'Bring an archived recipe back, as it was, so it can be logged, changed and used again. Refused when an active recipe has its name (duplicate_name); archived recipes are in recipes.list with include_archived.',
+    {recipe_id: id}, {recipe: recipeView}, ['recipe_id']);
   const matched = {amount: nullable(num), unit: nullable(unit), grams: nullable(num), energy: nullable(num), energy_per_100g: nullable(num), portions: arr(portion, 110)};
   tool('recipes.import', true,
     'Read a recipe from pasted text and match its ingredient lines to foods. Nothing is saved: check the result, then pass the items to recipes.create. The text may hold a title, a line such as "Serves 4", ingredient lines ("1 1/2 cups cooked brown rice", "2 (15 oz) cans black beans, drained") and instructions, which are not matched but returned in `left_out` (the first 100 lines). Each ingredient line comes back with the best matching food, the amount in a unit of that food, the portions it can be measured in, and up to 5 alternatives. A line that gives grams and the exact name of a food ("792 g Lentils, boiled") takes that very food, and a line that asks for cooked food is never given a raw one. amount and unit are null when the line gives no quantity that this food can convert; food is null when nothing matches. `unmatched` lists the lines that still need a food or an amount, with the reason.',

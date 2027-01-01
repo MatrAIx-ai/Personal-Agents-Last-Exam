@@ -322,3 +322,78 @@ test('walk 15: a custom food with values no food can have is refused, and a roun
   const foodsModule = require('../../src/foods.cjs');
   for (const u of users) for (const x of JSON.parse(fs.readFileSync(path.join(SEEDS, u.file))).custom_foods) for (const v of x.versions) assert.doesNotThrow(() => foodsModule.checkValues(v.nutrients, 100), v.name);
 });
+
+// ---- 18. the time of a new reading ----
+test('walk 18: a reading without a time is taken now, and the reads that fill the form say what now is', () => {
+  const f = fixture();
+  f.advance('2026-11-18T12:07:00-08:00');
+  const {reading} = f.call(T('biometrics.add'), {kind: 'weight', unit: 'kg', weight: 68.2});
+  assert.deepEqual([Date.parse(reading.taken_at), reading.date], [Date.parse('2026-11-18T12:07:00-08:00'), '2026-11-18']);
+  for (const name of ['diary.get', 'measures.list']) assert.equal(Date.parse(f.call(T(name)).now), Date.parse('2026-11-18T12:07:00-08:00'), name);
+});
+
+// ---- 19. the usual targets for one day ----
+test('walk 19: a scheduled weekday can go back to the usual targets for one day', () => {
+  const f = account(MAYA), day = date => f.call(T('diary.get'), {date}), plan = date => day(date).targets.plan;
+  const date = ['2026-11-19', '2026-11-20', '2026-11-21', '2026-11-22', '2026-11-23', '2026-11-24', '2026-11-25'].find(d => plan(d)?.source === 'schedule');
+  assert.ok(date, 'a weekday of the schedule');
+  const before = day(date), {day: set} = f.call(T('macros.set_day'), {date, usual: true});
+  assert.deepEqual(set.plan, {source: 'day', template_id: null, name: 'Usual targets'});
+  const after = day(date), dated = f.data.target_versions.filter(v => v.effective_from <= date);
+  assert.deepEqual(after.targets.plan, set.plan);
+  assert.equal(after.energy.target, dated.filter(v => v.energy).at(-1)?.energy.kcal ?? after.energy.target);
+  assert.notDeepEqual([after.energy.target, after.macros.protein.target], [before.energy.target, before.macros.protein.target]);
+  assert.deepEqual(f.call(T('macros.list'), {date}).day_targets.filter(x => x.date === date), [{date, template_id: null, name: 'Usual targets'}]);
+  // Back to the schedule, and only one of the two choices at a time.
+  assert.equal(f.call(T('macros.set_day'), {date, template_id: null}).day.plan.source, 'schedule');
+  refuses(f, () => f.call(T('macros.set_day'), {date, template_id: null}), 'invalid_state');
+  refuses(f, () => f.call(T('macros.set_day'), {date}), 'invalid_arguments');
+  refuses(f, () => f.call(T('macros.set_day'), {date, usual: true, template_id: f.data.macro_templates[0].id}), 'invalid_arguments');
+});
+
+// ---- 20. archived recipes come back ----
+test('walk 20: an archived recipe is listed and can be restored', () => {
+  const f = fixture(), id = f.call(T('recipes.list')).recipes[0].id, ids = all => f.call(T('recipes.list'), all ? {include_archived: true} : {}).recipes.map(x => x.id);
+  refuses(f, () => f.call(T('recipes.restore'), {recipe_id: id}), 'invalid_state');
+  const {recipe} = f.call(T('recipes.archive'), {recipe_id: id});
+  assert.ok(!ids().includes(id) && ids(true).includes(id));
+  refuses(f, () => f.call(T('entries.add'), {date: '2026-11-18', meal: 'lunch', food_id: id, amount: 1, unit: 'serving'}), 'archived_food');
+  // Its name may be taken meanwhile.
+  const other = f.call(T('recipes.create'), {name: recipe.name, servings: 1, ingredients: [{food_id: recipe.ingredients[0].food.id, amount: 50, unit: 'g'}]}).recipe;
+  refuses(f, () => f.call(T('recipes.restore'), {recipe_id: id}), 'duplicate_name');
+  f.call(T('recipes.update'), {recipe_id: other.id, name: 'Another name'});
+  const back = f.call(T('recipes.restore'), {recipe_id: id}).recipe;
+  assert.deepEqual([back.status, back.version], ['active', recipe.version]);
+  assert.ok(ids().includes(id));
+  f.call(T('entries.add'), {date: '2026-11-18', meal: 'lunch', food_id: id, amount: 1, unit: 'serving'});
+  refuses(f, () => f.call(T('recipes.restore'), {recipe_id: 'rcp-0404'}), 'not_found');
+});
+
+// ---- 22. the devices of an account are one fact ----
+test('walk 22: the account, the dashboard and the targets name the same devices', () => {
+  for (const [who, some] of [[MAYA, true], ['ian-prescott', null]]) {
+    const f = account(who), {devices} = f.call(T('account.get'));
+    if (some) assert.ok(devices.length >= 4);
+    assert.equal(devices.length, new Set(f.data.biometrics.filter(b => b.source === 'device').map(b => b.device_label)).size);
+    for (const name of ['dashboard.get', 'targets.overview']) assert.deepEqual(f.call(T(name)).devices, devices, name);
+  }
+});
+
+// ---- 25. cooking takes up or boils away water, nothing else ----
+test('walk 25: a cooked weight above or below the ingredients changes only the water', () => {
+  const f = account('walt-jorgensen'), stew = f.call(T('recipes.create'), {name: 'Test stew', servings: 6, ingredients: [
+    {food_id: catalog().foodList.find(x => x.source_name === 'Beverages, water, tap, municipal' || /water, tap/i.test(x.source_name)).id, amount: 1000, unit: 'g'},
+    {food_id: catalog().foodList.find(x => x.source_name === 'Carrots, raw').id, amount: 500, unit: 'g'}, {food_id: catalog().foodList.find(x => x.source_name === 'Beef, chuck, arm pot roast, separable lean only, trimmed to 1/8" fat, all grades, raw' || /^Beef, chuck, .*lean only.*raw$/.test(x.source_name)).id, amount: 700, unit: 'g'}]}).recipe;
+  const weigh = n => ['water', 'protein', 'carbs', 'fat'].reduce((a, id) => a + n[id], 0);
+  for (const cooked of [1800, 2600]) {
+    const {recipe} = f.call(T('recipes.update'), {recipe_id: stew.id, cooked_grams: cooked});
+    near(recipe.serving.grams, cooked / 6, 'the weight of a serving');
+    for (const [id, v] of Object.entries(recipe.per_serving)) if (id !== 'water') assert.equal(v, stew.per_serving[id], id + ' stays');
+    near(recipe.per_serving.water, stew.per_serving.water + (cooked - stew.raw_grams) / 6, 'water at ' + cooked + ' g');
+    assert.ok(weigh(recipe.per_serving) <= recipe.serving.grams + 1, 'a serving holds no more than it weighs: ' + weigh(recipe.per_serving) + ' of ' + recipe.serving.grams);
+    const food = f.call(T('foods.get'), {food_id: stew.id}).food;
+    near(food.nutrients.water * recipe.serving.grams / 100, recipe.per_serving.water, 'the food as logged');
+  }
+  // Boiled down further than it has water: none is left, never less than none.
+  assert.equal(f.call(T('recipes.update'), {recipe_id: stew.id, cooked_grams: 150}).recipe.per_serving.water, 0);
+});

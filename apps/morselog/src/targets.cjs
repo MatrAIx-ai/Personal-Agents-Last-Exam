@@ -11,7 +11,7 @@
 // A professional's energy or macro target is replaced only with override_reason too.
 //
 // Day plan: a macro template chosen for the date (day_targets) goes before the weekly schedule, and that before the
-// versions, for energy and macros only. A template never replaces a professional's energy or macros, and a professional
+// versions, for energy and macros only. A date can also be given its usual targets, those of the versions, without any template. A template never replaces a professional's energy or macros, and a professional
 // limit on protein, carbs or fat holds back its grams.
 const data = require('./data.cjs');
 const nutrients = require('./nutrients.cjs');
@@ -139,10 +139,13 @@ function scheduleOn(state, date) {
   }
   return found;
 }
-// date -> [{source, template}], the day's own template first.
+// What a day without any template goes by, as a plan: `template_id` is null in its day_targets record.
+const USUAL = {source: 'day', template_id: null, name: 'Usual targets'};
+// date -> [{source, template}], the day's own template first; null when the date was given its usual targets.
 function planLookup(state) {
   const templates = new Map(state.macro_templates.map(t => [t.id, t])), days = new Map(state.day_targets.map(d => [d.date, d.template_id]));
   return date => {
+    if (days.get(date) === null) return null;
     const schedule = scheduleOn(state, date);
     return [['day', days.get(date)], ['schedule', schedule && schedule.days[weekdayOf(date)]]].filter(([, id]) => id)
       .map(([source, id]) => ({source, template: templates.get(id)}));
@@ -150,6 +153,7 @@ function planLookup(state) {
 }
 // Applies the plan of a date to what the versions give: {energy, macros, plan, held}.
 function withPlan(v, layers) {
+  if (layers === null) return {energy: v.energy && copy(v.energy), macros: v.macros && copy(v.macros), plan: {...USUAL}, held: []};
   const held = [], pick = part => {
     const layer = layers.find(l => l.template[part] !== null);
     if (!layer) return null;
@@ -329,4 +333,4 @@ function set(ctx, state, args) {
   return {target_version: copy(version)};
 }
 
-module.exports = {NO_GOAL, basisOf, judge, WEEKDAYS, ordered, planner, forDate, profileOn, scheduleOn, weekdayOf, checkEnergy, checkMacros, get, history, set};
+module.exports = {USUAL, NO_GOAL, basisOf, judge, WEEKDAYS, ordered, planner, forDate, profileOn, scheduleOn, weekdayOf, checkEnergy, checkMacros, get, history, set};
