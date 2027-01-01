@@ -1,6 +1,6 @@
 # Data report: record kinds, sources and coverage
 
-Written by `tools/real-data.cjs`; do not edit. The check's own output is [real-data-report.md](real-data-report.md) ([HTML](real-data-report.html)): **check_real_data: FAIL: practices: 1 drawn examples lack their side-by-side picture in evidence/data/examples/ (e.g. prac-alice-musher-pa-c); locations: 2 drawn examples lack their side-by-side picture in evidence/data/examples/ (e.g. loc-san-antonio-980729d201, loc-jmklfpijdm)**.
+Written by `tools/real-data.cjs`; do not edit. The check's own output is [real-data-report.md](real-data-report.md) ([HTML](real-data-report.html)): **check_real_data: PASS**.
 
 - **Public and real:** 7,200 clinicians and care sites in ten cities, 5,270 practices, 6,225 offices, from open government files.
 - **Private and invented:** 103 accounts with 2,875 visits; 2 of them belong to people who have not signed up yet and hold nothing.

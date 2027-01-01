@@ -64,7 +64,4 @@ Collected sources (dataset.json): zocdoc-pages (2026-12-18), cms-ndf-2026-12-04 
 
 ## Evidence checks
 
-FAIL
-
-- practices: 1 drawn examples lack their side-by-side picture in evidence/data/examples/ (e.g. prac-alice-musher-pa-c)
-- locations: 2 drawn examples lack their side-by-side picture in evidence/data/examples/ (e.g. loc-san-antonio-980729d201, loc-jmklfpijdm)
+PASS

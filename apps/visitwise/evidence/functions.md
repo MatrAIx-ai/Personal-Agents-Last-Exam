@@ -13,7 +13,7 @@ From the five public Zocdoc pages saved from the author's own browser session on
 ## Header, menus and footer (every page)
 | Zocdoc | Ours | Status | Note |
 |---|---|---|---|
-| Privacy strip, Manage your privacy choices, close | The strip at the top with the site's date and time, See your privacy choices, close | Works | `/privacy-choices`; there is nothing to choose, and the page says why |
+| Privacy strip, Manage your privacy choices, close | The strip at the top with the site's date and time, Privacy choices, close | Works | `/privacy-choices`; there is nothing to choose, and the page says why |
 | Logo | Logo, `/` | Works | own mark |
 | Browse: 15 specialties, See all A–Z | Browse, left side | Works | the same 15 specialties |
 | Browse doctors, practices, hospitals, insurances, locations, conditions, procedures, treatments | Browse, right side | Works | nine directories, each for any of the ten cities |
@@ -39,7 +39,7 @@ From the five public Zocdoc pages saved from the author's own browser session on
 | Location | cities, boroughs, neighborhoods or ZIP | Works | a name several cities share ("Glendale") is asked, not guessed |
 | Insurance picker | plans on file, then carriers and plans, with search; paying for myself | Works | plans somebody in the city takes come first |
 | Find care | Find care | Works | |
-| In-network carriers, See all, Add your insurance coverage | the same row | Works | our own marks, not the carriers' logos |
+| In-network carriers, See all, Add your insurance coverage | the same row, See all, Choose your insurance | Works | our own marks, not the carriers' logos |
 | Top-rated primary care doctors, Dentists with the shortest wait | Highly rated …; Dentists you can see soon | Works, ours differs | rated clinicians only where a rating was published; wait time is not published for most, so the second row is by the next open time |
 | Row arrows, See all, Book online | the same | Works | |
 | Top-searched specialties (6) | the same six | Works | |
@@ -76,7 +76,7 @@ From the five public Zocdoc pages saved from the author's own browser session on
 | Share, Save | copy the link; save to the care team | Works | Save asks to log in first when logged out |
 | Rating box with a quote, See all reviews | the same | Works | |
 | Tabs: Highlights, About, Insurances, Locations, Reviews, FAQs | the same six | Works | |
-| (200+) more in-network plans, View all | the same | Works | carriers a listing counts without naming are said to be unnamed |
+| (200+) more in-network plans, View all | the same | Works | ours counts insurers, not plans; those a listing counts without naming are said to be unnamed |
 | Booking card: reason, insurance, new / existing patient, office, days | the same | Works | a time is held for ten minutes, then the booking page opens |
 | View more availability | every open time of the two weeks | Works | |
 | show more (bio) | the same | Works | without a published bio, one sentence from the record |
@@ -93,7 +93,7 @@ From the five public Zocdoc pages saved from the author's own browser session on
 | Zocdoc | Ours | Status | Note |
 |---|---|---|---|
 | All specialties A–Z | 72 specialties, in four columns, with their count in the city | Works | |
-| Verified providers line, Learn more about Zocdoc search | Listed from public records, How our search works | Works, ours differs | we do not verify anyone, so we do not say it |
+| Verified providers line, Learn more about Zocdoc search | Whose open times these are, How our search works | Works, ours differs | we do not verify anyone, so we do not say it |
 | Rows with a week of days and the carriers accepted | the same | Works | |
 | Map, Search by location | the same | Works | |
 | By city and neighborhood | the same; New York by borough | Works | |
