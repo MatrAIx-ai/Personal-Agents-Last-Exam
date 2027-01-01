@@ -51,7 +51,8 @@ test('addresses: what is not part of an address goes, and each change is noted',
 });
 test('primary care: every family physician, and internists without a subspecialty', () => {
   const pcp = ids => P.primaryCare(ids).includes('primary-care-doctors');
-  assert.deepEqual([pcp(['family-physicians']), pcp(['family-physicians', 'sports-medicine-specialists']), pcp(['internists']), pcp(['internists', 'pediatricians'])], [true, true, true, true]);
+  assert.deepEqual([pcp(['family-physicians']), pcp(['family-physicians', 'sports-medicine-specialists']), pcp(['internists']), pcp(['internists', 'pediatricians']), pcp(['internists', 'emergency-medicine-physicians'])], [true, true, true, true, true]);
+  assert.deepEqual([pcp(['cardiologists', 'family-physicians']), pcp(['emergency-medicine-physicians', 'internists'])], [false, false]);
   assert.deepEqual([pcp(['internists', 'cardiologists']), pcp(['cardiologists', 'internists']), pcp(['dentists']), pcp(['internists', 'primary-care-doctors', 'nephrologists'])], [false, false, false, false]);
 });
 test('sees children: only from a pediatric specialty or a registered pediatric taxonomy', () => {

@@ -47,11 +47,11 @@ const ALSO = {'family-physicians': ['primary-care-doctors'], internists: ['prima
   'infectious-disease-specialists': ['travel-medicine-specialists'], 'urgent-care': ['immediate-care-clinics'], 'pediatric-immediate-care-clinics': ['urgent-care', 'immediate-care-clinics'],
   'orthopedic-immediate-care-clinics': ['urgent-care', 'immediate-care-clinics'], 'retail-clinics': ['immediate-care-clinics']};
 const VIDEO_FOR = ['therapist-counselors', 'marriage-and-family-therapists', 'psychologists', 'psychiatrists', 'family-physicians', 'internists'], VIDEO_TARGET = 8;
-// Primary care: every family physician, and every internist without a subspecialty. What counts as general here leaves an
-// internist one; any other specialty on the record (cardiology, rheumatology, ...) is a subspecialty.
-const GENERAL = new Set(['internists', 'family-physicians', 'primary-care-doctors', 'pediatricians', 'urgent-care', 'emergency-medicine-physicians', 'nurse-practitioners', 'physician-assistants', 'travel-medicine-specialists']);
+// Primary care: everyone whose primary specialty (the first id) is family medicine, and every internist without a
+// subspecialty. A cardiologist who also names family medicine is found under family physicians, not under primary care.
+const GENERAL = new Set(['internists', 'family-physicians', 'primary-care-doctors', 'pediatricians', 'nurse-practitioners', 'physician-assistants', 'travel-medicine-specialists']);
 function primaryCare(ids) {
-  const is = ids.includes('family-physicians') || (ids.includes('internists') && ids.every(s => GENERAL.has(s))), rest = ids.filter(s => s !== 'primary-care-doctors');
+  const is = ids[0] === 'family-physicians' || ((ids.includes('internists') || ids.includes('family-physicians')) && ids.every(s => GENERAL.has(s) || (s === 'emergency-medicine-physicians' && ids[0] === 'internists'))), rest = ids.filter(s => s !== 'primary-care-doctors');
   return is ? [...rest.slice(0, 1), 'primary-care-doctors', ...rest.slice(1)] : rest;
 }
 // "Sees children" only from a pediatric specialty: the one the clinician is listed under, or a registered taxonomy.

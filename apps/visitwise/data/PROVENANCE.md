@@ -57,8 +57,8 @@ Steps 1 and 4 record the size and SHA-256 of every file they read; the report re
   the telehealth flag, until eight are in or the file has no more that pass the rules. *Care sites:* where a kind has fewer
   than its limit, sites whose legal name does not say what they are but whose other name in NPPES does ("Somagen
   Healthcare Inc" does business as "AFC Urgent Care San Diego").
-- **Primary care** is every family physician and every internist without a subspecialty. A visit reason about a child belongs
-  to family physicians and pediatric specialties only.
+- **Primary care** is everyone whose primary specialty is family medicine, and every internist without a subspecialty. A visit
+  reason about a child belongs to family physicians and pediatric specialties only.
 - **Sees children** (`sees_children`) is true where the record has a pediatric specialty or a registered pediatric taxonomy,
   and null for everyone else, because no source says.
 - **Inside the city.** The office needs an exact match of the Census geocoder, the same ZIP code and a point inside the
