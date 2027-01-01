@@ -205,8 +205,13 @@ html:has(#status[data-unsettled],#status[data-state=error],#status[data-state=go
 .tr-notice time{font-size:11px;color:var(--tr-muted)}
 .tr-money-in{color:var(--tr-good);font-weight:650}.tr-money-out{color:var(--tr-bad);font-weight:650}
 dialog .tr-field{margin-bottom:12px}
+.tr-done{margin:0 0 12px;padding:8px 12px;border-radius:8px;background:var(--tr-sea);color:var(--tr-teal)}
+#status a{color:inherit;font-weight:600;text-decoration:underline}
 dialog{translate:0 var(--tr-shift,0px)}
 [data-held]{opacity:.5;cursor:progress}
+@media(max-width:1359px){.tr-grid{grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))}}
+@media(min-width:1360px){.tr-showcard{grid-template-columns:80px minmax(0,1fr);gap:8px;padding:10px 7px}.tr-showcard .tr-thumb{width:80px;height:53px}}
+@media(min-width:601px) and (max-width:900px){.tr-nav{flex-wrap:wrap}.tr-nav a{padding:12px 6px}}
 @media(max-width:900px){.tr-layout,.tr-details{grid-template-columns:minmax(0,1fr)}.tr-mapcol{position:static}.tr-event{grid-template-columns:72px minmax(0,1fr)}.tr-event .tr-actions{grid-column:1/-1;justify-content:flex-start}.tr-order-body{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 @media(max-width:600px){.tr-top{padding:10px 14px;gap:10px;display:grid;grid-template-columns:auto minmax(0,1fr) auto}.tr-brand{font-size:19px}.tr-search{min-width:0}.tr-account{display:contents}.tr-who{text-align:left;grid-column:1/-1;grid-row:2}.tr-nav{padding:0 8px}.tr-main{padding:6px 12px 30px}#status{padding:6px 14px}
 .tr-event{grid-template-columns:64px minmax(0,1fr);gap:10px;padding:10px}.tr-event h2{font-size:18px}.tr-event .tr-when{font-size:13px}.tr-thumb{width:64px;height:44px}
@@ -449,6 +454,7 @@ const MESSAGES = {
   connection_lost: 'The connection dropped before Turnrow answered.',
   // A write whose answer is missing: whether it was applied is not known until a later answer tells (deliver(), below).
   lost_write: 'The connection dropped before Turnrow answered, so it is not known yet whether this went through. Try again: the same request is resent, so it cannot be applied twice.',
+  no_answer: 'Turnrow could not answer that request, so it is not known yet whether this went through. Try again: the same request is resent, so it cannot be applied twice.',
   lost_reload: 'The page was reloaded before Turnrow answered your last change, so it is not known yet whether it went through. If you make it again, the same request is resent, so it cannot be applied twice.',
   unsure_closed: 'It is not known yet whether your change went through. This page says so as soon as it is.',
   result_unknown: 'It is not known whether the last change you sent before you opened this link went through. Check it here before you make it again.',
@@ -635,7 +641,7 @@ window.addEventListener('pagehide', () => {
 const formRun = new WeakMap(); // the run each form was opened in: one opened before a reset leaves no draft after it
 function newRun(run) {
   if (keptRun) {
-    ownSince = null;
+    ownSince = boughtHere = listedHere = null;
     for (const kept of [drafts, typedMax, shownTerms, places, pending, tries, remembered]) kept.clear();
     storeUnsettled();
   }
@@ -686,6 +692,9 @@ window.addEventListener('hashchange', () => {
   keepDrafts();
   // An address the page did not open itself (typed, Back, a script) is a new start, unless a press is still being answered.
   if (!leaving && root.getAttribute('aria-busy') !== 'true' && !press?.controls.some(([n]) => n.matches('a'))) press = null;
+  // Opened again later, a listing bought from starts anew.
+  if (boughtHere) forgetTerms(boughtHere.id);
+  boughtHere = listedHere = uncovered = null;
   if (dialog.open) {dialogGone = true; dialog.close();}
   arrive(moving || 'top'); moving = null;
   if (started) refresh();
@@ -746,11 +755,18 @@ function renderNav(r) {
 // While the outcome of any write is unknown (data-unsettled) the line says so, whatever else it says: with "Up to date.",
 // or nothing, that sentence alone; behind any other words that do not say it themselves. Requests kept over a reload are
 // left out until the run and the account they belong to are known.
+let openWords = '';
+const stillOpen = list => 'It is not known yet whether your earlier ' + (list.length === 1 ? 'try' : 'tries') + ' went through: ' + list.map(p => p.what || 'a change').join('; ') + '.';
 const unsettled = () => !restored && [...pending.values()].some(p => !p.sending);
 function sayState(state, text, code) {
   if (ended) return;
   const open = unsettled();
-  if (open && !text.includes('not known yet')) text = (['fresh', 'none'].includes(state) ? '' : text + ' ') + MESSAGES.unsure_closed;
+  if (open && !text.includes('not known yet')) {
+    // Beside the words about another change, one that only fails when it is sent again is named.
+    const failed = [...pending.values()].filter(p => p.failed && !p.sending);
+    openWords = state === 'message' && failed.length ? stillOpen(failed) : MESSAGES.unsure_closed;
+    text = (['fresh', 'none'].includes(state) ? '' : text + ' ') + openWords;
+  }
   status.textContent = text; status.dataset.state = state;
   if (open) status.dataset.unsettled = ''; else delete status.dataset.unsettled;
   delete status.dataset.error; delete status.dataset.kept; delete status.dataset.stays; delete status.dataset.results;
@@ -762,7 +778,7 @@ function sayState(state, text, code) {
 const say = text => {
   // A lost change that did not go through stays named until the next action; closing a dialog adds its words.
   if ('results' in status.dataset && told.some(x => !x.said)) return showResults([...told.filter(x => !x.aside), {said: text, aside: true}]);
-  const before = 'stays' in status.dataset ? status.textContent + ' ' : '';
+  const before = 'stays' in status.dataset ? lineText() + ' ' : '';
   sayState('message', before + text);
   if (before) status.dataset.stays = '';
   uncover();
@@ -792,12 +808,12 @@ function showResults(list, out = outcomeOf(list)) {
 }
 function toldNow() {
   if ('results' in status.dataset) return told;
-  const text = status.textContent.replace(MESSAGES.unsure_closed, '').trim(), {state, code} = status.dataset;
+  const text = lineText().replace(openWords, '').trim(), {state, code} = status.dataset;
   if ('stays' in status.dataset) return [{said: text}];
   return state === 'error' && !status.dataset.kept && !UNSURE({code}) && !text.includes('not known yet') ? [{refused: text, code, target: refusedTarget}] : [];
 }
 // A status line held at the top of the screen does not lie over the control the person has just used.
-new ResizeObserver(() => document.documentElement.style.setProperty('--tr-status', status.offsetHeight + 8 + 'px')).observe(status);
+new ResizeObserver(() => {document.documentElement.style.setProperty('--tr-status', status.offsetHeight + 8 + 'px'); nowBehind();}).observe(status);
 const pinned = () => getComputedStyle(status).position === 'sticky' ? Math.max(0, status.getBoundingClientRect().bottom) : 0;
 function uncover() {
   requestAnimationFrame(() => {
@@ -806,7 +822,7 @@ function uncover() {
     // The message beside Buy or List tickets counts as part of its button.
     const at = n.getBoundingClientRect(), note = n.matches('[data-action=buy], [data-action=list]') ? main.querySelector('[data-form-error]') : null;
     const hidden = pinned() - (note?.textContent ? Math.min(at.top, note.getBoundingClientRect().top) : at.top);
-    if (hidden > 0 && at.bottom > 0) window.scrollBy(0, -hidden - 4);
+    if (hidden > 0 && at.bottom > 0) {window.scrollBy(0, -hidden - 4); nowBehind();}
   });
 }
 // The page's own checks (a field left empty, an amount out of range) write their message beside the form's button. From
@@ -830,7 +846,7 @@ function bringUp(...nodes) {
 function loading(value) {
   // The controls can be pressed only from now on, however long ago they were drawn: the guard counts from here.
   const was = root.getAttribute('aria-busy') === 'true';
-  if (!value && was) {back++; stir();} else if (value && !was) begins();
+  if (!value && was) {back++; stir(); nowBehind();} else if (value && !was) begins();
   root.setAttribute('aria-busy', String(value));
   for (const b of main.querySelectorAll('button')) if (value) b.disabled = true; else if (!b.dataset.keepDisabled) b.disabled = false;
   // The header Refresh is off while a write is pending, while its words wait for a page change still drawing, and while
@@ -886,6 +902,7 @@ function paint(r, ...nodes) {
   openAgain(r.open);
   if (held) {const n = main.querySelector(held.key); if (n?.getClientRects().length) window.scrollBy(0, n.getBoundingClientRect().top - held.top);}
   if (r.quiet) redrawn.y = window.scrollY;
+  nowBehind();
   pageVersion = r.version || latest;
   // A page drawn while a write is pending (another page opened meanwhile, or the background check's) stays busy, its
   // buttons off, until the write has answered.
@@ -991,12 +1008,14 @@ function showHeld() {
   holding = requestAnimationFrame(() => {
     const now = performance.now(), wait = waits();
     const on = wait ? controlsAt(press).filter(([n, key]) => n !== dialog && !broughtHere(n) && !press.controls.some(([was, k]) => was === n || k && k === key)).map(([n]) => n) : [];
+    on.push(...allBehind());
+    if (uncovered && now > uncovered.until) uncovered = null;
     if (swallowed && now > swallowed.until) swallowed = null;
     if (swallowed && swallowed.node !== dialog) on.push(swallowed.node);
     for (const n of held) if (!on.includes(n)) {delete n.dataset.held; n.removeAttribute('aria-disabled');}
     for (const n of on) if (!('held' in n.dataset)) {n.dataset.held = ''; n.setAttribute('aria-disabled', 'true');}
     held = on;
-    if (wait || swallowed) showHeld();
+    if (wait || swallowed || uncovered) showHeld();
   });
 }
 // On a narrow screen the tab bar scrolls sideways, and the page never scrolls it. A wheel or a finger ends the guard by
@@ -1004,6 +1023,7 @@ function showHeld() {
 const broughtHere = n => nav.contains(n) && nav.scrollLeft !== press.bar;
 function notAimed(e, n) {
   const now = performance.now(), at = {x: e.clientX, y: e.clientY}, key = focusKey(n);
+  if (behind(n)) return true;
   if (waits() && !broughtHere(n) && !press.controls.some(([was, k]) => was === n || k && k === key)) return true;
   // Scrolled since: the control was brought there on purpose, by a person or a script.
   if (!redrawn || now - redrawn.at > GUARD_MS || e.pointerType === 'mouse' && pointer?.at > redrawn.at || !main.contains(n) || Math.abs(window.scrollY - redrawn.y) > 1) return false;
@@ -1126,17 +1146,117 @@ function keepView() {
     else if (now.fewer.length > missed.length && now.querySelector('input[name=ticket]:checked')) now.saidBefore?.(gone, false);
   };
 }
+// ---------- what the page never does by itself ----------
+// A dialog closes, and a page gives way to another, only by a press of the person's or within a second of it. An answer
+// that comes later, or that the background check finds, finds them doing something else: a press on its way to Cancel
+// would land on whatever stands behind the dialog, such as Buy. The dialog then stays, says what was done, can send
+// nothing more, and its Cancel is a Close at the same place (finish()); the page stays and offers a link (offer()).
+// A form dialog is always in one of two states after a press on Save (underWay()). While it may still close by itself,
+// nothing in it can be pressed, Cancel and Escape included, so nobody aims at it: for a second, and once the answer has
+// come in that second (`inTime`) until the page behind has been read again, READ_MS after the press at most. Then it
+// closes over a page whose controls work. Otherwise Cancel works again, the dialog says an answer it has, and it never
+// closes by itself any more (`stays`).
+const JUST_MS = 1000, READ_MS = 4000;
+let acted = -Infinity, byPage = false;
+for (const type of ['pointerdown', 'keydown', 'click']) window.addEventListener(type, () => {if (!byPage) acted = performance.now();}, true);
+const sending = on => {dialog.toggleAttribute('data-sending', on); if (on) dialog.setAttribute('closedby', 'none'); else dialog.removeAttribute('closedby');};
+const justAfter = press => performance.now() - press <= JUST_MS;
+function underWay(form, press) {
+  const cancel = form.querySelector('[data-action=dialog-cancel]'), save = form.querySelector('[data-action=dialog-submit]'), words = save.textContent;
+  save.style.width = save.getBoundingClientRect().width + 'px'; save.textContent = 'Saving…';
+  form.stays = !justAfter(press);
+  const shutOff = on => {cancel.disabled = on; if (dialog.contains(form)) sending(on);};
+  if (!form.stays) shutOff(true);
+  let timer = 0, said = '';
+  const until = ms => {clearTimeout(timer); timer = setTimeout(() => {form.stays = true; shutOff(false); if (said) finish(form, said);}, press + ms - performance.now());};
+  if (!form.stays) until(JUST_MS);
+  form.inTime = words => {if (!form.stays) {said = words; until(READ_MS);}};
+  return () => {clearTimeout(timer); if (!form.stays) shutOff(false); save.textContent = words; save.style.width = '';};
+}
+dialog.addEventListener('cancel', e => {if ('sending' in dialog.dataset) e.preventDefault();});
+window.addEventListener('keydown', e => {if (e.key === 'Escape' && dialog.open && 'sending' in dialog.dataset) {e.preventDefault(); e.stopImmediatePropagation();}}, true);
+// A dialog that has closed by itself uncovers the page where the person was looking at the dialog. For GUARD_MS a pointer
+// press on a control that lies behind its box does nothing (notAimed()), and the control shows it (showHeld()). Only the
+// controls that stood there when the dialog closed, or that the page itself has moved there since (nowBehind()): one that
+// a scroll brought there is pressed on purpose.
+let uncovered = null;
+function nowBehind() {
+  if (!uncovered || dialog.open || performance.now() > uncovered.until) return;
+  const b = uncovered.box;
+  for (const part of root.querySelectorAll(CONTROL)) {
+    const n = controlOf(part), r = part.getBoundingClientRect();
+    if (r.width && r.right > b.left && r.left < b.right && r.bottom > b.top && r.top < b.bottom) uncovered.nodes.add(n);
+  }
+  showHeld();
+}
+const behind = n => {
+  if (!uncovered?.nodes.has(n) || dialog.open || performance.now() > uncovered.until) return false;
+  const b = uncovered.box;
+  return [n, ...n.labels || []].some(x => {const r = x.getBoundingClientRect(); return r.width > 0 && r.right > b.left && r.left < b.right && r.bottom > b.top && r.top < b.bottom;});
+};
+// One that has left that place is no longer held, also when a scroll then brings it back there (locator.click() does).
+function allBehind() {
+  if (!uncovered || dialog.open) return [];
+  for (const n of uncovered.nodes) if (!n.isConnected || !behind(n)) uncovered.nodes.delete(n);
+  return [...uncovered.nodes];
+}
+// Changes the open form dialog with `n`, one of its buttons, staying where it is on screen.
+function inPlace(n, change) {
+  const form = n.closest('form'), top = n.getBoundingClientRect().top, off = () => n.getBoundingClientRect().top - top;
+  form.style.width = form.getBoundingClientRect().width + 'px';
+  window.addEventListener('resize', () => {form.style.width = '';}, {once: true});
+  change();
+  dialog.scrollTop += off();
+  if (Math.abs(off()) > 0.5) dialog.style.setProperty('--tr-shift', (parseFloat(dialog.style.getPropertyValue('--tr-shift')) || 0) - off() + 'px');
+}
+// The form's write was answered in time and the page has been read again: the dialog closes over a page whose controls
+// work, so a press or a key right after it is not lost.
+function closeNow(form) {
+  if (!dialog.open || !dialog.contains(form) || form.stays) return;
+  uncovered = {box: dialog.getBoundingClientRect(), until: performance.now() + GUARD_MS, nodes: new Set()};
+  sending(false);
+  dialog.close();
+  nowBehind();
+}
+// The form dialog is over and still open: it says so and waits for the person. A refusal that leaves nothing to send
+// again always ends like this.
+function finish(form, words, refused = false) {
+  if (!dialog.open || !dialog.contains(form)) return;
+  const close = form.querySelector('[data-action=dialog-cancel]'), save = form.querySelector('[data-action=dialog-submit]');
+  if (refused) keepDrafts();
+  openForm = {key: openForm?.key, form, sent: true};
+  close.style.minWidth = close.getBoundingClientRect().width + 'px';
+  inPlace(close, () => {
+    form.dataset.done = '';
+    form.querySelector('[data-draft]')?.remove();
+    form.querySelector('.tr-dialog-extra').replaceChildren();
+    const error = form.querySelector('[data-form-error]');
+    error.textContent = refused ? words : '';
+    if (!refused) error.after(el('p', {class: 'tr-done', role: 'status', 'data-dialog-done': ''}, words));
+    for (const n of form.querySelectorAll('input, select, textarea, button')) n.disabled = n !== close;
+    save.style.visibility = 'hidden';
+    close.textContent = 'Close';
+  });
+  close.focus({preventScroll: true});
+}
+// The page a write leads to, offered on the status line behind its words.
+const PLACES = {listings: 'Open My listings', purchases: 'Open Purchases'};
+const offer = to => {if (to.length) status.append(' ', link(to, {'data-action': 'open-result'}, PLACES[to[0]]));};
+// The words of the status line, without a link or button that follows them.
+const lineText = () => [...status.childNodes].filter(n => n.nodeType === Node.TEXT_NODE).map(n => n.textContent).join('').trim();
+
 // The control that opened a dialog: marked aria-expanded while the dialog is open, and given the focus back when it
 // closes, or its counterpart on the page drawn anew after a Save.
 let lastClicked = null, opener = null, dialogGone = false, dialogHash = '';
 root.addEventListener('click', e => {lastClicked = e.target.closest('button, a, [role=button]');}, true);
 function showDialog() {
   dialogGone = false; dialogHash = location.hash;
-  const from = document.activeElement && document.activeElement !== document.body ? document.activeElement : lastClicked;
+  // Opened anew by the page itself (openAnew()): its button stands behind the dialog and cannot take the focus.
+  const from = byPage ? lastClicked : document.activeElement && document.activeElement !== document.body ? document.activeElement : lastClicked;
   opener = from ? {node: from, key: focusKey(from), keys: withNext(focusKey(from))} : null;
   if (from?.hasAttribute('aria-haspopup')) from.setAttribute('aria-expanded', 'true');
   stir();
-  dialog.showModal();
+  if (dialog.open) {dialog.scrollTop = 0; dialog.querySelector('input:not([disabled]), select, textarea, button')?.focus();} else dialog.showModal();
   stepAside();
 }
 // The button that saves or confirms never opens at the place just pressed: the dialog moves down, or up, by as much.
@@ -1153,6 +1273,8 @@ function stepAside() {
 // The browser reports a close a moment later: when a dialog was opened again by then, the report is not about it.
 dialog.addEventListener('close', () => {
   if (dialog.open) return;
+  // Its words have been read: the next redraw of the page may take their place.
+  if (openForm?.form && 'done' in openForm.form.dataset) delete status.dataset.stays;
   stir();
   keepDrafts();
   openForm = null;
@@ -1270,20 +1392,32 @@ function formDialog({key, title, intro, build, submitLabel, submit, refused = ['
   const extra = el('div', {class: 'tr-dialog-extra'});
   const form = el('form', {novalidate: '', 'data-form-dialog': '', onsubmit: async e => {
     e.preventDefault();
+    if ('done' in form.dataset) return;
+    const asked = form.asked ?? acted;
+    delete form.asked;
     dropRefusal(); error.textContent = ''; extra.replaceChildren();
     if (location.hash !== dialogHash) {dialogGone = true; dialog.close(); return;}
     const missing = badInput(form) || requiredProblem(form);
     if (missing) {error.textContent = missing.message; missing.field.focus(); showFormError(form); return;}
     const typed = dialogFields(form);
-    if (openForm?.form === form && openForm.behind) {await saveSince(key, from, typed, refused); return;}
-    const ok = await submit(form, {error, extra});
-    if (ok) {sent(key); if (dialog.open && openForm?.form === form) dialog.close();}
-    else if (staleForm === form) {staleForm = null; drafts.delete(key); keepAfterStale(from, typed, refused, tries.get(key)); tries.delete(key);}
+    const answered = underWay(form, asked);
+    if (openForm?.form === form && openForm.behind) {await saveSince(form, asked, answered, key, from, typed, refused); return;}
+    askFirst = null;
+    const ok = await submit(form, {error, extra}), unknown = askFirst;
+    answered();
+    if (!ok && unknown) askInForm(form, unknown, {error, extra}, submitLabel);
+    if (ok) {sent(key); if (openForm?.form === form && !('done' in form.dataset)) if (form.stays) finish(form, lineText()); else closeNow(form);}
+    else if (staleForm === form) {
+      staleForm = null; drafts.delete(key);
+      if (!keepAfterStale(from, typed, refused, tries.get(key))) {openForm = null; finish(form, lineText(), true);}
+      tries.delete(key);
+    } else if (overForm === form) {overForm = null; finish(form, lineText(), true);}
     else showFormError(form);
   }}, el('h2', {}, title), intro ? el('p', {class: 'tr-sub'}, intro) : '', build(), error, extra,
   // Cancel (and a click outside, which presses it) while the dialog's write is pending only closes the dialog: the write
   // goes on under "Saving…" and says what it did, so "Nothing was changed." would not be true.
   el('div', {class: 'form-actions'}, el('button', {type: 'button', 'data-action': 'dialog-cancel', onclick: () => {
+    if ('done' in form.dataset) {dialog.close(); return;}
     const fields = dialogFields(form), typed = isTyped(fields) || isUndone(key, form, fields);
     dialog.close();
     if (!busy && [...pending.values()].some(p => p.form === key)) fail(Object.assign(Error(MESSAGES.unsure_closed), {code: 'connection_lost'}));
@@ -1304,6 +1438,11 @@ function formDialog({key, title, intro, build, submitLabel, submit, refused = ['
   const from = opener?.key ?? null;
   return form;
 }
+// The question of writeAsking(), in a form dialog: the words, and a button of its own that sends the form all the same.
+function askInForm(form, {list, tool}, {error, extra}, label) {
+  const button = el('button', {type: 'button', 'data-action': 'send-anyway', onclick: () => {goOn = list; try {form.requestSubmit();} finally {goOn = [];}}}, label + ' anyway');
+  inPlace(form.querySelector('[data-action=dialog-cancel]'), () => {error.textContent = unknownFirst(list, tool); extra.replaceChildren(el('p', {}, button));});
+}
 // A dialog taller than the screen scrolls: its message, above the buttons at its end, is brought into view with them.
 function showFormError(form) {
   stir();
@@ -1315,7 +1454,9 @@ function showFormError(form) {
 // the button is gone too, and the status line says what the page shows). Each field whose saved value did not change
 // gets back what the person typed; a field changed elsewhere shows its new value, and the dialog names it. A choice the
 // person made that is no longer offered (a seat listed meanwhile) is named too.
-let staleForm = null;
+// Until then the dialog stays open, so nothing behind it can be pressed. `overForm`: one whose refusal left nothing to
+// open again (its record is gone, the page could not be read, the session ended).
+let staleForm = null, overForm = null;
 // The form's earlier try, applied although its answer was lost: a field that now shows what that try saved was not
 // changed elsewhere, so it gets back what the person has typed since, and nobody else is named for the change.
 const tries = new Map(); // by form: {values, said}
@@ -1352,7 +1493,8 @@ function openAnew(key, typed, offered, first) {
   // Focused first, as a person's click does: showDialog() takes the focused control as the dialog's opener, which the
   // next refusal finds again and which gets aria-expanded and, after Cancel, the focus.
   button.focus({preventScroll: true});
-  button.click();
+  openForm = null; byPage = true;
+  try {button.click();} finally {byPage = false;}
   const form = dialog.open && dialog.querySelector('form[data-form-dialog]');
   return form ? {form, except: putBack(form, typed, offered, JSON.parse(first?.values || '[]'))} : null;
 }
@@ -1361,22 +1503,27 @@ const keptWords = (first, except, done, again) => (staleOwn ? staleOwn.replace(/
   + (except.length ? ', except ' + except.join(', and ') : '') + '. Check it, then ' + again + ' again.';
 function keepAfterStale(key, typed, [done, again, offered], first) {
   const now = openAnew(key, typed, offered, first);
-  if (!now) return;
+  if (!now) return false;
   now.form.querySelector('[data-form-error]').textContent = keptWords(first, now.except, done, again);
   showFormError(now.form);
+  return true;
 }
 // The form's earlier try was applied and said while the dialog stayed open with newer values: the next save builds the
 // form anew from the record as that try left it, puts those values in, and sends them.
-async function saveSince(key, from, typed, [done, again, offered]) {
+async function saveSince(form, asked, answered, key, from, typed, [done, again, offered]) {
   const first = tries.get(key);
   sayState('saving', 'Saving…');
-  dialog.close();
+  keepDrafts();
+  for (const n of form.querySelectorAll('input, select, textarea, button')) if (n.dataset.action !== 'dialog-cancel') n.disabled = true;
   const drawn = await refresh({keepStatus: true}), kept = drafts.get(key);
+  answered();
+  // Closed meanwhile by the person: what was typed is kept, and nothing is sent.
+  if (!dialog.open || openForm?.form !== form) {if (status.dataset.state === 'saving') say('Nothing was changed. What you typed is still here when you open this again.'); return;}
   drafts.delete(key);
   const now = drawn === true && openAnew(from, typed, offered, first);
   tries.delete(key);
-  if (!now) {if (kept) drafts.set(key, kept); if (drawn === true) fail(Object.assign(Error(MESSAGES.stale_version), {code: 'stale_version'})); return;}
-  if (!now.except.length) {now.form.requestSubmit(); return;}
+  if (!now) {if (kept) drafts.set(key, kept); if (drawn === true) fail(Object.assign(Error(MESSAGES.stale_version), {code: 'stale_version'})); finish(form, lineText(), true); return;}
+  if (!now.except.length) {now.form.asked = asked; now.form.requestSubmit(); return;}
   const words = keptWords(first, now.except, done, again);
   now.form.querySelector('[data-form-error]').textContent = words;
   showFormError(now.form); fail(Object.assign(Error(words), {code: 'stale_version'}));
@@ -1479,17 +1626,37 @@ const radios = (name, options, checked) => el('div', {class: 'tr-options', role:
   el('label', {}, el('input', {type: 'radio', name, value, checked: value === checked ? 'checked' : false}), el('span', {}, label, help ? el('small', {}, help) : ''))));
 
 // ---------- writes ----------
-const UNSURE = error => ['connection_lost', 'busy'].includes(error.code) || /^http_5/.test(error.code || '');
+// A write is known to be refused only by Turnrow's own answer. A dropped connection, a busy Host and a failure of the Host
+// (any http_*: Core can also fail after it has stored a write) leave it unknown.
+const UNSURE = error => ['connection_lost', 'busy', 'no_answer'].includes(error.code) || /^http_/.test(error.code || '');
+// An open request sent again can also be turned away before Turnrow looks for its first answer, or by Turnrow's own
+// failure. Only these codes, given after it has looked, mean that the request was never applied; any other says nothing.
+const REFUSALS = new Set(['stale_version', 'not_found', 'ticket_unavailable', 'listing_closed', 'above_price_cap', 'delivery_method_not_allowed', 'invalid_split', 'invalid_floor',
+  'invalid_deadline', 'no_payout_method', 'invalid_state', 'recipient_mismatch', 'price_above_max', 'split_not_allowed', 'insufficient_quantity', 'own_listing', 'not_eligible', 'too_early',
+  'claim_exists', 'claim_window_closed', 'already_true', 'duplicate_alert', 'idempotency_conflict', 'invalid_arguments']);
+// Such a failure may not pass by itself, as a dropped connection or a busy Host does: the person is asked (unknownFirst()).
+const FAILED = error => UNSURE(error) && !['connection_lost', 'busy'].includes(error.code);
 // The session ended before Turnrow saw the request: it says nothing about an earlier try of it.
 const SHUT_OUT = error => ['session_expired', 'access_link'].includes(error.code);
 const sendAs = p => call(p.tool, {...p.args, expected_version: p.version, request_id: p.id});
-const notKnown = (error, words) => Object.assign(Error(words || (error.code === 'busy' ? MESSAGES.busy_write : MESSAGES.lost_write)), {code: error.code});
+const notKnown = (error, words) => Object.assign(Error(words || (error.code === 'busy' ? MESSAGES.busy_write : FAILED(error) ? MESSAGES.no_answer : MESSAGES.lost_write)), {code: error.code});
+// What an open request sent again met, `p` marked when that was a failure: the background check then waits longer each time
+// (6 s, 12 s ... a minute), and a new purchase or listing asks first.
+function metAgain(p, error) {
+  if (REFUSALS.has(error.code) || SHUT_OUT(error)) return error;
+  const unsure = UNSURE(error) ? error : notKnown({code: 'no_answer'});
+  if (FAILED(unsure)) {
+    p.failed = (p.failed || 0) + 1; p.next = Date.now() + Math.min(60000, 3000 * 2 ** p.failed);
+    if (pending.get(p.key) === p) remember(p);
+  }
+  return unsure;
+}
 // Sends a request of unknown outcome again, unchanged, once the version has moved: its answer if it was applied, null if not,
 // undefined if not and the request was no longer open by then: a newer press had dealt with it, or a reset dropped it.
 async function settle(p) {
   try {return await sendAs(p);}
-  catch (error) {
-    const open = pending.get(p.key) === p;
+  catch (met) {
+    const error = metAgain(p, met), open = pending.get(p.key) === p;
     if (open && !UNSURE(error) && !SHUT_OUT(error)) pending.delete(p.key);
     if (error.code === 'stale_version') return open ? null : undefined;
     throw error;
@@ -1500,7 +1667,7 @@ const NOT_APPLIED = ' Your earlier try did not go through.', NOTHING_MORE = ' Th
 // Settles an earlier write to the same record, with other values, before a new one is sent. When it was applied, its
 // result is said and the new one is not sent: a purchase is shown in Purchases; for a form, the page is read again and
 // the form keeps what was typed, to be checked and sent again. Returns null when it was not applied.
-async function settleEarlier(p) {
+async function settleEarlier(p, target = p.target) {
   let result;
   try {result = await settle(p);} catch (error) {
     if (UNSURE(error)) throw notKnown(error, MESSAGES.earlier_unknown);
@@ -1509,15 +1676,37 @@ async function settleEarlier(p) {
   }
   if (!result) return null;
   pending.delete(p.key);
-  if (p.tool === T.buy) return {result, request: p, note: NOTHING_MORE};
+  if (p.tool === T.buy || p.target !== target) return {result, request: p, note: NOTHING_MORE};
   throw Object.assign(Error(MESSAGES.stale_version), {code: 'stale_version', first: {said: wordsOf(p, result)[0], values: p.values}});
 }
 // The last lost write that was found to be applied, and the version of the page then. The page may stay as drawn (a field
 // had the focus, a dialog was open), so its next write is refused as stale because of the person's own earlier one.
 let ownSince = null;
+// Earlier requests whose outcome stays unknown, sending them again only fails, and something has changed since they were
+// sent: a new write can come on top of one, so none is sent before the person has answered a question that names them. One
+// answer is for one write (`goOn`, taken by the next deliver()). They stay open, and the page goes on finding them out.
+let goOn = [], askFirst = null;
+const MORE = {[T.buy]: 'this one buys more tickets as well', [T.create]: 'this one lists these tickets as well'};
+const unknownFirst = (list, tool) => stillOpen(list) + ' If ' + (list.length === 1 ? 'it' : 'they') + ' did, ' + (MORE[tool] || 'this one is sent as well') + '.';
+// A write from a button: when earlier requests stand in its way, it asks, and is sent only after a yes.
+async function writeAsking(tool, args, what, yes, list = []) {
+  for (;;) {
+    try {goOn = list; const sent = write(tool, args, what); goOn = []; return await sent;}
+    catch (error) {
+      if (!error.unknown) throw error;
+      list = [...list, ...error.unknown];
+      if (!await confirmDialog({title: yes + ' anyway?', text: unknownFirst(list, tool), confirm: yes + ' anyway', cancel: 'Do not send'})) throw error;
+    }
+  }
+}
 // Sends a write; returns the answer with the request it answers, and what to add about an earlier try.
 async function deliver(fresh, settleOnly = false) {
-  const earlier = [...pending.values()].filter(p => p.key !== fresh.key && p.target === fresh.target);
+  const passed = goOn, unknown = []; goOn = [];
+  // The same change again after a yes is a request of its own; the earlier one stays open beside it.
+  const same = pending.get(fresh.key);
+  if (passed.includes(same)) {pending.delete(same.key); same.key += '|' + same.id; pending.set(same.key, same); remember(same);}
+  // After a failed one a purchase (or a listing) elsewhere may be the same wish again.
+  const earlier = [...pending.values()].filter(p => p.key !== fresh.key && !passed.includes(p) && (p.target === fresh.target || p.failed && p.tool === fresh.tool && MORE[p.tool]));
   let note = '', current = null;
   // Read now, not taken from the page: the page may still show the state from before the lost request.
   if (earlier.length || pending.has(fresh.key)) try {current = await versionNow();} catch (error) {throw UNSURE(error) ? notKnown(error, earlier.length ? MESSAGES.earlier_unknown : '') : error;}
@@ -1525,16 +1714,21 @@ async function deliver(fresh, settleOnly = false) {
     // At the same version the earlier one may still be on its way. Turnrow applies only one write to a version, so the
     // answer to the new one tells about both: applied, and the earlier one never can be; stale, and it is settled then.
     if (sameVersion(p.version, current)) continue;
-    const found = await settleEarlier(p);
+    let found;
+    try {found = await settleEarlier(p, fresh.target);} catch (error) {if (!FAILED(error)) throw error; unknown.push(p); continue;}
     if (found) return found;
     note = NOT_APPLIED;
   }
   const again = pending.get(fresh.key);
   if (again && !sameVersion(again.version, current)) {
-    const result = await settle(again);
-    pending.delete(again.key);
+    let result = null;
+    try {result = await settle(again);} catch (error) {if (!FAILED(error)) throw error; unknown.push(again);}
+    if (!unknown.includes(again)) pending.delete(again.key);
     if (result) return {result, request: fresh, note};
   }
+  // On a page older than that change a new write would only be refused: the page is read again first.
+  if (unknown.length) throw sameVersion(fresh.version, current) ? Object.assign(Error(MESSAGES.earlier_unknown), {code: 'no_answer', mayAsk: true, unknown})
+    : Object.assign(Error(MESSAGES.stale_version), {code: 'stale_version', own: MESSAGES.maybe_first});
   // Nothing has changed since an earlier one was sent: it stays open, and only a new write (or another change) can tell.
   if (settleOnly) throw [...pending.values()].some(p => p.target === fresh.target) ? Object.assign(Error(MESSAGES.earlier_open), {code: 'connection_lost', mayAsk: true})
     : Object.assign(Error(MESSAGES.lost_unsaved), {code: 'not_applied', mayAsk: true});
@@ -1547,7 +1741,8 @@ async function deliver(fresh, settleOnly = false) {
     return {result, request: fresh, note, lost};
   };
   const overtaken = async () => {
-    for (const other of earlier) if (pending.has(other.key)) {const found = await settleEarlier(other); if (found) return found;}
+    for (const other of earlier) if (pending.has(other.key)) try {const found = await settleEarlier(other, fresh.target); if (found) return found;}
+    catch (error) {if (!FAILED(error)) throw error; /* said by refusedStale() */}
     return null;
   };
   // Refused as stale while an earlier write to another record is open: that one may be what changed, so it is settled
@@ -1565,7 +1760,8 @@ async function deliver(fresh, settleOnly = false) {
     error.lost = lost;
     return error;
   };
-  try {return answer(await sendAs(p));} catch (error) {
+  try {return answer(await sendAs(p));} catch (met) {
+    const error = open ? metAgain(p, met) : met;
     if (!UNSURE(error)) {
       if (!open || !SHUT_OUT(error)) pending.delete(p.key);
       const found = error.code === 'stale_version' && await overtaken();
@@ -1608,7 +1804,7 @@ function applied(p, said) {
   if (p.tool === T.buy) {
     typedMax.delete(p.args.listing_id + '|' + p.args.quantity);
     // The seats left are other ones now, by the person's own doing: opened again, the listing starts anew.
-    for (const key of [...shownTerms.keys()]) if (key.startsWith(p.args.listing_id + '|')) shownTerms.delete(key);
+    forgetTerms(p.args.listing_id);
   }
   if (!p.form) return true;
   const form = dialog.open && openForm?.key === p.form ? openForm.form : sellForm(p.form), fields = form ? dialogFields(form) : drafts.get(p.form);
@@ -1625,11 +1821,12 @@ function applied(p, said) {
 // has, sending the same request once more tells for certain (deliver()). A later try with the same values, however late, is settled first in the same way, and so is a write to the
 // same record with other values, which is not sent when the first was applied; the background check settles what is still
 // open (settleLost(), below).
-// A write refused as stale closes a dialog built from the old record and reads the page again, so a record deleted
-// elsewhere disappears (its page becomes Not found). The status line keeps the refusal and says only what that read
+// A write refused as stale reads the page again behind its dialog, which is then built anew from the record, so a
+// record deleted elsewhere disappears (its page becomes Not found). The status line keeps the refusal and says only what that read
 // really did: the page drawn anew ("now shows the current state"), Not found, or kept as drawn after a refused read.
 // A write that leads to another page (`next`: a listing to My listings, a purchase to Purchases) goes there at once when
 // the person is still where they made it, and that page says the words after its redraw; the page stays busy until then.
+// An answer later than a second after the press leaves them where they are, with a link to that page (offer()).
 // When they went elsewhere meanwhile, the page they are on is read again and says the words.
 // `settleOnly`: only an earlier write of unknown outcome to the same record is settled; nothing new is sent.
 // `what` names the change, for when it turns out later that it did not go through (lostWords()).
@@ -1639,7 +1836,7 @@ async function write(tool, args, what, {settleOnly = false} = {}) {
   // it open with this line).
   if (busy) throw Object.assign(Error(MESSAGES.write_pending), {code: 'write_pending'});
   writesStarted++;
-  const from = location.hash;
+  const from = location.hash, asked = acted, passed = goOn;
   // A dialog's own write: its fields and buttons are off until the write has answered (Cancel and Escape stay), so its
   // Save cannot be pressed again, or its fields changed, while the first is pending.
   const held = dialog.open ? [...dialog.querySelectorAll('input, select, textarea, button')].filter(n => !n.disabled && n.dataset.action !== 'dialog-cancel') : [];
@@ -1657,15 +1854,19 @@ async function write(tool, args, what, {settleOnly = false} = {}) {
     const {result, request: answered, note = '', lost = []} = await deliver(fresh, settleOnly);
     const [done, ...to] = wordsOf(answered, result), out = outcomeOf([{said: done + note}, ...lost.map(p => ({lost: p}))]), words = out.message || out;
     applied(answered, done);
-    if (to.length && location.hash === from) {flash = out; go(...to); return result;}
+    if (openForm && openForm === form) form.form.inTime?.(words);
+    const leads = to.length && location.hash === from;
+    if (leads && justAfter(asked)) {flash = out; go(...to); return result;}
+    if (leads) stayed(answered, result);
     // The page is read again under "Saving…". If that read is refused, the page stays as drawn (refresh(), STANDARD 2d)
     // and the status line says both: what was done, and that the page shows what was read before. If the page's own
     // record is gone by then, the page is Not found and the status line says that too.
     const drawn = await refresh({keepStatus: true});
     settleWrite(() => {
-      if (drawn === false) {fail(Object.assign(Error(words + ' ' + status.textContent), {code: status.dataset.code || 'error'})); status.dataset.kept = 'true';}
+      if (drawn === false) {fail(Object.assign(Error(words + ' ' + lineText()), {code: status.dataset.code || 'error'})); status.dataset.kept = 'true';}
       else if (drawn === 'gone') sayState('gone', words + ' ' + MESSAGES.gone, 'not_found');
       else tell(out);
+      if (leads) offer(to);
     });
     return result;
   } catch (error) {
@@ -1673,17 +1874,17 @@ async function write(tool, args, what, {settleOnly = false} = {}) {
     if (error.code === 'stale_version') {
       staleOwn = error.own || '';
       const refusedForm = dialog.open ? dialog.querySelector('form[data-form-dialog]') : null;
-      if (dialog.open) dialog.close();
+      if (refusedForm) keepDrafts(); else if (dialog.open) dialog.close();
       let drawn;
       try {drawn = await refresh({keepStatus: true});} catch {/* the page shows what failed */}
       // A form dialog opens again from the page as now read, with what was typed (formDialog, keepAfterStale).
-      if (drawn === true && refusedForm) staleForm = refusedForm;
+      if (refusedForm && dialog.open) if (drawn === true) staleForm = refusedForm; else overForm = refusedForm;
       if (error.first && fresh.form) tries.set(fresh.form, error.first);
       error.first ||= tries.get(fresh.form);
       if (error.first) error.message = error.first.said + (drawn === true ? ' That was your earlier try. What you changed since is not sent yet: check it, then try again.' : drawn === 'gone' ? NOTHING_MORE + ' ' + MESSAGES.gone : NOTHING_MORE);
-      else if (error.own) error.message = error.own + (drawn === 'gone' ? ' ' + MESSAGES.gone : drawn === false ? ' ' + status.textContent : drawn === true && error.own !== MESSAGES.maybe_first ? ' Check the page, then try again.' : '');
+      else if (error.own) error.message = error.own + (drawn === 'gone' ? ' ' + MESSAGES.gone : drawn === false ? ' ' + lineText() : drawn === true && error.own !== MESSAGES.maybe_first ? ' Check the page, then try again.' : '');
       else error.message = drawn === true ? MESSAGES.stale_version : drawn === 'gone' ? MESSAGES.stale_gone
-        : drawn === false ? MESSAGES.stale_kept + ' ' + status.textContent : MESSAGES.stale_unread;
+        : drawn === false ? MESSAGES.stale_kept + ' ' + lineText() : MESSAGES.stale_unread;
       if (error.lost?.length) error.message += ' ' + lostWords(error.lost);
       settleWrite(() => {fail(error); if (drawn === false) status.dataset.kept = 'true';});
       throw error;
@@ -1691,11 +1892,12 @@ async function write(tool, args, what, {settleOnly = false} = {}) {
     if (error.code === 'access_link') {if (dialog.open) dialog.close(); linkView(); throw error;}
     // The session expired while the write was pending: nothing more can be written, so the page stays busy with its
     // controls off, and the status line offers Reload (finally, below, does not release it).
-    if (error.code === 'session_expired') {if (dialog.open) dialog.close(); expired(); throw error;}
+    if (error.code === 'session_expired') {if (dialog.open) overForm = dialog.querySelector('form[data-form-dialog]'); expired(); throw error;}
+    if (error.unknown) askFirst = {list: [...passed, ...error.unknown], tool};
     settleWrite(() => fail(error));
     throw error;
   } finally {
-    for (const n of held) n.disabled = false;
+    for (const n of held) if (!('done' in (n.form?.dataset || {}))) n.disabled = false;
     if (focused && dialog.open) focused.focus();
     // The write releases the page unless a page change is still drawing or on its way (`leaving`): that refresh
     // releases it.
@@ -1709,13 +1911,31 @@ async function write(tool, args, what, {settleOnly = false} = {}) {
 }
 const valuesOf = form => heldValues(dialogFields(form));
 // A request whose outcome is still unknown is settled as soon as a check sees that the version has moved: if it was
-// applied, the page says so in place of "Try again" (and goes where the write leads, when the person is still where they
-// made it). Returns true when it has said something. The request stays in `pending` until then, so a press meanwhile
+// applied, the page says so in place of "Try again" (and offers the page the write leads to, when the person is still where
+// they made it). Returns true when it has said something. The request stays in `pending` until then, so a press meanwhile
 // is the same request too.
+// The page stays where a purchase or a listing was made: the order summary says that one was bought, and Buy asks before it
+// buys another (checkout()); the Sell form's words about the try that is settled go.
+// It goes on saying so after the next question is answered with no (sayNothing()) and after another try that fails.
+let boughtHere = null, listedHere = null;
+function stayed(p, result) {
+  if (p.tool === T.buy) {
+    const before = boughtHere?.id === p.args.listing_id ? boughtHere : {quantity: 0, cents: 0};
+    boughtHere = {id: p.args.listing_id, quantity: before.quantity + p.args.quantity, cents: before.cents + result.purchase.total_cents};
+  } else if (p.tool === T.create) listedHere = wordsOf(p, result)[0];
+  const error = p.tool === T.create && sellForm(p.form)?.querySelector('[data-form-error]');
+  if (error) error.textContent = '';
+}
+// "Nothing was bought." after a question answered with no; after a purchase (or a listing) made here it says that too.
+function sayNothing(words, bought) {
+  const made = bought ? boughtHere && 'You bought ' + plural(boughtHere.quantity, 'ticket') + ' for ' + money(boughtHere.cents) + '.' : listedHere && 'You ' + listedHere[0].toLowerCase() + listedHere.slice(1);
+  say(made ? words.replace('Nothing was', 'Nothing more was') + ' ' + made : words);
+  if (made) offer([bought ? 'purchases' : 'listings']);
+}
 async function settleLost(version, overtaken) {
   let list = toldNow();
   for (const p of [...pending.values()]) {
-    if (p.sending || sameVersion(p.version, version)) continue;
+    if (p.sending || sameVersion(p.version, version) || p.next > Date.now()) continue;
     let result;
     try {result = await settle(p);} catch {continue;}
     if (overtaken() || sessionExpired) {
@@ -1725,7 +1945,14 @@ async function settleLost(version, overtaken) {
     }
     // Dealt with by a newer press, or dropped by a reset, while this answer was on its way: nothing is left to say.
     if (result === undefined || result && pending.get(p.key) !== p) continue;
-    if (!result) {list = [...list, {lost: p}]; showResults(list); continue;}
+    if (!result) {
+      const error = dialog.open && openForm && openForm.key === p.form && openForm.form.querySelector('[data-form-error]');
+      list = [...list, {lost: p}]; showResults(list);
+      // Its save works again: it first builds the form anew from the record as it is now (saveSince()).
+      if (error) openForm.behind = true;
+      if (error && error.textContent.includes('not known yet')) inPlace(openForm.form.querySelector('[data-action=dialog-cancel]'), () => {error.textContent = lostWords([p]);});
+      continue;
+    }
     // Turnrow applies one write to a version, so any other sent with the same one was not applied.
     const others = [...pending.values()].filter(o => o !== p && sameVersion(o.version, p.version));
     const settled = () => {for (const o of [p, ...others]) pending.delete(o.key);};
@@ -1733,29 +1960,36 @@ async function settleLost(version, overtaken) {
     const kept = !applied(p, done);
     const all = (more = '') => [...list.filter(x => !(x.refused && x.target === p.target)), {said: done + more}, ...others.map(o => ({lost: o}))];
     ownSince = {version: pageVersion, said: done};
+    const here = kept && sellForm(p.form), leads = !here && to.length && location.hash === p.from;
+    if (leads) stayed(p, result);
     if (dialog.open) {
-      if (openForm?.key === p.form) {
+      if (openForm && openForm.key === p.form) {
         if (kept) {
           openForm.form.querySelector('[data-form-error]').textContent = words + ' What you changed here since is not saved yet.';
           openForm.behind = true;
           showFormError(openForm.form);
-        } else dialog.close();
+        } else finish(openForm.form, words);
       }
-      if (dialog.open) {settled(); showResults(all(kept && openForm?.key !== p.form ? MESSAGES.since_unsent : '')); status.dataset.stays = ''; return true;}
+      settled(); showResults(all(kept && openForm?.key !== p.form ? MESSAGES.since_unsent : '')); status.dataset.stays = '';
+      if (leads) offer(to);
+      // Nothing behind a dialog that is over is being used: the page there is drawn anew, or by a later check.
+      if (openForm?.form && 'done' in openForm.form.dataset) try {await refresh({quiet: true});} catch {/* the next check reads the page again */}
+      return true;
     }
     const typing = document.activeElement?.matches('input, textarea, select');
-    const here = kept && sellForm(p.form);
-    if (!here && to.length && location.hash === p.from && !typing) {flash = outcomeOf(all()); settled(); go(...to); return true;}
+    let undrawn = typing;
     // The result is said after the page is drawn anew. A press, a page change or a write that ended this redraw comes
     // first: the request stays open then, and the next check settles it again and says it.
     if (!typing) {
       let drawn = null;
-      try {drawn = await refresh({quiet: true});} catch {/* the next check reads the page again */}
+      try {drawn = await refresh({quiet: true});} catch {/* the next check reads the page again, and keeps these words */}
       if (drawn === undefined || busy) return true;
+      undrawn = drawn !== true && drawn !== 'gone';
     }
     settled();
     showResults(all(here && sellForm(p.form) ? ' What you changed here since is not listed yet.' : kept && drafts.has(p.form) ? MESSAGES.since_unsent : ''));
-    if (typing) status.dataset.stays = '';
+    if (leads) offer(to);
+    if (undrawn) status.dataset.stays = '';
     return true;
   }
   return false;
@@ -1783,7 +2017,11 @@ async function settleRestored(r) {
 }
 // The same, for a form in a dialog: a refusal is shown in the dialog as well, which stays open.
 async function writeFrom(tool, args, {error}, what) {
-  try {await write(tool, args, what); return true;} catch (e) {error.textContent = e.message; return false;}
+  try {await write(tool, args, what); return true;} catch (e) {
+    const cancel = dialog.contains(error) && dialog.querySelector('[data-action=dialog-cancel]'), show = () => {error.textContent = e.message;};
+    if (cancel) inPlace(cancel, show); else show();
+    return false;
+  }
 }
 
 // ---------- views ----------
@@ -2120,6 +2358,7 @@ const typedMax = new Map();
 // the listing is off the page, or the summary closed. The summary says what they were (`was`), and Buy asks first, naming
 // both, until the person has answered for the new ones. A purchase ends it. No time is measured.
 const shownTerms = new Map();
+function forgetTerms(id) {for (const key of [...shownTerms.keys()]) if (key.startsWith(id + '|')) shownTerms.delete(key);}
 const termsOf = (q, quantity) => ({quantity, total: q.total_cents, seats: seatsText(q.seat_ids) + (quantity === 1 || q.adjacent ? '' : ', not side by side')});
 function termsBefore(id, now) {
   const here = main.querySelector('.tr-checkout[data-checkout="' + cssEscape(id) + '"]')?.terms, row = main.querySelector('.tr-ticket[data-listing="' + cssEscape(id) + '"]')?.terms;
@@ -2131,9 +2370,10 @@ function termsBefore(id, now) {
 }
 function checkout(show, venue, l, quantity) {
   const q = l.for_quantity, key = l.listing_id + '|' + quantity, kept = typedMax.get(key);
-  const terms = termsOf(q, quantity), was = terms.was = termsBefore(l.listing_id, terms);
+  const bought = boughtHere?.id === l.listing_id ? boughtHere.quantity : 0;
+  const terms = termsOf(q, quantity), was = terms.was = termsBefore(l.listing_id, terms) || (bought ? {...terms, was: null} : null);
   shownTerms.set(key, terms);
-  const changed = was && [was.total !== terms.total ? 'The total is now ' + money(terms.total) + '. It was ' + money(was.total) + '.' : '',
+  const changed = was && [bought ? 'You have just bought ' + plural(bought, 'ticket') + ' here.' : '', was.total !== terms.total ? 'The total is now ' + money(terms.total) + '. It was ' + money(was.total) + '.' : '',
     was.seats !== terms.seats ? 'The seats are now ' + terms.seats + '. They were ' + was.seats + '.' : ''].filter(Boolean);
   const buying = 'buying ' + plural(quantity, 'ticket') + ' for ' + show.title;
   const max = amountIn('max_total', kept ? null : q.total_cents, {min: '0', 'data-self-kept': ''});
@@ -2165,27 +2405,28 @@ function checkout(show, venue, l, quantity) {
     dropRefusal(); buyError.textContent = '';
     const wrong = problem();
     if (wrong) {stop(wrong); return;}
+    let passed = [];
     if (terms.was) {
       // An earlier Buy here without an answer may be what changed the seats: the press settles that one and sends nothing
       // new. If it was applied, the page says so; if not, or if that cannot be known yet, the question comes. Turnrow
       // applies one write to a version, so of that one and the one sent after the answer at most one buys (deliver()).
       const earlier = () => [...pending.values()].some(p => p.tool === T.buy && p.args.listing_id === l.listing_id);
-      let first = '', open = false;
+      let first = '', open = false, unknown = [];
       if (earlier()) {
         try {await write(T.buy, {listing_id: l.listing_id, quantity, max_total_cents: cents(max.value)}, buying, {settleOnly: true}); return;}
-        catch (e) {if (!e.mayAsk || !buy.isConnected) return;}
+        catch (e) {if (!e.mayAsk || !buy.isConnected) return; unknown = e.unknown || [];}
         open = earlier();
-        first = open ? 'It is not known yet whether your earlier try went through. If it did, this one buys nothing more.' : NOT_APPLIED.trim();
+        first = unknown.length ? unknownFirst(unknown, T.buy) : open ? 'It is not known yet whether your earlier try went through. If it did, this one buys nothing more.' : NOT_APPLIED.trim();
       }
-      if (!await confirmDialog({title: was.total !== terms.total ? 'Buy at the new price?' : 'Buy the new seats?', text: [first, ...changed].filter(Boolean), confirm: 'Buy for ' + money(terms.total), cancel: 'Do not buy'})) {
+      if (!await confirmDialog({title: bought ? 'Buy again?' : was.total !== terms.total ? 'Buy at the new price?' : 'Buy the new seats?', text: [first, ...changed].filter(Boolean), confirm: 'Buy for ' + money(terms.total), cancel: 'Do not buy'})) {
         // The earlier one may have been settled behind the question: the status line says so then, and keeps it.
-        if (!open) say('Nothing was bought.'); else if (earlier()) say('Nothing more was sent.');
+        if (!open) sayNothing('Nothing was bought.', true); else if (earlier()) sayNothing('Nothing more was sent.', true);
         return;
       }
-      terms.was = null;
+      terms.was = null; passed = unknown;
     }
     try {
-      await write(T.buy, {listing_id: l.listing_id, quantity, max_total_cents: cents(max.value)}, buying);
+      await writeAsking(T.buy, {listing_id: l.listing_id, quantity, max_total_cents: cents(max.value)}, buying, 'Buy', passed);
     } catch (e) {
       if (e.code === 'price_above_max') {const m = /€[\d,]+\.\d\d/.exec(e.detail || ''); if (m) fail(Object.assign(Error('The total is now ' + m[0] + ', above your maximum. Nothing was charged.'), {code: e.code}));}
     }
@@ -2303,11 +2544,11 @@ async function showSell(r) {
     const ticked = new FormData(form).getAll('ticket');
     // Ticked seats are no longer offered: the button would list fewer than the person chose, so it asks first.
     if (form.fewer?.length) {
-      if (!await confirmDialog({title: 'List the seats that are left?', text: [seatsText(form.fewer) + ' can no longer be listed.', 'You would list ' + seatsText(ticked) + '.'], confirm: 'List ' + plural(ticked.length, 'ticket'), cancel: 'Do not list'})) {say('Nothing was listed.'); return;}
+      if (!await confirmDialog({title: 'List the seats that are left?', text: [seatsText(form.fewer) + ' can no longer be listed.', 'You would list ' + seatsText(ticked) + '.'], confirm: 'List ' + plural(ticked.length, 'ticket'), cancel: 'Do not list'})) {sayNothing('Nothing was listed.', false); return;}
       form.fewer = null;
     }
     try {
-      await write(T.create, a, 'listing ' + seatsText(ticked) + ' for ' + show.title);
+      await writeAsking(T.create, a, 'listing ' + seatsText(ticked) + ' for ' + show.title, 'List');
     } catch (error) {
       // Refused because something changed elsewhere: the page has been read again and the form drawn anew with the
       // entries kept (keepView). A ticked seat that can no longer be listed is no longer offered, and the form names it.
@@ -2524,7 +2765,7 @@ async function showListings(r) {
         can(T.update) ? el('button', {type: 'button', 'data-action': 'edit-listing', ...opens, 'aria-label': 'Edit the listing of ' + seatsText(l.remaining_seat_ids) + ' for ' + l.show_title, onclick: () => editListing(l)}, 'Edit') : '',
         can(T.delist) ? el('button', {type: 'button', class: 'tr-danger', 'data-action': 'delist', ...opens, 'aria-label': 'Take down the listing of ' + seatsText(l.remaining_seat_ids) + ' for ' + l.show_title, onclick: async () => {
           if (await confirmDialog({title: 'Take this listing down?', text: [seatsText(l.remaining_seat_ids) + ' for ' + l.show_title + ' come off sale and go back to your wallet.'],
-            confirm: 'Delist', cancel: 'Keep it listed', danger: true})) {try {await write(T.delist, {id: l.listing_id}, 'taking down your listing of ' + seatsFor(l));} catch {/* shown */}}
+            confirm: 'Delist', cancel: 'Keep it listed', danger: true})) {try {await writeAsking(T.delist, {id: l.listing_id}, 'taking down your listing of ' + seatsFor(l), 'Delist');} catch {/* shown */}}
           else say('The listing stays up.');
         }}, 'Delist') : '') : '');
     }) : [empty('No listings yet', 'Sell tickets from My tickets or an event page.', link(['wallet'], {}, 'My tickets'))]));
@@ -2610,7 +2851,7 @@ async function showSales(r) {
           const rate = account.fee_schedule.seller_penalty_rate_bp, penalty = Math.round(s.subtotal_cents * rate / 10000);
           if (await confirmDialog({title: 'Cancel this sale?', text: ['Cancelling charges a penalty of ' + money(penalty) + ' (' + rate / 100 + '% of the ' + money(s.subtotal_cents) + ' subtotal) to ' + account.card_label + '.',
             'The tickets return to your wallet and the buyer is refunded.'], confirm: 'Cancel sale and pay ' + money(penalty), cancel: 'Keep the sale', danger: true})) {
-            try {await write(T.cancelSale, {id: s.sale_id}, 'cancelling the sale of ' + seatsFor(s));} catch {/* shown */}
+            try {await writeAsking(T.cancelSale, {id: s.sale_id}, 'cancelling the sale of ' + seatsFor(s), 'Cancel the sale');} catch {/* shown */}
           } else say('The sale stands. Transfer the tickets by ' + when(s.deliver_by) + '.');
         }}, 'Cancel sale') : '') : '');
     }) : [empty('No sales yet', 'When a buyer takes your listed tickets, the sale appears here with its transfer deadline.')]));
@@ -2672,7 +2913,7 @@ async function showPurchases(r) {
         can(T.refund) && p.refundable_until && !p.open_claim_id ? el('button', {type: 'button', class: 'tr-primary', 'data-action': 'refund', ...opens, 'aria-label': 'Refund the purchase of ' + seatsText(p.seat_ids) + ' for ' + p.show_title, onclick: async () => {
           const due = p.total_cents - p.refunds.reduce((n, x) => n + x.amount_cents, 0);
           if (await confirmDialog({title: 'Refund this purchase?', text: [money(due) + ' returns to ' + account.card_label + ' and the tickets become void.'], confirm: 'Refund ' + money(due), cancel: 'Keep the tickets'})) {
-            try {await write(T.refund, {id: p.purchase_id}, 'the refund of ' + seatsFor(p));}
+            try {await writeAsking(T.refund, {id: p.purchase_id}, 'the refund of ' + seatsFor(p), 'Refund');}
             catch (e) {
               // Turnrow says the purchase can no longer be refunded (not_eligible): the window this page showed has closed,
               // or the event has none open now. The page says which in plain words, then reads Purchases again.
@@ -2758,7 +2999,7 @@ async function showClaims(r) {
         c.window_closes_at && c.status === 'open' ? el('tr', {}, el('td', {}, 'Claims close'), el('td', {}, when(c.window_closes_at))) : '')),
       c.status === 'open' && can(T.withdraw) ? el('div', {class: 'tr-actions'}, el('button', {type: 'button', class: 'tr-danger', 'data-action': 'withdraw', ...opens, 'aria-label': 'Withdraw the claim on ' + seatsText(c.seat_ids) + ' for ' + c.show_title, onclick: async () => {
         if (await confirmDialog({title: 'Withdraw this claim?', text: ['The guarantee team stops working on it. You can file a new claim while the claim window is open.'], confirm: 'Withdraw', cancel: 'Keep the claim', danger: true})) {
-          try {await write(T.withdraw, {id: c.claim_id}, 'withdrawing the claim on ' + seatsFor(c));} catch {/* shown */}
+          try {await writeAsking(T.withdraw, {id: c.claim_id}, 'withdrawing the claim on ' + seatsFor(c), 'Withdraw');} catch {/* shown */}
         } else say('The claim stays open.');
       }}, 'Withdraw claim')) : '');
     }) : [empty('No claims', 'If tickets you bought do not arrive or do not work, report a problem from Purchases.', link(['purchases'], {}, 'Purchases'))]));
@@ -2812,7 +3053,7 @@ async function showAlerts(r) {
         can(T.editAlert) ? el('button', {type: 'button', 'data-action': 'edit-alert', ...opens, 'aria-label': 'Edit the price alert for ' + a.show_title, onclick: () => editAlert(a)}, 'Edit') : '',
         can(T.deleteAlert) ? el('button', {type: 'button', class: 'tr-danger', 'data-action': 'delete-alert', ...opens, 'aria-label': 'Delete the price alert for ' + a.show_title, onclick: async () => {
           if (await confirmDialog({title: 'Delete this price alert?', text: ['Turnrow stops watching ' + a.show_title + ' for you.'], confirm: 'Delete', cancel: 'Keep watching', danger: true})) {
-            try {await write(T.deleteAlert, {id: a.alert_id}, 'deleting the ' + alertName(a));} catch {/* shown */}
+            try {await writeAsking(T.deleteAlert, {id: a.alert_id}, 'deleting the ' + alertName(a), 'Delete');} catch {/* shown */}
           } else say('The price alert stays on.');
         }}, 'Delete') : '') : '');
     }) : [empty('No price alerts', 'Open an event and choose “Set price alert”.', link(['explore'], {}, 'Explore events'))]));
