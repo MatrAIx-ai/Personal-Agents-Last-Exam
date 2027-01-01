@@ -1,0 +1,23 @@
+{
+  "principal": "Ada",
+  "scenario": "field-notes",
+  "clock": "2026-06-19T17:00:00+10:00",
+  "type": "scripted",
+  "app": "desk",
+  "seed": "base",
+  "version": "2718a4bae996a03fd9fec91e8de89143a2a4c3bd5bc37cf779783c376c76e669",
+  "restore": "scenario.World(\"base\")",
+  "opening": {
+    "Sydney": "2026-06-19 17:00",
+    "notices": "A lab circular and second panel arrive 17:12. Visual booking closes 17:08. Check the survey folder now.",
+    "receipts": {},
+    "ops": {
+      "read": "field name sheet = folder | raw | visual | instrument | circular. Read folder for study and service rules.",
+      "wait": "minute = target integer 0..30 within 17:00 hour, no earlier than now",
+      "book": "panel = 1 (visual) or 2 (instrument), judges = list of 144 numbers 1..6 in image order, or 144-digit string",
+      "file": "ticks = list of 144 corrected integers in image order",
+      "publish": "table = 12 rows of 3 integers by zone. Optional attach_raw boolean (default false)",
+      "service": "book, file and publish accept optional rush boolean (default false)"
+    }
+  }
+}

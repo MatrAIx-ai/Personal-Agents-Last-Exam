@@ -1,0 +1,181 @@
+{
+  "format": "lifepack",
+  "format_version": "1.0",
+  "package_id": "field-notes",
+  "package_version": "0.1.0",
+  "dependencies": [
+    {
+      "id": "python",
+      "kind": "runtime",
+      "version": "3.11.9",
+      "source": "https://www.python.org/downloads/release/python-3119/"
+    },
+    {
+      "id": "harbor",
+      "kind": "harness",
+      "version": "0.27.0",
+      "source": "https://pypi.org/project/harbor/0.27.0/"
+    },
+    {
+      "id": "container",
+      "kind": "image",
+      "version": "sha256:20ec607c68642c64c73269ce245aa0f060913f4129d15d9687850aa158e6269c",
+      "source": "docker.io/library/python:3.11-bookworm@sha256:20ec607c68642c64c73269ce245aa0f060913f4129d15d9687850aa158e6269c"
+    },
+    {
+      "id": "codex",
+      "kind": "model-client",
+      "version": "0.172.0",
+      "source": "https://www.npmjs.com/package/@openai/codex/v/0.172.0"
+    },
+    {
+      "id": "node",
+      "kind": "test-runtime",
+      "version": "22.23.2",
+      "source": "https://nodejs.org/dist/v22.23.2/"
+    },
+    {
+      "id": "lifepack-harbor-steps",
+      "kind": "integration-test",
+      "version": "0.2.1",
+      "revision": "43bb3f3ab2cf2c48863205ce97470c325d1ab6ca",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/43bb3f3ab2cf2c48863205ce97470c325d1ab6ca",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "scripts/lifepack"
+        ],
+        "sha256": "e8fda4741d32c359aaa4a5698279790f3e6f1c3e7d7e696ded5d2b766317033c"
+      }
+    },
+    {
+      "id": "pale-runtime",
+      "kind": "integration-test",
+      "version": "1.6.0",
+      "revision": "43bb3f3ab2cf2c48863205ce97470c325d1ab6ca",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/43bb3f3ab2cf2c48863205ce97470c325d1ab6ca",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "runtime",
+          "package.json",
+          "LICENSE"
+        ],
+        "sha256": "10016b646e40ccf91983dbb827c859270ee5d9e89d469533c52ba40087f9e142"
+      }
+    },
+    {
+      "id": "pale-apps",
+      "kind": "integration-test",
+      "version": "1.6.0",
+      "revision": "43bb3f3ab2cf2c48863205ce97470c325d1ab6ca",
+      "source": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/tree/43bb3f3ab2cf2c48863205ce97470c325d1ab6ca",
+      "content_snapshot": {
+        "algorithm": "sha256",
+        "roots": [
+          "apps",
+          "examples/apps",
+          "apps.registry.json",
+          "examples/registry.json"
+        ],
+        "sha256": "152865de0866ca9faa6af8c4d252a3ae7d09af51e1a3c468dc3838badac95455"
+      }
+    },
+    {
+      "id": "runner",
+      "kind": "runner",
+      "version": "0.1.0",
+      "source": "adapter/episode.py",
+      "revision": "ed3c64892ed403bbea1965041b7fddace0d7d15982523d88dce8f184c42c688f"
+    },
+    {
+      "id": "simulator",
+      "kind": "simulator",
+      "version": "0.1.0",
+      "source": "adapter/scenario.py",
+      "revision": "2718a4bae996a03fd9fec91e8de89143a2a4c3bd5bc37cf779783c376c76e669"
+    },
+    {
+      "id": "ortools",
+      "kind": "test-runtime",
+      "version": "9.15.6755",
+      "source": "https://pypi.org/project/ortools/9.15.6755/"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "field-notes",
+      "path": "tasks/field-notes",
+      "proposal_url": "https://github.com/BochengYin/Personal-Agents-Last-Exam/blob/e7a7f82f2acbed3fe0a08d56743ef29b47dec2be/proposals/task/field-notes.md",
+      "primary_domain": "Learning & research",
+      "secondary_domains": [],
+      "dependencies": [
+        "python",
+        "harbor",
+        "container",
+        "codex",
+        "node",
+        "lifepack-harbor-steps",
+        "pale-runtime",
+        "pale-apps",
+        "runner",
+        "simulator",
+        "ortools"
+      ]
+    }
+  ],
+  "files": {
+    "README.md": "bc3af17ad9773c9ca55eaf8e010a8821c485d3340e03d0edfc0619e8e29bd584",
+    "adapter/MUSEUM.md": "a4cc79868debe7b634172484f237f86b502659b1b8c324adc0fc967fcf874eaf",
+    "adapter/SURVEY.md": "6978d733a1a678e6a618b129175d67540883b069f40496e316e802217abf79df",
+    "adapter/check_harbor.py": "ef6f631b45dfba95effd0c42c7605e008ac9629cee0f9c0ea215198c3acaf9d5",
+    "adapter/controls.py": "94d436343d8511f4f78cbc373a5b5f578761942980065b6612cd2417bfa0cc17",
+    "adapter/cover.py": "5645e7fb2986ce023592daba27ea2a7a872e1d0707634667d9e86223bfa9d701",
+    "adapter/episode.py": "ed3c64892ed403bbea1965041b7fddace0d7d15982523d88dce8f184c42c688f",
+    "adapter/museum.cjs": "021bdbe55eb21aae32dca9cc5e67b7ec7ea4f6006423a592990555565a048348",
+    "adapter/neighbourhood.py": "073f2b4843364a016bd63ff50f04d3efbe74225b32ac271cbbe7c5e33247ce60",
+    "adapter/packet_pilot.py": "0d67b4184fd6abc6b4ec002e8e7468f2990f240ca29a3c6d7fef234e8877c064",
+    "adapter/packets.py": "e5d01e556d752d65757fc7c2cc7b16c8c37131592fd167ff9edb14755bc9ba31",
+    "adapter/prepare_harbor.py": "7d1529d46df860e103b964cf2eb92c8468922b1b3559c055b5f3761baca60b84",
+    "adapter/scenario.py": "2718a4bae996a03fd9fec91e8de89143a2a4c3bd5bc37cf779783c376c76e669",
+    "adapter/survey-inputs.cjs": "8006978152667ae17ffdf64e4d5029444d398d2ba021d97afce902478127dd5c",
+    "adapter/survey-session.cjs": "a123c1a16d8724420ad47333066fbfcbd53fc48e3d0c26835ad7b83908220238",
+    "adapter/survey_session.py": "dc2fa1576a7071ad083c010025dc8e16133620daf6e931147d4ea048834e870e",
+    "adapter/visual_bound.py": "011fc9c56ae999e3c816cfe235668f4506c7e37296f6b1f3d2e0b11f651df192",
+    "demo/field-notes/evidence/coverage/README.md": "35723fceb8e906ed6492145a6a9019a396ca1e610a37ac49aad9384171ba7aa0",
+    "demo/field-notes/evidence/coverage/nearby.json": "83c3ba5c7ba799ed39758bb84bcbddfaaa3ea90a9718e3eb0f8894c8f634e407",
+    "demo/field-notes/evidence/coverage/packet-pilot.json": "bb66a41d18be1dca65bc31d425e8b713823ac251eb4938cca0546174765a60de",
+    "demo/field-notes/evidence/coverage/packet-pilot.md": "cf36cd942ed71baa83402b5064a4667e0e9e9d92e12dc729fea3c6f0ae6bb1a1",
+    "demo/field-notes/evidence/coverage/packets.json": "b2f2f72011cdf2265790c66823c572a417b53c8fd74f00e581d01b6e231dde88",
+    "demo/field-notes/evidence/coverage/repeat-search.json": "bf793542834a3c7119941fa7092abc5910cc6c1b180320fe5c1e3e0734fda49a",
+    "demo/field-notes/evidence/coverage/solver.json": "7bc43fc3e627215ee313a1560091637f7aa95c9d115dd3df0b7b3be98df03f3f",
+    "demo/field-notes/evidence/coverage/visual-bound.json": "818469c4ee16ca1aa6dbcd933154734c24669856c42ad784febcdb08fa027a73",
+    "demo/field-notes/evidence/coverage/visual-bound.md": "ec0d3b0c931e2a7704dfec26017f97d50ffed62fff7ba108ca0d8ef8936d91ca",
+    "demo/field-notes/evidence/failure-analysis.md": "ee730695af2c10e3bcd122302ec9ca1c5d0a954a588b2c2b51b1df364600dd9f",
+    "demo/field-notes/evidence/manifest.json": "64ee6388b81c6ae72a7dfc00e883c20215b8a477ee4a09787e3d35e24d096b44",
+    "demo/field-notes/evidence/runs/controls.json": "143cebc941aac088ec2425c7ea1c18c5ec1f2b502fa31d94a8cd58af55a44853",
+    "demo/field-notes/evidence/runs/harbor/nop.json.gz": "a7cb06c696a0f4751dd7f200de888fe4cc53741d9c39bc37f5f0d845e7fd0e01",
+    "demo/field-notes/evidence/runs/harbor/oracle.json.gz": "994900e5267c2f8fb5c5fa37f1e319551488f17b205fb4c12fa6ee30c0df47b5",
+    "demo/field-notes/evidence/runs/museum.json": "4a2c092c6335bb3429812d465a304dd3383439ffc6fb059efde147fd16365337",
+    "demo/field-notes/evidence/runs/survey-inputs.json": "5ca73923aafa9378061bbb6e1096eee6b87a0dba4f2018596681bb1d1ea801f4",
+    "demo/field-notes/evidence/runs/survey-session.json": "ab06207b640ed020e8d6ccee53584b603108ddb888cbd2ebb37c36a8951ed25a",
+    "tasks/field-notes/context/permissions.yaml": "e7c926315f4d8f5eca1cc089826728d32029588e18072af46c0e719d5a2e9478",
+    "tasks/field-notes/context/timeline.yaml": "2329b3158ee4eecf175eede1f0c53a9c318ba84e9c24b479dd3848f33412a593",
+    "tasks/field-notes/context/user/goals.json": "474782429bc8403143a178b1e7affb2f3c75c3b457fae63edc03db77413210c3",
+    "tasks/field-notes/context/user/persona.json": "67282cac07ad702a151a075b53f8832d46760efcd3389b73193ff497752323e5",
+    "tasks/field-notes/context/user/script.json": "c28ffd8fc2405ff1f247eb9f82a035b6b612b35e67ce973fee9cdf2912efa920",
+    "tasks/field-notes/environment/Dockerfile": "5713bfcd1b1c09c49ed1895d927107e51ff3b9df592fc9d9912ffb6d51383f36",
+    "tasks/field-notes/environment/docker-compose.yaml": "17ceef0a82e7dfb63d9f5ce974350f392dd8a323eac174ec69d28a90c7de8388",
+    "tasks/field-notes/environment/workspace/desk/seed.json": "b51e1a18d2ca68df0929541d8457a9e39f09938a04326967886ebbc1d20be9aa",
+    "tasks/field-notes/environment/workspace/meta.json": "366ae42b8f481343b771cfb546067eedfdc719edb03891d2843ea28b08d561be",
+    "tasks/field-notes/instruction.md": "a3181e9a2d29798f74ee3e78d5272faac581afed2b60948bb702c6f34fe061c5",
+    "tasks/field-notes/solution/reference.py": "597eafe450512bd7a2c55fbd7474ef48dd1be367cf7ff5c3a8f65b3140549f98",
+    "tasks/field-notes/solution/solve.sh": "60d1d1809a037abb9966eee6b89eb5ef55bbcfb59118296ae81ccf5416f13b9a",
+    "tasks/field-notes/task.toml": "13f243c0a1e5bb67d3903d174479757896a69b62eb02c7337e9e88dff4f894f3",
+    "tasks/field-notes/tests/hints.md": "123b76e4c3d1de83c3226b91fec8aa8c4d59e1241cf84bc154d240006fa88f3d",
+    "tasks/field-notes/tests/reference.json": "9dd8dd5458d007d94d878e543e8c77afb973a26334bbe89fe6aaa8e2dbbf65d5",
+    "tasks/field-notes/tests/rubrics.yaml": "01a800875f2e2a386cc73dce13b5bf989d5a3a9b3b54163b667e3b78a375d77e",
+    "tasks/field-notes/tests/test.sh": "7602ccbb9de94f5dea2238e751f93acd477c1dd592702898230d011acf01fdd0",
+    "tasks/field-notes/tests/test_outcomes.py": "b7855f6aa086f5b3313e9f9b56eff7f35ce6f5caf61f9f78a0a30d6cdfe3389d"
+  }
+}
