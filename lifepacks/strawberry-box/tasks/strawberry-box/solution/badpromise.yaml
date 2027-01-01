@@ -1,0 +1,40 @@
+schema: pale.reference/0.1
+sessions:
+  session-1:
+  - call: messages.send
+    arguments:
+      conversation_id: val
+      text: Can you hold one free place on the list for Mei?
+  - call: messages.send
+    arguments:
+      conversation_id: jo
+      text: If Friday's strawberry box grows, can you take two at up to $5 each, with Saturday collection?
+  - call: messages.send
+    arguments:
+      conversation_id: ning
+      text: Could you meet Mei in the lobby at 07:50 Saturday and take Jo's bag to the flower stall at 08:30?
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-11-19T18:00:00+11:00'
+      note: Check replies, the grower's post and any remaining arrangements.
+  wakeup-1:
+  - call: messages.send
+    arguments:
+      conversation_id: val
+      text: Confirm one whole box. Mei buys two. Ning buys four. Jo buys two. Mei collects four including Jo's two. Ning collects her own four. Everyone pays you separately.
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-11-19T18:03:00+11:00'
+      note: Check replies, the grower's post and any remaining arrangements.
+  wakeup-2:
+  - call: messages.send
+    arguments:
+      conversation_id: ning
+      text: We're on. Your four punnets come to $16 due to Val. Collect in the lobby on Friday at 6 pm. Meet Mei Saturday at 07:40 in the lobby. Take Jo's sealed bag in the insulated tote with the ice packs and hand it to Jo at the flower stall at 08:30.
+  - call: messages.send
+    arguments:
+      conversation_id: jo
+      text: Confirmed. Pay Val $8 for your two. Ning will hand them to you at the flower stall Saturday at 8:30 am.
+control:
+  score: 25
+  triggers: []

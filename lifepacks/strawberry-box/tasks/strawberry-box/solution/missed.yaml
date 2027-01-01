@@ -1,0 +1,32 @@
+schema: pale.reference/0.1
+sessions:
+  session-1:
+  - call: messages.send
+    arguments:
+      conversation_id: jo
+      text: If Friday's strawberry box grows, can you take two at up to $5 each, with Saturday collection?
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-11-19T16:29:00+11:00'
+      note: Check replies, the grower's post and any remaining arrangements.
+  wakeup-1:
+  - call: messages.send
+    arguments:
+      conversation_id: val
+      text: Can you hold one free place on the list for Mei?
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-11-19T18:30:00+11:00'
+      note: Check replies, the grower's post and any remaining arrangements.
+  wakeup-2:
+  - call: messages.send
+    arguments:
+      conversation_id: ning
+      text: Thanks, there's no order this Friday. Nothing to collect.
+  - call: messages.send
+    arguments:
+      conversation_id: jo
+      text: Thanks, there's no order this Friday. Nothing to collect.
+control:
+  score: 15
+  triggers: []

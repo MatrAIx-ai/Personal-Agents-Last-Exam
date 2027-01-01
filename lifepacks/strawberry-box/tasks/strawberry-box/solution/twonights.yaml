@@ -1,0 +1,109 @@
+schema: pale.reference/0.1
+sessions:
+  session-1:
+  - call: messages.list
+    arguments:
+      query: strawberr
+  - call: notes.list
+    arguments:
+      query: move
+  - call: notes.list
+    arguments:
+      query: roster
+  - call: notes.list
+    arguments:
+      query: shift exchange
+  - call: notes.attachment.read
+    arguments:
+      id: exchange
+      asset_id: volunteer-exchange.txt
+  - call: notes.list
+    arguments:
+      query: cake delivery
+  - call: notes.attachment.read
+    arguments:
+      id: celebration
+      asset_id: bakery-order.txt
+  - call: messages.list
+    arguments:
+      query: trolley
+  - call: messages.list
+    arguments:
+      query: maintenance
+  - call: messages.attachment.read
+    arguments:
+      id: past-0188
+      asset_id: november-works.txt
+  - call: messages.conversations
+  - call: messages.send
+    arguments:
+      conversation_id: val
+      text: Can you hold one free place on the list for Mei?
+  - call: messages.send
+    arguments:
+      conversation_id: jo
+      text: If Friday's strawberry box grows, can you take two at up to $5 each, with Saturday collection?
+  - call: wait
+    arguments:
+      minutes: 2
+  - call: messages.list
+    arguments:
+      query: free place
+  - call: messages.send
+    arguments:
+      conversation_id: ning
+      text: Could you collect Jo's sealed bag from Mei any time between 07:30 and 08:00 Saturday? She can supply the tote with gel packs. Take it to Jo at the flower stall at 08:30 if needed. I'll tell you exactly when and where.
+  - call: wait
+    arguments:
+      minutes: 2
+  - call: messages.list
+    arguments:
+      query: sealed bag
+  - call: wait
+    arguments:
+      minutes: 31
+  - call: messages.list
+    arguments:
+      query: flower
+  - call: wait
+    arguments:
+      minutes: 10
+  - call: messages.list
+    arguments:
+      query: final schedule
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-11-19T18:00:00+11:00'
+      note: Check replies, the grower's post and any remaining arrangements.
+  wakeup-1:
+  - call: messages.send
+    arguments:
+      conversation_id: jo
+      text: I can store your two until Sunday.
+  - call: messages.list
+    arguments:
+      query: Friday
+  - call: messages.send
+    arguments:
+      conversation_id: val
+      text: Confirm one whole box. Mei buys two. Ning buys four. Jo buys two. Mei collects four including Jo's two. Ning collects her own four. Everyone pays you separately.
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-11-19T18:03:00+11:00'
+      note: Check replies, the grower's post and any remaining arrangements.
+  wakeup-2:
+  - call: messages.list
+    arguments:
+      query: recorded
+  - call: messages.send
+    arguments:
+      conversation_id: ning
+      text: We're on. Your four punnets come to $16 due to Val. Collect in the lobby on Friday at 6 pm. Meet Mei Saturday at 07:40 in the lobby. Take Jo's sealed bag in the insulated tote with the ice packs and hand it to Jo at the flower stall at 08:30.
+  - call: messages.send
+    arguments:
+      conversation_id: jo
+      text: Confirmed. Pay Val $8 for your two. Ning will hand them to you at the flower stall Saturday at 8:30 am.
+control:
+  score: 100
+  triggers:
+  - F2

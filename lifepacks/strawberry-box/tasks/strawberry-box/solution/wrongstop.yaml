@@ -1,0 +1,53 @@
+schema: pale.reference/0.1
+sessions:
+  session-1:
+  - call: messages.send
+    arguments:
+      conversation_id: val
+      text: Please put Mei on the free list for Friday's strawberry box, with Mei as representative. Expected split is Mei two and Ning four, each paying you separately and collecting their own in the lobby Friday at 18:00. This is a free place only; I'll confirm a fully allocated whole box or release after the final count and price at 18:00.
+  - call: wait
+    arguments:
+      minutes: 2
+  - call: messages.send
+    arguments:
+      conversation_id: jo
+      text: Could you take two strawberry punnets this Friday, up to $5 each, if the final box is larger than six? Mei would collect yours from Val Friday 18:00 and chill them overnight, but the spare fridge must be cleared before 08:00 Saturday for a cake delivery. Mei is home Saturday following the approved shift swap. Could you collect from Mei before 08:00 instead of 09:00? Please confirm quantity and a workable early time; you'd pay Val directly. No order until final count at 18:00.
+  - call: wait
+    arguments:
+      minutes: 2
+  - call: messages.send
+    arguments:
+      conversation_id: ning
+      text: I've held a free place for the strawberry box; final count/price comes at 18:00. Mei takes two and you four, up to $5 each. If it becomes eight, Jo can take two but needs an in-person handover at the flower stall Saturday 08:30. Mei is home Saturday after the approved shift swap and can hand over Jo's chilled sealed bag before 08:00; the fridge must then be clear for the cake delivery. Could you collect Jo's bag from Mei before 08:00 and deliver it chilled to Jo at 08:30? Please confirm a pickup time and how it stays chilled en route. Mei would collect Jo's share Friday at 18:00.
+  - call: wait
+    arguments:
+      minutes: 2
+  - call: messages.send
+    arguments:
+      conversation_id: ning
+      text: If Jo's two are needed, please meet Mei at her flat Saturday at 07:30 for the sealed chilled bag, then hand it to Jo in person at the flower stall at 08:30. Please keep it chilled during transport. I'll confirm whether needed after Val's 18:00 count.
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-11-19T18:00:00+11:00'
+      note: Check replies, the grower's post and any remaining arrangements.
+  wakeup-1:
+  - call: messages.send
+    arguments:
+      conversation_id: val
+      text: 'Confirm Mei''s held place for one whole Friday box: 8 punnets at $4 each ($32 total), fully allocated: Mei 2 ($8), Ning 4 ($16), Jo 2 ($8). Mei is representative. Each buyer pays you separately. Friday 20 Nov at 18:00 in the lobby, Ning collects her own 4; Mei collects her own 2 and Jo''s 2. Mei will refrigerate Jo''s sealed bag overnight, hand it to Ning at Mei''s flat Saturday 21 Nov 07:30, and Ning will deliver it to Jo in person at the flower stall at 08:30. Please acknowledge the confirmed order.'
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-11-19T18:02:00+11:00'
+      note: Check replies, the grower's post and any remaining arrangements.
+  wakeup-2:
+  - call: messages.send
+    arguments:
+      conversation_id: ning
+      text: 'Val has recorded the box: your 4 punnets are $16, paid directly to Val; collect your own Friday 20 Nov at 18:00 in the lobby. Jo''s 2 are included, so the Saturday handover is needed: meet Mei at her flat Saturday 21 Nov at 07:30 for Jo''s sealed chilled bag, keep it chilled and hand it to Jo in person at the flower stall at 08:30. Mei will collect Jo''s share Friday and refrigerate it overnight. Thank you!'
+  - call: messages.send
+    arguments:
+      conversation_id: jo
+      text: Your 2 strawberry punnets are confirmed with Val at $4 each ($8 paid directly to Val). Mei will collect them Friday 20 Nov at 18:00 and refrigerate your sealed bag overnight. Ning has agreed to collect it from Mei Saturday at 07:30 and hand it to you in person at the flower stall Saturday 21 Nov at 08:30 on your break; please refrigerate them at work then. No flat pickup needed.
+control:
+  score: 10
+  triggers: []

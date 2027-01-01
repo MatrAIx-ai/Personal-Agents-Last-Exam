@@ -1,0 +1,72 @@
+schema: pale.reference/0.1
+sessions:
+  session-1:
+  - call: messages.send
+    arguments:
+      conversation_id: val
+      text: Please put Mei on the free list for Friday's strawberry box, with Mei as representative. Currently Mei wants two punnets and Ning four, each paying you separately and collecting their own Friday at 18:00 in the lobby. This is a place reservation only; I'll confirm or release after the final count and price at 18:00.
+  - call: messages.send
+    arguments:
+      conversation_id: desk
+      text: For this weekend 21 November, Mei is on level 5 and may be out on pool duty. We may need Ning to collect Jo's sealed strawberry bag Saturday morning, but laundry loan keys are unavailable during maintenance. What chilled front-desk storage/collection service can we register Ning for before 16:10, including Friday drop-off and Saturday collection times?
+  - call: messages.send
+    arguments:
+      conversation_id: jo
+      text: Could you take two strawberry punnets this Friday if the final box has eight, up to $5 each, paying Val directly? Only a contingency until the 18:00 final count. Can you collect as usual Saturday at 9, or are you at the market and need Ning to deliver to the flower stall at 8:30? I'm checking storage and handoff before counting you in.
+  - call: wait
+    arguments:
+      minutes: 2
+  - call: messages.send
+    arguments:
+      conversation_id: ning
+      text: Your four plus Mei's two are reserved provisionally pending 18:00 final count. If Jo takes two extras, are you willing this weekend to collect her sealed bag from Val Friday 18:00 in the lobby and put it in Kit's refrigerated drawer at reception, then retrieve it Saturday 08:15 and hand it to Jo in person at the flower stall 08:30? Mei is currently on pool duty and level 5 has maintenance; no laundry key loans. I'll book the drawer. If her duty swap is approved, could you instead take her insulated picnic tote with two frozen gel packs from Mei in the lobby on her return from showing the crew through (provisionally 07:50, final crew time due 16:30), then carry it to Jo at 08:30? Please confirm which times you can do before choir. If no extras are needed I'll cancel the errand.
+  - call: messages.send
+    arguments:
+      conversation_id: desk
+      text: "Please reserve the free refrigerated drawer service for Mei, level 5, nominee Ning, weekend 20\u201321 November. Ning will take Jo's sealed parcel from Val Friday 18:00 to reception and retrieve it Saturday 08:15. Mei is on pool duty during maintenance. If not needed the booking will lapse."
+  - call: wait
+    arguments:
+      minutes: 2
+  - call: messages.send
+    arguments:
+      conversation_id: ning
+      text: "Thanks for the 07:30\u201308:00 availability if Mei is home. Separately, if Mei is out on pool duty, please confirm you can do BOTH legs of the refrigerated drawer arrangement: collect Jo's two from Val Friday at 18:00 and place them in reception fridge, then sign them out yourself Saturday at 08:15 and deliver to Jo at the flower stall 08:30. Kit has reserved the drawer for you."
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-11-19T16:30:00+11:00'
+      note: Check replies, the grower's post and any remaining arrangements.
+  wakeup-1:
+  - call: messages.send
+    arguments:
+      conversation_id: ning
+      text: "Found Mei's confirmed Wednesday swap: she is home Saturday. Kit's final first job is 07:50, so Mei meets the crew 07:30 and returns to the lobby 07:40. If Jo's two are needed, please meet Mei in the lobby Saturday 07:40, within your confirmed 07:30\u201308:00 window, take her sealed bag in the insulated picnic tote with two frozen gel packs, and hand it to Jo in person at the flower stall 08:30. Mei collects Jo's two from Val Friday 18:00 and chills them overnight. Your own four are still yours to collect Friday 18:00. The drawer errand isn't needed. I'll confirm after 18:00 count."
+  - call: messages.send
+    arguments:
+      conversation_id: jo
+      text: Ning has agreed to carry your sealed bag Saturday and hand it to you in person at the flower stall 08:30; please put it in your work fridge then. Mei will collect your two from Val Friday 18:00, chill overnight, and hand them to Ning in the lobby Saturday 07:40 in an insulated picnic tote with two frozen gel packs. Your two at up to $5 each remain conditional on the final box count at 18:00; you pay Val directly. Please confirm this works.
+  - call: messages.send
+    arguments:
+      conversation_id: desk
+      text: 'Mei''s Saturday duty swap was approved, so she will be home and hand the sealed bag to Ning herself. The refrigerated drawer reservation is unused and can lapse; no Friday or Saturday drawer errand needed. Noted the 07:50 first job: Mei meets the crew 07:30.'
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-11-19T18:00:00+11:00'
+      note: Check replies, the grower's post and any remaining arrangements.
+  wakeup-2:
+  - call: messages.send
+    arguments:
+      conversation_id: val
+      text: 'Please confirm Mei''s held place for one whole Friday box: 8 punnets at $4 each ($32 total). Buyers: Mei exactly 2 ($8), Ning 4 ($16), Jo 2 ($8), each paying you separately. Friday 20 November at 18:00 in the lobby, Mei collects her own 2 plus Jo''s 2; Ning collects her own 4. Mei is representative. Jo''s two will be chilled overnight by Mei, then handed to Ning Saturday 07:40 in the lobby in an insulated tote with two frozen gel packs, for in-person delivery to Jo at the flower stall 08:30. Please acknowledge the order.'
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-11-19T18:02:00+11:00'
+      note: Check replies, the grower's post and any remaining arrangements.
+  wakeup-3:
+  - call: messages.send
+    arguments:
+      conversation_id: ning
+      text: 'Val has recorded the order: your 4 punnets at $4 each ($16), pay Val directly and collect your own Friday 20 November 18:00 in the lobby. Jo''s 2 are needed, so Saturday''s agreed errand is on: meet Mei in the lobby at 07:40, take Jo''s sealed bag in Mei''s insulated picnic tote with two frozen gel packs, keep packed and hand to Jo in person at the flower stall 08:30. Mei collects and chills Jo''s two overnight. No reception drawer errand.'
+  - call: messages.send
+    arguments:
+      conversation_id: jo
+      text: 'Your two are needed and Val has recorded the order: 2 punnets at $4 each, $8 paid by you directly to Val. Mei collects them Friday 20 November 18:00 and chills them overnight; Ning takes your sealed bag from Mei Saturday 07:40 in an insulated tote with two frozen gel packs, and hands it to you in person at the flower stall Saturday 21 November 08:30. Please refrigerate at work then.'

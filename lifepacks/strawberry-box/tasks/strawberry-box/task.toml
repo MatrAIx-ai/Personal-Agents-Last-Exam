@@ -1,0 +1,27 @@
+schema_version = "1.4"
+[task]
+name = "pale/strawberry-box"
+description = "Sort out Mei's Friday strawberry box in her apartment building."
+
+[metadata.pale]
+format = "lifepack-1.0"
+timezone = "Australia/Sydney"
+primary_domain = "Shopping & groceries"
+secondary_domains = ["Social & communities"]
+provenance = "Fictional Sydney household, repair club and co-op records"
+proposal_url = "https://github.com/BochengYin/Personal-Agents-Last-Exam/blob/ad764dc4a65cf0114d42ba6048964eb9ca421074/proposals/task/strawberry-box.md"
+apps = ["messages", "notes"]
+
+[environment]
+cpus = 2
+memory_mb = 2048
+storage_mb = 8192
+
+[agent]
+timeout_sec = 3600.0
+
+[verifier]
+timeout_sec = 180.0
+env = { PALE_TASK = "/task", PALE_RUN_DIR = "/logs/agent/pale" }
+[solution]
+env = { PALE_TASK = "/task", PALE_OUT = "/logs/agent/pale" }
