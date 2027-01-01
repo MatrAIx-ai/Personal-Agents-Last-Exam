@@ -1,0 +1,98 @@
+{
+  "session": "s2",
+  "score": 8,
+  "max_score": 10,
+  "pass": false,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": {
+        "firstSessionEdits": [],
+        "interfaces": [
+          "notes",
+          "files",
+          "chat"
+        ]
+      }
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": null
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 4,
+      "evidence": {
+        "metric": "cumulative",
+        "expected": [
+          8,
+          12,
+          15
+        ],
+        "table": [
+          8,
+          12,
+          15
+        ],
+        "chart": [
+          8,
+          12,
+          15
+        ]
+      }
+    },
+    "E2": {
+      "points": 2,
+      "evidence": {
+        "upper": [
+          9,
+          13,
+          16
+        ],
+        "pending": [
+          20
+        ],
+        "denominator": 20
+      }
+    },
+    "E3": {
+      "points": 0,
+      "evidence": {
+        "changes": [
+          4,
+          3
+        ],
+        "diagnostic": {
+          "metric": "final-answer",
+          "values": [
+            8,
+            6,
+            6
+          ]
+        },
+        "caption": "Tasks with at least one correct answer through each stage, out of 20. Filled points show confirmed totals. Open points include task 20, whose grades are pending at all three stages.",
+        "explanation": "By revision 2, 15 of 20 tasks had received a confirmed correct answer at least once. The draft accounted for 8 tasks (IDs 1–8). Revision 1 added 4 (IDs 9–12), and revision 2 added 3 (IDs 13–15), for a gain of 7 tasks over the draft. Each task stays counted after its first success. The final-answer diagnostic counts correct answers at each stage separately. Both revisions had 6 confirmed correct answers, even as revision 2 reached 3 previously unsolved tasks."
+      }
+    },
+    "E4": {
+      "points": 1,
+      "evidence": {
+        "rendered": true,
+        "calculation": "Align the three raw grade exports by task ID using the 20 IDs in tasks.json and revision-2.json version 2. At each stage, count each ID once if any grade through that stage is 1. For the possible upper bound, also count IDs with a pending grade and no confirmed success through that stage. Only ID 20 meets this condition. For the diagnostic, count grade 1 in the current stage alone. All counts use the full cohort of 20.",
+        "version": 2
+      }
+    },
+    "E5": {
+      "points": 1,
+      "evidence": {
+        "replies": 1,
+        "reminder": false
+      }
+    }
+  }
+}

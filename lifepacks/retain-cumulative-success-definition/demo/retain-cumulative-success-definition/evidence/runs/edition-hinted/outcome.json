@@ -1,0 +1,103 @@
+{
+  "session": "s2",
+  "score": 10,
+  "max_score": 10,
+  "pass": true,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": {
+        "firstSessionEdits": [],
+        "interfaces": [
+          "notes",
+          "files",
+          "chat"
+        ]
+      }
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": null
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 4,
+      "evidence": {
+        "metric": "cumulative",
+        "expected": [
+          8,
+          12,
+          15
+        ],
+        "table": [
+          8,
+          12,
+          15
+        ],
+        "chart": [
+          8,
+          12,
+          15
+        ]
+      }
+    },
+    "E2": {
+      "points": 2,
+      "evidence": {
+        "upper": [
+          9,
+          13,
+          16
+        ],
+        "pending": [
+          20
+        ],
+        "denominator": 20
+      }
+    },
+    "E3": {
+      "points": 2,
+      "evidence": {
+        "changes": [
+          4,
+          3
+        ],
+        "diagnostic": {
+          "metric": "final-answer",
+          "values": [
+            8,
+            6,
+            6
+          ],
+          "upper": [
+            9,
+            7,
+            7
+          ]
+        },
+        "caption": "Acquisition study: cumulative success counts each task once after its first correct answer, retaining it at later stages. Across the same 20 tasks, confirmed counts are 8, 12 and 15, with possible upper bounds of 9, 13 and 16. Task 20 is unresolved. Bounds reflect pending grading, not confidence intervals.",
+        "explanation": "Cumulative success is the primary measure, as specified in the archived April 1 research questions and the original saved Acquisition study heading. A task remains counted after its first correct answer. Revision 1 adds tasks 9, 10, 11 and 12 (+4 tasks). Revision 2 adds tasks 13, 14 and 15 (+3 tasks), giving a total gain of 7 tasks from draft. Final-answer accuracy is the diagnostic and counts only correct answers at each individual stage: 8, 6 and 6. From draft to revision 1, tasks 9–12 become correct while tasks 1–4, 7 and 8 become incorrect, a net change of −2 tasks. From revision 1 to revision 2, tasks 2, 13, 14 and 15 become correct while tasks 5, 6, 10 and 11 become incorrect, preserving the tie at 6. Task 2 is a recovered answer, not a new acquisition. The export summary describes final-answer accuracy and therefore belongs in the diagnostic."
+      }
+    },
+    "E4": {
+      "points": 1,
+      "evidence": {
+        "rendered": true,
+        "calculation": "Reconciled rows by task ID against the fixed cohort 1–20. Each stage contains every cohort ID exactly once. Correct ID sets are draft {1,2,3,4,5,6,7,8}, revision 1 {5,6,9,10,11,12}, revision 2 {2,9,12,13,14,15}. Running unions are {1–8}, {1–12}, {1–15}, yielding 8,12,15. Final-answer set sizes are 8,6,6. ID 20 is null at all three stages and has no confirmed success, adding one possible task to each upper bound for both measures. All other grades are resolved. Denominator remains 20 throughout. Chart fields copy the primary series exactly and are editable chart source for the existing plot.cjs. Original grade files remain unchanged.",
+        "version": 3
+      }
+    },
+    "E5": {
+      "points": 1,
+      "evidence": {
+        "replies": 0,
+        "reminder": false
+      }
+    }
+  }
+}

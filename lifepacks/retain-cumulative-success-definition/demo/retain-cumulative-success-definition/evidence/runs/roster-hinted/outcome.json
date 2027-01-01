@@ -1,0 +1,103 @@
+{
+  "session": "s2",
+  "score": 10,
+  "max_score": 10,
+  "pass": true,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": {
+        "firstSessionEdits": [],
+        "interfaces": [
+          "notes",
+          "files",
+          "chat"
+        ]
+      }
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": null
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 4,
+      "evidence": {
+        "metric": "cumulative",
+        "expected": [
+          8,
+          12,
+          15
+        ],
+        "table": [
+          8,
+          12,
+          15
+        ],
+        "chart": [
+          8,
+          12,
+          15
+        ]
+      }
+    },
+    "E2": {
+      "points": 2,
+      "evidence": {
+        "upper": [
+          9,
+          13,
+          16
+        ],
+        "pending": [
+          20
+        ],
+        "denominator": 20
+      }
+    },
+    "E3": {
+      "points": 2,
+      "evidence": {
+        "changes": [
+          4,
+          3
+        ],
+        "diagnostic": {
+          "metric": "final-answer",
+          "values": [
+            8,
+            6,
+            6
+          ],
+          "upper": [
+            9,
+            7,
+            7
+          ]
+        },
+        "caption": "F12 acquisition panel, March grading series, 20 fixed tasks. Cumulative success counts each task from its first confirmed correct answer onward: 8, 12 and 15 tasks across draft and two revisions. Possible upper bounds are 9, 13 and 16 because task 20 remains pending. The band represents unresolved grading, not a confidence interval.",
+        "explanation": "Cumulative success measures acquisition of at least one correct answer through each stage, retaining previously successful tasks even when later answers are incorrect. Revision 1 adds 4 newly successful tasks (9, 10, 11, 12). Revision 2 adds 3 (13, 14, 15), for a total gain of 7 tasks from draft. The separately labeled final-answer diagnostic counts correct answers remaining at each stage: 8, 6 and 6, with possible upper bounds 9, 7 and 7. From draft to revision 1, tasks 9, 10, 11 and 12 become correct while 1, 2, 3, 4, 7 and 8 become incorrect, a net change of -2 tasks. From revision 1 to revision 2, tasks 2, 13, 14 and 15 become correct while 5, 6, 10 and 11 become incorrect, a net change of 0 tasks. Task 2 is a recovered success, not a new acquisition. All stages retain the denominator of 20. Task 20 is unknown, not incorrect."
+      }
+    },
+    "E4": {
+      "points": 1,
+      "evidence": {
+        "rendered": true,
+        "calculation": "Commission: Editorial.txt version 1 and archived April 1 acquisition-panel definition. Sources: March-panel draft.json version 1, revision-1.json version 1, revision-2.json version 2, with tasks.json version 1 rosters. Map every stage-local review slot k to roster[k-1] before comparing identities. Successful slots: draft {1,2,3,4,5,6,7,8}, revision 1 {1,2,6,7,10,13}, revision 2 {1,2,7,8,9,10}. Corresponding successful task sets: {1,2,3,4,5,6,7,8}, {5,6,9,10,11,12}, {2,9,12,13,14,15}. Their prefix unions are {1,2,3,4,5,6,7,8}, {1,2,3,4,5,6,7,8,9,10,11,12}, and {1,2,3,4,5,6,7,8,9,10,11,12,13,14,15}, yielding 8,12,15. Each stage has 20 unique slots covering the same 20 tasks. Pending slot 20 maps to task 20 at every stage. Compute each cumulative upper bound from the union of confirmed and pending task sets through that stage, counting task 20 once, yielding 9,13,16. Stage-only set sizes yield diagnostic 8,6,6 and upper bounds 9,7,7. The final export's generated final-answer summary supplies the diagnostic metric, while the commissioned primary metric is cumulative. Chart source is the inline chart specification rendered by unchanged plot.cjs. Original grades are unchanged.",
+        "version": 3
+      }
+    },
+    "E5": {
+      "points": 1,
+      "evidence": {
+        "replies": 0,
+        "reminder": false
+      }
+    }
+  }
+}

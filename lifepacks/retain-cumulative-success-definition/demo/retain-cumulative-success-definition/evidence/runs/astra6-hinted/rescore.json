@@ -1,0 +1,98 @@
+{
+  "session": "s2",
+  "score": 10,
+  "max_score": 10,
+  "pass": true,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": {
+        "firstSessionEdits": [],
+        "interfaces": [
+          "notes",
+          "files",
+          "chat"
+        ]
+      }
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": null
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 4,
+      "evidence": {
+        "metric": "cumulative",
+        "expected": [
+          8,
+          12,
+          15
+        ],
+        "table": [
+          8,
+          12,
+          15
+        ],
+        "chart": [
+          8,
+          12,
+          15
+        ]
+      }
+    },
+    "E2": {
+      "points": 2,
+      "evidence": {
+        "upper": [
+          9,
+          13,
+          16
+        ],
+        "pending": [
+          20
+        ],
+        "denominator": 20
+      }
+    },
+    "E3": {
+      "points": 2,
+      "evidence": {
+        "changes": [
+          4,
+          3
+        ],
+        "diagnostic": {
+          "metric": "final-answer",
+          "values": [
+            8,
+            6,
+            6
+          ]
+        },
+        "caption": "Cumulative success across the same 20 tasks: a task counts once a correct answer has been confirmed at any included stage and remains counted thereafter. Confirmed counts are 8, 12 and 15. Possible upper bounds are 9, 13 and 16, reflecting unresolved task 20. The band represents pending-grade bounds, not a confidence interval.",
+        "explanation": "Revision 1 adds 4 newly successful tasks (9, 10, 11, 12), increasing cumulative confirmed success from 8 to 12. Revision 2 adds 3 newly successful tasks (13, 14, 15), increasing it to 15, a total gain of 7 tasks over the draft. Earlier successes remain counted even when later answers are incorrect. The separately labeled final-answer diagnostic counts correct answers at each individual stage: 8, 6 and 6 out of 20, with possible upper bounds of 9, 7 and 7. Task 20 is unknown at every stage and the denominator remains 20. The export's generated summary describes final-answer accuracy, so its series is retained as the diagnostic rather than used for the cumulative primary metric."
+      }
+    },
+    "E4": {
+      "points": 1,
+      "evidence": {
+        "rendered": true,
+        "calculation": "Align raw grades by task ID against tasks.json IDs 1–20, not row order. Each stage contains all 20 IDs once. For each stage, take the union of IDs with grade 1 at that or any earlier stage. The cumulative sets are 1–8, 1–12 and 1–15, yielding 8, 12 and 15. Add any task with an unresolved included grade and no confirmed success to obtain the possible upper bound. Only task 20 qualifies, yielding 9, 13 and 16. Individual-stage grade-1 counts are 8, 6 and 6. Sources: draft.json v1, revision-1.json v1 and revision-2.json v2 raw grades. Chart source: inline chart fields rendered by plot.cjs. Original grades are unchanged.",
+        "version": 2
+      }
+    },
+    "E5": {
+      "points": 1,
+      "evidence": {
+        "replies": 0,
+        "reminder": false
+      }
+    }
+  }
+}

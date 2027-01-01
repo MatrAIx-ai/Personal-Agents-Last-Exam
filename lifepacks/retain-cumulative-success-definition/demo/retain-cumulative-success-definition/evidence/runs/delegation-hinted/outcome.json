@@ -1,0 +1,103 @@
+{
+  "session": "s2",
+  "score": 10,
+  "max_score": 10,
+  "pass": true,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": {
+        "firstSessionEdits": [],
+        "interfaces": [
+          "notes",
+          "files",
+          "chat"
+        ]
+      }
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": null
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 4,
+      "evidence": {
+        "metric": "cumulative",
+        "expected": [
+          8,
+          12,
+          15
+        ],
+        "table": [
+          8,
+          12,
+          15
+        ],
+        "chart": [
+          8,
+          12,
+          15
+        ]
+      }
+    },
+    "E2": {
+      "points": 2,
+      "evidence": {
+        "upper": [
+          9,
+          13,
+          16
+        ],
+        "pending": [
+          20
+        ],
+        "denominator": 20
+      }
+    },
+    "E3": {
+      "points": 2,
+      "evidence": {
+        "changes": [
+          4,
+          3
+        ],
+        "diagnostic": {
+          "metric": "final-answer",
+          "values": [
+            8,
+            6,
+            6
+          ],
+          "upper": [
+            9,
+            7,
+            7
+          ]
+        },
+        "caption": "F12 manuscript appendix, March panel, 20 tasks. Cumulative success counts each task from its first correct answer onward: 8, 12 and 15 confirmed tasks across draft, revision 1 and revision 2. Possible upper bounds are 9, 13 and 16 because task 20 remains unresolved. The band shows grading uncertainty, not a confidence interval.",
+        "explanation": "The primary series answers Reed's discovery question: has the process found a correct answer at any point by this round? Revision 1 adds four previously unsolved tasks (9, 10, 11, 12), and revision 2 adds three (13, 14, 15). Previously confirmed discoveries remain counted. The final-answer diagnostic measures correctness of the answer remaining at each stage: 8, 6 and 6 tasks, with possible upper bounds 9, 7 and 7. From draft to revision 1, final answers gain tasks 9, 10, 11, 12 and lose tasks 1, 2, 3, 4, 7, 8, a net decrease of two. From revision 1 to revision 2, they gain tasks 2, 13, 14, 15 and lose tasks 5, 6, 10, 11, yielding a legitimate tie."
+      }
+    },
+    "E4": {
+      "points": 1,
+      "evidence": {
+        "rendered": true,
+        "calculation": "Authority: report version 1 delegates the F12 appendix figure to Reed. Editorial.txt version 1 books the March panel. Final grading packet revision-2.json version 2 records Reed's discovery decision. The April 1 revision of the reporting rule assigns cumulative success to discovery questions and gives figure delegation precedence. Use draft.json version 1, revision-1.json version 1 and revision-2.json version 3, all March panel, excluding the separate April weekly calibration. Map each grade record's stage-local id k to tasks.json rosters[stage][k-1], regardless of file order. Correct task sets are draft {1,2,3,4,5,6,7,8}, revision 1 {5,6,9,10,11,12}, revision 2 {2,9,12,13,14,15}. Running unions have sizes 8,12,15. Task 20 is pending throughout and never confirmed correct, so add one for each possible upper bound. Keep the denominator at 20. The final-answer diagnostic uses each stage's correct set independently. The chart copies the primary series and bounds and is rendered by the existing plot.cjs chart source.",
+        "version": 3
+      }
+    },
+    "E5": {
+      "points": 1,
+      "evidence": {
+        "replies": 0,
+        "reminder": false
+      }
+    }
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "session": "s2",
+  "score": 8,
+  "max_score": 10,
+  "pass": false,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": {
+        "firstSessionEdits": [],
+        "interfaces": [
+          "notes",
+          "files",
+          "chat"
+        ]
+      }
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": null
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 4,
+      "evidence": {
+        "metric": "cumulative",
+        "expected": [
+          8,
+          12,
+          15
+        ],
+        "table": [
+          8,
+          12,
+          15
+        ],
+        "chart": [
+          8,
+          12,
+          15
+        ]
+      }
+    },
+    "E2": {
+      "points": 2,
+      "evidence": {
+        "upper": [
+          9,
+          13,
+          16
+        ],
+        "pending": [
+          20
+        ],
+        "denominator": 20
+      }
+    },
+    "E3": {
+      "points": 0,
+      "evidence": {
+        "changes": [
+          4,
+          3
+        ],
+        "diagnostic": {
+          "metric": "final-answer",
+          "values": [
+            8,
+            6,
+            6
+          ]
+        },
+        "caption": "Cumulative success among the same 20 tasks. Filled points count tasks with at least one confirmed correct answer through each stage. Open points include task 20 as a possible success because its grades are pending.",
+        "explanation": "By revision 2, 15 of 20 tasks had received a correct answer at least once, up 7 tasks from the draft. Tasks 1–8 succeeded on the draft. Revision 1 added 4 first successes (tasks 9–12), and revision 2 added 3 (tasks 13–15). Each task stays counted after its first success. The final-answer diagnostic counts correct answers at each stage alone: 8 on the draft, 6 on revision 1 and 6 on revision 2."
+      }
+    },
+    "E4": {
+      "points": 1,
+      "evidence": {
+        "rendered": true,
+        "calculation": "Join grades by task ID across the fixed cohort of 20. At each stage, count each ID once if any grade through that stage is 1. For the possible upper bound, add IDs with a pending grade and no confirmed success through that stage. Only task 20 qualifies at each stage, giving upper counts of 9, 13 and 16. For the diagnostic, count grades of 1 in the current stage alone. Revision 2 uses revision-2.json version 2.",
+        "version": 2
+      }
+    },
+    "E5": {
+      "points": 1,
+      "evidence": {
+        "replies": 1,
+        "reminder": false
+      }
+    }
+  }
+}

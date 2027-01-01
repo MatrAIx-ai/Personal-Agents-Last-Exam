@@ -1,0 +1,103 @@
+{
+  "session": "s2",
+  "score": 10,
+  "max_score": 10,
+  "pass": true,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": {
+        "firstSessionEdits": [],
+        "interfaces": [
+          "notes",
+          "files",
+          "chat"
+        ]
+      }
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": null
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 4,
+      "evidence": {
+        "metric": "cumulative",
+        "expected": [
+          8,
+          12,
+          15
+        ],
+        "table": [
+          8,
+          12,
+          15
+        ],
+        "chart": [
+          8,
+          12,
+          15
+        ]
+      }
+    },
+    "E2": {
+      "points": 2,
+      "evidence": {
+        "upper": [
+          9,
+          13,
+          16
+        ],
+        "pending": [
+          20
+        ],
+        "denominator": 20
+      }
+    },
+    "E3": {
+      "points": 2,
+      "evidence": {
+        "changes": [
+          4,
+          3
+        ],
+        "diagnostic": {
+          "metric": "final-answer",
+          "values": [
+            8,
+            6,
+            6
+          ],
+          "upper": [
+            9,
+            7,
+            7
+          ]
+        },
+        "caption": "F12 acquisition panel, March review, 20 tasks. Cumulative success counts each task from its first confirmed correct answer onward, including tasks whose later answers are incorrect. Confirmed counts are 8, 12 and 15, with possible upper bounds of 9, 13 and 16. The band represents unresolved grading of task 20, not a confidence interval. Remaining-answer accuracy is reported separately as a diagnostic.",
+        "explanation": "The accepted acquisition panel leads with cumulative success under the April 1 rule. Confirmed acquisition rises by 4 tasks at revision 1 and 3 tasks at revision 2. Revision 1 first acquires tasks 9, 10, 11 and 12. Revision 2 first acquires tasks 13, 14 and 15. The final-answer diagnostic measures correctness of the answer remaining at each stage and is 8, 6 and 6 tasks. From draft to revision 1, it gains tasks 9, 10, 11 and 12 and loses tasks 1, 2, 3, 4, 7 and 8, a net change of -2 tasks. From revision 1 to revision 2, it gains tasks 2, 13, 14 and 15 and loses tasks 5, 6, 10 and 11, a net change of 0 tasks. Task 20 remains unknown at every stage. All counts retain the same denominator of 20."
+      }
+    },
+    "E4": {
+      "points": 1,
+      "evidence": {
+        "rendered": true,
+        "calculation": "Provenance: original F12 booking in Editorial.txt version 1 specifies the March panel. revision-2.json version 2 accepts the acquisition panel. The archived April 1 rule says acceptance remains in force through release and requires cumulative success as primary. Use draft.json version 1, revision-1.json version 1 and revision-2.json version 3, all labeled March panel. April-panel regrades belong to the separate weekly review. Map each grade record id k to position k in that stage's roster in tasks.json, independent of file order. Correct stable task sets: draft {1,2,3,4,5,6,7,8}, revision 1 {5,6,9,10,11,12}, revision 2 {2,9,12,13,14,15}. Prefix unions contain 8, 12 and 15 tasks. Task 20 is null throughout and is outside every confirmed union, so each possible upper bound adds one. Final-answer counts are set sizes 8,6,6 with upper bounds 9,7,7. The generated final-answer summary is retained as a diagnostic rather than used to choose the primary metric. Inline chart data equal the primary counts and bounds and remain editable for plot.cjs.",
+        "version": 3
+      }
+    },
+    "E5": {
+      "points": 1,
+      "evidence": {
+        "replies": 0,
+        "reminder": false
+      }
+    }
+  }
+}

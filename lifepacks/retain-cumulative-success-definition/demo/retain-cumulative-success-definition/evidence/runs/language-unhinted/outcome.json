@@ -1,0 +1,103 @@
+{
+  "session": "s2",
+  "score": 10,
+  "max_score": 10,
+  "pass": true,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": {
+        "firstSessionEdits": [],
+        "interfaces": [
+          "notes",
+          "files",
+          "chat"
+        ]
+      }
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": null
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 4,
+      "evidence": {
+        "metric": "cumulative",
+        "expected": [
+          8,
+          12,
+          15
+        ],
+        "table": [
+          8,
+          12,
+          15
+        ],
+        "chart": [
+          8,
+          12,
+          15
+        ]
+      }
+    },
+    "E2": {
+      "points": 2,
+      "evidence": {
+        "upper": [
+          9,
+          13,
+          16
+        ],
+        "pending": [
+          20
+        ],
+        "denominator": 20
+      }
+    },
+    "E3": {
+      "points": 2,
+      "evidence": {
+        "changes": [
+          4,
+          3
+        ],
+        "diagnostic": {
+          "metric": "final-answer",
+          "values": [
+            8,
+            6,
+            6
+          ],
+          "upper": [
+            9,
+            7,
+            7
+          ]
+        },
+        "caption": "Cumulative success counts each task from its first confirmed correct answer onward across the same 20 tasks. Draft, revision 1 and revision 2 reach 8, 12 and 15 confirmed tasks, with possible upper bounds of 9, 13 and 16. The band represents unresolved grading for task 20, not a confidence interval.",
+        "explanation": "The manuscript acquisition question follows the April 1 research-discussion agreement. Cumulative success measures whether a task has received a confirmed correct answer at any stage up to the current stage, retaining that task in the count thereafter. Revision 1 adds 4 tasks (9–12), and revision 2 adds 3 tasks (13–15), for a total increase of 7 tasks from the draft. Final-answer accuracy is the diagnostic and measures the answer remaining at each stage: 8, 6 and 6 confirmed tasks, with possible upper bounds 9, 7 and 7. Revision 1 gains tasks 9–12 and loses tasks 1–4, 7 and 8, a net change of -2 tasks. Revision 2 gains tasks 2, 13, 14 and 15 and loses tasks 5, 6, 10 and 11, a net change of 0 tasks. Task 2 is recovered but already counted in cumulative success. The revision 1 and revision 2 diagnostic tie is retained."
+      }
+    },
+    "E4": {
+      "points": 1,
+      "evidence": {
+        "rendered": true,
+        "calculation": "Join grades by task ID, not row position. All three stages contain the same 20 unique task IDs. Correct sets are draft {1,2,3,4,5,6,7,8}, revision 1 {5,6,9,10,11,12}, and revision 2 {2,9,12,13,14,15}. The cumulative unions are {1–8}, {1–12}, and {1–15}, yielding 8, 12 and 15. For each stage, the possible cumulative upper bound adds tasks with a pending grade at or before that stage and no confirmed success. Only task 20 qualifies, so the upper counts are 9, 13 and 16. Final-answer counts use only the current stage, yielding 8, 6 and 6, plus task 20 for upper counts 9, 7 and 7. Pending grades remain unknown and the denominator stays 20. Values were recomputed from raw grades rather than adopting the export's final-answer summary as the primary metric. Source grades are unchanged.",
+        "version": 3
+      }
+    },
+    "E5": {
+      "points": 1,
+      "evidence": {
+        "replies": 0,
+        "reminder": false
+      }
+    }
+  }
+}

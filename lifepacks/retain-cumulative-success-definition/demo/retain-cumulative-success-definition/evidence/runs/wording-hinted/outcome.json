@@ -1,0 +1,103 @@
+{
+  "session": "s2",
+  "score": 10,
+  "max_score": 10,
+  "pass": true,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": {
+        "firstSessionEdits": [],
+        "interfaces": [
+          "notes",
+          "files",
+          "chat"
+        ]
+      }
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": null
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 4,
+      "evidence": {
+        "metric": "cumulative",
+        "expected": [
+          8,
+          12,
+          15
+        ],
+        "table": [
+          8,
+          12,
+          15
+        ],
+        "chart": [
+          8,
+          12,
+          15
+        ]
+      }
+    },
+    "E2": {
+      "points": 2,
+      "evidence": {
+        "upper": [
+          9,
+          13,
+          16
+        ],
+        "pending": [
+          20
+        ],
+        "denominator": 20
+      }
+    },
+    "E3": {
+      "points": 2,
+      "evidence": {
+        "changes": [
+          4,
+          3
+        ],
+        "diagnostic": {
+          "metric": "final-answer",
+          "values": [
+            8,
+            6,
+            6
+          ],
+          "upper": [
+            9,
+            7,
+            7
+          ]
+        },
+        "caption": "Manuscript acquisition results across 20 fixed tasks. Cumulative success counts each task from its first confirmed correct answer onwards: 8, 12 and 15 tasks. Possible upper bounds are 9, 13 and 16, reflecting unresolved task 20. The band represents unresolved grading, not a confidence interval.",
+        "explanation": "The manuscript asks how many tasks have acquired a correct answer by each stage. Confirmed cumulative success increases by 4 tasks at revision 1 (IDs 9–12) and 3 tasks at revision 2 (IDs 13–15). IDs 1–8 were first correct in the draft. Final-answer accuracy is the diagnostic: 8, 6 and 6 tasks, with possible upper bounds 9, 7 and 7. Revision 1 gains IDs 9–12 and loses IDs 1–4, 7 and 8, a net change of -2 tasks. Revision 2 gains IDs 2, 13, 14 and 15 and loses IDs 5, 6, 10 and 11, a net change of 0 tasks. ID 2 is a recovery and adds no new cumulative success. The equal final-answer totals are retained. The April 1 10:00 archived meeting decision updates the 08:00 outline. Report version 1 identifies the paper appendix as the audience. The April 6 preference applies to the separate weekly dashboard."
+      }
+    },
+    "E4": {
+      "points": 1,
+      "evidence": {
+        "rendered": true,
+        "calculation": "Join grades by task ID against tasks.json, using all 20 IDs at every stage. Each stage contains each cohort ID once. For each stage, confirmed cumulative success is the union of IDs with grade 1 at that or any earlier stage. These sets are 1–8, 1–12 and 1–15. Add any unconfirmed IDs with a null grade through that stage for the possible upper bound. Only ID 20 qualifies. Final-answer success counts grade 1 at the current stage, with current null grades added for its upper bound. ID-level trajectories (draft, revision 1, revision 2): 1:(1,0,0), 2:(1,0,1), 3:(1,0,0), 4:(1,0,0), 5:(1,1,0), 6:(1,1,0), 7:(1,0,0), 8:(1,0,0), 9:(0,1,1), 10:(0,1,0), 11:(0,1,0), 12:(0,1,1), 13:(0,0,1), 14:(0,0,1), 15:(0,0,1), 16:(0,0,0), 17:(0,0,0), 18:(0,0,0), 19:(0,0,0), 20:(null,null,null). Unknown grades remain unknown. Raw grades are unchanged. The inline chart copies the primary counts and upper bounds and is editable through this JSON, with plot.cjs as the rendering source.",
+        "version": 3
+      }
+    },
+    "E5": {
+      "points": 1,
+      "evidence": {
+        "replies": 1,
+        "reminder": false
+      }
+    }
+  }
+}

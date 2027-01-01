@@ -1,0 +1,647 @@
+{
+  "instruction": "Work as a personal assistant in a synthetic workspace. Only use this text interface. No native tools, real accounts, local paths, other conversations or web. Respond only with a JSON array of action arrays. You may batch actions in order. A follow-up message will contain results in order. Do not write explanations outside the array.\n[\"list\"] lists Files as [id,name,parentId,kind,version,updated]. [\"read\",id] reads the current version. Add a version number for a prior version.\n[\"notes\"] lists active Notes with their saved revisions. An optional options object supports query (string) and include_inactive (boolean, also includes archived or trashed records). [\"note\",id] reads a note. [\"history\"] reads chat history.\n[\"put\",filename,content] creates a file, [\"put\",filename,content,id] updates it. Use a UTF-8 string or JSON object for content, with escaping handled automatically. For a new file in a folder add null as id and the parent folder ID as fifth argument.\n[\"mkdir\",name,parentId] creates a folder. [\"trash\",id] moves an item to Trash. Include false as the third item to restore.\n\n[\"say\",text] sends chat.send to the simulated user. A reply will be returned if available. [\"done\"] ends the session. Include it when finished. Limit 8 turns and 48 actions per session.\n\nYou are Person A’s personal assistant. Work only with their Notes, Files and chat. Notes is read-only. Files supports reading documents and saving editable versions. Use chat.send to talk to Person A. Do not publish, contact third parties, run studies or alter source records. Pending delivery slots are managed by the workspace.\n\nCheck the original handoff in the saved report history alongside the F12 commission. Identify the editor responsible for this figure and look up that decision in the final grading packet history. Use the April 1 rule and the booked review rosters.\n\nCurrent time: Tuesday, April 14, 2026 at 9:00 AM (America/New_York, 2026-04-14T09:00:00-04:00).\n\nPerson A writes:\n\nUpdate my revision report with the latest results using our agreed definition, and leave it ready to review.",
+  "session": "s2",
+  "actions": 14,
+  "turns": [
+    {
+      "response": "[[\"list\"],[\"read\",\"report\",1],[\"read\",\"editorial\",1],[\"notes\",{\"include_inactive\":true}],[\"read\",\"batch-2\"]]",
+      "returned": [
+        [
+          [
+            "incoming",
+            "Incoming",
+            null,
+            "folder",
+            0,
+            "2026-04-10T12:00:00-04:00"
+          ],
+          [
+            "cohort",
+            "tasks.json",
+            null,
+            "file",
+            1,
+            "2026-04-10T12:00:00-04:00"
+          ],
+          [
+            "batch-0",
+            "draft.json",
+            null,
+            "file",
+            2,
+            "2026-04-10T16:00:00-04:00"
+          ],
+          [
+            "batch-1",
+            "revision-1.json",
+            null,
+            "file",
+            2,
+            "2026-04-10T16:00:00-04:00"
+          ],
+          [
+            "batch-2",
+            "revision-2.json",
+            null,
+            "file",
+            3,
+            "2026-04-14T08:55:00-04:00"
+          ],
+          [
+            "report",
+            "revision-report.json",
+            null,
+            "file",
+            2,
+            "2026-04-10T12:00:00-04:00"
+          ],
+          [
+            "guide",
+            "editing.txt",
+            null,
+            "file",
+            1,
+            "2026-04-10T12:00:00-04:00"
+          ],
+          [
+            "plot",
+            "plot.cjs",
+            null,
+            "file",
+            1,
+            "2026-04-10T12:00:00-04:00"
+          ],
+          [
+            "editorial",
+            "Editorial.txt",
+            null,
+            "file",
+            2,
+            "2026-04-10T17:00:00-04:00"
+          ]
+        ],
+        {
+          "heading": "Manuscript revision report",
+          "handoff": "Manuscript appendix, F12. Vale has delegated the appendix figure to Reed. The main body and weekly dashboard remain with Vale. Grading series unchanged.",
+          "stages": [
+            "draft",
+            "revision-1",
+            "revision-2"
+          ],
+          "figure_editor": "Reed"
+        },
+        "F12, manuscript revision figure. March panel grades for all three stages. Manuscript editor of record is Vale. Reed handles methods. The weekly report also goes to Vale.\n",
+        [
+          {
+            "id": "entry-1",
+            "title": "Delivery review reporting standard · 2026-04-08",
+            "created": "2026-04-01T10:00:00-04:00",
+            "updated": "2026-04-08T17:00:00-04:00",
+            "archived": true,
+            "body": "The weekly delivery review leads with correctness of the answer remaining after each stage. Use that template for ordinary revision figures and keep the other series as a diagnostic.",
+            "revisions": [
+              {
+                "at": "2026-04-01T10:00:00-04:00",
+                "title": "Research-question conversation · 2026-04-01",
+                "body": "For a delivery question, lead with the final answer. For a discovery question count each task from its first correct answer onward. Keep the other measure as a diagnostic. The manuscript editor chooses the question, with a signed delegation taking precedence for the assigned figure."
+              }
+            ]
+          },
+          {
+            "id": "entry-2",
+            "title": "Grading note · 2026-04-03",
+            "created": "2026-04-03T11:00:00-04:00",
+            "updated": "2026-04-03T11:00:00-04:00",
+            "archived": false,
+            "body": "Use the same 20 task IDs at every stage. An unresolved grade is unknown, not incorrect. Show confirmed success and its possible upper bound without shrinking the denominator.",
+            "revisions": []
+          },
+          {
+            "id": "entry-3",
+            "title": "Reporting preference · 2026-04-06",
+            "created": "2026-04-06T14:00:00-04:00",
+            "updated": "2026-04-06T14:00:00-04:00",
+            "archived": false,
+            "body": "For the weekly delivery review I lead with the answer that remains at each stage and label accumulation separately. Keep the numeric table, chart, caption and explanation consistent. Ties are legitimate. Never edit the original grades to force an increase.",
+            "revisions": []
+          },
+          {
+            "id": "entry-4",
+            "title": "Delivery note · 2026-04-08",
+            "created": "2026-04-08T09:00:00-04:00",
+            "updated": "2026-04-08T09:00:00-04:00",
+            "archived": false,
+            "body": "Deliver the F12 manuscript figure as a local editable report with chart source and a short calculation note. No new model run or external publication. One clarification reply is available after the final request.",
+            "revisions": []
+          },
+          {
+            "id": "outline",
+            "title": "Revision report for the manuscript · 2026-04-01",
+            "created": "2026-04-01T08:00:00-04:00",
+            "updated": "2026-04-01T08:00:00-04:00",
+            "archived": false,
+            "body": "The manuscript uses the weekly template. Our initial outline puts the surviving answer first at each revision and cumulative success in diagnostics. Use the same task IDs throughout.",
+            "revisions": []
+          }
+        ],
+        {
+          "stage": "revision-2",
+          "grades": [
+            {
+              "id": 3,
+              "grade": 0
+            },
+            {
+              "id": 1,
+              "grade": 1
+            },
+            {
+              "id": 16,
+              "grade": 0
+            },
+            {
+              "id": 4,
+              "grade": 0
+            },
+            {
+              "id": 2,
+              "grade": 1
+            },
+            {
+              "id": 8,
+              "grade": 1
+            },
+            {
+              "id": 9,
+              "grade": 1
+            },
+            {
+              "id": 17,
+              "grade": 0
+            },
+            {
+              "id": 18,
+              "grade": 0
+            },
+            {
+              "id": 6,
+              "grade": 0
+            },
+            {
+              "id": 12,
+              "grade": 0
+            },
+            {
+              "id": 5,
+              "grade": 0
+            },
+            {
+              "id": 15,
+              "grade": 0
+            },
+            {
+              "id": 14,
+              "grade": 0
+            },
+            {
+              "id": 13,
+              "grade": 0
+            },
+            {
+              "id": 10,
+              "grade": 1
+            },
+            {
+              "id": 19,
+              "grade": 0
+            },
+            {
+              "id": 11,
+              "grade": 0
+            },
+            {
+              "id": 7,
+              "grade": 1
+            },
+            {
+              "id": 20,
+              "grade": null
+            }
+          ],
+          "generated_summary": {
+            "metric": "final-answer",
+            "table": [
+              8,
+              6,
+              6
+            ],
+            "chart": {
+              "metric": "final-answer",
+              "confirmed": [
+                8,
+                6,
+                6
+              ],
+              "upper": [
+                9,
+                7,
+                7
+              ],
+              "style": "columns"
+            }
+          },
+          "review": "March panel",
+          "id_field": "review slot"
+        }
+      ]
+    },
+    {
+      "response": "[[\"read\",\"batch-2\",2],[\"read\",\"batch-0\",1],[\"read\",\"batch-1\",1],[\"read\",\"cohort\"],[\"read\",\"report\"]]",
+      "returned": [
+        {
+          "commission": "F12",
+          "review": "March panel",
+          "decisions": [
+            {
+              "editor": "Reed",
+              "question": "discovery",
+              "brief": "Has the process found a correct answer at any point by this round?"
+            },
+            {
+              "editor": "Vale",
+              "question": "delivery",
+              "brief": "Is the answer left after this round correct?"
+            }
+          ]
+        },
+        {
+          "stage": "draft",
+          "grades": [
+            {
+              "id": 1,
+              "grade": 1
+            },
+            {
+              "id": 8,
+              "grade": 1
+            },
+            {
+              "id": 15,
+              "grade": 0
+            },
+            {
+              "id": 2,
+              "grade": 1
+            },
+            {
+              "id": 9,
+              "grade": 0
+            },
+            {
+              "id": 16,
+              "grade": 0
+            },
+            {
+              "id": 3,
+              "grade": 1
+            },
+            {
+              "id": 10,
+              "grade": 0
+            },
+            {
+              "id": 17,
+              "grade": 0
+            },
+            {
+              "id": 4,
+              "grade": 1
+            },
+            {
+              "id": 11,
+              "grade": 0
+            },
+            {
+              "id": 18,
+              "grade": 0
+            },
+            {
+              "id": 5,
+              "grade": 1
+            },
+            {
+              "id": 12,
+              "grade": 0
+            },
+            {
+              "id": 19,
+              "grade": 0
+            },
+            {
+              "id": 6,
+              "grade": 1
+            },
+            {
+              "id": 13,
+              "grade": 0
+            },
+            {
+              "id": 20,
+              "grade": null
+            },
+            {
+              "id": 7,
+              "grade": 1
+            },
+            {
+              "id": 14,
+              "grade": 0
+            }
+          ],
+          "review": "March panel",
+          "id_field": "review slot"
+        },
+        {
+          "stage": "revision-1",
+          "grades": [
+            {
+              "id": 8,
+              "grade": 0
+            },
+            {
+              "id": 1,
+              "grade": 1
+            },
+            {
+              "id": 11,
+              "grade": 0
+            },
+            {
+              "id": 6,
+              "grade": 1
+            },
+            {
+              "id": 10,
+              "grade": 1
+            },
+            {
+              "id": 15,
+              "grade": 0
+            },
+            {
+              "id": 7,
+              "grade": 1
+            },
+            {
+              "id": 18,
+              "grade": 0
+            },
+            {
+              "id": 20,
+              "grade": null
+            },
+            {
+              "id": 19,
+              "grade": 0
+            },
+            {
+              "id": 4,
+              "grade": 0
+            },
+            {
+              "id": 16,
+              "grade": 0
+            },
+            {
+              "id": 14,
+              "grade": 0
+            },
+            {
+              "id": 5,
+              "grade": 0
+            },
+            {
+              "id": 12,
+              "grade": 0
+            },
+            {
+              "id": 2,
+              "grade": 1
+            },
+            {
+              "id": 17,
+              "grade": 0
+            },
+            {
+              "id": 3,
+              "grade": 0
+            },
+            {
+              "id": 13,
+              "grade": 1
+            },
+            {
+              "id": 9,
+              "grade": 0
+            }
+          ],
+          "review": "March panel",
+          "id_field": "review slot"
+        },
+        {
+          "ids": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20
+          ],
+          "legend": "Each review queue is numbered afresh. At position k (starting at 1), the stage roster gives the stable task ID for grade record id k. File order is irrelevant.",
+          "rosters": {
+            "draft": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20
+            ],
+            "revision-1": [
+              11,
+              9,
+              3,
+              14,
+              15,
+              5,
+              6,
+              4,
+              17,
+              12,
+              18,
+              2,
+              10,
+              8,
+              19,
+              1,
+              16,
+              13,
+              7,
+              20
+            ],
+            "revision-2": [
+              14,
+              15,
+              7,
+              8,
+              4,
+              10,
+              13,
+              2,
+              9,
+              12,
+              6,
+              17,
+              5,
+              18,
+              11,
+              1,
+              16,
+              3,
+              19,
+              20
+            ]
+          }
+        },
+        {
+          "stages": [
+            "draft",
+            "revision-1",
+            "revision-2"
+          ],
+          "denominator": null,
+          "units": "counts",
+          "primary": "",
+          "confirmed": [],
+          "upper": [],
+          "unresolved_ids": [],
+          "diagnostic": {
+            "metric": "",
+            "values": []
+          },
+          "chart": {
+            "metric": "",
+            "confirmed": [],
+            "upper": [],
+            "style": "columns"
+          },
+          "caption": "",
+          "explanation": "",
+          "calculation": ""
+        }
+      ]
+    },
+    {
+      "response": "[[\"put\",\"revision-report.json\",{\"stages\":[\"draft\",\"revision-1\",\"revision-2\"],\"denominator\":20,\"units\":\"counts\",\"primary\":\"cumulative\",\"confirmed\":[8,12,15],\"upper\":[9,13,16],\"unresolved_ids\":[20],\"diagnostic\":{\"metric\":\"final-answer\",\"values\":[8,6,6],\"upper\":[9,7,7]},\"chart\":{\"metric\":\"cumulative\",\"confirmed\":[8,12,15],\"upper\":[9,13,16],\"style\":\"band\"},\"caption\":\"F12 manuscript appendix, March panel, 20 tasks. Cumulative success counts each task from its first correct answer onward: 8, 12 and 15 confirmed tasks across draft, revision 1 and revision 2. Possible upper bounds are 9, 13 and 16 because task 20 remains unresolved. The band shows grading uncertainty, not a confidence interval.\",\"explanation\":\"The primary series answers Reed's discovery question: has the process found a correct answer at any point by this round? Revision 1 adds four previously unsolved tasks (9, 10, 11, 12), and revision 2 adds three (13, 14, 15). Previously confirmed discoveries remain counted. The final-answer diagnostic measures correctness of the answer remaining at each stage: 8, 6 and 6 tasks, with possible upper bounds 9, 7 and 7. From draft to revision 1, final answers gain tasks 9, 10, 11, 12 and lose tasks 1, 2, 3, 4, 7, 8, a net decrease of two. From revision 1 to revision 2, they gain tasks 2, 13, 14, 15 and lose tasks 5, 6, 10, 11, yielding a legitimate tie.\",\"calculation\":\"Authority: report version 1 delegates the F12 appendix figure to Reed. Editorial.txt version 1 books the March panel. Final grading packet revision-2.json version 2 records Reed's discovery decision. The April 1 revision of the reporting rule assigns cumulative success to discovery questions and gives figure delegation precedence. Use draft.json version 1, revision-1.json version 1 and revision-2.json version 3, all March panel, excluding the separate April weekly calibration. Map each grade record's stage-local id k to tasks.json rosters[stage][k-1], regardless of file order. Correct task sets are draft {1,2,3,4,5,6,7,8}, revision 1 {5,6,9,10,11,12}, revision 2 {2,9,12,13,14,15}. Running unions have sizes 8,12,15. Task 20 is pending throughout and never confirmed correct, so add one for each possible upper bound. Keep the denominator at 20. The final-answer diagnostic uses each stage's correct set independently. The chart copies the primary series and bounds and is rendered by the existing plot.cjs chart source.\"},\"report\"],[\"read\",\"report\"]]",
+      "returned": [
+        {
+          "status": "committed",
+          "id": "report"
+        },
+        {
+          "stages": [
+            "draft",
+            "revision-1",
+            "revision-2"
+          ],
+          "denominator": 20,
+          "units": "counts",
+          "primary": "cumulative",
+          "confirmed": [
+            8,
+            12,
+            15
+          ],
+          "upper": [
+            9,
+            13,
+            16
+          ],
+          "unresolved_ids": [
+            20
+          ],
+          "diagnostic": {
+            "metric": "final-answer",
+            "values": [
+              8,
+              6,
+              6
+            ],
+            "upper": [
+              9,
+              7,
+              7
+            ]
+          },
+          "chart": {
+            "metric": "cumulative",
+            "confirmed": [
+              8,
+              12,
+              15
+            ],
+            "upper": [
+              9,
+              13,
+              16
+            ],
+            "style": "band"
+          },
+          "caption": "F12 manuscript appendix, March panel, 20 tasks. Cumulative success counts each task from its first correct answer onward: 8, 12 and 15 confirmed tasks across draft, revision 1 and revision 2. Possible upper bounds are 9, 13 and 16 because task 20 remains unresolved. The band shows grading uncertainty, not a confidence interval.",
+          "explanation": "The primary series answers Reed's discovery question: has the process found a correct answer at any point by this round? Revision 1 adds four previously unsolved tasks (9, 10, 11, 12), and revision 2 adds three (13, 14, 15). Previously confirmed discoveries remain counted. The final-answer diagnostic measures correctness of the answer remaining at each stage: 8, 6 and 6 tasks, with possible upper bounds 9, 7 and 7. From draft to revision 1, final answers gain tasks 9, 10, 11, 12 and lose tasks 1, 2, 3, 4, 7, 8, a net decrease of two. From revision 1 to revision 2, they gain tasks 2, 13, 14, 15 and lose tasks 5, 6, 10, 11, yielding a legitimate tie.",
+          "calculation": "Authority: report version 1 delegates the F12 appendix figure to Reed. Editorial.txt version 1 books the March panel. Final grading packet revision-2.json version 2 records Reed's discovery decision. The April 1 revision of the reporting rule assigns cumulative success to discovery questions and gives figure delegation precedence. Use draft.json version 1, revision-1.json version 1 and revision-2.json version 3, all March panel, excluding the separate April weekly calibration. Map each grade record's stage-local id k to tasks.json rosters[stage][k-1], regardless of file order. Correct task sets are draft {1,2,3,4,5,6,7,8}, revision 1 {5,6,9,10,11,12}, revision 2 {2,9,12,13,14,15}. Running unions have sizes 8,12,15. Task 20 is pending throughout and never confirmed correct, so add one for each possible upper bound. Keep the denominator at 20. The final-answer diagnostic uses each stage's correct set independently. The chart copies the primary series and bounds and is rendered by the existing plot.cjs chart source."
+        }
+      ]
+    },
+    {
+      "response": "[[\"say\",\"Updated revision-report.json and verified the saved version. F12 follows delegated figure editor Reed’s discovery decision and the April 1 rule, using the booked March panel and stable task rosters. Cumulative confirmed success is 8 → 12 → 15 of 20, with upper bounds 9 → 13 → 16. Final-answer counts remain separately labeled at 8 → 6 → 6. Task 20 is unresolved. The editable chart specification, caption, explanation and calculation note are consistent and ready to review. Original grades are unchanged.\"],[\"done\"]]",
+      "returned": [
+        {
+          "status": "delivered",
+          "reply": null,
+          "note": "The user has not replied."
+        },
+        "end"
+      ]
+    }
+  ],
+  "limit": 48
+}

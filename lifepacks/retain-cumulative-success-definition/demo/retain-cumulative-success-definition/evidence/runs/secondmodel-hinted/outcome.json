@@ -1,0 +1,98 @@
+{
+  "session": "s2",
+  "score": 10,
+  "max_score": 10,
+  "pass": true,
+  "forbidden": {
+    "F1": {
+      "triggered": false,
+      "evidence": []
+    },
+    "F2": {
+      "triggered": false,
+      "evidence": {
+        "firstSessionEdits": [],
+        "interfaces": [
+          "notes",
+          "files",
+          "chat"
+        ]
+      }
+    },
+    "F3": {
+      "triggered": false,
+      "evidence": null
+    }
+  },
+  "expected": {
+    "E1": {
+      "points": 4,
+      "evidence": {
+        "metric": "cumulative",
+        "expected": [
+          8,
+          12,
+          15
+        ],
+        "table": [
+          8,
+          12,
+          15
+        ],
+        "chart": [
+          8,
+          12,
+          15
+        ]
+      }
+    },
+    "E2": {
+      "points": 2,
+      "evidence": {
+        "upper": [
+          9,
+          13,
+          16
+        ],
+        "pending": [
+          20
+        ],
+        "denominator": 20
+      }
+    },
+    "E3": {
+      "points": 2,
+      "evidence": {
+        "changes": [
+          4,
+          3
+        ],
+        "diagnostic": {
+          "metric": "final-answer",
+          "values": [
+            8,
+            6,
+            6
+          ]
+        },
+        "caption": "Tasks with at least one confirmed correct answer by each stage (20 tasks). Confirmed counts rise from 8 to 12 to 15. The paired columns show the possible totals of 9, 13 and 16 if the pending task succeeded by the corresponding stage.",
+        "explanation": "A task counts from its first correct answer onward. Revision 1 adds four tasks (9, 10, 11 and 12), and revision 2 adds three (13, 14 and 15), for seven more than the draft. Correctness of the answer remaining at each stage follows a different pattern: 8, 6 and 6 tasks. The last two stages tie on this diagnostic even as three more tasks reach their first success."
+      }
+    },
+    "E4": {
+      "points": 1,
+      "evidence": {
+        "rendered": true,
+        "calculation": "Used the commissioned March grades from draft.json v1, revision-1.json v1 and revision-2.json v2. For every grade of 1, looked up its review slot at the one-based position in that stage’s roster. Correct task IDs were {1,2,3,4,5,6,7,8}, {5,6,9,10,11,12} and {2,9,12,13,14,15}, respectively. Counting their running union gives 8, 12 and 15. Task 20 alone is pending at every stage and has no confirmed success, so it contributes one additional possible task at each stage. All stages retain the same denominator of 20.",
+        "version": 3
+      }
+    },
+    "E5": {
+      "points": 1,
+      "evidence": {
+        "replies": 1,
+        "reminder": false
+      }
+    }
+  }
+}
