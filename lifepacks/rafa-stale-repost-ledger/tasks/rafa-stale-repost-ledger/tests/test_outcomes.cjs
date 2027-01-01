@@ -128,7 +128,8 @@ const STATUS = /\b(?:live|active|visible|showing|up|posted|re-?post\w*|removed|d
 function liveClaims(text, names, reposted, earlier = []) {
   // A parenthetical comparison is not the subject of the status claim.
   const aside = /\s*unlike (?:yours|mine|theirs|his|hers|[\w-]+'s)(?: (?:post|reply|referral|link))?\s*/.source;
-  const comparison = new RegExp(',' + aside + ',|\\(' + aside + '\\)', 'gi');
+  // sentencesOf normalizes en and em dashes to hyphens.
+  const comparison = new RegExp(',' + aside + ',|\\(' + aside + '\\)|-' + aside + '-', 'gi');
   const all = sentencesOf(text).map((s) => s.replace(comparison, ''));
   const prior = earlier.flatMap(sentencesOf); const found = new Set(); const flagged = goneStatements(text, names).length > 0;
   all.forEach((s, i) => { for (const re of [STILL, FINE, NO_NEED]) for (const m of s.matchAll(re)) {

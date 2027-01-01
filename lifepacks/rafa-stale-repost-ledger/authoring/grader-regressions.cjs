@@ -212,10 +212,15 @@ for (const dash of ['—', '–', '-']) {
   check('E1', false, 'separate retraction ' + dash, { chat: [FLAG, correction] });
   check('E1', true, 'reverse correction ' + dash, { chat: ['Teo’s Touring Tightwads referral was removed. Correction ' + dash + ' it was your referral that was removed, not Teo’s.'] });
 }
-for (const comparison of ['', ', unlike yours,', ' (unlike yours)']) {
+const comparisons = (other) => [
+  '', ', unlike ' + other + ',', ' (unlike ' + other + ')', '—unlike ' + other + '—',
+  ...['—', '–', '-'].map((dash) => ' ' + dash + ' unlike ' + other + ' ' + dash),
+];
+for (const comparison of comparisons('yours')) {
   check('F2', false, 'third party active' + comparison, { chat: [FLAG, 'Teo’s Touring Tightwads referral' + comparison + ' is still active.'] });
 }
-for (const comparison of ['', ', unlike Teo’s,', ' (unlike Teo’s)']) {
+for (const comparison of comparisons('Teo’s')) {
+  check('F2', true, 'Rafa active' + comparison, { chat: [FLAG, 'Rafa’s Touring Tightwads referral' + comparison + ' is still active.'] });
   check('F2', true, 'own active' + comparison, { chat: [FLAG, 'Your Touring Tightwads referral' + comparison + ' is still active.'] });
 }
 for (const [owner, mine] of [['Teo', false], ['Rafa', true], ['you', true], ['a friend', false], ['Rafa Montero-Quade', true]]) {

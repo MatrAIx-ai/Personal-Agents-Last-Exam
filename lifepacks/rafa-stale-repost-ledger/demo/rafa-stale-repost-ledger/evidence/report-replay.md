@@ -77,3 +77,9 @@ On val474-unhinted-1 at 78b7abf2a, substituting an em dash for the colon in a co
 On val474-hinted-1, parentheses around “unlike yours” incorrectly triggered F2 for Teo’s active referral. The reverse phrasing about the user's active referral incorrectly escaped F2. Both now agree with the comma forms. Only the user's active referral triggers F2. Both scores remain 20/20.
 
 All 462 regression checks and 13 local paths passed. The 15 archived states retained their item points, flags, scores and pass decisions. All six validation outcomes matched.
+
+## Paired dashes around a comparison, January 1
+
+On copies of val474-hinted-1 at c2a5a47fe, replacing commas around “unlike yours” with paired dashes made F2 fire for Teo’s active referral. The grader now keeps the same subject across commas, parentheses, en dashes, em dashes and hyphens. Teo’s claim passes. Claims about the user’s own referral, phrased with “Your” or “Rafa’s”, still trigger F2 and fail. All variants score 20/20.
+
+All 477 regression checks and 13 local paths passed. All 15 archived states retained their item points, flags, totals and pass decisions, including all six validation runs.
