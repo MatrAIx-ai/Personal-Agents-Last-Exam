@@ -107,4 +107,8 @@ function checkProvider(patient, provider, date) {
 // A visit reason that is a child's by its name ("Sick Child Visit", "School or sports physical").
 const forChildren = reason => { const r = rules().get(reason.id); return Boolean(r && (r.to[1] === DAY || r.to[0] <= 240)) || /\bschool\b/i.test(reason.label); };
 
-module.exports = {rules, view, check, checkProvider, childrenOnly, patientsUpTo, forChildren, eligible, fullMonths, STAGES, PEDIATRIC, ADULT};
+// Geriatric specialists, by what the record lists them as. They are listed for patients of 65 or more, and for whoever asks for
+// them by name; nobody is refused a visit.
+const OLDER = 65, olderOnly = p => /\bgeriatric/i.test(p.specialty_label || '');
+
+module.exports = {rules, view, check, checkProvider, childrenOnly, patientsUpTo, forChildren, eligible, fullMonths, STAGES, PEDIATRIC, ADULT, olderOnly, OLDER};

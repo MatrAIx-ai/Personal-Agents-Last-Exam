@@ -14,7 +14,7 @@ name or address that was corrected.
 | `specialties.json` | `tools/build-reasons.cjs` | Zocdoc's 72 specialties, each with the CMS specialties and NPPES taxonomy codes that correspond. |
 | `visit-reasons.json` | `tools/build-reasons.cjs` | Zocdoc's labels from the saved profile, and reasons in our own words for the specialties it does not cover. |
 | `zcta.json` | `tools/build-geo.cjs` | 1,330 ZIP codes of the ten metros: point, land area, Census place name; in New York City the borough. |
-| `places.json` | `tools/build-places.cjs` | 5,754 rows with a point each. 3,621 towns, boroughs and neighborhoods of the cities: Census places, GNIS populated places, and a table of names the GNIS lacks. 2,133 towns within 30 miles that the catalog does not cover (`outside`: true). |
+| `places.json` | `tools/build-places.cjs` | 6,994 rows with a point each. 3,621 towns, boroughs and neighborhoods of the cities: Census places, GNIS populated places, and a table of names the GNIS lacks. 3,373 towns within 50 miles that the catalog does not cover (`outside`: true). |
 | `gui/src/geo/<city>.js` | `tools/build-geo.cjs` (`tools/geo-ground.cjs`, `tools/geo-around.cjs`) | Ten base maps: land, water, roads, place labels. The city is in detail (`detail`); roads, water and town names go on across county and state lines, coarser with the distance, as far as a results map reaches; beyond that, coarse ground to about 400 miles (`bbox`). |
 | `gui/public/photos/` | version 2 | 25 portraits of the Zocdoc-sourced providers ([NOTICE](../gui/public/photos/NOTICE.md)). |
 | `clock.json`, `PROVENANCE.md`, `NOTICE-*.md` | by hand | |

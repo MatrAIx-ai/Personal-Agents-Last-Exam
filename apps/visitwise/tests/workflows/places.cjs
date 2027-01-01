@@ -81,20 +81,20 @@ test('places: every city and neighborhood listed finds as many clinicians as it 
   const f = fixture({packaged: true, validateEachCall: false});
   for (const m of f.call(T('locations.list')).metros) for (const x of [...m.cities, ...m.neighborhoods]) assert.equal(f.call(T('providers.list'), {metro: m.id, city: x.name}).total, x.provider_count, m.id + ' ' + x.name);
 });
-test('places: a name several metros share is refused away from home with the choices, never guessed; a metro or a state settles it', () => {
+test('places: of a name several metros share the nearest to home is taken and the others named; a metro or a state settles it', () => {
   const f = fixture({packaged: true});
   f.call(T('account.update'), {home_zip: '19103'});
   // Glendale is a city near Los Angeles and Phoenix and a town of Queens. Pasadena and Burbank are two places each.
-  const e = refuses(f, () => f.call(T('search'), {city: 'Glendale'}), 'ambiguous_place');
+  const near = f.call(T('search'), {city: 'Glendale'}).place;
+  assert.deepEqual([near.label, near.others.map(o => o.metro_id).sort()], ['Glendale, NY', ['chicago', 'la', 'phoenix']]);
   for (const metro of ['la', 'phoenix', 'nyc']) {
-    assert.ok(e.message.includes('(metro ' + metro + ')'), e.message);
     const {place, rows} = everyResult(f, {city: 'Glendale', metro, city_only: true});
     assert.equal(place.metro.id, metro);
     assert.ok(rows.length && rows.every(r => r.location.city === 'Glendale' && r.location.metro_id === metro));
     assert.equal(f.call(T('providers.list'), {metro, city: 'Glendale'}).metro.id, metro);
   }
   assert.deepEqual(['Glendale, CA', 'Glendale, AZ', 'glendale, ny'].map(city => f.call(T('search'), {city}).place.metro.id), ['la', 'phoenix', 'nyc']);
-  for (const city of ['Pasadena', 'Burbank']) refuses(f, () => f.call(T('search'), {city}), 'ambiguous_place');
+  for (const [city, label] of [['Pasadena', 'Pasadena, TX'], ['Burbank', 'Burbank, IL']]) assert.equal(f.call(T('search'), {city}).place.label, label, 'from Philadelphia');
   assert.deepEqual([f.call(T('search'), {city: 'Pasadena', metro: 'la'}).place.label, f.call(T('search'), {city: 'Pasadena, CA'}).place.metro.id], ['Pasadena, CA', 'la']);
 });
 test('places: a Los Angeles neighborhood; a city wins over a neighborhood of its name; unknown names stay not_found', () => {

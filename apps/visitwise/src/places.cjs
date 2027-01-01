@@ -64,16 +64,22 @@ const isMetroName = (metro, key) => fold(metro.name) === key || fold(metro.name)
 // spellings), and last a name of the ZIP table. `has` tells whether an office is in it by its address; a place that no address
 // names reaches one mile around its point. `itself`: the metro's main city and a borough, which are too large for a circle
 // around their middle, so their name means the place itself; every other place means the usual distance around it.
+// A name can be in one metro twice (Chelsea in Manhattan and on Staten Island): the other ones follow the surest.
 function inMetro(ix, metro, key) {
-  const part = ix.store.part(metro.id), row = (ix.pkg.placesOf.get(metro.id + '|' + key) || []).find(r => !r.outside) || null;
+  const rows = (ix.pkg.placesOf.get(metro.id + '|' + key) || []).filter(r => !r.outside), row = rows.find(r => r.kind !== 'neighborhood') || rows[0] || null, first = surest(ix, metro, key, row);
+  return [...(first ? [first] : []), ...rows.filter(r => r !== row).map(r => asRow(metro, r))];
+}
+const asRow = (metro, row) => ({metro, name: row.name, state: metro.state, lat: row.lat, lng: row.lng, zip: row.zip, has: l => miles(row, l) <= 1, itself: false});
+function surest(ix, metro, key, row) {
+  const part = ix.store.part(metro.id);
   const point = row && {lat: row.lat, lng: row.lng, zip: row.zip}, main = isMetroName(metro, key);
   // The ZIP table's neighborhoods are the boroughs in New York, where a borough can also be the city of an address (Brooklyn).
   const hood = neighborhoods(ix, part).find(h => fold(h.name) === key), borough = metro.id === 'nyc' && (row ? row.kind === 'borough' : Boolean(hood));
   const city = borough && hood ? null : part.cities().find(c => fold(c.name) === key);
-  if (city) return {metro, ...city, ...point, has: l => fold(l.city) === key, offices: true, itself: main || borough};
-  if (hood) return {metro, ...hood, ...(borough ? null : point), has: inNeighborhood(ix, key), offices: true, itself: borough};
-  if (main) return {metro, whole: true, offices: true};
-  if (row) return {metro, name: row.name, state: metro.state, ...point, has: l => miles(row, l) <= 1, itself: borough};
+  if (city) return {metro, ...city, ...point, has: l => fold(l.city) === key, itself: main || borough};
+  if (hood) return {metro, ...hood, ...(borough ? null : point), has: inNeighborhood(ix, key), itself: borough};
+  if (main) return {metro, whole: true};
+  if (row) return {...asRow(metro, row), itself: borough};
   for (const field of ['city', 'neighborhood']) {
     const rows = [...ix.pkg.zcta.values()].filter(r => r[field] && fold(r[field]) === key && metroOfZip(ix, r)?.id === metro.id);
     if (rows.length) { const [lat, lng] = middle(rows); return {metro, name: rows[0][field], state: metro.state, lat, lng, has: () => false, itself: metro.id === 'nyc' && field === 'neighborhood'}; }
@@ -83,24 +89,32 @@ function inMetro(ix, metro, key) {
 
 // A town just outside a city's area ("Plano", "Camden, NJ") is known by its point only. Its state is its own.
 const outsideIn = (ix, metro, key, state) => (ix.pkg.placesOf.get(metro.id + '|' + key) || []).filter(r => r.outside && (!state || r.state === state))
-  .map(r => ({metro, name: r.name, state: r.state, lat: r.lat, lng: r.lng, has: () => false, offices: false, itself: false, outside: true}));
-// "Brooklyn", "Santa Monica", "Park Slope, NY", "The Bronx" or a metro's own name. Where several metros have the name, the
-// account's home wins (there, a town just outside the area too), and the answer names the others; away from home the one place with offices, and else the choices
-// (ambiguous_place), never a guess. A metro or a state settles it.
+  .map(r => ({metro, name: r.name, state: r.state, zip: null, lat: r.lat, lng: r.lng, has: () => false, itself: false, outside: true}));
+// "Brooklyn", "Santa Monica", "Park Slope, NY", "The Bronx" or a metro's own name. Of several places of one name the one nearest
+// to the account's home ZIP is meant, covered by us or not, and the answer names the others. One exception: one of our ten cities
+// and a borough keep their name against a place that is nowhere near home ("Phoenix" from Philadelphia is not the one in
+// Illinois). Of two in one other city (Chelsea in Manhattan and on Staten Island) the one nearer to its center. A state after a comma narrows it; with a metro, the place we cover there comes first.
 function find(ix, text, metros) {
   const m = /^(.*?)(?:,\s*([A-Za-z]{2}))?$/.exec(text.trim()), full = fold(m[1]).trim().replace(/\s+/g, ' '), state = m[2] ? m[2].toUpperCase() : null;
-  const among = metros.filter(x => !state || x.state === state), nameOf = p => p.name || p.metro.name, stateOf = p => p.state || p.metro.state;
+  const home = ix.pkg.zcta.get(ix.data.home_zip), far = p => miles(home, p.whole ? p.metro.center : p);
   for (const key of full.startsWith('the ') ? [full, full.slice(4)] : [full]) if (key) {
-    const covered = among.map(x => inMetro(ix, x, key)).filter(Boolean), beyond = metros.flatMap(x => outsideIn(ix, x, key, state)), atHome = p => p.metro.id === (metros.length === 1 ? metros[0] : ix.home).id;
-    if (!covered.length && !beyond.length) continue;
-    // At home first. A borough or one of our cities keeps its name everywhere; else a town just outside the home area comes before
-    // the same name in another city, and outside another city only where nothing we cover has the name.
-    const big = covered.some(p => p.itself || p.whole), sure = covered.filter(p => p.offices), one = list => (list.length === 1 ? list[0] : null);
-    const pick = covered.find(atHome) || (!big && beyond.find(atHome)) || one(covered) || one(sure) || (covered.length ? null : one(beyond)), found = pick || !covered.length ? [...covered, ...beyond] : covered;
-    if (pick) return {...pick, others: found.filter(p => p !== pick).map(p => ({label: nameOf(p) + ', ' + stateOf(p), city: nameOf(p) + (stateOf(p) === p.metro.state ? '' : ', ' + stateOf(p)), metro_id: p.metro.id}))};
-    fail('ambiguous_place', '"' + text.trim() + '" is the name of ' + found.length + ' places: ' + found.map(p => nameOf(p) + ', ' + stateOf(p) + ' (metro ' + p.metro.id + ')').join('; ') + '. Say which with metro, or a state after a comma.');
+    const found = [...metros.filter(x => !state || x.state === state).flatMap(x => inMetro(ix, x, key)), ...metros.flatMap(x => outsideIn(ix, x, key, state))];
+    if (!found.length) continue;
+    const nearest = metros.length > 1 ? found.reduce((a, b) => (far(b) < far(a) ? b : a)) : found[0];
+    const pick = nearest.metro.id === ix.home.id ? nearest : found.find(p => p.itself || p.whole) || found.find(p => p.metro === nearest.metro && p.state === nearest.state);
+    found.sort((a, b) => far(a) - far(b));
+    return {...pick, others: named(ix, pick, found.filter(p => p !== pick))};
   }
   return null;
+}
+// The other places of a name, each with a label of its own and what finds it: two of one name in one state are told apart by
+// the city they are near, and in one metro by the ZIP code, which then finds the other one.
+function named(ix, pick, rest) {
+  const label = p => (p.name || p.metro.name) + ', ' + (p.state || p.metro.state), all = [pick, ...rest], alike = p => all.filter(q => label(q) === label(p));
+  return rest.map(p => {
+    const same = alike(p), here = same.filter(q => q.metro.id === p.metro.id).length > 1;
+    return {label: label(p) + (here ? ' ' + p.zip : same.length > 1 ? ' near ' + p.metro.name : ''), city: (p.name || p.metro.name) + (p.state && p.state !== p.metro.state ? ', ' + p.state : ''), metro_id: p.metro.id, zip: here ? p.zip : null};
+  });
 }
 function cityPlace(ix, text, metro, radius, only) {
   const p = find(ix, text, metro ? [metro] : [...ix.store.metros.values()]);
@@ -131,14 +145,14 @@ function resolve(ix, {metro = null, city = null, zip = null, radius_miles = null
   return zipPlace(ix, ix.data.home_zip, null, radius_miles);
 }
 
-// Places whose name, or a word of it, starts with what was typed: those of the metro first, then the larger ones. A name that
-// is in several metros is listed once for each.
+// Places whose name, or a word of it, starts with what was typed: that very name first, then longer ones, then those with a later
+// word; the nearest to home first (to the city asked about, when it is another one). A name in several metros is listed once for each.
 function suggest(ix, text, metro, limit) {
   const key = fold(text).trim().replace(/,\s*[a-z]{2}$/, '');
   if (key.length < 2) return [];
   const rows = ix.pkg.places.filter(p => ix.store.metros.has(p.metro_id) && [p.name, ...p.aka].some(n => { const x = fold(n); return x.startsWith(key) || x.includes(' ' + key); }));
-  const KIND = {city: 0, borough: 0, neighborhood: 1}, named = p => ([p.name, ...p.aka].some(n => fold(n) === key) ? 0 : fold(p.name).startsWith(key) ? 2 : 4), rank = p => (p.metro_id === metro.id ? 0 : 20) + (p.outside ? 10 : 0) + named(p) + KIND[p.kind];   // at home first, then the exact name, then towns
-  return rows.map((p, i) => ({p, i})).sort((a, b) => rank(a.p) - rank(b.p) || a.i - b.i).filter((x, i, all) => all.findIndex(y => y.p.name === x.p.name && y.p.metro_id === x.p.metro_id && y.p.state === x.p.state) === i)
+  const from = metro.id === ix.home.id ? ix.pkg.zcta.get(ix.data.home_zip) : metro.center, rank = p => ([p.name, ...p.aka].some(n => fold(n) === key) ? 0 : fold(p.name).startsWith(key) ? 1 : 2);
+  return rows.map(p => ({p, rank: rank(p), d: miles(from, p)})).sort((a, b) => a.rank - b.rank || a.d - b.d).filter((x, i, all) => all.findIndex(y => y.p.name === x.p.name && y.p.metro_id === x.p.metro_id && y.p.state === x.p.state) === i)
     .slice(0, limit).map(({p}) => ({name: p.name, state: p.state, metro_id: p.metro_id, kind: p.kind, within: p.within, zip: p.zip, outside: p.outside === true}));
 }
 const view = (ix, p) => ({metro: require('./catalog.cjs').metroRef(p.metro), city: p.city, state: p.state, zip: p.zip, lat: p.lat, lng: p.lng,

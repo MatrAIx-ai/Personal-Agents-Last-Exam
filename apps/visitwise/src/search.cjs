@@ -16,7 +16,7 @@
 // Who it is for decides who is listed and who comes first. Unless the patient or the words say a child, a clinician of a
 // pediatric specialty is listed only when asked for: by the specialty, by name, or by a reason that is a child's. Sorted by the
 // soonest time, a visit reason starts with primary care where primary care sees people for it, and a child's search with the
-// pediatric clinicians; listed_first says so. meant_specialty is the specialty the search is about.
+// pediatricians and the other pediatric clinicians; listed_first says so. A geriatric specialist is listed from 65, or by name. meant_specialty is the specialty the search is about.
 const catalog = require('./catalog.cjs');
 const places = require('./places.cjs');
 const network = require('./network.cjs');
@@ -70,7 +70,9 @@ function search(ctx, data, args) {
   const patient = f.patient_id ? catalog.patient(ix, f.patient_id) : null;
   const hospital = f.hospital_id ? findHospital(ix, f.hospital_id, part) : null;
   const practice = f.practice_id ? catalog.practice(ix, f.practice_id) : null;
-  const suits = forWhom({f, meant, patient, specialty, reason});
+  const self = data.household.patients.find(p => p.relationship === 'self') || null, who = {f, meant, patient, self, specialty, reason}, suits = forWhom(who);
+  // "Sees children" makes it a search for a child, which lists more: its count is that search's.
+  const forChild = f.sees_children ? suits : forWhom({...who, f: {...f, sees_children: true}});
   const words = f.query && !meant ? tokens(f.query) : [], now = nowMs(ctx), todayDate = today(ctx, place.metro.tz);
   const languageKey = f.language ? languages.key(f.language) : null, weekdays = f.weekdays ? new Set(f.weekdays) : null;
   const byTime = f.before_10am || f.after_5pm;
@@ -102,7 +104,8 @@ function search(ctx, data, args) {
     if (specialty && !published.specialty_ids.includes(specialty.id)) continue;
     if (reason && !facts.reasons.has(reason.id)) continue;
     if (words.length && !words.every(w => facts.words.some(h => h.startsWith(w)))) continue;
-    if (!suits.listed(published)) continue;
+    const listed = suits.listed(published), withChildren = forChild.listed(published);
+    if (!listed && !withChildren) continue;
     const p = ix.changed.has(published.id) ? ix.providers.get(published.id) : published;
     if (plan && !network.acceptsInRange(p, plan.id, f.date_from, lastDate)) continue;
     const status = patient ? (seen.has(p.practice_id) ? 'returning' : 'new') : null;
@@ -113,7 +116,7 @@ function search(ctx, data, args) {
     if (languageKey && !facts.languageKeys.has(languageKey)) miss('languages');
     if (f.gender && p.gender !== f.gender) miss('genders');
     if (hospital && !facts.hospitals.includes(hospital.id)) miss('hospitals');
-    if (f.sees_children && !facts.seesChildren) miss('children');
+    if (!listed || (f.sees_children && !facts.seesChildren)) miss('children');
     if (failures > 1) continue;
     const near = new Map();
     for (const id of p.location_ids) {
@@ -183,7 +186,7 @@ function search(ctx, data, args) {
     if (failures === 0 || missed === 'languages') for (const l of facts.languages) tally.languages.add(l);
     if ((failures === 0 || missed === 'genders') && (p.gender === 'female' || p.gender === 'male')) tally.genders.add(p.gender);
     if (failures === 0 || missed === 'hospitals') for (const h of new Set(facts.hospitals)) tally.hospitals.add(h);
-    if ((failures === 0 || missed === 'children') && facts.seesChildren) childrenCount++;
+    if ((failures === 0 || missed === 'children') && facts.seesChildren && withChildren) childrenCount++;
     if (failures) continue;
     // The pin and the distance use the nearest office with a matching open time in the range (else the office of the next one).
     if (!nextOpen) { used.clear(); used.add(next.g.location_id); }
@@ -192,7 +195,7 @@ function search(ctx, data, args) {
   }
 
   const byId = (a, b) => (a.p.id < b.p.id ? -1 : a.p.id > b.p.id ? 1 : 0);
-  const ahead = suits.first && found.some(r => suits.ahead(r.p)) && f.sort === 'soonest' ? r => (suits.ahead(r.p) ? 0 : 1) + (r.nextOpen ? 0 : 2) : () => 0;
+  const someFirst = f.sort === 'soonest' && found.some(r => suits.rank(r.p) < 3), ahead = someFirst ? r => suits.rank(r.p) + (r.nextOpen ? 0 : 4) : () => 0;
   found.sort({soonest: (a, b) => ahead(a) - ahead(b) || a.next.ms - b.next.ms || byId(a, b), distance: (a, b) => a.distance - b.distance || byId(a, b),
     rating: (a, b) => b.rating - a.rating || byId(a, b)}[f.sort]);
   const start = (f.page - 1) * PAGE_SIZE;
@@ -221,7 +224,7 @@ function search(ctx, data, args) {
     }},
     place: places.view(ix, place),
     understood_as: meant ? {kind: meant.kind, id: meant.id, label: (meant.kind === 'specialty' ? specialty : reason).label, age: meant.age, whole: meant.how === 'whole'} : null,
-    meant_specialty: suits.meant(ix, part, found), listed_first: found.length && f.sort === 'soonest' && found.some(r => suits.ahead(r.p)) ? suits.first : null,
+    meant_specialty: suits.meant(ix, part, found), listed_first: someFirst ? suits.first : null,
     none_found: none,
     total: found.length, page: f.page, page_size: PAGE_SIZE, page_count: Math.ceil(found.length / PAGE_SIZE), results,
     language_options: tally.languages.rows(byName).map(r => ({language: r.value, provider_count: r.count})),
@@ -230,15 +233,18 @@ function search(ctx, data, args) {
       new_patients: acceptingCount, sees_children: childrenCount}
   };
 }
-// Who a search is for, and what follows from it: `listed(p)` whether a clinician belongs in the list, `first` who comes first
-// ('primary_care', 'children' or null) and `ahead(p)` whether this one does.
-function forWhom({f, meant, patient, specialty, reason}) {
-  const age = patient ? ageOn(patient.birth_date, f.date_from) : null, byWords = Boolean(meant && meant.age), {childrenOnly, PEDIATRIC, ADULT} = eligibility;
+// Who a search is for, and what follows from it: `listed(p)` whether a clinician belongs in the list (`young(p)` and `old(p)`: not
+// left out as one for children, or for older people), `first` who comes first ('primary_care', 'children', 'older_people' or null) and `rank(p)`
+// how far ahead this one stands, 0 first and 3 for everybody else.
+function forWhom({f, meant, patient, self, specialty, reason}) {
+  const age = patient ? ageOn(patient.birth_date, f.date_from) : null, byWords = Boolean(meant && meant.age && meant.age !== 'older'), older = Boolean(meant && meant.age === 'older'), {childrenOnly, olderOnly, PEDIATRIC, ADULT, OLDER} = eligibility;
   const child = f.sees_children || byWords || (age !== null && age < ADULT) || Boolean(reason && age === null && eligibility.forChildren(reason));
-  const byName = Boolean(f.query && !meant) || Boolean(specialty && PEDIATRIC.has(specialty.id)), only = Boolean(reason && age === null && reason.specialty_ids.every(s => PEDIATRIC.has(s)));
-  const anyone = child || byName || only || (age === null && !specialty && !reason) || (age === null && f.practice_id !== null);
-  const first = child ? 'children' : reason && !specialty && reason.specialty_ids.includes(PRIMARY) ? 'primary_care' : null;
-  const ahead = first === 'children' ? p => childrenOnly(p) || p.sees_children === true : first ? p => p.specialty_ids.includes(PRIMARY) : () => false;
+  const byName = Boolean(f.query && !meant), open = (age === null && !specialty && !reason) || (age === null && f.practice_id !== null), only = Boolean(reason && age === null && reason.specialty_ids.every(s => PEDIATRIC.has(s)));
+  const young = child || byName || open || only || Boolean(specialty && PEDIATRIC.has(specialty.id)) ? () => true : p => !childrenOnly(p);
+  // Without a patient the account holder is the one whose age is known.
+  const years = child ? 0 : age ?? (self ? ageOn(self.birth_date, f.date_from) : 0), old = byName || older || (open && !child) || years >= OLDER ? () => true : p => !olderOnly(p);
+  const first = child ? 'children' : older ? 'older_people' : reason && !specialty && reason.specialty_ids.includes(PRIMARY) ? 'primary_care' : null;
+  const rank = first === 'children' ? p => (PEDIATRIC.has(p.primary_specialty_id) ? 0 : childrenOnly(p) ? 1 : p.sees_children === true ? 2 : 3) : first === 'older_people' ? p => (olderOnly(p) ? 0 : 3) : first ? p => (p.specialty_ids.includes(PRIMARY) ? 0 : 3) : () => 3;
   // The specialty asked for; else, for a visit reason, the one that comes first, or the one most of those found have.
   const meantSpecialty = (ix, part, found) => {
     if (specialty || !reason) return specialty ? catalog.specialtyRef(ix, specialty.id) : null;
@@ -250,13 +256,14 @@ function forWhom({f, meant, patient, specialty, reason}) {
     const top = [...n].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0];
     return top ? catalog.specialtyRef(ix, top[0]) : null;
   };
-  return {listed: anyone ? () => true : p => !childrenOnly(p), first, ahead, meant: meantSpecialty};
+  return {listed: p => young(p) && old(p), young, old, first, rank, meant: meantSpecialty};
 }
 // Why nobody is listed: the filters are applied one after another, and the first one that leaves nobody is the reason, with how
 // many clinicians the ones before it had left.
 //   nobody_here    no clinician of the city has this specialty, visit reason, practice or hospital (other_cities: who has)
 //   unknown_words  no name of a clinician, specialty or practice here has these words
 //   children_only  those who are left see only children and teens, and the patient is an adult, or nobody in particular
+//   older_only     those who are left are geriatric specialists, and the patient is under 65
 //   plan           nobody left takes the plan on these dates (next_date: the first later day somebody does, within a year)
 //   place          nobody left has an office in this place or distance
 //   language, gender, hospital, children, new_patients    nobody left passes that filter
@@ -275,7 +282,7 @@ function whyNone(ix, ctx, q) {
   const near = p => p.location_ids.some(id => { const l = part.locations.get(id); return place.within ? place.within(l) : place.radius === null || places.miles(place, l) <= place.radius; });
   const isNew = p => patient && !seen.has(p.practice_id);
   const stages = [
-    ['unknown_words', words.length, p => words.every(w => facts(p).words.some(h => h.startsWith(w)))], ['children_only', true, suits.listed],
+    ['unknown_words', words.length, p => words.every(w => facts(p).words.some(h => h.startsWith(w)))], ['children_only', true, suits.young], ['older_only', true, suits.old],
     ['plan', plan || patient || carrier, p => dates.some(d => covered(effective(p), d) && (!carrier || network.takesCarrier(ix, effective(p), carrier.id, d)))],
     ['place', true, near], ['language', q.languageKey, p => facts(p).languageKeys.has(q.languageKey)], ['gender', f.gender, p => p.gender === f.gender], ['children', f.sees_children, p => facts(p).seesChildren],
     ['new_patients', f.new_patients || patient, p => dates.some(d => network.acceptingOn(effective(p), d)) || (!f.new_patients && !isNew(p))]];

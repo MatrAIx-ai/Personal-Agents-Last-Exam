@@ -74,6 +74,8 @@ const OF = {
   'travel-medicine-specialists': 'travel-vaccines travel-health-consultation illness-after-travel', 'ultrasound-facilities': 'ultrasound-scan pregnancy-ultrasound', 'urgent-care': 'minor-injury cuts-and-stitches minor-burn sprain-or-strain possible-fracture fever-or-flu covid-or-flu-test sore-throat ear-infection urinary-infection-symptoms work-injury',
   'x-ray-facilities': 'x-ray-scan'
 };
+// What parents bring a child for, and v2 gave to doctors for adults and to specialists only.
+const ALSO = {pediatricians: 'acid-reflux bowel-changes eczema lab-results lingering-cough migraines minor-injury prescription-refill rash seasonal-allergies sinus-problems trouble-sleeping urinary-symptoms'};
 const NO_FOLLOW_UP = /-facilities$|^retail-clinics$|^travel-medicine/;
 
 const CHILD = /\b(child|childhood|newborn|infant|adolescent|teen|pediatric|school|baby)\b/i;
@@ -88,6 +90,7 @@ function build(raw) {
     if (!r) throw new Error(s + ': unknown reason ' + id);
     if (!r.specialty_ids.includes(s)) r.specialty_ids.push(s);
   }
+  for (const [s, list] of Object.entries(ALSO)) for (const id of list.split(' ')) { const r = byId.get(id); if (!r) throw new Error(s + ': unknown reason ' + id); if (!r.specialty_ids.includes(s)) r.specialty_ids.push(s); }
   // A visit that is about a child belongs to those who see children by their specialty: family physicians and the pediatric
   // ones, not to every primary care doctor, because internists and geriatricians are primary care too.
   for (const r of byId.values()) if (CHILD.test(r.label)) r.specialty_ids = r.specialty_ids.filter(s => s !== 'primary-care-doctors' && s !== 'internists');

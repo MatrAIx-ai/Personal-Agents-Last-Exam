@@ -29,23 +29,24 @@ test('a town or a neighborhood means ten miles around it, with or without an off
   assert.ok(only.results.every(x => x.location.city === 'Santa Monica'));
 });
 
-test('a name two cities have means the one at home, and the answer says which others there are', () => {
+test('a name two cities have means the one nearest to home, and the answer says which others there are', () => {
   const f = fixture({packaged: true}), la = search(f, {city: 'Glendale'}).place;
   assert.deepEqual([la.metro.id, la.label], ['la', 'Glendale, CA']);
   assert.ok(la.others.some(o => o.metro_id === 'phoenix' && o.label === 'Glendale, AZ'), JSON.stringify(la.others));
   assert.deepEqual(search(f, {city: 'Glendale', metro: 'la'}).place.others, [], 'nothing to ask when the city is named');
   f.call(T('account.update'), {home_zip: '85016'});
   assert.equal(search(f, {city: 'Glendale'}).place.metro.id, 'phoenix');
-  // At home in neither: the choices, never a guess.
+  // At home in neither: the nearest all the same, and the others are a click away.
   f.call(T('account.update'), {home_zip: '19103'});
-  assert.match(refuses(f, () => search(f, {city: 'Glendale'}), 'ambiguous_place').message, /Glendale, CA \(metro la\)/);
+  const far = search(f, {city: 'Glendale'}).place;
+  assert.deepEqual([far.label, far.others.some(o => o.label === 'Glendale, CA')], ['Glendale, NY', true]);
 });
 
 test('other spellings and neighborhoods without an office are found, each in its own city', () => {
   const f = fixture(), place = args => search(f, args).place;
   assert.deepEqual([place({city: 'silverlake'}).label, place({city: 'Park Slope'}).label, place({city: 'Park Slope'}).radius_miles], ['Silver Lake, CA', 'Park Slope, NY', 10]);
   assert.deepEqual([place({city: 'Chelsea'}).lat, place({city: 'Brooklyn'}).radius_miles, place({city: 'Brooklyn'}).city_only], [40.7465, null, true], 'the one nearer to the center; a borough means itself');
-  assert.deepEqual([place({city: 'Arcadia'}).label, place({city: 'Arcadia'}).others], ['Arcadia, CA', [{label: 'Arcadia, AZ', city: 'Arcadia', metro_id: 'phoenix'}]]);
+  assert.deepEqual([place({city: 'Arcadia'}).label, place({city: 'Arcadia'}).others], ['Arcadia, CA', [{label: 'Arcadia, AZ', city: 'Arcadia', metro_id: 'phoenix', zip: null}]]);
   const g = fixture({seed: {...household(), home_metro: 'phoenix', home_zip: '85016'}});
   assert.equal(search(g, {city: 'Arcadia'}).place.label, 'Arcadia, AZ', 'a Phoenix patient stays in Phoenix');
   const typed = f.call(T('search.suggest'), {query: 'arca'}).places;

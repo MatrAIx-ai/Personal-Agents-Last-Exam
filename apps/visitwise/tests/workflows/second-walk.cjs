@@ -137,13 +137,14 @@ test('a town just outside the area is known by its point: ten miles around it, o
   assert.ok(plum.total > 0 && plum.results.every(r => r.distance_miles <= 10 && r.location.city === 'Long Beach'), 'whoever is within ten miles');
   const far = search(f, {city: 'Farwater'});
   assert.deepEqual([far.total, far.none_found.because, far.place.state, far.place.nearest.metro_id], [0, 'place', 'NV', 'la'], 'its state is its own');
-  assert.deepEqual(far.place.others, [{label: 'Farwater, IN', city: 'Farwater, IN', metro_id: 'chicago'}]);
+  assert.deepEqual(far.place.others, [{label: 'Farwater, IN', city: 'Farwater, IN', metro_id: 'chicago', zip: null}]);
   assert.equal(place({city: 'Farwater, IN'}).metro.id, 'chicago');
-  // At home first, also before the same name in another city; but a borough keeps its name.
+  // At home first, also before the same name in another city.
   assert.deepEqual([place({city: 'Silver Lake'}).metro.id, place({city: 'Silver Lake'}).others.map(o => o.metro_id)], ['la', ['chicago']]);
   const g = fixture({seed: {...household(), home_metro: 'chicago', home_zip: '60614'}});
   assert.deepEqual([search(g, {city: 'Silver Lake'}).place.label, search(g, {city: 'Silver Lake'}).place.others.map(o => o.label)], ['Silver Lake, IN', ['Silver Lake, CA']]);
-  assert.equal(search(g, {city: 'Manhattan'}).place.metro.id, 'nyc');
+  // A borough keeps its name too, except against a place near home.
+  assert.deepEqual([search(g, {city: 'Manhattan'}).place.label, search(g, {city: 'Manhattan'}).place.others.map(o => o.label), place({city: 'Manhattan'}).label], ['Manhattan, IN', ['Manhattan, NY'], 'Manhattan, NY']);
   assert.equal(search(g, {city: 'Manhattan', metro: 'chicago'}).place.label, 'Manhattan, IN');
   refuses(f, () => f.call(T('providers.list'), {metro: 'la', city: 'Plumfield'}), 'not_found');
   assert.deepEqual(f.call(T('search.suggest'), {query: 'silver'}).places.map(p => [p.name, p.metro_id, p.zip === null, p.outside]), [['Silver Lake', 'la', false, false], ['Silver Lake', 'chicago', true, true]]);

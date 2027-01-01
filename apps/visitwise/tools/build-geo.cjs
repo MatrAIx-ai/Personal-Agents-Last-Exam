@@ -23,6 +23,7 @@
 //     Around it, out to `bbox`, lie roads, water, towns and land, coarser with the distance (tools/geo-ground.cjs), so that no
 //     view of the map runs out. Draw
 //     order: fill the frame with water, then land (counties), then water (TIGER area water), roads, places.
+//   - A town's name stands at its point in data/places.json, so tools/build-places.cjs is run first.
 const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
@@ -415,7 +416,11 @@ async function build(census, {only, record, log}) {
   around.roads = [...interstates, ...rows('roads').filter(r => r[1] !== 'interstate').map(([state, kind, ref, freeway, parts]) => ({kind, ref, freeway, state, parts}))].map(withBox);
   around.abroad = rows('abroad').map(([, type, , parts]) => ({major: type !== 'Secondary Highway', parts}));
   around.water = id => rows('water-' + id);
-  around.places = AROUND.townsOf(gazPlaces, pipeTable(unzipText(FILES.cousubs)), new Map(rows('people')));
+  // A town's name stands at its center, where a search for it looks (data/places.json), not at the middle of its area: Mesa's is six miles away.
+  const centers = new Map();
+  for (const p of JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'places.json'), 'utf8')).places) if (p.kind === 'city') { const k = p.state + '|' + p.name; centers.set(k, [...(centers.get(k) || []), p]); }
+  const near = t => (centers.get(t.state + '|' + t.name) || []).find(p => Math.hypot(p.lat - t.lat, (p.lng - t.lng) * 0.8) < 0.2);
+  around.places = AROUND.townsOf(gazPlaces, pipeTable(unzipText(FILES.cousubs)), new Map(rows('people'))).map(t => { const c = near(t); return c ? {...t, lat: c.lat, lng: c.lng} : t; });
   log('ground: ' + around.states.length + ' outlines, ' + around.roads.length + ' roads, ' + around.places.length + ' towns');
   for (const m of METROS) {
     if (only && !only.includes(m.id)) continue;

@@ -23,5 +23,6 @@ require('./workflows/filters.cjs');        // every filter, its options, and the
 require('./workflows/directory.cjs');      // the browse pages and the search box
 require('./workflows/walk.cjs');           // what an outside tester ran into
 require('./workflows/second-walk.cjs');    //    the same tester's second walk
+require('./workflows/third-look.cjs');     //    and the third look
 require('./workflows/perf.cjs');           // speed on the package catalog
 require('./leak-check.test.cjs');           // tools/leak-check.cjs finds planted leaks and never passes having checked nothing

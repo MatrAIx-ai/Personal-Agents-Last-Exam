@@ -28,7 +28,7 @@ const X = require('./catalog-extract.cjs');
 const {METROS} = require('./metros.cjs');
 
 const APP = path.join(__dirname, '..'), OUT = 'data/places.json', INPUTS = 'tools/places-inputs.json';
-const FIPS = {AZ: '04', CA: '06', IL: '17', NY: '36', PA: '42', TX: '48'}, NEAR = 1.5, OUTSIDE_MILES = 30;
+const FIPS = {AZ: '04', CA: '06', IL: '17', NY: '36', PA: '42', TX: '48'}, NEAR = 1.5, OUTSIDE_MILES = 50;
 const BOROUGH = {Bronx: 'Bronx', Kings: 'Brooklyn', 'New York': 'Manhattan', Queens: 'Queens', Richmond: 'Staten Island'};
 const NOT_A_PLACE = /\(historical\)|mobile?|trailer|\bR\.? ?V\b|travel park|apartments|condominium|subdivision|housing|projects?$|\bcamp$|\d|\b(unit|number|phase|section)\b|\s[IVX]{1,4}$|\b(station|junction|siding|substation|wye|spur)$|country club|golf/i;
 // Other spellings of names the files have.
@@ -121,7 +121,7 @@ async function build(raw) {
     if (cities.has(town.geoid) || !town.people) continue;
     const s = shapes.get(town.geoid), g = s && (byName.get(town.state + '|' + fold(town.name)) || []).find(g => inside(s, g)), t = g ? {...town, lat: g.lat, lng: g.lng} : town;
     let best = null;
-    for (const z of zcta) { if (Math.abs(z.lat - t.lat) > 0.5 || Math.abs(z.lng - t.lng) > 0.7) continue; const d = miles(z, t); if (d <= OUTSIDE_MILES && (!best || d < best.d)) best = {d, id: z.metro_id}; }
+    for (const z of zcta) { if (Math.abs(z.lat - t.lat) > 0.75 || Math.abs(z.lng - t.lng) > 1) continue; const d = miles(z, t); if (d <= OUTSIDE_MILES && (!best || d < best.d)) best = {d, id: z.metro_id}; }
     if (!best || zipOf(t) || ours.has(best.id + '|' + fold(t.name)) || METROS.some(m => m.id === best.id && fold(m.name) === fold(t.name))) continue;
     const key = [best.id, t.state, fold(t.name)].join('|'), have = outside.get(key);
     if (!have || t.people > have.people) outside.set(key, {...t, ...best});

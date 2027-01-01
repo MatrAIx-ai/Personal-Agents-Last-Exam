@@ -204,7 +204,7 @@ test('places: the towns around each city are there too, marked as outside', () =
     assert.ok(p.kind === 'city' && p.zip === null && p.within === null && /^[A-Z]{2}$/.test(p.state), p.name);
     assert.ok(!covered.has(key(p)), key(p) + ' is covered');
     const from = id => Math.min(...zips.filter(z => !id || z.metro_id === id).map(z => miles(p, z))), own = from(p.metro_id);
-    assert.ok(own < 30.5 && own < from() + 0.3, key(p) + ' ' + own.toFixed(1) + ' miles');
+    assert.ok(own < 50.5 && own < from() + 0.3, key(p) + ' ' + own.toFixed(1) + ' miles');
   }
   assert.ok(places.filter(p => !p.outside).every(p => p.outside === undefined), 'a covered place has no such field');
 });
