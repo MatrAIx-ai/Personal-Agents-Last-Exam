@@ -83,10 +83,10 @@ export function choice({name, label, options, value, save}) {
 export function reasonBox({optional = null} = {}) {
   const text = h('textarea', {class: 'note-input', rows: '2', maxlength: '500', 'aria-label': 'Reason', placeholder: optional || ''});
   const why = h('p', {class: 'banner banner-warn', hidden: true}, icon('professional', 'icon inline-icon'),
-    'A professional set this. You can still save it: give the reason. The change is marked as an override, and your professional can see it.');
-  const el = h('div', {class: 'override-box', hidden: optional === null}, why, field('Reason', text, {cls: 'wide'}));
+    'With a reason you can save it. The change is then marked as an override, and your professional can see it.');
+  const el = h('div', {class: 'reason-box', hidden: optional === null}, why, field('Reason', text, {cls: 'wide'}));
   return {el, args: () => (text.value.trim() ? {reason: text.value.trim()} : {}),
-    ask(code) { if (code === 'override_reason_required') { el.hidden = false; why.hidden = false; text.placeholder = 'Why are you changing what your professional set?'; text.focus(); } }};
+    ask(code) { if (code === 'override_reason_required') { el.hidden = false; why.hidden = false; el.classList.add('override-box'); text.placeholder = 'Why are you changing what your professional set?'; text.focus(); } }};
 }
 
 // A labelled row of settings: name and explanation on the left, controls on the right.

@@ -80,7 +80,7 @@ function put(how, state, href) { history[how](state, '', href); onStep = step();
 let drawn = '';
 const asksDialog = () => location.search === drawn && /[?&](add|open|export)=/.test(location.search);
 dialogSteps.opened = () => { if (step() || asksDialog()) return; keepPlace(); put('pushState', {dialog: true}, location.href); };
-const mayLeave = () => confirm({title: 'Leave without saving?', text: 'What you wrote here is not saved. It waits on this page until you close this tab.', yes: 'Leave', no: 'Stay'});
+const mayLeave = () => confirm({title: 'Leave without saving?', text: 'What you wrote is not saved. It waits here until you close this tab.', yes: 'Leave', no: 'Stay'});
 // One more step back, for a step that has nothing of its own. Where there is none before it, the page simply stays.
 function passOver() {
   document.body.dataset.ready = 'false';
