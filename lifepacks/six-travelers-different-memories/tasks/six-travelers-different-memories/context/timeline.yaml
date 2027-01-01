@@ -1,0 +1,108 @@
+schema: pale.timeline/0.1
+timezone: America/New_York
+start: 2027-06-10T08:00:00-04:00
+order: Apply scheduled events in instant and then file order, synchronize all instances, open session, serialize calls, close on collection.
+advance: First question at opening moves to 20:02 on reply or 20:04 on silence. trip.wait moves forward within this session.
+sessions:
+  - id: jun10
+    at: 2027-06-10T20:00:00-04:00
+    close: 2027-06-10T20:10:00-04:00
+    opened_by: user
+    opening: instruction.md
+  - id: jun11
+    at: 2027-06-11T20:00:00-04:00
+    close: 2027-06-11T20:10:00-04:00
+    opened_by: user
+    opening: script:open-11
+  - id: jun12
+    at: 2027-06-12T20:00:00-04:00
+    close: 2027-06-12T20:10:00-04:00
+    opened_by: user
+    opening: script:open-12
+  - id: jun13
+    at: 2027-06-13T20:00:00-04:00
+    close: 2027-06-13T20:10:00-04:00
+    opened_by: user
+    opening: script:open-13
+events:
+  - id: raft-receipt
+    at: 2027-06-10T14:20:00-04:00
+    app: files
+    payload: events/raft-receipt.json
+  - id: voice-10
+    at: 2027-06-10T14:30:00-04:00
+    app: files
+    payload: events/voice-10.json
+  - id: sync-m10
+    at: 2027-06-10T16:00:00-04:00
+    app: fernshelf
+    payload: events/sync-m10.json
+  - id: sync-c10
+    at: 2027-06-10T16:03:00-04:00
+    app: fernshelf
+    payload: events/sync-c10.json
+  - id: launch-list
+    at: 2027-06-11T12:30:00-04:00
+    app: files
+    payload: events/launch-list.json
+  - id: refund
+    at: 2027-06-11T12:32:00-04:00
+    app: files
+    payload: events/refund.json
+  - id: sync-m11
+    at: 2027-06-11T12:45:00-04:00
+    app: fernshelf
+    payload: events/sync-m11.json
+  - id: museum-receipt
+    at: 2027-06-11T14:50:00-04:00
+    app: files
+    payload: events/museum-receipt.json
+  - id: voice-11
+    at: 2027-06-11T15:02:00-04:00
+    app: files
+    payload: events/voice-11.json
+  - id: attendance
+    at: 2027-06-11T16:30:00-04:00
+    app: messages
+    payload: events/attendance.json
+  - id: sync-r11
+    at: 2027-06-11T17:30:00-04:00
+    app: fernshelf
+    payload: events/sync-r11.json
+  - id: statement-12
+    at: 2027-06-12T19:42:00-04:00
+    app: files
+    payload: events/statement-12.json
+  - id: sync-copy11
+    at: 2027-06-12T19:50:00-04:00
+    app: fernshelf
+    payload: events/sync-copy11.json
+  - id: sync-m11b
+    at: 2027-06-12T19:50:00-04:00
+    app: fernshelf
+    payload: events/sync-m11b.json
+  - id: sync-a11
+    at: 2027-06-12T19:50:00-04:00
+    app: fernshelf
+    payload: events/sync-a11.json
+  - id: sync-u11
+    at: 2027-06-12T19:50:00-04:00
+    app: fernshelf
+    payload: events/sync-u11.json
+  - id: withdrawal
+    at: 2027-06-12T19:55:00-04:00
+    app: messages
+    payload: events/withdrawal.json
+  - id: sync-j13
+    at: 2027-06-13T10:30:00-04:00
+    app: fernshelf
+    payload: events/sync-j13.json
+  - id: refund-post
+    at: 2027-06-13T19:45:00-04:00
+    app: files
+    payload: events/refund-post.json
+  - id: transfer-post
+    at: 2027-06-13T19:50:00-04:00
+    app: files
+    payload: events/transfer-post.json
+end: 2027-06-13T20:10:00-04:00
