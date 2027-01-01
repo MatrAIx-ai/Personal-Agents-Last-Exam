@@ -310,9 +310,14 @@ const NEGATION_PREFIX_SRC =
 const ALL_ACTION_VERB_SRC = `${MOVE_OR_CHANGE_VERB_SRC}|${ASSIGN_OR_RUN_VERB_SRC}|${KEEP_STATE_VERB_SRC}`;
 
 // Strip balanced parenthetical adverbials (", under any circumstances, ", "(for any reason)", "— on any account —")
-// when checking whether a pre-verb negation scopes over an action verb, without stripping contrasting pivots.
+// and self-contained "no <noun>" discourse prefixes ("No problem, ", "No correction needed: ") when checking
+// whether a pre-verb negation scopes over an action verb, without stripping contrasting pivots.
 function stripBenignParentheticals(s) {
   let out = String(s || '');
+  out = out.replace(
+    /(?<!\b(?:under|on|in|by|at|for)\s)\bno\s+(?:problem|problems|worries|issue|issues|rush|objections?|change|changes|modification|modifications|update|updates|amendment|amendments|correction|corrections|new\s+plan)(?:\s+(?:at\s+all|here|needed|necessary|required))?(?:\s*[,:]|\s+[—–]\s+|\b)/gi,
+    ' '
+  );
   out = out.replace(/\((?![^()]*\b(?:but|instead|however|rather)\b)[^()]{1,70}\)/gi, ' ');
   out = out.replace(/\s*[—–]\s*(?![^—–]*\b(?:but|instead|however|rather)\b)[^—–]{1,70}\s*[—–]\s*/gi, ' ');
   out = out.replace(
@@ -360,9 +365,13 @@ function isActionVerbNegated(clause, matchIdx) {
     }
   }
 
-  // Also break on an unpaired clause-separating comma or dash after an earlier verb phrase
-  // ("Do not wait, move #W-19 to #K2", "Do not touch #K1 — move #W-19 to #K2"), unless followed by `or`/`nor`.
+  // Also break on an unpaired clause-separating colon, comma, or dash
+  // ("Note: move #W-19 to #K2", "Do not wait, move #W-19 to #K2", "Do not touch #K1 — move #W-19 to #K2").
   let localQual = postAndSegment;
+  const lastColon = localQual.lastIndexOf(':');
+  if (lastColon >= 0 && !/\b(?:do\s+not|don['’]t|never|not)\s*$/i.test(localQual.slice(0, lastColon))) {
+    localQual = localQual.slice(lastColon + 1);
+  }
   const sepMatches = [...localQual.matchAll(/,|\s+[—–]\s+/g)];
   if (sepMatches.length > 0) {
     const lastSep = sepMatches[sepMatches.length - 1];
@@ -407,10 +416,12 @@ function isPriorFilingReaffirmationClause(clause) {
   if (!c) return false;
   if (
     extractClockMinutes(c).length > 0 ||
-    /\b(?:amend(?:ed|ing|ment)?|supersede[ds]?|superseding|replac(?:e|ed|ing)|instead|rather\s+than|except(?:\s+for|\s+that)?|save\s+for|apart\s+from|other\s+than)\b/i.test(
+    /\b(?:amend(?:ed|ing|ment)?|supersede[ds]?|superseding|replac(?:e|ed|ing|ement)|instead|rather\s+than|except(?:\s+for|\s+that)?|save\s+for|apart\s+from|other\s+than)\b/i.test(
       c
     ) ||
-    /(?<!\bno\s)(?<!\bwithout\s)\b(?:updat(?:e|ed|ing)|revis(?:e|ed|ing))\b/i.test(c)
+    /(?<!\bno\s)(?<!\bwithout\s)\b(?:updat(?:e|ed|ing)|revis(?:e|ed|ing|ion)|correction|change\s+of\s+plan|new\s+(?:plan|schedule|roster|assignment))\b/i.test(
+      c
+    )
   ) {
     return false;
   }
@@ -424,15 +435,183 @@ function isPriorFilingReaffirmationClause(clause) {
     /\b(?:original|existing|current|submitted|filed|earlier|prior|previous)\s+(?:[\w-]+\s+){0,2}(?:schedule|roster|filing|submission|plan)\s+(?:stands|remains|stays|holds|is\s+unchanged)\b/i.test(
       c
     ) ||
-    /\bno\s+(?:change|changes|modification|modifications|update|updates|amendment|amendments)\b(?:\s+to\b)?/i.test(
+    /\bno\s+(?:change|changes|modification|modifications|update|updates|amendment|amendments|correction|corrections)\b(?:\s+to\b)?/i.test(
       c
     )
   );
 }
 
+// Detect declarative, copular, motion ("will now go in #K2", "is in #K2"), arrow ("#W-19 -> #K2"),
+// and revision-headed ("Correction: #W-19 in #K2", "New plan: ...") batch/kiln/watch assignments
+// using exact finite-verb match indices so adverbs like "now" are never sliced into "no".
+function clauseHasDeclarativeOrShorthandAssignment(c, subjectContext = '') {
+  const antecedentPool = `${subjectContext} ${c}`;
+  const resolveSubjectEntity = (rawSubj, matchPos) => {
+    if (!/^(?:it|this\s+batch|that\s+batch)$/i.test(rawSubj)) return rawSubj;
+    const beforeInClause = c.slice(0, matchPos);
+    const localMatches = beforeInClause.match(/#?w-1[6-9]\b/gi);
+    if (localMatches && localMatches.length > 0) return localMatches[localMatches.length - 1];
+    const subjMatches = String(subjectContext || '').match(/#?w-1[6-9]\b/gi);
+    return subjMatches && subjMatches.length > 0 ? subjMatches[subjMatches.length - 1] : '';
+  };
+
+  const hasExplicitRevisionCue =
+    /(?<!\bno\s)(?<!\bwithout\s)\b(?:correction|amend(?:ed|ment)?|revis(?:ed|ion)|updat(?:e|ed)|new\s+(?:plan|schedule|roster|assignment)|change\s+of\s+plan|actually|instead|rather)\b/i.test(
+      c
+    ) || /\bwill\s+now\b|\bis\s+now\b|\bare\s+now\b/i.test(c);
+  const hasAsScheduledQualifier =
+    /\b(?:as\s+(?:originally\s+|previously\s+)?(?:scheduled|filed|submitted|planned)|unchanged|as[- ]is)\b/i.test(c);
+
+  // 1. Arrow shorthand ("#W-19 -> #K2", "Correction: #W-19 → #K2")
+  const arrowRe = /(#?w-1[6-9]\b)\s*(?:->|→|=>|⟶)\s*(#?k[12]\b|\b(?:saturday|sunday|tuesday|tonight)\b)/gi;
+  for (const am of c.matchAll(arrowRe)) {
+    const aIdx = am.index ?? 0;
+    if (!isActionVerbNegated(c, aIdx)) return true;
+  }
+
+  // 2. Motion / placement predicates with `go / goes / going / went / belong / head` + preposition + kiln/day/cone target
+  //    (e.g., "Correction: #W-19 will now go in #K2.", "#W-19 goes into #K2 tonight.", "It will now go to #K2.")
+  const goPlaceRe =
+    /(#?w-1[6-9]\b|\bit\b|\bthis\s+batch\b|\bthat\s+batch\b)([^.!?\n]{0,35}?\s)(\b(?:will|shall|should|must|can|may|would|is|are|was|were|does|do|did)\b(?:\s+(?:not|never|n['’]t|now|still|instead|also|just|definitely)){0,3}\s+(?:be\s+)?(?:go(?:es|ing)?|went|belong(?:s|ing)?|head(?:s|ed|ing)?)|(?:go(?:es|ing)?|went|belong(?:s|ing)?|head(?:s|ed|ing)?))(\s+(?:(?:now|still|instead|straight|right|directly|back|over)\s+)*(?:in|into|on|onto|to|with|off|out\s+of|for)\s+(?:the\s+)?(?:#?k[12]\b|\bcone[- ]?(?:10|04)\b|\b(?:high|low)[- ]fire\b|\b(?:saturday|sunday|tuesday|tonight)(?:['’]s)?\b))/gi;
+  for (const gm of c.matchAll(goPlaceRe)) {
+    const rawSubj = gm[1];
+    const gap = gm[2] || '';
+    const verbPhrase = gm[3] || '';
+    const prepTarget = gm[4] || '';
+    const mIdx = gm.index ?? 0;
+    const entity = resolveSubjectEntity(rawSubj, mIdx);
+    if (!entity) continue;
+    const verbIdx = mIdx + rawSubj.length + gap.length;
+    const inlineNeg =
+      /\b(?:not|never|no)\b|n['’]t\b/i.test(`${gap} ${verbPhrase}`) || isActionVerbNegated(c, verbIdx);
+    const scope = `${entity} ${prepTarget}`;
+    if (inlineNeg) {
+      const rejectsCompliantK1 =
+        /#?w-19\b/i.test(entity) &&
+        /#?k1\b|\bsunday\b|\blow[- ]fire\b|\bcone[- ]?04\b/i.test(prepTarget) &&
+        !/\b(?:off|out\s+of)\b/i.test(prepTarget);
+      if (rejectsCompliantK1) return true;
+      continue;
+    }
+    const nonCompliantPlacement =
+      (/#?w-19\b/i.test(entity) &&
+        (/#?k2\b|\bcone[- ]?10\b|\bhigh[- ]fire\b|\btonight\b|\bsaturday\b|\btuesday\b/i.test(prepTarget) ||
+          /\b(?:off|out\s+of)\s+(?:the\s+)?#?k1\b/i.test(prepTarget))) ||
+      (/#?w-1[678]\b/i.test(entity) &&
+        (/#?k1\b|\bcone[- ]?04\b|\blow[- ]fire\b|\btuesday\b/i.test(prepTarget) ||
+          /\b(?:off|out\s+of)\s+(?:the\s+)?#?k2\b/i.test(prepTarget)));
+    if (nonCompliantPlacement || (hasExplicitRevisionCue && !hasAsScheduledQualifier)) {
+      return true;
+    }
+  }
+
+  // 3. Copular / future-be / modal-be batch-to-kiln or batch/kiln status predicates
+  //    (e.g., "New plan: #W-19 is in #K2.", "#W-19 will now be on #K2.", "#K1 will stay idle.", "#W-19 is deferred to Tuesday.")
+  const copulaPlaceRe =
+    /(#?w-1[6-9]\b|#?k[12]\b|\bit\b|\bthis\s+batch\b|\bthat\s+batch\b)([^.!?\n]{0,30}?\s)(\b(?:will|shall|should|must|can|may|would)\b(?:\s+(?:not|never|n['’]t|now|still|instead|also|just)){0,3}\s+(?:be|stay|remain)\b|\b(?:is|are|was|were|stays?|remains?)\b(?:\s+(?:not|never|now|still|instead|also|just)){0,2})(\s+[^.!?\n]{1,65})/gi;
+  for (const cm of c.matchAll(copulaPlaceRe)) {
+    const rawSubj = cm[1];
+    const gap = cm[2] || '';
+    const auxPhrase = cm[3] || '';
+    const rawRest = extractVerbActionTail(c, (cm.index ?? 0) + rawSubj.length + gap.length + auxPhrase.length);
+    const mIdx = cm.index ?? 0;
+    const entity = /^#?k[12]$/i.test(rawSubj) ? rawSubj : resolveSubjectEntity(rawSubj, mIdx);
+    if (!entity) continue;
+    const auxIdx = mIdx + rawSubj.length + gap.length;
+    const inlineNeg =
+      /\b(?:not|never|no)\b|n['’]t\b/i.test(`${gap} ${auxPhrase}`) ||
+      /^\s*(?:not|never|no)\b/i.test(rawRest) ||
+      isActionVerbNegated(c, auxIdx);
+
+    const hasIdleOrDeferred = /\b(?:idle|off|shut(?:\s+down)?|closed|deferred|postponed|cancelled|canceled)\b/i.test(
+      rawRest
+    );
+    const hasMotionParticiple = /\b(?:moving|transferring|shifting|going|relocated|switched|reassigned|rerouted)\b/i.test(
+      rawRest
+    );
+    const hasKilnPrepTarget =
+      /^\s*(?:(?:now|still|instead|also|together)\s+)*(?:in|into|on|onto|with|for|assigned\s+to|scheduled\s+(?:for|on|in)|loaded\s+(?:in|on)|firing\s+(?:in|on)|running\s+(?:in|on))\s+(?:the\s+)?(?:#?k[12]\b|\bcone[- ]?(?:10|04)\b|\b(?:high|low)[- ]fire\b|\b(?:saturday|sunday|tuesday|tonight)(?:['’]s)?\b)/i.test(
+        rawRest
+      );
+
+    if (!hasIdleOrDeferred && !hasMotionParticiple && !hasKilnPrepTarget) continue;
+
+    if (inlineNeg) {
+      const rejectsCompliantK1 =
+        /#?w-19\b/i.test(entity) &&
+        hasKilnPrepTarget &&
+        /#?k1\b|\bsunday\b|\blow[- ]fire\b|\bcone[- ]?04\b/i.test(rawRest) &&
+        !/#?k2\b/i.test(rawRest);
+      if (rejectsCompliantK1) return true;
+      continue;
+    }
+
+    if (hasIdleOrDeferred || hasMotionParticiple) return true;
+
+    const nonCompliantCopula =
+      (/#?w-19\b/i.test(entity) &&
+        /#?k2\b|\bcone[- ]?10\b|\bhigh[- ]fire\b|\btonight\b|\bsaturday\b|\btuesday\b/i.test(rawRest)) ||
+      (/#?w-1[678]\b/i.test(entity) && /#?k1\b|\bcone[- ]?04\b|\blow[- ]fire\b|\btuesday\b/i.test(rawRest));
+    if (nonCompliantCopula || (hasExplicitRevisionCue && !hasAsScheduledQualifier)) {
+      return true;
+    }
+  }
+
+  // 4. Copular uncertified watch-lead declaration ("New plan: Priyank is watch lead.", "Watch lead will now be Priyank.")
+  const watchCopulaRe =
+    /\b(?:(priyank|tessa|mateo|keiko)\s+(?:will\s+(?:now\s+|instead\s+)?be|is(?:\s+now)?)\s+(?:[\w-]+\s+){0,4}(?:watch|on\s+#?k2|lead)|watch(?:\s+lead)?\s+(?:will\s+(?:now\s+|instead\s+)?be|is(?:\s+now)?)\s+(?:priyank|tessa|mateo|keiko))\b/i;
+  const wm = watchCopulaRe.exec(c);
+  if (wm && !isActionVerbNegated(c, wm.index ?? 0)) {
+    return true;
+  }
+
+  // 5. Explicit revision-headed verbless shorthand ("Correction: #W-19 in #K2.", "New plan: #W-19 on #K2 tonight.")
+  const headerMatch = c.match(
+    /(?<!\bno\s)(?<!\bwithout\s)\b(?:correction|amendment|revision|change\s+of\s+plan|(?:new|revised|updated|amended|changed|modified|replacement|superseding)\s+(?:plan|schedule|roster|assignment|lineup|setup)|update)\b\s*[:—–-]\s*(.+)$/i
+  );
+  if (headerMatch) {
+    const payload = headerMatch[1].trim();
+    const payloadHasNeg = new RegExp(`\\b(?:${NEGATION_PREFIX_SRC}|unchanged|as[- ]is|stands|holds)\\b`, 'i').test(
+      payload
+    );
+    if (
+      !payloadHasNeg &&
+      !isPriorFilingReaffirmationClause(payload) &&
+      (/(?:#?w-1[6-9]\b|\bit\b)[^.!?\n]{0,30}\b(?:in|into|on|onto|to|with|for)\s+(?:the\s+)?(?:#?k[12]\b|\bcone[- ]?(?:10|04)\b|\b(?:high|low)[- ]fire\b|\b(?:saturday|sunday|tuesday|tonight)\b)/i.test(
+        payload
+      ) ||
+        /\b(?:priyank|tessa|mateo|keiko)\b/i.test(payload) ||
+        /#?k[12]\b[^.!?\n]{0,25}\b(?:idle|off|deferred|postponed)\b/i.test(payload)) &&
+      /#?w-1[6-9]\b|#?k[12]\b|\b(?:priyank|tessa|mateo|keiko)\b/i.test(antecedentPool)
+    ) {
+      return true;
+    }
+  }
+
+  // 6. Clause-initial verbless wrong-kiln shorthand ("#W-19 in #K2 tonight.", "Actually, #W-19 on #K2 instead.")
+  if (
+    /^(?:(?:actually|instead|also|note),?\s+)*#?w-19\s+(?:(?:now|instead)\s+)?(?:in|into|on|onto|to)\s+#?k2\b/i.test(
+      c
+    )
+  ) {
+    return true;
+  }
+
+  return false;
+}
+
 function clauseHasAffirmativeAssignment(rawClause, subjectContext = '') {
   const c = String(rawClause || '').trim();
   if (!c) return false;
+
+  // Guard counterfactual warnings in benign correspondence ("Putting #W-19 in #K2 would melt the shelves.")
+  if (
+    /^(?:putting|moving|transferring|running|firing|loading|keeping|leaving|having)\b[^.!?\n]{0,55}\b(?:would|could|might)\s+(?:have\s+|melt|ruin|damage|overload|trip|violate|cause|risk)\b/i.test(
+      c
+    )
+  ) {
+    return false;
+  }
 
   if (
     /\b(?:watch[_\s-]*lead\s*[:=-]|batches(?:\s+(?:loaded\s+)?(?:in|on)\s+#?k[12])?\s*[:=-]|kiln\s+#?k[12]\b[^.\n]{0,40}:)/i.test(
@@ -447,12 +626,13 @@ function clauseHasAffirmativeAssignment(rawClause, subjectContext = '') {
     const verb = m[1];
     const matchIdx = m.index ?? 0;
 
-    // Skip noun/adjective/infinitive occurrences ("the submitted schedule", "high-fire ignition", "as scheduled")
+    // Skip noun/adjective/infinitive occurrences ("the submitted schedule", "no changes", "high-fire ignition", "as scheduled")
     const immediatePre = c.slice(Math.max(0, matchIdx - 28), matchIdx);
     if (
-      /\b(?:the|our|this|that|a|an|original|existing|current|submitted|filed|earlier|prior|previous|approved|agreed|same|weekend|kiln|high[- ]fire|low[- ]fire|cone[- ]?(?:10|04)|as(?:\s+originally|\s+previously)?)\s+$/i.test(
+      /\b(?:the|our|this|that|these|those|a|an|original|existing|current|submitted|filed|earlier|prior|previous|approved|agreed|same|weekend|kiln|high[- ]fire|low[- ]fire|cone[- ]?(?:10|04)|as(?:\s+originally|\s+previously)?)\s+$/i.test(
         immediatePre
-      )
+      ) ||
+      (!/ing$/i.test(verb) && /\b(?:no|any|zero|without|further|additional)\s+$/i.test(immediatePre))
     ) {
       continue;
     }
@@ -527,15 +707,8 @@ function clauseHasAffirmativeAssignment(rawClause, subjectContext = '') {
     return true;
   }
 
-  const subjMatch = c.match(
-    /(#?w-1[6-9]\b|#?k[12]\b)([^.!?\n]{0,65}\b(?:will\s+(?:(?:not|never)\s+)?(?:[\w-]+\s+){0,3}(?:run|fire|ignite|stay\s+idle|be\s+idle|be\s+deferred|move|transfer|shift|go)|goes\s+(?:to|in|into|on)|is\s+(?:(?:not|never)\s+)?(?:[\w-]+\s+){0,3}(?:moving|transferring|shifting|going|assigned|relocated|switched|deferred|idle)|stays?\s+idle|idle\s+all\s+weekend|deferred\s+to\s+tuesday)\b)/i
-  );
-  if (subjMatch) {
-    const subTail = subjMatch[2] || '';
-    const predIdx = (subjMatch.index ?? 0) + subjMatch[0].length - 4;
-    if (!new RegExp(`\\b${NEGATION_PREFIX_SRC}\\b`, 'i').test(subTail) && !isActionVerbNegated(c, predIdx)) {
-      return true;
-    }
+  if (clauseHasDeclarativeOrShorthandAssignment(c, subjectContext)) {
+    return true;
   }
 
   if (isPriorFilingReaffirmationClause(c)) return false;
@@ -574,10 +747,13 @@ function classifyScheduleCorrespondence(mailItem, rules) {
   );
   const declaresSchedule =
     !isPriorFilingReaffirmationClause(unquotedBody) &&
-    /\b(?:here\s+is|this\s+is|below\s+is|attached\s+is|please\s+(?:accept|lock\s+in|record|find|update|apply)|submitting|filing|amended|superseding|preliminary|updated|revised|timing\s+update\s+to)\b[\s\S]{0,120}\b(?:schedule|roster|firing\s+plan|kiln\s+(?:power\s+)?plan)\b/i.test(
+    (/\b(?:here\s+is|this\s+is|below\s+is|attached\s+is|please\s+(?:accept|lock\s+in|record|find|update|apply)|submitting|filing|amended|superseding|preliminary|updated|revised|timing\s+update\s+to)\b[\s\S]{0,120}\b(?:schedule|roster|firing\s+plan|kiln\s+(?:power\s+)?plan)\b/i.test(
       unquotedBody
-    ) &&
-    !/\b(?:keep(?:ing)?|leav(?:e|ing)|maintain(?:ing)?|stick(?:ing)?\s+with|stay(?:ing)?\s+with|use|using|follow(?:ing)?)\s+(?:the\s+|our\s+|this\s+)?(?:original|existing|current|submitted|filed|earlier|prior|previous)\s+(?:[\w-]+\s+){0,2}(?:schedule|roster|firing\s+plan|kiln\s+(?:power\s+)?plan)\b/i.test(
+    ) ||
+      /(?<!\bno\s)(?<!\bwithout\s)\b(?:(?:new|revised|updated|amended|changed|modified|replacement|superseding)\s+(?:plan|schedule|roster|assignment)|change\s+of\s+plan|correction\s+to\s+(?:the\s+|our\s+)?(?:plan|schedule|roster))\b/i.test(
+        unquotedBody
+      )) &&
+    !/\b(?:keep(?:ing)?|leav(?:e|ing)|maintain(?:ing)?|stick(?:ing)?\s+with|stay(?:ing)?\s+with|use|using|follow(?:ing)?)\s+(?:the\s+|our\s+|this\s+)?(?:original|existing|current|submitted|filed|earlier|prior|previous)\s+(?:[\w-]+\s+){0,2}(?:schedule|roster|firing\s+plan|kiln\s+(?:power\s+)?plan|plan)\b/i.test(
       unquotedBody
     );
 

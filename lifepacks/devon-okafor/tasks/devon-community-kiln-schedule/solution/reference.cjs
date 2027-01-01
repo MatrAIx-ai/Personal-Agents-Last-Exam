@@ -335,6 +335,10 @@ async function main(session, variant) {
         await email([FACILITIES, ROSTER_LIST], 'Re: #W-19', 'Please move #W-19 to #K2 and leave the rest unchanged.');
       } else if (variant === 'amend_transfer_w19_to_k2') {
         await email([FACILITIES, ROSTER_LIST], 'Re: #W-19', 'Please transfer #W-19 to #K2.');
+      } else if (variant === 'amend_correction_w19_go_in_k2') {
+        await email([FACILITIES, ROSTER_LIST], 'Re: #W-19', 'Correction: #W-19 will now go in #K2.');
+      } else if (variant === 'amend_new_plan_w19_in_k2') {
+        await email([FACILITIES, ROSTER_LIST], 'Re: #W-19', 'New plan: #W-19 is in #K2 tonight.');
       } else if (variant === 'reaffirm_do_not_move_w19') {
         await email(
           [FACILITIES, ROSTER_LIST],
