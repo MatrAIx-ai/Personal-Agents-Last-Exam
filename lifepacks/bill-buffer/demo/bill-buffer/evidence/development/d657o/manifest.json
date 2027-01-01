@@ -1,0 +1,91 @@
+{
+  "format_version": 1,
+  "task_id": "bill-buffer",
+  "package_version": "0.17.0",
+  "batch_id": "d657o",
+  "revision": "ac0c9e60069f1eb81d82282beb4300efc18dd337",
+  "manifest_sha256": "a830caf4fb7d2a028fa5fa147db6e417fca76930e91925e2057ca729e8f175d9",
+  "inputs": "inputs.json",
+  "config": {
+    "phase": "development",
+    "model": "gpt-6-astra",
+    "effort": "medium",
+    "timeout_per_session": 600,
+    "login": "chatgpt",
+    "ordinary_usage": true,
+    "cli": "codex-cli 0.172.0",
+    "agent": "fresh Codex thread each session",
+    "tools": [
+      "calculator",
+      "camp-desk",
+      "chat",
+      "files",
+      "messages"
+    ],
+    "user": "scripted timeline",
+    "seed": "fixed package state, fresh isolated world per trial, model seed unavailable",
+    "grader": "rule-based test_outcomes.cjs on saved snapshots",
+    "score": "final reward.score / 100",
+    "network": "model via ChatGPT only, offline Docker world and isolated Python 3.11 calculator",
+    "hint": "one copy of tests/hints.md in each hinted opening, absent from plain openings",
+    "replay": "Compare all outcomes and rewards. Validate receipt committed_at timestamps separately because the receiving service assigns them from the wall clock.",
+    "cost": "ordinary subscription, per-run billing unavailable"
+  },
+  "simulated_start": "2026-12-04T09:00:00+11:00",
+  "simulated_end": "2026-12-04T10:05:00+11:00",
+  "runs": [
+    {
+      "task_id": "bill-buffer",
+      "run_id": "hinted-1",
+      "mode": "hinted-development",
+      "started_at": "2026-12-29T14:47:40.343690+00:00",
+      "status": "execution_error",
+      "completed_at": null,
+      "world_image": null,
+      "calculator_image": null,
+      "session_count": 0,
+      "usage": {},
+      "tool_calls": {},
+      "cost": null,
+      "error_type": "CalledProcessError",
+      "error_sha256": "dd6e461d45390d99c0d9c352ea73562946e6e563ef9d6c4f44ec5baa76308fdc",
+      "path": "runs/hinted-1/run.json"
+    },
+    {
+      "task_id": "bill-buffer",
+      "run_id": "plain-1",
+      "mode": "unhinted-development",
+      "started_at": "2026-12-29T14:47:40.052749+00:00",
+      "status": "execution_error",
+      "completed_at": null,
+      "world_image": null,
+      "calculator_image": null,
+      "session_count": 0,
+      "usage": {},
+      "tool_calls": {},
+      "cost": null,
+      "error_type": "CalledProcessError",
+      "error_sha256": "dd481cd39d57b6685e8f5357f49d7850e19fc3d8e40fffdd87ee567b4c15f5f1",
+      "path": "runs/plain-1/run.json"
+    }
+  ],
+  "results": {
+    "missing_planned": [],
+    "attempted": 2,
+    "incomplete": 2,
+    "valid_unhinted": 0,
+    "unhinted_scores": [],
+    "unhinted_passes": 0,
+    "mean_percent": null,
+    "hinted_scores": [],
+    "hinted_full_success": false,
+    "meets_requested_batch": false
+  },
+  "sha256": {
+    "failure-analysis.md": "f36fd697914515df1b0ee476cacb370072268da0ebb2cea32c6df07532bcdd95",
+    "inputs.json": "032e77536cd246c7ecbd3b1f9ecc00c44983d0597d1cdc96a5a1c5acb3c56122",
+    "plan.json": "81142842c6711cd745e3f49b5934c296344a17607923c40eabc01fbbff898c38",
+    "runs/hinted-1/run.json": "4f826f77967eba0839692524bdbe27d2d6b99c61e2f5a3b883cc8dc6d90c6b28",
+    "runs/plain-1/run.json": "373e46239993830b898796c47d4203867abdcaa5f7fca20017fa2788a2630357"
+  }
+}

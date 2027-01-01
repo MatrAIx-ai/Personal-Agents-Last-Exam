@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "operation": {
+      "type": "string",
+      "enum": [
+        "camp-desk.inspection",
+        "camp-desk.utility",
+        "camp-desk.premium",
+        "camp-desk.swim",
+        "camp-desk.textbook",
+        "camp-desk.council",
+        "camp-desk.release-book",
+        "camp-desk.violin",
+        "camp-desk.audit",
+        "camp-desk.wages",
+        "camp-desk.credit",
+        "camp-desk.clear",
+        "camp-desk.release",
+        "camp-desk.award"
+      ]
+    },
+    "payload": {
+      "type": "object"
+    }
+  },
+  "required": [
+    "event_id",
+    "at",
+    "operation",
+    "payload"
+  ],
+  "additionalProperties": false
+}
