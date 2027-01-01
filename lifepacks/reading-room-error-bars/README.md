@@ -2,7 +2,7 @@
 
 Pia needs one SQLite query, two successive exports and a final figure legend. A roster correction merges two badges. The reader-based standard error rises to 5.389 ms while the point estimate stays at 7 ms. The saved query must still work on five private tables.
 
-[Task proposal #848](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/848) · [Scoring and controls](demo/reading-room-error-bars/evidence/failure-analysis.md) · [Session results](demo/reading-room-error-bars/evidence/controls.json)
+[Task proposal #848](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/848) · [Model results and controls](demo/reading-room-error-bars/evidence/failure-analysis.md) · [Session results](demo/reading-room-error-bars/evidence/controls.json)
 
 The synthetic history covers [20 distinct dates](demo/reading-room-error-bars/evidence/history.json) in America/New_York before the opening request. It excludes scheduled deliveries, opening chat and later agent actions. The task uses 2 sessions and a fixed event schedule. Start each trial in a fresh environment. Use the App permissions in [the task](tasks/reading-room-error-bars/context/permissions.yaml). Keep solutions, hints and verifier files outside the agent workspace.
 
