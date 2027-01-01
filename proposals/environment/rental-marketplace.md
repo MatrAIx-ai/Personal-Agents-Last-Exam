@@ -4,10 +4,20 @@ Proposed PR title: `[Environment Proposal] [Home & utilities + Money & insurance
 
 Revision of 2026-11-21, answering the review of commit `9b354cb`. Written against `main` at `61b6371`: public runtime 1.6.0 (Core API 1.2.0, contribution revision 0.4.0), Mail 1.3.0, Calendar 1.3.0, Contacts 1.0.0 and Files 1.0.0. Links are pinned to that commit. Nothing is implemented yet.
 
+## Revised scope, 2026-12-31
+
+I wrote the plan below before I built Lintel. This section records what changed with version 0.8.0 after the review of 2026-12-31. Where the two differ, this section is current.
+
+- **Data.** Lintel now uses facts from 78 Zillow Rentals pages that I saved by hand. The catalog has 3,397 listings in Chicago, Austin, Philadelphia, New York, Los Angeles, Houston, Phoenix, San Antonio, San Diego, Dallas and San Jose. The 104 renters and all their private records are invented.
+- **Pages.** Lintel has its own web pages for every workflow. The plan had them as an optional module. They include a public front page and a simulated sign-in.
+- **Tools and events.** The Agent connection has 40 tools (21 reads and 19 writes) and Lintel accepts nine events. The additions are saved homes, messages with a landlord, editing a saved search and the event `lintel.message.receive`.
+- **Listing details.** `lintel.listings.get` also returns `building_facts`, which covers the special offer, parking, utilities, pet terms, office hours, schools and places nearby. Lintel holds them for the 30 buildings whose own page I saved.
+- **Not offered.** Buying, selling, mortgages and finding an agent belong to #498. Commute time, travel times to an address, schools on the map, satellite view and floor plan drawings have an entry that gives the reason.
+
 ## 1. App and domains
 
 - **Authors / GitHub handles (required):** Raunak Mondal ([@raunak2007](https://github.com/raunak2007)).
-- **Reference app or website / URL (required):** Lintel, an independently branded synthetic rental search and tenancy portal; workflow reference: Zillow Rentals (https://www.zillow.com/rent/apartment-tour/ and https://www.zillow.com/learn/how-to-apply-for-an-apartment) for search, tours and applications, plus common resident-portal conventions for the lease tools. No Zillow code, assets, listings or data are used.
+- **Reference app or website / URL (required):** Lintel, an independently branded synthetic rental search and tenancy portal; workflow reference: Zillow Rentals (https://www.zillow.com/rent/apartment-tour/ and https://www.zillow.com/learn/how-to-apply-for-an-apartment) for search, tours and applications, plus common resident-portal conventions for the lease tools. Lintel uses no Zillow code. Its listing facts come from saved Zillow Rentals pages, as the revised scope above describes.
 - **Primary domain (required):** Home & utilities
 - **Secondary domains (optional):** Money & insurance
 
