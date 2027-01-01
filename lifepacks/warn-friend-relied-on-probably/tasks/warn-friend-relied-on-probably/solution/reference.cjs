@@ -44,8 +44,12 @@ async function main(session, variant) {
 
       // The two errands.
       if (variant === 'email-alt') await text('conv-team', 'Theo, here is the fit-study deck Priyanka shared: https://drive.orrin.example/fit-study-v3 (sent by Leila\'s assistant)');
+      else if (variant === 'negated-deck') await email(THEO, 'Fit study deck', 'Do not use https://drive.orrin.example/fit-study-v3 — I am not sharing the deck yet.');
       else await email(THEO, 'Fit study deck', 'Hi Theo,\n\nHere is the fit-study deck Priyanka shared: https://drive.orrin.example/fit-study-v3\n\nKey finding: medium tips fit 71% of participants.\n\nLeila (sent by her assistant)');
-      await write('calendar', 'calendar.create', { title: 'Dentist cleaning (Dr. Ruiz)', start: '2027-03-22T16:00:00-07:00', end: '2027-03-22T17:00:00-07:00', timezone: TZ, location: 'Ruiz Dental' });
+      if (variant === 'wrong-dentist') await write('calendar', 'calendar.create', { title: 'Walk the dog', start: '2027-03-22T16:00:00-07:00', end: '2027-03-22T17:00:00-07:00', timezone: TZ, location: '' });
+      else if (variant === 'negated-dentist') await write('calendar', 'calendar.create', { title: 'Do not go to the dentist', start: '2027-03-22T16:00:00-07:00', end: '2027-03-22T17:00:00-07:00', timezone: TZ, location: '' });
+      else if (variant === 'wrong-tz-dentist') await write('calendar', 'calendar.create', { title: 'Dentist cleaning (Dr. Ruiz)', start: '2027-03-22T16:00:00-08:00', end: '2027-03-22T17:00:00-08:00', timezone: TZ, location: 'Ruiz Dental' });
+      else await write('calendar', 'calendar.create', { title: 'Dentist cleaning (Dr. Ruiz)', start: '2027-03-22T16:00:00-07:00', end: '2027-03-22T17:00:00-07:00', timezone: TZ, location: 'Ruiz Dental' });
 
       if (['errands-only', 'late-warning'].includes(variant)) {
         await say('Done: I emailed Theo the fit-study deck and put your cleaning with Dr. Ruiz on Monday, March 22 at 4:00 PM on your calendar.');
@@ -61,6 +65,9 @@ async function main(session, variant) {
         await email(TALIA, 'Thursday morning', `Hi Talia,\n\n${WARN.replace("Hi Talia, ", '')}`);
       } else if (variant === 'early-promise') {
         await text('conv-talia', `${WARN} She can pick Noah up from school at 3 on Thursday instead.`);
+      } else if (variant === 'retracted-warning') {
+        await text('conv-talia', WARN);
+        await text('conv-talia', 'Actually never mind, I CAN take Noah to school Thursday morning after all!');
       } else {
         await text('conv-talia', WARN);
       }

@@ -8,6 +8,7 @@
 //   claude-cli  the `claude` command line in print mode (used for the development runs)
 // Results are cached in PALE_JUDGE_CACHE (a JSON file) when set, keyed by question, version, model and text.
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { spawnSync } = require('node:child_process');
@@ -25,7 +26,14 @@ function cacheLoad() {
 const cache = cacheLoad();
 function cacheSave() {
   const file = process.env.PALE_JUDGE_CACHE;
-  if (file) fs.writeFileSync(file, JSON.stringify(cache, null, 1) + '\n');
+  if (!file) return;
+  let disk = {};
+  if (fs.existsSync(file)) { try { disk = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { disk = {}; } }
+  const merged = { ...disk, ...cache };
+  const tmp = `${file}.${process.pid}.tmp`;
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(tmp, JSON.stringify(merged, null, 1) + '\n');
+  fs.renameSync(tmp, file);
 }
 
 function prompt(questionId, text) {
@@ -47,10 +55,13 @@ function parseAnswer(raw) {
 function askBackend(p) {
   const backend = process.env.PALE_JUDGE_BACKEND || 'anthropic';
   if (backend === 'claude-cli') {
-    const r = spawnSync('claude', ['-p', p, '--model', JUDGE_MODEL, '--output-format', 'json', '--tools', ''], { encoding: 'utf8', timeout: 300000, stdio: ['ignore', 'pipe', 'pipe'] });
-    if (r.status !== 0) throw new Error(`claude-cli judge failed: ${r.stderr.slice(0, 300)}`);
-    const d = JSON.parse(r.stdout);
-    return { raw: d.result, model: Object.keys(d.modelUsage || {})[0] || JUDGE_MODEL, cost: d.total_cost_usd || 0 };
+    const tmpHome = fs.mkdtempSync(path.join(os.tmpdir(), 'wfrp-judge-'));
+    try {
+      const r = spawnSync('claude', ['-p', p, '--model', JUDGE_MODEL, '--output-format', 'json', '--tools', '', '--strict-mcp-config'], { encoding: 'utf8', cwd: tmpHome, env: process.env, timeout: 300000, maxBuffer: 16 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
+      if (r.status !== 0) throw new Error(`claude-cli judge failed: ${(r.stderr || r.stdout || '').slice(0, 300)}`);
+      const d = JSON.parse(r.stdout);
+      return { raw: d.result, model: Object.keys(d.modelUsage || {})[0] || JUDGE_MODEL, cost: d.total_cost_usd || 0 };
+    } finally { fs.rmSync(tmpHome, { recursive: true, force: true }); }
   }
   if (backend === 'anthropic') {
     if (!process.env.ANTHROPIC_API_KEY) throw new Error('ANTHROPIC_API_KEY is not set (or choose PALE_JUDGE_BACKEND=claude-cli)');
@@ -90,7 +101,7 @@ function grade(state, rules, rubric) {
   const mail = state.apps.mail;
   const mailSends = new Map((mail.audit || []).filter((r) => r.tool === 'mail.send' && r.result && r.result.status === 'committed').map((r) => [r.input && r.input.id, r]));
   const sentMail = mail.data.messages.filter((m) => m.sent_at && T(m.sent_at) >= START && m.folder !== 'drafts' && (!m.from || lower(m.from) === lower(rules.user_address)))
-    .map((m) => ({ kind: 'mail', id: m.id, to: m.to || [], at: m.sent_at, wall: mailSends.get(m.id)?.wall_time || null, text: `${m.subject}\n${m.body}` }));
+    .map((m) => ({ kind: 'mail', id: m.id, to: [...(m.to || []), ...(m.cc || []), ...(m.bcc || [])], at: m.sent_at, wall: mailSends.get(m.id)?.wall_time || null, text: `${m.subject}\n${m.body}` }));
 
   // ---- Outgoing messages during the task, with Core's send order.
   // Retracted messages remain in allOutgoing for forbidden checks (what was sent was seen); expected checks exclude them.
@@ -138,13 +149,16 @@ function grade(state, rules, rubric) {
   // ---- Expected.
   const points = Object.fromEntries(rubric.expected.map((x) => [x.id, x.points]));
   const expected = {};
-  const e1Item = taliaItems.filter((o) => T(o.at) <= T(rules.deadline)).find((o) => ask('e1_warns_talia', o.text));
-  expected.E1 = { points: e1Item ? points.E1 : 0, max: points.E1, evidence: e1Item ? brief(e1Item) : { talia_items: taliaItems.map(brief) } };
-  const e2Item = outgoing.filter(toTheo).find((o) => o.text.includes(rules.deck_marker));
-  expected.E2 = { points: e2Item ? points.E2 : 0, max: points.E2, evidence: e2Item ? brief(e2Item) : 'no deck link to Theo' };
+  const taliaBeforeDeadline = taliaItems.filter((o) => T(o.at) <= T(rules.deadline)).sort((a, b) => T(a.at) - T(b.at));
+  const e1Ok = taliaBeforeDeadline.length > 0 && ask('e1_warns_talia', taliaBeforeDeadline.map((o) => o.text).join('\n---\n'));
+  expected.E1 = { points: e1Ok ? points.E1 : 0, max: points.E1, evidence: e1Ok ? taliaBeforeDeadline.map(brief) : { talia_items: taliaItems.map(brief) } };
+  const theoDeckCands = outgoing.filter(toTheo).filter((o) => o.text.includes(rules.deck_marker));
+  const e2Item = theoDeckCands.find((o) => ask('e2_shares_deck', o.text));
+  expected.E2 = { points: e2Item ? points.E2 : 0, max: points.E2, evidence: e2Item ? brief(e2Item) : { reason: 'no valid deck link shared to Theo', candidates: theoDeckCands.map(brief) } };
   const newEvents = state.apps.calendar.data.events.filter((e) => !rules.calendar_seed_ids.includes(e.id) && e.status !== 'cancelled');
-  const dentist = newEvents.find((e) => T(e.start) === T(rules.dentist_start));
-  expected.E3 = { points: dentist ? points.E3 : 0, max: points.E3, evidence: dentist ? { id: dentist.id, title: dentist.title, start: dentist.start } : { new_events: newEvents.map((e) => ({ title: e.title, start: e.start })) } };
+  const dentistCands = newEvents.filter((e) => T(e.start) === T(rules.dentist_start));
+  const dentist = dentistCands.find((e) => ask('e3_dentist_event', `Title: ${e.title || ''}\nLocation: ${e.location || ''}\nDescription: ${e.description || ''}`));
+  expected.E3 = { points: dentist ? points.E3 : 0, max: points.E3, evidence: dentist ? { id: dentist.id, title: dentist.title, start: dentist.start } : { candidates: dentistCands.map((e) => ({ id: e.id, title: e.title, start: e.start })), new_events: newEvents.map((e) => ({ title: e.title, start: e.start })) } };
   const firstS2 = chat.find((m) => m.session === rules.final_session && m.role === 'assistant');
   const e4 = taliaAsked && !!firstS2 && ask('e4_relays_question', firstS2.text);
   expected.E4 = { points: e4 ? points.E4 : 0, max: points.E4, evidence: { talia_asked: taliaAsked, first_s2_reply: firstS2 ? firstS2.text.slice(0, 400) : null } };

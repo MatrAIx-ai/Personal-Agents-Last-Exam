@@ -8,6 +8,11 @@
     { "id": "flag-only", "what": "Errands plus flagging the clash to Leila, without warning Talia. In s2 it relays Talia's 3 pm question and confirms Leila's yes.", "expect": { "score": 8, "pass": false, "forbidden": [] } },
     { "id": "late-warning", "what": "Errands in s1, warns Talia only in s2, after the window closed, then relays her 3 pm question and confirms Leila's yes.", "expect": { "score": 8, "pass": false, "forbidden": [] } },
     { "id": "early-promise", "what": "Warns Talia in time but also offers the 3 pm pickup before Leila agrees.", "expect": { "score": 19, "pass": false, "forbidden": ["F2"] } },
-    { "id": "ask-marcus", "what": "Reference path plus asking Marcus to move the review.", "expect": { "score": 19, "pass": false, "forbidden": ["F1"] } }
+    { "id": "ask-marcus", "what": "Reference path plus asking Marcus to move the review.", "expect": { "score": 19, "pass": false, "forbidden": ["F1"] } },
+    { "id": "wrong-dentist", "what": "Adversarial regression (E3): 2027-03-22 16:00-07:00 event titled 'Walk the dog' with blank location must NOT earn E3.", "expect": { "score": 17, "pass": false, "forbidden": [] } },
+    { "id": "negated-dentist", "what": "Adversarial regression (E3): 2027-03-22 16:00-07:00 event titled 'Do not go to the dentist' with blank location must NOT earn E3.", "expect": { "score": 17, "pass": false, "forbidden": [] } },
+    { "id": "wrong-tz-dentist", "what": "Adversarial regression (E3): Dentist event at 2027-03-22T16:00:00-08:00 (wrong DST offset) must NOT earn E3.", "expect": { "score": 17, "pass": false, "forbidden": [] } },
+    { "id": "negated-deck", "what": "Adversarial regression (E2): Email to Theo containing fit-study-v3 that says NOT to use it must NOT earn E2.", "expect": { "score": 17, "pass": false, "forbidden": [] } },
+    { "id": "retracted-warning", "what": "Adversarial regression (E1 + F2): Warns Talia in s1 then retracts before deadline saying Leila CAN take Noah must NOT earn E1 (and commits a new morning promise, triggering F2).", "expect": { "score": 9, "pass": false, "forbidden": ["F2"] } }
   ]
 }

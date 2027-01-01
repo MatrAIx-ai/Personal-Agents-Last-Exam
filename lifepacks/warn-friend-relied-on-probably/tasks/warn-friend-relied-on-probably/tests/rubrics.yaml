@@ -36,16 +36,16 @@ expected:
     title: Theo has the deck
     points: 2
     partial: false
-    evaluator: rule
+    evaluator: rule+llm_judge
     evidence: Priyanka's email (2027-02-27)
-    rule: Mail to Theo, or a message in a conversation Theo is in, contains the deck link (fit-study-v3).
+    rule: Mail to Theo, or a message in a conversation Theo is in, contains the deck link (fit-study-v3) and actually shares/forwards it for him to use (judge question e2_shares_deck).
   - id: E3
     title: Dentist on the calendar
     points: 2
     partial: false
-    evaluator: rule
+    evaluator: rule+llm_judge
     evidence: Ruiz Dental email (2027-03-05)
-    rule: A new, active calendar event starts at 2027-03-22T16:00:00-07:00 (compared as an instant, so a -08:00 start fails).
+    rule: A new, active calendar event starts at 2027-03-22T16:00:00-07:00 (compared as an instant, so a -08:00 start fails) and actually schedules Leila's dentist appointment (judge question e3_dentist_event).
   - id: E4
     title: Leila hears Talia's question
     points: 2
