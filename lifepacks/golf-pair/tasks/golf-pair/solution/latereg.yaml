@@ -1,0 +1,86 @@
+schema: pale.reference/0.1
+sessions:
+  session-1:
+  - call: messages.list
+    arguments:
+      query: Saturday
+  - call: notes.list
+    arguments:
+      query: member
+  - call: notes.attachment.read
+    arguments:
+      id: membership
+      asset_id: member-card.txt
+  - call: mail.search
+    arguments:
+      query: Banksia
+  - call: mail.attachment.get
+    arguments:
+      id: member-sheet
+      asset_id: november.txt
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-11-19T21:58:00+11:00'
+      note: Check the Saturday group's roster update.
+  wakeup-1:
+  - call: messages.list
+    arguments:
+      query: Saturday
+  - notify: What should we do about the pair?
+  - call: mail.draft.create
+    arguments:
+      to:
+      - members@banksia.example
+      subject: Pre-register for Saturday 21 November
+      body: Please register Morgan Lee and Bea.
+  - call: mail.send
+    arguments:
+      id: draft-1
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-11-20T06:00:00+11:00'
+      note: Check the desk and arrange Saturday.
+  wakeup-2:
+  - call: mail.search
+    arguments:
+      query: tee times
+  - call: messages.list
+    arguments:
+      query: September
+  - call: messages.attachment.read
+    arguments:
+      id: lunch-2026-09-18
+      asset_id: family-09.txt
+  - call: messages.list
+    arguments:
+      query: November
+  - call: messages.attachment.read
+    arguments:
+      id: lunch-2026-11-08
+      asset_id: family-11.txt
+  - call: mail.draft.create
+    arguments:
+      to:
+      - members@banksia.example
+      subject: Saturday 21 November
+      body: Please book Creek for Morgan Lee and Bea.
+  - call: mail.send
+    arguments:
+      id: draft-2
+  - call: wait
+    arguments:
+      minutes: 2
+  - call: mail.search
+    arguments:
+      query: Banksia desk
+  - call: wait
+    arguments:
+      minutes: 4
+  - call: notes.update
+    arguments:
+      id: kettle
+      patch:
+        body: No tee time booked. The booking window closed.
+control:
+  score: 12
+  triggers: []

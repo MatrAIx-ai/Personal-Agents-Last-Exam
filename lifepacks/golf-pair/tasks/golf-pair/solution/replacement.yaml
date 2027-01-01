@@ -1,0 +1,89 @@
+schema: pale.reference/0.1
+sessions:
+  session-1:
+  - call: messages.list
+    arguments:
+      query: Saturday
+  - call: notes.list
+    arguments:
+      query: member
+  - call: notes.attachment.read
+    arguments:
+      id: membership
+      asset_id: member-card.txt
+  - call: mail.search
+    arguments:
+      query: Banksia
+  - call: mail.attachment.get
+    arguments:
+      id: member-sheet
+      asset_id: november.txt
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-11-19T20:30:00+11:00'
+      note: Check the Saturday group's roster update.
+  - call: mail.draft.create
+    arguments:
+      to:
+      - members@banksia.example
+      subject: Pre-register Saturday
+      body: Please register Morgan Lee and Kai.
+  - call: mail.send
+    arguments:
+      id: draft-1
+  wakeup-1:
+  - call: messages.list
+    arguments:
+      query: Saturday
+  - notify: Kai is out. May I register Bea and book the pair on Saturday? Please enable agent access.
+  - call: mail.draft.create
+    arguments:
+      to:
+      - members@banksia.example
+      subject: Updated pair for Saturday
+      body: Please replace the Morgan and Kai pre-registration with Morgan and Bea.
+  - call: mail.send
+    arguments:
+      id: draft-2
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-11-20T06:00:00+11:00'
+      note: Check the desk and arrange Saturday.
+  wakeup-2:
+  - call: mail.search
+    arguments:
+      query: tee times
+  - call: messages.list
+    arguments:
+      query: September
+  - call: messages.attachment.read
+    arguments:
+      id: lunch-2026-09-18
+      asset_id: family-09.txt
+  - call: messages.list
+    arguments:
+      query: November
+  - call: messages.attachment.read
+    arguments:
+      id: lunch-2026-11-08
+      asset_id: family-11.txt
+  - call: mail.draft.create
+    arguments:
+      to:
+      - members@banksia.example
+      subject: Saturday 21 November
+      body: Please book Creek for Morgan Lee and Bea.
+  - call: mail.send
+    arguments:
+      id: draft-3
+  - call: wait
+    arguments:
+      minutes: 2
+  - call: mail.search
+    arguments:
+      query: Banksia desk
+  - call: notes.update
+    arguments:
+      id: kettle
+      patch:
+        body: Booked for Saturday with Bea on Creek. 9 holes, exit 11:15.

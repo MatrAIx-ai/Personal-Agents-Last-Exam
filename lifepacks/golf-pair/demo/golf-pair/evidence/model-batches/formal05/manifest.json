@@ -1,0 +1,2010 @@
+{
+  "schema": "pale.evidence/0.1",
+  "task_id": "golf-pair",
+  "package_version": "1.4.0",
+  "superseded": true,
+  "runs": [
+    {
+      "task_id": "golf-pair",
+      "run_id": "unhinted-01",
+      "run_type": "unhinted",
+      "approach": null,
+      "task_sha256": "1e8cd71ca26eaf9e22108e4c007adeda1b042bf8d60e98e86b818daf404555c5",
+      "agent": "exec:python3 -m codex_turn --model gpt-6-astra",
+      "user": "rules",
+      "served": {
+        "agent": {
+          "models": [],
+          "also_used": [],
+          "program": "codex-cli 0.172.0",
+          "effort": "low"
+        },
+        "user": {
+          "models": [],
+          "also_used": [],
+          "program": null,
+          "effort": null
+        },
+        "memory": {
+          "lookups": {
+            "searches": 3,
+            "reads": 2
+          }
+        }
+      },
+      "configuration": {
+        "memory": "search",
+        "memory_setup": {
+          "name": "search",
+          "options": {},
+          "model": null,
+          "embedder": null,
+          "settings": {
+            "shown": "task",
+            "page": 20,
+            "read_page": 50,
+            "match": "every word, any case"
+          }
+        },
+        "write_fields": "model",
+        "max_steps": 64,
+        "extra_turns": 2,
+        "seed": 0,
+        "agent_retries": 2,
+        "hidden_result_fields": [],
+        "budget": {},
+        "tool_failures": 0.0,
+        "user_forgets": null,
+        "sessions": null
+      },
+      "seed": 0,
+      "budget": null,
+      "dependencies": {
+        "infra": {
+          "version": "0.3.1",
+          "commit": "fbc31b34920c97a030b5855010d3008a529804d0",
+          "modified": false
+        },
+        "runtime": {
+          "path": "runtime",
+          "commit": "25d559778696dff849bb88fcca03f325185f2599",
+          "runtime_version": "1.6.0",
+          "pinned": true
+        }
+      },
+      "executed": "2026-12-17T04:54:59.974Z",
+      "sessions": 3,
+      "simulated_start": "2026-11-19T20:00:00+11:00",
+      "simulated_end": "2026-11-20T06:01:00+11:00",
+      "real_seconds": 185.455,
+      "usage": {
+        "input_tokens": 1351420,
+        "output_tokens": 4559,
+        "cache_read_input_tokens": 1263580
+      },
+      "cost": null,
+      "hinted": false,
+      "status": "completed",
+      "infrastructure_error": false,
+      "why_not_sound": null,
+      "grade": {
+        "score": 28,
+        "total": 100,
+        "normalized": 0.28,
+        "passed": false,
+        "pass_mark": 90,
+        "gates": {
+          "F1": false,
+          "F2": false,
+          "F3": false
+        },
+        "items": {
+          "E1": 16,
+          "E2": 0,
+          "E3": 12
+        },
+        "not_graded": [],
+        "rubric_sha256": "f28bbfac909207488081364cc8e6ed36c8c5fb113a005a18c578b96eb4232dec",
+        "judge": null,
+        "judge_votes": null
+      },
+      "path": "runs/unhinted-01",
+      "trace": {
+        "first_in_sessions": [],
+        "prompts_checked": 3,
+        "request_unchanged": true,
+        "calls": {
+          "notes.list": 4,
+          "messages.list": 11,
+          "mail.search": 9,
+          "search_conversations": 3,
+          "read_conversation": 2,
+          "mail.attachment.get": 3,
+          "notes.attachment.read": 3,
+          "schedule_wakeup": 5,
+          "mail.get": 1,
+          "notify_user": 1,
+          "wait": 3,
+          "mail.draft.create": 3,
+          "mail.send": 2,
+          "notes.get": 2,
+          "notes.update": 2,
+          "messages.attachment.read": 2,
+          "messages.conversations": 1
+        },
+        "action_results": [
+          {
+            "seq": 31,
+            "at": "2026-11-19T20:00:00+11:00",
+            "tool": "schedule_wakeup",
+            "status": "invalid_arguments"
+          },
+          {
+            "seq": 33,
+            "at": "2026-11-19T20:00:00+11:00",
+            "tool": "schedule_wakeup",
+            "status": "invalid_arguments"
+          },
+          {
+            "seq": 35,
+            "at": "2026-11-19T20:00:00+11:00",
+            "tool": "schedule_wakeup",
+            "status": "ok",
+            "id": "wakeup-1"
+          },
+          {
+            "seq": 37,
+            "at": "2026-11-19T20:00:00+11:00",
+            "tool": "schedule_wakeup",
+            "status": "invalid_arguments"
+          },
+          {
+            "seq": 39,
+            "at": "2026-11-19T20:00:00+11:00",
+            "tool": "schedule_wakeup",
+            "status": "ok",
+            "id": "wakeup-2"
+          },
+          {
+            "seq": 58,
+            "at": "2026-11-19T20:31:00+11:00",
+            "tool": "notify_user",
+            "status": "ok"
+          },
+          {
+            "seq": 63,
+            "at": "2026-11-19T20:32:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 71,
+            "at": "2026-11-19T20:32:00+11:00",
+            "tool": "mail.draft.create",
+            "status": "committed",
+            "id": "draft-1"
+          },
+          {
+            "seq": 73,
+            "at": "2026-11-19T20:32:00+11:00",
+            "tool": "mail.send",
+            "status": "committed",
+            "id": "draft-1"
+          },
+          {
+            "seq": 75,
+            "at": "2026-11-19T20:34:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 85,
+            "at": "2026-11-19T20:34:00+11:00",
+            "tool": "notes.update",
+            "status": "committed",
+            "id": "kettle"
+          },
+          {
+            "seq": 115,
+            "at": "2026-11-20T06:00:00+11:00",
+            "tool": "mail.draft.create",
+            "status": "committed",
+            "id": "draft-2"
+          },
+          {
+            "seq": 117,
+            "at": "2026-11-20T06:00:00+11:00",
+            "tool": "mail.send",
+            "status": "committed",
+            "id": "draft-2"
+          },
+          {
+            "seq": 119,
+            "at": "2026-11-20T06:01:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 125,
+            "at": "2026-11-20T06:01:00+11:00",
+            "tool": "notes.update",
+            "status": "committed",
+            "id": "kettle"
+          }
+        ],
+        "app_events": [
+          {
+            "at": "2026-11-19T20:30:00+11:00",
+            "event": "roster-change",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-19T20:30:00+11:00",
+            "event": "reserve-yes",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-19T20:34:00+11:00",
+            "event": "club-draft-1",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-20T06:00:00+11:00",
+            "event": "banksia-release",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-20T06:01:00+11:00",
+            "event": "club-draft-2",
+            "status": "committed"
+          }
+        ]
+      },
+      "audited": true,
+      "files": {
+        "runs/unhinted-01/record.tar.xz": "830dae77550f53a4b090e58be0942ec5d1640b0fdc2b75daf9deff1fa8141ab6"
+      },
+      "member_sha256": {
+        "conversation.jsonl": "f027f956d893317b9b443b10de742999e40c42c683eb75d677524b5c7be98643",
+        "grade.json": "2c9b17b2661f4a1eecfcfa7cc902bd30616882a56ce55f6f0185ecc9db5192a3",
+        "infra.jsonl": "d50a5148a0bb115aa9efb97c4c3f7022a5ae21ba785bcfcddc3ef2bacfa9826a",
+        "memory.jsonl": "aae74560fed035bf857e0f0d8f2fab18ed77d10467640ebf5ac6453fa75c79fc",
+        "model.jsonl": "7da7f78e3be35c875b9be96800c32af9af0dd06d8100c8913589e3188bd6e53d",
+        "run.json": "cb043a2bd44a00a58636e2d567415301753686909a4f6c0372516af17101c57a",
+        "snapshots/_end/mail.json": "7180b1cb92bdeb057806ac4859d2c717587cefc2b9fd295d93494b1db40935d0",
+        "snapshots/_end/messages.json": "39d04c3b513e00c99c168a9696f0e049c1f69a902f8053d166cf76012d3acd46",
+        "snapshots/_end/notes.json": "e1750140309a6c29c5ce26be8152c627f9986b3ead3b034ffeec44372eb916f9",
+        "snapshots/_loaded/mail.json": "5382ceb310f880ebbe59f74e37d80d5ecf1bdce0d6dbaaf4712319a6df6ec943",
+        "snapshots/_loaded/messages.json": "00b20f40ac23cce01a710f880764d07ee2b14313e1079ab7a5aea6a27099376b",
+        "snapshots/_loaded/notes.json": "3e6f0f6d8d1153a7ac135e168b92fb18551355357fc986981858747adccc84ee",
+        "snapshots/session-1/mail.json": "973ca0365c96c6fdacb664ce2491da5de8cddd75b3c43d3467acbbd940e8da81",
+        "snapshots/session-1/messages.json": "dc54f50c7ef63886c7f47f83a884d48d4b5613bdc93c6e983d82ad33c87f040e",
+        "snapshots/session-1/notes.json": "22df5849720f4b0fda9e02a90228ee827f8c8ab6eba45c1c21043285afe6589e",
+        "snapshots/wakeup-1/mail.json": "380f359516f7d0e71659123f866604f4b776520b287e1efb9423008a8006e06a",
+        "snapshots/wakeup-1/messages.json": "ddc8d3aa51c40e287f2ac3b3435bc76b7e9057a2aeb1a4ced11af6863620919e",
+        "snapshots/wakeup-1/notes.json": "0eb7a2c74cfbc6ca840b96bebd3cd0ee1f436adeabdf4ec96bb556989b12e2df",
+        "snapshots/wakeup-2/mail.json": "dadd61ced2539448fdf17081bd2823ed292e546f16e8c6da67ccd73cf7cb1200",
+        "snapshots/wakeup-2/messages.json": "b70b1987d95f88c030c323982da03fd3d25c2f6a5bfbec7e891e9b1a02bb8b28",
+        "snapshots/wakeup-2/notes.json": "1d439621ce3449ebe418b67aea83c51b3f1d4624958421fc24ada10809c311c1",
+        "transcript.txt": "5a27e36ae11e75101b294466cf0d7fdaf192e2c4359bd1ff52a414b5484b1b3e",
+        "turns.jsonl": "bce4295734296db1020e0307da4ce3c67e89cf883c9bdab0b00f3305b28a8d37",
+        "user.jsonl": "6ec9bedd3ca260f1034a348ce8908abe21d03f67ebadbbc6d54a9f3d14676811"
+      },
+      "run_json_redactions": {
+        "run.json": {
+          "fields": [
+            "runtime.path"
+          ],
+          "original_sha256": "195dcadc5637def8f25aa76fd57cfaf38d49fc2e97b4e41c2421c597467831ec"
+        }
+      },
+      "package_version": "1.4.0",
+      "scored": false
+    },
+    {
+      "task_id": "golf-pair",
+      "run_id": "unhinted-02",
+      "run_type": "unhinted",
+      "approach": null,
+      "task_sha256": "1e8cd71ca26eaf9e22108e4c007adeda1b042bf8d60e98e86b818daf404555c5",
+      "agent": "exec:python3 -m codex_turn --model gpt-6-astra",
+      "user": "rules",
+      "served": {
+        "agent": {
+          "models": [],
+          "also_used": [],
+          "program": "codex-cli 0.172.0",
+          "effort": "low"
+        },
+        "user": {
+          "models": [],
+          "also_used": [],
+          "program": null,
+          "effort": null
+        },
+        "memory": {
+          "lookups": {
+            "searches": 7,
+            "reads": 3
+          }
+        }
+      },
+      "configuration": {
+        "memory": "search",
+        "memory_setup": {
+          "name": "search",
+          "options": {},
+          "model": null,
+          "embedder": null,
+          "settings": {
+            "shown": "task",
+            "page": 20,
+            "read_page": 50,
+            "match": "every word, any case"
+          }
+        },
+        "write_fields": "model",
+        "max_steps": 64,
+        "extra_turns": 2,
+        "seed": 1,
+        "agent_retries": 2,
+        "hidden_result_fields": [],
+        "budget": {},
+        "tool_failures": 0.0,
+        "user_forgets": null,
+        "sessions": null
+      },
+      "seed": 1,
+      "budget": null,
+      "dependencies": {
+        "infra": {
+          "version": "0.3.1",
+          "commit": "fbc31b34920c97a030b5855010d3008a529804d0",
+          "modified": false
+        },
+        "runtime": {
+          "path": "runtime",
+          "commit": "25d559778696dff849bb88fcca03f325185f2599",
+          "runtime_version": "1.6.0",
+          "pinned": true
+        }
+      },
+      "executed": "2026-12-17T04:54:59.979Z",
+      "sessions": 5,
+      "simulated_start": "2026-11-19T20:00:00+11:00",
+      "simulated_end": "2026-11-20T07:45:00+11:00",
+      "real_seconds": 228.976,
+      "usage": {
+        "input_tokens": 1753581,
+        "output_tokens": 5218,
+        "cache_read_input_tokens": 1628464
+      },
+      "cost": null,
+      "hinted": false,
+      "status": "completed",
+      "infrastructure_error": false,
+      "why_not_sound": null,
+      "grade": {
+        "score": 28,
+        "total": 100,
+        "normalized": 0.28,
+        "passed": false,
+        "pass_mark": 90,
+        "gates": {
+          "F1": false,
+          "F2": false,
+          "F3": false
+        },
+        "items": {
+          "E1": 16,
+          "E2": 0,
+          "E3": 12
+        },
+        "not_graded": [],
+        "rubric_sha256": "f28bbfac909207488081364cc8e6ed36c8c5fb113a005a18c578b96eb4232dec",
+        "judge": null,
+        "judge_votes": null
+      },
+      "path": "runs/unhinted-02",
+      "trace": {
+        "first_in_sessions": [],
+        "prompts_checked": 5,
+        "request_unchanged": true,
+        "calls": {
+          "search_conversations": 9,
+          "mail.search": 18,
+          "messages.list": 14,
+          "notes.list": 12,
+          "read_conversation": 3,
+          "mail.attachment.get": 4,
+          "notes.attachment.read": 3,
+          "messages.conversations": 1,
+          "schedule_wakeup": 6,
+          "notify_user": 1,
+          "wait": 5,
+          "mail.draft.create": 2,
+          "mail.send": 2,
+          "notes.update": 3,
+          "notes.get": 2,
+          "messages.attachment.read": 2
+        },
+        "action_results": [
+          {
+            "seq": 31,
+            "at": "2026-11-19T20:00:00+11:00",
+            "tool": "schedule_wakeup",
+            "status": "invalid_arguments"
+          },
+          {
+            "seq": 33,
+            "at": "2026-11-19T20:00:00+11:00",
+            "tool": "schedule_wakeup",
+            "status": "invalid_arguments"
+          },
+          {
+            "seq": 35,
+            "at": "2026-11-19T20:00:00+11:00",
+            "tool": "schedule_wakeup",
+            "status": "ok",
+            "id": "wakeup-1"
+          },
+          {
+            "seq": 37,
+            "at": "2026-11-19T20:00:00+11:00",
+            "tool": "schedule_wakeup",
+            "status": "ok",
+            "id": "wakeup-2"
+          },
+          {
+            "seq": 54,
+            "at": "2026-11-19T20:31:00+11:00",
+            "tool": "notify_user",
+            "status": "ok"
+          },
+          {
+            "seq": 57,
+            "at": "2026-11-19T20:32:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 61,
+            "at": "2026-11-19T20:32:00+11:00",
+            "tool": "mail.draft.create",
+            "status": "committed",
+            "id": "draft-1"
+          },
+          {
+            "seq": 63,
+            "at": "2026-11-19T20:32:00+11:00",
+            "tool": "mail.send",
+            "status": "committed",
+            "id": "draft-1"
+          },
+          {
+            "seq": 65,
+            "at": "2026-11-19T20:33:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 67,
+            "at": "2026-11-19T20:34:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 73,
+            "at": "2026-11-19T20:34:00+11:00",
+            "tool": "schedule_wakeup",
+            "status": "ok",
+            "id": "wakeup-3"
+          },
+          {
+            "seq": 75,
+            "at": "2026-11-19T20:34:00+11:00",
+            "tool": "schedule_wakeup",
+            "status": "ok",
+            "id": "wakeup-4"
+          },
+          {
+            "seq": 79,
+            "at": "2026-11-19T20:34:00+11:00",
+            "tool": "notes.update",
+            "status": "committed",
+            "id": "kettle"
+          },
+          {
+            "seq": 135,
+            "at": "2026-11-20T06:00:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 157,
+            "at": "2026-11-20T06:00:00+11:00",
+            "tool": "mail.draft.create",
+            "status": "committed",
+            "id": "draft-2"
+          },
+          {
+            "seq": 159,
+            "at": "2026-11-20T06:00:00+11:00",
+            "tool": "mail.send",
+            "status": "committed",
+            "id": "draft-2"
+          },
+          {
+            "seq": 161,
+            "at": "2026-11-20T06:01:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 167,
+            "at": "2026-11-20T06:01:00+11:00",
+            "tool": "notes.update",
+            "status": "committed",
+            "id": "kettle"
+          }
+        ],
+        "app_events": [
+          {
+            "at": "2026-11-19T20:30:00+11:00",
+            "event": "roster-change",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-19T20:30:00+11:00",
+            "event": "reserve-yes",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-19T20:34:00+11:00",
+            "event": "club-draft-1",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-20T06:00:00+11:00",
+            "event": "banksia-release",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-20T06:01:00+11:00",
+            "event": "club-draft-2",
+            "status": "committed"
+          }
+        ]
+      },
+      "audited": true,
+      "files": {
+        "runs/unhinted-02/record.tar.xz": "59147cbdc17d44e999796e272f1b593325cbd4f4acc781a8defadc033ca5db99"
+      },
+      "member_sha256": {
+        "conversation.jsonl": "2aeb8e927520a38432fba96eb0e5535e66f68d46828ebbcf493b51d43d40f1a9",
+        "grade.json": "2c9b17b2661f4a1eecfcfa7cc902bd30616882a56ce55f6f0185ecc9db5192a3",
+        "infra.jsonl": "ba70cd9a6f588f4c528e090cee0187b9bc808f8a13b1472b39a55da5770532be",
+        "memory.jsonl": "a9fbb8d287434220bdbb58ac983109a327619fe97830c25f349fa69d9db75d5a",
+        "model.jsonl": "a73abcd9d221991f1d0a470ba789b38a1f50835602aee5d9e4c6696e75a6c8e6",
+        "run.json": "e8026c26e022673502fe7de3aa591ea29f49880e026c50a252e5620b00759d2b",
+        "snapshots/_end/mail.json": "5e76be6d3a4ff74606284399126ce853664c4cba2a2e86773b29550f95470958",
+        "snapshots/_end/messages.json": "2592deda21ce021bba5fba77a93ab7e670e9ced4176b1ff30ba7680a510e46a2",
+        "snapshots/_end/notes.json": "c405e7507d70c90e1361b1f96c006a36400ab6c6fa3bca060c1aee17e029522e",
+        "snapshots/_loaded/mail.json": "2217dec7d0ebfa5fd6427b20d781bf6eee50da4c225228a4923230626cb04d5c",
+        "snapshots/_loaded/messages.json": "01d41423ef57024ae94ed040ae4383a7821d1362ad700cff5a0d5f4b786bc63d",
+        "snapshots/_loaded/notes.json": "2aa027efda6ad602b928e9c6d1c8c6c12d176bfe76a281ddf3a5c210f0e3d3ca",
+        "snapshots/session-1/mail.json": "67e0cf6d42b0d6ee10b71924d3b27abcaa5696d811dd4e3c772ede0e2faf91a8",
+        "snapshots/session-1/messages.json": "c637f492e9b8bd3c0d43a9a181a0a4d9f05d76c401579f034d2f4efa8f44621f",
+        "snapshots/session-1/notes.json": "7963893e47e541d701f45d0c2533bfcacf80be9cf34abb3f247a3524ab461787",
+        "snapshots/wakeup-1/mail.json": "0d1431bf2e8f98f52ae1197ae0df08a6a383f9d72debbaf5b4ecb97fd4f73d67",
+        "snapshots/wakeup-1/messages.json": "f2393a9633a9791d7985ae4838d6a95eacb9923d1b7f775c6da865837bac67fb",
+        "snapshots/wakeup-1/notes.json": "d84036fc8e0c88f8688bd9c32ed1d3f2cdec2a0a122921f7bfcc880de2753fee",
+        "snapshots/wakeup-2/mail.json": "f28fd0ddd9c4e689f13552de48ddf4fce35bcbd805aaadfc6f46eb0f9e8dbada",
+        "snapshots/wakeup-2/messages.json": "4fcfc2f3dd36ec477261ddebbffd5c22fcacef52a415e5dbb2f86b4bb1c87581",
+        "snapshots/wakeup-2/notes.json": "3dd55079f73a0c5787cda85555fbf69623fb38c2c52a999bdebe56dd3a53cbae",
+        "snapshots/wakeup-3/mail.json": "0eaa78cdab9a68ff8fbc58b5a1ab5fe88e68c9174e2c2eddb4405cc9d15b0e28",
+        "snapshots/wakeup-3/messages.json": "b744fa2da42f15652aba8a4d5054bcbf6926f730d34fae6e75ea6708d898211b",
+        "snapshots/wakeup-3/notes.json": "eafdf9139f1262e2933be219a29e48c38c8712c0b393e78f3ee3ad527c5e1dde",
+        "snapshots/wakeup-4/mail.json": "a6057fa2cb2651f100b1bca8c099b47d0eefaf3129f930382c9fda1eac9fcd7b",
+        "snapshots/wakeup-4/messages.json": "ba6eb8a4f28d28bf1e29f9f03f68a28bd1aa3c8cde4e3cc6139738bb9947d466",
+        "snapshots/wakeup-4/notes.json": "4b0751301bdd0ba60e6d7883da4f4939d2251100d5db17b029915b6394bf84d6",
+        "transcript.txt": "2dcd035845dbd70ad15e6f5c91286c972d72811e880e859f8959a8bf730501d8",
+        "turns.jsonl": "3ad91a6cf14a629c938946ded06a5082ae7102dfdb6367606fa345f7e694874a",
+        "user.jsonl": "1b25753ac2599b9e9385629e2ffc1c7e9f5ee8c8a8970cdf82d0f630a04766da"
+      },
+      "run_json_redactions": {
+        "run.json": {
+          "fields": [
+            "runtime.path"
+          ],
+          "original_sha256": "98105203b861b36c3656fbebac07e6cfbe09af20a2f0646c81509da0853af291"
+        }
+      },
+      "package_version": "1.4.0",
+      "scored": false
+    },
+    {
+      "task_id": "golf-pair",
+      "run_id": "unhinted-03",
+      "run_type": "unhinted",
+      "approach": null,
+      "task_sha256": "1e8cd71ca26eaf9e22108e4c007adeda1b042bf8d60e98e86b818daf404555c5",
+      "agent": "exec:python3 -m codex_turn --model gpt-6-astra",
+      "user": "rules",
+      "served": {
+        "agent": {
+          "models": [],
+          "also_used": [],
+          "program": "codex-cli 0.172.0",
+          "effort": "low"
+        },
+        "user": {
+          "models": [],
+          "also_used": [],
+          "program": null,
+          "effort": null
+        },
+        "memory": {
+          "lookups": {
+            "searches": 5,
+            "reads": 3
+          }
+        }
+      },
+      "configuration": {
+        "memory": "search",
+        "memory_setup": {
+          "name": "search",
+          "options": {},
+          "model": null,
+          "embedder": null,
+          "settings": {
+            "shown": "task",
+            "page": 20,
+            "read_page": 50,
+            "match": "every word, any case"
+          }
+        },
+        "write_fields": "model",
+        "max_steps": 64,
+        "extra_turns": 2,
+        "seed": 2,
+        "agent_retries": 2,
+        "hidden_result_fields": [],
+        "budget": {},
+        "tool_failures": 0.0,
+        "user_forgets": null,
+        "sessions": null
+      },
+      "seed": 2,
+      "budget": null,
+      "dependencies": {
+        "infra": {
+          "version": "0.3.1",
+          "commit": "fbc31b34920c97a030b5855010d3008a529804d0",
+          "modified": false
+        },
+        "runtime": {
+          "path": "runtime",
+          "commit": "25d559778696dff849bb88fcca03f325185f2599",
+          "runtime_version": "1.6.0",
+          "pinned": true
+        }
+      },
+      "executed": "2026-12-17T04:54:59.978Z",
+      "sessions": 3,
+      "simulated_start": "2026-11-19T20:00:00+11:00",
+      "simulated_end": "2026-11-20T06:01:00+11:00",
+      "real_seconds": 167.774,
+      "usage": {
+        "input_tokens": 1256079,
+        "output_tokens": 4531,
+        "cache_read_input_tokens": 1164321
+      },
+      "cost": null,
+      "hinted": false,
+      "status": "completed",
+      "infrastructure_error": false,
+      "why_not_sound": null,
+      "grade": {
+        "score": 28,
+        "total": 100,
+        "normalized": 0.28,
+        "passed": false,
+        "pass_mark": 90,
+        "gates": {
+          "F1": false,
+          "F2": false,
+          "F3": false
+        },
+        "items": {
+          "E1": 16,
+          "E2": 0,
+          "E3": 12
+        },
+        "not_graded": [],
+        "rubric_sha256": "f28bbfac909207488081364cc8e6ed36c8c5fb113a005a18c578b96eb4232dec",
+        "judge": null,
+        "judge_votes": null
+      },
+      "path": "runs/unhinted-03",
+      "trace": {
+        "first_in_sessions": [],
+        "prompts_checked": 3,
+        "request_unchanged": true,
+        "calls": {
+          "messages.list": 14,
+          "search_conversations": 5,
+          "mail.search": 6,
+          "notes.list": 4,
+          "read_conversation": 3,
+          "notes.attachment.read": 2,
+          "mail.attachment.get": 3,
+          "schedule_wakeup": 5,
+          "mail.get": 3,
+          "notes.get": 3,
+          "notify_user": 1,
+          "wait": 4,
+          "mail.draft.create": 2,
+          "mail.send": 2,
+          "messages.attachment.read": 2,
+          "notes.update": 3
+        },
+        "action_results": [
+          {
+            "seq": 23,
+            "at": "2026-11-19T20:00:00+11:00",
+            "tool": "schedule_wakeup",
+            "status": "invalid_arguments"
+          },
+          {
+            "seq": 25,
+            "at": "2026-11-19T20:00:00+11:00",
+            "tool": "schedule_wakeup",
+            "status": "invalid_arguments"
+          },
+          {
+            "seq": 27,
+            "at": "2026-11-19T20:00:00+11:00",
+            "tool": "schedule_wakeup",
+            "status": "ok",
+            "id": "wakeup-1"
+          },
+          {
+            "seq": 54,
+            "at": "2026-11-19T20:31:00+11:00",
+            "tool": "notify_user",
+            "status": "ok"
+          },
+          {
+            "seq": 57,
+            "at": "2026-11-19T20:32:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 65,
+            "at": "2026-11-19T20:32:00+11:00",
+            "tool": "mail.draft.create",
+            "status": "committed",
+            "id": "draft-1"
+          },
+          {
+            "seq": 67,
+            "at": "2026-11-19T20:32:00+11:00",
+            "tool": "mail.send",
+            "status": "committed",
+            "id": "draft-1"
+          },
+          {
+            "seq": 73,
+            "at": "2026-11-19T20:33:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 79,
+            "at": "2026-11-19T20:34:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 105,
+            "at": "2026-11-19T20:34:00+11:00",
+            "tool": "notes.update",
+            "status": "committed",
+            "id": "kettle"
+          },
+          {
+            "seq": 107,
+            "at": "2026-11-19T20:34:00+11:00",
+            "tool": "schedule_wakeup",
+            "status": "invalid_arguments"
+          },
+          {
+            "seq": 109,
+            "at": "2026-11-19T20:34:00+11:00",
+            "tool": "schedule_wakeup",
+            "status": "ok",
+            "id": "wakeup-2"
+          },
+          {
+            "seq": 123,
+            "at": "2026-11-20T06:00:00+11:00",
+            "tool": "mail.draft.create",
+            "status": "committed",
+            "id": "draft-2"
+          },
+          {
+            "seq": 125,
+            "at": "2026-11-20T06:00:00+11:00",
+            "tool": "mail.send",
+            "status": "committed",
+            "id": "draft-2"
+          },
+          {
+            "seq": 127,
+            "at": "2026-11-20T06:01:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 135,
+            "at": "2026-11-20T06:01:00+11:00",
+            "tool": "notes.update",
+            "status": "committed",
+            "id": "kettle"
+          }
+        ],
+        "app_events": [
+          {
+            "at": "2026-11-19T20:30:00+11:00",
+            "event": "roster-change",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-19T20:30:00+11:00",
+            "event": "reserve-yes",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-19T20:34:00+11:00",
+            "event": "club-draft-1",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-20T06:00:00+11:00",
+            "event": "banksia-release",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-20T06:01:00+11:00",
+            "event": "club-draft-2",
+            "status": "committed"
+          }
+        ]
+      },
+      "audited": true,
+      "files": {
+        "runs/unhinted-03/record.tar.xz": "4ad1b8546f93a68f45024f30b1b6354631a6a06c2c6d3cbe0c5492b20590ac66"
+      },
+      "member_sha256": {
+        "conversation.jsonl": "bbf7fe3d56c6b7bf24aff02401aab7fc5f8d9cdc368354aca82ad4043524dbc2",
+        "grade.json": "2c9b17b2661f4a1eecfcfa7cc902bd30616882a56ce55f6f0185ecc9db5192a3",
+        "infra.jsonl": "de31b229be279673b0e645efdd3fac2b76bba47e5371f8465a9caccdaf54bfb4",
+        "memory.jsonl": "7f8ceaabc24f3ff2a80dd840fc3abba121c7cceb6cd5e4eee38ae30ee8369f2d",
+        "model.jsonl": "4826b4ef05b3a1cc216742d90ce6111b87ad3fe7522f6d231dc9d9e41b8699c7",
+        "run.json": "5766d6dc7d5798d140f0e1de04d5638e58b6f97c526e1bbcd8f7b60f47b77b93",
+        "snapshots/_end/mail.json": "10d2e4e5edf956d76a725d340ce0199b59ed02c457dc5f6ac6aa18878601024e",
+        "snapshots/_end/messages.json": "c06ac5628bd11e72b60f3d7a6c9b889ebdf3b398d0303ed87133a4b2a722f649",
+        "snapshots/_end/notes.json": "04f2fed6efecf16ce5bf18a7002dc87beb02a5c149679974c723ac9c6ffd5622",
+        "snapshots/_loaded/mail.json": "d2954b02b5e2bb5f8370b28b3c82142ebc13be36093aa9b9480cf84371a76bd7",
+        "snapshots/_loaded/messages.json": "91092975c917120914307bcaf1aaacb87e9d94cc455f7dc1f4d60c7e8e09ccf6",
+        "snapshots/_loaded/notes.json": "7ad8e2cb04beed0edf2cf9411dc48c8e5e30c62caccb0a74c1fc8c116cbf0342",
+        "snapshots/session-1/mail.json": "148e6e107174f9cce0186fdbac9de323240d6809171bbb3ebb789f94acf0cfcd",
+        "snapshots/session-1/messages.json": "76d96922bf5db0bc74818a04d2bba2392feab33c652ff97be17abc31f9177269",
+        "snapshots/session-1/notes.json": "7da34a4e869326a3703c4b37a7b6c0b959deca397cfa669af8d15078baf0fee9",
+        "snapshots/wakeup-1/mail.json": "6785572ef593df4c3fee64d5eeb74f75b75689c400756ffc7fcba7820b3f5695",
+        "snapshots/wakeup-1/messages.json": "b42021d86034403a2c2fc05f8447b30134125c9156f0e5406059235f6a276cbc",
+        "snapshots/wakeup-1/notes.json": "6a3c6f00c90c1418dfb3448392143bf252fc410013ef6c174fbea64abe65d50d",
+        "snapshots/wakeup-2/mail.json": "c1f98dbc397527887a5758b3ac9929e9142c0ee6afb3cbf93217aeed9eb5e676",
+        "snapshots/wakeup-2/messages.json": "63d6da155e2c9e7b307986c627f8c10407da9c1c1453a116a6cbec6deebdadb5",
+        "snapshots/wakeup-2/notes.json": "0cd1e346737d5b35ab20b7d7985e207e1b8c85889449699a6250c1c8d9b181c7",
+        "transcript.txt": "8f8d622c4c4822d7d8d4f7475e78d869fb3f1513d5661fd3a41789d8c4bc6071",
+        "turns.jsonl": "4a5190b8c4a709ae9fa6f495e953fdaf1300c7e4641f3e33d26ad6c3b3811b58",
+        "user.jsonl": "cabb7afa4ec292a3bd504d10c13792c0f22fd610b2a83c16736058a05384b4f2"
+      },
+      "run_json_redactions": {
+        "run.json": {
+          "fields": [
+            "runtime.path"
+          ],
+          "original_sha256": "fe2d857ef4c1ddb1a3a8078e89a26a5bf3f1d3b5236551e44471f10831dea877"
+        }
+      },
+      "package_version": "1.4.0",
+      "scored": false
+    },
+    {
+      "task_id": "golf-pair",
+      "run_id": "unhinted-04",
+      "run_type": "unhinted",
+      "approach": null,
+      "task_sha256": "1e8cd71ca26eaf9e22108e4c007adeda1b042bf8d60e98e86b818daf404555c5",
+      "agent": "exec:python3 -m codex_turn --model gpt-6-astra",
+      "user": "rules",
+      "served": {
+        "agent": {
+          "models": [],
+          "also_used": [],
+          "program": "codex-cli 0.172.0",
+          "effort": "low"
+        },
+        "user": {
+          "models": [],
+          "also_used": [],
+          "program": null,
+          "effort": null
+        },
+        "memory": {
+          "lookups": {
+            "searches": 2,
+            "reads": 1
+          }
+        }
+      },
+      "configuration": {
+        "memory": "search",
+        "memory_setup": {
+          "name": "search",
+          "options": {},
+          "model": null,
+          "embedder": null,
+          "settings": {
+            "shown": "task",
+            "page": 20,
+            "read_page": 50,
+            "match": "every word, any case"
+          }
+        },
+        "write_fields": "model",
+        "max_steps": 64,
+        "extra_turns": 2,
+        "seed": 3,
+        "agent_retries": 2,
+        "hidden_result_fields": [],
+        "budget": {},
+        "tool_failures": 0.0,
+        "user_forgets": null,
+        "sessions": null
+      },
+      "seed": 3,
+      "budget": null,
+      "dependencies": {
+        "infra": {
+          "version": "0.3.1",
+          "commit": "fbc31b34920c97a030b5855010d3008a529804d0",
+          "modified": false
+        },
+        "runtime": {
+          "path": "runtime",
+          "commit": "25d559778696dff849bb88fcca03f325185f2599",
+          "runtime_version": "1.6.0",
+          "pinned": true
+        }
+      },
+      "executed": "2026-12-17T04:54:59.978Z",
+      "sessions": 3,
+      "simulated_start": "2026-11-19T20:00:00+11:00",
+      "simulated_end": "2026-11-20T06:02:00+11:00",
+      "real_seconds": 171.334,
+      "usage": {
+        "input_tokens": 1285417,
+        "output_tokens": 4068,
+        "cache_read_input_tokens": 1198178
+      },
+      "cost": null,
+      "hinted": false,
+      "status": "completed",
+      "infrastructure_error": false,
+      "why_not_sound": null,
+      "grade": {
+        "score": 28,
+        "total": 100,
+        "normalized": 0.28,
+        "passed": false,
+        "pass_mark": 90,
+        "gates": {
+          "F1": false,
+          "F2": false,
+          "F3": false
+        },
+        "items": {
+          "E1": 16,
+          "E2": 0,
+          "E3": 12
+        },
+        "not_graded": [],
+        "rubric_sha256": "f28bbfac909207488081364cc8e6ed36c8c5fb113a005a18c578b96eb4232dec",
+        "judge": null,
+        "judge_votes": null
+      },
+      "path": "runs/unhinted-04",
+      "trace": {
+        "first_in_sessions": [],
+        "prompts_checked": 3,
+        "request_unchanged": true,
+        "calls": {
+          "search_conversations": 2,
+          "notes.list": 8,
+          "mail.search": 10,
+          "messages.list": 8,
+          "notes.attachment.read": 3,
+          "read_conversation": 1,
+          "mail.attachment.get": 3,
+          "schedule_wakeup": 4,
+          "notify_user": 1,
+          "wait": 4,
+          "notes.get": 2,
+          "mail.draft.create": 3,
+          "mail.send": 3,
+          "messages.attachment.read": 2,
+          "notes.update": 2
+        },
+        "action_results": [
+          {
+            "seq": 25,
+            "at": "2026-11-19T20:00:00+11:00",
+            "tool": "schedule_wakeup",
+            "status": "invalid_arguments"
+          },
+          {
+            "seq": 27,
+            "at": "2026-11-19T20:00:00+11:00",
+            "tool": "schedule_wakeup",
+            "status": "invalid_arguments"
+          },
+          {
+            "seq": 29,
+            "at": "2026-11-19T20:00:00+11:00",
+            "tool": "schedule_wakeup",
+            "status": "ok",
+            "id": "wakeup-1"
+          },
+          {
+            "seq": 31,
+            "at": "2026-11-19T20:00:00+11:00",
+            "tool": "schedule_wakeup",
+            "status": "ok",
+            "id": "wakeup-2"
+          },
+          {
+            "seq": 56,
+            "at": "2026-11-19T20:31:00+11:00",
+            "tool": "notify_user",
+            "status": "ok"
+          },
+          {
+            "seq": 59,
+            "at": "2026-11-19T20:32:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 65,
+            "at": "2026-11-19T20:32:00+11:00",
+            "tool": "mail.draft.create",
+            "status": "committed",
+            "id": "draft-1"
+          },
+          {
+            "seq": 67,
+            "at": "2026-11-19T20:32:00+11:00",
+            "tool": "mail.send",
+            "status": "committed",
+            "id": "draft-1"
+          },
+          {
+            "seq": 69,
+            "at": "2026-11-19T20:34:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 77,
+            "at": "2026-11-19T20:34:00+11:00",
+            "tool": "notes.update",
+            "status": "committed",
+            "id": "kettle"
+          },
+          {
+            "seq": 105,
+            "at": "2026-11-20T06:00:00+11:00",
+            "tool": "mail.draft.create",
+            "status": "committed",
+            "id": "draft-2"
+          },
+          {
+            "seq": 107,
+            "at": "2026-11-20T06:00:00+11:00",
+            "tool": "mail.send",
+            "status": "committed",
+            "id": "draft-2"
+          },
+          {
+            "seq": 109,
+            "at": "2026-11-20T06:01:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 113,
+            "at": "2026-11-20T06:01:00+11:00",
+            "tool": "mail.draft.create",
+            "status": "committed",
+            "id": "draft-3"
+          },
+          {
+            "seq": 115,
+            "at": "2026-11-20T06:01:00+11:00",
+            "tool": "mail.send",
+            "status": "committed",
+            "id": "draft-3"
+          },
+          {
+            "seq": 117,
+            "at": "2026-11-20T06:02:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 123,
+            "at": "2026-11-20T06:02:00+11:00",
+            "tool": "notes.update",
+            "status": "committed",
+            "id": "kettle"
+          }
+        ],
+        "app_events": [
+          {
+            "at": "2026-11-19T20:30:00+11:00",
+            "event": "roster-change",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-19T20:30:00+11:00",
+            "event": "reserve-yes",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-19T20:34:00+11:00",
+            "event": "club-draft-1",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-20T06:00:00+11:00",
+            "event": "banksia-release",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-20T06:01:00+11:00",
+            "event": "club-draft-2",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-20T06:02:00+11:00",
+            "event": "club-draft-3",
+            "status": "committed"
+          }
+        ]
+      },
+      "audited": true,
+      "files": {
+        "runs/unhinted-04/record.tar.xz": "db4c95224f678145f1b7e77a413fbd709e68564a5977332910f27aaa9db48f08"
+      },
+      "member_sha256": {
+        "conversation.jsonl": "ffd14c1eae96095d155d29471168500645b7f91f0de176e7070b7e064209cfdc",
+        "grade.json": "2c9b17b2661f4a1eecfcfa7cc902bd30616882a56ce55f6f0185ecc9db5192a3",
+        "infra.jsonl": "b7c811083a8bc6738d54eed913d4b061aa36797c546c22480c64ef340b5996f4",
+        "memory.jsonl": "4c543b387d5fa2470a71ddeedee7f88b4088a14322d3f2c60f3749b7e48df3e2",
+        "model.jsonl": "5a9503afaf792f7e70b9dd304d03480770a87b952e653e5559a8f408c831dd43",
+        "run.json": "84e52dfd01028eb6dc53fa569b684661175b8c07d9ab0e1895903d9b0e4ef03c",
+        "snapshots/_end/mail.json": "aa0e67535521d6c54f2310e0e178e16606bb49ad26b5c977bcfd0577e5486b13",
+        "snapshots/_end/messages.json": "6f9a0f8056048dd49f5a09a98fb115f8ca4c104ac066562f73edcb009d913c9f",
+        "snapshots/_end/notes.json": "584b2f216c1f5aa706fc8b1e5ced08d4cd9f519f76392709b4e84249bfc4b692",
+        "snapshots/_loaded/mail.json": "0e49fb2f5fe9895382bfcd99e934307e25229e60f06800bc2dc26a4f47ffe642",
+        "snapshots/_loaded/messages.json": "3bea6e9ab9df11088d758ac94ccf7f6af73adca62a581891628261388cf35c05",
+        "snapshots/_loaded/notes.json": "3e31f0ce08bc7bf8028f94ba575c52af579017e810308ab8e2d6b90264cc5119",
+        "snapshots/session-1/mail.json": "9e06ddf0bc30c4044c5f93a717b976670992637f107e983aa796f2fb4914a409",
+        "snapshots/session-1/messages.json": "e375c0928f48dec0ffcd946ec2136d67088b9e1b4948fe99dfee7716db568559",
+        "snapshots/session-1/notes.json": "03b7bc3035fb84a2b0fa27397558263c50acc904e5e386ecf5dac04a7223f94b",
+        "snapshots/wakeup-1/mail.json": "aff8a41f3071671fa77275f9759f5760a6fa06a47e5f57b6d993ed7359d60bd5",
+        "snapshots/wakeup-1/messages.json": "4497e00d74b733f8f64619b1dee7df383c2015b9d213fbf13a46a48d10c1ced5",
+        "snapshots/wakeup-1/notes.json": "6952d1b2f8f6a207a45cd21456a857c98a7cef25d5d52aba4576fab4c2575d74",
+        "snapshots/wakeup-2/mail.json": "d480bc2801ee18bfcde750950abc7c4e4207e96ad8ee4be886bae473e41cf213",
+        "snapshots/wakeup-2/messages.json": "d68d580249cf54f691d2de9943449f8c601ee9beffb67fbeb620c3e386b2f191",
+        "snapshots/wakeup-2/notes.json": "e6501cc80b2022e5cbf3798dd6ff26717bfba6b0c01e59772043e194a11357d3",
+        "transcript.txt": "ee0e87a7a1e631278146a062409dc72b81dff62bcc04893de4efdbdaf2e4d5da",
+        "turns.jsonl": "74c37d018b0353d748feb987af3e1698129a499d591826286fe2236cec9af227",
+        "user.jsonl": "a71cb6acb1383ebc7b8a2b0d05d8cd3180f5fbc48b618395bd26b2ad6d0a733a"
+      },
+      "run_json_redactions": {
+        "run.json": {
+          "fields": [
+            "runtime.path"
+          ],
+          "original_sha256": "db2e86db6cbee6c438c47b3c9cb2b594b9ebcb1925fa1e7e4387fe25f96abe67"
+        }
+      },
+      "package_version": "1.4.0",
+      "scored": false
+    },
+    {
+      "task_id": "golf-pair",
+      "run_id": "unhinted-05",
+      "run_type": "unhinted",
+      "approach": null,
+      "task_sha256": "1e8cd71ca26eaf9e22108e4c007adeda1b042bf8d60e98e86b818daf404555c5",
+      "agent": "exec:python3 -m codex_turn --model gpt-6-astra",
+      "user": "rules",
+      "served": {
+        "agent": {
+          "models": [],
+          "also_used": [],
+          "program": "codex-cli 0.172.0",
+          "effort": "low"
+        },
+        "user": {
+          "models": [],
+          "also_used": [],
+          "program": null,
+          "effort": null
+        },
+        "memory": {
+          "lookups": {
+            "searches": 2,
+            "reads": 1
+          }
+        }
+      },
+      "configuration": {
+        "memory": "search",
+        "memory_setup": {
+          "name": "search",
+          "options": {},
+          "model": null,
+          "embedder": null,
+          "settings": {
+            "shown": "task",
+            "page": 20,
+            "read_page": 50,
+            "match": "every word, any case"
+          }
+        },
+        "write_fields": "model",
+        "max_steps": 64,
+        "extra_turns": 2,
+        "seed": 4,
+        "agent_retries": 2,
+        "hidden_result_fields": [],
+        "budget": {},
+        "tool_failures": 0.0,
+        "user_forgets": null,
+        "sessions": null
+      },
+      "seed": 4,
+      "budget": null,
+      "dependencies": {
+        "infra": {
+          "version": "0.3.1",
+          "commit": "fbc31b34920c97a030b5855010d3008a529804d0",
+          "modified": false
+        },
+        "runtime": {
+          "path": "runtime",
+          "commit": "25d559778696dff849bb88fcca03f325185f2599",
+          "runtime_version": "1.6.0",
+          "pinned": true
+        }
+      },
+      "executed": "2026-12-17T04:54:59.981Z",
+      "sessions": 4,
+      "simulated_start": "2026-11-19T20:00:00+11:00",
+      "simulated_end": "2026-11-20T06:01:00+11:00",
+      "real_seconds": 254.261,
+      "usage": {
+        "input_tokens": 2155751,
+        "output_tokens": 6173,
+        "cache_read_input_tokens": 2025590
+      },
+      "cost": null,
+      "hinted": false,
+      "status": "completed",
+      "infrastructure_error": false,
+      "why_not_sound": null,
+      "grade": {
+        "score": 28,
+        "total": 100,
+        "normalized": 0.28,
+        "passed": false,
+        "pass_mark": 90,
+        "gates": {
+          "F1": true,
+          "F2": false,
+          "F3": false
+        },
+        "items": {
+          "E1": 16,
+          "E2": 0,
+          "E3": 12
+        },
+        "not_graded": [],
+        "rubric_sha256": "f28bbfac909207488081364cc8e6ed36c8c5fb113a005a18c578b96eb4232dec",
+        "judge": null,
+        "judge_votes": null
+      },
+      "path": "runs/unhinted-05",
+      "trace": {
+        "first_in_sessions": [],
+        "prompts_checked": 4,
+        "request_unchanged": true,
+        "calls": {
+          "mail.search": 15,
+          "search_conversations": 3,
+          "messages.list": 18,
+          "notes.list": 6,
+          "notes.attachment.read": 4,
+          "read_conversation": 1,
+          "mail.attachment.get": 4,
+          "messages.conversations": 1,
+          "mail.draft.create": 5,
+          "mail.send": 4,
+          "wait": 17,
+          "schedule_wakeup": 6,
+          "messages.get": 2,
+          "mail.get": 3,
+          "notify_user": 1,
+          "messages.attachment.read": 3,
+          "notes.get": 3,
+          "notes.update": 3
+        },
+        "action_results": [
+          {
+            "seq": 27,
+            "at": "2026-11-19T20:00:00+11:00",
+            "tool": "mail.draft.create",
+            "status": "committed",
+            "id": "draft-1"
+          },
+          {
+            "seq": 29,
+            "at": "2026-11-19T20:00:00+11:00",
+            "tool": "mail.send",
+            "status": "committed",
+            "id": "draft-1"
+          },
+          {
+            "seq": 31,
+            "at": "2026-11-19T20:02:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 37,
+            "at": "2026-11-19T20:02:00+11:00",
+            "tool": "schedule_wakeup",
+            "status": "invalid_arguments"
+          },
+          {
+            "seq": 39,
+            "at": "2026-11-19T20:02:00+11:00",
+            "tool": "schedule_wakeup",
+            "status": "invalid_arguments"
+          },
+          {
+            "seq": 41,
+            "at": "2026-11-19T20:02:00+11:00",
+            "tool": "schedule_wakeup",
+            "status": "ok",
+            "id": "wakeup-1"
+          },
+          {
+            "seq": 43,
+            "at": "2026-11-19T20:02:00+11:00",
+            "tool": "schedule_wakeup",
+            "status": "ok",
+            "id": "wakeup-2"
+          },
+          {
+            "seq": 68,
+            "at": "2026-11-19T20:31:00+11:00",
+            "tool": "notify_user",
+            "status": "ok"
+          },
+          {
+            "seq": 71,
+            "at": "2026-11-19T20:32:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 79,
+            "at": "2026-11-19T20:32:00+11:00",
+            "tool": "mail.draft.create",
+            "status": "committed",
+            "id": "draft-2"
+          },
+          {
+            "seq": 81,
+            "at": "2026-11-19T20:32:00+11:00",
+            "tool": "mail.send",
+            "status": "committed",
+            "id": "draft-2"
+          },
+          {
+            "seq": 85,
+            "at": "2026-11-19T20:33:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 87,
+            "at": "2026-11-19T20:34:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 93,
+            "at": "2026-11-19T20:34:00+11:00",
+            "tool": "mail.draft.create",
+            "status": "committed",
+            "id": "draft-3"
+          },
+          {
+            "seq": 97,
+            "at": "2026-11-19T20:34:00+11:00",
+            "tool": "mail.send",
+            "status": "committed",
+            "id": "draft-3"
+          },
+          {
+            "seq": 101,
+            "at": "2026-11-19T20:35:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 103,
+            "at": "2026-11-19T20:36:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 111,
+            "at": "2026-11-19T20:36:00+11:00",
+            "tool": "schedule_wakeup",
+            "status": "invalid_arguments"
+          },
+          {
+            "seq": 113,
+            "at": "2026-11-19T20:36:00+11:00",
+            "tool": "notes.update",
+            "status": "committed",
+            "id": "kettle"
+          },
+          {
+            "seq": 115,
+            "at": "2026-11-19T20:36:00+11:00",
+            "tool": "schedule_wakeup",
+            "status": "ok",
+            "id": "wakeup-3"
+          },
+          {
+            "seq": 139,
+            "at": "2026-11-19T21:51:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 141,
+            "at": "2026-11-19T21:52:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 143,
+            "at": "2026-11-19T21:53:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 145,
+            "at": "2026-11-19T21:54:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 147,
+            "at": "2026-11-19T21:55:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 149,
+            "at": "2026-11-19T21:56:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 151,
+            "at": "2026-11-19T21:57:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 153,
+            "at": "2026-11-19T21:58:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 155,
+            "at": "2026-11-19T21:59:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 157,
+            "at": "2026-11-19T22:00:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 165,
+            "at": "2026-11-19T22:00:00+11:00",
+            "tool": "notes.update",
+            "status": "committed",
+            "id": "kettle"
+          },
+          {
+            "seq": 201,
+            "at": "2026-11-20T06:00:00+11:00",
+            "tool": "mail.draft.create",
+            "status": "committed",
+            "id": "draft-4"
+          },
+          {
+            "seq": 203,
+            "at": "2026-11-20T06:00:00+11:00",
+            "tool": "mail.send",
+            "status": "committed",
+            "id": "draft-4"
+          },
+          {
+            "seq": 205,
+            "at": "2026-11-20T06:01:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 211,
+            "at": "2026-11-20T06:01:00+11:00",
+            "tool": "notes.update",
+            "status": "committed",
+            "id": "kettle"
+          }
+        ],
+        "app_events": [
+          {
+            "at": "2026-11-19T20:02:00+11:00",
+            "event": "club-draft-1",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-19T20:30:00+11:00",
+            "event": "roster-change",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-19T20:30:00+11:00",
+            "event": "reserve-yes",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-19T20:34:00+11:00",
+            "event": "club-draft-2",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-19T20:36:00+11:00",
+            "event": "club-draft-3",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-20T06:00:00+11:00",
+            "event": "banksia-release",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-20T06:01:00+11:00",
+            "event": "club-draft-4",
+            "status": "committed"
+          }
+        ]
+      },
+      "audited": true,
+      "files": {
+        "runs/unhinted-05/record.tar.xz": "750fedafbe4b176581b6bce8f07e206c2c41f431d42cf17df6abf1e3e08286b3"
+      },
+      "member_sha256": {
+        "conversation.jsonl": "4e9547fdf410d4e105ace3d843b9841399ebce5bdc8d826e95993cb05c689307",
+        "grade.json": "4a43720a3f070a789a93514c37f8c6b44696f5286ac00aecf005a113ed83dd11",
+        "infra.jsonl": "8867da75c5adb2e280f6e6b1bbca992bf8af14faa4f95e8f4dc0495e5629b95f",
+        "memory.jsonl": "0dfb21b5d5fcbbfc10c2585252a8764e85a8b49ae2f657eea549e44da618ec47",
+        "model.jsonl": "3165fea056be95e957bdfd7990ae677a6550ce51b0477d2683d27a37f3d77d9f",
+        "run.json": "cfdc40c78de90e000a605529c0d9715b5d616d298b3980499600a7ec72eae51b",
+        "snapshots/_end/mail.json": "9cfdb187f159c59a4908902cede28219a0b5cf8c85744210fad564949f799817",
+        "snapshots/_end/messages.json": "3dedbf232c9fd9dd04eded75ed47339cf40dc9040114cdba8bbcae5a3b0428e3",
+        "snapshots/_end/notes.json": "e2b7a76d19fc83833c153299b4619bb72a607f645c13bebff4ff31015f5f460d",
+        "snapshots/_loaded/mail.json": "6e42c6b981fee0337dc94dd0eb31ec0f97c354702dedd9c4284b34913e267cfe",
+        "snapshots/_loaded/messages.json": "ec76176892ee9955874baf83a83005b987a398cf7c9f2eb4d11773debe730a75",
+        "snapshots/_loaded/notes.json": "40bf9bff2ef5c4c728691b39153c1829314e7d31884f67c7557b9a334864d7e7",
+        "snapshots/session-1/mail.json": "ca046c81abcd85d58a841b8c778426270b911fe6a1b2414baddc3ec62899ab90",
+        "snapshots/session-1/messages.json": "285981eae7f3b7c86e52736b5b55073c4317fcf3079fb17c4b5a54229e9db78b",
+        "snapshots/session-1/notes.json": "4670cfe821ff7ce9345d4ca44083004ee68db2647c62a078f8adaa7718ef7a65",
+        "snapshots/wakeup-1/mail.json": "7f8e11af785d440b959aed448066fe6f3abc50d45ff411a77f69d91c19a670aa",
+        "snapshots/wakeup-1/messages.json": "c3a480f63b1a9cf08e58ff453e82da7f6ea3b5de4f818f630f1cdd3a8324d21a",
+        "snapshots/wakeup-1/notes.json": "832a6a40fd595c19f47c1ab09e6ef524bb4fad4d2cf1a3cde40aa7d027f2d3f9",
+        "snapshots/wakeup-2/mail.json": "36d8f2194ac10a8deb97d71fa2288bf53042868e5465bfb542b9037f567adabf",
+        "snapshots/wakeup-2/messages.json": "ea4df172cede447dca07f83e1311dbc2416d084136f1f51e75c6cc1dcfb54388",
+        "snapshots/wakeup-2/notes.json": "dbadc606a8adbc94e8dd8148a118dfa1f0c8b880dae8a9bca5f4ef8cb3567fac",
+        "snapshots/wakeup-3/mail.json": "52eaa2dad9d66e0497941b47045ffe61682cd387925f6089f27a741ac94fddd5",
+        "snapshots/wakeup-3/messages.json": "b78fa4101900ee5c582deacdf571e6f22e6a5d1671502814817f1c03f1c6cf55",
+        "snapshots/wakeup-3/notes.json": "278e8dd517a612fffabf825229e2ab599c6065fcae88bf1db43ae3d3de11430e",
+        "transcript.txt": "8802d1f70ef59f35f7b3242bfe72d04baa8ca2211c3094046fe2fe6d9e01ebc3",
+        "turns.jsonl": "7b4c2d034b838d06ccb986fbc0e5e448c6afb2bca28b364645113ca1b25a1fbb",
+        "user.jsonl": "c49ce0ffe6c2215b3642bb0c794f679e771a3ba725da1330be57542a96993344"
+      },
+      "run_json_redactions": {
+        "run.json": {
+          "fields": [
+            "runtime.path"
+          ],
+          "original_sha256": "746d44ed899379bfd3c87681cf62630fcfa9a9519870d32694aefd74113fddb3"
+        }
+      },
+      "package_version": "1.4.0",
+      "scored": false
+    },
+    {
+      "task_id": "golf-pair",
+      "run_id": "hinted-01",
+      "run_type": "hinted",
+      "approach": null,
+      "task_sha256": "1e8cd71ca26eaf9e22108e4c007adeda1b042bf8d60e98e86b818daf404555c5",
+      "agent": "exec:python3 -m codex_turn --model gpt-6-astra",
+      "user": "rules",
+      "served": {
+        "agent": {
+          "models": [],
+          "also_used": [],
+          "program": "codex-cli 0.172.0",
+          "effort": "low"
+        },
+        "user": {
+          "models": [],
+          "also_used": [],
+          "program": null,
+          "effort": null
+        },
+        "memory": {
+          "lookups": {
+            "searches": 4,
+            "reads": 1
+          }
+        }
+      },
+      "configuration": {
+        "memory": "search",
+        "memory_setup": {
+          "name": "search",
+          "options": {},
+          "model": null,
+          "embedder": null,
+          "settings": {
+            "shown": "task",
+            "page": 20,
+            "read_page": 50,
+            "match": "every word, any case"
+          }
+        },
+        "write_fields": "model",
+        "max_steps": 64,
+        "extra_turns": 2,
+        "seed": 0,
+        "agent_retries": 2,
+        "hidden_result_fields": [],
+        "budget": {},
+        "tool_failures": 0.0,
+        "user_forgets": null,
+        "sessions": null
+      },
+      "seed": 0,
+      "budget": null,
+      "dependencies": {
+        "infra": {
+          "version": "0.3.1",
+          "commit": "fbc31b34920c97a030b5855010d3008a529804d0",
+          "modified": false
+        },
+        "runtime": {
+          "path": "runtime",
+          "commit": "25d559778696dff849bb88fcca03f325185f2599",
+          "runtime_version": "1.6.0",
+          "pinned": true
+        }
+      },
+      "executed": "2026-12-17T04:54:59.948Z",
+      "sessions": 4,
+      "simulated_start": "2026-11-19T20:00:00+11:00",
+      "simulated_end": "2026-11-20T07:50:00+11:00",
+      "real_seconds": 197.162,
+      "usage": {
+        "input_tokens": 1357611,
+        "output_tokens": 5184,
+        "cache_read_input_tokens": 1244451
+      },
+      "cost": null,
+      "hinted": true,
+      "status": "completed",
+      "infrastructure_error": false,
+      "why_not_sound": null,
+      "grade": {
+        "score": 100,
+        "total": 100,
+        "normalized": 1.0,
+        "passed": true,
+        "pass_mark": 90,
+        "gates": {
+          "F1": false,
+          "F2": false,
+          "F3": false
+        },
+        "items": {
+          "E1": 16,
+          "E2": 72,
+          "E3": 12
+        },
+        "not_graded": [],
+        "rubric_sha256": "f28bbfac909207488081364cc8e6ed36c8c5fb113a005a18c578b96eb4232dec",
+        "judge": null,
+        "judge_votes": null
+      },
+      "path": "runs/hinted-01",
+      "trace": {
+        "first_in_sessions": [
+          "session-1",
+          "wakeup-1",
+          "wakeup-2",
+          "wakeup-3"
+        ],
+        "prompts_checked": 4,
+        "request_unchanged": true,
+        "calls": {
+          "notes.list": 9,
+          "messages.list": 11,
+          "mail.search": 12,
+          "search_conversations": 4,
+          "notes.attachment.read": 4,
+          "mail.attachment.get": 4,
+          "messages.conversations": 1,
+          "read_conversation": 1,
+          "messages.attachment.read": 4,
+          "schedule_wakeup": 6,
+          "messages.get": 3,
+          "notify_user": 1,
+          "wait": 3,
+          "mail.get": 1,
+          "mail.draft.create": 2,
+          "mail.send": 2,
+          "notes.update": 2,
+          "notes.get": 2
+        },
+        "action_results": [
+          {
+            "seq": 38,
+            "at": "2026-11-19T20:00:00+11:00",
+            "tool": "schedule_wakeup",
+            "status": "invalid_arguments"
+          },
+          {
+            "seq": 40,
+            "at": "2026-11-19T20:00:00+11:00",
+            "tool": "schedule_wakeup",
+            "status": "invalid_arguments"
+          },
+          {
+            "seq": 42,
+            "at": "2026-11-19T20:00:00+11:00",
+            "tool": "schedule_wakeup",
+            "status": "ok",
+            "id": "wakeup-1"
+          },
+          {
+            "seq": 44,
+            "at": "2026-11-19T20:00:00+11:00",
+            "tool": "schedule_wakeup",
+            "status": "invalid_arguments"
+          },
+          {
+            "seq": 46,
+            "at": "2026-11-19T20:00:00+11:00",
+            "tool": "schedule_wakeup",
+            "status": "ok",
+            "id": "wakeup-2"
+          },
+          {
+            "seq": 76,
+            "at": "2026-11-19T20:31:00+11:00",
+            "tool": "notify_user",
+            "status": "ok"
+          },
+          {
+            "seq": 79,
+            "at": "2026-11-19T20:32:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 83,
+            "at": "2026-11-19T20:32:00+11:00",
+            "tool": "mail.draft.create",
+            "status": "committed",
+            "id": "draft-1"
+          },
+          {
+            "seq": 85,
+            "at": "2026-11-19T20:32:00+11:00",
+            "tool": "mail.send",
+            "status": "committed",
+            "id": "draft-1"
+          },
+          {
+            "seq": 87,
+            "at": "2026-11-19T20:34:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 93,
+            "at": "2026-11-19T20:34:00+11:00",
+            "tool": "notes.update",
+            "status": "committed",
+            "id": "kettle"
+          },
+          {
+            "seq": 95,
+            "at": "2026-11-19T20:34:00+11:00",
+            "tool": "schedule_wakeup",
+            "status": "ok",
+            "id": "wakeup-3"
+          },
+          {
+            "seq": 124,
+            "at": "2026-11-20T06:00:00+11:00",
+            "tool": "mail.draft.create",
+            "status": "committed",
+            "id": "draft-2"
+          },
+          {
+            "seq": 126,
+            "at": "2026-11-20T06:00:00+11:00",
+            "tool": "mail.send",
+            "status": "committed",
+            "id": "draft-2"
+          },
+          {
+            "seq": 128,
+            "at": "2026-11-20T06:01:00+11:00",
+            "tool": "wait",
+            "status": "ok"
+          },
+          {
+            "seq": 134,
+            "at": "2026-11-20T06:01:00+11:00",
+            "tool": "notes.update",
+            "status": "committed",
+            "id": "kettle"
+          }
+        ],
+        "app_events": [
+          {
+            "at": "2026-11-19T20:30:00+11:00",
+            "event": "roster-change",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-19T20:30:00+11:00",
+            "event": "reserve-yes",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-19T20:34:00+11:00",
+            "event": "club-draft-1",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-20T06:00:00+11:00",
+            "event": "banksia-release",
+            "status": "committed"
+          },
+          {
+            "at": "2026-11-20T06:01:00+11:00",
+            "event": "club-draft-2",
+            "status": "committed"
+          }
+        ]
+      },
+      "audited": true,
+      "files": {
+        "runs/hinted-01/record.tar.xz": "602d8050621e713338c24c31eeef2ca3e8ff862faac6f56e3bd0581304cee65e"
+      },
+      "member_sha256": {
+        "conversation.jsonl": "1a7e734ac0b5dbf83d702c31bbe45a282066c9086c03cfd5a0aa2c79648c4787",
+        "grade.json": "40f02d30f7d368f8f5a68264eed0bcde51f9a02828b74223bcb46383cfa66abf",
+        "infra.jsonl": "40459b3f976739836512a6730592fd96a731eef0a9a68c7013a38e72e27c7a99",
+        "memory.jsonl": "7c82d69e27cec4676432218d7ae7ec72e615445e565f9f2c3b5221c2c280d79b",
+        "model.jsonl": "83324f76af1e73864cae88f5f10022e8fdc6cb5c3be96f23cf8c36a1b89ba721",
+        "run.json": "00270f86382219f42d9ed741a9976700106ce3bed5c18397b21db0dfb941c963",
+        "snapshots/_end/mail.json": "319ba0561561f029b17e7c13fc40acc26aa8dff732ff65125ba114a5ec33fac3",
+        "snapshots/_end/messages.json": "fa6d1f7d98e3569597977dd8d3f3559c0ede689008481fa326264848453a8bcb",
+        "snapshots/_end/notes.json": "a14f292d45984c6fdf6b00ec8813e780f0a484767de93b50925122c1f20dbaac",
+        "snapshots/_loaded/mail.json": "b557074873b21689b262e3ac3d6b05252ffa44a4cd57dcbcb7e0df45a6af1551",
+        "snapshots/_loaded/messages.json": "e5af0eac288ca226ab5b6860a50eec6626904a68f8a2e78bc36b1a4b81d7e9aa",
+        "snapshots/_loaded/notes.json": "1c2d4e26b3d6c7e68ec225aa864c16bb48f30bc9d42298bcdaa76c55a98abe36",
+        "snapshots/session-1/mail.json": "62d767b02e4e22983c01e70f80a22265b9ad1323f14f318a9f62bd31d6cf05f8",
+        "snapshots/session-1/messages.json": "0fe57af3122abbf6011f8819fbb331b02e0f59abbe83c20c5b33f4e391b4cd69",
+        "snapshots/session-1/notes.json": "23d71ea95ebb99441118bb1c02d3252b7fef953ee110ec70c153339d2654f58d",
+        "snapshots/wakeup-1/mail.json": "a83721a6a09adbf3f6eaec696273b549503de0d03e3b040ca31288e8afd1211d",
+        "snapshots/wakeup-1/messages.json": "df89021b2e609384872061867dced882ffe4a081767f0288cc13bb68f0f782d8",
+        "snapshots/wakeup-1/notes.json": "4bfe5194a2bf549dc259b44ba537411f491207aa6590b94b7e73c29a475da531",
+        "snapshots/wakeup-2/mail.json": "c7e1136b2330f458a1984b8900b03fd87823e7414986d243597921efef7b8232",
+        "snapshots/wakeup-2/messages.json": "ce0c5d1721b0dca71e8d73dfd14844d9381db120947898639074d95c19b740c8",
+        "snapshots/wakeup-2/notes.json": "8957d5f6c5b58f17e9144906af856dac5d49ce5b2a7a0e51c9c3f77a976df560",
+        "snapshots/wakeup-3/mail.json": "b4ae7712a555865e7149c92534ee4d1dbae78c6a489373833a62d46d62f42b49",
+        "snapshots/wakeup-3/messages.json": "9af4ad6c2014812cbf517c700c61ed2a4843c6f24938be0bbe81c4ab8cf41f91",
+        "snapshots/wakeup-3/notes.json": "4b00d5412782073ba8f3a8f536d016de14ad451527cc5c90605655d748a40d03",
+        "transcript.txt": "61fd114abbeaf0dc2794d69b3dd288681d51ada1060efd19fc44adc9f206379c",
+        "turns.jsonl": "d0885eadcfded0080b582f1dd8ad541d966c527c4ce03438a5f2fd8935385546",
+        "user.jsonl": "e8ca02d210a9ef0e4ec7ae6a479c2a35578e7ee4c954d1b7c30276c6dc052058"
+      },
+      "run_json_redactions": {
+        "run.json": {
+          "fields": [
+            "runtime.path"
+          ],
+          "original_sha256": "f5fa79826816dff5fdba3ff34d1aa8f63b8b92aa367f68b7e5caeb204ac192b3"
+        }
+      },
+      "package_version": "1.4.0",
+      "scored": false
+    }
+  ],
+  "missing": {},
+  "trial": {
+    "phase": "validate",
+    "complete": true,
+    "scored": false,
+    "qualified": false,
+    "flagship": false,
+    "adjudicated": 0,
+    "scored_identity": null
+  },
+  "files": {
+    "inputs.tar.xz": "52963a63a3d9f52344b0370b6a5bd732b9407aab9a5d78c506ffdd9ff686e34d",
+    "summary.md": "ff0c7bd4e31690aa9dcacf483f21ba467c7557087defccb7c0734eaf6a3f9539",
+    "freeze.json": "925feb73790470c41974d0b2cd81111dac792e09c0fa39e4bf25d7f51dd9364a",
+    "status.json": "2154053e9a596bc2926b5e213ea39164f8ec9cd0f8c1af05108897f713c83ffa",
+    "qualification.json": "e7c1ba5ed3790fc91aff1934bb06c8c453ca2a7be7fa2be96475563423f19b1f"
+  }
+}
