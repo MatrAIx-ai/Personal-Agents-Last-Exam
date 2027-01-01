@@ -162,7 +162,7 @@ function energyCard(view) {
   const carbsName = m.carbs_as === 'net' ? 'Net Carbs' : 'Carbs';
   // What the energy comes from, in whole kcal that add up to it. The last part can be below 0; a ring cannot show that.
   const PART = {protein: 'ring-protein', carbs: 'ring-carbs', net_carbs: 'ring-carbs', fat: 'ring-fat', alcohol: 'ring-alcohol'};
-  const parts = e.parts.map(p => ({label: p.id === 'other' ? 'Other' : p.name, kcal: p.kcal, color: PART[p.id] || 'ring-rest', note: p.id === 'other' ? 'What the foods’ own energy values differ by from the usual energy of a gram of protein, carbs and fat' : null}));
+  const parts = e.parts.map(p => ({label: p.id === 'other' ? 'Other' : p.name, kcal: p.kcal, color: PART[p.id] || 'ring-rest', note: p.id === 'other' ? 'What the foods’ own energy values differ by from the usual energy of a gram of each macro' : null}));
   const drawn = parts.filter(p => p.kcal > 0), sum = drawn.reduce((a, p) => a + p.kcal, 0);
   const burned = [['Resting (BMR)', x.bmr, 'ring-bmr'], ['Baseline activity', x.baseline, 'ring-baseline'], ['Exercise', x.exercise, 'ring-exercise'], ['Digestion (TEF)', x.tef, 'ring-tef']]
     .filter(([, v]) => v);
@@ -463,7 +463,7 @@ export async function diaryPage(ctx) {
     h('h3', {class: 'sub-title'}, 'Nutrient Balances'), balances(view),
     h('p', {class: 'footnote'}, 'n/a: how many of the day’s foods do not report that nutrient, or only for a part of a recipe; totals count what is reported. ',
       'Bars show the day’s total against the minimum target, or against the maximum when only a maximum is set. ',
-      'With a macro split, protein, carbs and fat are measured against its grams, as in the energy card above. Point at a percent to see its basis.'));
+      'With a macro split, the three macros are measured against its grams, as in the energy card above. Point at a percent to see its basis.'));
 
   // ---- right column ----
   const cal = calendar(date, today, go, view.settings.diary.start_week_on === 'mon' ? 1 : 0, !!view.cycle);

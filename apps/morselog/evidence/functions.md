@@ -23,7 +23,7 @@ One row can hold several controls.
 
 | Page | Control | Ours | Status | Reason or note | Capture |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| Menu | Dashboard, Diary, Trends, Foods, More, Plans, Support, About with their sub-entries | The same names in the same order; ours adds Data Sources under About | Built | The data licenses need a page | diary.mhtml |
+| Menu | Dashboard, Diary, Trends, Foods, More, Plans, Support, About with their sub-entries, an icon before each main entry | The same names in the same order with icons of our own; ours adds Data Sources under About | Built | The data licenses need a page | diary.mhtml |
 | Menu | Fold and open the menu | The three lines at its top | Built | | diary.mhtml |
 | Menu | App Store and Google Play badges | Two badges that open an answer | Entry point | There is no phone app; the pages fit a phone | diary.mhtml |
 | Menu | X, Facebook, Instagram, YouTube | Four round buttons that open an answer | Entry point | The App runs without the internet and has no such accounts | diary.mhtml |
@@ -32,7 +32,7 @@ One row can hold several controls.
 | Menu → About | Blog, Forums, Support | Pages that say what is missing and where the help is | Entry point | Outside sites of the company | diary.mhtml |
 | Top strip | News (megaphone) | A panel with what is new | Built | Its content in Cronometer is not in the captures | diary.mhtml |
 | Top strip | Account menu: current account, plan, Gold, Pro, LEARN MORE | The same menu | Built | | diary.mhtml *(hidden)* |
-| Account menu | LOG OUT, then log in again | The same button; a log-in page; the page asked for opens after it | Built | A practice of the steps: the page names the address, any 8 characters are a password, nothing typed is sent or kept, and it protects nothing | diary.mhtml *(hidden)* |
+| Account menu | LOG OUT, then log in again | The same button; a log-in page; the page asked for opens after it | Built | Page state: the page names the address, any 8 characters are a password, a password is not sent or stored, and the records are not locked | diary.mhtml *(hidden)* |
 | Log-in page | Sign up | The form, its checks, then an answer | Entry point | This copy holds one account | not captured |
 | Log-in page | Forgot password | The form, then an answer | Entry point | No e-mail can leave the App | not captured |
 | Page | Adverts and "About these ads" | None | Left out | Advertising has no use here | diary.mhtml |
@@ -45,7 +45,7 @@ One row can hold several controls.
 | Date card | Check mark: complete the day, open it again | The same mark and the word "Completed" | Built | The "Day status" card is gone | diary.mhtml |
 | Date card | Calendar with month and year arrows; today; completed days; fasting days | The same; days with food carry a dot too | Built | | diary.mhtml *(hidden)* |
 | Calendar | Menstrual phases (follicular, luteal) in color | The same, with the period itself | Built | Off until turned on in Display Settings | diary.mhtml *(hidden)* |
-| Side column | Daily target editor for one day (Gold) | "Targets for this day": a template or the usual targets for one day | Built | Open to every account | diary.mhtml |
+| Side column | Daily target editor for one day (Gold) | "Targets for this day": a template, the usual targets on a day that has a template by the weekly schedule, or back to the schedule | Built | Open to every account | diary.mhtml |
 | Side column | Cycle day and phase | The same card, and a dialog to record periods | Built | | diary.mhtml *(hidden)* |
 | Side column | Water: glasses to fill and empty, sizes, ADD CUSTOM, WATER SETTINGS, note, goal | The same | Built | | diary.mhtml |
 | Function bar | FOOD, EXERCISE, BIOMETRIC, NOTE, FAST | The same five | Built | | diary.mhtml |
@@ -58,19 +58,19 @@ One row can hold several controls.
 | Banner | Repeating items due: LOG ITEMS, dismiss | The same | Built | | diary.mhtml |
 | Energy | Consumed, expenditure, remaining rings; switch to numbers; target bars; consumed or remaining | The same | Built | | diary.mhtml |
 | Energy | Third ring: remaining or balance | Display Settings and Targets | Built | | targets.mhtml |
-| Nutrients | Target scores: all targets, and scores by area (Gold) | The same rings; the areas are open | Built | A Gold card stands there as in the original | diary.mhtml |
+| Nutrients | Nutrition Scores: all targets, and scores by area (Gold) | The same rings; the areas are open | Built | The Gold card beside them offers what this account lacks, a free conversation with the coach | diary.mhtml |
 | Nutrients | Key nutrients as rings, up to eight | The same; chosen in Display Settings | Built | | diary.mhtml |
 | Nutrients | Tables: general, carbohydrates, lipids, protein, vitamins, minerals | The same, 94 nutrients | Built | | diary.mhtml |
 | Nutrients | Nutrient balances (seven bars) | The same seven | Built | Few open sources report oxalate, so that bar often says so | diary.mhtml |
 | Nutrients | Suggest food, edit targets | Two links in the card's head | Built | | diary.mhtml |
-| Page | Gold cards with UPGRADE | The same places; UPGRADE opens Plans | Built | Paying is an entry point | diary.mhtml |
+| Page | Gold cards with UPGRADE | On the diary, the recipes and Sharing; UPGRADE opens Plans | Built | A card stands only beside something the account cannot do; paying is an entry point | diary.mhtml |
 
 ## Add Food, Add Exercise, Add Biometric, Note, New Fast
 
 | Page | Control | Ours | Status | Reason or note | Capture |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | Add Food | Search box, SEARCH, results with their source | The same | Built | | add-food.mhtml |
-| Add Food | Tabs: All, Favorites, Common Foods, Beverages, Supplements, Branded, Restaurants, Custom | The same names, and tabs for Meals and Recipes | Built | | add-food.mhtml |
+| Add Food | Tabs: All, Favorites, Common Foods, Beverages, Supplements, Brands, Restaurants, Custom | The same names, and tabs for Meals and Recipes | Built | | add-food.mhtml |
 | Add Food → Custom | All, Foods, Recipes, Meals | Three tabs: Custom, Recipes, Meals | Other way | | add-food.mhtml *(hidden)* |
 | Add Food | Filter by category | "Any category" | Built | | add-food.mhtml *(hidden)* |
 | Add Food | Filter by database (NCCDB, USDA, CNF, NUTTAB and others) | The tabs separate common, branded and restaurant foods | Other way | Only USDA and restaurants' own tables are open to use | add-food.mhtml *(hidden)* |
@@ -103,7 +103,7 @@ One row can hold several controls.
 | Dashboard | Sleep | Hours slept, typed in as a biometric | Built | Sleep stages need a device | diary.mhtml *(hidden)* |
 | Dashboard | Coach (Gold): review logging habits, recommend a meal, encouragement, daily summary, analyze goals | "Coach": the same five questions, answered from the diary | Built | Open to every account | diary.mhtml *(hidden)* |
 | Coach | Free conversation, follow-up questions | The input line, with an answer | Entry point | Needs an online language service; the App runs offline and must give the same answer twice | diary.mhtml *(hidden)* |
-| Dashboard | Connect a device | "Why no devices" on the sleep card, and Sync a Device | Entry point | Needs a real device and account | diary.mhtml *(hidden)* |
+| Dashboard | Connect a device | A link on the sleep card to Sync a Device | Entry point | Needs a real device and account | diary.mhtml *(hidden)* |
 | Dashboard | Refer a friend, $5 off Gold | "Bring a Friend" → Referrals | Entry point | No money and no messages to outside people | diary.mhtml *(hidden)* |
 | Dashboard | Fold, hide or order the cards | Fold | Built | Whether theirs can be ordered is not in the captures | |
 
@@ -111,7 +111,7 @@ One row can hold several controls.
 
 | Page | Control | Ours | Status | Reason or note | Capture |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| Custom Recipes | List, search, sort, CREATE RECIPE, IMPORT RECIPE | The same; tags narrow the list too | Built | | recipes.mhtml |
+| Custom Recipes | List, search, sort, CREATE RECIPE, IMPORT RECIPE | The same; tags narrow the list too; archived recipes have a list of their own and can be restored | Built | | recipes.mhtml |
 | Custom Recipes | Sort by last change, A to Z, Z to A | The same | Built | | recipes.mhtml *(hidden)* |
 | Import | A recipe's web address (Gold) | A field that says why, above the text box | Entry point | Needs the internet | recipes.mhtml |
 | Import | Paste the text of a recipe | The same; each line is matched and can be changed | Built | | recipes.mhtml |
@@ -150,7 +150,7 @@ One row can hold several controls.
 | Macros | What net carbs leave out: fiber, sugar alcohols, allulose, fructose | The same four, each on or off, under Advanced Settings | Built | Almost no food reports allulose | targets.mhtml *(hidden)* |
 | Weight | Goal weight, weekly rate, timeline, progress | The same | Built | | targets.mhtml |
 | Weight | Guided plan that adjusts itself (Gold, beta) | The weekly check-in | Built | Open to every account | targets.mhtml |
-| Expenditure | BMR: formula or one's own; baseline activity; exercise; thermic effect of food | The same | Built | | targets.mhtml |
+| Expenditure | BMR: formula or one's own; baseline activity; exercise; thermic effect of food | The same | Built | The baseline is the profile's activity level: one setting, five levels | targets.mhtml |
 | Nutrients | Minimum and maximum of each nutrient; custom or default; shown or hidden | The same; who set a limit is kept, and a professional's limit needs a reason to loosen | Built | | targets.mhtml |
 | Profile | Name, sex, birth date, height, weight, body fat, pregnant or breastfeeding | The same | Built | | targets.mhtml |
 | Profile | Weight in kg, lb or stone | The same three | Built | In stone every other body measure stays metric | targets.mhtml *(hidden)* |
@@ -161,11 +161,11 @@ One row can hold several controls.
 | Page | Control | Ours | Status | Reason or note | Capture |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | Sharing | Share with a professional: invite, what they see, until when, end it | The same, with a preview of what they see and an invitation by Mail | Built | | sharing.mhtml |
-| Sharing | Find a professional | A list of the people the account knows | Other way | There is no public directory | sharing.mhtml |
-| Sharing | Friends (Gold) | A Gold card; a recipe is passed on as text | Entry point | One account lives in a run, so no second diary could answer | sharing.mhtml |
+| Sharing | + FIND A PROFESSIONAL | The same button; a list of the people the account knows | Other way | There is no public directory | sharing.mhtml |
+| Sharing | Friends (Gold): + ADD A FRIEND | The same button with an answer, and a Gold card; a recipe is passed on as text | Entry point | One account lives in a run, so no second diary could answer | sharing.mhtml |
 | Sharing | Connected apps (assistants) | "Your assistant" and what it may do | Built | | sharing.mhtml |
 | Sharing | Take part in photo research | The same choice, stored | Built | No photo is ever sent | sharing.mhtml |
-| Plans | Basic, Gold and Pro with their contents | Three cards and one comparison | Built | **Prices, billing periods, what Pro holds and the plan of eight features are not known**; the page says so once and guesses nothing | diary.mhtml *(hidden)* |
+| Plans | Basic, Gold and Pro with their contents | Three cards and one comparison | Built | **Prices, billing periods, the list of Pro and the plan of eight features are not known**; the page shows what is known, leaves out the rest and guesses nothing | diary.mhtml *(hidden)* |
 | Plans | Get Gold, get Pro | Two buttons with an answer | Entry point | Nothing can be paid here | diary.mhtml *(hidden)* |
 
 ## Pages without a capture
@@ -184,13 +184,13 @@ Each exists and works. Their controls follow the menu's name, the hidden panels 
 | More → Sync a Device | The kinds of devices, each with an answer; readings can be typed in | Entry point | not captured |
 | More → Referrals | How an invitation would work | Entry point | not captured |
 | More → Your Account | Counts of the records, export of the data as CSV | Built | not captured |
-| Your Account → change the e-mail address or the password | Two forms with their checks | Built | As with the log-in, a practice: the address stays in this browser and a password is never sent or kept |
+| Your Account → change the e-mail address or the password | Two forms with their checks | Built | As with the log-in: the address stays in this browser, and a password is never sent or kept |
 | Your Account → DELETE ACCOUNT | The button, with an answer | Entry point | This copy holds one account and its records, and has no other to open instead |
 | Support | Questions and answers with a search; help marks lead to them | Built | not captured |
 
 ## What is still different, in one place
 
-1. Plans has no prices, no billing periods and no list for Pro, until the author has noted them from Cronometer's page.
-2. Logging in is a practice of the steps; it does not guard the records.
+1. Plans shows no prices, no billing periods and only what the captures say of Pro, until the author has noted them from Cronometer's page (`gui/src/plans-data.js`).
+2. Logging in and out is page state; it does not guard the records.
 3. The Keto Calculator asks for a carbs limit, protein by lean mass and activity; theirs is not known.
-4. Wording, icons, name and logo are ours, as agreed.
+4. Sentences, icons, name and logo are ours, as agreed; the names of the menu, the cards and the tabs are the reference's.

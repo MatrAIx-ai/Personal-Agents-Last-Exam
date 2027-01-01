@@ -88,7 +88,7 @@ cd ../.. && npm run app:verify -- --app apps/morselog --with examples/apps/mail 
 Approved on 2026-12-14; the reviews of [2026-12-22](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/468#issuecomment-7967780679) and [2026-12-31](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/468#issuecomment-8241772209) set today's scope. Sections 5 and 6 of the proposal have the details.
 
 - **Added:** all of Cronometer's pages; 31,797 foods instead of about 1,500, with short names and 94 nutrients instead of about 30; 100 people instead of five accounts; Cronometer's colors, menu names, plans and Gold cards.
-- **Different:** Cronometer's food and exercise lists are not collected, and the reviewer accepted USDA and the Compendium instead. What Cronometer sells with Gold is open to every account. Logging in and out is a practice of the steps and protects nothing.
+- **Different:** Cronometer's food and exercise lists are not collected, and the reviewer accepted USDA and the Compendium instead. What Cronometer sells with Gold is open to every account. Logging in and out is page state and protects nothing.
 
 ## Remaining work
 
