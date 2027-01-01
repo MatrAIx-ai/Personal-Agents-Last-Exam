@@ -1,6 +1,6 @@
 // An editable list of foods with amounts: the ingredients of a recipe, the foods of a saved meal. Each row holds a food
-// version, an amount in one of its units, and its energy and weight; rows can be moved and removed. The sums come from
-// morselog.foods.totals a moment after a change, so what the page shows is what the App will compute.
+// version, an amount in one of its units, and its energy and weight; rows can be moved and removed. The sums come from the App a
+// moment after a change (`sums`, by default morselog.foods.totals), so what the page shows is what the App will compute.
 import {h, icon, clear} from './dom.js';
 import {read} from './bridge.js';
 import {select, confirm} from './dialog.js';
@@ -20,8 +20,9 @@ const held = r => measureOf(r, Number(r.amount), r.unit);
 const weightOf = rows => { const all = rows.filter(rowOk).map(r => held(r).grams); return all.includes(null) ? null : all.reduce((a, g) => a + g, 0); };
 export const rowOk = r => held(r) !== null && Number(r.amount) <= 10000;
 
-// foodList({rows, onChange, onTotals, label, empty}) -> {el, rows, add(row), refresh(), grams()}. `rows` is changed in place.
-export function foodList({rows, onChange = () => {}, onTotals, empty, label = 'Ingredients'}) {
+// foodList({rows, onChange, sums, onTotals, onRefused, label, empty}) -> {el, rows, add(row), refresh(wait), grams()}. `rows` is changed in
+// place. onRefused(error) says whether the page shows the App's refusal itself.
+export function foodList({rows, onChange = () => {}, sums = items => read('foods.totals', {items}), onTotals, onRefused = () => false, empty, label = 'Ingredients'}) {
   const tbody = h('tbody', {}), foot = h('tfoot', {}), problem = h('p', {class: 'inline-error', role: 'alert', hidden: true});
   const table = h('table', {class: 'data-table food-list', 'aria-label': label}, h('thead', {}, h('tr', {}, h('th', {}, 'Description'), h('th', {class: 'fl-src'}, 'Source'), h('th', {class: 'num'}, 'Amount'),
     h('th', {}, 'Unit'), h('th', {class: 'num'}, 'Energy'), h('th', {class: 'num'}, 'Weight'), h('th', {class: 'fl-act'}, h('span', {class: 'visually-hidden'}, 'Order and removal')))), tbody, foot);
@@ -87,11 +88,11 @@ export function foodList({rows, onChange = () => {}, onTotals, empty, label = 'I
       const items = rows.filter(rowOk).map(toItem);
       if (!items.length) { onTotals(null); return; }
       try {
-        const t = await read('foods.totals', {items});
+        const t = await sums(items);
         if (my !== seq || !el.isConnected) return;
         problem.hidden = true;
         onTotals(t);
-      } catch (e) { if (my === seq) fail(e); }
+      } catch (e) { if (my === seq && !onRefused(e)) fail(e); }
     }, wait);
   }
   draw();

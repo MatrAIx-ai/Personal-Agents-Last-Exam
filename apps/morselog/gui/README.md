@@ -69,7 +69,7 @@ Every rail item opens a page, and every control works or says plainly why it can
 | `/dashboard[?open=coach, ?open=checkin]` | Quick add, energy today and over time, the coach, streaks and counts, weight with its goal, check-in and trend, fasting, last week's nutrients, sleep |
 | `/diary/YYYY-MM-DD` (`/`, `/diary` open today) | Toolbar (food, exercise, biometric, note, fast, day actions), meals whose headers sum their entries, exercise, biometrics, fasts and note rows; Energy Summary as rings or numbers (eaten, burned, left) beside the targets; Nutrition Scores, Highlighted Nutrients, the nutrient tables and Nutrient Balances; date card with the check mark that completes the day and the calendar, targets for the day, the cycle (when tracked), water |
 | `/trends/charts`, `/trends/report`, `/trends/print`, `/trends/snapshots` | Charts of any nutrient or measure; averages against targets with CSV export; the print view; two periods or days side by side |
-| `/foods/custom[/<id>]` | Custom foods: list, detail with nutrition facts and versions, create, edit, archive, log |
+| `/foods/custom[/<id>]` | Custom foods: list (`?archived=1`: the archived ones, which can be restored), detail with nutrition facts and versions, create, edit, archive, log |
 | `/foods/recipes[/new, /<id>, /<id>/edit]` | Recipes: list (`?archived=1`: the archived ones, which can be restored), detail, the editor with live nutrition, import from pasted text |
 | `/foods/meals`, `/foods/repeat` | Custom Meals; Repeat Items, foods eaten on chosen weekdays |
 | `/foods/suggest`, `/foods/finder`, `/foods/search` | Suggest Food fills a day's unmet targets; Ask the Oracle ranks foods by a nutrient; Search Foods shows every detail of a food |
@@ -94,10 +94,12 @@ address leads there until one logs in with the account's address, which the page
 account is logged out and a changed address; a password never leaves its field. Who may read and write stays with the access link and
 Core, and the tools work the same while the page is logged out.
 
-**Back, Escape and unsaved work** (`src/router.js`, `src/dialog.js`, `src/drafts.js`). An open dialog and a food chosen on Search Foods are
-one step of the history each: Back closes the dialog, or returns to the results, and leaves the page on the next press. Typed text, or more than one changed
-field, is never dropped without a question, whether by Escape, the cross, CANCEL, Back or a click in the menu. Choices on a page (period,
-filter, order) go into its address, and a new choice starts from the address, so two quick choices both count.
+**Back, Escape and unsaved work** (`src/router.js`, `src/dialog.js`, `src/drafts.js`, `src/typed.js`). An open dialog and a food chosen on Search Foods are
+one step of the history each: Back closes the dialog, or returns to the results, and leaves the page on the next press. Nothing typed is dropped without a question, whether by Escape, the cross, CANCEL, Back, a click in the
+menu or LOG OUT. That holds for a text, number or date in a dialog, for the recipe and meal editors, and for every form of a page that has
+a SAVE button (macros, own BMR, profile, group names, highlighted and shown nutrients, the weekly schedule), where changed menus and boxes
+count too. Saving one of these forms leaves what is typed in the others. Choices on a page (period, filter, order) go into its address, and
+a new choice starts from the address, so two quick choices both count.
 
 **What this browser remembers** (`src/view-state.js`, local storage): the folded groups of the diary and of the menu, the folded menu, notes that
 were put away, the switches of the energy card and the chart choices of the Dashboard. None of it is part of the diary.
@@ -132,8 +134,16 @@ Legacy", when `morselog.foods.search` reports it for an item (field `source.data
 the two datasets can be told apart; an item without it reads "USDA FDC". A portion whose label starts with a number
 reads "2 × 0.5 cup, chopped — 78 g" in the diary and in recipe ingredients. In the nutrient tables, protein, carbs
 and fat are measured against the grams of the macro split (`target` of a row), as in the energy card, the report and the charts; every
-other row against its minimum, or its maximum when only a maximum is set. Each percent's `title` names its basis. "≥" stands before a sum that some
-foods, or some ingredients of a recipe, do not report; "≤" before net carbs when some fiber is not reported.
+other row against its minimum, or its maximum when only a maximum is set. Each percent's `title` names its basis. Net carbs
+have a target only with a split; without one the energy card shows carbs, whose target that is.
+
+**Sums with gaps.** One sign, "≥", stands before a sum where the foods that do not report the value hold 10% or more of the energy
+(`lacking` in the reads; `atLeast` in `src/format.js` writes it, for every page). With a smaller gap the number stands alone, and a sum of 0
+with such a gap is "n/a". The `title` of a number says how many foods do not report it, the chart of a nutrient on how many days, and the rule
+is in Support, "What do “≥” and “n/a” mean?". Net carbs carry no sign.
+
+A recipe that is being written shows what `morselog.recipes.preview` says, which is the sum of a saved recipe too, its cooked weight
+included. A weight that the App doubts (`confirm_needed`) is saved only after a yes to its question.
 
 How writes behave: each form keeps the Core version it was opened with and sends it as `expected_version`. A
 form sent again unchanged reuses its `request_id`, so after a lost reply a retry gets Core's stored receipt and
@@ -149,7 +159,8 @@ false children, so an optional part that is left out never shows as the text "nu
 - `index.html`, `app.js`: the document and the controller entry.
 - `src/router.js`: path routes; reload, back/forward and direct visits rebuild the same page from the URL, and Back, Forward and a reload return to the same place on it.
 - `src/bridge.js`: `/session` and `/api/call`, the call queue and versioned write forms.
-- `src/view-state.js`, `src/session.js`, `src/drafts.js`: what this browser remembers, the log-in, and the unsaved work of the editors.
+- `src/view-state.js`, `src/session.js`, `src/drafts.js`, `src/typed.js`: what this browser remembers, the log-in, the unsaved work of the
+  editors, and what is typed in the other forms.
 - `src/plans-data.js`: the plans, the only place where their names, prices and features are written.
 - `src/shell.js`, `src/pages/*.js`, `src/dialogs/*.js`, `src/dialog.js`: the navigation rail, the pages and the dialogs.
   `src/areas/*.js` lists each area's routes, and `styles/*.css` holds its styles beside the shared `style.css`.
@@ -187,7 +198,7 @@ output of the last run is `evidence/layout/wording-audit.txt`.
 |---|---|
 | `tests/browser/gui.test.cjs` | The diary, Add Food, biometrics, custom foods, recipes and targets; every rail item; every page at 1920, 1600, 1280, 1000 and 390 px; conflicts, outside changes, addresses, error codes and forbidden requests. It writes the evidence sequences |
 | `tests/browser/look.test.cjs` | The colors, the contrast and the width of every page at 1920, 1280 and 390 px; the menu's names; every entry point's answer; the check mark, calendar, folding and switches of the diary; Plans; the coach, the check-in, the cycle, the time eaten, the log-in, score details, tags |
-| `tests/browser/walk.test.cjs` | What an outside tester stumbled over: choices made while a page loads, Back and Escape, unsaved work, what a reload keeps, the menu's icons, labels, help marks, empty lists, Plans and Gold cards, one value for a recipe and one target for a macro everywhere, and no insider's word on any page |
+| `tests/browser/walk.test.cjs` | What an outside tester stumbled over: choices made while a page loads, Back and Escape, unsaved work, what a reload keeps, the menu's icons, labels, help marks, empty lists, Plans and Gold cards, one value for a recipe and one target for a macro everywhere, one sign for a sum with gaps, net carbs as a chart, archived foods and meals, a doubtful weight, and no insider's word on any page |
 | `tests/browser/people.test.cjs` | Six of the hundred people on nine pages at 1280 and 390 px: names in other alphabets, diaries that stopped, targets without a split; a Host that changes person |
 | `tests/browser/no-weight.test.cjs` | A restaurant food without a weight, from logging it to the printed report, and a real one found by the name of its chain |
 | `tests/browser/activity.test.cjs` | Exercise, water and fasting |

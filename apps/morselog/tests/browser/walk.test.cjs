@@ -273,6 +273,130 @@ test('typed work is not lost without a question: a note, a custom food, a pasted
   assert.equal(at(), '/foods/recipes');
 });
 
+// Every dialog with something typed, and every form of a page with a button of its own to save (second walk, N5).
+test('a dialog asks before a typed number, name or date is lost, and closes without a word when nothing was typed', async () => {
+  const ask = dlg('Discard what you typed?'), first = scope => scope.locator('input[type="number"]').first();
+  const cases = [
+    ['a weight', async () => { await go('/diary/' + TODAY + '?add=biometric&kind=weight'); return dlg('Add Biometric'); }, d => first(d).fill('141')],
+    ['a fast', async () => { await go('/more/fasting'); await act(page.locator('.quick-plan').first()); return dlg('Start a fast'); }, d => d.getByLabel('Note').fill('tea only')],
+    ['an energy target', async () => { await go('/targets'); await act(btn(page, 'CHANGE ENERGY TARGET')); return dlg('Edit Energy and Macro Targets'); }, d => d.getByLabel('Energy target in kcal').fill('1990')],
+    ['a goal weight', async () => { await go('/targets'); await act(page.getByRole('button', {name: 'Update goal weight'})); return dlg('Set a Weight Goal'); }, d => first(d).fill('138')],
+    ['an invitation', async () => { await go('/more/sharing'); await act(page.getByRole('button', {name: /INVITE|FIND A PROFESSIONAL/}).first()); return dlg('Invite a Professional'); }, d => d.locator('.share-person input').first().check()],
+    ['an amount of food', async () => { await go('/diary/' + DAY); await act(page.locator('.entry[data-entry-id]').first()); return dlg('Edit Diary Entry'); }, d => d.locator('.amount-input').fill('3.25')],
+    ['water', async () => { await go('/diary/' + TODAY); await act(page.locator('.water-card').getByRole('button', {name: 'ADD CUSTOM'})); return dlg('Add water'); }, d => d.getByLabel('Amount').fill('7')],
+    ['a repeating item', async () => { await go('/foods/repeat'); await act(btn(page, 'ADD A REPEATING ITEM')); return null; }, null],
+    ['an exercise', async () => { await go('/diary/' + TODAY); await act(btn(page, 'EXERCISE')); return dlg('Add Exercise'); }, null]
+  ];
+  for (const [what, open, type] of cases) {
+    let d = await open();
+    if (!d) d = page.locator('dialog.modal[open]').last();
+    assert.equal(await d.count(), 1, what + ': the dialog is open');
+    await page.keyboard.press('Escape');
+    await idle(page);
+    assert.equal(await dialogs(), 0, what + ': nothing was typed, so nothing is asked');
+    if (!type) continue;
+    await open();
+    await type(d);
+    await page.keyboard.press('Escape');
+    assert.equal(await ask.count(), 1, what + ': Escape asks');
+    await act(btn(ask, 'Keep writing'));
+    assert.equal(await d.count(), 1);
+    await act(btn(d, 'CANCEL'));
+    assert.equal(await ask.count(), 1, what + ': CANCEL asks');
+    await act(btn(ask, 'Discard'));
+    assert.equal(await dialogs(), 0, what);
+  }
+});
+
+// A link of the App, so that Back stays inside it.
+async function follow(href) { await page.evaluate(to => { const a = document.createElement('a'); a.href = to; a.dataset.link = ''; document.querySelector('.rail').append(a); a.click(); a.remove(); }, href); await idle(page); }
+
+test('the forms of a page ask before the page is left: ratios, profile, own BMR, group names, nutrients, the week', async () => {
+  const leave = dlg('Leave without saving?'), menu = page.locator('.rail').getByRole('link', {name: 'Dashboard', exact: true});
+  const box = label => page.getByLabel(label, {exact: true});
+  const cases = [
+    ['the ratios', '/targets', async () => { await page.locator('.macro-box input').first().fill('33'); }, async () => assert.equal(await page.locator('.macro-box input').first().inputValue(), '33')],
+    ['the own BMR', '/targets', async () => { await page.locator('.expenditure-card').getByLabel('Your own').check(); await box('Your BMR in kcal').fill('1500'); }, async () => assert.equal(await box('Your BMR in kcal').inputValue(), '1500')],
+    ['the name', '/targets', () => box('Name').fill('Maya L.'), async () => assert.equal(await box('Name').inputValue(), 'Maya L.')],
+    ['the time zone', '/targets', () => box('Time zone').selectOption('America/Denver'), async () => assert.equal(await box('Time zone').inputValue(), 'America/Denver')],
+    ['a group name', '/more/display', () => box('Lunch group name').fill('Noon'), async () => assert.equal(await box('Lunch group name').inputValue(), 'Noon')],
+    ['the highlighted nutrients', '/more/display', () => page.getByRole('button', {name: /^Remove /}).first().click(), async () => assert.ok(await page.locator('.key-list li').count() < 8)],
+    ['the nutrients of the diary', '/more/display', async () => { await page.locator('.nutrient-pick summary').first().click(); await page.locator('.nutrient-pick input').nth(1).click(); }, async () => {}],
+    ['the week', '/more/macros', () => box('Thursday').selectOption({index: 1}), async () => assert.notEqual(await box('Thursday').inputValue(), '')]
+  ];
+  let last = null;
+  for (const [what, place, change, still] of cases) {
+    const first = place !== last;      // Back and the untouched page: once for each address
+    last = place;
+    if (first) {
+      await go('/more/account');
+      await follow(place);
+      await act(menu);
+      assert.equal(at(), '/dashboard', what + ': nothing was changed, so nothing is asked');
+      await back();
+    } else await follow(place);
+    assert.equal(at(), place);
+    await change();
+    await act(menu);
+    assert.equal(await leave.count(), 1, what + ': the menu asks');
+    assert.match(await text(leave), /What you changed here has not been saved/);
+    await act(btn(leave, 'Stay'));
+    assert.equal(at(), place);
+    await still();
+    if (first) {
+      await back();
+      assert.equal(await leave.count(), 1, what + ': Back asks');
+      await act(btn(leave, 'Stay'));
+      await still();
+    }
+    await act(menu);
+    await act(btn(leave, 'Leave'));
+    assert.equal(at(), '/dashboard', what);
+  }
+  // The other way to set macros has other fields: it asks too. LOG OUT asks as the menu does.
+  await go('/targets');
+  await page.locator('.macro-box input').first().fill('33');
+  await act(page.getByRole('tab', {name: 'Fixed Targets'}));
+  const ask = dlg('Discard what you typed?');
+  assert.equal(await ask.count(), 1);
+  await act(btn(ask, 'Keep writing'));
+  assert.equal(await page.locator('.macro-box input').first().inputValue(), '33');
+  await page.locator('.account-chip').click();
+  await act(btn(page, 'LOG OUT'));
+  assert.equal(await leave.count(), 1, 'LOG OUT asks');
+  await act(btn(leave, 'Stay'));
+  assert.equal(at(), '/targets');
+});
+
+test('saving one form of a page keeps what is typed in the others, and a saved form asks nothing more', async () => {
+  const leave = dlg('Leave without saving?'), menu = page.locator('.rail').getByRole('link', {name: 'Dashboard', exact: true});
+  await go('/targets');
+  await page.locator('.macro-box input').first().fill('33');
+  await page.getByLabel('Name', {exact: true}).fill('Maya Lin');
+  let since = mark(page);
+  await act(btn(page, 'SAVE PROFILE'));
+  committed(since, 'profile.update');
+  assert.equal(await page.locator('.macro-box input').first().inputValue(), '33', 'the ratio is still there');
+  await act(menu);
+  assert.equal(await leave.count(), 1, 'and still unsaved');
+  await act(btn(leave, 'Leave'));
+  await go('/more/display');
+  await page.getByRole('button', {name: /^Remove /}).first().click();
+  const left = await page.locator('.key-list li').count();
+  await page.getByLabel('Lunch group name', {exact: true}).fill('Noon');
+  since = mark(page);
+  await act(btn(page, 'SAVE NAMES'));
+  committed(since, 'settings.update');
+  assert.equal(await page.locator('.key-list li').count(), left);
+  since = mark(page);
+  await act(btn(page, 'SAVE HIGHLIGHTED NUTRIENTS'));
+  committed(since, 'settings.update');
+  await act(menu);
+  assert.equal(await leave.count(), 0, 'everything is saved');
+  assert.equal(at(), '/dashboard');
+  await reset();
+});
+
 // ---- what a reload keeps (24) ----
 test('folded groups, hidden notes and the two switches survive a reload', async () => {
   await reset();
@@ -382,26 +506,32 @@ test('an empty list names its true reason', async () => {
 // ---- one number everywhere (1, 2) ----
 test('a recipe has one value for a nutrient that some of its ingredients do not report: on its page, in Add Food, in the diary', async () => {
   await reset();
-  const {recipe} = await agent('recipes.get', {recipe_id: 'rcp-0015'}), lacking = Object.entries(recipe.missing).filter(([id, n]) => n && recipe.per_serving[id] !== null).map(([id]) => id);
-  assert.ok(lacking.includes('fiber') && lacking.includes('folate'));
   const cell = (scope, id) => scope.locator('.nt-table tr[data-nutrient="' + id + '"] td').nth(1);
-  await go('/foods/recipes/rcp-0015');
-  const said = {};
-  for (const id of ['fiber', 'folate', 'net_carbs']) said[id] = await text(cell(page, id));
-  assert.match(said.fiber, /^≥ /); assert.match(said.folate, /^≥ /); assert.match(said.net_carbs, /^≤ /, 'net carbs without all of the fiber can only be lower');
-  const since = mark(page);
-  await go('/diary/' + TODAY + '?add=food&scope=recipes&q=' + encodeURIComponent(recipe.name));
-  const d = dlg('Add Food to Diary');
-  await act(d.locator('tr.result').first());
-  await d.locator('.fd-all summary').click();
-  for (const id of Object.keys(said)) assert.equal(await text(cell(d, id)), said[id], id + ' in Add Food');
-  const before = (await agent('diary.get', {date: TODAY})).totals;
-  await act(btn(d, 'ADD TO DIARY'));
-  committed(since, 'entries.add');
-  const after = (await agent('diary.get', {date: TODAY})).totals;
-  assert.ok(Math.abs(after.nutrients.fiber - before.nutrients.fiber - recipe.per_serving.fiber) < 0.02, 'the day counts the same fiber');
-  assert.equal(after.missing.fiber, before.missing.fiber + 1);
-  assert.match(await page.locator('.n-row[data-nutrient="fiber"] .na').getAttribute('title'), /or only in part, so this is the least it can be/);
+  // Lentil Soup lacks a little of its fiber (the salt and the herbs), Salmon Rice Bowl nearly all: the sign stands before the second only.
+  for (const [id, sign] of [['rcp-0015', /^[\d.]+ g$/], ['rcp-0024', /^≥ [\d.]+ g$/]]) {
+    const {recipe} = await agent('recipes.get', {recipe_id: id}), said = {};
+    assert.ok(recipe.missing.fiber > 0, recipe.name + ' lacks some of its fiber');
+    assert.equal(recipe.lacking.fiber >= 0.1, sign.test('≥ 1 g'));
+    await go('/foods/recipes/' + id);
+    for (const n of ['fiber', 'folate', 'net_carbs']) said[n] = await text(cell(page, n));
+    assert.match(said.fiber, sign, recipe.name);
+    assert.doesNotMatch(said.net_carbs, /[≤≥]/, 'net carbs have no sign');
+    assert.match(await cell(page, 'fiber').getAttribute('title'), /^\d+ of \d+ ingredients do not report this nutrient, or only in part$/);
+    const since = mark(page);
+    await go('/diary/' + TODAY + '?add=food&scope=recipes&q=' + encodeURIComponent(recipe.name));
+    const d = dlg('Add Food to Diary');
+    await act(d.locator('tr.result').first());
+    await d.locator('.fd-all summary').click();
+    for (const n of Object.keys(said)) assert.equal(await text(cell(d, n)), said[n], n + ' in Add Food');
+    const tile = await text(d.locator('.preview-fiber .preview-value'));
+    assert.equal(/^≥ /.test(tile), /^≥ /.test(said.fiber), 'the tile says the same as the table: ' + tile);
+    const before = (await agent('diary.get', {date: TODAY})).totals;
+    await act(btn(d, 'ADD TO DIARY'));
+    committed(since, 'entries.add');
+    const after = (await agent('diary.get', {date: TODAY})).totals;
+    assert.ok(Math.abs(after.nutrients.fiber - before.nutrients.fiber - recipe.per_serving.fiber) < 0.02, 'the day counts the same fiber');
+    assert.equal(after.missing.fiber, before.missing.fiber + 1);
+  }
   await reset();
 });
 
@@ -431,7 +561,7 @@ test('the parts of the day’s energy add up to its total, and a balance that le
     assert.equal(kcal.slice(0, -1).reduce((a, x) => a + x, 0), kcal.at(-1), day + ': ' + lines.join(' | '));
     await act(page.getByRole('button', {name: 'NUMBERS, show the rings'}));
     const {balances} = (await agent('diary.get', {date: day})).analysis;
-    for (const b of balances) assert.equal(/^≥/.test(await text(page.locator('.balance[data-balance="' + b.id + '"] strong'))), b.lower_bound, day + ' ' + b.id);
+    for (const b of balances) assert.equal(/^≥/.test(await text(page.locator('.balance[data-balance="' + b.id + '"] strong'))), b.lower_bound && b.lacking >= 0.1, day + ' ' + b.id);
   }
 });
 
@@ -644,6 +774,219 @@ test('no page, dialog or message talks about a test, a copy, a session or the in
   await go('/diary/' + TODAY + '?add=biometric&kind=weight'); await act(btn(dlg('Add Biometric'), 'ADD TO DIARY')); await look('an empty reading');
   await go('/targets'); await act(page.getByRole('tab', {name: 'Fixed Targets'})); for (const x of await page.locator('.macro-box input').all()) await x.fill(''); await act(btn(page, 'SAVE FIXED TARGETS')); await look('empty macros');
   assert.deepEqual(seen, []);
+});
+
+// ---- the second walk (N2 to N9) ----
+test('one sign for a sum that may be higher, "≥", and only where 10% or more of the energy lacks the value', async () => {
+  await reset();
+  // `said`: nutrient -> text on the page; `sums` and `lacking`: what the App says. Returns how many carry the sign.
+  const check = (where, said, sums, lacking) => {
+    let signs = 0;
+    for (const [id, words] of Object.entries(said)) {
+      if (id === 'energy') continue;
+      if (id === 'net_carbs') { assert.match(words, /^[\d.,]+ g$/, where + ' ' + id); continue; }
+      const gap = (lacking[id] || 0) >= 0.1, none = sums[id] === null || sums[id] === undefined;
+      if (none) assert.match(words, /^(n\/a|–)$/, where + ' ' + id);
+      else if (!gap) assert.match(words, /^[\d.,]+( \S+)?$/, where + ' ' + id);
+      else assert.match(words, /^(≥ [\d.,]*[1-9][\d.,]*( \S+)?|n\/a)$/, where + ' ' + id);
+      if (/^≥/.test(words)) signs++;
+    }
+    return signs;
+  };
+  const cells = (rows, cell) => page.locator(rows).evaluateAll((list, at) => Object.fromEntries(list.map(r => [r.dataset.nutrient, r.querySelector(at).innerText.replace(/\s+/g, ' ').trim()])), cell);
+  await go('/diary/' + DAY);
+  const {totals, analysis} = await agent('diary.get', {date: DAY});
+  assert.ok(totals.missing.fiber > 0 && totals.lacking.fiber < 0.1, 'this day lacks a little of its fiber');
+  assert.ok(check('diary', await cells('.n-row', '.n-amount'), totals.nutrients, totals.lacking) > 5);
+  assert.equal(await text(page.locator('.n-row[data-nutrient="fiber"] .n-amount')), totals.nutrients.fiber.toFixed(1) + ' g');
+  assert.match(await page.locator('.n-row[data-nutrient="fiber"] .n-amount').getAttribute('title'), /^\d+ of \d+ foods do not report it, or only in part$/);
+  for (const b of analysis.balances) assert.equal(/^≥/.test(await text(page.locator('.balance[data-balance="' + b.id + '"] strong'))), b.lower_bound && b.lacking >= 0.1, b.id);
+
+  const shareId = 'share-0003';      // Ana Rivera's active share
+  await go('/more/sharing/preview/' + shareId + '?date=' + DAY);
+  const seen = (await agent('shares.preview', {grant_id: shareId, date: DAY})).day.totals;
+  for (const tab of ['Carbohydrates', 'Lipids']) {
+    await act(page.getByRole('tab', {name: tab}));
+    assert.ok(check('preview', await cells('.preview-limits tr[data-nutrient]', 'td.num'), seen.nutrients, seen.lacking) > 0, tab);
+  }
+
+  await go('/trends/report?all=1');
+  const sum = await agent('reports.summary', {last_days: 28, nutrients: ['fiber', 'vitamin_d', 'trans', 'starch', 'protein', 'lycopene', 'choline']});
+  const report = await cells('.report-table tbody tr', 'td.num'), by = Object.fromEntries(sum.nutrients.map(n => [n.nutrient, n]));
+  check('report', Object.fromEntries(Object.entries(report).filter(([id]) => by[id])), Object.fromEntries(sum.nutrients.map(n => [n.nutrient, n.average])), Object.fromEntries(sum.nutrients.map(n => [n.nutrient, n.lacking])));
+  assert.ok(Object.values(report).some(x => /^≥/.test(x)) && Object.values(report).some(x => /^\d/.test(x)));
+
+  for (const p of ['/diary/' + DAY, '/more/sharing/preview/' + shareId + '?date=' + DAY, '/trends/report?all=1', '/trends/print?parts=overview,nutrients,scores,days', '/trends/charts?charts=fiber,trans,net_carbs,alcohol', '/foods/finder?n=fiber&source=recipes', '/foods/suggest', '/dashboard', '/trends/snapshots', '/foods/recipes/rcp-0024']) {
+    await go(p);
+    const all = await text(page.locator('#page'));
+    assert.doesNotMatch(all, /≤ |≥ 0(?![.,\d])|≥ 0\.0*(?![\d])|\d n\/a|\d not reported|\d days? partial/, p);
+    assert.equal(await page.locator('#page .na').count(), 0, p + ': no badge for a gap');
+  }
+  // How many is said where one nutrient is opened, and the rule once, in Support.
+  await go('/trends/charts?charts=fiber');
+  assert.match(await text(page.locator('.chart-note:visible')), /^On \d+ days? some foods do not report it/);
+  await go('/diary/' + DAY);
+  await act(page.locator('.footnote').getByRole('link', {name: 'When does it stand there?'}));
+  assert.equal(at(), '/support?topic=missing-values');
+  assert.match(await text(page.locator('#page')), /hold 10% or more of the energy/);
+});
+
+test('net carbs have their chart: from the report and in the list, with the target of the split', async () => {
+  await go('/trends/report');
+  await act(page.locator('.report-table').getByRole('link', {name: 'Net Carbs', exact: true}));
+  const chart = page.locator('[data-chart="net_carbs"]');
+  assert.equal(await text(chart.locator('h2')), 'Net Carbs');
+  const n = (await agent('reports.summary', {last_days: 28, nutrients: ['net_carbs']})).nutrients[0];
+  assert.match(await text(chart.locator('.chart-detail')), new RegExp('^Average ' + Math.round(n.average) + ' g a day · '));
+  assert.ok(await chart.locator('.chart-limit').count() > 0, 'the grams of the split are a line in it');
+  await act(chart.getByRole('button', {name: 'Remove the Net Carbs chart'}));
+  const add = page.getByLabel('Add a chart');
+  assert.deepEqual(await add.locator('optgroup[label="Carbohydrates"] option').evaluateAll(l => l.slice(0, 2).map(o => o.textContent)), ['Carbs', 'Net Carbs']);
+  await add.selectOption('net_carbs');
+  await idle(page);
+  assert.equal(await chart.count(), 1);
+  assert.match(at(), /charts=net_carbs/);
+});
+
+test('a person who counts net carbs without a split sees carbs with their target on the first card', async () => {
+  const other = await startMorselog({user: 'chicago-deshawn-harris'}), mine = await openPage(await browser.newContext({viewport: {width: 390, height: 844}}));
+  try {
+    await mine.goto(other.accessUrl);
+    await idle(mine);
+    const last = (await other.agent.call(T('account.get'))).last_date, day = await other.agent.call(T('diary.get'), {date: last}), row = day.targets.rows.find(r => r.nutrient === 'carbs');
+    assert.equal(day.macros.carbs_as, 'net');
+    assert.equal(day.macros.carbs.target, null, 'no split');
+    await visit(mine, other.url, '/diary/' + last);
+    const carbs = await text(mine.locator('.macro').nth(2));
+    assert.match(carbs, new RegExp('^Carbs ' + Number(day.totals.nutrients.carbs.toFixed(1)).toLocaleString('en-US') + ' / ' + (row.minimum ?? row.maximum).toLocaleString('en-US', {maximumFractionDigits: 1}) + ' g \\d+%$'));
+    assert.doesNotMatch(await text(mine.locator('.macro-bars')), /No target|Net Carbs/);
+  } finally { await mine.context().close(); await other.close(); }
+});
+
+test('the card under Nutrition Scores is about scores, and the report names all that has room', async () => {
+  await go('/diary/' + DAY);
+  const card = await text(page.locator('.score-row .gold-card'));
+  assert.match(card, /scores?/i);
+  assert.doesNotMatch(card, /coach/i);
+  await go('/trends/report');
+  assert.match(await text(page.locator('#page')), /energy, and the grams of a macro split, have 10% of room either way/);
+});
+
+test('the recipe editor shows what the saved recipe will say, cooked weight included, and refuses a weight that cannot be', async () => {
+  await reset();
+  const water = scope => scope.locator('.nt-table tr[data-nutrient="water"] td').nth(1), cooked = page.getByLabel('Weight of the cooked dish in grams');
+  await go('/foods/recipes/rcp-0015/edit');
+  const before = (await agent('recipes.get', {recipe_id: 'rcp-0015'})).recipe;
+  assert.equal(await text(water(page)), before.per_serving.water.toFixed(1) + ' g');
+  const weight = Math.round(before.raw_grams * 0.8);
+  // The sums come a moment after a change.
+  const settled = async () => { await page.waitForTimeout(900); await idle(page); };
+  await cooked.fill(String(weight));
+  await cooked.press('Tab');
+  await settled();
+  const shown = {water: await text(water(page)), protein: await text(page.locator('.nt-table tr[data-nutrient="protein"] td').nth(1)), serving: await text(page.locator('.facts-card .facts-serving'))};
+  await page.getByLabel('Servings in the recipe').fill('5');
+  await settled();
+  assert.notEqual(await text(water(page)), shown.water);
+  await page.getByLabel('Servings in the recipe').fill(String(before.servings));
+  await settled();
+  let since = mark(page);
+  await act(btn(page, 'SAVE CHANGES').first());
+  committed(since, 'recipes.update');
+  const saved = (await agent('recipes.get', {recipe_id: 'rcp-0015'})).recipe;
+  assert.equal(saved.cooked_grams, weight);
+  assert.ok(saved.per_serving.water < before.per_serving.water);
+  const page2 = {water: await text(water(page)), protein: await text(page.locator('.nt-table tr[data-nutrient="protein"] td').nth(1)), serving: await text(page.locator('.facts-card .facts-serving'))};
+  assert.deepEqual(page2, shown, 'the saved recipe says what the editor said');
+  await go('/foods/recipes/rcp-0015/edit');
+  assert.equal(await text(water(page)), shown.water, 'and so does the editor when it is opened again');
+
+  // "18" on the way to "1800" is not refused; 18 g, left like that, is.
+  const note = page.locator('.editor-row', {hasText: 'Cooked weight'}).locator('.editor-control > p');
+  await cooked.fill('');
+  await cooked.pressSequentially('18', {delay: 60});
+  assert.doesNotMatch(await text(note), /cannot weigh/);
+  await cooked.pressSequentially('00', {delay: 60});
+  await settled();
+  assert.doesNotMatch(await text(note), /cannot weigh/);
+  await cooked.fill('18');
+  await cooked.press('Tab');
+  await settled();
+  assert.match(await text(note), /do not boil away, so the cooked dish cannot weigh 18 g/);
+  assert.equal(await cooked.getAttribute('aria-invalid'), 'true');
+  since = mark(page);
+  await act(btn(page, 'SAVE CHANGES').first());
+  assert.equal(writesSince(page, since).length, 0, 'nothing is sent');
+  assert.match(await text(page.locator('.editor-card .form-error, .editor-card .inline-error').filter({hasText: 'cannot weigh'}).first()), /cannot weigh 18 g/);
+  await cooked.fill(String(weight));
+  await cooked.press('Tab');
+  await settled();
+  assert.equal(await text(water(page)), shown.water);
+  await reset();
+});
+
+test('an archived custom food and an archived meal are listed apart and can be brought back', async () => {
+  await reset();
+  const cases = [
+    ['/foods/custom', 'data-food-id', '/foods/custom/', 'foods.restore_custom', /Back to your custom foods/, async () => (await agent('foods.search', {query: '', scope: 'custom', include_archived: true, limit: 50})).items],
+    ['/foods/meals', 'data-meal-id', '/foods/meals?meal=', 'meals.restore', /Back to your meals/, async () => (await agent('meals.list', {include_archived: true})).meals]
+  ];
+  for (const [list, attr, one, tool, home, read] of cases) {
+    const all = await read(), had = all.filter(x => x.status === 'archived').length, id = all.find(x => x.status === 'active').id, name = all.find(x => x.id === id).name, row = page.locator('.list-row[' + attr + '="' + id + '"]');
+    const open = page.getByRole('link', {name: /^Show the (archived one|\d+ archived ones)$/});
+    await go(list);
+    assert.equal(await open.count(), had ? 1 : 0, list);
+    assert.equal(await row.count(), 1);
+    await go(one + id);
+    await act(btn(page, 'Archive'));
+    const ask = dlg('Archive ' + name + '?');
+    assert.match(await text(ask), /You can bring it back from the list of archived/);
+    await act(btn(ask, 'Archive'));
+    await go(list);
+    assert.equal(await row.count(), 0, name + ' is off the list');
+    await act(open);
+    assert.match(at(), /archived=1/);
+    assert.equal(await page.locator('.list-row').count(), had + 1);
+    assert.ok(await page.getByRole('link', {name: home}).isVisible());
+    await act(row);
+    assert.match(await text(page.locator('.banner')), /is archived/);
+    const since = mark(page);
+    await act(btn(page, 'Restore'));
+    committed(since, tool);
+    assert.equal(await btn(page, 'Archive').count(), 1);
+    await go(list);
+    assert.equal(await row.count(), 1, name + ' is back');
+  }
+  await reset();
+});
+
+test('a weight far from the last one is asked about before it is saved', async () => {
+  await reset();
+  const ask = dlg('Is this right?'), d = dlg('Add Biometric'), last = async () => (await agent('biometrics.list', {from: TODAY, to: TODAY, kind: 'weight'})).readings;
+  const had = (await last()).length;
+  await go('/diary/' + TODAY + '?add=biometric&kind=weight');
+  const value = d.getByLabel('Weight', {exact: true}), since = mark(page);
+  await d.getByLabel('Unit', {exact: true}).selectOption('kg');
+  await value.fill('149');
+  await act(btn(d, 'ADD TO DIARY'));
+  assert.match(await text(ask), /149 kg is \d+% more than the last weight, .* on November 18/);
+  await act(btn(ask, 'Change it'));
+  assert.equal((await last()).length, had, 'nothing is saved');
+  assert.equal(await value.inputValue(), '149');
+  await d.getByLabel('Unit', {exact: true}).selectOption('lb');
+  await act(btn(d, 'ADD TO DIARY'));
+  assert.equal(await ask.count(), 0, '149 lb is what this person weighs');
+  const w = committed(since, 'biometrics.add');
+  assert.equal(w.args.confirmed, undefined);
+  // A right number that is far off is saved after a yes; so is a correction.
+  await act(page.locator('[data-reading-id="' + w.result.reading.id + '"]').first());
+  const e = dlg('Edit Biometric'), two = mark(page);
+  await e.getByLabel('Weight', {exact: true}).fill('201');
+  await act(btn(e, 'SAVE'));
+  await act(btn(ask, 'Save it'));
+  assert.equal(committed(two, 'biometrics.update').args.confirmed, true);
+  assert.equal((await last()).find(r => r.id === w.result.reading.id).values.weight, 201);
+  await reset();
 });
 
 test('the words a page could show are clean in the source too', () => {

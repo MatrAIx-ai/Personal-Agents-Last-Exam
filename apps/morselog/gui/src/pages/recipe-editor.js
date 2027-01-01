@@ -47,16 +47,18 @@ export async function recipeEditorPage(ctx) {
     return el;
   };
   const name = text('Recipe name', draft.name, v => { draft.name = v; title.textContent = v.trim() || 'New recipe'; }, {maxlength: '200', placeholder: 'e.g. Sunday lentil stew'});
-  const count = text('Servings in the recipe', draft.servings, v => { draft.servings = v; sync(); }, {type: 'number', step: 'any', min: '0', class: 'num-input'});
-  const weight = text('Weight of one serving in grams', draft.weight, v => { draft.weight = v; sync(); }, {type: 'number', step: 'any', min: '0', class: 'num-input'});
+  const count = text('Servings in the recipe', draft.servings, v => { draft.servings = v; sync(); list.refresh(300); }, {type: 'number', step: 'any', min: '0', class: 'num-input'});
+  const weight = text('Weight of one serving in grams', draft.weight, v => { draft.weight = v; sync(); list.refresh(300); }, {type: 'number', step: 'any', min: '0', class: 'num-input'});
   const label = text('Serving name', draft.serving_name, v => { draft.serving_name = v; sync(); }, {maxlength: '60', placeholder: 'serving'});
-  const cooked = text('Weight of the cooked dish in grams', draft.cooked, v => { draft.cooked = v; sync(); }, {type: 'number', step: 'any', min: '0', class: 'num-input', placeholder: 'optional'}), cookedNote = h('p', {class: 'form-note'});
+  const cooked = text('Weight of the cooked dish in grams', draft.cooked, v => { draft.cooked = v; refused = null; sync(); list.refresh(800); }, {type: 'number', step: 'any', min: '0', class: 'num-input', placeholder: 'optional'}), cookedNote = h('p', {class: 'form-note'});
   const tags = text('Tags', draft.tags, v => { draft.tags = v; }, {maxlength: '320', placeholder: 'e.g. dinner, quick'});
   const note = h('textarea', {class: 'note-input', rows: '4', maxlength: '2000', 'aria-label': 'Notes', value: draft.note, placeholder: 'Steps, swaps, where the recipe is from…'});
   note.addEventListener('input', () => { draft.note = note.value; touch(); });
+  // A cooked weight that cannot be is refused once the typing has stopped, or when the field is left: "18" may become "1800".
+  cooked.addEventListener('change', () => list.refresh());
   const basis = [['count', 'By number of servings'], ['weight', 'By weight']].map(([v, t]) => {
     const el = h('input', {type: 'radio', name: 'basis', value: v, checked: draft.basis === v});
-    el.addEventListener('change', () => { draft.basis = v; touch(); sync(); });
+    el.addEventListener('change', () => { draft.basis = v; touch(); sync(); list.refresh(); });
     return h('label', {class: 'choice'}, el, t);
   });
   const countField = field('Servings in the recipe', count), weightField = field('Weight of one serving (g)', weight), sizeNote = h('p', {class: 'form-note'});
@@ -77,14 +79,21 @@ export async function recipeEditorPage(ctx) {
   drawSizes();
 
   // ---- ingredients and live nutrition ----
-  let totals = null, whole = false, style = 'current';
+  let totals = null, refused = null, whole = false, style = 'current';      // `refused`: why the cooked weight cannot be
   const styleSel = select(LABEL_STYLES, style, {'aria-label': 'Label style'});
   styleSel.addEventListener('change', () => { style = styleSel.value; sync(); });
   const labelBox = h('div', {class: 'editor-facts-label', 'aria-live': 'off'}), panel = h('div', {class: 'editor-nutrition', 'aria-live': 'off'});
   const list = foodList({rows: draft.rows, empty: 'No ingredients yet. Press ADD INGREDIENTS to search for the first one.', onChange: () => { touch(); sync(); },
-    onTotals: t => { totals = t; sync(); }});
+    // What a recipe comes to is one sum, for this page and for the saved recipe. An unusable number of servings shows the whole recipe.
+    sums: async items => {
+      const n = servings(dish(list.grams())), makes = n >= FEWEST && n <= MOST ? Number(n.toPrecision(8)) : 1;
+      return {...await read('recipes.preview', {ingredients: items, servings: makes, cooked_grams: cookedGrams()}), makes};
+    },
+    onTotals: t => { totals = t; refused = null; sync(); },
+    onRefused: e => { if (e.code !== 'implausible_value') return false; refused = e.message; sync(); return true; }});
   // What the dish weighs: once cooked, when that is given, or its ingredients together.
-  const dish = raw => (Number(draft.cooked) > 0 ? Number(draft.cooked) : raw), total = () => (totals && totals.total_grams ? dish(totals.total_grams) : 0), weightText = grams => grouped(grams, 1) + ' g';
+  const cookedGrams = () => (Number(draft.cooked) > 0 && Number(draft.cooked) <= MOST_COOKED ? Number(draft.cooked) : null);
+  const dish = raw => cookedGrams() ?? raw, total = () => (totals && totals.raw_grams ? dish(totals.raw_grams) : 0), weightText = grams => grouped(grams, 1) + ' g';
   // By weight, a serving of the whole recipe as the page writes it (430 g for 429.96 g) is one serving.
   const servings = (all = total()) => { const w = Number(draft.weight); return draft.basis === 'count' ? Number(draft.servings) : !(w > 0) ? 0 : Math.abs(w - all) < 0.06 ? 1 : all / w; };
   // What is wrong with the serving, or null.
@@ -98,11 +107,16 @@ export async function recipeEditorPage(ctx) {
   function sync() {
     countField.hidden = draft.basis !== 'count'; weightField.hidden = draft.basis !== 'weight';
     const n = servings(), wrong = total() > 0 && servingProblem(), ok = total() > 0 && !wrong;
-    cookedNote.textContent = totals && totals.total_grams ? 'The ingredients weigh ' + weightText(totals.total_grams) + ' together.' : 'Without it, the dish weighs what its ingredients weigh.';
+    cookedNote.textContent = refused || (totals && totals.raw_grams ? 'The ingredients weigh ' + weightText(totals.raw_grams) + ' together.' : 'Without it, the dish weighs what its ingredients weigh.');
+    cookedNote.className = refused ? 'inline-error' : 'form-note';
+    cooked.setAttribute('aria-invalid', String(!!refused));
     sizeNote.textContent = !total() ? 'The weight of a serving follows from the ingredients.' : wrong ? wrong
       : draft.basis === 'count' ? 'One ' + unitName() + ' weighs ' + weightText(total() / n) + '.' : 'The recipe makes ' + num(n, 2) + ' × ' + weightText(Number(draft.weight)) + '.';
+    if (refused) { for (const box of [labelBox, panel]) clear(box, h('p', {class: 'detail-empty'}, 'The nutrition appears here once the cooked weight fits the ingredients.')); return; }
     if (!totals) { for (const box of [labelBox, panel]) clear(box, h('p', {class: 'detail-empty'}, draft.rows.length ? 'Working out the nutrition…' : 'The nutrition appears here once there is an ingredient.')); return; }
-    const amounts = ofSums(totals.nutrients, totals.missing, totals.items.length, whole || !ok ? 1 : 1 / n, 'ingredients');
+    // The sums are for one of `makes` servings; until those for a new number of servings come, they are shared out here.
+    const share = whole || !ok ? totals.makes : totals.makes / n;
+    const amounts = ofSums(Object.fromEntries(Object.entries(totals.per_serving).map(([id, v]) => [id, v === null ? null : v * share])), totals, totals.items.length, 'ingredients');
     const pick = (v, t) => h('button', {type: 'button', class: 'seg', 'aria-pressed': String(whole === v), disabled: !v && !ok, onclick: () => { whole = v; sync(); }}, t);
     const serving = whole || !ok ? 'whole recipe (' + weightText(total()) + ')' : '1 ' + unitName() + ' (' + weightText(total() / n) + ')';
     clear(labelBox, factsLabel({title: 'Nutrition Facts', serving, amounts, style, grams: whole || !ok ? total() : total() / n}));
@@ -126,6 +140,7 @@ export async function recipeEditorPage(ctx) {
     if (!draft.rows.length) return problem('Add at least one ingredient.', addBtn);
     if (!draft.rows.every(rowOk)) return problem('Every ingredient needs an amount above 0 and no more than 10,000.', list.el.querySelector('[aria-invalid="true"]'));
     if (draft.cooked !== '' && !(Number(draft.cooked) > 0 && Number(draft.cooked) <= MOST_COOKED)) return problem('The cooked dish must weigh more than 0 g and at most 100,000 g. Leave it empty if you did not weigh it.', cooked, 'invalid_amount');
+    if (refused) { cookedNote.textContent = ''; return problem(refused, cooked, 'implausible_value'); }
     const words = tagsOf(draft.tags);
     if (!words) return problem(TAG_RULE, tags);
     const wrong = servingProblem(all);

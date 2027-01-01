@@ -58,7 +58,7 @@ One row can hold several controls.
 | Banner | Repeating items due: LOG ITEMS, dismiss | The same | Built | | diary.mhtml |
 | Energy | Consumed, expenditure, remaining rings; switch to numbers; target bars; consumed or remaining | The same | Built | | diary.mhtml |
 | Energy | Third ring: remaining or balance | Display Settings and Targets | Built | | targets.mhtml |
-| Nutrients | Nutrition Scores: all targets, and scores by area (Gold) | The same rings; the areas are open | Built | The Gold card beside them offers what this account lacks, a free conversation with the coach | diary.mhtml |
+| Nutrients | Nutrition Scores: all targets, and scores by area (Gold) | The same rings; the areas are open | Built | The Gold card beside them is about scores and says which ones stand here | diary.mhtml |
 | Nutrients | Key nutrients as rings, up to eight | The same; chosen in Display Settings | Built | | diary.mhtml |
 | Nutrients | Tables: general, carbohydrates, lipids, protein, vitamins, minerals | The same, 94 nutrients | Built | | diary.mhtml |
 | Nutrients | Nutrient balances (seven bars) | The same seven | Built | Few open sources report oxalate, so that bar often says so | diary.mhtml |
@@ -83,7 +83,7 @@ One row can hold several controls.
 | Add Food | Show score details | The same switch: each nutrient score now and with this amount added | Built | What theirs shows is not captured | add-food.mhtml *(hidden)* |
 | Add Exercise | Pick an activity, minutes, energy burned; one's own | 1,111 activities of the 2024 Compendium, and custom ones | Built | Cronometer's own list may not be collected | diary.mhtml *(hidden)* |
 | Add Biometric | MOST RECENT, BROWSE ALL, search, categories Body, Cardio, Labs, Mental | The same | Built | 41 measures; the full list of theirs is not captured | biometrics.mhtml |
-| Add Biometric | Value, unit, date and time | The same | Built | | biometrics.mhtml |
+| Add Biometric | Value, unit, date and time | The same; a weight far from the last one is asked about before it is saved | Built | | biometrics.mhtml |
 | Add Biometric | ADD CUSTOM BIOMETRIC, delete it (Gold) | The same; "delete" archives it, so old readings keep their name | Built | | biometrics.mhtml *(hidden)* |
 | Add Biometric | Bristol stool scale | "Bristol Stool Type", 1 to 7 | Built | The picture guide is a line of words | biometrics.mhtml *(hidden)* |
 | Add Biometric | Diary group of a reading | The same choice; the reading then stands under that meal | Built | | biometrics.mhtml *(hidden)* |
@@ -119,7 +119,7 @@ One row can hold several controls.
 | Recipe editor | Add ingredients; amount, unit, energy, weight; order; remove | The same | Built | | recipe-editor.mhtml |
 | Recipe editor | Serving based or weight based; serving name; servings | The same | Built | | recipe-editor.mhtml |
 | Recipe editor | Advanced serving sizes | "More serving sizes" | Built | | recipe-editor.mhtml |
-| Recipe editor | Cooked recipe weight | "Cooked weight" | Built | Values per 100 g and the serving's weight follow it | recipe-editor.mhtml *(hidden)* |
+| Recipe editor | Cooked recipe weight | "Cooked weight" | Built | Values per 100 g, the water and the serving's weight follow it, in the editor as in the saved recipe; a weight below what cannot boil away is refused | recipe-editor.mhtml *(hidden)* |
 | Recipe editor | Notes | The same | Built | | recipe-editor.mhtml *(hidden)* |
 | Recipe editor | Tags | The same | Built | | recipe-editor.mhtml *(hidden)* |
 | Recipe editor | Category | A tag | Other way | | recipe-editor.mhtml *(hidden)* |
@@ -129,11 +129,11 @@ One row can hold several controls.
 | Recipe editor | Embed the label as HTML | "COPY AS HTML" | Built | Without a link to a web site | recipe-editor.mhtml *(hidden)* |
 | Recipe editor | Serving or full recipe; tables of all nutrients; energy by source | The same | Built | | recipe-editor.mhtml |
 | Recipe editor | Add to diary | "Log this recipe" on the recipe's page | Built | | recipe-editor.mhtml |
-| Custom Foods | List, search, sort, CREATE FOOD | The same | Built | | custom-foods.mhtml |
+| Custom Foods | List, search, sort, CREATE FOOD | The same; archived foods have a list of their own and can be restored | Built | | custom-foods.mhtml |
 | Custom food | Name, category, serving, nutrients per serving, notes on what is missing | The same | Built | Impossible weights are refused | custom-foods.mhtml *(hidden)* |
 | Custom food | Tags of a custom food | The same; the page can be narrowed to one tag | Built | | custom-foods.mhtml *(hidden)* |
 | Custom food | Barcodes, translations of a custom food | "ADD A BARCODE" and "ADD A TRANSLATION", each with an answer | Entry point | The same reasons as for a recipe | custom-foods.mhtml *(hidden)* |
-| Custom Meals | List, create, from the diary, log | The same | Built | Not captured | menu only |
+| Custom Meals | List, create, from the diary, log | The same; archived meals have a list of their own and can be restored | Built | Not captured | menu only |
 | Repeat Items | List, weekdays, dates, log what is due | The same | Built | Not captured | menu only |
 | Suggest Food | Foods that fill the day's gaps | The same | Built | Not captured | menu only |
 | Ask the Oracle | Foods with most or least of a nutrient | The same | Built | Not captured | menu only |
@@ -174,7 +174,7 @@ Each exists and works. Their controls follow the menu's name, the hidden panels 
 
 | Page | Ours | Status | Capture |
 | :--- | :--- | :--- | :--- |
-| Trends → Charts | Energy, macros, any nutrient, any biometric; 7 days to a year; as a table | Built | not captured |
+| Trends → Charts | Energy, macros, net carbs, any nutrient, any biometric; 7 days to a year; as a table | Built | not captured |
 | Trends → Nutrition Report | Averages against the targets, days under and over, scores, balances; completed days only or all | Built | not captured |
 | Trends → Print Report | A sheet of the chosen parts, printed by the browser | Built | not captured |
 | Trends → Snapshots | Two days or two periods side by side, with the change between them; it says why there are no photos | Built | not captured |

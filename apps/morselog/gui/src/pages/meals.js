@@ -8,7 +8,7 @@ import {pageForms} from '../forms.js';
 import {fieldProblem, changed} from '../form-problem.js';
 import {mealName} from '../meta.js';
 import {num, grouped, foodName, instantDay, unitText, mealWeight, dateMedium, dateDay, isDate} from '../format.js';
-import {listPage} from './foods.js';
+import {listPage, countText, archivedLink, archivedBanner, explainRestore} from './foods.js';
 import {factsLabel, nutrientTables, energySplit, ofSums} from '../nutrition.js';
 import {foodList, toRow, fromPick, toItem, rowOk} from '../food-list.js';
 import {sourceBadge, kindLabel} from '../food-search.js';
@@ -35,7 +35,9 @@ export async function mealsPage(ctx) {
     return ctx.query.get('edit') && meal.status === 'active' ? mealEditor(ctx, meal) : mealDetail(ctx, meal);
   }
   const q = (ctx.query.get('q') || '').trim(), sort = ['name', 'name_desc'].includes(ctx.query.get('sort')) ? ctx.query.get('sort') : 'recent';
-  const {meals} = await read('meals.list', q ? {query: q} : {});
+  // ?archived=1 shows the meals that were put away, to look at or to bring back.
+  const is = status => x => x.status === status, away = (await read('meals.list', {include_archived: true})).meals.filter(is('archived')).length, old = ctx.query.get('archived') === '1' && away > 0;
+  const meals = (await read('meals.list', {...(q ? {query: q} : {}), ...(old ? {include_archived: true} : {})})).meals.filter(is(old ? 'archived' : 'active'));
   if (sort !== 'recent') meals.sort((a, b) => (sort === 'name' ? 1 : -1) * a.name.localeCompare(b.name, 'en'));
   const rows = meals.map(x => link('/foods/meals?meal=' + x.id, {class: 'list-row', role: 'listitem', dataset: {mealId: x.id}}, h('span', {class: 'row-main'}, h('span', {class: 'row-name'}, x.name),
     h('span', {class: 'row-sub'}, x.item_count + (x.item_count === 1 ? ' food' : ' foods') + ' · ' + grouped(x.energy) + ' kcal · updated ' + instantDay(x.updated_at)))));
@@ -43,23 +45,24 @@ export async function mealsPage(ctx) {
     actions: [link('/foods/meals?new=1', {class: 'btn btn-text'}, 'CREATE MEAL'),
       h('button', {type: 'button', class: 'btn btn-text', onclick: async () => openSaveMeal({date: await todayOf(), refresh: () => ctx.refresh(), done: x => ctx.navigate('/foods/meals?meal=' + x.id)})}, 'FROM THE DIARY')],
     searchLabel: 'Search custom meals', searchHint: 'Find a meal by name…', listLabel: 'Your meals', empty: 'You have no saved meals yet. Create one, or save a meal you have already logged.',
-    foot: meals.length + (meals.length === 1 ? ' meal' : ' meals') + (q ? (meals.length === 1 ? ' matches' : ' match') + ' “' + q + '”' : '') + '.'});
+    foot: [countText(meals.length, meals.length, old ? 'archived meal' : 'meal', old ? 'archived meals' : 'meals', q), ' ', archivedLink('/foods/meals', old, away, 'meals')]});
   return {title: 'Custom Meals', node};
 }
 
 async function mealDetail(ctx, meal) {
-  const form = pageForms(() => ctx.refresh())(() => node), archived = meal.status === 'archived', amounts = ofSums(meal.nutrients, meal.missing, meal.items.length), today = await todayOf();
+  const form = pageForms(() => ctx.refresh())(() => node, {explain: explainRestore('meal')}), archived = meal.status === 'archived', amounts = ofSums(meal.nutrients, meal, meal.items.length), today = await todayOf();
   const archive = async () => {
-    if (!await confirm({title: 'Archive ' + meal.name + '?', text: 'It is no longer offered. Foods already logged from it stay in the diary.', yes: 'Archive', danger: true})) return;
+    if (!await confirm({title: 'Archive ' + meal.name + '?', text: 'It is no longer offered. Foods already logged from it stay in the diary. You can bring it back from the list of archived meals.', yes: 'Archive', danger: true})) return;
     await form.submit('meals.archive', {meal_id: meal.id}, async () => { toast('Archived ' + meal.name); await ctx.navigate('/foods/meals'); });
   };
+  const restore = () => form.submit('meals.restore', {meal_id: meal.id}, async () => { toast('Restored ' + meal.name); await ctx.refresh(); });
   const node = h('div', {class: 'detail-page'}, back(),
     h('div', {class: 'detail-head'}, h('div', {class: 'detail-titles'}, h('h1', {class: 'page-title'}, meal.name, archived ? h('span', {class: 'badge badge-muted'}, 'Archived') : null),
       h('p', {class: 'page-desc'}, meal.item_count + (meal.item_count === 1 ? ' food' : ' foods') + ' · ' + mealWeight(meal.grams) + ' · ' + grouped(meal.energy) + ' kcal · updated ' + instantDay(meal.updated_at))),
     archived ? null : h('div', {class: 'detail-actions'}, link('/foods/meals?meal=' + meal.id + '&edit=1', {class: 'btn'}, icon('edit', 'icon inline-icon'), 'Edit meal'),
       h('button', {type: 'button', class: 'btn btn-danger-ghost', onclick: archive}, 'Archive'),
       h('button', {type: 'button', class: 'btn btn-primary', onclick: () => openLogMeal({meal, today, refresh: () => ctx.refresh()})}, 'Log this meal'))),
-    archived ? h('p', {class: 'banner banner-info'}, icon('lock', 'icon inline-icon'), 'This meal is archived, so it cannot be logged or changed.') : null, form.el,
+    archived ? archivedBanner('meal', restore) : null, form.el,
     h('div', {class: 'detail-grid'}, factsLabel({title: 'Nutrition Facts', serving: '1 meal (' + mealWeight(meal.grams) + ')', amounts}), h('div', {class: 'detail-col'},
       h('section', {class: 'card'}, h('h2', {class: 'card-title'}, 'Foods'), h('div', {class: 'table-scroll'}, h('table', {class: 'data-table ingredients'},
         h('thead', {}, h('tr', {}, h('th', {}, 'Description'), h('th', {class: 'fl-src'}, 'Source'), h('th', {class: 'num'}, 'Amount'), h('th', {}, 'Unit'), h('th', {class: 'num'}, 'Energy'))),
@@ -84,7 +87,7 @@ function mealEditor(ctx, meal) {
   name.addEventListener('input', () => { draft.name = name.value; touch(); });
   const panel = h('div', {class: 'editor-nutrition'});
   const show = t => {
-    const amounts = t && ofSums(t.nutrients, t.missing, t.items.length);
+    const amounts = t && ofSums(t.nutrients, t, t.items.length);
     panel.replaceChildren(...(t ? [h('div', {class: 'editor-facts'}, factsLabel({title: 'Nutrition Facts', serving: '1 meal (' + mealWeight(t.total_grams) + ')', amounts}), h('div', {class: 'editor-more'}, h('h3', {class: 'sub-title'}, 'Energy by source'), energySplit(amounts),
       h('details', {class: 'fd-all'}, h('summary', {}, 'All nutrients'), nutrientTables(amounts))))] : [h('p', {class: 'detail-empty'}, 'The nutrition appears here once there is a food.')]));
   };

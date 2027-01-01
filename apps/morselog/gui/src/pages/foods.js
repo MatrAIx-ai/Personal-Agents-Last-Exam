@@ -20,9 +20,9 @@ const SORTS = [['recent', 'Last changed first'], ['name', 'Name, A to Z'], ['nam
 const LIMIT = 50;
 const sortOf = ctx => SORTS.some(([v]) => v === ctx.query.get('sort')) ? ctx.query.get('sort') : 'recent';
 
-async function listRead(ctx, scope) {
+async function listRead(ctx, scope, more = {}) {
   const q = (ctx.query.get('q') || '').trim(), sort = sortOf(ctx);
-  const r = await read('foods.search', {query: q, scope, sort, limit: LIMIT});
+  const r = await read('foods.search', {query: q, scope, sort, limit: LIMIT, ...more});
   return {q, sort, items: r.items, total: r.total};
 }
 
@@ -56,8 +56,25 @@ export function countText(total, shown, one, many, q) {
     (q ? (total === 1 ? ' matches' : ' match') + ' “' + q + '”' : '') + '.';
 }
 
+// The end of a list: the way to the archived ones (?archived=1 on the same page), and back from them.
+export const archivedLink = (path, old, n, what) => (old ? link(path, {class: 'link-btn'}, 'Back to your ' + what)
+  : n ? link(path + '?archived=1', {class: 'link-btn'}, 'Show ' + (n === 1 ? 'the archived one' : 'the ' + n + ' archived ones')) : null);
+// Brings an archived food, recipe or meal back; its name may be taken by now.
+const NAME_TAKEN = what => 'Another ' + what + ' has this name now. Rename that one first, then restore this one.';
+export const explainRestore = what => (e, name) => (/\.restore/.test(name) && e.code === 'duplicate_name' ? NAME_TAKEN(what) : null);
+export const archivedBanner = (what, restore) => h('div', {class: 'banner banner-info'}, icon('lock', 'icon inline-icon'), h('span', {}, 'This ' + what + ' is archived. It stays on past diary days, and it cannot be logged or changed until you restore it.'),
+  h('button', {type: 'button', class: 'btn btn-small', onclick: restore}, 'Restore'));
+
 export async function customFoodsPage(ctx) {
-  const {q, sort, items, total} = await listRead(ctx, 'custom');
+  const count = async more => (await read('foods.search', {query: '', scope: 'custom', limit: 1, ...more})).total, away = await count({include_archived: true}) - await count({}), old = ctx.query.get('archived') === '1' && away > 0;
+  const found = await listRead(ctx, 'custom', old ? {include_archived: true} : {}), {q, sort} = found;
+  let {items, total} = found;
+  if (old) {
+    // One search gives at most LIMIT rows; the same list from its other end finds an archived food that came after them.
+    if (total > LIMIT) items.push(...(await listRead(ctx, 'custom', {include_archived: true, sort: sort === 'name' ? 'name_desc' : 'name'})).items.filter(x => !items.some(y => y.id === x.id)));
+    items = items.filter(x => x.status === 'archived');
+    total = items.length;
+  }
   const rows = items.map(f => link('/foods/custom/' + f.id, {class: 'list-row', role: 'listitem', dataset: {foodId: f.id}},
     icon(foodIcon(f), 'food-icon'),
     h('span', {class: 'row-main'}, h('span', {class: 'row-name'}, f.name),
@@ -66,7 +83,7 @@ export async function customFoodsPage(ctx) {
     actions: h('button', {type: 'button', class: 'btn btn-text', onclick: () => openCustomFood({refresh: () => ctx.refresh(), navigate: ctx.navigate})}, 'CREATE FOOD'),
     searchLabel: 'Search custom foods', searchHint: 'Find a custom food by name…', listLabel: 'Your custom foods',
     empty: 'You have no custom foods yet. Create one from a nutrition label.',
-    foot: countText(total, items.length, 'custom food', 'custom foods', q) + ' Archived foods stay on the diary days they were logged on and are not listed.'});
+    foot: [countText(total, items.length, old ? 'archived food' : 'custom food', old ? 'archived foods' : 'custom foods', q), ' ', archivedLink('/foods/custom', old, away, 'custom foods')]});
   return {title: 'Custom Foods', node};
 }
 
@@ -88,7 +105,7 @@ export async function recipesPage(ctx) {
     searchLabel: 'Search recipes', searchHint: 'Find a recipe by name…', listLabel: 'Your recipes',
     empty: 'You have no recipes yet. Create one from its ingredients, or import one you have written down.',
     foot: [countText(total, items.length, old ? 'archived recipe' : 'recipe', old ? 'archived recipes' : 'recipes', q), ' ',
-      old ? link('/foods/recipes', {class: 'link-btn'}, 'Back to your recipes') : away.length ? link('/foods/recipes?archived=1', {class: 'link-btn'}, 'Show ' + (away.length === 1 ? 'the archived one' : 'the ' + away.length + ' archived ones')) : null]});
+      archivedLink('/foods/recipes', old, away.length, 'recipes')]});
   if (used.length && !old) node.querySelector('.list-tools').after(h('p', {class: 'tag-row'}, 'Tags: ', used.map(t => link('/foods/recipes' + (same(t, tag) ? '' : '?tag=' + encodeURIComponent(t)), {class: 'tag', 'aria-current': same(t, tag) ? 'true' : null}, t))));
   node.classList.add('recipes-page');
   node.querySelector('.card').before(goldCard({picture: 'gold-recipe', title: 'Bring in recipes with Gold', text: 'Gold reads a recipe straight from its web page. Here you can paste the text of any recipe instead.'}));
@@ -123,12 +140,13 @@ export async function customFoodPage(ctx) {
   try { food = (await read('foods.get', {food_id: ctx.params.id})).food; }
   catch (e) { if (e.code === 'not_found') return missingFood(ctx); throw e; }
   if (food.kind !== 'custom') return missingFood(ctx);
-  const archived = food.status === 'archived', held = measureOf(food, food.serving.amount, food.serving.unit), form = pageForms(() => ctx.refresh())(() => node);
+  const archived = food.status === 'archived', held = measureOf(food, food.serving.amount, food.serving.unit), form = pageForms(() => ctx.refresh())(() => node, {explain: explainRestore('custom food')});
   const starred = (await read('foods.search', {source: 'favorites', query: food.name, limit: LIMIT})).items.some(i => i.id === food.id);
   const archive = async () => {
-    if (!await confirm({title: 'Archive ' + food.name + '?', text: 'It stays on the diary days it was logged on, but it can no longer be logged, copied or changed.', yes: 'Archive', danger: true})) return;
+    if (!await confirm({title: 'Archive ' + food.name + '?', text: 'It stays on the diary days it was logged on, but it can no longer be logged, copied or changed. You can bring it back from the list of archived foods.', yes: 'Archive', danger: true})) return;
     await form.submit('foods.archive_custom', {food_id: food.id}, async () => { toast('Archived ' + food.name); await ctx.refresh(); });
   };
+  const restore = () => form.submit('foods.restore_custom', {food_id: food.id}, async () => { toast('Restored ' + food.name); await ctx.refresh(); });
   const node = h('div', {class: 'detail-page'},
     link('/foods/custom', {class: 'back-link'}, icon('chevron-left', 'icon inline-icon'), 'Custom Foods'),
     h('div', {class: 'detail-head'}, icon(foodIcon(food), 'food-icon-xl'),
@@ -142,7 +160,7 @@ export async function customFoodPage(ctx) {
         h('button', {type: 'button', class: 'btn', onclick: () => openRepeat({food, refresh: () => ctx.navigate('/foods/repeat')})}, 'Repeat…'),
         h('button', {type: 'button', class: 'btn btn-danger-ghost', onclick: archive}, 'Archive'),
         link('/diary?add=food&scope=custom&q=' + encodeURIComponent(food.name), {class: 'btn btn-primary'}, 'Log this food'))),
-    archived ? h('p', {class: 'banner banner-info'}, icon('lock', 'icon inline-icon'), 'This food is archived. It stays on past diary days and cannot be logged or edited.') : null,
+    archived ? archivedBanner('food', restore) : null,
     form.el,
     h('div', {class: 'detail-grid'}, factsLabel({title: 'Nutrition Facts', serving: portionText(food.serving), amounts: ofFood(food, held)}),
       h('div', {class: 'detail-col'}, nutrientsCard(ofFood(food, held), ofFood(food, {factor: 1}), 'In one serving, with the same values for 100 g.'), versionsCard(food.versions, food.version))));
@@ -153,7 +171,7 @@ export async function recipePage(ctx) {
   let recipe;
   try { recipe = (await read('recipes.get', {recipe_id: ctx.params.id})).recipe; }
   catch (e) { if (e.code === 'not_found') return missingRecipe(ctx); throw e; }
-  const archived = recipe.status === 'archived', form = pageForms(() => ctx.refresh())(() => node, {explain: (e, name) => (name === 'recipes.restore' && e.code === 'duplicate_name' ? 'Another recipe has this name now. Rename that one first, then restore this one.' : null)}), amounts = ofSums(recipe.per_serving, recipe.missing, recipe.ingredients.length, 1, 'ingredients');
+  const archived = recipe.status === 'archived', form = pageForms(() => ctx.refresh())(() => node, {explain: explainRestore('recipe')}), amounts = ofSums(recipe.per_serving, recipe, recipe.ingredients.length, 'ingredients');
   const starred = (await read('foods.search', {source: 'favorites', query: recipe.name, limit: LIMIT})).items.some(i => i.id === recipe.id);
   const archive = async () => {
     if (!await confirm({title: 'Archive ' + recipe.name + '?', text: 'It stays on the diary days it was logged on, but it can no longer be logged, changed or added to other recipes. You can bring it back from the list of archived recipes.', yes: 'Archive', danger: true})) return;
@@ -173,7 +191,7 @@ export async function recipePage(ctx) {
         link('/foods/recipes/' + recipe.id + '/edit', {class: 'btn'}, icon('edit', 'icon inline-icon'), 'Edit recipe'),
         h('button', {type: 'button', class: 'btn btn-danger-ghost', onclick: archive}, 'Archive'),
         link('/diary?add=food&scope=recipes&q=' + encodeURIComponent(recipe.name), {class: 'btn btn-primary'}, 'Log this recipe'))),
-    archived ? h('div', {class: 'banner banner-info'}, icon('lock', 'icon inline-icon'), h('span', {}, 'This recipe is archived. It stays on past diary days and cannot be logged or edited.'), h('button', {type: 'button', class: 'btn btn-small', onclick: restore}, 'Restore')) : null,
+    archived ? archivedBanner('recipe', restore) : null,
     newer && !archived ? h('p', {class: 'banner banner-info'}, icon('info', 'icon inline-icon'), h('span', {}, newer === 1 ? 'One ingredient has a newer version. ' : newer + ' ingredients have newer versions. ', 'This recipe keeps the versions it was saved with until you edit it.')) : null,
     form.el,
     h('div', {class: 'detail-grid'},
