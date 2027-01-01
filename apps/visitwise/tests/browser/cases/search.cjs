@@ -121,7 +121,8 @@ test('filters: each chip offers only values that find someone, with their count,
     await go(path);
     await act(page, chip('In-person/video'));
     const kinds = await page.locator('.filter-menu .filter-check').locator('visible=true').allInnerTexts();
-    assert.equal(kinds.length, 1 + fo.visit_types.filter(x => x.count).length, metro + ': only the kinds of visit someone offers: ' + kinds.join('|'));
+    const none = kinds.filter(k => / \(none on these dates\)$/.test(k.trim()));
+    assert.deepEqual([kinds.length - none.length, kinds.length], [1 + fo.visit_types.filter(x => x.count).length, 3], metro + ': a kind of visit nobody has on these dates says so: ' + kinds.join('|'));
     await page.keyboard.press('Escape');
     await go(path);
     await act(page, chip(/^More filters/));
@@ -147,23 +148,27 @@ test('filters: each chip offers only values that find someone, with their count,
   noNewErrors(e0);
 });
 
-test('places: a name several cities share is asked, a borough is found, a suburb with nobody listed says so, and nonsense is explained', async () => {
+test('places: away from home a name several cities share is asked, a borough is found, and nonsense is explained', async () => {
   await fresh();
-  const {page} = kit, e0 = errorsMark(), refused = await call('search', {city: 'Glendale'});
-  assert.equal(refused.status, 'ambiguous_place');
-  const names = [...refused.message.matchAll(/Glendale, [A-Z]{2}/g)].map(x => x[0]);
+  const {page} = kit, e0 = errorsMark();
+  // Nobody at home in Los Angeles has an Arlington; several other cities do. (At home, the near one is taken: cases/walk.cjs.)
+  let name = '', refused = null;
+  for (const x of ['Arlington', 'Aurora', 'Bellaire', 'Chelsea', 'Midway', 'Oak Park', 'Evanston', 'Riverside']) { const r = await call('search', {city: x}); if (r.status === 'ambiguous_place') { name = x; refused = r; break; } }
+  assert.ok(refused, 'a name that two other cities have');
+  const names = [...new Set([...refused.message.matchAll(new RegExp(name + ', [A-Z]{2}', 'g'))].map(x => x[0]))];
   await go('/');
-  await field('City, state or ZIP').fill('Glendale');
+  await field('City, state or ZIP').fill(name);
   await act(page, find());
   assert.equal(pathOf(), '/', 'the page asks before it searches');
   const asked = await page.getByRole('option').locator('visible=true').allInnerTexts();
-  assert.deepEqual(asked.map(t => t.split('\n')[0]).sort(), [...names].sort(), 'every Glendale is offered');
-  await act(page, seen(page.getByRole('option', {name: /Glendale, AZ/})));
-  assert.deepEqual([pathOf(), paramsOf().get('city'), paramsOf().get('metro')], ['/search', 'Glendale', 'phoenix'], 'and the search goes on');
+  assert.deepEqual([...new Set(asked.map(t => t.split('\n')[0]))].sort(), [...names].sort(), 'every ' + name + ' is offered');
+  await act(page, seen(page.getByRole('option', {name: names[0]})));
+  assert.equal(pathOf(), '/search', 'and the search goes on');
+  assert.equal(paramsOf().get('city'), name);
   // The same name in an address: a page with the choices.
-  await go('/search?city=Glendale');
-  assert.equal(await h1(), 'Which Glendale do you mean?');
-  assert.deepEqual((await main().getByRole('link', {name: /^Glendale, /}).or(main().getByRole('button', {name: /^Glendale, /})).allInnerTexts()).sort(), [...names].sort());
+  await go('/search?city=' + encodeURIComponent(name));
+  assert.equal(await h1(), 'Which ' + name + ' do you mean?');
+  assert.deepEqual([...new Set(await main().getByRole('link', {name: new RegExp('^' + name + ', ')}).or(main().getByRole('button', {name: new RegExp('^' + name + ', ')})).allInnerTexts())].sort(), [...names].sort());
   await go('/');
   await field('City, state or ZIP').fill('Queens, NY');
   await act(page, find());
@@ -174,7 +179,7 @@ test('places: a name several cities share is asked, a borough is found, a suburb
   await go('/');
   await field('City, state or ZIP').fill('zzz nowhere');
   await act(page, find());
-  assert.match(await textOf(seen(page.getByRole('alert'))), /ZIP code, or one of the ten cities/);
+  assert.match(await textOf(seen(page.getByRole('alert'))), /We do not know this place/);
   assert.equal(pathOf(), '/');
   await go('/search?zip=99501');
   assert.match(await h1(), /don.t cover that place yet/i);
@@ -316,7 +321,7 @@ test('map controls: the keys move and zoom it, Re-center brings it back, and wha
     await d.getByRole('button', {name: 'OK'}).click();
   }
   await act(page, map.getByRole('link', {name: 'Terms of the map'}));
-  assert.match(await textOf(main()), /Maps are drawn from U\.S\. Census Bureau TIGER\/Line® data\. The data is in the public domain/);
+  assert.match(await textOf(main()), /Maps are drawn from U\.S\. Census Bureau TIGER\/Line® data, and the ground far outside a city from Natural Earth\. .*The data is in the public domain/);
   noNewErrors(e0);
   seq.write();
 });
@@ -387,7 +392,7 @@ test('a clinician from public records alone: no photo, rating or languages; the 
   assert.match(text, /Languages spoken Not listed/);
   assert.ok(!/New patient appointments/.test(text), 'taking new patients is how the site books, not a published fact');
   assert.ok(!/does not accept Medicare/i.test(text));
-  if (p.medicare_assignment === false) assert.match(text, /May accept Medicare; ask the office/);
+  if (p.medicare_assignment === false) assert.match(text, /May accept the amount Medicare approves/);
   assert.match(text, /Listed from the (Doctors and Clinicians file|National Provider Identifier registry) of the Centers for Medicare .*How our listings work/, 'where the record comes from, and the way to the whole of it');
   await seq.step(page, 'profile', 'The profile of ' + p.display_name, {fullPage: true});
   noNewErrors(e0);

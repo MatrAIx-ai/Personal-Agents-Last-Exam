@@ -68,24 +68,26 @@ export function relDay(d, today) {
   if (n === 1) return 'Tomorrow';
   return dateShort(d);
 }
-// "Today, Nov 18 – Mon, Nov 30": the header of an availability grid.
+// ", 2027" after a day of another year than today's, so that January and next June are never taken for this year's.
+const yearOf = (d, today) => (today && d.slice(0, 4) !== today.slice(0, 4) ? ', ' + d.slice(0, 4) : '');
+// "Today, Nov 18 – Mon, Nov 30": the header of an availability grid; "Mon, Dec 28 – Sat, Jan 9, 2027".
 export function rangeText(from, to, today) {
   const a = (today && from === today ? 'Today, ' + monDay(from) : dateShort(from));
-  return a + ' – ' + dateShort(to);
+  return a + (from.slice(0, 4) === to.slice(0, 4) ? '' : yearOf(from, today)) + ' – ' + dateShort(to) + yearOf(to, today);
 }
 // A date range inside a sentence, as people say it: "from today, Nov 18, through Tue, Dec 1", with `between`
 // "between Wed, Nov 25, and Mon, Dec 7"; one day is "today, Nov 18" or "on Sat, Nov 21".
 export function rangeWords(from, to, today, {between = false} = {}) {
-  const day = d => (today && d === today ? 'today, ' + monDay(d) : dateShort(d));
+  const day = d => (today && d === today ? 'today, ' + monDay(d) : dateShort(d) + yearOf(d, today));
   if (!to || to === from) return today && from === today ? day(from) : 'on ' + day(from);
-  return (between ? 'between ' : 'from ') + day(from) + ', ' + (between ? 'and ' : 'through ') + dateShort(to);
+  return (between ? 'between ' : 'from ') + day(from) + ', ' + (between ? 'and ' : 'through ') + dateShort(to) + yearOf(to, today);
 }
 // "Next open time today at 2:30 PM PT", "tomorrow at …" or "Tue, Dec 22 at …".
 export function nextText(iso, today, tz) {
   if (!iso) return 'No open times in these dates';
   const d = localDate(iso), at = ' at ' + timeTz(iso, tz);
   const n = today ? daysBetween(today, d) : 99;
-  return n === 0 ? 'Next open time today' + at : n === 1 ? 'Next open time tomorrow' + at : 'Next open time ' + dateShort(d) + at;
+  return n === 0 ? 'Next open time today' + at : n === 1 ? 'Next open time tomorrow' + at : 'Next open time ' + dateShort(d) + yearOf(d, today) + at;
 }
 
 // Numbers.

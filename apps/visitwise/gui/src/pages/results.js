@@ -9,8 +9,8 @@ import {createMap} from '../map.js';
 import {searchBar, searchHref, pickPlan} from '../searchbar.js';
 import {answerPlace, choicesIn} from '../places.js';
 import {menu} from '../shell.js';
-import {catalog, starsOf, networkLine, factLine, dayGrid, providerHref, addressText, reasonsFor, specialtyById, factItems, refusalPage, pager, sideScroll, commonRank} from '../parts.js';
-import {addDays, rangeText, rangeWords, miles, count, localDate, dateShort, nextText, isDate} from '../format.js';
+import {catalog, starsOf, networkLine, factLine, dayGrid, providerHref, addressText, reasonsFor, specialtyById, factItems, refusalPage, pager, sideScroll, byReasonRank, metroName} from '../parts.js';
+import {addDays, rangeText, rangeWords, miles, count, localDate, dateShort, dateMedium, nextText, isDate, inWords} from '../format.js';
 import {SORTS, RADII, WEEKDAYS, languageName, sliceFor, errorText, planText} from '../meta.js';
 
 export const GRID_DAYS = 13;   // two rows of day cells: 7, then 6 and "More"
@@ -29,7 +29,8 @@ export function searchArgs(st, today) {
   if (st.q) a.query = st.q;
   if (/^\d{5}$/.test(st.zip)) a.zip = st.zip;
   else { if (st.city) a.city = st.city; if (st.metro) a.metro = st.metro; }
-  if (st.radius && Number.isFinite(Number(st.radius))) a.radius_miles = Number(st.radius);
+  if (st.radius === 'in' && a.city) a.city_only = true;
+  else if (st.radius && Number.isFinite(Number(st.radius))) a.radius_miles = Number(st.radius);
   if (st.plan) a.plan_id = st.plan;
   if (st.carrier) a.carrier_id = st.carrier;
   if (st.patient) a.patient_id = st.patient;
@@ -69,7 +70,7 @@ export function searchRefusal(e, st, {household, cat, navigate, hrefOf = searchH
   const badDates = e && (e.code === 'invalid_date_range' || (e.code === 'invalid_arguments' && ((st.from && !isDate(st.from)) || (st.to && !isDate(st.to)))));
   if (badDates) {
     return refusalPage({code: e.code, title: 'These dates can’t be searched',
-      line: 'A search covers at most 14 days, starting today or later. This link asks for ' + (st.from && st.to && isDate(st.from) && isDate(st.to) ? dateShort(st.from) + ' to ' + dateShort(st.to) : 'dates that are not on the calendar') + '.',
+      line: 'A search covers at most 14 days, from today up to a year ahead. This link asks for ' + (isDate(st.from) && isDate(st.to) ? dateMedium(st.from) + ' to ' + dateMedium(st.to) : isDate(st.from) ? 'days from ' + dateMedium(st.from) + ' on' : 'dates that are not on the calendar') + '.',
       actions: [['Search the two weeks from today', again({from: '', to: ''})]]});
   }
   // A name several of the cities have ("Glendale"): the choices, not an error.
@@ -111,9 +112,10 @@ export function searchRefusal(e, st, {household, cat, navigate, hrefOf = searchH
 // Read the search and everything its page shows.
 export async function loadResults(ctx, st) {
   const household = await ctx.household();
-  const cat = await catalog(st.metro ? {metro: st.metro} : {});
   const today = await ctx.today();
   const result = await read('search', searchArgs(st, today));
+  // The specialties and plans the filters offer are those of the city searched, however it was named.
+  const at = result.place.metro.id, cat = await catalog(household.metro && at === household.metro.id ? {} : {metro: at});
   return {household, cat, result, today};
 }
 
@@ -139,6 +141,7 @@ export function filterRow(st, cat, {go, today = '', result = {}}) {
   const fo = result.filter_options || {}, languages = result.language_options || fo.languages || [];
   const spec = specialtyById(cat, st.specialty);
   const reasons = reasonsFor(cat, st.specialty);
+  const lastDay = today ? addDays(today, 365) : null;
   const reason = cat.visit_reasons.find(r => r.id === st.reason);
   const box = (checked, label, n) => { const i = h('input', {type: 'checkbox', checked}); return [i, h('label', {class: 'filter-check'}, i, counted(label, n))]; };
   const countOf = (list, v) => (list ? (list.find(x => String(x.value) === String(v)) || {count: 0}).count : undefined);
@@ -148,17 +151,20 @@ export function filterRow(st, cat, {go, today = '', result = {}}) {
   const oneDay = !!st.from && st.to === st.from, picked = st.days ? st.days.split(',') : [];
   const dateOn = !!(st.from || st.early || st.late || picked.length);
   const dates = chipMenu(st.from ? (oneDay ? 'Only ' : 'From ') + dateShort(st.from) : 'Date & time', dateOn, close => {
-    const input = h('input', {type: 'date', class: 'input', value: st.from || '', min: today || null, 'aria-label': 'First day'});
+    const input = h('input', {type: 'date', class: 'input', value: st.from || '', min: today || null, max: lastDay, 'aria-label': 'First day'});
     const [only, onlyRow] = box(oneDay, 'Only this day');
     const nEarly = countOf(fo.times, 'before_10am'), nLate = countOf(fo.times, 'after_5pm');
     const [early, earlyRow] = box(st.early, 'Before 10 AM', nEarly), [late, lateRow] = box(st.late, 'After 5 PM', nLate);
     const days = WEEKDAYS.map(([v, label]) => ({v, n: countOf(fo.weekdays, v), row: box(picked.includes(v), label, countOf(fo.weekdays, v))})).filter(d => some(d.n, picked.includes(d.v)));
-    const hint = h('span', {class: 'field-hint', role: 'alert', hidden: true}, 'Choose a day first.');
-    return h('div', {class: 'filter-pop is-long'}, h('span', {class: 'field-label'}, 'Starting on'), input, onlyRow, hint,
+    const hint = h('span', {class: 'field-hint', role: 'alert', hidden: true});
+    const wrong = text => { hint.textContent = text; hint.hidden = false; input.focus(); };
+    return h('div', {class: 'filter-pop'}, h('div', {class: 'filter-scroll'}, h('span', {class: 'field-label'}, 'Starting on'), input, onlyRow, hint,
       some(nEarly, st.early) || some(nLate, st.late) ? h('span', {class: 'field-label'}, 'Time of day') : null, some(nEarly, st.early) ? earlyRow : null, some(nLate, st.late) ? lateRow : null,
-      days.length ? h('span', {class: 'field-label'}, 'Day of the week') : null, days.map(d => d.row[1]),
+      days.length ? h('span', {class: 'field-label'}, 'Day of the week') : null, days.length ? h('div', {class: 'filter-days'}, days.map(d => d.row[1])) : null),
       applyRow(() => { close(); set({from: '', to: '', early: false, late: false, days: ''}); }, () => {
-        if (only.checked && !input.value) { hint.hidden = false; input.focus(); return; }
+        if (only.checked && !input.value) return wrong('Choose a day first.');
+        if (input.value && today && input.value < today) return wrong('This day has passed. Choose today or a later one.');
+        if (input.value && lastDay && input.value > lastDay) return wrong('Visits can be booked up to a year ahead, until ' + dateMedium(lastDay) + '.');
         close(); set({from: input.value, to: only.checked ? input.value : '', early: early.checked, late: late.checked, days: days.filter(d => d.row[0].checked).map(d => d.v).join(',')});
       }));
   });
@@ -167,11 +173,12 @@ export function filterRow(st, cat, {go, today = '', result = {}}) {
   const specChip = chipMenu(spec ? spec.label : 'Specialty', !!spec, close => radioList('f-spec',
     [['', 'Any specialty'], ...cat.specialties.filter(s => s.provider_count || s.id === st.specialty).sort((a, b) => a.label.localeCompare(b.label)).map(s => [s.id, s.label, s.provider_count])], st.specialty,
     v => { close(); set({specialty: v, reason: ''}); }));
-  const whole = !!(st.metro && !st.city && !st.zip);
-  const radius = chipMenu(st.radius ? 'Within ' + st.radius + ' mi' : 'Distance', !!st.radius, close => radioList('f-radius',
-    [['', whole ? 'The whole city area' : 'Within 10 miles (usual)'], ...RADII.filter(([v]) => whole || v !== '10')], st.radius, v => { close(); set({radius: v}); }));
+  // Without a distance: the whole city area, a borough or the main city as it is, and ten miles around any other place.
+  const place = result.place || {}, whole = !!(st.metro && !st.city && !st.zip), only = place.city_only && st.radius !== 'in', town = place.city && st.city && !only ? place.city : '';
+  const radius = chipMenu(st.radius === 'in' ? 'Only in ' + (place.city || st.city) : st.radius ? 'Within ' + st.radius + ' mi' : 'Distance', !!st.radius, close => radioList('f-radius',
+    [['', whole ? 'The whole city area' : only ? 'Anywhere in ' + place.city : 'Within 10 miles (usual)'], ...(town ? [['in', 'Only in ' + town]] : []), ...RADII.filter(([v]) => whole || only || v !== '10')], st.radius, v => { close(); set({radius: v}); }));
   const type = chipMenu(st.type === 'video' ? 'Video visit' : st.type === 'in_person' ? 'In person' : 'In-person/video', !!st.type, close => radioList('f-type',
-    [['', 'Either'], ['in_person', 'In person', countOf(fo.visit_types, 'in_person')], ['video', 'Video visit', countOf(fo.visit_types, 'video')]].filter(([v, , n]) => !v || some(n, st.type === v)), st.type, v => { close(); set({type: v}); }));
+    [['', 'Either'], ['in_person', 'In person', countOf(fo.visit_types, 'in_person')], ['video', 'Video visit', countOf(fo.visit_types, 'video')]].map(([v, l, n]) => (v && n === 0 ? [v, l + ' (none on these dates)'] : [v, l, n])), st.type, v => { close(); set({type: v}); }));
   const moreN = [st.lang, st.gender, st.new, st.children, st.hospital, st.practice].filter(Boolean).length;
   const more = chipMenu('More filters' + (moreN ? ' • ' + moreN : ''), moreN > 0, close => {
     const langs = languages.map(o => ({value: o.value || o.language, n: o.count === undefined ? o.provider_count : o.count})).filter(o => o.value);
@@ -181,16 +188,16 @@ export function filterRow(st, cat, {go, today = '', result = {}}) {
       el.value = value || '';
       return el;
     };
-    const lang = choice('Languages spoken', 'Any language', langs.map(o => [o.value, languageName(o.value), o.n]), (langs.find(o => o.value.toLowerCase() === st.lang.toLowerCase()) || {value: st.lang}).value);
+    const lang = !langs.length && !st.lang ? null : choice('Languages spoken', 'Any language', langs.map(o => [o.value, languageName(o.value), o.n]), (langs.find(o => o.value.toLowerCase() === st.lang.toLowerCase()) || {value: st.lang}).value);
     const genders = [['female', 'Female'], ['male', 'Male']].map(([v, l]) => [v, l, countOf(fo.genders, v)]).filter(([v, , n]) => some(n, st.gender === v));
     const gender = choice('Doctor’s gender', 'Any gender', genders, st.gender);
     const hospital = (fo.hospitals || []).length || st.hospital ? choice('Hospital', 'Any hospital', (fo.hospitals || []).map(x => [x.id, x.name, x.count]), st.hospital) : null;
     const [np, npRow] = box(st.new, 'Takes new patients', fo.new_patients), [kids, kidsRow] = box(st.children, 'Sees children', fo.sees_children);
-    return h('div', {class: 'filter-pop is-long'}, some(fo.new_patients, st.new) ? npRow : null, some(fo.sees_children, st.children) ? kidsRow : null,
-      h('span', {class: 'field-label'}, 'Doctor’s gender'), gender, h('span', {class: 'field-label'}, 'Languages spoken'), lang,
-      hospital ? [h('span', {class: 'field-label'}, 'Hospital'), hospital] : null,
+    return h('div', {class: 'filter-pop'}, h('div', {class: 'filter-scroll'}, some(fo.new_patients, st.new) ? npRow : null, some(fo.sees_children, st.children) ? kidsRow : null,
+      h('span', {class: 'field-label'}, 'Doctor’s gender'), gender, h('span', {class: 'field-label'}, 'Languages spoken'), lang || h('p', {class: 'muted small filter-none'}, 'No language is listed for any of these doctors.'),
+      hospital ? [h('span', {class: 'field-label'}, 'Hospital'), hospital] : null),
       applyRow(() => { close(); set({lang: '', gender: '', new: false, children: false, hospital: '', practice: ''}); },
-        () => { close(); set({lang: lang.value, gender: gender.value, new: np.checked, children: kids.checked, hospital: hospital ? hospital.value : ''}); }));
+        () => { close(); set({lang: lang ? lang.value : '', gender: gender.value, new: np.checked, children: kids.checked, hospital: hospital ? hospital.value : ''}); }));
   });
   const sort = chipMenu('Sort: ' + (SORTS.find(([v]) => v === st.sort) || SORTS[0])[1], false, close => radioList('f-sort', SORTS, st.sort, v => { close(); set({sort: v}); }));
   return h('div', {class: 'filter-row', role: 'toolbar', 'aria-label': 'Filters'}, dates, reasonChip, specChip, radius, type, more, h('span', {class: 'filter-spacer'}), h('div', {class: 'sort-chip'}, sort));
@@ -225,7 +232,7 @@ function providerRow(r, {st, today, backQuery, map, planLabel}) {
         h('div', {class: 'meta-line'}, h('span', {class: 'prow-index', 'aria-hidden': 'true'}, String((r.pin && r.pin.index) || '')), starsOf(p)),
         h('div', {class: 'meta-line'}, icon('pin', 'icon-sm'), h('span', {}, miles(r.distance_miles), r.distance_miles === null || r.distance_miles === undefined ? null : h('span', {class: 'dot-sep'}), addressText(r.location))),
         r.next_open && r.next_open.visit_type === 'video' ? h('div', {class: 'meta-line'}, icon('video', 'icon-sm'), h('span', {}, 'Video visits')) : null,
-        networkLine(r.in_network, planLabel)),
+        networkLine(r.in_network, planLabel, r.network_confirmed)),
       factItems(facts)),
     grid,
     // A narrow window shows no day grid (as the reference's phone layout), but one button to the first open time.
@@ -235,8 +242,58 @@ function providerRow(r, {st, today, backQuery, map, planLabel}) {
   return row;
 }
 
+// An empty list, with the true reason (search's none_found) and what helps against it.
+function emptyList({st, result, cat, labels, planLabel, near, from, to, today, go}) {
+  const why = result.none_found || {because: 'no_open_time', before: 0, next_date: null, other_cities: []}, spec = specialtyById(cat, st.specialty), city = metroName(result.place && result.place.metro);
+  const noun = n => (spec ? inWords(n === 1 ? spec.label : spec.plural || spec.label) : n === 1 ? 'clinician' : 'clinicians'), n = why.before, them = n === 1 ? 'The one ' + noun(1) : 'None of the ' + Number(n).toLocaleString('en-US') + ' ' + noun(n);
+  // "None of the 25 dentists here takes …", or of the one there is: "The one dentist here does not take …".
+  const none = (does, doesNot) => them + ' here ' + (n === 1 ? doesNot : does), days = rangeWords(from, to, today, {between: true});
+  const what = labels.visit_reason ? '“' + labels.visit_reason + '”' : '';
+  const [title, line] = {
+    nobody_here: [labels.specialty && !(spec && spec.provider_count) ? 'No ' + noun(2) + ' in ' + city + ' yet' : what ? 'Nobody in ' + city + ' is listed for ' + what : labels.practice || labels.hospital ? 'Nobody from ' + (labels.practice || labels.hospital) + ' is listed in ' + city : 'Nobody is listed in ' + city,
+      (why.other_cities || []).length ? 'You can find one in ' + (why.other_cities.length === 1 ? 'another city' : 'other cities') + ':' : 'We have nobody in our other cities either.'],
+    unknown_words: ['Nothing here is called “' + st.q + '”', 'We know no kind of doctor, condition or procedure by these words, and nobody here has them in their name. Try a symptom, a kind of doctor or a last name.'],
+    plan: [none('takes ' + (planLabel || 'this plan'), 'does not take ' + (planLabel || 'this plan')), 'This is so ' + days + '. Choose another plan, or look without one.'],
+    place: [(st.radius === 'in' || (result.place && result.place.city_only) ? 'No office in ' : 'No office within ' + ((result.place && result.place.radius_miles) || 10) + ' miles of ') + near, n ? count(n, noun(1), noun(2)) + ' in the city area ' + (n === 1 ? 'is' : 'are') + ' farther away. Look at a longer distance, or around another place.' : 'Look around another place.'],
+    language: [none('is listed as speaking ' + languageName(st.lang), 'is not listed as speaking ' + languageName(st.lang)), 'Most records name no language at all. Remove this filter to see them.'],
+    gender: [none('is ' + (st.gender === 'female' ? 'a woman' : 'a man') + ', as far as listed', 'is not ' + (st.gender === 'female' ? 'a woman' : 'a man')), 'Remove this filter to see them.'],
+    children: [none('is listed as seeing children', 'is not listed as seeing children'), 'Look for a pediatrician, or remove this filter.'],
+    new_patients: [none('takes new patients on these dates', 'does not take new patients on these dates'), 'Remove this filter, or look at later dates.'],
+    visit_type: [none(st.type === 'video' ? 'has a video visit open on these dates' : 'has an office visit open on these dates', st.type === 'video' ? 'has no video visit open on these dates' : 'has no office visit open on these dates'), 'They do have other open times ' + days + '.'],
+    hours: [none('has an open time at these hours', 'has no open time at these hours'), 'They do have other open times ' + days + '.'],
+    no_open_time: [none('has an open time on these dates', 'has no open time on these dates'), 'We looked ' + days + (near ? ' near ' + near : '') + '.']
+  }[why.because] || ['Nobody matches this search', 'Remove a filter or look at other dates.'];
+  // The filters that are on, each with its way out.
+  const applied = [];
+  if (labels.specialty) applied.push(['specialty', labels.specialty]);
+  if (labels.visit_reason) applied.push(['reason', labels.visit_reason]);
+  if (st.q) applied.push(['q', '“' + st.q + '”']);
+  if (planLabel) applied.push(['plan', planLabel]);
+  if (st.type) applied.push(['type', st.type === 'video' ? 'Video visit' : 'In person']);
+  if (st.lang) applied.push(['lang', languageName(st.lang)]);
+  if (st.gender) applied.push(['gender', st.gender === 'female' ? 'Female' : 'Male']);
+  if (st.new) applied.push(['new', 'Takes new patients']);
+  if (st.children) applied.push(['children', 'Sees children']);
+  if (st.early) applied.push(['early', 'Before 10 AM']);
+  if (st.late) applied.push(['late', 'After 5 PM']);
+  if (st.days) applied.push(['days', st.days.split(',').map(d => (WEEKDAYS.find(([v]) => v === d) || [])[1]).filter(Boolean).join(', ')]);
+  if (st.hospital) applied.push(['hospital', labels.hospital || 'One hospital']);
+  if (st.practice) applied.push(['practice', labels.practice || 'One practice']);
+  if (st.radius) applied.push(['radius', st.radius === 'in' ? 'Only in ' + (st.city || near) : 'Within ' + st.radius + ' mi']);
+  const button = (label, patch, main) => h('button', {type: 'button', class: 'btn ' + (main ? 'btn-primary' : 'btn-outline'), onclick: () => go({...st, page: 1, ...patch})}, label);
+  const timed = ['no_open_time', 'visit_type', 'hours', 'plan', 'new_patients'].includes(why.because), wider = RADII.find(([v]) => Number(v) > ((result.place && result.place.radius_miles) || 10));
+  return h('div', {class: 'results-empty', dataset: {empty: '1', because: why.because}},
+    h('h2', {}, title), h('p', {class: 'muted'}, line),
+    (why.other_cities || []).length ? h('div', {class: 'chip-list'}, why.other_cities.map(c => link(searchHref({specialty: st.specialty, reason: st.reason, metro: c.metro_id}), {class: 'chip'}, metroName(c) + ' (' + c.provider_count.toLocaleString('en-US') + ')'))) : null,
+    applied.length ? h('div', {class: 'applied'}, applied.map(([k, label]) => h('button', {type: 'button', class: 'chip is-on', 'aria-label': 'Remove ' + label,
+      onclick: () => go({...st, [k]: typeof st[k] === 'boolean' ? false : '', ...(k === 'plan' ? {carrier: '', patient: ''} : {}), ...(k === 'specialty' ? {reason: ''} : {}), page: 1})}, label, icon('close', 'icon-sm')))) : null,
+    h('div', {class: 'btn-row'}, why.next_date ? button('See ' + dateMedium(why.next_date), {from: why.next_date, to: ''}, true) : null,
+      why.because === 'place' && wider && !(result.place && result.place.city_only) ? button('Look ' + wider[1].toLowerCase(), {radius: wider[0]}, true) : null,
+      timed ? button('Try the next two weeks', {from: addDays(to, 1), to: ''}) : null, why.because === 'unknown_words' ? link('/specialties', {class: 'btn btn-outline'}, 'See all specialties') : null));
+}
+
 // The results composition (filter row, list, map).
-export function resultsView(data, st, {go, backQuery}) {
+export function resultsView(data, st, {go, backQuery, said = null}) {
   const {cat, result, household} = data;
   const today = data.today || (result.filters_applied && result.filters_applied.date_from) || todayOf(household);
   const from = (result.filters_applied && result.filters_applied.date_from) || today;
@@ -247,7 +304,7 @@ export function resultsView(data, st, {go, backQuery}) {
   const slice = sliceFor((result.place && result.place.metro) || (household && household.metro));
   const rowsById = new Map();
   const wide = st.view === 'map';
-  const map = createMap({slice, round: true, center: result.place, expand: {label: wide ? 'Show list' : 'Expand map', icon: 'chevron-left', onclick: () => go({...st, view: wide ? '' : 'map'})}, label: 'Map of the ' + (result.results || []).length + ' clinicians on this page',
+  const map = createMap({slice, round: true, center: result.place && (result.place.city || result.place.zip) ? result.place : null, expand: {label: wide ? 'Show list' : 'Expand map', icon: 'chevron-left', onclick: () => go({...st, view: wide ? '' : 'map'})}, label: 'Map of the ' + (result.results || []).length + ' clinicians on this page',
     pins: (result.results || []).map(r => ({id: r.provider.id, lat: r.pin.lat, lng: r.pin.lng, index: r.pin.index, label: r.provider.display_name})),
     onPinEnter: id => { const el = rowsById.get(id); if (el) el.classList.add('is-hot'); },
     onPinLeave: id => { const el = rowsById.get(id); if (el) el.classList.remove('is-hot'); },
@@ -259,38 +316,20 @@ export function resultsView(data, st, {go, backQuery}) {
         h('button', {type: 'button', class: 'icon-btn', 'aria-label': 'Earlier dates', disabled: !st.from || st.from <= today,
           onclick: () => { const f = addDays(from, -7); go({...st, from: f <= today ? '' : f, to: '', page: 1}); }}, icon('chevron-left')),
         h('button', {type: 'button', class: 'icon-btn', 'aria-label': 'Later dates', onclick: () => go({...st, from: addDays(from, 7), to: '', page: 1})}, icon('chevron-right')))));
-  const reasons = reasonsFor(cat, st.specialty || (result.results && result.results[0] && result.results[0].provider.primary_specialty.id)).slice().sort((a, b) => commonRank(a) - commonRank(b)).slice(0, 12);
+  const specialty = st.specialty || (result.results && result.results[0] && result.results[0].provider.primary_specialty.id) || '', who = ((household && household.patients) || []).find(p => p.id === st.patient);
+  const reasons = reasonsFor(cat, specialty).slice().sort(byReasonRank({specialty, birth: who && who.birth_date, date: from})).slice(0, 12);
   const strip = h('div', {class: 'reason-chips'}, reasons.map(r => h('button', {type: 'button', class: 'reason-chip' + (st.reason === r.id ? ' is-on' : ''), 'aria-pressed': String(st.reason === r.id),
     onclick: () => go({...st, reason: st.reason === r.id ? '' : r.id, page: 1})}, r.label)));
   const [back, on] = sideScroll(strip, () => 480, {prevLabel: 'Earlier reasons', nextLabel: 'More reasons'});
-  const band = reasons.length ? h('div', {class: 'reason-band'}, h('p', {class: 'reason-band-title'}, 'What do you need help with?'),
+  const band = reasons.length && (result.none_found || {}).because !== 'nobody_here' ? h('div', {class: 'reason-band'}, h('p', {class: 'reason-band-title'}, 'What do you need help with?'),
     h('div', {class: 'reason-strip'}, back, strip, on)) : null;
+  // What the App made of the words typed, and which of several places it took.
+  const near = answerPlace(result.place) || labels.place, others = (result.place && result.place.others) || [];
+  const notes = [said ? h('p', {class: 'results-said'}, 'Showing ' + (said.kind === 'specialty' ? inWords((specialtyById(cat, said.id) || {}).plural || said.label) : 'visits for ' + inWords(said.label)) + ' for “' + said.text + '”.') : null,
+    others.length ? h('p', {class: 'results-said'}, 'Showing ' + near + ', the one near you. Not the one you meant? ', others.map((o, i) => [i ? ', ' : '', link(searchHref({...st, zip: '', city: o.city, metro: o.metro_id, page: 1}), {class: 'ulink'}, o.label)]), '.') : null];
   let list;
-  if (!(result.results || []).length) {
-    const applied = [];
-    if (labels.specialty) applied.push(['specialty', labels.specialty]);
-    if (labels.visit_reason) applied.push(['reason', labels.visit_reason]);
-    if (st.q) applied.push(['q', '“' + st.q + '”']);
-    if (planLabel) applied.push(['plan', planLabel]);
-    if (st.type) applied.push(['type', st.type === 'video' ? 'Video visit' : 'In person']);
-    if (st.lang) applied.push(['lang', languageName(st.lang)]);
-    if (st.gender) applied.push(['gender', st.gender === 'female' ? 'Female' : 'Male']);
-    if (st.new) applied.push(['new', 'Takes new patients']);
-    if (st.children) applied.push(['children', 'Sees children']);
-    if (st.early) applied.push(['early', 'Before 10 AM']);
-    if (st.late) applied.push(['late', 'After 5 PM']);
-    if (st.days) applied.push(['days', st.days.split(',').map(d => (WEEKDAYS.find(([v]) => v === d) || [])[1]).filter(Boolean).join(', ')]);
-    if (st.hospital) applied.push(['hospital', labels.hospital || 'One hospital']);
-    if (st.practice) applied.push(['practice', labels.practice || 'One practice']);
-    if (st.radius) applied.push(['radius', 'Within ' + st.radius + ' mi']);
-    const near = answerPlace(result.place) || labels.place;
-    list = h('div', {class: 'results-empty', dataset: {empty: '1'}},
-      h('h2', {}, 'Nobody has an open time that fits every filter'),
-      h('p', {class: 'muted'}, 'We found nothing ' + rangeWords(from, to, today, {between: true}) + (near ? ' near ' + near : '') + '. Remove a filter, look farther away or try later dates.'),
-      h('div', {class: 'applied'}, applied.map(([k, label]) => h('button', {type: 'button', class: 'chip is-on', 'aria-label': 'Remove ' + label,
-        onclick: () => go({...st, [k]: typeof st[k] === 'boolean' ? false : '', ...(k === 'plan' ? {carrier: '', patient: ''} : {}), ...(k === 'specialty' ? {reason: ''} : {}), page: 1})}, label, icon('close', 'icon-sm')))),
-      h('button', {type: 'button', class: 'btn btn-outline', onclick: () => go({...st, from: addDays(from, 7), to: '', page: 1})}, 'Try the next two weeks'));
-  } else {
+  if (!(result.results || []).length) list = emptyList({st, result, cat, labels, planLabel, near, from, to, today, go});
+  else {
     list = h('div', {class: 'prows'}, result.results.map(r => {
       const el = providerRow(r, {st, today, backQuery, map, planLabel});
       rowsById.set(r.provider.id, el);
@@ -300,7 +339,7 @@ export function resultsView(data, st, {go, backQuery}) {
   const pages = result.page_count || 1;
   const pagerNav = pager(Math.min(st.page, pages), pages, {onGo: n => go({...st, page: n})});
   const node = h('div', {class: 'results-page'}, filterRow(st, cat, {go, today, result}),
-    h('div', {class: 'results' + (wide ? ' is-map' : '')}, h('section', {class: 'results-list', 'aria-label': 'Providers'}, head, band, list, pagerNav),
+    h('div', {class: 'results' + (wide ? ' is-map' : '')}, h('section', {class: 'results-list', 'aria-label': 'Providers'}, head, notes, band, list, pagerNav),
       h('aside', {class: 'map-col', 'aria-label': 'Map'}, map.el)));
   return {node, map, today, labels};
 }
@@ -325,7 +364,10 @@ export async function resultsPage(ctx) {
     throw e;
   }
   const go = next => ctx.navigate(searchHref(next));
-  const view = resultsView(data, st, {go, backQuery: ctx.query.toString()});
+  // Words the App understood as a specialty or a visit reason are that filter from here on.
+  const meant = data.result.understood_as, said = meant ? {...meant, text: st.q} : null;
+  if (meant) { st[meant.kind === 'specialty' ? 'specialty' : 'reason'] = meant.id; st.q = ''; }
+  const view = resultsView(data, st, {go, backQuery: ctx.query.toString(), said});
   const where = answerPlace(data.result.place) || (view.labels && view.labels.place) || '';
   const spec = view.labels && view.labels.specialty;
   return {title: (spec || 'Doctors') + (where ? ' near ' + where : ''), frame: 'app', route: 'results', cls: 'page-results', flush: true, search: compactSearch(st, data), node: view.node};

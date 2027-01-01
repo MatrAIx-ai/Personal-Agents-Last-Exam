@@ -38,6 +38,9 @@ export function practiceMark(mark, {size = 48, label = '', cls = 'mark'} = {}) {
   return svg;
 }
 
+const ROOM = 101;                    // the width beside the mark, of 150
+// A line's width in ems, generously: capitals and wide letters count more.
+const wide = line => [...line].reduce((n, c) => n + (/[MWmw@&]/.test(c) ? 0.92 : /[A-Z]/.test(c) ? 0.74 : /[iljtfrI.,' ]/.test(c) ? 0.36 : 0.6), 0);
 // A carrier wordmark: the mark and the name on two lines ("Sunline" / "Health"), sized to `width` px. It is an image
 // named after the carrier, or, with `decorative` (a visible or screen-reader name is already next to it), hidden from
 // assistive technology so the name is not read twice.
@@ -55,9 +58,10 @@ export function carrierLogo(carrier, {width = 132, cls = 'carrier-logo', decorat
     s('text', {x: 24, y: 29.5, 'text-anchor': 'middle', fill: '#FFFFFF', 'font-family': 'Segoe UI, Helvetica Neue, Arial, sans-serif',
       'font-weight': 700, 'font-size': 15}, String(m.initials || '').slice(0, 2).toUpperCase()));
   svg.append(g);
-  const longest = Math.max(...lines.map(l => l.length), 1);
-  const fs = Math.min(17, Math.max(11, Math.floor(104 / (longest * 0.56))));
-  lines.forEach((line, i) => svg.append(s('text', {x: 46, y: lines.length === 1 ? 30 : 21 + i * (fs + 2), fill: color,
+  // The size fits the longest line as a wide system font draws it; a line that is still long is drawn to the width left, so
+  // no name is cut whatever fonts the machine has.
+  const longest = Math.max(...lines.map(wide), 1), fs = Math.min(17, Math.max(8.5, Math.floor(ROOM / longest * 2) / 2));
+  lines.forEach((line, i) => svg.append(s('text', {x: 46, y: lines.length === 1 ? 24 + fs * 0.36 : 24 - 1 + i * (fs + 2) - (i ? 0 : fs * 0.1), fill: color, ...(wide(line) * fs > ROOM * 0.94 ? {textLength: Math.min(ROOM, Math.round(wide(line) * fs)), lengthAdjust: 'spacingAndGlyphs'} : {}),
     'font-family': 'Segoe UI, Helvetica Neue, Arial, sans-serif', 'font-weight': i === 0 ? 700 : 600, 'font-size': fs}, line)));
   return svg;
 }

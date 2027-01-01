@@ -5,7 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const {Sequence} = require('../support/browser.cjs');
-const {kit, call, ok, soon, event, fresh, esc, dayLabel, localDateOf, timeText, timeRe, act, go, pathOf, paramsOf, h1, main, textOf, errorsMark, noNewErrors, lastCall, committed, bookCard, dayCell, gridLabels,
+const {kit, call, ok, soon, event, fresh, esc, dayOf, dayLabel, localDateOf, timeText, timeRe, act, go, pathOf, paramsOf, h1, main, textOf, errorsMark, noNewErrors, lastCall, committed, bookCard, dayCell, gridLabels,
   openCount, savedIds, openDays, slotState, pickSlot, bookable, bookOne, intakeFor, holdOf, appointment, mark, callsSince, idle, vtext} = require('../support/kit.cjs');
 
 const card = title => kit.page.locator('.ap-card').filter({has: kit.page.getByRole('heading', {name: title, exact: true})});
@@ -42,6 +42,13 @@ test('reschedule: pick a new day and time, the time is held, move the visit; the
   assert.equal((await holdOf(hold.hold_id)).status, 'booked');
   assert.equal(await slotState(old.slot_id), 'open', 'the old time is open again');
   await seq.step(page, 'moved', 'Move the visit: the new visit with its confirmation', {since: m, readback: 'appointments.get ' + old.id + ': rescheduled, replaced by ' + now.id});
+  // The new visit tells the whole story: its first booking, and the move with the time it left.
+  const story = await page.locator('.history-item').allInnerTexts();
+  assert.equal(story.length, was.history.length);
+  assert.match(story[0], /Booked by /);
+  assert.match(story[story.length - 1], new RegExp('Moved from .+ at ' + esc(timeText(old.start) + ' ' + old.tz_label) + ' by '));
+  const first = await textOf(page.locator('.review-list').first());
+  assert.ok(first.includes('Booked ' + dayOf(localDateOf(was.booked_at), {weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'})), 'the day it was first booked: ' + first);
   await act(page, page.getByRole('link', {name: 'The earlier time'}));
   assert.equal(pathOf(), '/appointments/' + old.id);
   assert.ok(await page.getByRole('link', {name: 'See the new visit'}).isVisible());
@@ -63,7 +70,7 @@ test('cancel free: the page says until when it is free, takes a reason and a not
   assert.equal(pathOf(), '/appointments/' + a.id + '/cancel');
   assert.match(await textOf(main()), new RegExp('Canceling is free until .*' + esc(timeText(a.cancellation.free_until) + ' ' + a.tz_label)));
   await page.getByRole('radio', {name: 'I booked it by mistake'}).check();
-  await page.getByRole('textbox', {name: 'Note for the office'}).fill('Sorry, wrong week.');
+  await page.getByRole('textbox', {name: 'Note for this visit'}).fill('Sorry, wrong week.');
   await seq.step(page, 'ask', 'Cancel visit: free until ' + a.cancellation.free_until + '; a reason and a note', {since: m});
   m = mark(page);
   await act(page, page.getByRole('button', {name: 'Cancel this visit'}));
@@ -117,18 +124,18 @@ test('change a visit: the note, the answers and how it is paid, each read back f
   const a = await bookOne(await bookable({after: 5}));
   await go('/appointments/' + a.id);
   let m = mark(page);
-  await act(page, card('Note for the office').getByRole('button', {name: 'Add a note'}));
-  await card('Note for the office').getByRole('textbox').fill('Please call the mobile number.');
-  await act(page, card('Note for the office').getByRole('button', {name: 'Save'}));
+  await act(page, card('Note for this visit').getByRole('button', {name: 'Add a note'}));
+  await card('Note for this visit').getByRole('textbox').fill('Please call the mobile number.');
+  await act(page, card('Note for this visit').getByRole('button', {name: 'Save'}));
   committed(page, m, 'appointments.update');
   assert.equal((await appointment(a.id)).note, 'Please call the mobile number.');
-  assert.match(await textOf(card('Note for the office')), /Please call the mobile number\./);
+  assert.match(await textOf(card('Note for this visit')), /Please call the mobile number\./);
   const q = (await intakeFor(a.provider.id)).find(x => x.kind === 'text');
   if (q) {
     m = mark(page);
-    await act(page, card('Answers for the office').getByRole('button', {name: 'Change your answers'}));
-    await card('Answers for the office').getByRole('textbox', {name: q.label}).fill('A new answer');
-    await act(page, card('Answers for the office').getByRole('button', {name: 'Save'}));
+    await act(page, card('Your answers before the visit').getByRole('button', {name: 'Change your answers'}));
+    await card('Your answers before the visit').getByRole('textbox', {name: q.label}).fill('A new answer');
+    await act(page, card('Your answers before the visit').getByRole('button', {name: 'Save'}));
     committed(page, m, 'intake.update');
     assert.equal((await appointment(a.id)).intake_answers[q.id], 'A new answer');
   }
@@ -138,7 +145,7 @@ test('change a visit: the note, the answers and how it is paid, each read back f
   await act(page, card('Insurance').getByRole('button', {name: 'Save'}));
   committed(page, m, 'appointments.update');
   assert.equal((await appointment(a.id)).coverage.kind, 'self_pay');
-  assert.match(await textOf(card('Insurance')), /You pay the office/);
+  assert.match(await textOf(card('Insurance')), /You pay for this visit yourself/);
   noNewErrors(e0);
 });
 
@@ -257,8 +264,8 @@ test('not available here: a message to the office, a form, a photo of the card, 
   const a = (await upcoming()).find(x => x.visit_type === 'in_person');
   await go('/appointments/' + a.id);
   assert.equal(await page.getByRole('button', {name: 'Join video visit'}).count(), 0, 'no video room on a visit in person');
-  await says(page.getByRole('button', {name: 'Message the office'}), [/note for the office/, /call the office/], ['message', 'A visit, Message the office: what to do instead']);
-  await says(card('Answers for the office').getByRole('button', {name: 'Upload a form'}), [/Type your answers/], ['form', 'Answers for the office, Upload a form']);
+  await says(page.getByRole('button', {name: 'Message the office'}), [/move it, cancel it/, /cannot look it up/], ['message', 'A visit, Message the office: what to do instead']);
+  await says(card('Your answers before the visit').getByRole('button', {name: 'Upload a form'}), [/Type your answers/], ['form', 'Your answers before the visit, Upload a form']);
   await go('/messages');
   await says(page.getByRole('button', {name: 'Message an office'}), [/cannot read messages/]);
   await go('/account/insurance');

@@ -336,6 +336,7 @@ dialog.phone-menu { position: fixed; inset: 0; width: 100vw; max-width: 100vw; h
 .suggest-item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 20px; border: 0; background: none; text-align: left; font-size: 14px; line-height: 22px; font-weight: 600; cursor: pointer; }
 .suggest-item:hover, .suggest-item.is-hot { background: var(--grey); }
 .suggest-item .icon { width: 24px; height: 24px; }
+.suggest-note { margin: 0; padding: 12px 20px; font-size: 14px; line-height: 22px; color: var(--muted); }
 .suggest-sub { margin-left: auto; color: var(--muted); font-size: 14px; font-weight: 500; }
 
 .plan-picker { width: 760px; max-width: calc(100vw - 32px); }
@@ -350,6 +351,7 @@ dialog.phone-menu { position: fixed; inset: 0; width: 100vw; max-width: 100vw; h
 .plan-row .icon { margin-left: auto; }
 .plan-onfile { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 0 16px; }
 .plan-empty { padding: 24px 16px; color: var(--muted); }
+.plan-apart { padding: 14px 16px 6px; border-top: 1px solid var(--line); font-size: 12px; line-height: 16px; font-weight: 600; color: var(--muted); }
 
 /* ---------- home ---------- */
 .home-hero { padding: 64px 16px 64px; text-align: center;
@@ -467,6 +469,11 @@ dialog.phone-menu { position: fixed; inset: 0; width: 100vw; max-width: 100vw; h
 .filter-pop { display: flex; flex-direction: column; gap: 12px; }
 .filter-pop.is-long { max-height: 420px; margin: -4px; padding: 4px; overflow-y: auto; }
 .filter-pop .btn-row { justify-content: flex-end; padding-top: 4px; }
+/* A long menu scrolls above its buttons, which always stay in sight. */
+.filter-scroll { display: flex; flex-direction: column; gap: 12px; max-height: calc(100vh - 330px); min-height: 160px; margin: -4px; padding: 4px; overflow-y: auto; }
+.filter-scroll + .btn-row { margin: 0 -20px; padding: 12px 20px 0; border-top: 1px solid var(--line); }
+.filter-days { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+.filter-none { margin: -4px 0 0; }
 .filter-check { display: flex; align-items: center; gap: 12px; font-size: 16px; line-height: 26px; cursor: pointer; }
 .filter-check input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--ink); }
 .filter-check .count { margin-left: auto; color: var(--muted); font-size: 14px; }
@@ -481,6 +488,7 @@ dialog.phone-menu { position: fixed; inset: 0; width: 100vw; max-width: 100vw; h
 .results-count .icon { width: 28px; height: 28px; }
 .results-dates { display: flex; align-items: center; justify-content: space-between; padding-right: 16px; }
 .results-range { font-size: 16px; line-height: 26px; font-weight: 600; }
+.results-said { margin: 0 24px 8px; font-size: 14px; line-height: 22px; color: var(--muted); }
 .range-nav { display: flex; }
 .range-nav .icon-btn { width: 38px; }
 .reason-band { padding: 16px 16px 16px 24px; background: var(--grey); border-bottom: 1px solid var(--line); }
@@ -523,6 +531,7 @@ button.day-cell, a.day-cell { cursor: pointer; }
 .day-item > .day-cell { flex: 1 1 auto; min-width: 0; }
 .day-dow, .day-count { font-weight: 600; }
 .day-date, .day-word { font-weight: 500; }
+.day-cell.is-hidden-by-filter .day-count { font-weight: 500; font-style: italic; }
 .day-cell.has-slots { background: var(--yellow); border-color: var(--yellow); color: var(--ink); }
 .day-cell.has-slots:hover { background: var(--yellow-3); border-color: var(--yellow-3); }
 .day-cell.is-picked, .day-cell.is-picked:hover { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); background: var(--yellow-3); }
@@ -537,11 +546,12 @@ button.day-cell, a.day-cell { cursor: pointer; }
 .map-svg { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
 /* Beyond the slice's frame the map has no data: a plain neutral, not water (the frame itself starts as water). */
 .map-sea { fill: #eceae6; }
-.map-landbg { fill: #dbe6fb; }
+.map-ground { fill: #dbe6fb; }
 .map-land { fill: #f5f4f1; }
 .map-zcta { fill: none; stroke: #e2dfd9; stroke-width: 1; }
 .map-zcta.is-out { fill: rgba(60, 60, 60, .04); }
-.map-water { fill: #dbe6fb; }
+.map-water { fill: #dbe6fb; stroke: #dbe6fb; stroke-width: 1px; vector-effect: non-scaling-stroke; }
+.map-ground.is-water { fill: #dbe6fb; }
 .map-park { fill: #c9f0d5; }
 .map-road-case { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .map-road { fill: none; stroke-linecap: round; stroke-linejoin: round; }
@@ -598,6 +608,8 @@ button.day-cell, a.day-cell { cursor: pointer; }
 .pager-num.is-on { background: #ebeae9; }
 .results-empty { padding: 48px 24px 64px 64px; }
 .results-empty h2 { font-size: 20px; line-height: 28px; font-weight: 600; margin-bottom: 8px; }
+.results-empty .chip-list { margin-top: 16px; }
+.results-empty .btn-row { margin-top: 20px; }
 .applied { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 20px; }
 
 /* ---------- clinician profile ---------- */
@@ -774,6 +786,7 @@ html.has-sheet .site-footer { position: relative; z-index: 31; margin-top: 0; }
 .az-list { column-count: 4; column-gap: 24px; }
 .az-item { break-inside: avoid; padding: 3px 0; line-height: 26px; font-weight: 600; }
 .az-item a { text-decoration: underline; text-underline-offset: 3px; }
+.az-item.is-none a { color: var(--muted); font-weight: 500; }
 .az-item a:hover { text-decoration-thickness: 2px; }
 .az-count { margin-left: 6px; font-size: 14px; font-weight: 500; color: var(--muted); }
 
@@ -1224,6 +1237,7 @@ a.info-card:hover { box-shadow: 0 0 0 1px var(--ink); }
   .results { grid-template-columns: minmax(0, 1fr); }
   .results:not(.is-map) .map-col { display: none; }
   .results-head { padding: 12px 16px 6px; }
+  .results-said { margin: 0 16px 8px; }
   .results-dates { padding-right: 0; }
   .filter-row { flex-wrap: wrap; height: auto; padding: 10px 16px; gap: 8px; }
   .filter-row .menu { position: static; }

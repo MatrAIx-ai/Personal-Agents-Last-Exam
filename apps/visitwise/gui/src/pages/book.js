@@ -20,11 +20,11 @@ import {read, allowed} from '../bridge.js';
 import {portrait} from '../avatar.js';
 import {practiceMark} from '../marks.js';
 import {inline, writer} from '../dialog.js';
-import {addressText, catalog, commonRank} from '../parts.js';
+import {addressText, catalog, reasonRank} from '../parts.js';
 import {searchBar} from '../searchbar.js';
-import {dateLong, dateMedium, time, timeTz, instant, localDate, money, plural, addDays, ageText, fitsAges} from '../format.js';
+import {dateLong, dateMedium, time, timeTz, instant, localDate, money, plural, addDays, ageText} from '../format.js';
 import {answerPlace} from '../places.js';
-import {ERRORS, slotIdsIn, relationshipLabel, visitTypeLabel, coverageText, planText, eligibleText, TERMS_NOTE} from '../meta.js';
+import {ERRORS, slotIdsIn, relationshipLabel, visitTypeLabel, coverageText, planText, eligibleText, overlapText, UNCONFIRMED, TERMS_NOTE} from '../meta.js';
 import {navigate} from '../router.js';
 import {slotLabel} from './provider.js';
 
@@ -106,12 +106,15 @@ export async function bookPage(ctx) {
   const reason = reasons.find(r => r.id === reasonId);
   const covs = (patient && patient.coverages) || [];
   const activeOn = c => (!c.from || c.from <= visitDate) && (!c.to || visitDate < c.to);
-  const inNet = planId => (prov.accepted_plans || []).some(a => a.plan_id === planId && (!a.from || a.from <= visitDate) && (!a.to || visitDate < a.to));
+  const linkOf = planId => (prov.accepted_plans || []).find(a => a.plan_id === planId && (!a.from || a.from <= visitDate) && (!a.to || visitDate < a.to)), inNet = planId => !!linkOf(planId);
   const selfPay = q.get('pay') === 'self';
-  let covId = covs.some(c => c.id === q.get('cov')) ? q.get('cov') : '';
+  // Only a plan the visit can be booked with is chosen in advance: active and in network on the visit date. Without one, the
+  // step stays open and says so.
+  const usable = c => activeOn(c) && inNet(c.plan_id);
+  let covId = covs.some(c => c.id === q.get('cov') && usable(c)) ? q.get('cov') : '';
   if (!covId && !selfPay) {
     const wanted = q.get('plan');
-    const pick = covs.find(c => activeOn(c) && c.plan_id === wanted) || covs.find(c => activeOn(c) && inNet(c.plan_id)) || covs.find(activeOn);
+    const pick = covs.find(c => usable(c) && c.plan_id === wanted) || covs.find(usable);
     covId = pick ? pick.id : '';
   }
   const cov = covs.find(c => c.id === covId);
@@ -226,13 +229,16 @@ export async function bookPage(ctx) {
       case 'invalid_intake_answer': {
         const m = /(?:Question|answer to) (\S+?)(?: is| must|\.)/.exec(msg);
         u.error(e, null, /not on this practice/i.test(msg) ? reloadRow() : null, /not on this practice/i.test(msg)
-          ? 'One answer is for a question this practice no longer asks. Reload to see the current questions, then book again.'
-          : 'The answer to ' + (m ? label(m[1]) : 'one question') + ' is not one the practice accepts. Check it in step 4 and book again.');
+          ? 'One answer is for a question that is no longer asked. Reload to see the current questions, then book again.'
+          : 'The answer to ' + (m ? label(m[1]) : 'one question') + ' is not one of the answers offered. Check it in step 4 and book again.');
         return true;
       }
+      case 'visit_overlap':
+        u.error(e, null, row(h('button', {type: 'button', class: 'btn btn-small btn-primary', onclick: () => send({allow_overlap: true})}, 'Book it anyway'), backBtn('Pick another time')), overlapText(msg));
+        return true;
       case 'intake_required': {
         const names = named(msg);
-        u.error(e, null, null, 'The practice needs ' + (names.length ? 'an answer to ' + names.join(', ') : 'every required question answered') + ' before the visit can be booked. Answer it in step 4.');
+        u.error(e, null, null, (names.length ? 'An answer to ' + names.join(', ') + ' is needed' : 'Every required question needs an answer') + ' before the visit can be booked. Answer it in step 4.');
         return true;
       }
       case 'idempotency_conflict':
@@ -260,13 +266,13 @@ export async function bookPage(ctx) {
     h('input', {type: 'radio', name, value, checked, disabled: !!disabled, onchange: onPick}),
     h('span', {class: 'choice-text'}, h('span', {class: 'choice-label'}, label), sub ? h('span', {class: 'choice-sub'}, sub) : null));
 
-  // The listing's popular reasons first and those for another age last. A long list (a listing can name nearly 200) shows
+  // The reasons for the patient's age first, a listing's popular ones among them, and those for another age last. A long list (a listing can name nearly 200) shows
   // the first ones and the chosen one, then "Show all".
   const popular = new Set((prov.popular_visit_reasons || []).map(r => r && r.id));
-  const rank = r => (fitsAges(r.ages, patient && patient.birth_date, visitDate) ? 0 : 10) + (popular.has(r.id) ? 0 : 3 + commonRank(r));
+  const order = {specialty: p.primary_specialty.id, birth: patient && patient.birth_date, date: visitDate}, rank = r => reasonRank(r, order) + (popular.has(r.id) ? -5 : 0);
   reasons.sort((x, y) => rank(x) - rank(y));
   const reasonRadio = r => radio('reason', r.id, r.id === reasonId, r.label,
-    [r.video_ok ? 'In person or video' : 'In person', r.new_patient_ok ? '' : 'Returning patients', r.ages && r.ages.label ? 'For ' + r.ages.label : ''].filter(Boolean).join(' · '), () => set({reason: r.id}, {local: true}));
+    [r.new_patient_ok ? '' : 'Returning patients', r.ages && r.ages.label ? 'For ' + r.ages.label : ''].filter(Boolean).join(' · '), () => set({reason: r.id}, {local: true}));
   const firstReasons = reasons.length > 14 ? reasons.filter((r, i) => i < 10 || r.id === reasonId) : reasons;
   const reasonList = h('div', {class: 'choice-list'}, firstReasons.map(reasonRadio));
   const reasonMore = firstReasons.length < reasons.length ? h('button', {type: 'button', class: 'link-btn more-reasons', onclick: ev => {
@@ -283,11 +289,12 @@ export async function bookPage(ctx) {
       : (patient ? patient.first_name : 'This patient') + ' is new to ' + prov.practice.name + '.' + (p.accepting_new_today === false ? ' The clinician is not taking new patients today.' : '')), link('/account/family', {class: 'ulink small'}, 'Add someone to your family')]);
   const s3 = step(3, 'coverage', 'How the visit is paid', selfPay ? 'Self-pay' : cov ? planText(cov.carrier_name, cov.plan_name) : '',
     h('div', {class: 'choice-list choice-list-1'},
+      covs.length && !covs.some(usable) ? h('p', {class: 'np-note'}, (patient ? patient.first_name : 'This patient') + ' has no plan that ' + p.display_name + ' takes on ' + dateLong(visitDate) + '. You can pay for the visit yourself, or pick another day or doctor.') : null,
       covs.map(c => {
-        const on = activeOn(c), net = on && inNet(c.plan_id);
+        const on = activeOn(c), net = on && linkOf(c.plan_id);
         return radio('coverage', c.id, !selfPay && c.id === covId, coverageText(c),
-          (on ? (net ? 'In-network on ' + dateLong(visitDate) : 'Out of network on the visit date') : 'Not active on the visit date')
-          + ' · Member ' + c.member_id, () => set({cov: c.id, pay: ''}, {local: true}), !on);
+          (on ? (net ? 'In-network on ' + dateLong(visitDate) + (net.source && net.source !== 'published' ? ' (' + UNCONFIRMED + ')' : '') : 'Out of network on the visit date') : 'Not active on the visit date')
+          + ' · Member ' + c.member_id, () => set({cov: c.id, pay: ''}, {local: true}), !net);
       }),
       radio('coverage', 'self', selfPay, 'Pay for this visit myself', 'No plan is used, and nothing is paid here.', () => set({pay: 'self', cov: ''}, {local: true}))));
   const intakeBody = questions.length ? questions.map(x => {
@@ -311,7 +318,7 @@ export async function bookPage(ctx) {
     }
     return h('div', {class: 'question'}, h('span', {class: 'question-label'}, x.label, x.required ? h('span', {class: 'question-req', 'aria-label': 'required'}, '*') : null), control);
   }) : h('p', {class: 'muted'}, 'There are no questions to answer before this visit.');
-  const s4 = step(4, 'intake', 'Questions from the practice', questions.length ? answeredText() : '', intakeBody);
+  const s4 = step(4, 'intake', 'Questions before the visit', questions.length ? answeredText() : '', intakeBody);
 
   const policy = practice.policy || {};
   const confirm = h('button', {type: 'button', class: 'btn btn-primary btn-lg'}, 'Book this visit');
@@ -349,10 +356,12 @@ export async function bookPage(ctx) {
     }
   }
   paint();
-  confirm.addEventListener('click', () => {
+  confirm.addEventListener('click', () => send());
+  // `more`: what the person has just agreed to (a visit at the same time as another).
+  function send(more = {}) {
     const intake = {};
     for (const x of questions) if (answers[x.id] !== undefined && answers[x.id] !== '') intake[x.id] = answers[x.id];
-    const args = {hold_id: holdId, patient_id: patientId, visit_reason_id: reasonId, intake_answers: intake};
+    const args = {hold_id: holdId, patient_id: patientId, visit_reason_id: reasonId, intake_answers: intake, ...more};
     if (selfPay) args.self_pay = true; else if (covId) args.coverage_id = covId;
     if (note.value.trim()) args.note = note.value.trim();
     // A resent request that Core had already applied comes back as a `duplicate` receipt of the same booking.
@@ -360,13 +369,13 @@ export async function bookPage(ctx) {
       answersByHold.delete(holdId);
       return navigate('/appointments/' + encodeURIComponent(r.appointment.id) + '?booked=' + (r.duplicate ? 'again' : '1'));
     });
-  });
+  }
   if (!allowed('slots.release')) denied(release);
   release.addEventListener('click', () => w.submit('slots.release', {hold_id: holdId}, () => navigate(q.get('back') || ('/doctor/' + encodeURIComponent(p.id)))));
   if (!alive) release.disabled = true;
   box.append(ui.conflictBox, ui.errorBox, h('div', {class: 'btn-row'}, confirm, release), why);
-  // A note to the office, kept in the page until it is sent with the booking.
-  const note = h('textarea', {class: 'textarea', rows: 2, maxlength: 500, 'aria-label': 'Note for the office', placeholder: 'Anything the office should know before the visit', oninput: ev => { answers['note:'] = ev.target.value; }});
+  // A note with the visit, kept in the page until it is sent with the booking.
+  const note = h('textarea', {class: 'textarea', rows: 2, maxlength: 500, 'aria-label': 'Note for this visit', placeholder: 'Anything worth knowing before the visit', oninput: ev => { answers['note:'] = ev.target.value; }});
   note.value = answers['note:'] || '';
   const s5 = step(5, 'review', 'Review and book', '', [
     h('dl', {class: 'review-list'},
@@ -374,9 +383,9 @@ export async function bookPage(ctx) {
       h('dt', {}, 'When'), h('dd', {}, dateLong(visitDate) + ' at ' + timeTz((slot || hold).start, tz)),
       h('dt', {}, 'Patient'), h('dd', {}, patient ? patient.first_name + ' ' + patient.last_name + ' (' + (status === 'returning' ? 'returning' : 'new') + ' patient)' : ''),
       h('dt', {}, 'Payment'), h('dd', {}, selfPay ? 'Self-pay' : cov ? planText(cov.carrier_name, cov.plan_name) : 'Not chosen')),
-    h('div', {class: 'field'}, h('span', {class: 'field-label'}, 'Note for the office (optional)'), note),
+    h('div', {class: 'field'}, h('span', {class: 'field-label'}, 'Note for this visit (optional)'), note),
     h('p', {class: 'policy-note'}, 'Cancel at least ' + policy.cancel_window_hours + ' ' + plural(policy.cancel_window_hours, 'hour')
-      + ' ahead or pay ' + money(policy.late_cancel_fee_cents) + '; a missed visit costs ' + money(policy.no_show_fee_cents) + '. These are ' + TERMS_NOTE
+      + ' ahead or pay ' + money(policy.late_cancel_fee_cents) + '; a missed visit costs ' + money(policy.no_show_fee_cents) + '. These are ' + TERMS_NOTE + (questions.length ? ' The questions above are ours too.' : '')
       + (policy.intake_cutoff_hours ? ' Answers can be changed until ' + policy.intake_cutoff_hours + ' hours before the visit.' : '')),
     box]);
 
@@ -411,7 +420,7 @@ export async function bookPage(ctx) {
       h('div', {class: 'summary-line'}, icon(parsed.visit_type === 'video' ? 'video' : 'pin', 'icon'), h('div', {},
         h('p', {class: 'summary-strong'}, parsed.visit_type === 'video' ? 'Video visit' : prov.practice.name),
         h('p', {}, parsed.visit_type === 'video' ? 'From wherever you are.' : addressText(loc)))),
-      h('div', {class: 'summary-line'}, practiceMark(prov.practice.mark, {size: 22}), h('p', {}, prov.practice.name + ' · ' + ((loc && loc.phone) || prov.practice.phone || 'Phone not listed')))));
+      h('div', {class: 'summary-line'}, practiceMark(prov.practice.mark, {size: 22}), h('p', {}, prov.practice.name))));
 
   const node = h('div', {class: 'book-page'},
     link(q.get('back') || ('/doctor/' + encodeURIComponent(p.id)), {class: 'sheet-back'}, icon('chevron-left', 'icon-sm'), h('span', {}, 'Back to the profile')),

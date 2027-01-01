@@ -1,8 +1,8 @@
 // The three-part search bar: care (a specialty, a visit reason, or words in a name), where (a ZIP code, a city or a
 // city area) and the plan (a carrier's plan, a plan on file for someone in the household, or paying for yourself). "hero"
 // is the large bar of the home page, "wide" the directory pages' and "compact" the one in the app header. Submitting
-// opens /search with every choice in the query string. Specialties, reasons and places are matched in the page; names of
-// clinicians, practices and hospitals come from visitwise.search.suggest once typing pauses.
+// opens /search with every choice in the query string. What is typed is understood by the App (visitwise.search.suggest, once
+// typing pauses): everyday words for a specialty or a visit reason, names, and places. The suggestion Enter takes is marked.
 import {h, icon} from './dom.js';
 import {modal} from './dialog.js';
 import {read, allowed} from './bridge.js';
@@ -65,12 +65,14 @@ export function pickPlan({plans = [], carriers = [], household = null, current =
       const planHits = p => norm(planText(p.carrier_name, p.name) + ' ' + (p.type || '')).includes(t);
       const shown = t ? carriers.filter(c => norm(c.name).includes(t) || (byCarrier.get(c.id) || []).some(planHits)) : carriers;
       if (t && shown.length && !shown.some(c => c.id === carrierId)) carrierId = shown[0].id;
-      left.replaceChildren(...(shown.length ? shown.map(c => h('button', {type: 'button', class: 'plan-row' + (c.id === carrierId ? ' is-on' : ''), role: 'option',
+      // What nobody in the city takes stands apart, after the rest (the App lists it last): mostly plans sold elsewhere.
+      const apart = (xs, row) => xs.flatMap((x, i) => [x.provider_count === 0 && (!i || xs[i - 1].provider_count !== 0) ? h('div', {class: 'plan-apart', role: 'presentation'}, i ? 'Nobody in this city takes these' : 'Nobody in this city takes one of these') : null, row(x)]).filter(Boolean);
+      left.replaceChildren(...(shown.length ? apart(shown, c => h('button', {type: 'button', class: 'plan-row' + (c.id === carrierId ? ' is-on' : ''), role: 'option',
         'aria-selected': String(c.id === carrierId), onclick: () => { carrierId = c.id; draw(); }},
       carrierLogo(c, {width: 132, decorative: true}), h('span', {class: 'sr-only'}, c.name), icon('chevron-right', 'icon'))) : [h('p', {class: 'plan-empty'}, 'No carrier or plan has that name.')]));
       const all = shown.length ? byCarrier.get(carrierId) || [] : [], named = t && norm((carriers.find(c => c.id === carrierId) || {}).name).includes(t);
       const list = t && !named ? all.filter(planHits) : all;
-      right.replaceChildren(...(list.length ? list.map(p => h('button', {type: 'button', class: 'plan-row' + (p.id === current.plan ? ' is-on' : ''), role: 'option',
+      right.replaceChildren(...(list.length ? apart(list, p => h('button', {type: 'button', class: 'plan-row' + (p.id === current.plan ? ' is-on' : ''), role: 'option',
         'aria-selected': String(p.id === current.plan), onclick: () => finish({plan: p.id, patient: null, label: planText(p.carrier_name, p.name)})},
       h('span', {}, p.name), h('span', {class: 'suggest-sub'}, p.kind && p.kind !== 'medical' ? p.kind.charAt(0).toUpperCase() + p.kind.slice(1) : planType(p.type)))) : shown.length ? [h('p', {class: 'plan-empty'}, 'This carrier has no plans listed.')] : []));
     }
@@ -117,93 +119,119 @@ export function searchBar({variant = 'hero', values = {}, catalog = {}, househol
     if (got) { v.plan = got.plan; v.patient = got.patient; v.planLabel = got.label; v.carrier = ''; drawPlan(); }
   });
 
-  // A field's list of suggestions: arrow keys, Enter and Escape work it, a click or Enter picks.
+  // A field's list of suggestions: arrow keys, Enter and Escape work it, a click or Enter picks. An item marked `first` is the
+  // one Enter takes before any arrow key; taking it that way also searches. An item without `pick` is a remark.
   function list(input, label, build) {
     const box = h('div', {class: 'suggest', role: 'listbox', 'aria-label': label, hidden: true});
-    let items = [], hot = -1;
+    let items = [], hot = -1, moved = false;
     const draw = () => {
       items = [];
-      const nodes = [];
-      for (const [group, xs] of build(input.value)) {
+      const nodes = [], groups = build(input.value);
+      if (!moved) hot = groups.flatMap(([, xs]) => xs).filter(x => x.pick).findIndex(x => x.first);
+      for (const [group, xs] of groups) {
         if (!xs.length) continue;
         if (group) nodes.push(h('div', {class: 'suggest-group'}, group));
         for (const it of xs) {
+          if (!it.pick) { nodes.push(h('p', {class: 'suggest-note'}, it.label)); continue; }
           const i = items.push(it) - 1;
           nodes.push(h('button', {type: 'button', class: 'suggest-item' + (i === hot ? ' is-hot' : ''), role: 'option', onmousedown: ev => ev.preventDefault(), onclick: () => pick(it)},
             icon(it.icon, 'icon'), h('span', {}, it.label), it.sub ? h('span', {class: 'suggest-sub'}, it.sub) : null));
         }
       }
       box.replaceChildren(...nodes);
-      box.hidden = !items.length || document.activeElement !== input;
+      box.hidden = !nodes.length || document.activeElement !== input;
     };
     const pick = it => { box.hidden = true; it.pick(); };
-    input.addEventListener('focus', () => { hot = -1; draw(); if (!compact) input.select(); });
+    input.addEventListener('focus', () => { moved = false; draw(); if (!compact) input.select(); });
     input.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== input) box.hidden = true; }, 120));
     input.addEventListener('keydown', ev => {
       if (box.hidden && ev.key === 'ArrowDown') { draw(); return; }
-      if (ev.key === 'ArrowDown') { ev.preventDefault(); hot = Math.min(items.length - 1, hot + 1); draw(); }
-      else if (ev.key === 'ArrowUp') { ev.preventDefault(); hot = Math.max(0, hot - 1); draw(); }
-      else if (ev.key === 'Enter' && hot >= 0 && !box.hidden) { ev.preventDefault(); pick(items[hot]); }
+      if (ev.key === 'ArrowDown') { ev.preventDefault(); moved = true; hot = Math.min(items.length - 1, hot + 1); draw(); }
+      else if (ev.key === 'ArrowUp') { ev.preventDefault(); moved = true; hot = Math.max(0, hot - 1); draw(); }
+      else if (ev.key === 'Enter' && hot >= 0 && !box.hidden) { ev.preventDefault(); const search = !moved; pick(items[hot]); if (search) form.requestSubmit(); }
       else if (ev.key === 'Escape') box.hidden = true;
     });
-    return {box, draw, reset() { hot = -1; }};
+    return {box, draw, reset() { moved = false; hot = -1; }};
   }
 
-  // Care: specialties and reasons from the catalogue, names from the App once typing pauses.
+  // Care: until the App has answered, the names of specialties and reasons with a word that starts like this; then its answer.
   let names = null, timer = 0, asked = 0;
   const setCare = (patch, text) => { Object.assign(v, {specialty: '', reason: '', q: ''}, patch); care.value = text; };
+  const begins = (text, t) => { const words = norm(text).split(' '); return t.split(' ').every(w => words.some(x => x.startsWith(w))); };
+  const here = specialties.filter(s => s.provider_count !== 0);           // a specialty nobody in the city has is not offered
   const careList = list(care, 'Care suggestions', value => {
-    const t = norm(value);
-    const sp = specialties.filter(s => !t || norm(s.label + ' ' + s.plural).includes(t)).sort((a, b) => (norm(b.label).startsWith(t) ? 1 : 0) - (norm(a.label).startsWith(t) ? 1 : 0) || (t ? 0 : placeInList(a) - placeInList(b))).slice(0, t ? 5 : 8);
-    const rs = t ? reasons.filter(r => norm(r.label).includes(t)).slice(0, 5) : [];
-    const found = t && names && names.query === t ? names : null;
-    const go = href => () => navigate(href);
-    return [[t ? 'Specialties' : 'Popular specialties', sp.map(s => ({label: s.label, icon: specialtyIcon(s.icon || s.id), pick: () => setCare({specialty: s.id}, s.label)}))],
-      ['Conditions and procedures', rs.map(r => ({label: r.label, icon: 'spec-generic', pick: () => setCare({reason: r.id}, r.label)}))],
+    const t = norm(value), found = t && names && names.query === t ? names : null;
+    const sp = found ? found.specialties : (t ? here.filter(s => begins(s.label + ' ' + s.plural, t)) : here.slice().sort((a, b) => placeInList(a) - placeInList(b))).slice(0, t ? 5 : 8);
+    const rs = found ? found.visit_reasons : t ? reasons.filter(r => begins(r.label, t)).slice(0, 5) : [];
+    const go = href => () => navigate(href), best = found && found.best, icons = id => { const s = specialties.find(x => x.id === id); return specialtyIcon((s && s.icon) || id); };
+    const care1 = (kind, x, sub) => ({label: x.label, sub, first: !!best && best.kind === kind && best.id === x.id, icon: kind === 'specialty' ? icons(x.id) : 'spec-generic', pick: () => setCare(kind === 'specialty' ? {specialty: x.id} : {reason: x.id}, x.label)});
+    const absent = best && !(best.kind === 'specialty' ? sp : rs).some(x => x.id === best.id) ? [care1(best.kind, best, 'Nobody in this city yet')] : [];
+    const nothing = found && !best && ['specialties', 'visit_reasons', 'providers', 'practices', 'hospitals'].every(k => !found[k].length);
+    const groups = [[t ? 'Specialties' : 'Popular specialties', [...(best && best.kind === 'specialty' ? absent : []), ...sp.map(s => care1('specialty', s))]],
+      ['Conditions and procedures', [...(best && best.kind === 'visit_reason' ? absent : []), ...rs.map(r => care1('visit_reason', r))]]];
+    if (best && best.kind === 'visit_reason') groups.reverse();
+    return [...groups,
       ['Doctors', ((found && found.providers) || []).map(p => ({label: p.display_name, sub: p.specialty_label + ' · ' + p.city + ', ' + p.state, icon: 'user', pick: go('/doctor/' + encodeURIComponent(p.id))}))],
       ['Practices', ((found && found.practices) || []).map(p => ({label: p.name, sub: p.city + ', ' + p.state, icon: 'building', pick: go('/practices/' + encodeURIComponent(p.id))}))],
       ['Hospitals', ((found && found.hospitals) || []).map(p => ({label: p.name, icon: 'hospital', pick: go('/hospitals/' + encodeURIComponent(p.id))}))],
-      [t ? 'Names' : '', t ? [{label: 'Doctors or practices named “' + value.trim() + '”', icon: 'search', pick: () => setCare({q: value.trim()}, value.trim())}] : []]];
+      nothing ? ['', [{label: 'We know no specialty, condition or name like “' + value.trim() + '”. Try a kind of doctor, a symptom or a last name.'}]]
+        : [t ? 'Names' : '', t ? [{label: 'Doctors or practices named “' + value.trim() + '”', icon: 'search',
+          // Words with a meaning of their own are searched as that; whoever wants the name all the same finds it in the directory.
+          pick: () => (best ? navigate('/doctors?' + new URLSearchParams({...(v.metro ? {metro: v.metro} : {}), q: value.trim()})) : setCare({q: value.trim()}, value.trim()))}] : []]];
   });
   care.addEventListener('input', () => {
     setCare({q: care.value.trim()}, care.value);
     careList.reset(); careList.draw();
     clearTimeout(timer);
-    const t = norm(care.value), mine = ++asked;
-    if (t.length < 3 || !allowed('search.suggest')) return;
-    timer = setTimeout(async () => {
-      const r = await read('search.suggest', {query: care.value.trim(), ...(v.metro ? {metro: v.metro} : {})}).catch(() => null);
-      if (!r || mine !== asked) return;
-      names = {...r, query: t};
-      careList.draw();
-    }, 260);
+    const mine = ++asked;
+    if (norm(care.value).length < 2) return;
+    timer = setTimeout(async () => { if (await understand() && mine === asked) careList.draw(); }, 220);
   });
+  // What the App makes of the words in the box, once for each text.
+  async function understand() {
+    const text = care.value.trim(), t = norm(text);
+    if (!t || !allowed('search.suggest')) return null;
+    if (names && names.query === t) return names;
+    const r = await read('search.suggest', {query: text.slice(0, 100), ...(v.metro ? {metro: v.metro} : {})}).catch(() => null);
+    return r ? (names = {...r, query: t}) : null;
+  }
   // `asking` holds the places of a name that several cities have: the list then asks which one, and the search goes on.
-  let typed = false, asking = null;
+  let typed = false, asking = null, known = null, whereTimer = 0;
+  // Towns with offices are known to the page; the App knows the other towns and the neighborhoods.
+  const suggested = value => {
+    const mine = suggestPlaces(value, metros), more = known && known.query === norm(value) ? known.places.filter(p => !mine.some(o => o.metro === p.metro_id && norm(o.city || o.label) === norm(p.name))) : [];
+    return [...mine, ...more.map(p => ({label: p.name + ', ' + p.state, sub: p.within ? 'In ' + p.within : 'Near ' + ((metros.find(m => m.id === p.metro_id) || {}).name || ''), metro: p.metro_id, city: p.name}))].slice(0, 8);
+  };
+  const homeMetro = (household && household.metro && household.metro.id) || catalog.homeMetro || '';
   const placeList = list(where, 'Places', value => [[asking ? 'More than one place has this name. Which one?' : value.trim() ? '' : 'Cities on Visitwise',
-    (asking || suggestPlaces(typed ? value : '', metros)).map(o => ({label: o.label, sub: o.sub, icon: 'pin',
-      pick: () => { const go = !!asking; asking = null; where.value = o.label; typed = true; if (go) form.requestSubmit(); }}))]]);
+    (asking || (typed ? suggested(value) : suggestPlaces('', metros))).map(o => ({label: o.label, sub: o.sub, icon: 'pin',
+      pick: () => { const go = !!asking; asking = null; where.value = o.label; typed = true; chosen = o.metro && o.city ? {text: o.label, zip: '', city: o.city, metro: o.metro} : null; if (go) form.requestSubmit(); }}))]]);
+  let chosen = null;                                                      // the place picked from the list, whatever else has its name
   const err = h('div', {class: 'sb-error', role: 'alert', hidden: true});
   where.addEventListener('focus', () => { typed = false; if (!asking) placeList.draw(); });
-  where.addEventListener('input', () => { typed = true; asking = null; err.hidden = true; placeList.reset(); placeList.draw(); });
+  where.addEventListener('input', () => {
+    typed = true; asking = null; chosen = null; err.hidden = true; placeList.reset(); placeList.draw();
+    clearTimeout(whereTimer);
+    const text = where.value.trim(), t = norm(text);
+    if (t.length < 3 || /^\d+$/.test(t) || !allowed('search.suggest')) return;
+    whereTimer = setTimeout(async () => { const r = await read('search.suggest', {query: text.slice(0, 100)}).catch(() => null); if (r && norm(where.value) === t) { known = {query: t, places: r.places || []}; placeList.draw(); } }, 220);
+  });
 
-  // A place that is not in the list of places with clinicians: the App may still know it (a suburb with nobody listed, or a
-  // name several cities have).
+  // A place that is not in the page's list of towns with offices: the App may still know it (a suburb, a neighborhood, or a
+  // name several cities have; where it took the one at home, the name alone goes on, so that the results say so).
   async function lookUp(text) {
-    try { const p = (await read('search', {city: text})).place; return p && p.metro ? {zip: '', city: p.city || '', metro: p.metro.id} : null; }
+    try { const p = (await read('search', {city: text})).place; return p && p.metro ? {zip: '', city: p.city || '', metro: (p.others || []).length ? '' : p.metro.id} : null; }
     catch (e) { const xs = e.code === 'ambiguous_place' ? choicesIn(e.message) : []; return xs.length ? {choices: xs} : null; }
   }
   async function submit(ev) {
     ev.preventDefault();
-    const place = parsePlace(where.value, metros) || await lookUp(where.value.trim());
-    if (!place) { err.textContent = 'Enter a ZIP code, or one of the ten cities we cover.'; err.hidden = false; where.focus(); placeList.box.hidden = true; return; }
+    const place = (chosen && chosen.text === where.value ? {zip: chosen.zip, city: chosen.city, metro: chosen.metro} : null) || parsePlace(where.value, metros, homeMetro) || await lookUp(where.value.trim());
+    if (!place) { err.textContent = 'We do not know this place. Enter a ZIP code, a town or a neighborhood in one of our ten city areas.'; err.hidden = false; where.focus(); placeList.box.hidden = true; return; }
     if (place.choices) { asking = place.choices; where.focus(); placeList.reset(); placeList.draw(); return; }
-    // Free text that names a specialty or a reason exactly searches by it.
+    // Words that were typed and not picked are searched as what they mean, as the marked suggestion says; else as a name.
     if (!v.specialty && !v.reason && care.value.trim()) {
-      const t = norm(care.value);
-      const s = specialties.find(x => norm(x.label) === t || norm(x.plural) === t);
-      const r = reasons.find(x => norm(x.label) === t);
-      if (s) { v.specialty = s.id; v.q = ''; } else if (r) { v.reason = r.id; v.q = ''; } else v.q = care.value.trim();
+      const {best} = (await understand()) || {};
+      if (best) { v[best.kind === 'specialty' ? 'specialty' : 'reason'] = best.id; v.q = ''; } else v.q = care.value.trim();
     }
     if (!care.value.trim()) { v.specialty = ''; v.reason = ''; v.q = ''; }
     navigate(searchHref({specialty: v.specialty, reason: v.reason, q: v.q, ...place, plan: v.plan, carrier: v.carrier, patient: v.patient, type: v.type}));

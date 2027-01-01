@@ -366,7 +366,7 @@ async function sweep(ctx) {
     return u.pathname + '?' + u.searchParams.toString();
   }
   async function bookPrepare(pg) {
-    const region = pg.getByRole('region', {name: 'Questions from the practice'});
+    const region = pg.getByRole('region', {name: 'Questions before the visit'});
     for (const label of bookText) {
       const box = region.getByRole('textbox', {name: label});
       if (!(await box.count())) continue;

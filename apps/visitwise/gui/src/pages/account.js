@@ -38,7 +38,7 @@ function formDialog(ctx, {title, subtitle, fields, submit, send, done, danger}) 
     hint.hidden = typeof x !== 'string';
     if (typeof x === 'string') { hint.textContent = x; return; }
     w.submit(x[0], x[1], async r => { m.close(); if (done) await done(r); else await ctx.refresh(); });
-  }}, fields, hint, h('div', {class: 'modal-foot'}, btn('Never mind', () => m.close(), 'btn btn-outline'), h('button', {type: 'submit', class: danger ? 'btn btn-danger' : 'btn btn-primary'}, submit)));
+  }, oninput: () => { hint.hidden = true; }}, fields, hint, h('div', {class: 'modal-foot'}, btn('Never mind', () => m.close(), 'btn btn-outline'), h('button', {type: 'submit', class: danger ? 'btn btn-danger' : 'btn btn-primary'}, submit)));
   m.foot.remove();
   m.body.append(form);
   return m;
@@ -95,8 +95,10 @@ export async function insurancePage(ctx) {
     const kinds = [['medical', 'Medical'], ['dental', 'Dental'], ['vision', 'Vision']].filter(([k]) => cat.plans.some(p => (p.kind || 'medical') === k));
     const kind = select(kinds, (plan && plan.kind) || (kinds[0] || [])[0], {class: 'select', 'aria-label': 'Kind of plan'});
     const carrier = h('select', {class: 'select', 'aria-label': 'Carrier'}), planSel = h('select', {class: 'select', 'aria-label': 'Plan'});
-    const fillPlans = () => { const xs = cat.plans.filter(p => p.carrier_id === carrier.value && (p.kind || 'medical') === kind.value); planSel.replaceChildren(h('option', {value: ''}, carrier.value ? 'Choose a plan' : 'Choose a carrier first'), ...xs.map(p => h('option', {value: p.id}, p.name))); planSel.disabled = !carrier.value; };
-    const fill = () => { const ids = new Set(cat.plans.filter(p => (p.kind || 'medical') === kind.value).map(p => p.carrier_id)); carrier.replaceChildren(h('option', {value: ''}, 'Choose a carrier'), ...cat.carriers.filter(c => ids.has(c.id)).map(c => h('option', {value: c.id}, c.name))); fillPlans(); };
+    // What someone in the home city takes comes first; the rest is mostly sold elsewhere.
+    const split = xs => { const opt = x => h('option', {value: x.id}, x.name), here = xs.filter(x => x.provider_count !== 0), rest = xs.filter(x => x.provider_count === 0), at = metroName(household.metro) || 'your city'; return rest.length ? [...(here.length ? [h('optgroup', {label: 'Taken in ' + at}, here.map(opt))] : []), h('optgroup', {label: 'Nobody in ' + at + ' takes these'}, rest.map(opt))] : xs.map(opt); };
+    const fillPlans = () => { const xs = cat.plans.filter(p => p.carrier_id === carrier.value && (p.kind || 'medical') === kind.value); planSel.replaceChildren(h('option', {value: ''}, carrier.value ? 'Choose a plan' : 'Choose a carrier first'), ...split(xs)); planSel.disabled = !carrier.value; };
+    const fill = () => { const ids = new Set(cat.plans.filter(p => (p.kind || 'medical') === kind.value).map(p => p.carrier_id)); carrier.replaceChildren(h('option', {value: ''}, 'Choose a carrier'), ...split(cat.carriers.filter(c => ids.has(c.id)))); fillPlans(); };
     kind.addEventListener('change', fill); carrier.addEventListener('change', fillPlans); fill();
     if (plan) { carrier.value = plan.carrier_id; fillPlans(); planSel.value = plan.id; }
     return {planSel, node: [kinds.length > 1 ? field('Kind of plan', kind) : null, field('Carrier', carrier), field('Plan', planSel, {cls: 'is-wide'})]};

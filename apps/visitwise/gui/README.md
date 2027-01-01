@@ -72,7 +72,12 @@ links of notices), and an unknown record has its own page with a way on.
   is told in the passive. A review made up by an event is the exception: it is boxed and marked where it stands.
 - **Times are the office's.** The App sends each time with its offset, and the page prints it as written with the zone
   (`10:10 AM ET`), whatever zone the visitor is in.
-- **Filters lead somewhere.** They offer the values the App counted for this search (`filter_options`).
+- **Filters lead somewhere.** They offer the values the App counted for this search (`filter_options`); a kind of visit nobody
+  has on the dates shown says so.
+- **The page tells what the App understood, and why a list is empty** (`understood_as`, `place.others` and `none_found` of
+  `visitwise.search`): a name two cities have, an everyday word, no one of that kind in the city, no open time on these dates.
+- **Nothing that would be refused is chosen in advance.** A plan the clinician does not take cannot be picked, and a second visit
+  of the same person at one time is asked about once more.
 - **Logging in is page state.** The App is told an email address. A password is checked for its length in the field and is
   never sent or kept; the page says so.
 - **What cannot exist offline stays where the reference has it and says so**, with what to do instead: the care assistant,
@@ -86,7 +91,8 @@ links of notices), and an unknown record has its own page with a way on.
 - **Typeface**: Figtree, by The Figtree Project Authors, SIL Open Font License 1.1 (`public/fonts/OFL.txt`).
 - **Icons, logo and drawings**: made for this App.
 - **Carrier and practice marks**: a letter on a shape, not a logo.
-- **Base maps** (`src/geo/`): U.S. Census Bureau TIGER/Line, public domain; see `data/NOTICE-census.md`.
+- **Base maps** (`src/geo/`): U.S. Census Bureau TIGER/Line, and Natural Earth far outside a city, both public domain; see
+  `data/NOTICE-census.md` and `data/PROVENANCE.md`.
 - **Photographs** (`public/photos/`): as published on the listings of the v2 sample; see `data/PROVENANCE.md`.
 
 `contribution/assets.catalog.json` is empty on purpose. It lists the files Core keeps with a run and hands out through an App's

@@ -50,7 +50,7 @@ function cardRow({key, title, sub, result, today, allHref, extra}) {
 export function plansBand({cat, household, title, sub, onPick, cls, current = '', carrier = ''}) {
   // The carriers most people have come first; the rest keep the App's order.
   const KNOWN = [/^blue ?cross/i, /^united ?health/i, /^aetna/i, /^cigna/i, /^medicare$/i], known = c => (KNOWN.findIndex(r => r.test(c.name)) + 1) || 99;
-  const carriers = [...(cat.carriers || [])].sort((a, b) => known(a) - known(b));
+  const none = c => (c.provider_count === 0 ? 1 : 0), carriers = [...(cat.carriers || [])].sort((a, b) => none(a) - none(b) || known(a) - known(b));
   const covered = ((household && household.patients) || []).some(p => (p.coverages || []).some(c => c.active_today));
   const choose = async c => {
     const got = await pickPlan({plans: cat.plans, carriers, household, current: {plan: current}, carrier: c || ''});
@@ -83,7 +83,11 @@ export async function homePage(ctx) {
   // The first row is the city's best-rated primary care: the first of these specialties with a published rating, or else the
   // first one, unrated and without the claim.
   const care = [first, ...['family-physicians', 'internists', 'pediatricians'].map(spec).filter(s => s && s !== first && s.provider_count)].slice(0, 3);
-  const area = metro.id ? {metro: metro.id} : zip ? {zip} : {}, isRated = r => (r.results || []).some(x => x.provider.review_count);
+  // Only those of the specialty itself, with a rating, stand under "Highly rated": a gastroenterologist who is also listed as a
+  // family physician does not.
+  const PRIMARY = new Set(['primary-care-doctors', 'family-physicians', 'internists']), isOf = s => p => p.primary_specialty.id === s.id || (s.id === 'primary-care-doctors' && PRIMARY.has(p.primary_specialty.id));
+  const ratedOf = (r, s) => (r.results || []).filter(x => x.provider.review_count && isOf(s)(x.provider));
+  const area = metro.id ? {metro: metro.id} : zip ? {zip} : {};
   const [tops, soonest, upcoming, hospitals] = await Promise.all([
     Promise.all(care.map(s => read('search', {specialty_id: s.id, sort: 'rating', ...area}))),
     read('search', {specialty_id: second.id, sort: 'soonest', ...(zip ? {zip} : {})}),
@@ -91,7 +95,7 @@ export async function homePage(ctx) {
     allowed('hospitals.list') ? read('hospitals.list', {}).catch(() => null) : null
   ]);
 
-  const at = Math.max(0, tops.findIndex(isRated)), rated = tops[at], best = care[at];
+  const at = Math.max(0, tops.findIndex((r, i) => ratedOf(r, care[i]).length)), best = care[at], hasRatings = ratedOf(tops[at], best).length > 0, rated = hasRatings ? {...tops[at], results: ratedOf(tops[at], best)} : tops[at];
 
   // Hero. The reference's switch offers an assistant beside the classic search; ours says that it is not available here.
   const bar = searchBar({variant: 'hero', values: {zip}, catalog: cat, household});
@@ -120,7 +124,6 @@ export async function homePage(ctx) {
   const plans = plansBand({cat, household, cls: 'home-plans section', title: 'Find someone in your network: ' + count(cat.plans.length, 'plan') + ' to choose from',
     sub: inWords(plural(first)) + ' who take it', onPick: got => navigate(searchHref({specialty: first.id, zip, plan: got.plan, patient: got.patient}))});
 
-  const hasRatings = isRated(rated);
   const rows = [
     cardRow({key: 'rated', title: hasRatings ? 'Highly rated ' + inWords(plural(best)) : plural(best) + ' near you',
       sub: hasRatings ? 'Ordered by what patients said after their visits' : 'In and around ' + metroName(metro), result: rated, today, allHref: searchHref({specialty: best.id, metro: metro.id, zip: metro.id ? '' : zip, sort: hasRatings ? 'rating' : ''})}),

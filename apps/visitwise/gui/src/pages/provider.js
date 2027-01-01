@@ -15,16 +15,17 @@ import {practiceMark} from '../marks.js';
 import {createMap} from '../map.js';
 import {inline, writer, modal, toast} from '../dialog.js';
 import {pickPlan, searchHref} from '../searchbar.js';
-import {catalog, starRow, addressText, providerHref, dayGrid, saveButton, linkFarm, crumbs, accordion, metroName, metroOf, reasonHref, specialtyHref, orNotListed} from '../parts.js';
+import {catalog, starRow, addressText, providerHref, dayGrid, saveButton, linkFarm, crumbs, accordion, metroName, metroOf, reasonHref, specialtyHref, orNotListed, reasonRank, byReasonRank} from '../parts.js';
 import {stateOf} from './results.js';
 import {popularSpecialties} from '../shell.js';
 import {signedIn, loginHref} from '../session.js';
 import {addDays, rangeText, rangeWords, rating, count, dateLong, dateMedium, dateShort, timeTz, instantLong, monthYear, localDate, plural, listText, listComma, isDate, inWords, aOrAn} from '../format.js';
-import {languageName, slotIdsIn, sliceFor, planText, planShort, SOURCE_NOTES, MAP_NOTE, networkNote, eligibleText, BRAND} from '../meta.js';
+import {languageName, slotIdsIn, sliceFor, planText, planShort, SOURCE_NOTES, MAP_NOTE, networkNote, UNCONFIRMED, REWORDED, eligibleText, BRAND} from '../meta.js';
 import {navigate} from '../router.js';
 
 const DAYS = 14;
 let escHandler = null;
+let waiting = null;                  // the time someone picked before logging in: {id, slot, since}
 
 function bookingOptions(household) {
   const out = [];
@@ -42,7 +43,7 @@ function networkState(prov, planId, from, to) {
   if (!planId) return {kind: 'none'};
   const ap = (prov.accepted_plans || []).filter(a => a.plan_id === planId);
   const covers = d => ap.some(a => (!a.from || a.from <= d) && (!a.to || d < a.to));
-  if (covers(from) && covers(to)) return {kind: 'in', plan: ap[0]};
+  if (covers(from) && covers(to)) return {kind: 'in', plan: ap.find(a => (!a.from || a.from <= from) && (!a.to || from < a.to))};
   if (covers(from)) { const end = ap.find(a => (!a.from || a.from <= from) && a.to); return {kind: 'ends', plan: ap[0], until: end && end.to}; }
   const next = ap.find(a => a.from && a.from > from && a.from <= to);
   if (next) return {kind: 'starts', plan: next, since: next.from};
@@ -127,6 +128,7 @@ export async function providerPage(ctx) {
     return p ? planText(p.carrier_name, p.name) : '';
   })();
   const net = selfPay ? {kind: 'self'} : networkState(prov, planId, from, to);
+  const ours = !!(net.plan && net.plan.source && net.plan.source !== 'published');      // the site's own link, not the insurer's
 
   // ---------- header row ----------
   const shareBtn = h('button', {type: 'button', class: 'btn btn-outline'}, icon('share', 'icon-sm'), h('span', {}, 'Share'));
@@ -153,13 +155,13 @@ export async function providerPage(ctx) {
   // ---------- rating summary ----------
   // The score and its count are the published ones; the quote is a published written review. Without reviews the box
   // says so and shows no score.
-  const sum = prov.review_summary || {};
+  const sum = prov.review_summary || {}, shownReviews = ((firstRead || reviews).total || 0);
   const ratingPanel = !sum.count ? h('div', {class: 'rating-panel is-none'}, h('p', {}, h('b', {}, 'No reviews yet')), h('p', {class: 'muted small'}, 'Patients who book with ' + shortName + ' on ' + BRAND + ' can leave the first one after their visit.'))
     : h('div', {class: 'rating-panel'},
       h('div', {class: 'rating-big'}, h('span', {class: 'rating-score'}, rating(sum.overall)), starRow(sum.overall)),
-      h('div', {}, quoteRev ? h('p', {class: 'quote'}, '“' + quoteRev.text.trim() + '”') : h('p', {class: 'quote muted'}, 'No written review yet.'),
-        h('div', {class: 'quote-by'}, h('span', {}, quoteRev ? byline(quoteRev) + (reviewDate(quoteRev) ? ' · ' + reviewDate(quoteRev) : '') : ''),
-          link('#reviews', {class: 'ulink'}, 'See all ' + count(sum.count, 'review')))));
+      h('div', {}, quoteRev ? h('p', {class: 'quote'}, quoteRev.text.trim()) : h('p', {class: 'quote muted'}, shownReviews ? 'None of them has words, only stars.' : 'We have the score, but not the texts of these reviews.'),
+        h('div', {class: 'quote-by'}, h('span', {}, quoteRev ? 'Reworded from a review by ' + byline(quoteRev) + (reviewDate(quoteRev) ? ' · ' + reviewDate(quoteRev) : '') : ''),
+          link('#reviews', {class: 'ulink'}, !shownReviews ? 'About this score' : shownReviews < sum.count ? 'See ' + shownReviews.toLocaleString('en-US') + ' of ' + count(sum.count, 'review') : 'See all ' + count(sum.count, 'review')))));
 
   // ---------- tabs ----------
   const TABS = [['highlights', 'Highlights'], ['about', 'About'], ['insurance', 'Insurances'], ['locations', 'Locations'], ['reviews', 'Reviews'], ['faqs', 'FAQs']];
@@ -175,7 +177,7 @@ export async function providerPage(ctx) {
   // below, which follows today's state. A badge is a label, or {title, detail}.
   for (const x of prov.highlights || []) {
     const label = String((typeof x === 'string' ? x : x && (x.title || x.text)) || '').trim();
-    if (label && !/new patient|video visit/i.test(label) && hl.length < 4) hl.push([badgeIcon(label), label, (x && typeof x === 'object' && x.detail) || 'From the published listing']);
+    if (label && !/new patient|video visit/i.test(label) && hl.length < 4) hl.push([badgeIcon(label), label, (x && typeof x === 'object' && x.detail) || 'A badge of the original listing']);
   }
   if (status === 'returning' && patient) hl.push(['hl-return', (patient.relationship === 'self' ? 'You have' : patient.first_name + ' has') + ' been seen here', 'Visits at ' + prov.practice.name + ' are booked as returning-patient visits.']);
   else if (prov.accepting_new_today) { if (prov.source === 'zocdoc') hl.push(['hl-new', 'New patient appointments', 'New patients can book the open times shown.']); }
@@ -195,7 +197,10 @@ export async function providerPage(ctx) {
   // ---------- booking card ----------
   const card = h('section', {class: 'book-card', 'aria-labelledby': 'book-title'});
   const ui = inline(card);
-  const reasonSel = h('select', {class: 'select', 'aria-label': 'Visit reason'}, h('option', {value: ''}, 'What are you coming in for?'), reasons.map(r => h('option', {value: r.id}, r.label)));
+  // The reasons for the patient's age first (those the listing names as popular before them, for a grown-up).
+  const named = new Set((got.popular_visit_reasons || []).map(r => r && r.id)), order = {specialty: prov.primary_specialty.id, birth: patient && patient.birth_date, date: from};
+  const offered = reasons.slice().sort((a, b) => (reasonRank(a, order) + (named.has(a.id) ? -5 : 0)) - (reasonRank(b, order) + (named.has(b.id) ? -5 : 0)));
+  const reasonSel = h('select', {class: 'select', 'aria-label': 'Visit reason'}, h('option', {value: ''}, 'What are you coming in for?'), offered.map(r => h('option', {value: r.id}, r.label)));
   reasonSel.value = reasonId;
   reasonSel.addEventListener('change', () => setQ({reason: reasonSel.value}));
   // A reason for an age or life stage says whom it is for; holding a time for a patient outside it is refused by the
@@ -222,11 +227,11 @@ export async function providerPage(ctx) {
   };
   planSel.addEventListener('change', () => choosePlan(planSel));
   const banner = {
-    in: ['net-banner', 'shield-ok', 'In-network for ' + planLabelFull.replace(/^[^:]+: /, '') + ' on these dates'],
+    in: ['net-banner', 'shield-ok', 'In-network for ' + planLabelFull.replace(/^[^:]+: /, '') + ' on these dates' + (ours ? ', ' + UNCONFIRMED : '')],
     ends: ['net-banner is-out', 'shield-off', 'In network only until ' + (net.until ? dateMedium(net.until) : 'a date in this range') + '; later visits would be out of network'],
     starts: ['net-banner is-out', 'shield-off', 'In network from ' + (net.since ? dateMedium(net.since) : 'a later date') + ' only'],
     out: ['net-banner is-out', 'shield-off', 'Out of network for this plan; you can still pay for the visit yourself'],
-    self: ['net-banner is-none', 'card', 'You pay the office for this visit'],
+    self: ['net-banner is-none', 'card', 'You pay for this visit yourself'],
     none: ['net-banner is-none', 'card', 'Add your plan to see if it is in network']
   }[net.kind];
   const who = patient ? (patient.relationship === 'self' ? 'You' : patient.first_name) : 'This patient';
@@ -265,7 +270,8 @@ export async function providerPage(ctx) {
   }});
   const canHold = allowed('slots.hold');
   function hold(slotId) {
-    if (!inside) return navigate(loginHref());
+    // Logged out: log in first. The time is kept, and held when the login leads back here.
+    if (!inside) { waiting = {id, slot: slotId, since: Date.now()}; return navigate(loginHref()); }
     const args = {slot_id: slotId, ...(patientId ? {patient_id: patientId} : {}), ...(reasonId ? {visit_reason_id: reasonId} : {})};
     return w.submit('slots.hold', args, r => {
       const hd = r.hold;
@@ -332,8 +338,10 @@ export async function providerPage(ctx) {
       + (prov.practice.name && prov.practice.name !== name.replace(/^Dr\. /, '') ? ' with ' + prov.practice.name : '') + (loc ? ' in ' + loc.city + ', ' + loc.state : '') + '.'),
     prov.bio && prov.bio.length > 180 ? bioBtn : null);
 
-  // Networks that no insurer or practice published are said to be unconfirmed, never put in the practice's mouth.
-  const unconfirmed = (prov.accepted_plans || []).some(a => a.source && a.source !== 'published') ? networkNote(shortName) : '';
+  // Networks that no insurer or listing published are said to be unconfirmed, never put in the practice's mouth; a published
+  // one stands without the remark.
+  const isOurs = a => !!a.source && a.source !== 'published', someOurs = (prov.accepted_plans || []).some(isOurs);
+  const unconfirmed = ours ? networkNote(shortName) : net.kind === 'none' && someOurs ? 'Not every insurer has confirmed its network to us; the list below says which has not.' : '';
   // The plan check: the same plan choice as the booking card.
   const checkSel = planSel.cloneNode(true);
   checkSel.value = planSel.value;
@@ -360,7 +368,7 @@ export async function providerPage(ctx) {
     const plansOf = byCarrier.get(cid);
     const notes = plansOf.map(a => planShort(a.carrier_name || carrierObj(cid).name, a.plan_name) + (a.from > today ? ' (from ' + dateMedium(a.from) + ')' : a.to ? ' (until ' + dateMedium(a.to) + ')' : ''));
     return h('div', {class: 'ins-item'}, practiceMark(carrierObj(cid).mark, {size: 46, cls: 'mark'}),
-      h('div', {}, h('p', {class: 'ins-name'}, link('/insurance/' + encodeURIComponent(cid), {}, carrierObj(cid).name)), h('p', {class: 'ins-sub'}, notes.join(', '))));
+      h('div', {}, h('p', {class: 'ins-name'}, link('/insurance/' + encodeURIComponent(cid), {}, carrierObj(cid).name)), h('p', {class: 'ins-sub'}, notes.join(', ')), plansOf.every(isOurs) ? h('p', {class: 'ins-sub muted'}, UNCONFIRMED.charAt(0).toUpperCase() + UNCONFIRMED.slice(1)) : null));
   });
   const insGrid = h('div', {class: 'ins-grid'}, insItems.slice(0, 6));
   const insMore = insItems.length > 6 ? h('button', {type: 'button', class: 'link-btn', onclick: ev => { insGrid.replaceChildren(...insItems); ev.currentTarget.remove(); }},
@@ -374,18 +382,20 @@ export async function providerPage(ctx) {
       const co = cat.carriers.find(x => x.id === c.carrier_id) || {name: c.carrier_name, mark: {initials: String(c.carrier_name || '?').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase(), shape: 'circle', hue: 180}};
       const plansOf = (prov.accepted_plans || []).filter(a => a.carrier_id === c.carrier_id).map(a => planShort(co.name, a.plan_name));
       return h('div', {class: 'ins-item'}, practiceMark(co.mark, {size: 46, cls: 'mark'}), h('div', {}, h('p', {class: 'ins-name'}, link('/insurance/' + encodeURIComponent(c.carrier_id), {}, c.carrier_name || co.name)), plansOf.length ? h('p', {class: 'ins-sub'}, plansOf.join(', ')) : null));
-    })), unnamed ? h('p', {class: 'review-note'}, 'The listing counts ' + count(unnamed, 'more carrier') + ' without naming ' + (unnamed === 1 ? 'it' : 'them') + '. Ask the office about yours.') : null]
+    })), unnamed ? h('p', {class: 'review-note'}, 'The listing counts ' + count(unnamed, 'more carrier') + ' without naming ' + (unnamed === 1 ? 'it' : 'them') + '.') : null]
       : insItems.length ? [insGrid, insMore] : h('p', {class: 'is-unknown'}, 'Not listed. Visits are self-pay.'));
 
   // Visit reasons: the listing's popular ones first when it names them.
   const popIds = new Set((got.popular_visit_reasons || []).map(r => r && r.id));
-  const ordered = [...reasonsAll.filter(r => popIds.has(r.id)), ...reasonsAll.filter(r => !popIds.has(r.id))];
+  const ordered = [...reasonsAll.filter(r => popIds.has(r.id)), ...reasonsAll.filter(r => !popIds.has(r.id)).sort(byReasonRank({specialty: prov.primary_specialty.id}))];
   const reasonLi = r => h('li', {class: 'reason-item'}, icon('check', 'icon-sm'), r.label);
   const rlist = h('ul', {class: 'reasons-grid'}, ordered.slice(0, 8).map(reasonLi));
   const rmore = ordered.length > 8 ? h('button', {type: 'button', class: 'link-btn hl-link', onclick: ev => { rlist.replaceChildren(...ordered.map(reasonLi)); ev.currentTarget.remove(); }},
     'See ' + count(ordered.length - 8, 'more visit reason')) : null;
-  const reasonsSec = h('section', {class: 'psec', id: 'reasons'}, h('h2', {class: 'psec-title'}, 'Popular visit reasons'),
-    ordered.length ? [rlist, h('p', {class: 'psec-meta'}, rmore)] : h('p', {class: 'is-unknown'}, 'Not listed'));
+  // Only a listing says what one clinician sees people for; the other reasons are the usual ones of the specialty.
+  const listedReasons = popIds.size > 0 || prov.source === 'zocdoc';
+  const reasonsSec = h('section', {class: 'psec', id: 'reasons'}, h('h2', {class: 'psec-title'}, listedReasons ? 'Popular visit reasons' : 'Visit reasons'),
+    ordered.length ? [listedReasons ? null : h('p', {class: 'psec-lead'}, 'The usual ones for ' + aOrAn(inWords(prov.primary_specialty.label)) + ', as ' + BRAND + ' offers them.'), rlist, h('p', {class: 'psec-meta'}, rmore)] : h('p', {class: 'is-unknown'}, 'Not listed'));
 
   // Office locations with a map; several offices are paged one at a time beside it, as the reference pages them.
   const locMap = createMap({slice: sliceFor(metro), cls: 'loc-map', label: 'Map of the offices of ' + shortName, span: 0.035,
@@ -419,7 +429,7 @@ export async function providerPage(ctx) {
     list(prov.awards).length ? ['Awards and publications', list(prov.awards)] : null,
     ['Languages spoken', langs],
     facility ? null : ['Doctor’s gender', prov.gender === 'female' ? ['Female'] : prov.gender === 'male' ? ['Male'] : []],
-    prov.medicare_assignment === null || prov.medicare_assignment === undefined ? null : ['Medicare', [prov.medicare_assignment ? 'Accepts the amount Medicare approves as full payment' : 'May accept Medicare; ask the office']],
+    prov.medicare_assignment === null || prov.medicare_assignment === undefined ? null : ['Medicare', [prov.medicare_assignment ? 'Accepts the amount Medicare approves as full payment' : 'May accept the amount Medicare approves, visit by visit']],
     prov.enrolled_since ? ['NPI number issued', [monthYear(prov.enrolled_since)]] : null,
     ['NPI number', prov.npi ? [String(prov.npi)] : []]].filter(x => x && x[1]);
   const background = h('section', {class: 'psec', id: 'background'}, h('h2', {class: 'psec-title'}, 'Education and background'),
@@ -455,8 +465,9 @@ export async function providerPage(ctx) {
     revSum.count ? [h('div', {class: 'reviews-top'}, part('Overall rating', revSum.overall), part('Wait time', revSum.wait), part('Bedside manner', revSum.bedside)),
       h('div', {class: 'trust'}, icon('trust'), h('p', {}, 'Doctors cannot pay to change or remove a review, and we leave out reviews with private health details. ', link('/about/verified-reviews', {class: 'ulink'}, 'How reviews work')))]
       : h('p', {}, h('b', {}, 'No reviews yet. '), 'You can review a visit once it has taken place.'),
+    listed && prov.source === 'zocdoc' ? h('p', {class: 'note-box review-top-note'}, icon('info', 'icon'), h('span', {}, REWORDED)) : null,
     ownSec,
-    listed || rword ? h('div', {class: 'reviews-tools'}, h('p', {class: 'reviews-total'}, rword ? count(listed, 'review') + ' with “' + rword + '”' : count(revSum.count || listed, 'review')), sorter, search) : null,
+    listed || rword ? h('div', {class: 'reviews-tools'}, h('p', {class: 'reviews-total'}, rword ? count(listed, 'review') + ' with “' + rword + '”' : missing ? count(listed, 'review') + ' of ' + revSum.count.toLocaleString('en-US') : count(listed, 'review')), sorter, search) : null,
     words && words.length ? [h('p', {class: 'small'}, 'Words that come up often'), h('div', {class: 'review-words'}, words.map(w => h('button', {type: 'button', class: 'chip' + (rword.toLowerCase() === w.word.toLowerCase() ? ' is-on' : ''), 'aria-pressed': String(rword.toLowerCase() === w.word.toLowerCase()),
       onclick: () => setQ({rq: rword.toLowerCase() === w.word.toLowerCase() ? '' : w.word, rpage: ''})}, w.word)))] : null,
     (reviews.reviews || []).map(oneReview),
@@ -465,7 +476,7 @@ export async function providerPage(ctx) {
       h('button', {type: 'button', class: 'btn btn-outline btn-small', disabled: rpage <= 1, onclick: () => setQ({rpage: rpage - 1 > 1 ? rpage - 1 : ''})}, 'Previous'),
       h('span', {class: 'small'}, 'Page ' + rpage + ' of ' + reviews.page_count),
       h('button', {type: 'button', class: 'btn btn-outline btn-small', disabled: rpage >= reviews.page_count, onclick: () => setQ({rpage: rpage + 1})}, 'Read more reviews')) : null,
-    missing ? h('p', {class: 'muted review-note'}, 'We show ' + listed.toLocaleString('en-US') + ' of the ' + revSum.count.toLocaleString('en-US') + ' reviews that the rating counts.') : null);
+    missing ? h('p', {class: 'muted review-note'}, listed ? 'The rating counts ' + count(revSum.count, 'review') + '; we have the texts of ' + listed.toLocaleString('en-US') + '.' : 'The rating is the average of ' + count(revSum.count, 'review') + ' on the original listing. We do not have their texts.') : null);
 
   // Common questions, answered from this record.
   const firstOpen = days.flatMap(d => d.slots).filter(x => x.state === 'open').map(x => x.start).sort()[0];
@@ -474,8 +485,8 @@ export async function providerPage(ctx) {
     ['How soon can I see ' + shortName + '?', firstOpen ? 'The next open time at this office is ' + instantLong(firstOpen, tz) + '.' : 'There is no open time at this office in the two weeks from ' + dateShort(from) + '. Try later dates in the calendar above.'],
     ['Can I book with ' + shortName + ' online?', 'Yes. Choose a day and a time above, then tell us who the visit is for and how you will pay.'],
     ['Where is the office?', loc ? addressText(loc) + (locs.length > 1 ? ', and ' + count(locs.length - 1, 'other office') + '.' : '.') + (phoneOf ? ' Phone: ' + phoneOf + '.' : ' The record lists no phone number.') : 'The record lists no address.'],
-    [(facility ? 'Is it' : 'Is ' + shortName) + ' in my insurance network?', 'Choose your plan at the top of this page to check the dates you need. ' + (unconfirmed || 'Ask the office to confirm before the visit.')],
-    ordered.length ? ['What can I be seen for?', 'Among others: ' + listText(ordered.slice(0, 6).map(r => inWords(r.label)), 6) + '.'] : null,
+    [(facility ? 'Is it' : 'Is ' + shortName) + ' in my insurance network?', 'Choose your plan at the top of this page to check the dates you need.' + (someOurs ? ' Where the insurer has not confirmed a network, the page says so.' : '')],
+    ordered.length ? ['What can I book a visit for?', (listedReasons ? 'Among others: ' : 'The visit reasons ' + BRAND + ' offers here are the usual ones for ' + aOrAn(inWords(prov.primary_specialty.label)) + ', among others: ') + listText(ordered.slice(0, 6).map(r => inWords(r.label)), 6) + '.'] : null,
     ['Can I see ' + shortName + ' by video?', (prov.visit_types || []).includes('video') ? 'Yes, for some visit reasons. Times by video are marked when you book.' : 'No, only in person.'],
     facility ? null : ['Which hospitals does ' + shortName + ' work with?', (prov.hospitals || []).length ? listText(prov.hospitals.map(x => x.name), 5) + '.' : 'The record lists none.'],
     ['What do patients say?', revSum.count ? 'The average is ' + rating(revSum.overall) + ' out of 5 from ' + count(revSum.count, 'review') + '.' : 'There are no reviews yet.']].filter(Boolean);
@@ -501,7 +512,7 @@ export async function providerPage(ctx) {
         h('span', {class: 'sheet-bar-end'})),
       h('div', {class: 'profile-top'}, h('div', {class: 'profile-main'}, head, ratingPanel, tabs, highlights), card)),
     h('div', {class: 'profile-sections'},
-      prov.discovery_only ? h('div', {class: 'note-box'}, icon('warning', 'icon'), h('span', {}, 'We have only part of the listing of ' + shortName + ': some plans, visit reasons and reviews are missing. Ask the office about anything you do not find here.')) : null,
+      prov.discovery_only ? h('div', {class: 'note-box'}, icon('warning', 'icon'), h('span', {}, 'We have only the short form of this listing, so some plans and visit reasons, and the texts of the reviews, are missing.')) : null,
       about, check, plansSec, reasonsSec, locSec, background, reviewsSec, faqs, top),
     farm, trail, h('p', {class: 'sheet-credit'}, [SOURCE_NOTES[prov.source], MAP_NOTE].filter(Boolean).join(' ') + ' ', link('/about/listings', {class: 'ulink'}, 'How our listings work')));
   const scrim = h('div', {class: 'scrim', 'aria-hidden': 'true', onclick: close});
@@ -513,6 +524,10 @@ export async function providerPage(ctx) {
       if (escHandler) document.removeEventListener('keydown', escHandler);
       escHandler = ev => { if (ev.key === 'Escape' && document.body.dataset.route === 'provider' && !document.querySelector('dialog[open]')) close(); };
       document.addEventListener('keydown', escHandler);
+      // Back from logging in with a time picked before: hold it, once.
+      const kept = waiting;
+      waiting = null;
+      if (kept && inside && canHold && kept.id === id && Date.now() - kept.since < 600000) { hold(kept.slot); return; }
       if (pickedDay && q.get('scroll') !== '0') { const el = document.getElementById('slot-list'); if (el && el.getBoundingClientRect().top > innerHeight) el.scrollIntoView({block: 'center'}); }
     }};
 }

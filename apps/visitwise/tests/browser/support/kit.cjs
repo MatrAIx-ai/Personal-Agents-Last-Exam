@@ -176,10 +176,18 @@ async function slotState(slotId) {
   const s = a.days[0].slots.find(x => x.slot_id === slotId);
   return s ? s.state : 'not listed';
 }
-// The first open slot on the first day at least `after` days ahead with at least `min` open slots.
+// Whether somebody of the household has a visit while this slot runs.
+async function clashes(slotId) {
+  const [, prv, loc, , ymd] = slotId.split(':'), date = ymd.slice(0, 4) + '-' + ymd.slice(4, 6) + '-' + ymd.slice(6, 8);
+  const s = (await ok('providers.availability', {provider_id: prv, location_id: loc, date_from: date, date_to: date})).days[0].slots.find(x => x.slot_id === slotId);
+  return (await ok('appointments.list', {when: 'upcoming'})).appointments.some(a => Date.parse(a.start) < Date.parse(s.end) && Date.parse(s.start) < Date.parse(a.end));
+}
+// The first open slot on the first day at least `after` days ahead with at least `min` open slots, at a time when nobody
+// in the household has a visit (the App asks before it books someone in two places at once).
 async function pickSlot(providerId, locationId, {after = 1, min = 1, visitType} = {}) {
+  const busy = (await ok('appointments.list', {when: 'upcoming'})).appointments;
   for (const d of await openDays(providerId, locationId)) {
-    const open = d.open.filter(s => !visitType || s.visit_type === visitType);
+    const open = d.open.filter(s => (!visitType || s.visit_type === visitType) && !busy.some(a => Date.parse(a.start) < Date.parse(s.end) && Date.parse(s.start) < Date.parse(a.end)));
     if (d.date >= addDays(kit.TODAY, after) && open.length >= min) return {date: d.date, slot: open[0], open};
   }
   return null;
@@ -225,7 +233,7 @@ async function intakeFor(providerId) {
 }
 // Answer the booking page's questions with its controls: yes/no radios, choice selects and text boxes.
 async function answerIntake(p, questions, {skipRequired = false, text = 'None'} = {}) {
-  const region = p.getByRole('region', {name: 'Questions from the practice'}), given = {};
+  const region = p.getByRole('region', {name: 'Questions before the visit'}), given = {};
   for (const x of questions) {
     if (skipRequired && x.required) continue;
     if (x.kind === 'yes_no') {
@@ -264,5 +272,5 @@ const appointment = async id => (await ok('appointments.get', {appointment_id: i
 
 module.exports = {kit, setup, teardown, PORT, MAIL_PORT, PHONE, call, ok, plainArgs, clock, soon, event, fresh, nOf, esc, addDays, weekday, dayOf, dayLabel, localDateOf, timeText, timeRe, slotText, alternativesIn,
   act, go, newPage, pathOf, paramsOf, h1, main, textOf, allErrors, errorsMark, noNewErrors, lastCall, committed, viaBridge, bookCard, bookBtn, alertFor, conflictOf, openCount, dayCell, gridLabels, pinsOf, rowNames,
-  mia, holder, within, coverageOn, savedIds, fitsAge, reasonFor, openDays, slotState, pickSlot, bookable, holdOnProfile, intakeFor, answerIntake, textOnly, bookOne, holdOf, holdText, bookedOn, appointment,
+  mia, holder, within, coverageOn, savedIds, fitsAge, reasonFor, openDays, slotState, clashes, pickSlot, bookable, holdOnProfile, intakeFor, answerIntake, textOnly, bookOne, holdOf, holdText, bookedOn, appointment,
   mark, callsSince, writesSince, idle, visit, vtext};

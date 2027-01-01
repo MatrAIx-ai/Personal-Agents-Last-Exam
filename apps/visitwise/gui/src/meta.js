@@ -17,8 +17,11 @@ export const ZOCDOC_NOTE = 'Their name, photo, practice, plans and rating are as
 // /about and in the terms (DEMO in pages/info.js), which the footer of every page links to. What follows keeps the pages honest
 // without it: no fee, window, question or unpublished network is put in a practice's or an insurer's mouth.
 export const TERMS_NOTE = BRAND + '’s own booking terms. Fees are noted on your account; nothing is charged here.';
-export const networkNote = name => 'The insurer has not confirmed our network information for ' + name + '. Check with your plan before the visit.';
-export const MAP_NOTE = 'Maps are drawn from U.S. Census Bureau TIGER/Line® data.';
+// A network link that no plan directory or listing published is the site's own: wherever it is shown, it says so.
+export const UNCONFIRMED = 'not confirmed by the insurer';
+export const networkNote = name => 'The insurer has not confirmed that ' + name + ' takes this plan.';
+export const REWORDED = 'The stars, dates and names are as published. We reworded the texts, so they are not the patients’ own words.';
+export const MAP_NOTE = 'Maps are drawn from U.S. Census Bureau TIGER/Line® data, and the ground far outside a city from Natural Earth.';
 
 export const VISIT_TYPES = [['in_person', 'In-person visit'], ['video', 'Video visit']];
 export const visitTypeLabel = v => ({in_person: 'In person', video: 'Video visit', 'in-person': 'In person'})[v] || (v ? String(v).replace(/_/g, ' ') : '');
@@ -67,7 +70,7 @@ export const statusLabel = s => (APPOINTMENT_STATUS[s] || [s ? String(s).replace
 export const HISTORY_ACTIONS = {
   booked: 'Booked', rescheduled: 'Rescheduled', cancelled_by_patient: 'Canceled', cancelled_by_practice: 'Canceled',
   moved_by_practice: 'Moved to another time', completed: 'Visit completed', no_show: 'Recorded as a missed visit',
-  intake_updated: 'Intake answers updated', coverage_updated: 'Insurance updated', reminder_sent: 'Reminder sent', plan_changed: 'Plan may no longer be in network',
+  intake_updated: 'Intake answers updated', coverage_updated: 'Insurance updated', reminder_sent: 'Reminder sent', plan_changed: 'No longer listed for your plan',
   held: 'Time held', cancelled: 'Canceled', practice_cancelled: 'Canceled', practice_rescheduled: 'Moved to another time',
   reminder: 'Reminder sent', notice: 'Message sent'};
 // A code without a label reads as words ("some_code" -> "Some code"), never as the code.
@@ -103,14 +106,14 @@ export function specialtyIcon(key) {
 export const ERRORS = {
   not_found: 'That record is no longer on Visitwise. Reload to see what is there now.',
   invalid_arguments: 'Some of the details are missing or not in the expected form.',
-  invalid_date_range: 'These dates do not work together. Check the first and the last day.',
+  invalid_date_range: 'These dates do not work. Choose days from today on, up to a year ahead.',
   slot_unavailable: 'That time is no longer open. Pick another one.',
   hold_expired: 'The 10 minutes we kept this time for you have passed, so the time was let go.',
   invalid_visit_reason: 'This clinician does not see patients for that reason. Choose another reason.',
   not_accepting_new_patients: 'This clinician is not taking new patients on that date, and this patient has not been seen at the practice before.',
   out_of_network: 'This plan is not accepted by the clinician on the visit date. Choose another plan on file, or pay for the visit yourself.',
-  intake_required: 'The practice needs an answer to every required question before the visit can be booked.',
-  invalid_intake_answer: 'One of the answers is not in the form the practice asks for. Check the questions and send again.',
+  intake_required: 'Every required question needs an answer before the visit can be booked.',
+  invalid_intake_answer: 'One of the answers is not in the form its question asks for. Check the questions and send again.',
   coverage_inactive: 'That plan is not active for this patient on the visit date. Choose another plan on file, or pay for the visit yourself.',
   coverage_required: 'This patient has no plan on file for the visit date. Add one under Insurance, or pay for the visit yourself.',
   already_saved: 'This clinician is already in your saved list.',
@@ -131,7 +134,10 @@ export const ERRORS = {
   has_upcoming_visits: 'This person still has upcoming visits. Cancel or move them first.',
   visit_not_completed: 'You can review a visit once it has taken place.',
   already_reviewed: 'You have already reviewed this visit. You can edit that review.',
-  account_exists: 'There is already an account here. Log in instead.',
+  account_exists: 'This email address already has an account. Log in instead.',
+  one_account: 'This household already has an account, and a household has one. Log in to it, or ask for a new password if you have forgotten yours.',
+  visit_overlap: 'This person already has a visit at that time.',
+  invalid_relationship: 'A family has one spouse or partner, who is an adult. A child is younger than you, and a parent is older.',
   unknown_email: 'We have no account with that email address.',
   reset_expired: 'This password link has run out. Ask for a new one.',
   slot_booked: 'Your household already booked that time.',
@@ -146,6 +152,8 @@ export const ERRORS = {
 // 2026-12-22."), with its date in words and what to do next.
 export const eligibleText = (msg, dateWords) => String(msg || 'This reason does not fit the patient’s age.').replace(/\b\d{4}-\d{2}-\d{2}\b/g, d => dateWords(d))
   + ' Choose another reason, or the patient the visit is for.';
+// The App's visit_overlap message names the other visit; the page asks whether both are meant.
+export const overlapText = msg => (/^(.+?), which overlaps this time\./.exec(String(msg || '')) || [null, ERRORS.visit_overlap.replace(/\.$/, '')])[1] + '. The two overlap. Do you want both?';
 export const errorText = e => ERRORS[e && e.code] || (e && e.message) || 'Something went wrong.';
 // The open alternatives a slot_unavailable message lists: it always ends with `Alternatives: ["slot:…", …]` (up to
 // three of the same provider and visit type, soonest first; an empty list means none in the next 14 days).

@@ -34,8 +34,9 @@ export function placeLabel(v, cat, household) {
 export const answerPlace = p => (!p ? '' : p.city || p.zip ? [p.city, [p.state, p.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ') : p.metro ? metroName(p.metro) : p.label || '');
 
 // The search keys a typed place stands for: {zip}, {city, metro} or {metro}; {choices} when several places have the name
-// ("Glendale" is in California and in Arizona); null when it is none of ours.
-export function parsePlace(text, metros) {
+// ("Glendale" is in California and in Arizona) and none of them is at home; null when it is none of these. When one is at home
+// (`homeMetro`), the name alone is sent: the App takes that one and the results name the others.
+export function parsePlace(text, metros, homeMetro = '') {
   const t = String(text || '').trim();
   if (!t) return {zip: '', city: '', metro: ''};
   const zip = /(\d{5})(?:-\d{4})?\s*$/.exec(t);
@@ -43,7 +44,7 @@ export function parsePlace(text, metros) {
   const key = norm(t).replace(/^the (?=bronx)/, ''), all = placeOptions(metros);
   const found = [o => o.key === key, o => o.key.replace(/ [a-z]{2}$/, '') === key, o => key.length > 2 && o.key.startsWith(key)].map(f => all.filter(f)).find(xs => xs.length);
   if (!found) return null;
-  if (found.length > 1) return {choices: found};
+  if (found.length > 1) return found.some(o => o.metro === homeMetro && o.kind === 'city') && !/,\s*[a-z]{2}$/i.test(t) ? {zip: '', city: found.find(o => o.metro === homeMetro).city, metro: ''} : {choices: found};
   const hit = found[0];
   return hit.kind === 'metro' ? {zip: '', city: '', metro: hit.metro} : {zip: '', city: hit.city, metro: hit.metro};
 }

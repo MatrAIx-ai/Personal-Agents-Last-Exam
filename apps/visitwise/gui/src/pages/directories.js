@@ -9,7 +9,7 @@ import {createMap} from '../map.js';
 import {searchBar, searchHref} from '../searchbar.js';
 import {placeGroups} from '../places.js';
 import {catalog, starsOf, providerHref, addressText, pager, crumbs, metroName, metroOf, reasonHref, specialtyHref} from '../parts.js';
-import {count, plural, money} from '../format.js';
+import {count, plural, money, inWords, listText} from '../format.js';
 import {sliceFor, planType, BRAND, TERMS_NOTE} from '../meta.js';
 import {heroArt} from './specialties.js';
 
@@ -102,7 +102,7 @@ export async function practicePage(ctx) {
     h('div', {class: 'dir-block'}, h('h2', {}, count(total, 'clinician') + ' on ' + BRAND), h('div', {class: 'dir-grid dir-grid-2'}, people.map(p => doctorCard(p))),
       pager(n, pages, {label: 'Clinicians here', hrefOf: k => '/practices/' + encodeURIComponent(pr.id) + (k > 1 ? '?page=' + k : '')})),
     h('div', {class: 'dir-block'}, h('h2', {}, 'Before and after a visit'), h('dl', {class: 'review-list'}, h('dt', {}, 'Canceling'), h('dd', {}, 'Free until ' + policy.cancel_window_hours + ' ' + plural(policy.cancel_window_hours, 'hour') + ' before the visit; ' + money(policy.late_cancel_fee_cents) + ' after that'),
-      h('dt', {}, 'Missed visits'), h('dd', {}, money(policy.no_show_fee_cents)), h('dt', {}, 'Terms'), h('dd', {class: 'muted'}, TERMS_NOTE), h('dt', {}, 'Questions'), h('dd', {}, asked.length ? (asked.length > 3 ? 'Up to ' : '') + count(asked.length, 'question') + ' when you book, such as “' + asked[0].label + '”' : 'None when you book')))),
+      h('dt', {}, 'Missed visits'), h('dd', {}, money(policy.no_show_fee_cents)), h('dt', {}, 'Questions'), h('dd', {}, asked.length ? (asked.length > 3 ? 'Up to ' : '') + count(asked.length, 'question') + ' when you book, such as “' + asked[0].label + '”' : 'None when you book'), h('dt', {}, 'Terms'), h('dd', {class: 'muted'}, TERMS_NOTE + ' The questions are ours too.')))),
   h('aside', {}, map ? map.el : null, h('div', {class: 'dir-block'}, h('h2', {}, count(offices.length, 'office')), h('div', {class: 'loc-more'}, offices.map((l, i) => h('div', {class: 'loc-alt'}, offices.length > 1 ? h('span', {class: 'prow-index'}, String(i + 1)) : icon('pin'), h('div', {}, h('p', {}, addressText(l)), h('p', {class: 'muted'}, l.phone || pr.phone || 'Phone not listed'))))))))),
   crumbs([['Practices', '/practices' + query({metro: metro && metro.id})], [pr.name, null]])]);
 }
@@ -122,7 +122,7 @@ export async function hospitalsPage(ctx) {
 export async function hospitalPage(ctx) {
   const household = await ctx.household(), cat = await catalog();
   const r = await read('hospitals.get', {hospital_id: ctx.params.id}), m = r.metro;
-  return page(r.hospital.name, [hero(cat, household, r.hospital.name, count(r.provider_count, 'doctor') + ' in ' + metroName(m) + ' list this hospital', whereOf(m)),
+  return page(r.hospital.name, [hero(cat, household, r.hospital.name, count(r.provider_count, 'doctor') + ' in ' + metroName(m) + (r.provider_count === 1 ? ' lists' : ' list') + ' this hospital', whereOf(m)),
     h('section', {class: 'dir'}, h('div', {class: 'dir-block'}, h('h2', {}, 'Doctors by specialty'), h('div', {class: 'chip-list'}, r.specialties.map(s => link(searchHref({hospital: r.hospital.id, metro: m.id, specialty: s.id}), {class: 'chip'}, s.label + ' (' + s.count + ')')))),
       h('div', {class: 'dir-block'}, h('h2', {}, 'Some of its doctors'), h('div', {class: 'dir-grid'}, r.providers.map(p => doctorCard(p)))),
       h('div', {class: 'btn-row dir-block'}, link(searchHref({hospital: r.hospital.id, metro: m.id}), {class: 'btn btn-primary'}, 'See open times'))), crumbs([['Hospitals', '/hospitals' + query({metro: m.id})], [r.hospital.name, null]])]);
@@ -144,7 +144,7 @@ export async function insurerPage(ctx) {
     h('section', {class: 'dir'}, h('div', {class: 'dir-head'}, carrierLogo(c, {width: 180}), h('div', {class: 'dir-tools'}, cityPicker(b.cat, m.id, x => ctx.navigate('/insurance/' + encodeURIComponent(c.id) + query({metro: x}))))),
       r.specialties.length ? h('div', {class: 'dir-block'}, h('h2', {}, 'By specialty'), h('ul', {class: 'dir-links'}, r.specialties.map(s => h('li', {}, link(specialtyHref(s.id, {metro: b.metroId, carrier: c.id}), {}, s.label), h('span', {class: 'az-count'}, num(s.count)))))) : h('p', {class: 'empty'}, 'Nobody in ' + metroName(m) + ' is listed with ' + c.name + '. Try another city.'),
       kinds.map(([label, xs]) => h('div', {class: 'dir-block'}, h('h2', {}, label), h('ul', {class: 'dir-links'}, xs.map(p => h('li', {}, p.provider_count ? link(searchHref({plan: p.id, metro: m.id}), {}, p.name) : p.name, h('span', {class: 'az-count'}, [p.type && planType(p.type) !== p.name ? planType(p.type) : null, num(p.provider_count)].filter(Boolean).join(' · '))))))),
-      h('p', {class: 'review-note muted dir-block'}, 'Networks change. Check with the office and your carrier before your visit.')), crumbs([['Insurance carriers', '/insurance' + query({metro: b.metroId})], [c.name, null]])]);
+      h('p', {class: 'review-note muted dir-block'}, 'Networks change, and not every insurer confirms them to us. Each doctor’s page says which ones are confirmed.')), crumbs([['Insurance carriers', '/insurance' + query({metro: b.metroId})], [c.name, null]])]);
 }
 
 // vw-locations /locations
@@ -162,8 +162,8 @@ export async function locationPage(ctx) {
   return page('Doctors in ' + metroName(m), [hero(cat, household, 'Doctors in ' + metroName(m), count(r.provider_count, 'clinician') + ' you can look up and book', {metro: m.id}),
     h('section', {class: 'dir'}, h('div', {class: 'dir-block'}, h('h2', {}, 'By specialty'), h('ul', {class: 'dir-links'}, r.specialties.slice().sort((a, b) => a.plural.localeCompare(b.plural)).map(s => h('li', {}, link(specialtyHref(s.id, {metro: m.id}), {}, s.plural), h('span', {class: 'az-count'}, num(s.count)))))),
       h('div', {class: 'dir-block'}, h('h2', {}, m.id === 'nyc' ? 'By borough and neighborhood' : 'By city and neighborhood'), h('div', {class: m.id === 'nyc' ? 'dir-boroughs' : 'dir-grid dir-grid-4'}, placeGroups(r.cities, m.id, r.neighborhoods).map(g => h('div', {},
-        h('p', {class: 'place-head'}, g.linked ? link(searchHref({city: g.name, metro: m.id}), {class: 'ulink'}, g.name) : g.name, g.n === null ? null : h('span', {class: 'az-count'}, num(g.n))),
-        g.places.length ? h('ul', {class: m.id === 'nyc' ? 'dir-links' : 'dir-sub'}, g.places.map(x => h('li', {}, link(searchHref(x.city ? {city: x.city, metro: m.id} : {zip: x.zip, radius: 2}), {}, x.name), h('span', {class: 'az-count'}, num(x.n))))) : null)))),
+        h('p', {class: 'place-head'}, g.linked ? link(searchHref({city: g.name, metro: m.id, radius: 'in'}), {class: 'ulink'}, g.name) : g.name, g.n === null ? null : h('span', {class: 'az-count'}, num(g.n))),
+        g.places.length ? h('ul', {class: m.id === 'nyc' ? 'dir-links' : 'dir-sub'}, g.places.map(x => h('li', {}, link(searchHref({city: x.city || x.name, metro: m.id, radius: 'in'}), {}, x.name), h('span', {class: 'az-count'}, num(x.n))))) : null)))),
       r.hospitals.length ? h('div', {class: 'dir-block'}, h('h2', {}, 'Hospitals'), h('ul', {class: 'dir-links'}, r.hospitals.map(x => h('li', {}, link('/hospitals/' + encodeURIComponent(x.id), {}, x.name), h('span', {class: 'az-count'}, num(x.provider_count)))))) : null,
       h('div', {class: 'btn-row dir-block'}, link('/doctors?metro=' + m.id, {class: 'btn btn-outline'}, 'All doctors A–Z'), link('/practices?metro=' + m.id, {class: 'btn btn-outline'}, 'All practices A–Z'))),
     crumbs([['Locations', '/locations'], [metroName(m), null]])]);
@@ -180,18 +180,21 @@ export async function reasonListPage(ctx, kind) {
   return page(name, [hero(b.cat, b.household, title, line + ' in ' + metroName(b.metro), whereOf(b.metro)),
     h('section', {class: 'dir'}, h('div', {class: 'dir-head'}, h('h2', {class: 'az-title'}, count(xs.length, name.toLowerCase().slice(0, -1))), h('div', {class: 'dir-tools'}, nameBox(q, 'Search ' + name.toLowerCase(), v => ctx.navigate(path + query({metro: b.metroId, q: v}))), cityPicker(b.cat, b.shown, m => ctx.navigate(path + query({metro: m, q}))))),
       xs.length ? [...groups].map(([l, list]) => h('div', {class: 'dir-block'}, h('h2', {}, l), h('ul', {class: 'dir-links'}, list.map(x => h('li', {}, link(reasonHref(x, b.metroId), {}, x.label), h('span', {class: 'az-count'}, num(x.provider_count)))))))
-        : h('p', {class: 'empty'}, 'Nothing here matches. ', link(path + query({metro: b.metroId}), {class: 'ulink'}, 'See all ' + name.toLowerCase()))), crumbs([[name, null]])]);
+        : h('p', {class: 'empty'}, 'Nothing here matches. ', link(path + query({metro: b.metroId}), {class: 'ulink'}, 'See all ' + name.toLowerCase())),
+      xs.length ? h('p', {class: 'review-note muted dir-block'}, 'The number is how many clinicians of the kinds that usually see people for it are listed here.') : null), crumbs([[name, null]])]);
 }
 // vw-reason /conditions/<id>, /procedures/<id>, /treatments/<id>
 export async function reasonPage(ctx) {
   const b = await base(ctx), r = await read('visit_reasons.get', {visit_reason_id: ctx.params.id, ...(b.metroId ? {metro: b.metroId} : {})}), x = r.visit_reason, m = r.metro;
   const [name] = KINDS[x.kind] || KINDS.condition, top = r.specialties.filter(s => s.count);
   const found = r.provider_count ? await read('search', {visit_reason_id: x.id, ...whereOf(m)}).catch(() => null) : null;
-  const facts = [['Who it is for', x.ages && x.ages.label ? x.ages.label.charAt(0).toUpperCase() + x.ages.label.slice(1) : 'Patients of any age'], ['How', x.video_ok ? 'In person or by video' : 'In person'], ['New patients', x.new_patient_ok ? 'Can book' : 'Only after an earlier visit at the practice']];
-  return page(x.label, [hero(b.cat, b.household, x.label, count(r.provider_count, 'clinician') + ' in ' + metroName(m) + ' see patients for this', {reason: x.id, ...whereOf(m)}),
+  // A statement about the kinds of doctor, not about any one of them: who sees people for what is not in the records.
+  const kinds = top.map(s => inWords((b.cat.specialties.find(y => y.id === s.id) || {}).plural || s.label)), usual = kinds.length ? 'Usually seen by ' + listText(kinds, 3) : 'Nobody in ' + metroName(m) + ' usually sees people for this';
+  const facts = [['Who it is for', x.ages && x.ages.label ? x.ages.label.charAt(0).toUpperCase() + x.ages.label.slice(1) : 'Patients of any age'], ['How', x.video_ok ? 'In person, or by video with a doctor who offers it' : 'In person'], ['New patients', x.new_patient_ok ? 'Can book' : 'Only after an earlier visit at the practice']];
+  return page(x.label, [hero(b.cat, b.household, x.label, usual + (r.provider_count ? ': ' + num(r.provider_count) + ' of them in ' + metroName(m) : ''), {reason: x.id, ...whereOf(m)}),
     h('section', {class: 'dir'}, h('div', {class: 'dir-head'}, h('div', {class: 'btn-row'}, r.provider_count ? link(searchHref({reason: x.id, ...whereOf(m)}), {class: 'btn btn-primary'}, 'See open times') : null), h('div', {class: 'dir-tools'}, cityPicker(b.cat, m.id, c => ctx.navigate(reasonHref(x, c))))),
       h('div', {class: 'dir-block'}, h('h2', {}, 'About booking this visit'), h('dl', {class: 'review-list'}, facts.flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)]))),
-      h('div', {class: 'dir-block'}, h('h2', {}, 'Who to see'), top.length ? h('div', {class: 'chip-list'}, top.map(s => link(searchHref({specialty: s.id, reason: x.id, ...whereOf(m)}), {class: 'chip'}, s.label + ' (' + s.count + ')'))) : h('p', {class: 'empty'}, 'Nobody in ' + metroName(m) + ' lists this visit reason. Try another city.')),
+      h('div', {class: 'dir-block'}, h('h2', {}, 'Who to see'), top.length ? h('div', {class: 'chip-list'}, top.map(s => link(searchHref({specialty: s.id, reason: x.id, ...whereOf(m)}), {class: 'chip'}, s.label + ' (' + s.count + ')'))) : h('p', {class: 'empty'}, 'Nobody in ' + metroName(m) + ' is of a kind that usually sees people for this. Try another city.')),
       found && found.results.length ? h('div', {class: 'dir-block'}, h('h2', {}, 'Soonest open times'), h('div', {class: 'dir-grid'}, found.results.slice(0, 6).map(y => doctorCard({...y.provider, practice_name: y.provider.practice && y.provider.practice.name, city: y.location.city, state: y.location.state}, {reason: x.id, loc: y.location.id})))) : null),
     crumbs([[name, '/' + name.toLowerCase() + query({metro: b.metroId})], [x.label, null]])]);
 }

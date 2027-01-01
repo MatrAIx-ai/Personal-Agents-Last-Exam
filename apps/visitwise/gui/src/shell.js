@@ -207,12 +207,12 @@ export function setAccount(household) {
 }
 
 // Browse and the phone menu: the specialties people look for most, from visitwise.specialties.list; the reference
-// lists sixteen, in this order. Those this catalogue does not have are left out.
+// lists sixteen, in this order. Those this catalogue does not have, or nobody in the city practises, are left out.
 const POPULAR = ['chiropractors', 'dentists', 'dermatologists', 'ear-nose-throat-doctors', 'endocrinologists', 'eye-doctors', 'obgyns', 'ophthalmologists', 'optometrists', 'orthopedic-surgeons',
   'podiatrists', 'primary-care-doctors', 'psychiatrists', 'psychologists', 'therapist-counselors'];
 export function popularSpecialties(list, n = 15) {
-  const has = POPULAR.map(id => list.find(s => s.id === id)).filter(Boolean);
-  const more = list.filter(s => !has.includes(s)).sort((a, b) => (b.provider_count || 0) - (a.provider_count || 0));
+  const here = list.filter(s => s.provider_count !== 0), has = POPULAR.map(id => here.find(s => s.id === id)).filter(Boolean);
+  const more = here.filter(s => !has.includes(s)).sort((a, b) => (b.provider_count || 0) - (a.provider_count || 0));
   return [...has, ...more].slice(0, n).sort((a, b) => String(a.plural || a.label).localeCompare(String(b.plural || b.label)));
 }
 export function setSpecialties(list) {

@@ -176,7 +176,7 @@ export function createMap({slice = 'la', pins = [], cls = '', onPinEnter, onPinL
     h('span', {class: 'map-credit'}, 'Map: U.S. Census Bureau TIGER/Line®'), controls ? [link('/about/listings', {class: 'map-link', 'aria-label': 'Terms of the map'}, 'Terms'), notHere('button', {class: 'map-link map-report'}, NOT_HERE.mapError, 'Report a map error')] : null);
   const note = h('div', {class: 'map-note', hidden: true}, 'Base map unavailable; pins are placed by coordinates.');
   const box = h('div', {class: 'map is-fitting ' + cls}, svg, note);
-  let view = null, home = null, unit = 1, frame = null, moved = false;
+  let view = null, home = null, unit = 1, frame = null, first = null, moved = false;       // frame: the edge of the ground; first: the city itself
 
   // Pins at one address stand side by side (layoutPins), so the first view leaves room for the widest such row.
   const placed = pins.filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lng));
@@ -209,7 +209,16 @@ export function createMap({slice = 'la', pins = [], cls = '', onPinEnter, onPinL
     const k = Math.max(ew / iw, eh / ih);            // map units per screen pixel
     return {x: cx - (il + iw / 2) * k, y: cy - (it + ih / 2) * k, w: r.width * k, h: r.height * k};
   }
+  // The drawn ground has an edge (the slice's bbox): no view reaches past it, whether fitted, zoomed or moved, so blank
+  // ground never shows.
+  function inside(v) {
+    if (!frame) return v;
+    const [x0, y0, x1, y1] = frame, k = Math.min(1, (x1 - x0) / v.w, (y1 - y0) / v.h), w = v.w * k, hh = v.h * k;
+    const keep = (at, lo, hi) => Math.min(Math.max(at, lo), hi);
+    return {x: keep(v.x + (v.w - w) / 2, x0, x1 - w), y: keep(v.y + (v.h - hh) / 2, y0, y1 - hh), w, h: hh};
+  }
   function apply() {
+    view = inside(view);
     svg.setAttribute('viewBox', [view.x, view.y, view.w, view.h].map(v => v.toFixed(2)).join(' '));
     // Pins and labels keep their screen size: scale them by the view's units per screen pixel.
     const rect = svg.getBoundingClientRect();
@@ -275,7 +284,7 @@ export function createMap({slice = 'la', pins = [], cls = '', onPinEnter, onPinL
   const KEY = {ArrowLeft: () => pan(-0.12, 0), ArrowRight: () => pan(0.12, 0), ArrowUp: () => pan(0, -0.12), ArrowDown: () => pan(0, 0.12), '+': () => zoom(1 / 1.5), '=': () => zoom(1 / 1.5), '-': () => zoom(1.5), _: () => zoom(1.5),
     Home: () => pan(-0.75, 0), End: () => pan(0.75, 0), PageUp: () => pan(0, -0.75), PageDown: () => pan(0, 0.75)};
   svg.addEventListener('keydown', ev => { const f = !ev.ctrlKey && !ev.metaKey && !ev.altKey && KEY[ev.key]; if (f) { ev.preventDefault(); f(); } });
-  function recenter() { if (!view) return; home = fitTo(pts, frame); view = {...home}; moved = false; apply(); }
+  function recenter() { if (!view) return; home = fitTo(pts, first); view = {...home}; moved = false; apply(); }
 
   // Pins, numbered as the result list numbers its rows.
   const nodes = [];
@@ -344,8 +353,8 @@ export function createMap({slice = 'la', pins = [], cls = '', onPinEnter, onPinL
     if (geo && geo.layers) {
       const L = geo.layers;
       const bb = geo.bbox ? [...project([geo.bbox[0], geo.bbox[3]]), ...project([geo.bbox[2], geo.bbox[1]])] : null;
-      if (bb) base.append(s('rect', {class: 'map-landbg', x: bb[0], y: bb[1], width: bb[2] - bb[0], height: bb[3] - bb[1]}));
-      // Draw order from the metro slice: water background, land, water features, ZIP areas (outlines; areas outside the
+      if (bb) base.append(s('rect', {class: 'map-ground' + (geo.background === 'water' ? ' is-water' : ''), x: bb[0], y: bb[1], width: bb[2] - bb[0], height: bb[3] - bb[1]}));
+      // Draw order from the metro slice: the background to the slice's far edge, land, water features, ZIP areas (outlines; areas outside the
       // slice are shaded), roads, then place labels. Each layer is one path per style (the shapes don't overlap), which
       // keeps the map to a few elements whatever the slice holds.
       const merged = (items, close, styleOf) => {
@@ -381,10 +390,11 @@ export function createMap({slice = 'la', pins = [], cls = '', onPinEnter, onPinL
         labels.append(t);
       }
       frame = bb;
+      first = geo.detail ? [...project([geo.detail[0], geo.detail[3]]), ...project([geo.detail[2], geo.detail[1]])] : bb;
     } else {
       note.hidden = false;
     }
-    home = fitTo(pts, frame);
+    home = fitTo(pts, first);
     view = {...home};
     apply();
     box.classList.remove('is-fitting');
@@ -394,7 +404,7 @@ export function createMap({slice = 'la', pins = [], cls = '', onPinEnter, onPinL
   // When the map changes size: fit the first view again unless it was moved, then redraw the pin scale and labels.
   if (typeof ResizeObserver === 'function') new ResizeObserver(() => {
     if (!view) return;
-    if (!moved) { home = fitTo(pts, frame); view = {...home}; }
+    if (!moved) { home = fitTo(pts, first); view = {...home}; }
     apply();
   }).observe(box);
   return api;

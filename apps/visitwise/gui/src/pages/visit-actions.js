@@ -9,7 +9,7 @@ import {portrait} from '../avatar.js';
 import {inline, writer, toast} from '../dialog.js';
 import {addressText, dayGrid} from '../parts.js';
 import {addDays, rangeText, dateLong, localDate, timeTz, instantLong, money, count, isDate, dateMedium} from '../format.js';
-import {slotIdsIn, eligibleText, planText, ERRORS} from '../meta.js';
+import {slotIdsIn, eligibleText, overlapText, planText, ERRORS} from '../meta.js';
 import {slotLabel} from './provider.js';
 import {visitHref} from './appointments.js';
 
@@ -21,7 +21,7 @@ function visitCard(a) {
       h('div', {class: 'summary-line'}, icon('calendar'), h('div', {}, h('p', {class: 'summary-strong'}, dateLong(localDate(a.start))), h('p', {}, timeTz(a.start, a.tz_label)))),
       h('div', {class: 'summary-line'}, icon(a.visit_type === 'video' ? 'video' : 'pin'), h('div', {}, h('p', {class: 'summary-strong'}, a.practice.name), h('p', {}, a.visit_type === 'video' ? 'Video visit' : addressText(a.location)))),
       h('div', {class: 'summary-line'}, icon('user'), h('p', {}, a.visit_reason.label + ' for ' + a.patient.first_name)),
-      h('div', {class: 'summary-line'}, icon('card'), h('p', {}, a.coverage.kind === 'self_pay' ? 'You pay the office' : planText(a.coverage.carrier_name, a.coverage.plan_name)))));
+      h('div', {class: 'summary-line'}, icon('card'), h('p', {}, a.coverage.kind === 'self_pay' ? 'You pay for it yourself' : planText(a.coverage.carrier_name, a.coverage.plan_name)))));
 }
 function shell(a, title, heading, main, route) {
   return {title, frame: 'site', route, cls: 'page-visit-action', node: h('div', {class: 'plain-page'},
@@ -53,13 +53,15 @@ export async function reschedulePage(ctx) {
   const card = h('section', {class: 'ap-card'}), ui = inline(card);
   const w = writer(ui, {reload: () => ctx.refresh(), onError: (e, u) => {
     const alts = e.code === 'slot_unavailable' ? slotIdsIn(e.message) : [];
-    if (e.code === 'patient_not_eligible') u.error(e, null, null, eligibleText(e.message, dateMedium));
+    if (e.code === 'visit_overlap') u.error(e, null, h('button', {type: 'button', class: 'btn btn-small btn-primary', onclick: () => move({allow_overlap: true})}, 'Move it anyway'), overlapText(e.message));
+    else if (e.code === 'patient_not_eligible') u.error(e, null, null, eligibleText(e.message, dateMedium));
     else if (e.code === 'slot_unavailable' && alts.length) u.error(e, null, h('div', {class: 'alt-list'}, alts.map(s => h('button', {type: 'button', class: 'slot-btn alt-btn', onclick: () => take(s)}, slotLabel(s, tz)))), 'That time is no longer open. These are:');
     else if (['hold_expired', 'coverage_inactive', 'coverage_required', 'out_of_network', 'intake_required'].includes(e.code)) u.error(e, null, link(visitHref(id), {class: 'btn btn-small btn-outline'}, 'Back to the visit'),
-      e.code === 'hold_expired' ? 'We held that time for ten minutes, and they have passed. Pick a time again.' : e.code === 'intake_required' ? 'The office needs an answer to every required question first. Complete them on the visit’s page.' : 'The plan on this visit does not cover the new date. Change how you pay on the visit’s page, then pick the time again.');
+      e.code === 'hold_expired' ? 'We held that time for ten minutes, and they have passed. Pick a time again.' : e.code === 'intake_required' ? 'Every required question needs an answer first. Complete them on the visit’s page.' : 'The plan on this visit does not cover the new date. Change how you pay on the visit’s page, then pick the time again.');
     else return false;
     return true;
   }});
+  const move = (more = {}) => w.submit('appointments.reschedule', {appointment_id: id, hold_id: held.hold_id, ...more}, r => ctx.navigate(visitHref(r.appointment.id) + '?done=moved'));
   const take = slotId => w.submit('slots.hold', {slot_id: slotId, patient_id: a.patient.id, visit_reason_id: a.visit_reason.id}, r => setQ({hold: r.hold.hold_id}));
   const place = h('select', {class: 'select', 'aria-label': 'Office'}, locs.map(l => h('option', {value: l.id}, addressText(l))));
   place.value = locId;
@@ -69,7 +71,7 @@ export async function reschedulePage(ctx) {
     return allowed('slots.hold') ? b : denied(b);
   }))) : null;
   if (held) {
-    const confirm = h('button', {type: 'button', class: 'btn btn-primary btn-lg', onclick: () => w.submit('appointments.reschedule', {appointment_id: id, hold_id: held.hold_id}, r => ctx.navigate(visitHref(r.appointment.id) + '?done=moved'))}, 'Move the visit');
+    const confirm = h('button', {type: 'button', class: 'btn btn-primary btn-lg', onclick: () => move()}, 'Move the visit');
     if (!allowed('appointments.reschedule')) denied(confirm);
     card.append(h('h2', {class: 'ap-card-title'}, 'Move your visit to this time?'), h('dl', {class: 'review-list'}, h('dt', {}, 'Now'), h('dd', {}, instantLong(a.start, tz)), h('dt', {}, 'New time'), h('dd', {}, h('b', {}, instantLong(held.start, held.tz_label || tz))),
       h('dt', {}, 'Where'), h('dd', {}, a.visit_type === 'video' ? 'Video visit' : addressText(locs.find(l => l.id === held.location_id) || a.location))), h('p', {class: 'policy-note'}, 'We hold this time for you until ' + timeTz(held.expires_at, held.tz_label || tz) + '. Moving a visit costs nothing.'),
@@ -92,14 +94,14 @@ export async function cancelPage(ctx) {
   const t = a.cancellation || {}, fee = t.fee_if_cancelled_now_cents || 0;
   const card = h('section', {class: 'ap-card'}), ui = inline(card), w = writer(ui, {reload: () => ctx.refresh()});
   let reason = '';
-  const note = h('textarea', {class: 'textarea', rows: 2, maxlength: 500, 'aria-label': 'Note for the office'});
+  const note = h('textarea', {class: 'textarea', rows: 2, maxlength: 500, 'aria-label': 'Note for this visit'});
   const go = h('button', {type: 'button', class: 'btn btn-danger btn-lg', onclick: () => w.submit('appointments.cancel', {appointment_id: id, ...(reason ? {reason_code: reason} : {}), ...(note.value.trim() ? {note: note.value.trim()} : {})}, () => ctx.navigate(visitHref(id) + '?done=canceled'))},
     fee ? 'Cancel and accept the ' + money(fee) + ' fee' : 'Cancel this visit');
   if (!allowed('appointments.cancel')) denied(go);
   card.append(h('div', {class: fee ? 'conflict' : 'note-box', dataset: {fee: String(fee)}}, icon(fee ? 'warning' : 'info'), h('span', {}, fee ? 'It was free to cancel until ' + instantLong(t.free_until, a.tz_label) + '. Canceling now notes a late fee of ' + money(fee) + ' on your account.'
     : t.fee_waived || a.moved_by_practice ? 'This visit was moved, so canceling is free until it starts.' : t.inside_window ? 'There is no fee for canceling this visit late.' : 'Canceling is free until ' + instantLong(t.free_until, a.tz_label) + '.')),
   h('fieldset', {class: 'plain-set'}, h('legend', {class: 'field-label'}, 'Why are you canceling? (optional)'), h('div', {class: 'choice-list'}, REASONS.map(([v, l]) => h('label', {class: 'choice'}, h('input', {type: 'radio', name: 'why', value: v, onchange: () => { reason = v; }}), h('span', {class: 'choice-label'}, l))))),
-  h('div', {class: 'field'}, h('span', {class: 'field-label'}, 'Note for the office (optional)'), note), ui.conflictBox, ui.errorBox,
+  h('div', {class: 'field'}, h('span', {class: 'field-label'}, 'Note for this visit (optional)'), note), ui.conflictBox, ui.errorBox,
   h('div', {class: 'btn-row'}, go, link(visitHref(id), {class: 'btn btn-outline'}, 'Keep the visit'), link(visitHref(id, 'reschedule'), {class: 'btn btn-ghost'}, 'Reschedule instead')));
   return shell(a, 'Cancel your visit', 'Cancel your visit?', card, 'cancel');
 }

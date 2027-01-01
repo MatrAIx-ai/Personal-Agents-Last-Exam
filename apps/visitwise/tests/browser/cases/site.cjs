@@ -91,7 +91,7 @@ test('directories: each lists what the App has for the city, by letter, page and
   await go('/specialties?metro=' + metro);
   const shown = await main().locator('.az-item').evaluateAll(els => els.map(e => ({href: e.querySelector('a').getAttribute('href'), text: e.innerText.replace(/\s+/g, '')})));
   assert.equal(shown.length, specs.length, 'every specialty');
-  for (const s of specs) assert.ok(shown.some(x => x.href.startsWith('/specialties/' + s.id) && x.text === (s.plural + (s.provider_count || '')).replace(/\s+/g, '')), s.plural + ' ' + s.provider_count);
+  for (const s of specs) assert.ok(shown.some(x => x.href.startsWith('/specialties/' + s.id) && x.text === (s.plural + (s.provider_count || 'none yet')).replace(/\s+/g, '')), s.plural + ' ' + s.provider_count);
   await seq.step(page, 'specialties', 'Every specialty with its count in Chicago', {calls: []});
 
   const docs = await ok('providers.list', {metro});

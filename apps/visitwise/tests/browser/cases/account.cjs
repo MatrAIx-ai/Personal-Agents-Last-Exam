@@ -65,7 +65,14 @@ test('password: ask for a link, it comes as a message, choose a new password; th
   let m = mark(page);
   await act(page, main().getByRole('button', {name: 'Send the link'}));
   committed(page, m, 'session.request_password_reset');
+  // The page says that a message is on its way; the message has the link.
   assert.equal(pathOf(), '/password');
+  assert.match(await textOf(main()), /We sent a link/);
+  assert.equal(await main().getByLabel('New password', {exact: true}).count(), 0, 'no new password before the link is opened');
+  await act(page, main().getByRole('button', {name: 'Open your messages'}));
+  assert.equal(pathOf(), '/messages');
+  await act(page, page.locator('.msg-row').first().getByRole('link', {name: 'Set a new password'}));
+  assert.equal(pathOf() + '?step=' + paramsOf().get('step'), '/password?step=new');
   await main().getByLabel('New password', {exact: true}).fill('new-long-password-1');
   await main().getByLabel('New password again').fill('new-long-password-2');
   await act(page, main().getByRole('button', {name: /^Save the new/}));

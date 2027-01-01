@@ -1,7 +1,7 @@
-// vw-appointments /appointments?tab=upcoming|past&patient=…: the household's visits, grouped by person, with what can be
-// done with each: change or cancel an upcoming one, book a past one again, review a completed one, and take them into a
-// calendar. vw-appointment /appointments/<id>: one visit with its office on a map, how it is paid, the answers sent to
-// the office (changeable until the office closes them), the terms it was booked under, its history and the messages
+// vw-appointments /appointments?tab=upcoming|past&patient=…: the household's visits, those to come by date and those that are
+// over by person, with what can be done with each: change or cancel an upcoming one, book a past one again, review a completed one, and take them into a
+// calendar. vw-appointment /appointments/<id>: one visit with its office on a map, how it is paid, the answers given
+// before it (changeable until a day before, or as its terms say), the terms it was booked under, its history and the messages
 // about it; ?booked=1 (or moved, canceled, reviewed) adds the confirmation (?booked=again when a resent request returned
 // the same booking).
 import {h, icon, link, denied, notHere} from '../dom.js';
@@ -47,13 +47,13 @@ export async function toCalendar(ids) {
   } catch (e) { toast(errorText(e)); }
 }
 
-// The questions the office needs answered before an upcoming visit and has no answer to.
+// The required questions of an upcoming visit that have no answer yet.
 const openQuestions = a => (a.upcoming && a.intake && a.intake.can_update && a.intake.missing) || [];
 // What an upcoming visit still needs from the family.
 const PLAN_TROUBLE = {out_of_network: 'This plan is not in network on the visit date', coverage_not_active: 'This plan is not active on the visit date'};
 function todo(a) {
   const open = openQuestions(a).length, plan = a.upcoming && PLAN_TROUBLE[a.coverage_check];
-  return [plan ? plan + '.' : '', open ? count(open, 'question') + ' from the office to answer.' : ''].filter(Boolean).map(t => h('p', {class: 'np-note ap-todo'}, t));
+  return [plan ? plan + '.' : '', open ? count(open, 'question') + ' to answer before the visit.' : ''].filter(Boolean).map(t => h('p', {class: 'np-note ap-todo'}, t));
 }
 
 function apRow(a) {
@@ -86,15 +86,17 @@ export async function appointmentsPage(ctx) {
   person.value = who;
   person.addEventListener('change', () => ctx.navigate(href(tab, person.value)));
   const cal = h('button', {type: 'button', class: 'btn btn-outline btn-small', onclick: () => toCalendar(who ? appts.map(a => a.id) : null)}, icon('calendar', 'icon-sm'), 'Add to calendar');
+  // Visits to come are one list, the soonest first, whoever they are for; the past is kept by person.
   const byPatient = new Map();
   for (const a of appts) { if (!byPatient.has(a.patient.id)) byPatient.set(a.patient.id, []); byPatient.get(a.patient.id).push(a); }
   const order = people.map(p => p.id);
   const groups = [...byPatient.keys()].sort((x, y) => (order.indexOf(x) + 1 || 99) - (order.indexOf(y) + 1 || 99));
   // A long history opens a few visits at a time: six of each person, or twenty when there is only one.
   const step = groups.length > 1 ? 6 : 20;
-  const body = appts.length ? groups.map(pid => {
+  const body = appts.length && tab === 'upcoming' ? h('section', {class: 'ap-group'}, h('h2', {class: 'ap-group-title'}, 'Soonest first', h('span', {class: 'muted'}, count(appts.length, 'visit'))), h('div', {class: 'ap-rows'}, appts.map(apRow)))
+    : appts.length ? groups.map(pid => {
     const mine = byPatient.get(pid), first = mine[0].patient;
-    const rows = h('div', {class: 'ap-rows'}), more = showMore(rows, mine, apRow, tab === 'past' ? step : mine.length, 'Show earlier visits for ' + first.first_name);
+    const rows = h('div', {class: 'ap-rows'}), more = showMore(rows, mine, apRow, step, 'Show earlier visits for ' + first.first_name);
     return h('section', {class: 'ap-group'}, h('h2', {class: 'ap-group-title'}, first.first_name + ' ' + first.last_name, h('span', {class: 'muted'}, relationshipLabel(first.relationship) + ' · ' + mine.length + ' ' + plural(mine.length, 'visit'))),
       rows, more);
   }) : h('div', {class: 'empty ap-empty'}, h('p', {}, tab === 'upcoming' ? 'You have no upcoming visits.' : 'You have no past visits yet.'), h('p', {}, link('/search', {class: 'ulink'}, 'Find a doctor')));
@@ -113,7 +115,7 @@ export async function appointmentPage(ctx) {
   const terms = a.cancellation || {}, day = localDate(a.start);
   const map = a.visit_type !== 'video' && a.location ? createMap({slice: sliceFor(a.location.metro_id || household.metro), cls: 'ap-map', span: 0.02, label: 'Map of ' + a.practice.name,
     pins: [{id: a.location.id, lat: a.location.lat, lng: a.location.lng, index: 0, label: addressText(a.location)}]}) : null;
-  // The office's questions name the answers; without questions there is nothing to name.
+  // The questions name the answers; without questions there is nothing to name.
   const practice = await read('practices.get', {practice_id: a.practice.id}).catch(() => null);
   const questions = (practice && practice.intake_questions) || [];
   const spec = a.provider.primary_specialty.id, asked = questions.filter(q => !q.specialty_ids || q.specialty_ids.includes(spec) || Object.hasOwn(a.intake_answers || {}, q.id));
@@ -133,7 +135,7 @@ export async function appointmentPage(ctx) {
     a.moved_by_practice ? row('Changed', 'This visit was moved' + (a.moved_by_practice.from_start ? ' from ' + instantLong(a.moved_by_practice.from_start, tz) : '') + '.') : null,
     a.replaces ? row('Replaces', link(visitHref(a.replaces), {class: 'ulink'}, 'The earlier time')) : null, a.replaced_by ? row('New time', link(visitHref(a.replaced_by), {class: 'ulink'}, 'See the new visit')) : null,
     a.fee ? row('Fee', money(a.fee.amount_cents) + (a.fee.status === 'waived' ? ' (waived)' : ', noted on your account')) : null,
-    row('Booked', instantLong(a.booked_at, homeTz))), h('div', {class: 'btn-row'}, actions));
+    row('Booked', instantLong(a.first_booked_at || a.booked_at, homeTz)), a.replaces && a.first_booked_at !== a.booked_at ? row('Moved', instantLong(a.booked_at, homeTz)) : null), h('div', {class: 'btn-row'}, actions));
 
   const left = h('div', {}, visit, coverageCard(ctx, household, a, check), intakeCard(ctx, a, asked, practice, homeTz), a.upcoming || a.note ? noteCard(ctx, a) : null,
     h('section', {class: 'ap-card'}, h('h2', {class: 'ap-card-title'}, 'History'), h('ol', {class: 'history'}, (a.history || []).map(x => h('li', {class: 'history-item'}, h('span', {class: 'muted'}, instant(x.at, homeTz)), h('span', {}, historyText(x, household)))))),
@@ -142,8 +144,7 @@ export async function appointmentPage(ctx) {
   const right = h('aside', {},
     h('section', {class: 'ap-card'}, h('div', {class: 'summary-head'}, portrait(a.provider, {size: 72}), h('div', {}, link(providerHref(a.provider.id), {class: 'pcard-name'}, a.provider.display_name), h('p', {class: 'pcard-spec'}, a.provider.primary_specialty.label))),
       map ? h('div', {class: 'ap-map-wrap'}, map.el) : null, h('p', {class: 'loc-practice'}, practiceMark(a.practice.mark, {size: 28}), link('/practices/' + encodeURIComponent(a.practice.id), {}, a.practice.name)),
-      h('p', {}, a.visit_type === 'video' ? 'Video visit, from wherever you are.' : addressText(a.location)), h('p', {class: 'muted'}, (a.location && a.location.phone) || a.practice.phone || 'Phone not listed'),
-      h('p', {}, notHere('button', {class: 'link-btn'}, NOT_HERE.officeMessage, 'Message the office')),
+      h('p', {}, a.visit_type === 'video' ? 'Video visit, from wherever you are.' : addressText(a.location)), h('p', {}, notHere('button', {class: 'link-btn'}, NOT_HERE.officeMessage, 'Message the office')),
       next ? h('p', {class: 'small'}, 'Next open time: ' + instantLong(next.start, tz)) : null),
     h('section', {class: 'ap-card'}, h('h2', {class: 'ap-card-title'}, 'If you cannot make it'), h('dl', {class: 'review-list'},
       a.upcoming && terms.free_until ? [row('Free to cancel', terms.inside_window ? (terms.fee_waived ? 'Yes, since the visit was moved' : 'No longer; it was free until ' + instant(terms.free_until, tz)) : 'Until ' + instantLong(terms.free_until, tz))] : row('Free to cancel', 'Up to ' + policy.cancel_window_hours + ' ' + plural(policy.cancel_window_hours, 'hour') + ' before'),
@@ -175,7 +176,7 @@ function coverageCard(ctx, household, a, check) {
   const patient = (household.patients || []).find(p => p.id === a.patient.id), day = localDate(a.start), c = a.coverage;
   const plans = ((patient && patient.coverages) || []).filter(x => x.from <= day && (!x.to || day < x.to));
   return editable(ctx, {title: 'Insurance', tool: 'appointments.update', label: a.upcoming ? 'Change how you pay' : '',
-    view: [h('p', {}, c.kind === 'self_pay' ? 'You pay the office for this visit.' : planText(c.carrier_name, c.plan_name)), c.kind === 'self_pay' ? null : h('p', {class: 'muted small'}, 'Member ID ' + c.member_id),
+    view: [h('p', {}, c.kind === 'self_pay' ? 'You pay for this visit yourself.' : planText(c.carrier_name, c.plan_name)), c.kind === 'self_pay' ? null : h('p', {class: 'muted small'}, 'Member ID ' + c.member_id),
       check ? h('p', {class: 'np-note'}, check) : null],
     form() {
       let value = c.kind === 'self_pay' ? 'self' : c.coverage_id;
@@ -188,9 +189,9 @@ function coverageCard(ctx, household, a, check) {
 function intakeCard(ctx, a, asked, practice, homeTz) {
   const answers = a.intake_answers || {}, say = v => (typeof v === 'boolean' ? (v ? 'Yes' : 'No') : String(v)), can = a.upcoming && a.intake && a.intake.can_update && asked.length;
   const known = Object.entries(answers), label = id => (asked.find(q => q.id === id) || {}).label || 'Your answer', open = openQuestions(a);
-  return editable(ctx, {title: 'Answers for the office', tool: 'intake.update', label: can ? (open.length ? 'Answer the rest' : 'Change your answers') : '', beside: a.upcoming ? notHere('button', {class: 'btn btn-ghost btn-small'}, NOT_HERE.formUpload, 'Upload a form') : null,
+  return editable(ctx, {title: 'Your answers before the visit', tool: 'intake.update', label: can ? (open.length ? 'Answer the rest' : 'Change your answers') : '', beside: a.upcoming ? notHere('button', {class: 'btn btn-ghost btn-small'}, NOT_HERE.formUpload, 'Upload a form') : null,
     off: a.upcoming && a.intake && !a.intake.can_update && asked.length ? 'Answers could be changed until ' + instant(a.intake.cutoff_at, a.tz_label) + '.' : '',
-    view: [open.length ? h('p', {class: 'np-note'}, 'The office still needs ' + count(open.length, 'answer') + ' from you before this visit.') : null,
+    view: [open.length ? h('p', {class: 'np-note'}, count(open.length, 'question') + (open.length === 1 ? ' still needs' : ' still need') + ' your answer before this visit.') : null,
       known.length || open.length ? h('dl', {class: 'review-list'}, known.flatMap(([k, v]) => [h('dt', {}, label(k)), h('dd', {}, say(v))]), open.flatMap(k => [h('dt', {}, label(k)), h('dd', {class: 'muted'}, 'Not answered yet')])) : h('p', {class: 'muted'}, 'No questions were answered for this visit.'),
       can ? h('p', {class: 'policy-note muted'}, 'You can change them until ' + instantLong(a.intake.cutoff_at, a.tz_label) + '.') : null],
     form() {
@@ -203,7 +204,7 @@ function intakeCard(ctx, a, asked, practice, homeTz) {
       }};
     }});
 }
-// One question of the office, writing its answer into `now`.
+// One question, writing its answer into `now`.
 export function questionField(q, now) {
   let control;
   if (q.kind === 'yes_no') control = h('div', {class: 'yes-no', role: 'radiogroup', 'aria-label': q.label}, [[true, 'Yes'], [false, 'No']].map(([v, l]) => h('label', {class: 'choice choice-inline'},
@@ -213,6 +214,6 @@ export function questionField(q, now) {
   return h('div', {class: 'question'}, h('span', {class: 'question-label'}, q.label, q.required ? h('span', {class: 'question-req', 'aria-label': 'required'}, '*') : null), control);
 }
 function noteCard(ctx, a) {
-  return editable(ctx, {title: 'Note for the office', tool: 'appointments.update', label: a.upcoming ? (a.note ? 'Change the note' : 'Add a note') : '', view: h('p', {class: a.note ? '' : 'muted'}, a.note || 'No note.'),
-    form() { const el = h('textarea', {class: 'textarea', maxlength: 500, rows: 3, 'aria-label': 'Note for the office'}); el.value = a.note || ''; return {node: el, send: () => ({appointment_id: a.id, note: el.value.trim()})}; }});
+  return editable(ctx, {title: 'Note for this visit', tool: 'appointments.update', label: a.upcoming ? (a.note ? 'Change the note' : 'Add a note') : '', view: h('p', {class: a.note ? '' : 'muted'}, a.note || 'No note.'),
+    form() { const el = h('textarea', {class: 'textarea', maxlength: 500, rows: 3, 'aria-label': 'Note for this visit'}); el.value = a.note || ''; return {node: el, send: () => ({appointment_id: a.id, note: el.value.trim()})}; }});
 }

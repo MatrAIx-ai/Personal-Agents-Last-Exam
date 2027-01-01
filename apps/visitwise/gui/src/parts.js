@@ -3,17 +3,18 @@
 import {h, icon, link, denied} from './dom.js';
 import {read, readCatalog, allowed} from './bridge.js';
 import {writer, inline, toast} from './dialog.js';
-import {dowShort, monDay, rating, count, addDays, listComma, pageNumbers} from './format.js';
-import {languageName, BRAND} from './meta.js';
+import {dowShort, monDay, rating, count, addDays, listComma, pageNumbers, fitsAges, age} from './format.js';
+import {languageName, BRAND, UNCONFIRMED} from './meta.js';
 import {signedIn, loginHref} from './session.js';
 import {navigate} from './router.js';
 
 // Specialties with visit reasons, carriers with plans, and the ten cities: package catalogue, re-read once per Core
 // epoch. The counts of a specialty are for one city (`metro`; without it, the account's home city).
 export async function catalog({metro = ''} = {}) {
+  const lo = allowed('locations.list') ? await readCatalog('locations.list', {}) : {}, at = metro || lo.home_metro_id || '';
   const sp = await readCatalog('specialties.list', metro ? {metro} : {});
-  const pl = await readCatalog('plans.list', {});
-  const lo = allowed('locations.list') ? await readCatalog('locations.list', {}) : {};
+  // The plans someone in the city takes come first (provider_count says which those are).
+  const pl = await readCatalog('plans.list', at ? {metro: at} : {});
   return {specialties: sp.specialties || [], visit_reasons: sp.visit_reasons || [], carriers: pl.carriers || [], plans: pl.plans || [], metros: lo.metros || [], homeMetro: lo.home_metro_id || ''};
 }
 
@@ -52,11 +53,11 @@ export function addressText(loc, {zip = true} = {}) {
   return loc.street + (loc.suite ? ', ' + loc.suite : '') + ', ' + loc.city + ', ' + loc.state + (zip ? ' ' + loc.zip : '');
 }
 
-// "In-network • Aetna", "Out-of-network • Aetna", or nothing without a plan.
-export function networkLine(inNetwork, planLabel) {
+// "In-network • Aetna", "Out-of-network • Aetna", or nothing without a plan. `confirmed` false: the link is our own.
+export function networkLine(inNetwork, planLabel, confirmed) {
   if (inNetwork === null || inNetwork === undefined || !planLabel) return null;
-  return h('div', {class: 'meta-line'}, icon(inNetwork ? 'shield-ok' : 'shield-off', 'icon-sm'),
-    h('span', {}, inNetwork ? 'In-network' : 'Out-of-network', h('span', {class: 'dot-sep'}), planLabel));
+  return h('div', {class: 'meta-line net-line'}, icon(inNetwork ? 'shield-ok' : 'shield-off', 'icon-sm'),
+    h('span', {}, inNetwork ? 'In-network' : 'Out-of-network', h('span', {class: 'dot-sep'}), planLabel, inNetwork && confirmed === false ? h('span', {class: 'muted'}, ' (' + UNCONFIRMED + ')') : null));
 }
 
 // Facts about a clinician in one gray line, as the reference shows its highlights: our own wording, from the data.
@@ -80,22 +81,23 @@ export function factItems(xs, cls = 'prow-tags') {
 }
 
 // A grid of day cells: each day with its count of open times ("4 appts"), and a last "More" cell.
-// days: [{date, open_count}]. onPick(date) for a day with openings; more: {href} or {onclick}.
+// days: [{date, open_count, hidden_count}]. onPick(date) for a day with openings; more: {href} or {onclick}. A day whose times
+// the filters leave out says how many it hides, so that it does not look like a day without any.
 export function dayGrid(days, {onPick, more, picked, cls = '', hrefFor, limit} = {}) {
   const grid = h('div', {class: 'day-grid ' + cls, role: 'list'});
   const list = limit ? days.slice(0, limit) : days;
   for (const d of list) {
-    const n = d.open_count || 0;
+    const n = d.open_count || 0, hidden = n ? 0 : d.hidden_count || 0;
     const label = [h('span', {class: 'day-dow'}, dowShort(d.date)), h('span', {class: 'day-date'}, monDay(d.date))];
-    const countNode = h('span', {class: 'day-count'}, n ? String(n) : 'No', h('br'), h('span', {class: 'day-word'}, n === 1 ? 'appt' : 'appts'));
+    const countNode = h('span', {class: 'day-count'}, n || hidden ? String(n || hidden) : 'No', h('br'), h('span', {class: 'day-word'}, hidden ? 'hidden' : n === 1 ? 'appt' : 'appts'));
     const top = h('span', {class: 'day-top'}, label[0], h('br'), label[1]);
-    const aria = dowShort(d.date) + ' ' + monDay(d.date) + ': ' + (n ? count(n, 'open time') : 'no open times');
+    const aria = dowShort(d.date) + ' ' + monDay(d.date) + ': ' + (n ? count(n, 'open time') : hidden ? count(hidden, 'open time') + ' your filters leave out' : 'no open times');
     // Each cell keeps its native role (link, toggle button or plain text) inside a listitem wrapper.
     let cell;
     if (n && hrefFor) cell = link(hrefFor(d.date), {class: 'day-cell has-slots', 'aria-label': aria}, top, countNode);
     else if (n && onPick) cell = h('button', {type: 'button', class: 'day-cell has-slots' + (picked === d.date ? ' is-picked' : ''),
       'aria-label': aria, 'aria-pressed': String(picked === d.date), onclick: () => onPick(d.date)}, top, countNode);
-    else cell = h('div', {class: 'day-cell'}, top, countNode);
+    else cell = h('div', {class: 'day-cell' + (hidden ? ' is-hidden-by-filter' : ''), ...(hidden ? {role: 'img', 'aria-label': aria, title: count(hidden, 'open time') + ' your filters leave out'} : {})}, top, countNode);
     cell.dataset.date = d.date;
     grid.append(h('div', {class: 'day-item', role: 'listitem'}, cell));
   }
@@ -213,10 +215,26 @@ export const specialtyHref = (id, {metro, plan, carrier, patient, page} = {}) =>
   const q = new URLSearchParams(Object.entries({metro, plan, carrier, patient, page: page > 1 ? page : ''}).filter(([, v]) => v !== undefined && v !== null && v !== '')).toString();
   return '/specialties/' + encodeURIComponent(id) + (q ? '?' + q : '');
 };
-// The visits people make most, then the other reasons, then those for one age only ("2 Month Well-Baby Checkup"). A stable
-// sort by this keeps the App's order inside each group.
+// The order visit reasons are offered in. For an adult: the visits people make most, then the other reasons, then those for one
+// age only ("2 Month Well-Baby Checkup"). For a child, or a specialty for children when nobody is chosen yet: what fits just this
+// age ("First visit for a newborn"), the visits children make most, then the rest, and last what is for adults or for older
+// children. A reason the patient is too young or too old for always comes last. Equal ranks keep the App's order.
 const COMMON = /new patient|annual|\bphysical\b|check ?up|consultation|sick |cleaning|\bexam\b|follow[- ]up/i;
-export const commonRank = r => (r.ages ? 2 : COMMON.test(r.label) ? 0 : 1);
+const FOR_CHILDREN = new Set(['pediatricians', 'pediatric-dentists', 'pediatric-immediate-care-clinics']);
+const CHILD_FIRST = ['annual-pediatric-checkup', 'sick-child-visit', 'well-child-checkup', 'new-pediatric-patient-visit', 'childhood-vaccines', 'childs-dental-checkup', 'childs-first-dental-visit', 'school-sports-physical', 'child-with-fever', 'pediatric-annual-physical', 'pediatric-sports-physical'];
+const ADULT = /cholesterol|prenatal|fetal|menstrual|^periods$|prescription/i, SCHOOL_AGE = /sport|school|adolescent|teen|adhd|puberty|acne/i;
+const months = b => (b ? (b.unit === 'day' ? b.value / 30.4 : b.value) : 0);
+export function reasonRank(r, {specialty = '', birth = '', date = ''} = {}) {
+  const fits = fitsAges(r.ages, birth, date), years = birth && date ? age(birth, date) : null, child = years === null ? FOR_CHILDREN.has(specialty) : years < 18;
+  if (!fits) return 90;
+  if (!child) return r.ages ? 30 : COMMON.test(r.label) ? 10 : 20;
+  if (ADULT.test(r.label)) return 80;
+  if (years !== null && years < 4 && SCHOOL_AGE.test(r.label)) return 70;
+  if (r.ages && months(r.ages.to) - months(r.ages.from) < 12) return years === null ? 60 : 0;
+  const at = CHILD_FIRST.indexOf(r.id);
+  return at >= 0 ? 1 + at : COMMON.test(r.label) ? 20 : 30;
+}
+export const byReasonRank = ctx => (a, b) => reasonRank(a, ctx) - reasonRank(b, ctx);
 export const reasonsFor = (cat, specialtyId) => cat.visit_reasons.filter(r => !specialtyId || (r.specialty_ids || []).includes(specialtyId));
 export const specialtyById = (cat, id) => cat.specialties.find(s => s.id === id);
 export {read};

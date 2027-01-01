@@ -5,7 +5,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {Sequence, VIEWPORT, openPage} = require('../support/browser.cjs');
 const {kit, MAIL_PORT, ok, plainArgs, soon, event, fresh, esc, timeText, timeRe, slotText, alternativesIn, act, go, newPage, pathOf, paramsOf, textOf, errorsMark, noNewErrors, lastCall, committed,
-  viaBridge, bookCard, bookBtn, alertFor, conflictOf, dayCell, mia, holder, within, coverageOn, savedIds, reasonFor, fitsAge, slotState, pickSlot, bookable, holdOnProfile, intakeFor, answerIntake, textOnly,
+  viaBridge, bookCard, bookBtn, alertFor, conflictOf, dayCell, mia, holder, within, coverageOn, savedIds, reasonFor, fitsAge, slotState, clashes, pickSlot, bookable, holdOnProfile, intakeFor, answerIntake, textOnly,
   holdOf, holdText, bookedOn, mark, callsSince, idle, vtext} = require('../support/kit.cjs');
 
 const STALE_NOTE = 'Why Book first answers stale_version here: Core’s expected_version is the run’s version, and every Infra event (a slot.closed ' +
@@ -85,10 +85,10 @@ test('book for a dependent: hold, booking page, Mia with her plan and intake, co
   assert.equal(pathOf(), '/appointments');
   const listed = await ok('appointments.list', {when: 'upcoming'});
   assert.ok(listed.appointments.some(a => a.id === appt.id));
-  assert.ok(await page.getByRole('heading', {name: new RegExp('^' + esc(kid.first_name + ' ' + kid.last_name))}).isVisible(), 'grouped under ' + kid.first_name);
   const card = page.locator('[data-id="' + appt.id + '"]');
+  assert.match(await textOf(card), new RegExp(' for ' + esc(kid.first_name)), 'the row says whose visit it is');
   await card.scrollIntoViewIfNeeded();
-  await seq.step(page, 'appointments', 'All visits: the household’s upcoming visits by patient; the new one is under ' + kid.first_name, {since: m, readback: 'appointments.list upcoming: ' + listed.appointments.length + ' visits, including ' + appt.id});
+  await seq.step(page, 'appointments', 'All visits: the household’s upcoming visits, the soonest first; the new one is for ' + kid.first_name, {since: m, readback: 'appointments.list upcoming: ' + listed.appointments.length + ' visits, including ' + appt.id});
 
   m = mark(page);
   await act(page, card.getByRole('link', {name: 'View details'}));
@@ -176,19 +176,23 @@ test('slot taken: hold, Infra closes the slot, Book is stale, Reload shows the s
   await bar.scrollIntoViewIfNeeded();
   await seq.step(page, 'taken', 'Reload and review: the page says the time was taken and offers the next three open times', {since, all: true, readback: 'the App’s reply: Reason: taken; alternatives ' + alts.join(', ')});
 
+  // The first of them at which nobody in the family is somewhere else.
+  let alt = null;
+  for (const a of alts) if (!alt && !await clashes(a)) alt = a;
+  assert.ok(alt, 'an alternative that fits the family');
   m = mark(page);
-  await act(page, bar.getByRole('button', {name: slotText(alts[0], tz), exact: true}));
+  await act(page, bar.getByRole('button', {name: slotText(alt, tz), exact: true}));
   const hw = committed(page, m, 'slots.hold');
-  assert.equal(hw.result.hold.slot_id, alts[0]);
+  assert.equal(hw.result.hold.slot_id, alt);
   assert.equal(pathOf(), '/book/' + hw.result.hold.hold_id);
   await answerIntake(page, textOnly(questions));
   assert.equal(await bookBtn().isEnabled(), true, 'the choices already made are kept');
-  await seq.step(page, 'alternative-held', 'Pick ' + slotText(alts[0], tz) + ': it is held, and the booking page opens with the choices kept', {since: m});
+  await seq.step(page, 'alternative-held', 'Pick ' + slotText(alt, tz) + ': it is held, and the booking page opens with the choices kept', {since: m});
   m = mark(page);
   await act(page, bookBtn());
   const bw = committed(page, m, 'appointments.book');
   const got = (await ok('appointments.get', {appointment_id: bw.result.appointment.id})).appointment;
-  assert.deepEqual([got.status, got.slot_id], ['booked', alts[0]]);
+  assert.deepEqual([got.status, got.slot_id], ['booked', alt]);
   assert.equal((await bookedOn(hold.slot_id)).length, 0);
   const [oldHold, newHold] = [await holdOf(hold.hold_id), await holdOf(hw.result.hold.hold_id)];
   assert.deepEqual([newHold.status, newHold.appointment_id], ['booked', got.id]);
@@ -282,21 +286,19 @@ test('out of network: the patient’s plan is not taken on the visit date, out_o
   m = mark(page);
   await act(page, bookCard().getByRole('button', {name: timeRe(s.slot.start)}).first());
   const hold = committed(page, m, 'slots.hold').result.hold;
-  assert.equal(await page.getByRole('radio', {name: new RegExp('Out of network on the visit date · Member ' + esc(c.member_id) + '$')}).isChecked(), true, 'the plan active on the visit date is chosen and marked');
+  const plan = page.getByRole('radio', {name: new RegExp('Out of network on the visit date · Member ' + esc(c.member_id) + '$')});
+  assert.deepEqual([await plan.isChecked(), await plan.isDisabled()], [false, true], 'the plan active on the visit date is marked, and never chosen');
   const questions = await intakeFor(x.provider.id);
   await answerIntake(page, questions);
-  await seq.step(page, 'held', 'Hold ' + timeText(s.slot.start) + ' on ' + s.date + ': the booking page marks ' + c.plan_id + ' “Out of network on the visit date”', {since: m});
-  m = mark(page);
-  await act(page, bookBtn());
-  const fail = lastCall(page, m, 'appointments.book');
-  assert.deepEqual([fail.result.status, fail.args.coverage_id], ['out_of_network', c.id]);
-  const box = alertFor(page, 'out_of_network');
-  await box.waitFor();
-  assert.match(await box.innerText(), new RegExp(esc(x.provider.display_name) + ' is out of network for'));
+  assert.equal(await bookBtn().isDisabled(), true);
+  assert.match(await textOf(page.locator('#book-why')), /choose a plan on file or self-pay \(step 3\)/, 'the button says what is missing');
+  await seq.step(page, 'held', 'Hold ' + timeText(s.slot.start) + ' on ' + s.date + ': the booking page marks ' + c.plan_id + ' “Out of network on the visit date” and waits for another way to pay', {since: m});
+  // The App refuses such a booking all the same, whoever sends it.
+  const {reply} = await viaBridge(page, 'appointments.book', {hold_id: hold.hold_id, patient_id: patient.id, visit_reason_id: reason.id, coverage_id: c.id, intake_answers: {}});
+  assert.equal(reply.status, 'out_of_network');
   assert.equal((await bookedOn(hold.slot_id)).length, 0);
-  await seq.step(page, 'out-of-network', 'Book this visit: the App answers out_of_network; the page names the plan and the date and offers to pay for the visit', {since: m});
   m = mark(page);
-  await act(page, box.getByRole('button', {name: 'Pay for this visit myself'}));
+  await act(page, page.getByRole('radio', {name: /^Pay for this visit myself/}));
   assert.equal(paramsOf().get('pay'), 'self');
   assert.equal(await page.getByRole('radio', {name: /^Pay for this visit myself/}).isChecked(), true);
   await answerIntake(page, textOnly(questions));

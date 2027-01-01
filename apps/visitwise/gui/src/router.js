@@ -89,6 +89,7 @@ function linkPath(routeId, object) {
   const enc = object ? encodeURIComponent(object) : '';
   if (VISIT_ACTIONS[routeId]) return enc ? '/appointments/' + enc + VISIT_ACTIONS[routeId] : '/appointments';
   if (enc && OBJECT_PATHS[routeId]) return OBJECT_PATHS[routeId] + enc;
+  if (routeId === 'vw-password') return '/password?step=new';         // the link of the message about a new password
   const r = ROUTES.find(x => x.id === routeId);
   return (r && r.path) || LIST_PATHS[routeId] || null;
 }
