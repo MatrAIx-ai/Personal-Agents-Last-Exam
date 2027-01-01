@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "app_id": "keyhollow",
+  "version": "2.1.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR tagged app:keyhollow"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "data/evaluation/family/seed.json",
+    "binding": "data/evaluation/family/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "keyhollow.auth_request.answered",
+    "keyhollow.breach.reported",
+    "keyhollow.emergency.accepted",
+    "keyhollow.emergency.invited",
+    "keyhollow.emergency.recovery_initiated",
+    "keyhollow.item.changed_by_member",
+    "keyhollow.member.accepted",
+    "keyhollow.member.left",
+    "keyhollow.send.accessed"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": true,
+    "ui": "reviewer bridge",
+    "real_delivery": false
+  },
+  "limitations": [
+    "The web pages cover the web vault's sign-in, two-step and lock pages, the vault with its item dialog, Send, Tools, Reports, Settings and the Admin Console. Log in with passkey, single sign-on, SCIM, Duo and YubiKey stay as entry points that say they are not available here, with the reason in their row. Other controls that need an outside service stay visible and disabled with their reason, for example PayPal, bank accounts, license files and Have I Been Pwned's check of a typed password on Change master password. Payments are simulated: only synthetic test cards are accepted, and each charge is recorded as an invoice and a transaction. Access Intelligence and Privileged Controls are not built; their Admin Console entries stay disabled with the reason.",
+    "The pages keep nothing in browser storage, so view choices such as hidden columns last for one page load, and the pages stay in English whatever language is saved.",
+    "Attachment downloads read files through Core, which needs a platform resource registration for Keyhollow items; until one is reviewed, keyhollow.item.attachment.read is refused by the public host.",
+    "Notices are recorded and exposed through keyhollow.outbound; infra/sender.cjs is the host-side step that publishes them to Mail, and a runner must call it."
+  ],
+  "resources": {
+    "catalog": "contribution/assets.family.catalog.json",
+    "directory": "assets"
+  },
+  "dataset": "contribution/dataset.json",
+  "contribution": "contribution/contribution.json"
+}

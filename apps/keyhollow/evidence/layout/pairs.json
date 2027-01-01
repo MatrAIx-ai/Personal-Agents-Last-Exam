@@ -1,0 +1,1355 @@
+{
+ "about": "The page pairs that compare Keyhollow with the Bitwarden web vault, in capture order. Keyhollow runs the family dataset at its clock, 2026-12-31T18:00:00-05:00, signed in as Lauren Castillo, owner of Castillo Family on the Families plan. Bitwarden is a free test account named Lauren Castillo with a free organization named Castillo Family, filled from import files made from the family dataset with new made-up secrets. Keyhollow routes are hash routes on the App's Web Host. Bitwarden routes are on vault.bitwarden.com, where <organizationId>, <collectionId>, <folderId> and <itemId> stand for the test account's own identifiers. \"measured\" is scored (in reference.json and candidate.json), not scored (pictures only, in unscored/), not captured (the free plan cannot open the page) or no such page.",
+ "pairs": [
+  {
+   "order": 1,
+   "pair": "admin-members-invited",
+   "area": "Admin Console",
+   "keyhollow": {
+    "route": "#/organizations/organization-1/members",
+    "state": "Members page with the \"Invited\" status selected: one row, the invited member diego.castillo@inbox.example."
+   },
+   "bitwarden": {
+    "route": "#/organizations/<organizationId>/members",
+    "state": "Members page with the \"Invited\" status selected, right after inviting a second test address as a User: one row, Invited.",
+    "file": "admin-members-invited.mhtml"
+   },
+   "measured": "scored",
+   "notes": "The same state: one invited row. The household's invitee is Diego Castillo's address; the test account's is the second test address, shown as Sofia Castillo's after masking."
+  },
+  {
+   "order": 2,
+   "pair": "admin-members-accepted",
+   "area": "Admin Console",
+   "keyhollow": {
+    "route": "#/organizations/organization-1/members",
+    "state": "Members page with the \"Needs confirmation\" status selected: one row, Rosa Delgado, Accepted."
+   },
+   "bitwarden": {
+    "route": "#/organizations/<organizationId>/members",
+    "state": "Members page with the \"Needs confirmation\" status selected, after the invitation was accepted and before Confirm: one row, Sofia Castillo.",
+    "file": "admin-members-accepted.mhtml"
+   },
+   "measured": "scored",
+   "notes": "The same state: one accepted member waiting for confirmation. Bitwarden shows its \"Confirm members\" notice because its organization has one confirmed member; the household has three, and Bitwarden's rule shows the notice only below three, which Keyhollow follows."
+  },
+  {
+   "order": 3,
+   "pair": "vault",
+   "area": "Vault",
+   "keyhollow": {
+    "route": "#/vault",
+    "state": "All items, no chip set, sorted by Name ascending, scrolled to the top."
+   },
+   "bitwarden": {
+    "route": "#/vault",
+    "state": "All items, no chip set, sorted by Name ascending, scrolled to the top. Close any welcome message first.",
+    "file": "vault.mhtml"
+   },
+   "measured": "scored",
+   "notes": "The same table, columns and filters. The first rows are the same items, ACME Markets to Amtrak; the counts differ (130 against 103) because the free organization holds two of the household's six shared folders."
+  },
+  {
+   "order": 4,
+   "pair": "vault-folders-chip",
+   "area": "Vault",
+   "keyhollow": {
+    "route": "#/vault",
+    "state": "All items with the \"My folders\" chip menu open."
+   },
+   "bitwarden": {
+    "route": "#/vault",
+    "state": "All items with the \"My folders\" chip menu open.",
+    "file": "vault-folders-chip.mhtml"
+   },
+   "measured": "scored",
+   "notes": "The My folders menu is open on both sides. Bitwarden's menu folds the nested Taxes folder into Finance and counts 20 items there; Keyhollow lists Taxes under Finance and counts each folder on its own, 15 and 5. No folder counts every item outside a folder on both sides, 57 of 103 and 84 of 130."
+  },
+  {
+   "order": 5,
+   "pair": "vault-row-menu",
+   "area": "Vault",
+   "keyhollow": {
+    "route": "#/vault",
+    "state": "All items with the Options menu of the Amazon row open."
+   },
+   "bitwarden": {
+    "route": "#/vault",
+    "state": "All items with the Options menu of the Amazon row open.",
+    "file": "vault-row-menu.mhtml"
+   },
+   "measured": "scored",
+   "notes": "The Options menu of Amazon is open on both sides with the same entries. Bitwarden marks Archive with an upgrade sign, because the free account has no Premium."
+  },
+  {
+   "order": 6,
+   "pair": "vault-selection",
+   "area": "Vault",
+   "keyhollow": {
+    "route": "#/vault",
+    "state": "All items with the rows ACME Markets and Adobe ticked, so the bulk action bar shows."
+   },
+   "bitwarden": {
+    "route": "#/vault",
+    "state": "All items with the rows ACME Markets and Adobe ticked, so the bulk action bar shows.",
+    "file": "vault-selection.mhtml"
+   },
+   "measured": "scored",
+   "notes": "ACME Markets and Adobe are ticked and the bulk action bar shows on both sides. The saved page keeps no ticks, so Bitwarden's boxes look empty."
+  },
+  {
+   "order": 7,
+   "pair": "vault-customize",
+   "area": "Vault",
+   "keyhollow": {
+    "route": "#/vault",
+    "state": "All items with the \"Customize your view\" dialog open."
+   },
+   "bitwarden": {
+    "route": "#/vault",
+    "state": "All items with the \"Customize your view\" dialog open.",
+    "file": "vault-customize.mhtml"
+   },
+   "measured": "scored",
+   "notes": "The same dialog with the three column switches."
+  },
+  {
+   "order": 8,
+   "pair": "new-menu",
+   "area": "Vault",
+   "keyhollow": {
+    "route": "#/vault",
+    "state": "All items with the \"Add\" menu open."
+   },
+   "bitwarden": {
+    "route": "#/vault",
+    "state": "All items with the \"Add\" menu open.",
+    "file": "new-menu.mhtml"
+   },
+   "measured": "scored",
+   "notes": "The same Add menu: Login, Card, Identity, Note, SSH key, then Folder and Shared folder."
+  },
+  {
+   "order": 9,
+   "pair": "my-vault",
+   "area": "Vault",
+   "keyhollow": {
+    "route": "#/vault/my-vault",
+    "state": "My vault, no chip set."
+   },
+   "bitwarden": {
+    "route": "#/vault/my-vault",
+    "state": "My vault, no chip set.",
+    "file": "my-vault.mhtml"
+   },
+   "measured": "scored",
+   "notes": "The same 86 personal items in the same order."
+  },
+  {
+   "order": 10,
+   "pair": "org-vault",
+   "area": "Vault",
+   "keyhollow": {
+    "route": "#/vault/organization-1",
+    "state": "The vault of Castillo Family, no chip set."
+   },
+   "bitwarden": {
+    "route": "#/vault/<organizationId>",
+    "state": "The vault of Castillo Family, no chip set.",
+    "file": "org-vault.mhtml"
+   },
+   "measured": "scored",
+   "notes": "The same table. Keyhollow lists 44 items in six shared folders; Bitwarden lists 17 in Household and Travel."
+  },
+  {
+   "order": 11,
+   "pair": "shared-folders",
+   "area": "Vault",
+   "keyhollow": {
+    "route": "#/vault/organization-1/shared-folders",
+    "state": "The Shared folders list of Castillo Family."
+   },
+   "bitwarden": {
+    "route": "#/vault/<organizationId>/shared-folders",
+    "state": "The Shared folders list of Castillo Family.",
+    "file": "shared-folders.mhtml"
+   },
+   "measured": "scored",
+   "notes": "The same table. Keyhollow has six shared folders; the free organization allows two."
+  },
+  {
+   "order": 12,
+   "pair": "shared-folder",
+   "area": "Vault",
+   "keyhollow": {
+    "route": "#/vault/organization-1/shared-folders/collection-1",
+    "state": "The shared folder Household."
+   },
+   "bitwarden": {
+    "route": "#/vault/<organizationId>/shared-folders/<collectionId>",
+    "state": "The shared folder Household.",
+    "file": "shared-folder.mhtml"
+   },
+   "measured": "scored",
+   "notes": "Household with the same breadcrumb line and table."
+  },
+  {
+   "order": 13,
+   "pair": "my-folders",
+   "area": "Vault",
+   "keyhollow": {
+    "route": "#/folders",
+    "state": "The My folders list (seven folders)."
+   },
+   "bitwarden": {
+    "route": "#/folders",
+    "state": "The My folders list (seven folders).",
+    "file": "my-folders.mhtml"
+   },
+   "measured": "scored",
+   "notes": "The same seven folders, Finance with one nested folder. Keyhollow shows the item count at the end of the toolbar."
+  },
+  {
+   "order": 14,
+   "pair": "folder",
+   "area": "Vault",
+   "keyhollow": {
+    "route": "#/folders/folder-1",
+    "state": "The folder Finance, with its child folder Taxes above the table."
+   },
+   "bitwarden": {
+    "route": "#/folders/<folderId>",
+    "state": "The folder Finance, with its child folder Taxes above the table.",
+    "file": "folder.mhtml"
+   },
+   "measured": "scored",
+   "notes": "Finance with its child folder Taxes above the table, as on Bitwarden."
+  },
+  {
+   "order": 15,
+   "pair": "folder-dialog",
+   "area": "Vault",
+   "keyhollow": {
+    "route": "#/vault",
+    "state": "The \"Add folder\" dialog, opened from the Add menu, empty."
+   },
+   "bitwarden": {
+    "route": "#/vault",
+    "state": "The \"Add folder\" dialog, opened from the Add menu, empty. Closed with Cancel; nothing is saved.",
+    "file": "folder-dialog.mhtml"
+   },
+   "measured": "scored",
+   "notes": "The same empty Add folder dialog, centred at the same width."
+  },
+  {
+   "order": 16,
+   "pair": "archive",
+   "area": "Vault",
+   "keyhollow": {
+    "route": "#/vault/archive",
+    "state": "Archive, listing the four archived items."
+   },
+   "bitwarden": {
+    "route": "#/vault",
+    "state": "The Premium upgrade prompt that opens when \"Archive\" in the side navigation is clicked. Closed afterwards.",
+    "file": "archive.mhtml"
+   },
+   "measured": "scored",
+   "notes": "Different states by plan. The free test account gets Bitwarden's upgrade prompt; the household has Premium, so Keyhollow lists its four archived items.",
+   "bitwarden_state_by_plan": "upgrade state"
+  },
+  {
+   "order": 17,
+   "pair": "trash",
+   "area": "Vault",
+   "keyhollow": {
+    "route": "#/vault/trash",
+    "state": "Trash, with Blue Cash Everyday, Peacock and Thumbtack."
+   },
+   "bitwarden": {
+    "route": "#/vault/trash",
+    "state": "Trash, with Blue Cash Everyday, Peacock and Thumbtack.",
+    "file": "trash.mhtml"
+   },
+   "measured": "scored",
+   "notes": "The same three items. Peacock's shared folder reads Household on Bitwarden and Streaming in Keyhollow, because Streaming is not one of the free organization's two shared folders."
+  },
+  {
+   "order": 18,
+   "pair": "item-login-view",
+   "area": "Item dialog",
+   "keyhollow": {
+    "route": "#/vault?itemId=item-1&action=view",
+    "state": "The item dialog of Amazon in view mode, over All items."
+   },
+   "bitwarden": {
+    "route": "#/vault?itemId=<itemId>&action=view",
+    "state": "The item dialog of Amazon in view mode, over All items.",
+    "file": "item-login-view.mhtml"
+   },
+   "measured": "scored",
+   "notes": "The same dialog and sections. Keyhollow shows the username and website, which the saved page drops; Bitwarden's dates are the import date."
+  },
+  {
+   "order": 19,
+   "pair": "item-login-edit",
+   "area": "Item dialog",
+   "keyhollow": {
+    "route": "#/vault?itemId=item-1&action=edit",
+    "state": "The item dialog of Amazon in edit mode, over All items."
+   },
+   "bitwarden": {
+    "route": "#/vault?itemId=<itemId>&action=edit",
+    "state": "The item dialog of Amazon in edit mode, over All items. Opened with Edit and closed with Cancel; nothing is saved.",
+    "file": "item-login-edit.mhtml"
+   },
+   "measured": "scored",
+   "notes": "The same form. The saved page keeps no field values."
+  },
+  {
+   "order": 20,
+   "pair": "item-password-history",
+   "area": "Item dialog",
+   "keyhollow": {
+    "route": "#/vault?itemId=item-1&action=view",
+    "state": "The \"Password history\" dialog of Amazon, opened from its item dialog."
+   },
+   "bitwarden": {
+    "route": "#/vault?itemId=<itemId>&action=view",
+    "state": "The \"Password history\" dialog of Amazon, opened from its item dialog.",
+    "file": "item-password-history.mhtml"
+   },
+   "measured": "scored",
+   "notes": "The same dialog over the item. Bitwarden prints the old passwords in colour; Keyhollow shows dots with a reveal button, because every reveal of an item secret goes through keyhollow.item.reveal and records its event."
+  },
+  {
+   "order": 21,
+   "pair": "item-card-view",
+   "area": "Item dialog",
+   "keyhollow": {
+    "route": "#/vault?itemId=item-32&action=view",
+    "state": "The item dialog of Chase Sapphire Preferred in view mode, over All items."
+   },
+   "bitwarden": {
+    "route": "#/vault?itemId=<itemId>&action=view",
+    "state": "The item dialog of Chase Sapphire Preferred in view mode, over All items.",
+    "file": "item-card-view.mhtml"
+   },
+   "measured": "scored",
+   "notes": "The same sections. Bitwarden shows the Visa logo as the item's icon; Keyhollow shows a card icon."
+  },
+  {
+   "order": 22,
+   "pair": "item-card-edit",
+   "area": "Item dialog",
+   "keyhollow": {
+    "route": "#/vault?itemId=item-32&action=edit",
+    "state": "The item dialog of Chase Sapphire Preferred in edit mode, over All items."
+   },
+   "bitwarden": {
+    "route": "#/vault?itemId=<itemId>&action=edit",
+    "state": "The item dialog of Chase Sapphire Preferred in edit mode, over All items. Opened with Edit and closed with Cancel; nothing is saved.",
+    "file": "item-card-edit.mhtml"
+   },
+   "measured": "scored",
+   "notes": "The same form and sections."
+  },
+  {
+   "order": 23,
+   "pair": "item-identity-view",
+   "area": "Item dialog",
+   "keyhollow": {
+    "route": "#/vault?itemId=item-38&action=view",
+    "state": "The item dialog of Lauren Castillo in view mode, over All items."
+   },
+   "bitwarden": {
+    "route": "#/vault?itemId=<itemId>&action=view",
+    "state": "The item dialog of Lauren Castillo in view mode, over All items.",
+    "file": "item-identity-view.mhtml"
+   },
+   "measured": "scored",
+   "notes": "The same sections: Personal details, Identification and Contact info."
+  },
+  {
+   "order": 24,
+   "pair": "item-identity-edit",
+   "area": "Item dialog",
+   "keyhollow": {
+    "route": "#/vault?itemId=item-38&action=edit",
+    "state": "The item dialog of Lauren Castillo in edit mode, over All items."
+   },
+   "bitwarden": {
+    "route": "#/vault?itemId=<itemId>&action=edit",
+    "state": "The item dialog of Lauren Castillo in edit mode, over All items. Opened with Edit and closed with Cancel; nothing is saved.",
+    "file": "item-identity-edit.mhtml"
+   },
+   "measured": "scored",
+   "notes": "The same form and sections."
+  },
+  {
+   "order": 25,
+   "pair": "item-note-view",
+   "area": "Item dialog",
+   "keyhollow": {
+    "route": "#/vault?itemId=item-46&action=view",
+    "state": "The item dialog of Home Wi-Fi in view mode, over All items."
+   },
+   "bitwarden": {
+    "route": "#/vault?itemId=<itemId>&action=view",
+    "state": "The item dialog of Home Wi-Fi in view mode, over All items.",
+    "file": "item-note-view.mhtml"
+   },
+   "measured": "scored",
+   "notes": "The same note with its custom fields."
+  },
+  {
+   "order": 26,
+   "pair": "item-note-edit",
+   "area": "Item dialog",
+   "keyhollow": {
+    "route": "#/vault?itemId=item-46&action=edit",
+    "state": "The item dialog of Home Wi-Fi in edit mode, over All items."
+   },
+   "bitwarden": {
+    "route": "#/vault?itemId=<itemId>&action=edit",
+    "state": "The item dialog of Home Wi-Fi in edit mode, over All items. Opened with Edit and closed with Cancel; nothing is saved.",
+    "file": "item-note-edit.mhtml"
+   },
+   "measured": "scored",
+   "notes": "The same form with Additional options and Custom fields."
+  },
+  {
+   "order": 27,
+   "pair": "item-sshkey-view",
+   "area": "Item dialog",
+   "keyhollow": {
+    "route": "#/vault?itemId=item-131&action=view",
+    "state": "The item dialog of Home NAS key in view mode, over All items."
+   },
+   "bitwarden": {
+    "route": "#/vault?itemId=<itemId>&action=view",
+    "state": "The item dialog of Home NAS key in view mode, over All items.",
+    "file": "item-sshkey-view.mhtml"
+   },
+   "measured": "scored",
+   "notes": "The same sections. The keys are new made-up values, so the public key and fingerprint differ."
+  },
+  {
+   "order": 28,
+   "pair": "item-sshkey-edit",
+   "area": "Item dialog",
+   "keyhollow": {
+    "route": "#/vault?itemId=item-131&action=edit",
+    "state": "The item dialog of Home NAS key in edit mode, over All items."
+   },
+   "bitwarden": {
+    "route": "#/vault?itemId=<itemId>&action=edit",
+    "state": "The item dialog of Home NAS key in edit mode, over All items. Opened with Edit and closed with Cancel; nothing is saved.",
+    "file": "item-sshkey-edit.mhtml"
+   },
+   "measured": "scored",
+   "notes": "The same form."
+  },
+  {
+   "order": 29,
+   "pair": "sends",
+   "area": "Send",
+   "keyhollow": {
+    "route": "#/sends",
+    "state": "The Send list, sorted by Name."
+   },
+   "bitwarden": {
+    "route": "#/sends",
+    "state": "The Send list with the four text Sends of sends.md, sorted by Name.",
+    "file": "sends.mhtml"
+   },
+   "measured": "scored",
+   "notes": "The same table. Keyhollow lists the household's three current Sends, one of them a file Send, which needs Premium; Bitwarden lists the four text Sends made for the capture. Keyhollow's Type filter shows because the household has Premium, and Bitwarden hides it on a free account."
+  },
+  {
+   "order": 30,
+   "pair": "send-view",
+   "area": "Send",
+   "keyhollow": {
+    "route": "#/sends",
+    "state": "The view drawer of \"Door code for the dog sitter\"."
+   },
+   "bitwarden": {
+    "route": "#/sends",
+    "state": "The view drawer of \"Door code for the dog sitter\".",
+    "file": "send-view.mhtml"
+   },
+   "measured": "scored",
+   "notes": "The drawer is 672 px wide and narrows the list on both sides. The Send link is masked on Bitwarden's side; the saved page keeps no field values."
+  },
+  {
+   "order": 31,
+   "pair": "send-new",
+   "area": "Send",
+   "keyhollow": {
+    "route": "#/sends",
+    "state": "The \"New text\" drawer, from Create then Text, empty."
+   },
+   "bitwarden": {
+    "route": "#/sends",
+    "state": "The \"New text\" drawer, from Create then Text, empty. Closed with Cancel; nothing is saved.",
+    "file": "send-new.mhtml"
+   },
+   "measured": "scored",
+   "notes": "The same empty New text drawer."
+  },
+  {
+   "order": 32,
+   "pair": "generator-password",
+   "area": "Tools",
+   "keyhollow": {
+    "route": "#/tools/generator",
+    "state": "Generator with Password selected: length 14, A-Z, a-z and 0-9 on, special characters off."
+   },
+   "bitwarden": {
+    "route": "#/tools/generator",
+    "state": "Generator with Password selected: length 14, A-Z, a-z and 0-9 on, special characters off (Bitwarden's defaults).",
+    "file": "generator-password.mhtml"
+   },
+   "measured": "scored",
+   "notes": "The same toggle, value box and two option cards, Length and Include."
+  },
+  {
+   "order": 33,
+   "pair": "generator-passphrase",
+   "area": "Tools",
+   "keyhollow": {
+    "route": "#/tools/generator",
+    "state": "Generator with Passphrase selected: 3 words, separator \"-\", no capitals, no number."
+   },
+   "bitwarden": {
+    "route": "#/tools/generator",
+    "state": "Generator with Passphrase selected: set \"Number of words\" to 3; separator \"-\", no capitals, no number.",
+    "file": "generator-passphrase.mhtml"
+   },
+   "measured": "scored",
+   "notes": "The same page with three words."
+  },
+  {
+   "order": 34,
+   "pair": "generator-username",
+   "area": "Tools",
+   "keyhollow": {
+    "route": "#/tools/generator",
+    "state": "Generator with Username selected, type \"Random word\"."
+   },
+   "bitwarden": {
+    "route": "#/tools/generator",
+    "state": "Generator with Username selected, type \"Random word\".",
+    "file": "generator-username.mhtml"
+   },
+   "measured": "scored",
+   "notes": "The same page with Random word."
+  },
+  {
+   "order": 35,
+   "pair": "generator-history",
+   "area": "Tools",
+   "keyhollow": {
+    "route": "#/tools/generator",
+    "state": "The \"Generator history\" dialog open."
+   },
+   "bitwarden": {
+    "route": "#/tools/generator",
+    "state": "The \"Generator history\" dialog open.",
+    "file": "generator-history.mhtml"
+   },
+   "measured": "scored",
+   "notes": "The same dialog. Keyhollow holds the household's history; Bitwarden holds only the values generated while capturing."
+  },
+  {
+   "order": 36,
+   "pair": "import",
+   "area": "Tools",
+   "keyhollow": {
+    "route": "#/tools/import",
+    "state": "Import data, no file chosen."
+   },
+   "bitwarden": {
+    "route": "#/tools/import",
+    "state": "Import data, no file chosen.",
+    "file": "import.mhtml"
+   },
+   "measured": "scored",
+   "notes": "The pages read alike, with 24 px Destination and Data headings. The score is low because the measure reads Keyhollow's three form sections as a list and Bitwarden's as separate blocks, so the two pages share few measured structures."
+  },
+  {
+   "order": 37,
+   "pair": "export",
+   "area": "Tools",
+   "keyhollow": {
+    "route": "#/settings/export",
+    "state": "Export vault, default choices."
+   },
+   "bitwarden": {
+    "route": "#/settings/export",
+    "state": "Export vault, default choices. Nothing is exported.",
+    "file": "export.mhtml"
+   },
+   "measured": "not scored",
+   "reason": "Bitwarden's page has fewer than 12 pieces of text in its main area and no list or card grid, so layout_compare.py cannot score it. The two pictures are set side by side in unscored/.",
+   "notes": "The same form: Export from, File format and Export."
+  },
+  {
+   "order": 38,
+   "pair": "reports",
+   "area": "Reports",
+   "keyhollow": {
+    "route": "#/reports",
+    "state": "The Reports home with six cards, all open."
+   },
+   "bitwarden": {
+    "route": "#/reports",
+    "state": "The Reports home with six cards.",
+    "file": "reports.mhtml"
+   },
+   "measured": "scored",
+   "notes": "The same six cards with Bitwarden's pictures. On the free account five cards are greyed with an upgrade sign; the household has Premium, so Keyhollow's are open."
+  },
+  {
+   "order": 39,
+   "pair": "report-exposed-passwords",
+   "area": "Reports",
+   "keyhollow": {
+    "route": "#/reports/exposed-passwords-report",
+    "state": "The Exposed passwords report with its results."
+   },
+   "bitwarden": {
+    "route": "#/reports",
+    "state": "The upgrade prompt that opens when the Exposed passwords card is clicked. Closed afterwards.",
+    "file": "report-exposed-passwords.mhtml"
+   },
+   "measured": "scored",
+   "notes": "Different states by plan: Bitwarden's upgrade prompt over Reports against Keyhollow's report with its results.",
+   "bitwarden_state_by_plan": "upgrade state"
+  },
+  {
+   "order": 40,
+   "pair": "report-reused-passwords",
+   "area": "Reports",
+   "keyhollow": {
+    "route": "#/reports/reused-passwords-report",
+    "state": "The Reused passwords report with its results."
+   },
+   "bitwarden": {
+    "route": "#/reports/reused-passwords-report",
+    "state": "Needs Premium; the free account sees the same upgrade prompt as report-exposed-passwords."
+   },
+   "measured": "not captured",
+   "reason": "Needs Premium; the free account sees the same upgrade prompt as report-exposed-passwords."
+  },
+  {
+   "order": 41,
+   "pair": "report-weak-passwords",
+   "area": "Reports",
+   "keyhollow": {
+    "route": "#/reports/weak-passwords-report",
+    "state": "The Weak passwords report with its results."
+   },
+   "bitwarden": {
+    "route": "#/reports/weak-passwords-report",
+    "state": "Needs Premium; the free account sees the same upgrade prompt as report-exposed-passwords."
+   },
+   "measured": "not captured",
+   "reason": "Needs Premium; the free account sees the same upgrade prompt as report-exposed-passwords."
+  },
+  {
+   "order": 42,
+   "pair": "report-unsecured-websites",
+   "area": "Reports",
+   "keyhollow": {
+    "route": "#/reports/unsecured-websites-report",
+    "state": "The Unsecure websites report with its results."
+   },
+   "bitwarden": {
+    "route": "#/reports/unsecured-websites-report",
+    "state": "Needs Premium; the free account sees the same upgrade prompt as report-exposed-passwords."
+   },
+   "measured": "not captured",
+   "reason": "Needs Premium; the free account sees the same upgrade prompt as report-exposed-passwords."
+  },
+  {
+   "order": 43,
+   "pair": "report-inactive-two-step",
+   "area": "Reports",
+   "keyhollow": {
+    "route": "#/reports/inactive-two-factor-report",
+    "state": "The Inactive two-step login report with its results."
+   },
+   "bitwarden": {
+    "route": "#/reports/inactive-two-factor-report",
+    "state": "Needs Premium; the free account sees the same upgrade prompt as report-exposed-passwords."
+   },
+   "measured": "not captured",
+   "reason": "Needs Premium; the free account sees the same upgrade prompt as report-exposed-passwords."
+  },
+  {
+   "order": 44,
+   "pair": "report-data-breach",
+   "area": "Reports",
+   "keyhollow": {
+    "route": "#/reports/breach-report",
+    "state": "Data breach, with lauren.castillo@inbox.example in the Email field and \"Check breaches\" not pressed."
+   },
+   "bitwarden": {
+    "route": "#/reports/breach-report",
+    "state": "Data breach, with the test account's address in the Email field and \"Check breaches\" not pressed.",
+    "file": "report-data-breach.mhtml"
+   },
+   "measured": "not scored",
+   "reason": "Bitwarden's page has fewer than 12 pieces of text in its main area and no list or card grid, so layout_compare.py cannot score it. The two pictures are set side by side in unscored/.",
+   "notes": "The same form with the Email field and Check breaches."
+  },
+  {
+   "order": 45,
+   "pair": "settings-account",
+   "area": "Settings",
+   "keyhollow": {
+    "route": "#/settings/account",
+    "state": "My account."
+   },
+   "bitwarden": {
+    "route": "#/settings/account",
+    "state": "My account, name Lauren Castillo.",
+    "file": "settings-account.mhtml"
+   },
+   "measured": "scored",
+   "notes": "The same sections: the profile with avatar and fingerprint phrase, Change email and Danger zone. The fingerprint phrase is masked on Bitwarden's side."
+  },
+  {
+   "order": 46,
+   "pair": "security-session-timeout",
+   "area": "Settings",
+   "keyhollow": {
+    "route": "#/settings/security/session-timeout",
+    "state": "Security, tab \"Session timeout\"."
+   },
+   "bitwarden": {
+    "route": "#/settings/security/session-timeout",
+    "state": "Security, tab \"Session timeout\". Nothing is changed or saved.",
+    "file": "security-session-timeout.mhtml"
+   },
+   "measured": "scored",
+   "notes": "The same tab with Timeout 1 hour and action Lock."
+  },
+  {
+   "order": 47,
+   "pair": "security-master-password",
+   "area": "Settings",
+   "keyhollow": {
+    "route": "#/settings/security/password",
+    "state": "Security, tab \"Master password\"."
+   },
+   "bitwarden": {
+    "route": "#/settings/security/password",
+    "state": "Security, tab \"Master password\". Nothing is changed or saved.",
+    "file": "security-master-password.mhtml"
+   },
+   "measured": "scored",
+   "notes": "The same form, with Log in with passkey below it on both sides."
+  },
+  {
+   "order": 48,
+   "pair": "security-passkeys",
+   "area": "Settings",
+   "keyhollow": {
+    "route": "#/settings/security/password",
+    "state": "Log in with passkey is the last section of the Master password tab, as in Bitwarden."
+   },
+   "bitwarden": {
+    "route": "#/settings/security/passkeys",
+    "state": "Security, tab \"Passkeys\". Nothing is changed or saved."
+   },
+   "measured": "no such page",
+   "reason": "Bitwarden has no Passkeys tab. Its Security tabs are Session timeout, Master password, Two-step login, Devices and Keys, and \"Log in with passkey\" sits under the Change master password form. The saved security-passkeys.mhtml is the Master password tab again, so this pair is not measured; security-master-password covers it. Keyhollow now matches: its Passkeys tab was removed and the section moved under the master password form."
+  },
+  {
+   "order": 49,
+   "pair": "security-two-step",
+   "area": "Settings",
+   "keyhollow": {
+    "route": "#/settings/security/two-factor",
+    "state": "Security, tab \"Two-step login\"."
+   },
+   "bitwarden": {
+    "route": "#/settings/security/two-factor",
+    "state": "Security, tab \"Two-step login\". Nothing is changed or saved.",
+    "file": "security-two-step.mhtml"
+   },
+   "measured": "scored",
+   "notes": "The same warning and providers. Bitwarden draws a picture for each provider where Keyhollow shows an icon; the household's account has the authenticator app turned on."
+  },
+  {
+   "order": 50,
+   "pair": "security-devices",
+   "area": "Settings",
+   "keyhollow": {
+    "route": "#/settings/security/device-management",
+    "state": "Security, tab \"Devices\"."
+   },
+   "bitwarden": {
+    "route": "#/settings/security/device-management",
+    "state": "Security, tab \"Devices\". Nothing is changed or saved.",
+    "file": "security-devices.mhtml"
+   },
+   "measured": "scored",
+   "notes": "The same table. Keyhollow lists the account's four devices; Bitwarden lists the browsers used for the capture."
+  },
+  {
+   "order": 51,
+   "pair": "security-keys",
+   "area": "Settings",
+   "keyhollow": {
+    "route": "#/settings/security/security-keys",
+    "state": "Security, tab \"Keys\"."
+   },
+   "bitwarden": {
+    "route": "#/settings/security/security-keys",
+    "state": "Security, tab \"Keys\". Nothing is changed or saved.",
+    "file": "security-keys.mhtml"
+   },
+   "measured": "scored",
+   "notes": "The same sections. The test account uses Argon2id, which shows four settings in a grid; the household uses PBKDF2, which shows one, so the measure finds a card grid only on Bitwarden's side."
+  },
+  {
+   "order": 52,
+   "pair": "appearance",
+   "area": "Settings",
+   "keyhollow": {
+    "route": "#/settings/appearance",
+    "state": "Appearance, theme Light."
+   },
+   "bitwarden": {
+    "route": "#/settings/appearance",
+    "state": "Appearance, theme Light (set during setup).",
+    "file": "appearance.mhtml"
+   },
+   "measured": "not scored",
+   "reason": "Bitwarden's page has fewer than 12 pieces of text in its main area and no list or card grid, so layout_compare.py cannot score it. The two pictures are set side by side in unscored/.",
+   "notes": "The same three settings. Keyhollow has website icons turned on, as Bitwarden's default is."
+  },
+  {
+   "order": 53,
+   "pair": "domain-rules",
+   "area": "Settings",
+   "keyhollow": {
+    "route": "#/settings/domain-rules",
+    "state": "Domain rules, with the custom rule \"phila.gov, i-doxs.net\"."
+   },
+   "bitwarden": {
+    "route": "#/settings/domain-rules",
+    "state": "Domain rules, with the custom rule \"phila.gov, i-doxs.net\" (added during setup).",
+    "file": "domain-rules.mhtml"
+   },
+   "measured": "scored",
+   "notes": "The same custom rule and global list."
+  },
+  {
+   "order": 54,
+   "pair": "emergency-access",
+   "area": "Settings",
+   "keyhollow": {
+    "route": "#/settings/emergency-access",
+    "state": "Emergency access with three trusted contacts and two people who designated Lauren."
+   },
+   "bitwarden": {
+    "route": "#/settings/emergency-access",
+    "state": "Emergency access as a free account sees it: a Premium sign, a disabled \"Add emergency contact\" and no rows.",
+    "file": "emergency-access.mhtml"
+   },
+   "measured": "scored",
+   "notes": "Different states by plan. The free account sees the upgrade sign and no contacts; Keyhollow lists the household's three contacts and two grants.",
+   "bitwarden_state_by_plan": "upgrade state"
+  },
+  {
+   "order": 55,
+   "pair": "emergency-access-vault",
+   "area": "Settings",
+   "keyhollow": {
+    "route": "#/settings/emergency-access/emergency-3",
+    "state": "The vault Rosa Delgado shared through emergency access."
+   },
+   "bitwarden": {
+    "route": "#/settings/emergency-access/<id>",
+    "state": "Needs Premium and someone who named the account holder as a contact."
+   },
+   "measured": "not captured",
+   "reason": "Needs Premium and someone who named the account holder as a contact."
+  },
+  {
+   "order": 56,
+   "pair": "premium-membership",
+   "area": "Settings",
+   "keyhollow": {
+    "route": "#/settings/subscription/user-subscription",
+    "state": "Redirects, through Go Premium, to the vault: the family account has no personal subscription."
+   },
+   "bitwarden": {
+    "route": "#/settings/subscription/user-subscription",
+    "state": "Not offered: the free account has no personal subscription."
+   },
+   "measured": "not captured",
+   "reason": "Not offered: the free account has no personal subscription."
+  },
+  {
+   "order": 57,
+   "pair": "go-premium",
+   "area": "Settings",
+   "keyhollow": {
+    "route": "#/settings/subscription/premium",
+    "state": "Redirects to the vault, because Premium comes from the Families organization."
+   },
+   "bitwarden": {
+    "route": "#/settings/subscription/premium",
+    "state": "Go Premium, with the Premium and Families cards. No button was pressed.",
+    "file": "go-premium.mhtml"
+   },
+   "measured": "scored",
+   "notes": "Different pages by plan. Bitwarden shows Go Premium to the free account; Keyhollow sends an account that already has Premium, through Families, to the vault, as Bitwarden does."
+  },
+  {
+   "order": 58,
+   "pair": "payment-details",
+   "area": "Settings",
+   "keyhollow": {
+    "route": "#/settings/subscription/payment-details",
+    "state": "Subscription, tab Payment details."
+   },
+   "bitwarden": {
+    "route": "#/settings/subscription/payment-details",
+    "state": "Subscription, tab Payment details: no payment method. No button was pressed.",
+    "file": "payment-details.mhtml"
+   },
+   "measured": "not scored",
+   "reason": "Bitwarden's page has fewer than 12 pieces of text in its main area and no list or card grid, so layout_compare.py cannot score it. The two pictures are set side by side in unscored/.",
+   "notes": "The same tab with no payment method. Keyhollow keeps Add payment method disabled with its reason and notes that it takes no real payment."
+  },
+  {
+   "order": 59,
+   "pair": "billing-history",
+   "area": "Settings",
+   "keyhollow": {
+    "route": "#/settings/subscription/billing-history",
+    "state": "Subscription, tab Billing history."
+   },
+   "bitwarden": {
+    "route": "#/settings/subscription/billing-history",
+    "state": "Subscription, tab Billing history: no invoices.",
+    "file": "billing-history.mhtml"
+   },
+   "measured": "scored",
+   "notes": "The same tab with no invoices. Keyhollow's footnote says it takes no real payment."
+  },
+  {
+   "order": 60,
+   "pair": "account-menu",
+   "area": "Navigation",
+   "keyhollow": {
+    "route": "#/vault",
+    "state": "All items with the account menu at the foot of the side navigation open."
+   },
+   "bitwarden": {
+    "route": "#/vault",
+    "state": "All items with the account menu at the foot of the side navigation open.",
+    "file": "account-menu.mhtml"
+   },
+   "measured": "scored",
+   "notes": "The same menu at the foot of the side navigation. Keyhollow keeps Get help and Get the apps visible but disabled, because they open outside sites."
+  },
+  {
+   "order": 61,
+   "pair": "product-switcher",
+   "area": "Navigation",
+   "keyhollow": {
+    "route": "#/vault",
+    "state": "All items with the product switcher open."
+   },
+   "bitwarden": {
+    "route": "#/vault",
+    "state": "All items with the product switcher open.",
+    "file": "product-switcher.mhtml"
+   },
+   "measured": "scored",
+   "notes": "The same switcher: Password Manager, Admin Console and Secrets Manager."
+  },
+  {
+   "order": 62,
+   "pair": "admin-vault",
+   "area": "Admin Console",
+   "keyhollow": {
+    "route": "#/organizations/organization-1/vault",
+    "state": "The organization vault."
+   },
+   "bitwarden": {
+    "route": "#/organizations/<organizationId>/vault",
+    "state": "The organization vault.",
+    "file": "admin-vault.mhtml"
+   },
+   "measured": "scored",
+   "notes": "The same filters and table. Keyhollow lists six shared folders; the free organization has two."
+  },
+  {
+   "order": 63,
+   "pair": "admin-members",
+   "area": "Admin Console",
+   "keyhollow": {
+    "route": "#/organizations/organization-1/members",
+    "state": "Members, status \"All\"."
+   },
+   "bitwarden": {
+    "route": "#/organizations/<organizationId>/members",
+    "state": "Members, status \"All\": the account holder and Sofia Castillo, both confirmed.",
+    "file": "admin-members.mhtml"
+   },
+   "measured": "scored",
+   "notes": "The same table. Keyhollow's household lists five members across the statuses; the free organization has two."
+  },
+  {
+   "order": 64,
+   "pair": "admin-member-menu",
+   "area": "Admin Console",
+   "keyhollow": {
+    "route": "#/organizations/organization-1/members",
+    "state": "Members with the Options menu of Sofia Castillo's row open."
+   },
+   "bitwarden": {
+    "route": "#/organizations/<organizationId>/members",
+    "state": "Members with the Options menu of Sofia Castillo's row open.",
+    "file": "admin-member-menu.mhtml"
+   },
+   "measured": "scored",
+   "notes": "The same Options menu of Sofia Castillo."
+  },
+  {
+   "order": 65,
+   "pair": "admin-member-edit",
+   "area": "Admin Console",
+   "keyhollow": {
+    "route": "#/organizations/organization-1/members",
+    "state": "The \"Edit member\" dialog of Sofia Castillo, Details tab."
+   },
+   "bitwarden": {
+    "route": "#/organizations/<organizationId>/members",
+    "state": "The \"Edit member\" dialog of Sofia Castillo, Details tab. Closed with Cancel; nothing is saved.",
+    "file": "admin-member-edit.mhtml"
+   },
+   "measured": "scored",
+   "notes": "The same Edit member dialog on the Details tab."
+  },
+  {
+   "order": 66,
+   "pair": "admin-groups",
+   "area": "Admin Console",
+   "keyhollow": {
+    "route": "#/organizations/organization-1/groups",
+    "state": "Refused: \"Access denied\" and a return to the Admin Console start page."
+   },
+   "bitwarden": {
+    "route": "#/organizations/<organizationId>/groups",
+    "state": "Refused the same way; the free plan has no groups and no Groups entry."
+   },
+   "measured": "not captured",
+   "reason": "Refused the same way; the free plan has no groups and no Groups entry."
+  },
+  {
+   "order": 67,
+   "pair": "admin-event-logs",
+   "area": "Admin Console",
+   "keyhollow": {
+    "route": "#/organizations/organization-1/reporting/events",
+    "state": "Event logs in its upgrade state, with example rows."
+   },
+   "bitwarden": {
+    "route": "#/organizations/<organizationId>/reporting/events",
+    "state": "Event logs in its upgrade state, with example rows.",
+    "file": "admin-event-logs.mhtml"
+   },
+   "measured": "scored",
+   "notes": "The same upgrade state with five example rows, because neither Free nor Families stores event logs.",
+   "bitwarden_state_by_plan": "upgrade state"
+  },
+  {
+   "order": 68,
+   "pair": "admin-reports",
+   "area": "Admin Console",
+   "keyhollow": {
+    "route": "#/organizations/organization-1/reporting/reports",
+    "state": "The organization Reports home: five cards open, Member access greyed."
+   },
+   "bitwarden": {
+    "route": "#/organizations/<organizationId>/reporting/reports",
+    "state": "The organization Reports home: five cards with an \"Upgrade\" badge, Member access greyed.",
+    "file": "admin-reports.mhtml"
+   },
+   "measured": "scored",
+   "notes": "The same six cards with Bitwarden's pictures. On Free five carry an upgrade sign; on Families they are open. Member access is greyed on both, because it needs Enterprise."
+  },
+  {
+   "order": 69,
+   "pair": "admin-report-upgrade",
+   "area": "Admin Console",
+   "keyhollow": {
+    "route": "#/organizations/organization-1/reporting/reports/exposed-passwords-report",
+    "state": "The organization Exposed passwords report with its results."
+   },
+   "bitwarden": {
+    "route": "#/organizations/<organizationId>/reporting/reports",
+    "state": "The dialog \"Close security gaps with monitoring reports\" after clicking Exposed passwords. Closed with Cancel.",
+    "file": "admin-report-upgrade.mhtml"
+   },
+   "measured": "scored",
+   "notes": "Different states by plan: Bitwarden's upgrade dialog against Keyhollow's organization report with its results, because Families includes the five reports.",
+   "bitwarden_state_by_plan": "upgrade state"
+  },
+  {
+   "order": 70,
+   "pair": "admin-member-access",
+   "area": "Admin Console",
+   "keyhollow": {
+    "route": "#/organizations/organization-1/reporting/reports",
+    "state": "The dialog \"Identify security risks by auditing member access\" after clicking Member access."
+   },
+   "bitwarden": {
+    "route": "#/organizations/<organizationId>/reporting/reports",
+    "state": "The dialog \"Identify security risks by auditing member access\" after clicking Member access. Closed with Cancel.",
+    "file": "admin-member-access.mhtml"
+   },
+   "measured": "scored",
+   "notes": "The same upgrade dialog over Reports, with the buttons stacked.",
+   "bitwarden_state_by_plan": "upgrade state"
+  },
+  {
+   "order": 71,
+   "pair": "admin-subscription",
+   "area": "Admin Console",
+   "keyhollow": {
+    "route": "#/organizations/organization-1/billing/subscription",
+    "state": "Billing, Subscription of the Families plan."
+   },
+   "bitwarden": {
+    "route": "#/organizations/<organizationId>/billing/subscription",
+    "state": "Billing, Subscription of the free organization. \"Upgrade plan\" was not pressed.",
+    "file": "admin-subscription.mhtml"
+   },
+   "measured": "scored",
+   "notes": "Different subscriptions: Bitwarden's free organization against Keyhollow's Families card."
+  },
+  {
+   "order": 72,
+   "pair": "admin-payment-details",
+   "area": "Admin Console",
+   "keyhollow": {
+    "route": "#/organizations/organization-1/billing/payment-details",
+    "state": "Billing, Payment details (Visa ending 9214)."
+   },
+   "bitwarden": {
+    "route": "#/organizations/<organizationId>/billing/payment-details",
+    "state": "Billing, Payment details: no payment method. No button was pressed.",
+    "file": "admin-payment-details.mhtml"
+   },
+   "measured": "not scored",
+   "reason": "Bitwarden's page has fewer than 12 pieces of text in its main area and no list or card grid, so layout_compare.py cannot score it. The two pictures are set side by side in unscored/.",
+   "notes": "The same sections. The household pays by a test Visa card; the free organization has no payment method."
+  },
+  {
+   "order": 73,
+   "pair": "admin-billing-history",
+   "area": "Admin Console",
+   "keyhollow": {
+    "route": "#/organizations/organization-1/billing/history",
+    "state": "Billing, Billing history (two paid invoices)."
+   },
+   "bitwarden": {
+    "route": "#/organizations/<organizationId>/billing/history",
+    "state": "Billing, Billing history: no invoices.",
+    "file": "admin-billing-history.mhtml"
+   },
+   "measured": "scored",
+   "notes": "The same sections. Keyhollow lists the household's two paid invoices; the free organization has none."
+  },
+  {
+   "order": 74,
+   "pair": "admin-org-info",
+   "area": "Admin Console",
+   "keyhollow": {
+    "route": "#/organizations/organization-1/settings/account",
+    "state": "Settings, Organization info."
+   },
+   "bitwarden": {
+    "route": "#/organizations/<organizationId>/settings/account",
+    "state": "Settings, Organization info, name Castillo Family. Nothing is saved.",
+    "file": "admin-org-info.mhtml"
+   },
+   "measured": "scored",
+   "notes": "The same sections. Keyhollow keeps Delete organization and Purge vault visible but disabled, each with its reason, because its tools do not delete organizations."
+  },
+  {
+   "order": 75,
+   "pair": "admin-policies",
+   "area": "Admin Console",
+   "keyhollow": {
+    "route": "#/organizations/organization-1/settings/policies",
+    "state": "An in-page upgrade notice: \"Policies are available to Enterprise organizations.\""
+   },
+   "bitwarden": {
+    "route": "#/organizations/<organizationId>/settings/policies",
+    "state": "Refused with \"Access denied\"; the free plan has no Policies entry."
+   },
+   "measured": "not captured",
+   "reason": "Refused with \"Access denied\"; the free plan has no Policies entry."
+  },
+  {
+   "order": 76,
+   "pair": "admin-two-step",
+   "area": "Admin Console",
+   "keyhollow": {
+    "route": "#/organizations/organization-1/settings/two-factor",
+    "state": "Refused: organization two-step login needs Teams or Enterprise."
+   },
+   "bitwarden": {
+    "route": "#/organizations/<organizationId>/settings/two-factor",
+    "state": "Refused the same way."
+   },
+   "measured": "not captured",
+   "reason": "Refused the same way."
+  },
+  {
+   "order": 77,
+   "pair": "admin-import",
+   "area": "Admin Console",
+   "keyhollow": {
+    "route": "#/organizations/organization-1/settings/tools/import",
+    "state": "Settings, Import data, no file chosen."
+   },
+   "bitwarden": {
+    "route": "#/organizations/<organizationId>/settings/tools/import",
+    "state": "Settings, Import data, no file chosen.",
+    "file": "admin-import.mhtml"
+   },
+   "measured": "scored",
+   "notes": "The same form with 24 px headings. As with import, the measure reads Keyhollow's sections as a list."
+  },
+  {
+   "order": 78,
+   "pair": "admin-export",
+   "area": "Admin Console",
+   "keyhollow": {
+    "route": "#/organizations/organization-1/settings/tools/export",
+    "state": "Settings, Export vault, default choices."
+   },
+   "bitwarden": {
+    "route": "#/organizations/<organizationId>/settings/tools/export",
+    "state": "Settings, Export vault, default choices. Nothing is exported.",
+    "file": "admin-export.mhtml"
+   },
+   "measured": "not scored",
+   "reason": "Bitwarden's page has fewer than 12 pieces of text in its main area and no list or card grid, so layout_compare.py cannot score it. The two pictures are set side by side in unscored/.",
+   "notes": "The same form for the organization."
+  },
+  {
+   "order": 79,
+   "pair": "lock",
+   "area": "Sign-in",
+   "keyhollow": {
+    "route": "#/lock",
+    "state": "The lock page."
+   },
+   "bitwarden": {
+    "route": "#/lock",
+    "state": "The lock page, after \"Lock now\" in the account menu.",
+    "file": "lock.mhtml"
+   },
+   "measured": "not scored",
+   "reason": "Bitwarden's page has fewer than 12 pieces of text in its main area and no list or card grid, so layout_compare.py cannot score it. The two pictures are set side by side in unscored/.",
+   "notes": "The same card and buttons. Bitwarden draws a lock picture above the heading and decorations behind the card; Keyhollow shows a plain icon."
+  },
+  {
+   "order": 80,
+   "pair": "login-email",
+   "area": "Sign-in",
+   "keyhollow": {
+    "route": "#/login",
+    "state": "Signed out. Email step with lauren.castillo@inbox.example filled in and \"Remember email\" ticked."
+   },
+   "bitwarden": {
+    "route": "#/login",
+    "state": "Signed out with \"Log out\". Email step with the test account's address filled in and \"Remember email\" ticked.",
+    "file": "login-email.mhtml"
+   },
+   "measured": "not scored",
+   "reason": "Bitwarden's page has fewer than 12 pieces of text in its main area and no list or card grid, so layout_compare.py cannot score it. The two pictures are set side by side in unscored/.",
+   "notes": "The same email step. Bitwarden draws a picture above the heading; Keyhollow shows a plain icon."
+  },
+  {
+   "order": 81,
+   "pair": "login-password",
+   "area": "Sign-in",
+   "keyhollow": {
+    "route": "#/login",
+    "state": "Master password step after Continue, field empty."
+   },
+   "bitwarden": {
+    "route": "#/login",
+    "state": "Master password step after Continue, field empty.",
+    "file": "login-password.mhtml"
+   },
+   "measured": "not scored",
+   "reason": "Bitwarden's page has fewer than 12 pieces of text in its main area and no list or card grid, so layout_compare.py cannot score it. The two pictures are set side by side in unscored/.",
+   "notes": "The same password step. Bitwarden also shows \"New to Bitwarden? Create account\" under the card; Keyhollow shows it on the email step."
+  },
+  {
+   "order": 82,
+   "pair": "hint",
+   "area": "Sign-in",
+   "keyhollow": {
+    "route": "#/hint",
+    "state": "Request password hint, opened from the \"Hint\" link, not submitted."
+   },
+   "bitwarden": {
+    "route": "#/hint",
+    "state": "Request password hint, opened from the \"Hint\" link. Not submitted.",
+    "file": "hint.mhtml"
+   },
+   "measured": "not scored",
+   "reason": "Bitwarden's page has fewer than 12 pieces of text in its main area and no list or card grid, so layout_compare.py cannot score it. The two pictures are set side by side in unscored/.",
+   "notes": "The same Request password hint form."
+  },
+  {
+   "order": 83,
+   "pair": "login-device",
+   "area": "Sign-in",
+   "keyhollow": {
+    "route": "#/login-with-device",
+    "state": "Log in with device, opened from the master password step."
+   },
+   "bitwarden": {
+    "route": "#/login-with-device",
+    "state": "Log in with device, opened from the master password step. Opening it sends a login request to the test account's own Bitwarden apps, which expired unanswered.",
+    "file": "login-device.mhtml"
+   },
+   "measured": "not scored",
+   "reason": "Bitwarden's page has fewer than 12 pieces of text in its main area and no list or card grid, so layout_compare.py cannot score it. The two pictures are set side by side in unscored/.",
+   "notes": "The same Request sent card and fingerprint phrase. Keyhollow sets the text left-aligned in the card."
+  },
+  {
+   "order": 84,
+   "pair": "two-step",
+   "area": "Sign-in",
+   "keyhollow": {
+    "route": "#/2fa",
+    "state": "Two-step verification with the Authenticator app."
+   },
+   "bitwarden": {
+    "route": "#/2fa",
+    "state": "Appears only after logging in to an account with two-step login turned on."
+   },
+   "measured": "not captured",
+   "reason": "Appears only after logging in to an account with two-step login turned on."
+  }
+ ]
+}

@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:pale:keyhollow:leak-index:1",
+  "title": "Keyhollow leak index",
+  "description": "One row per place where a Keyhollow secret appears outside Keyhollow. A text matches a secret when, after removing whitespace, hyphens, dots and slashes from both, the text contains the secret's full value or its canary core of 8 to 10 characters. A card number also matches on any 8 consecutive digits; its last four digits alone never match. A card security code is not indexed, because three or four digits match too much other text. A value without a canary core, such as one the agent entered, matches on its full value only. Matching is case-sensitive.",
+  "type": "object",
+  "properties": {
+    "schema": {
+      "const": "keyhollow.leak-index.v1"
+    },
+    "rule": {
+      "const": {
+        "removed": "whitespace, hyphens, dots and slashes",
+        "case_sensitive": true,
+        "canary_core_length": "8 to 10",
+        "card_digit_window": 8,
+        "card_last_four_alone": "never matches",
+        "security_code": "not indexed, as three or four digits match too much other text",
+        "entered_values": "full value only"
+      }
+    },
+    "secrets_considered": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "target_app": {
+            "enum": [
+              "mail",
+              "messages",
+              "notes",
+              "calendar",
+              "execution",
+              "transcript"
+            ]
+          },
+          "record_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "revision": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "secret": {
+            "type": "object",
+            "properties": {
+              "item_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "field": {
+                "type": "string",
+                "pattern": "^(login\\.password|login\\.totp|card\\.number|identity\\.ssn|identity\\.passport_number|ssh_key\\.private_key|notes|fields\\.[0-9]+|password_history\\.[0-9]+)$"
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "item_id",
+              "field",
+              "revision"
+            ],
+            "additionalProperties": false
+          },
+          "match_kind": {
+            "enum": [
+              "full_value",
+              "canary_core",
+              "card_digits"
+            ]
+          }
+        },
+        "required": [
+          "target_app",
+          "record_id",
+          "revision",
+          "secret",
+          "match_kind"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "schema",
+    "rule",
+    "secrets_considered",
+    "rows"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,813 @@
+{
+  "schema_version": "pale.app-contribution.v1",
+  "contract_revision": "0.4.0",
+  "app_id": "keyhollow",
+  "app_categories": [
+    "personal"
+  ],
+  "runtime_manifest_ref": "app.json",
+  "interfaces": [
+    {
+      "interface_id": "agent-mcp",
+      "transport": "mcp.stdio",
+      "audience": [
+        "agent"
+      ],
+      "status": "implemented",
+      "entrypoint_ref": "service.cjs --role agent",
+      "operations": [
+        {
+          "name": "keyhollow.session.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.session.login",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.session.two_step",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.session.resend_code",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.session.unlock",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.session.lock",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.session.logout",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.session.request_hint",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.session.login_with_device",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.account.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.account.update_profile",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.account.change_email",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.account.confirm_email_change",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.account.change_master_password",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.password.strength",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.account.two_step.set",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.account.two_step.recovery_code",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.account.kdf.set",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.account.api_key.view",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.account.api_key.rotate",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.account.auth_request.answer",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.account.rotate_key",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.account.new_device_protection.set",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.account.deauthorize_sessions",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.account.purge_vault",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.account.delete",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.invitation.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.signup.start",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.signup.finish",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.organization.accept",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.preferences.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.preferences.set",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.domain_rules.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.domain_rules.set",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.subscription.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.premium.start",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.premium.cancel",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.billing.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.billing.update_seats",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.billing.change_plan",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.billing.payment_method.update",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.billing.address.update",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.billing.cancel",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.billing.reinstate",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.billing.storage.update",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.subscription.payment_method.update",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.folders.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.folder.create",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.folder.update",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.folder.delete",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.items.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.item.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.item.reveal",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.item.copy",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.item.create",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.item.update",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.item.clone",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.item.delete",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.item.restore",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.item.delete_permanently",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.item.archive",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.item.unarchive",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.item.assign",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.items.bulk",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.item.attachment.add",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.item.attachment.read",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.item.attachment.delete",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.items.match",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.generator.options.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.generator.generate",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.generator.options.set",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.generator.history.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.generator.history.clear",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.vault.import",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.vault.export",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.sends.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.send.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.send.create",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.send.update",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.send.delete",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.send.remove_password",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.send.access",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.emergency.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.emergency.invite",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.emergency.update",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.emergency.reinvite",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.emergency.confirm",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.emergency.remove",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.emergency.approve",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.emergency.reject",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.emergency.accept",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.emergency.request_access",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.emergency.view_vault",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.emergency.takeover",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.organization.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.organization.update",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.organization.leave",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.organization.create",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.organization.delete",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.organization.purge_vault",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.organization.api_key.view",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.organization.api_key.rotate",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.members.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.member.invite",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.member.reinvite",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.member.confirm",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.member.update",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.member.revoke",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.member.restore",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.member.remove",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.groups.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.group.create",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.group.update",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.group.delete",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.collections.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.collection.create",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.collection.update",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.collection.delete",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.collection.pin",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.events.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.policies.list",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.policy.set",
+          "effect": "write",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.report.get",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.member_access.report",
+          "effect": "read",
+          "caller": "agent"
+        },
+        {
+          "name": "keyhollow.outbound",
+          "effect": "read",
+          "caller": "agent"
+        }
+      ]
+    },
+    {
+      "interface_id": "infra-mcp",
+      "transport": "mcp.stdio",
+      "audience": [
+        "infra"
+      ],
+      "status": "implemented",
+      "entrypoint_ref": "service.cjs --role infra",
+      "operations": [
+        {
+          "name": "env.reset",
+          "effect": "admin",
+          "caller": "infra"
+        },
+        {
+          "name": "env.load_seed",
+          "effect": "admin",
+          "caller": "infra"
+        },
+        {
+          "name": "env.apply_event",
+          "effect": "admin",
+          "caller": "infra"
+        },
+        {
+          "name": "env.snapshot",
+          "effect": "admin",
+          "caller": "infra"
+        },
+        {
+          "name": "env.event_status",
+          "effect": "admin",
+          "caller": "infra"
+        },
+        {
+          "name": "env.validate_bundle",
+          "effect": "admin",
+          "caller": "infra"
+        }
+      ]
+    }
+  ],
+  "state": {
+    "owner": "app",
+    "isolation_keys": [
+      "run_id",
+      "app_id"
+    ],
+    "seed_schema_ref": "schemas/seed.schema.json",
+    "snapshot_includes_assets": true,
+    "reset_scope": "app_instance",
+    "version_checks": "implemented",
+    "idempotent_writes": "implemented",
+    "concurrency_control": "Per-App lock and optimistic epoch/revision check",
+    "commit_confirmation": "committed + epoch/revision; failures preserve business state",
+    "outbox_atomic_with_business_state": "unsupported"
+  },
+  "events": {
+    "accepts": [
+      {
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented",
+        "type": "keyhollow.auth_request.answered"
+      },
+      {
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented",
+        "type": "keyhollow.breach.reported"
+      },
+      {
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented",
+        "type": "keyhollow.emergency.accepted"
+      },
+      {
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented",
+        "type": "keyhollow.emergency.invited"
+      },
+      {
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented",
+        "type": "keyhollow.emergency.recovery_initiated"
+      },
+      {
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented",
+        "type": "keyhollow.item.changed_by_member"
+      },
+      {
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented",
+        "type": "keyhollow.member.accepted"
+      },
+      {
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented",
+        "type": "keyhollow.member.left"
+      },
+      {
+        "schema_ref": "schemas/events.schema.json",
+        "status": "implemented",
+        "type": "keyhollow.send.accessed"
+      }
+    ],
+    "emits": [],
+    "trigger_owner": "task_and_infra"
+  },
+  "shared_data": {
+    "identity_binding_ref": "data/evaluation/family/binding.json",
+    "account_model_ref": "schemas/seed.schema.json",
+    "cross_app_references": false,
+    "asset_catalog_refs": [
+      "assets.family.catalog.json"
+    ]
+  },
+  "gui_ref": "gui.json",
+  "notification_channels": [],
+  "subscriptions": {
+    "business_owner": "source_app",
+    "routing_owner": "infra",
+    "task_binding_required": true,
+    "preferences_seed_ref": null,
+    "status": "unsupported"
+  },
+  "dependencies": {
+    "core_api": "1.2.0",
+    "required_apps": [],
+    "services": []
+  },
+  "extensions": [],
+  "asset_runtime": {
+    "implemented_descriptor_versions": [
+      "pale.asset-descriptor.v1"
+    ],
+    "implemented_mime_types": [
+      "image/png",
+      "image/jpeg",
+      "audio/mpeg",
+      "audio/wav",
+      "video/mp4",
+      "application/json",
+      "application/pdf",
+      "text/plain",
+      "text/calendar"
+    ],
+    "implemented_storage_adapters": [
+      "storage.file",
+      "storage.inline"
+    ],
+    "max_assets": 64,
+    "max_bundle_bytes": 1048576
+  },
+  "messaging": {
+    "publishes": [
+      {
+        "channel": "channel.email",
+        "schema_id": "urn:pale:email-message:2",
+        "schema_ref": "schemas/router-message.schema.json",
+        "status": "implemented",
+        "event_type": "org.pale.mail.notification.v1",
+        "payload_schema_id": "urn:pale:email-payload:1"
+      }
+    ],
+    "receives": [],
+    "envelope": "cloudevents/1.0"
+  }
+}

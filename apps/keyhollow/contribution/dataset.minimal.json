@@ -1,0 +1,113 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "keyhollow-minimal",
+  "version": "2.1.0",
+  "description": "The smoke fixture: two accounts, Rina Okafor's, bound to the evaluated person, and Dev Patel's, in America/New_York, with the Okafor Family organization on the Families plan, its members and two shared folders, the Okafor Bookkeeping office on Enterprise, and 18 items of all five types, built by scripts/minimal-fixture.cjs. The household's records are synthetic; the sites its logins are saved on, four breaches, Bitwarden's global equivalent domains, four two-step directory entries and the plans are public records, copied with every field.",
+  "record_source_ids": [
+    "authored",
+    "sites-philadelphia",
+    "hibp-breaches",
+    "bitwarden-server",
+    "2fa-directory",
+    "bitwarden-pricing"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "The household's account, session, items, secrets, folders, Sends with the file of the file Send, emergency access records, organization members, shared folders and billing records, and the exposure records (which household addresses are in which real breaches, and how often a password was exposed), fixed in scripts/minimal-fixture.cjs. Every email address uses a .example domain, every card number starts with 9, telephone numbers are in the 555-01 range, and every indexed secret carries a canary core. Random parts, such as the SSH key and the API secret, come from a fixed seed.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted",
+        "tool": "scripts/minimal-fixture.cjs",
+        "tool_version": "2.1.0",
+        "seed": "keyhollow-minimal-fixture",
+        "parameters": {}
+      }
+    },
+    {
+      "source_id": "sites-philadelphia",
+      "kind": "collected",
+      "description": "300 real websites a Philadelphia household signs in to, with each site's name, category, registrable domain, sign-in address and other domains. The fixture copies the 11 sites its logins and domain rules use.",
+      "uri": "Each site's own sign-in address, kept in the record's login_url field",
+      "license": "Facts: public site names and sign-in addresses",
+      "usage": "permitted",
+      "collection": {
+        "method": "Each sign-in address was requested once with curl (HEAD, then GET) or confirmed from a public source such as the Wayback Machine capture index; only status codes and final addresses were kept",
+        "collected_at": "2026-12-27T21:53:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "hibp-breaches",
+      "kind": "collected",
+      "description": "Have I Been Pwned's public list of 1,062 breaches, with every field kept. The fixture copies four: LinkedIn, Dropbox, DoorDash2026 and Comcast.",
+      "uri": "https://haveibeenpwned.com/api/v3/breaches",
+      "license": "CC-BY-4.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "One request to the public breaches endpoint, which needs no key, saved as one JSON response",
+        "collected_at": "2026-12-14T16:54:22Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "bitwarden-server",
+      "kind": "reused",
+      "description": "Bitwarden's 22 global equivalent domain groups and their GlobalEquivalentDomainsType numbers, read from src/Core/Utilities/StaticStore.cs and src/Core/Enums/GlobalEquivalentDomainsType.cs in bitwarden/server at commit 5b1d1c0b. Only the lists of domain names are kept.",
+      "uri": "https://github.com/bitwarden/server/blob/5b1d1c0b525148636da443e514928ce1cbb47e48/src/Core/Utilities/StaticStore.cs",
+      "license": "AGPL-3.0",
+      "usage": "review_required",
+      "collection": null,
+      "generation": null
+    },
+    {
+      "source_id": "2fa-directory",
+      "kind": "collected",
+      "description": "The 2fa.directory list of 1,295 services that support time-based one-time passwords, which the web vault's Inactive two-step login report reads. The fixture copies the four entries for its sites (Amazon, Dropbox, Gmail and LinkedIn), with every field.",
+      "uri": "https://api.2fa.directory/v3/totp.json",
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": {
+        "method": "One request to the public list, saved as one JSON response",
+        "collected_at": "2026-12-27T20:48:49Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "bitwarden-pricing",
+      "kind": "collected",
+      "description": "Plan prices as Bitwarden's public pricing pages state them: Premium $19.80 a year, Families $47.88 a year for up to 6 users, Teams $4 and Enterprise $6 per user per month, billed annually.",
+      "uri": "https://bitwarden.com/pricing/",
+      "license": "Facts: published prices",
+      "usage": "permitted",
+      "collection": {
+        "method": "The personal and business pricing pages, each saved once from a browser",
+        "collected_at": "2026-12-27T20:48:58Z"
+      },
+      "generation": null
+    }
+  ],
+  "transformations": [
+    "Times carry the America/New_York offset in force on each date.",
+    "Have I Been Pwned and 2fa.directory field names are written in snake case; values are unchanged.",
+    "Records and the asset catalog are declared separately; the fixture bundles one file, the file of its file Send, which scripts/minimal-fixture.cjs writes with the catalog."
+  ],
+  "expected_counts": {
+    "records": 22,
+    "assets": 1
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "The realism of the synthetic household and the reuse terms of the equivalent domain lists await human review."
+  }
+}

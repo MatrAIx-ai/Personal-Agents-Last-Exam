@@ -1,0 +1,118 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "keyhollow",
+  "timezone": "America/New_York",
+  "product": "Bitwarden web vault",
+  "description": "The local collection of the pictures the pages show, in the form of real-data.json's local_collection. Pictures are not seed records, so the real-data check, which reads seed records, does not hold them as kinds; collect_stats.py writes this file from the same raw folder and parsed file as real-data.json, with --manifest evidence/data/picture-collection.json. seed_files names the list of the pictures the App ships, gui/public/site-icons/manifest.json, which also records each shipped picture's source address and hash and each fetch log's hash.",
+  "seed_files": [
+    "gui/public/site-icons/manifest.json"
+  ],
+  "sources": [
+    {
+      "source_id": "bitwarden-icons",
+      "uri": "https://icons.bitwarden.net/",
+      "description": "Bitwarden's icon service, which the web vault asks for each website's icon. One request per sign-in host and per registrable domain of both collections of sites, at https://icons.bitwarden.net/<host>/icon.png, logged in site-icons/fetch-log.json (27 December 2026) and site-icons/fetch-log-2.json (31 December 2026 UTC, 30 December in New York).",
+      "licence": "Owners' marks shown as published, not relicensed"
+    },
+    {
+      "source_id": "hibp-logos",
+      "uri": "https://logos.haveibeenpwned.com/",
+      "description": "The breach logos Have I Been Pwned publishes at each breach's LogoPath, fetched for the breaches the seeds hold and logged in breach-logos/fetch-log.json (28 December 2026, the breaches of the first three seeds) and breach-logos/fetch-log-2.json (31 December 2026, the breaches the seven later seeds added).",
+      "licence": "Owners' marks shown as published, not relicensed"
+    },
+    {
+      "source_id": "bitwarden-clients",
+      "uri": "https://github.com/bitwarden/clients/tree/6fdd01bf2bdcee11012e77942ebdff66062b3296/libs/assets/src/svg/svgs",
+      "description": "Bitwarden's report drawings, each an SVG inside a TypeScript file of bitwarden/clients at commit 6fdd01bf, saved with the server code on 27 December 2026. gui/public/report-art/SOURCE.md maps each drawing to its report and records the colour change.",
+      "licence": "GPL-3.0"
+    }
+  ],
+  "kinds": [
+    {
+      "kind": "site_icons",
+      "path": "icons",
+      "id_field": "host",
+      "date_field": null,
+      "public": true,
+      "identifying_fields": []
+    },
+    {
+      "kind": "breach_logos",
+      "path": "breach_logos",
+      "id_field": "file",
+      "date_field": null,
+      "public": true,
+      "identifying_fields": []
+    },
+    {
+      "kind": "report_pictures",
+      "path": "report_pictures",
+      "id_field": "file",
+      "date_field": null,
+      "public": true,
+      "identifying_fields": []
+    }
+  ],
+  "selection": "Site icons: scripts/site-icons.cjs copies the icon of every host that a seed's logins, their earlier revisions and the vaults shown in an emergency use, as the fetch log that recorded it says the icon service served it, and only when the file still matches the logged hash; a host whose request was answered with 404, or whose answer was not a picture, has no icon and the page shows a globe. Breach logos: the logo of every breach a seed holds, by the file name in its logo_path. Report pictures: all seven drawings, in gui/public/report-art/, which the manifest above does not list.",
+  "local_collection": [
+    {
+      "kind": "site_icons",
+      "records": 1043,
+      "pages": 1043,
+      "raw_files": 1043,
+      "raw_bytes": 2198823,
+      "raw_list_sha256": "7b2bc5c39f25ce43cf3d0cdb2834f2a667e26877047b14eb52ea8e96d7fdd0ef",
+      "by_source": {
+        "bitwarden-icons": 1043
+      },
+      "by_month": {
+        "2026-12": 1043
+      },
+      "dates": [
+        "2026-12-27",
+        "2026-12-31"
+      ]
+    },
+    {
+      "kind": "breach_logos",
+      "records": 93,
+      "pages": 93,
+      "raw_files": 93,
+      "raw_bytes": 219036,
+      "raw_list_sha256": "e791188ad728082297b96b92eb78358ae2c42ae9a4031d9c4b13e1a164c382ab",
+      "by_source": {
+        "hibp-logos": 93
+      },
+      "by_month": {
+        "2026-12": 93
+      },
+      "dates": [
+        "2026-12-28",
+        "2026-12-31"
+      ]
+    },
+    {
+      "kind": "report_pictures",
+      "records": 7,
+      "pages": 7,
+      "raw_files": 7,
+      "raw_bytes": 23742,
+      "raw_list_sha256": "3818dc09968d179d5aa46cca62b7cfa629abceed63d495f14ee3de91f8f0c8e1",
+      "by_source": {
+        "bitwarden-clients": 7
+      },
+      "by_month": {
+        "2026-12": 7
+      },
+      "dates": [
+        "2026-12-27"
+      ]
+    }
+  ],
+  "leak_scan": {
+    "run_at": "2026-12-31",
+    "terms": 0,
+    "hits": 0,
+    "covers": []
+  }
+}
