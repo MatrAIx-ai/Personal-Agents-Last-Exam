@@ -5,7 +5,7 @@ The template of [PR #832](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exa
 ## 0. Review identity and scope
 
 - App / PR: Rainshadow (`apps/rainshadow`), PR #123
-- Exact candidate commit SHA: the package is that of `773f031d6e424d2cbcebd2f09fbb6011c564124c`; the commit submitted after it adds this folder's evidence and the validation report
+- Exact candidate commit SHA: the package is that of `e90fca455d66a5801b8e08dcd02c61b582c66849`; the commit submitted after it adds this folder's evidence and the validation report
 - Approved proposal commit / later agreed scope changes: `d08ce78fd3b8939c554dcf4e6f8dff683d906943`; the reviews of 27 and 30 December 2026, recorded in the amendment below the plan (`proposals/environment/rainshadow.md`)
 - Host/runtime and browser versions: public runtime 1.6.0 with its Web Host; Chrome 158.0.8127.107, headless; Node v22.23.5
 - Modes required: GUI and MCP
@@ -27,7 +27,7 @@ The template of [PR #832](https://github.com/MatrAIx-ai/Personal-Agents-Last-Exa
 | DATA.2 | Chronology: 365 days and 300 distinct real dates | Yes | passed (contributor) | `node apps/rainshadow/dev/coverage.cjs --check` | 730 distinct dates from 2025-01-01 to 2026-12-31; table 3A | — |
 | DATA.3 | Geography: 50 distinct real points in each of ten cities | Yes | passed (contributor) | `node apps/rainshadow/dev/places-check.cjs --check` | 104 or more in every city; table 3B | See the note under 3B |
 | DATA.4 | 2025 and 2026 realistic; synthetic parts labelled | Yes | passed (contributor) | [`coverage.md`](../datasets/full-window/coverage.md), by city, source and month | No record of the weather is synthetic; the eleven accounts are, and are labelled so | Human review of the accounts' histories |
-| TEST.1 | The contributor ran the App and clicked its pages and controls | Yes | passed (contributor) | `tests/web.browser.cjs`: 194 checks; the side-by-side session | `sequences/sequences.json`; section 4 | — |
+| TEST.1 | The contributor ran the App and clicked its pages and controls | Yes | passed (contributor) | `tests/web.browser.cjs`: 196 checks; the side-by-side session | `sequences/sequences.json`; section 4 | — |
 | TEST.2 | The reviewer clicked, compared and inspected state | Yes | not run | — | — | Reviewer |
 | TEST.3 | A person inspected fidelity, media, realism and behaviour | Yes | not run | — | — | Reviewer |
 

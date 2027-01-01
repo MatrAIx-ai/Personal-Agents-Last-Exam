@@ -62,7 +62,7 @@ Measured on 31 December 2026 on the live pages in the window in which the two si
 
 ## What was measured, and how
 
-- **App.** `rainshadow` 1.0.0, on the package whose digest without `evidence/` is `546c868ff89175fb7d8233d03cec99d27509bad3cd46ade9aec12dc921f52000`, the package the evidence sequences show (see [`../README.md`](../README.md)).
+- **App.** `rainshadow` 1.0.0, on the package whose digest without `evidence/` is `53a429745a2d6c08ca5510b6dc40f366999f054161de31b3ee2e77e484555ee3`, the package the evidence sequences show (see [`../README.md`](../README.md)).
 - **Host.** The public runtime 1.6.0 Web Host (`runtime/web/server.cjs`) on loopback, started with `node apps/rainshadow/examples/web.cjs --runtime runtime --port 4317`, which serves a copy of the package on a fresh copy of the default seed.
 - **Run and account.** Sandbox profile, the default seed `datasets/full-window/seeds/2026-12.json` (real records; the account `rainshadow-maya` is synthetic), clock 2026-12-17T20:00:00-07:00. Nothing is written: every page is only opened.
 - **Rainshadow's browser.** `layout_facts.py` itself: Google Chrome for Testing 158.0.8127.107, headless, through Python Playwright 1.63.0 (`channel="chrome"`), device scale 1.
