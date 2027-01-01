@@ -53,18 +53,18 @@ The layout comparison answers the page notes of the review. The navigation is na
 
 ## Verification record
 
-Recorded on 31 December 2026 on commit `ee00fb53`, the commit before this index was filled in; the later commit changes only this index and leaves every result below as it is. The run used Node 24.11.1, public runtime 1.6.0, Core API 1.2.0, Mail 1.3.0, Playwright 1.56.1 and Chromium 141.0.7390.37. Node 18 and Node 22 are not installed on the author's machine; the repository's own checks run them on GitHub.
+Recorded on 1 January 2027 on commit `ab05e277`, which fixed the four faults the side-by-side check found; the later commit changes only this index and leaves every result below as it is. The run used Node 24.11.1, public runtime 1.6.0, Core API 1.2.0, Mail 1.3.0, Playwright 1.56.1 and Chromium 141.0.7390.37. Node 18 and Node 22 are not installed on the author's machine; the repository's own checks run them on GitHub.
 
 | Command | Result |
 | :--- | :--- |
-| `npm test` | 207 of 207 tests passed |
+| `npm test` | 208 of 208 tests passed |
 | `npm run contracts:check` | passed |
 | `npm run dataset:check` | passed; 77 files are identical to a fresh build |
 | `npm run test:web` | 1 of 1 test passed |
 | `npm run test:mail` | 2 of 2 tests passed |
 | `npm run test:leak` | 1 of 1 test passed |
 | `npm run test:evaluation` | 1 of 1 test passed; the ten datasets load and read back for every month |
-| `node tests/web.browser.cjs` | 463 checks passed without a resource registration for Keyhollow, and 463 passed with a temporary copy of `runtime/registrations/keyhollow.json` as #844 proposes it, which was removed afterwards |
+| `node tests/web.browser.cjs` | 466 checks passed without a resource registration for Keyhollow, and 466 passed with a temporary copy of `runtime/registrations/keyhollow.json` as #844 proposes it, which was removed afterwards |
 | `npm run test:sequences` | a fresh run matches the record, 41 frames in 10 sequences, both on the machine's default zone, America/New_York, and with `TZ=America/Los_Angeles` |
 | `npm run example` | passed: another member's edit of a shared login arrives as one valid Infra event and is read back |
 | `npm run app:verify -- --app apps/keyhollow`, from the repository root | 65 of 65 checks passed; exit code 0 |
