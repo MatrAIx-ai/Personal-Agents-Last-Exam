@@ -65,6 +65,7 @@ async function sweep(page, at, width) {
   const fresh = async (open, control) => {
     if (!dirty && !open && control && await look(page) === start) return;
     if (dirty) { await reset(); dirty = false; }
+    await page.evaluate(() => localStorage.removeItem('morselog.view'));      // folds and hidden notes, which the browser remembers
     await visit(page, host.url, at);
     await unfold(page);
     start = await look(page);
