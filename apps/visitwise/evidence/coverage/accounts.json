@@ -3,7 +3,7 @@
  "clock": "2026-12-19T09:00:00-08:00",
  "index": {
   "file": "seeds/index.json",
-  "sha256": "8e017655d6d059610ebd60f4c5c145559bf9728ac5f69805243f837fbd629a50"
+  "sha256": "dd871838e7a67e7b6599b365297aa8006204d560c9739dc33528c747fe843559"
  },
  "kinds": {
   "visits": "the day of the visit",
@@ -15,9 +15,10 @@
   "notices": "the day the App wrote the notice; not counted in `records`"
  },
  "total": {
-  "accounts": 101,
+  "accounts": 103,
+  "not_signed_up": 2,
   "people": 206,
-  "clinicians": 731,
+  "clinicians": 733,
   "records": 3483,
   "by_kind": {
    "visits": 2875,
@@ -44,119 +45,119 @@
   "first_visit": "2025-01-13",
   "last_visit": "2027-04-19",
   "core_loaded": 12045,
-  "bytes": 6772201
+  "bytes": 6673766
  },
  "agent_reads": {
-  "account.get": 101,
-  "appointments.list": 101,
-  "care_team.get": 101,
-  "fees.list": 101,
-  "household.get": 101,
-  "notices.list": 101,
+  "account.get": 103,
+  "appointments.list": 103,
+  "care_team.get": 103,
+  "fees.list": 103,
+  "household.get": 103,
+  "notices.list": 103,
   "providers.get": 747,
-  "reviews.mine": 101
+  "reviews.mine": 103
  },
  "cross_checks": {
   "for_each_account": [
    {
     "name": "Core's `loaded` is the number of records in the seed",
-    "accounts": 101,
-    "passed": 101
+    "accounts": 103,
+    "passed": 103
    },
    {
     "name": "Core's stored state is the seed file",
-    "accounts": 101,
-    "passed": 101
+    "accounts": 103,
+    "passed": 103
    },
    {
     "name": "Core's provenance check passes",
-    "accounts": 101,
-    "passed": 101
+    "accounts": 103,
+    "passed": 103
    },
    {
     "name": "the run starts at data/clock.json",
-    "accounts": 101,
-    "passed": 101
+    "accounts": 103,
+    "passed": 103
    },
    {
     "name": "city and account (household.get, account.get)",
-    "accounts": 101,
-    "passed": 101
+    "accounts": 103,
+    "passed": 103
    },
    {
     "name": "people of the household today (household.get)",
-    "accounts": 101,
-    "passed": 101
+    "accounts": 103,
+    "passed": 103
    },
    {
     "name": "visits by id (appointments.list)",
-    "accounts": 101,
-    "passed": 101
+    "accounts": 103,
+    "passed": 103
    },
    {
     "name": "visits by status (appointments.list, index)",
-    "accounts": 101,
-    "passed": 101
+    "accounts": 103,
+    "passed": 103
    },
    {
     "name": "visits by month (appointments.list)",
-    "accounts": 101,
-    "passed": 101
+    "accounts": 103,
+    "passed": 103
    },
    {
     "name": "fees by id (fees.list)",
-    "accounts": 101,
-    "passed": 101
+    "accounts": 103,
+    "passed": 103
    },
    {
     "name": "reviews by id (reviews.mine)",
-    "accounts": 101,
-    "passed": 101
+    "accounts": 103,
+    "passed": 103
    },
    {
     "name": "notices by id (notices.list)",
-    "accounts": 101,
-    "passed": 101
+    "accounts": 103,
+    "passed": 103
    },
    {
     "name": "unread notices (notices.list)",
-    "accounts": 101,
-    "passed": 101
+    "accounts": 103,
+    "passed": 103
    },
    {
     "name": "every clinician of a visit is in the catalog, at the practice of the visit (providers.get)",
-    "accounts": 101,
-    "passed": 101
+    "accounts": 103,
+    "passed": 103
    },
    {
     "name": "every clinician of a visit is in the care team (care_team.get)",
-    "accounts": 101,
-    "passed": 101
+    "accounts": 103,
+    "passed": 103
    },
    {
     "name": "past visits are settled and booked visits are ahead of the clock",
-    "accounts": 101,
-    "passed": 101
+    "accounts": 103,
+    "passed": 103
    },
    {
     "name": "every fee, notice and review of a visit names a visit of the account",
-    "accounts": 101,
-    "passed": 101
+    "accounts": 103,
+    "passed": 103
    },
    {
     "name": "records by kind (index)",
-    "accounts": 101,
-    "passed": 101
+    "accounts": 103,
+    "passed": 103
    },
    {
     "name": "records in all (index)",
-    "accounts": 101,
-    "passed": 101
+    "accounts": 103,
+    "passed": 103
    },
    {
     "name": "size and SHA-256 (index)",
-    "accounts": 101,
-    "passed": 101
+    "accounts": 103,
+    "passed": 103
    }
   ],
   "for_all": [
@@ -169,7 +170,11 @@
     "pass": true
    },
    {
-    "name": "ten cities, each with at least 10 accounts",
+    "name": "ten cities, each with at least 10 accounts in use",
+    "pass": true
+   },
+   {
+    "name": "an account of somebody who has not signed up holds nothing",
     "pass": true
    },
    {
@@ -190,6 +195,7 @@
   {
    "city": "nyc",
    "accounts": 10,
+   "not_signed_up": 0,
    "people": 22,
    "records": 384,
    "by_kind": {
@@ -241,6 +247,7 @@
   {
    "city": "la",
    "accounts": 11,
+   "not_signed_up": 0,
    "people": 23,
    "records": 430,
    "by_kind": {
@@ -257,7 +264,7 @@
     "median": 34,
     "max": 87
    },
-   "clinicians": 79,
+   "clinicians": 80,
    "by_month": {
     "2025-01": 1,
     "2025-02": 7,
@@ -291,7 +298,8 @@
   },
   {
    "city": "chicago",
-   "accounts": 10,
+   "accounts": 11,
+   "not_signed_up": 1,
    "people": 24,
    "records": 323,
    "by_kind": {
@@ -308,7 +316,7 @@
     "median": 34,
     "max": 37
    },
-   "clinicians": 67,
+   "clinicians": 68,
    "by_month": {
     "2025-01": 4,
     "2025-02": 8,
@@ -343,6 +351,7 @@
   {
    "city": "houston",
    "accounts": 10,
+   "not_signed_up": 0,
    "people": 19,
    "records": 342,
    "by_kind": {
@@ -393,7 +402,8 @@
   },
   {
    "city": "phoenix",
-   "accounts": 10,
+   "accounts": 11,
+   "not_signed_up": 1,
    "people": 18,
    "records": 360,
    "by_kind": {
@@ -445,6 +455,7 @@
   {
    "city": "philadelphia",
    "accounts": 10,
+   "not_signed_up": 0,
    "people": 20,
    "records": 346,
    "by_kind": {
@@ -496,6 +507,7 @@
   {
    "city": "san-antonio",
    "accounts": 10,
+   "not_signed_up": 0,
    "people": 24,
    "records": 325,
    "by_kind": {
@@ -547,6 +559,7 @@
   {
    "city": "san-diego",
    "accounts": 10,
+   "not_signed_up": 0,
    "people": 20,
    "records": 319,
    "by_kind": {
@@ -598,6 +611,7 @@
   {
    "city": "dallas",
    "accounts": 10,
+   "not_signed_up": 0,
    "people": 17,
    "records": 321,
    "by_kind": {
@@ -649,6 +663,7 @@
   {
    "city": "san-jose",
    "accounts": 10,
+   "not_signed_up": 0,
    "people": 19,
    "records": 333,
    "by_kind": {
@@ -751,7 +766,7 @@
     "saved": 23,
     "plan_changes": 0,
     "family_changes": 0,
-    "notices": 316
+    "notices": 317
    },
    "accounts": 67
   },
@@ -765,7 +780,7 @@
     "saved": 9,
     "plan_changes": 0,
     "family_changes": 2,
-    "notices": 296
+    "notices": 295
    },
    "accounts": 63
   },
@@ -807,7 +822,7 @@
     "saved": 7,
     "plan_changes": 2,
     "family_changes": 1,
-    "notices": 272
+    "notices": 273
    },
    "accounts": 53
   },
@@ -821,7 +836,7 @@
     "saved": 13,
     "plan_changes": 1,
     "family_changes": 0,
-    "notices": 390
+    "notices": 391
    },
    "accounts": 77
   },
@@ -835,7 +850,7 @@
     "saved": 11,
     "plan_changes": 0,
     "family_changes": 0,
-    "notices": 546
+    "notices": 544
    },
    "accounts": 90
   },
@@ -877,7 +892,7 @@
     "saved": 8,
     "plan_changes": 1,
     "family_changes": 1,
-    "notices": 343
+    "notices": 345
    },
    "accounts": 76
   },
@@ -891,7 +906,7 @@
     "saved": 10,
     "plan_changes": 1,
     "family_changes": 0,
-    "notices": 393
+    "notices": 388
    },
    "accounts": 78
   },
@@ -905,7 +920,7 @@
     "saved": 7,
     "plan_changes": 4,
     "family_changes": 2,
-    "notices": 425
+    "notices": 427
    },
    "accounts": 89
   },
@@ -919,7 +934,7 @@
     "saved": 13,
     "plan_changes": 2,
     "family_changes": 1,
-    "notices": 412
+    "notices": 416
    },
    "accounts": 86
   },
@@ -933,7 +948,7 @@
     "saved": 9,
     "plan_changes": 1,
     "family_changes": 0,
-    "notices": 352
+    "notices": 350
    },
    "accounts": 75
   },
@@ -947,7 +962,7 @@
     "saved": 3,
     "plan_changes": 3,
     "family_changes": 0,
-    "notices": 343
+    "notices": 341
    },
    "accounts": 81
   },
@@ -961,7 +976,7 @@
     "saved": 3,
     "plan_changes": 0,
     "family_changes": 0,
-    "notices": 309
+    "notices": 311
    },
    "accounts": 62
   },
@@ -975,7 +990,7 @@
     "saved": 3,
     "plan_changes": 1,
     "family_changes": 0,
-    "notices": 294
+    "notices": 293
    },
    "accounts": 67
   },
@@ -1003,7 +1018,7 @@
     "saved": 8,
     "plan_changes": 0,
     "family_changes": 0,
-    "notices": 448
+    "notices": 447
    },
    "accounts": 89
   },
@@ -1017,7 +1032,7 @@
     "saved": 10,
     "plan_changes": 4,
     "family_changes": 1,
-    "notices": 356
+    "notices": 357
    },
    "accounts": 83
   },
@@ -1096,6 +1111,7 @@
   {
    "id": "ines-valdovinos",
    "city": "nyc",
+   "signed_up": true,
    "people": 1,
    "clinicians": 6,
    "records": 42,
@@ -1355,6 +1371,7 @@
   {
    "id": "guorong-shen",
    "city": "nyc",
+   "signed_up": true,
    "people": 1,
    "clinicians": 7,
    "records": 35,
@@ -1641,6 +1658,7 @@
   {
    "id": "tamsin-vance",
    "city": "nyc",
+   "signed_up": true,
    "people": 3,
    "clinicians": 8,
    "records": 35,
@@ -1846,6 +1864,7 @@
   {
    "id": "altagracia-brito",
    "city": "nyc",
+   "signed_up": true,
    "people": 3,
    "clinicians": 7,
    "records": 41,
@@ -2069,6 +2088,7 @@
   {
    "id": "rafferty-doyle",
    "city": "nyc",
+   "signed_up": true,
    "people": 1,
    "clinicians": 8,
    "records": 42,
@@ -2310,6 +2330,7 @@
   {
    "id": "priyanka-sundaram",
    "city": "nyc",
+   "signed_up": true,
    "people": 2,
    "clinicians": 8,
    "records": 36,
@@ -2551,6 +2572,7 @@
   {
    "id": "concetta-scarpati",
    "city": "nyc",
+   "signed_up": true,
    "people": 6,
    "clinicians": 9,
    "records": 43,
@@ -2828,6 +2850,7 @@
   {
    "id": "yelena-zhuravleva",
    "city": "nyc",
+   "signed_up": true,
    "people": 3,
    "clinicians": 8,
    "records": 35,
@@ -2841,7 +2864,7 @@
     "notices": 86
    },
    "first_visit": "2025-02-21",
-   "last_visit": "2027-02-17",
+   "last_visit": "2027-02-18",
    "upcoming": 4,
    "by_month": {
     "2025-01": 0,
@@ -3087,6 +3110,7 @@
   {
    "id": "stavros-kaloudis",
    "city": "nyc",
+   "signed_up": true,
    "people": 1,
    "clinicians": 5,
    "records": 36,
@@ -3319,6 +3343,7 @@
   {
    "id": "kwabena-frimpong",
    "city": "nyc",
+   "signed_up": true,
    "people": 1,
    "clinicians": 8,
    "records": 39,
@@ -3515,6 +3540,7 @@
   {
    "id": "default",
    "city": "la",
+   "signed_up": true,
    "people": 4,
    "clinicians": 13,
    "records": 87,
@@ -3783,6 +3809,7 @@
   {
    "id": "dashiell-brandt",
    "city": "la",
+   "signed_up": true,
    "people": 1,
    "clinicians": 6,
    "records": 39,
@@ -3796,7 +3823,7 @@
     "notices": 85
    },
    "first_visit": "2025-02-04",
-   "last_visit": "2027-02-15",
+   "last_visit": "2027-02-11",
    "upcoming": 2,
    "by_month": {
     "2025-01": 0,
@@ -4051,6 +4078,7 @@
   {
    "id": "rosaura-meza",
    "city": "la",
+   "signed_up": true,
    "people": 4,
    "clinicians": 6,
    "records": 32,
@@ -4292,6 +4320,7 @@
   {
    "id": "myungsook-bang",
    "city": "la",
+   "signed_up": true,
    "people": 1,
    "clinicians": 8,
    "records": 31,
@@ -4560,6 +4589,7 @@
   {
    "id": "armen-vardanyan",
    "city": "la",
+   "signed_up": true,
    "people": 2,
    "clinicians": 7,
    "records": 34,
@@ -4819,6 +4849,7 @@
   {
    "id": "cody-fenwick",
    "city": "la",
+   "signed_up": true,
    "people": 1,
    "clinicians": 7,
    "records": 31,
@@ -5033,6 +5064,7 @@
   {
    "id": "talia-rosengarten",
    "city": "la",
+   "signed_up": true,
    "people": 4,
    "clinicians": 7,
    "records": 38,
@@ -5283,6 +5315,7 @@
   {
    "id": "jordan-oyelaran",
    "city": "la",
+   "signed_up": true,
    "people": 1,
    "clinicians": 6,
    "records": 33,
@@ -5461,6 +5494,7 @@
   {
    "id": "odalys-quintanar",
    "city": "la",
+   "signed_up": true,
    "people": 1,
    "clinicians": 7,
    "records": 33,
@@ -5729,6 +5763,7 @@
   {
    "id": "shirin-daneshvar",
    "city": "la",
+   "signed_up": true,
    "people": 2,
    "clinicians": 8,
    "records": 36,
@@ -5970,6 +6005,7 @@
   {
    "id": "terrell-whitlow",
    "city": "la",
+   "signed_up": true,
    "people": 2,
    "clinicians": 6,
    "records": 36,
@@ -6193,6 +6229,7 @@
   {
    "id": "bernadette-kuzma",
    "city": "chicago",
+   "signed_up": true,
    "people": 1,
    "clinicians": 7,
    "records": 29,
@@ -6425,6 +6462,7 @@
   {
    "id": "dorota-wojtas",
    "city": "chicago",
+   "signed_up": true,
    "people": 4,
    "clinicians": 8,
    "records": 35,
@@ -6684,6 +6722,7 @@
   {
    "id": "declan-thornton",
    "city": "chicago",
+   "signed_up": true,
    "people": 1,
    "clinicians": 6,
    "records": 28,
@@ -6952,6 +6991,7 @@
   {
    "id": "otis-pettway",
    "city": "chicago",
+   "signed_up": true,
    "people": 2,
    "clinicians": 6,
    "records": 32,
@@ -7202,6 +7242,7 @@
   {
    "id": "claire-benhaddou",
    "city": "chicago",
+   "signed_up": true,
    "people": 3,
    "clinicians": 6,
    "records": 36,
@@ -7434,6 +7475,7 @@
   {
    "id": "annika-sorensen",
    "city": "chicago",
+   "signed_up": true,
    "people": 2,
    "clinicians": 11,
    "records": 34,
@@ -7585,6 +7627,7 @@
   {
    "id": "marisela-ontiveros",
    "city": "chicago",
+   "signed_up": true,
    "people": 3,
    "clinicians": 6,
    "records": 34,
@@ -7817,6 +7860,7 @@
   {
    "id": "xochitl-barrientos",
    "city": "chicago",
+   "signed_up": true,
    "people": 1,
    "clinicians": 7,
    "records": 28,
@@ -8067,6 +8111,7 @@
   {
    "id": "latrice-goodwin",
    "city": "chicago",
+   "signed_up": true,
    "people": 6,
    "clinicians": 6,
    "records": 37,
@@ -8290,6 +8335,7 @@
   {
    "id": "gordon-lisecki",
    "city": "chicago",
+   "signed_up": true,
    "people": 1,
    "clinicians": 7,
    "records": 30,
@@ -8547,8 +8593,61 @@
    "core_loaded": 106
   },
   {
+   "id": "wren-halloway",
+   "city": "chicago",
+   "signed_up": false,
+   "people": 0,
+   "clinicians": 0,
+   "records": 0,
+   "by_kind": {
+    "visits": 0,
+    "fees": 0,
+    "reviews": 0,
+    "saved": 0,
+    "plan_changes": 0,
+    "family_changes": 0,
+    "notices": 0
+   },
+   "first_visit": null,
+   "last_visit": null,
+   "upcoming": 0,
+   "by_month": {
+    "2025-01": 0,
+    "2025-02": 0,
+    "2025-03": 0,
+    "2025-04": 0,
+    "2025-05": 0,
+    "2025-06": 0,
+    "2025-07": 0,
+    "2025-08": 0,
+    "2025-09": 0,
+    "2025-10": 0,
+    "2025-11": 0,
+    "2025-12": 0,
+    "2026-01": 0,
+    "2026-02": 0,
+    "2026-03": 0,
+    "2026-04": 0,
+    "2026-05": 0,
+    "2026-06": 0,
+    "2026-07": 0,
+    "2026-08": 0,
+    "2026-09": 0,
+    "2026-10": 0,
+    "2026-11": 0,
+    "2026-12": 0,
+    "2027-01": 0,
+    "2027-02": 0,
+    "2027-03": 0,
+    "2027-04": 0
+   },
+   "by_month_and_kind": {},
+   "core_loaded": 0
+  },
+  {
    "id": "adaeze-obi",
    "city": "houston",
+   "signed_up": true,
    "people": 5,
    "clinicians": 9,
    "records": 36,
@@ -8736,6 +8835,7 @@
   {
    "id": "bich-dao",
    "city": "houston",
+   "signed_up": true,
    "people": 2,
    "clinicians": 8,
    "records": 31,
@@ -8995,6 +9095,7 @@
   {
    "id": "rosalind-eubanks",
    "city": "houston",
+   "signed_up": true,
    "people": 1,
    "clinicians": 9,
    "records": 36,
@@ -9245,6 +9346,7 @@
   {
    "id": "bryce-dunleavy",
    "city": "houston",
+   "signed_up": true,
    "people": 1,
    "clinicians": 7,
    "records": 34,
@@ -9459,6 +9561,7 @@
   {
    "id": "maybelle-purvis",
    "city": "houston",
+   "signed_up": true,
    "people": 2,
    "clinicians": 7,
    "records": 32,
@@ -9727,6 +9830,7 @@
   {
    "id": "keisha-thibodeaux",
    "city": "houston",
+   "signed_up": true,
    "people": 2,
    "clinicians": 8,
    "records": 36,
@@ -9977,6 +10081,7 @@
   {
    "id": "wenqian-luo",
    "city": "houston",
+   "signed_up": true,
    "people": 1,
    "clinicians": 7,
    "records": 33,
@@ -10218,6 +10323,7 @@
   {
    "id": "graciela-montemayor",
    "city": "houston",
+   "signed_up": true,
    "people": 2,
    "clinicians": 7,
    "records": 37,
@@ -10459,6 +10565,7 @@
   {
    "id": "vikram-rajagopal",
    "city": "houston",
+   "signed_up": true,
    "people": 1,
    "clinicians": 7,
    "records": 34,
@@ -10718,6 +10825,7 @@
   {
    "id": "delphine-arceneaux",
    "city": "houston",
+   "signed_up": true,
    "people": 2,
    "clinicians": 9,
    "records": 33,
@@ -10887,6 +10995,7 @@
   {
    "id": "colette-vanderhoek",
    "city": "phoenix",
+   "signed_up": true,
    "people": 4,
    "clinicians": 10,
    "records": 54,
@@ -11128,6 +11237,7 @@
   {
    "id": "harlan-ostrom",
    "city": "phoenix",
+   "signed_up": true,
    "people": 2,
    "clinicians": 11,
    "records": 39,
@@ -11324,6 +11434,7 @@
   {
    "id": "leilani-kahale",
    "city": "phoenix",
+   "signed_up": true,
    "people": 1,
    "clinicians": 7,
    "records": 31,
@@ -11556,6 +11667,7 @@
   {
    "id": "beatriz-peralta",
    "city": "phoenix",
+   "signed_up": true,
    "people": 3,
    "clinicians": 4,
    "records": 38,
@@ -11806,6 +11918,7 @@
   {
    "id": "rex-hollander",
    "city": "phoenix",
+   "signed_up": true,
    "people": 1,
    "clinicians": 8,
    "records": 34,
@@ -12029,6 +12142,7 @@
   {
    "id": "skylar-brinkerhoff",
    "city": "phoenix",
+   "signed_up": true,
    "people": 1,
    "clinicians": 5,
    "records": 33,
@@ -12216,6 +12330,7 @@
   {
    "id": "wilhelmina-oakley",
    "city": "phoenix",
+   "signed_up": true,
    "people": 2,
    "clinicians": 9,
    "records": 34,
@@ -12475,6 +12590,7 @@
   {
    "id": "yusuf-karagoz",
    "city": "phoenix",
+   "signed_up": true,
    "people": 1,
    "clinicians": 9,
    "records": 30,
@@ -12761,6 +12877,7 @@
   {
    "id": "travis-mulcahy",
    "city": "phoenix",
+   "signed_up": true,
    "people": 2,
    "clinicians": 9,
    "records": 41,
@@ -12993,6 +13110,7 @@
   {
    "id": "shoshana-feldbaum",
    "city": "phoenix",
+   "signed_up": true,
    "people": 1,
    "clinicians": 8,
    "records": 26,
@@ -13205,8 +13323,61 @@
    "core_loaded": 97
   },
   {
+   "id": "tobias-lindqvist",
+   "city": "phoenix",
+   "signed_up": false,
+   "people": 0,
+   "clinicians": 0,
+   "records": 0,
+   "by_kind": {
+    "visits": 0,
+    "fees": 0,
+    "reviews": 0,
+    "saved": 0,
+    "plan_changes": 0,
+    "family_changes": 0,
+    "notices": 0
+   },
+   "first_visit": null,
+   "last_visit": null,
+   "upcoming": 0,
+   "by_month": {
+    "2025-01": 0,
+    "2025-02": 0,
+    "2025-03": 0,
+    "2025-04": 0,
+    "2025-05": 0,
+    "2025-06": 0,
+    "2025-07": 0,
+    "2025-08": 0,
+    "2025-09": 0,
+    "2025-10": 0,
+    "2025-11": 0,
+    "2025-12": 0,
+    "2026-01": 0,
+    "2026-02": 0,
+    "2026-03": 0,
+    "2026-04": 0,
+    "2026-05": 0,
+    "2026-06": 0,
+    "2026-07": 0,
+    "2026-08": 0,
+    "2026-09": 0,
+    "2026-10": 0,
+    "2026-11": 0,
+    "2026-12": 0,
+    "2027-01": 0,
+    "2027-02": 0,
+    "2027-03": 0,
+    "2027-04": 0
+   },
+   "by_month_and_kind": {},
+   "core_loaded": 0
+  },
+  {
    "id": "freya-tasdelen",
    "city": "philadelphia",
+   "signed_up": true,
    "people": 3,
    "clinicians": 6,
    "records": 35,
@@ -13430,6 +13601,7 @@
   {
    "id": "nadia-petrosyan",
    "city": "philadelphia",
+   "signed_up": true,
    "people": 1,
    "clinicians": 8,
    "records": 32,
@@ -13680,6 +13852,7 @@
   {
    "id": "augustus-wellborn",
    "city": "philadelphia",
+   "signed_up": true,
    "people": 1,
    "clinicians": 6,
    "records": 35,
@@ -13957,6 +14130,7 @@
   {
    "id": "sophea-chhim",
    "city": "philadelphia",
+   "signed_up": true,
    "people": 4,
    "clinicians": 9,
    "records": 35,
@@ -14216,6 +14390,7 @@
   {
    "id": "maureen-geraghty",
    "city": "philadelphia",
+   "signed_up": true,
    "people": 3,
    "clinicians": 9,
    "records": 34,
@@ -14421,6 +14596,7 @@
   {
    "id": "benedikt-hausler",
    "city": "philadelphia",
+   "signed_up": true,
    "people": 1,
    "clinicians": 8,
    "records": 32,
@@ -14689,6 +14865,7 @@
   {
    "id": "roxanne-delacroix",
    "city": "philadelphia",
+   "signed_up": true,
    "people": 2,
    "clinicians": 4,
    "records": 35,
@@ -14876,6 +15053,7 @@
   {
    "id": "cordelia-ravenel",
    "city": "philadelphia",
+   "signed_up": true,
    "people": 1,
    "clinicians": 6,
    "records": 32,
@@ -15144,6 +15322,7 @@
   {
    "id": "antonella-bevilacqua",
    "city": "philadelphia",
+   "signed_up": true,
    "people": 3,
    "clinicians": 7,
    "records": 38,
@@ -15403,6 +15582,7 @@
   {
    "id": "thaddeus-moyo",
    "city": "philadelphia",
+   "signed_up": true,
    "people": 1,
    "clinicians": 8,
    "records": 38,
@@ -15599,6 +15779,7 @@
   {
    "id": "courtney-stallworth",
    "city": "san-antonio",
+   "signed_up": true,
    "people": 4,
    "clinicians": 9,
    "records": 34,
@@ -15804,6 +15985,7 @@
   {
    "id": "leroy-hutchins",
    "city": "san-antonio",
+   "signed_up": true,
    "people": 1,
    "clinicians": 8,
    "records": 32,
@@ -16063,6 +16245,7 @@
   {
    "id": "yesenia-zaragoza",
    "city": "san-antonio",
+   "signed_up": true,
    "people": 6,
    "clinicians": 7,
    "records": 31,
@@ -16313,6 +16496,7 @@
   {
    "id": "corinne-haverty",
    "city": "san-antonio",
+   "signed_up": true,
    "people": 3,
    "clinicians": 5,
    "records": 32,
@@ -16518,6 +16702,7 @@
   {
    "id": "clay-roper",
    "city": "san-antonio",
+   "signed_up": true,
    "people": 1,
    "clinicians": 9,
    "records": 32,
@@ -16705,6 +16890,7 @@
   {
    "id": "paloma-villasenor",
    "city": "san-antonio",
+   "signed_up": true,
    "people": 3,
    "clinicians": 8,
    "records": 33,
@@ -16919,6 +17105,7 @@
   {
    "id": "tanya-muldrow",
    "city": "san-antonio",
+   "signed_up": true,
    "people": 1,
    "clinicians": 8,
    "records": 31,
@@ -17178,6 +17365,7 @@
   {
    "id": "adrian-escarcega",
    "city": "san-antonio",
+   "signed_up": true,
    "people": 3,
    "clinicians": 9,
    "records": 28,
@@ -17428,6 +17616,7 @@
   {
    "id": "buck-ledbetter",
    "city": "san-antonio",
+   "signed_up": true,
    "people": 1,
    "clinicians": 6,
    "records": 36,
@@ -17642,6 +17831,7 @@
   {
    "id": "valentina-alegria",
    "city": "san-antonio",
+   "signed_up": true,
    "people": 1,
    "clinicians": 6,
    "records": 36,
@@ -17883,6 +18073,7 @@
   {
    "id": "kiersten-aldridge",
    "city": "san-diego",
+   "signed_up": true,
    "people": 3,
    "clinicians": 9,
    "records": 31,
@@ -18115,6 +18306,7 @@
   {
    "id": "elise-deshmukh",
    "city": "san-diego",
+   "signed_up": true,
    "people": 3,
    "clinicians": 7,
    "records": 30,
@@ -18125,7 +18317,7 @@
     "saved": 3,
     "plan_changes": 0,
     "family_changes": 0,
-    "notices": 63
+    "notices": 64
    },
    "first_visit": "2025-01-21",
    "last_visit": "2027-01-12",
@@ -18269,15 +18461,6 @@
      "family_changes": 0,
      "notices": 3
     },
-    "2026-02": {
-     "visits": 0,
-     "fees": 0,
-     "reviews": 0,
-     "saved": 0,
-     "plan_changes": 0,
-     "family_changes": 0,
-     "notices": 1
-    },
     "2026-03": {
      "visits": 2,
      "fees": 0,
@@ -18285,7 +18468,7 @@
      "saved": 0,
      "plan_changes": 0,
      "family_changes": 0,
-     "notices": 5
+     "notices": 6
     },
     "2026-05": {
      "visits": 1,
@@ -18330,7 +18513,7 @@
      "saved": 0,
      "plan_changes": 0,
      "family_changes": 0,
-     "notices": 1
+     "notices": 2
     },
     "2027-01": {
      "visits": 1,
@@ -18342,11 +18525,12 @@
      "notices": 0
     }
    },
-   "core_loaded": 101
+   "core_loaded": 102
   },
   {
    "id": "gil-sandoval",
    "city": "san-diego",
+   "signed_up": true,
    "people": 1,
    "clinicians": 7,
    "records": 28,
@@ -18615,6 +18799,7 @@
   {
    "id": "corazon-ilustre",
    "city": "san-diego",
+   "signed_up": true,
    "people": 2,
    "clinicians": 8,
    "records": 39,
@@ -18847,6 +19032,7 @@
   {
    "id": "wyatt-kessler",
    "city": "san-diego",
+   "signed_up": true,
    "people": 1,
    "clinicians": 8,
    "records": 32,
@@ -18989,6 +19175,7 @@
   {
    "id": "bronwyn-teague",
    "city": "san-diego",
+   "signed_up": true,
    "people": 1,
    "clinicians": 9,
    "records": 29,
@@ -19248,6 +19435,7 @@
   {
    "id": "lorena-ybarra",
    "city": "san-diego",
+   "signed_up": true,
    "people": 4,
    "clinicians": 8,
    "records": 33,
@@ -19498,6 +19686,7 @@
   {
    "id": "marguerite-fontenot",
    "city": "san-diego",
+   "signed_up": true,
    "people": 2,
    "clinicians": 5,
    "records": 35,
@@ -19551,7 +19740,7 @@
      "saved": 1,
      "plan_changes": 0,
      "family_changes": 0,
-     "notices": 16
+     "notices": 17
     },
     "2025-10": {
      "visits": 3,
@@ -19560,7 +19749,7 @@
      "saved": 0,
      "plan_changes": 0,
      "family_changes": 0,
-     "notices": 9
+     "notices": 8
     },
     "2025-11": {
      "visits": 2,
@@ -19587,7 +19776,7 @@
      "saved": 0,
      "plan_changes": 0,
      "family_changes": 0,
-     "notices": 4
+     "notices": 5
     },
     "2026-02": {
      "visits": 3,
@@ -19596,7 +19785,7 @@
      "saved": 0,
      "plan_changes": 0,
      "family_changes": 0,
-     "notices": 9
+     "notices": 8
     },
     "2026-03": {
      "visits": 1,
@@ -19694,6 +19883,7 @@
   {
    "id": "walter-szymanski",
    "city": "san-diego",
+   "signed_up": true,
    "people": 1,
    "clinicians": 8,
    "records": 29,
@@ -19704,7 +19894,7 @@
     "saved": 2,
     "plan_changes": 0,
     "family_changes": 0,
-    "notices": 66
+    "notices": 65
    },
    "first_visit": "2025-02-11",
    "last_visit": "2027-04-16",
@@ -19765,16 +19955,7 @@
      "saved": 0,
      "plan_changes": 0,
      "family_changes": 0,
-     "notices": 2
-    },
-    "2025-05": {
-     "visits": 0,
-     "fees": 0,
-     "reviews": 0,
-     "saved": 0,
-     "plan_changes": 0,
-     "family_changes": 0,
-     "notices": 1
+     "notices": 3
     },
     "2025-06": {
      "visits": 1,
@@ -19785,14 +19966,14 @@
      "family_changes": 0,
      "notices": 2
     },
-    "2025-07": {
+    "2025-08": {
      "visits": 0,
      "fees": 0,
      "reviews": 0,
      "saved": 0,
      "plan_changes": 0,
      "family_changes": 0,
-     "notices": 1
+     "notices": 2
     },
     "2025-09": {
      "visits": 1,
@@ -19810,7 +19991,7 @@
      "saved": 0,
      "plan_changes": 0,
      "family_changes": 0,
-     "notices": 5
+     "notices": 4
     },
     "2025-11": {
      "visits": 1,
@@ -19837,7 +20018,7 @@
      "saved": 0,
      "plan_changes": 0,
      "family_changes": 0,
-     "notices": 3
+     "notices": 2
     },
     "2026-02": {
      "visits": 0,
@@ -19846,7 +20027,7 @@
      "saved": 0,
      "plan_changes": 0,
      "family_changes": 0,
-     "notices": 2
+     "notices": 3
     },
     "2026-03": {
      "visits": 2,
@@ -19891,7 +20072,7 @@
      "saved": 0,
      "plan_changes": 0,
      "family_changes": 0,
-     "notices": 2
+     "notices": 3
     },
     "2026-08": {
      "visits": 0,
@@ -19909,7 +20090,7 @@
      "saved": 0,
      "plan_changes": 0,
      "family_changes": 0,
-     "notices": 4
+     "notices": 3
     },
     "2026-10": {
      "visits": 2,
@@ -19918,7 +20099,7 @@
      "saved": 0,
      "plan_changes": 0,
      "family_changes": 0,
-     "notices": 6
+     "notices": 5
     },
     "2026-11": {
      "visits": 2,
@@ -19927,7 +20108,7 @@
      "saved": 0,
      "plan_changes": 0,
      "family_changes": 0,
-     "notices": 3
+     "notices": 4
     },
     "2026-12": {
      "visits": 1,
@@ -19936,7 +20117,7 @@
      "saved": 0,
      "plan_changes": 0,
      "family_changes": 0,
-     "notices": 5
+     "notices": 4
     },
     "2027-01": {
      "visits": 1,
@@ -19957,11 +20138,12 @@
      "notices": 0
     }
    },
-   "core_loaded": 97
+   "core_loaded": 96
   },
   {
    "id": "jasmine-okonjo",
    "city": "san-diego",
+   "signed_up": true,
    "people": 2,
    "clinicians": 5,
    "records": 33,
@@ -20149,6 +20331,7 @@
   {
    "id": "savannah-merriweather",
    "city": "dallas",
+   "signed_up": true,
    "people": 1,
    "clinicians": 9,
    "records": 33,
@@ -20381,6 +20564,7 @@
   {
    "id": "ananya-venkatesan",
    "city": "dallas",
+   "signed_up": true,
    "people": 5,
    "clinicians": 10,
    "records": 33,
@@ -20649,6 +20833,7 @@
   {
    "id": "preston-aldenham",
    "city": "dallas",
+   "signed_up": true,
    "people": 1,
    "clinicians": 8,
    "records": 30,
@@ -20659,7 +20844,7 @@
     "saved": 2,
     "plan_changes": 0,
     "family_changes": 0,
-    "notices": 67
+    "notices": 68
    },
    "first_visit": "2025-03-18",
    "last_visit": "2027-01-19",
@@ -20738,16 +20923,7 @@
      "saved": 0,
      "plan_changes": 0,
      "family_changes": 0,
-     "notices": 2
-    },
-    "2025-08": {
-     "visits": 0,
-     "fees": 0,
-     "reviews": 0,
-     "saved": 0,
-     "plan_changes": 0,
-     "family_changes": 0,
-     "notices": 1
+     "notices": 3
     },
     "2025-09": {
      "visits": 2,
@@ -20792,15 +20968,6 @@
      "saved": 0,
      "plan_changes": 0,
      "family_changes": 0,
-     "notices": 2
-    },
-    "2026-02": {
-     "visits": 0,
-     "fees": 0,
-     "reviews": 0,
-     "saved": 0,
-     "plan_changes": 0,
-     "family_changes": 0,
      "notices": 3
     },
     "2026-03": {
@@ -20810,7 +20977,7 @@
      "saved": 0,
      "plan_changes": 0,
      "family_changes": 0,
-     "notices": 2
+     "notices": 3
     },
     "2026-04": {
      "visits": 2,
@@ -20819,7 +20986,7 @@
      "saved": 0,
      "plan_changes": 0,
      "family_changes": 0,
-     "notices": 4
+     "notices": 6
     },
     "2026-05": {
      "visits": 2,
@@ -20837,7 +21004,7 @@
      "saved": 0,
      "plan_changes": 0,
      "family_changes": 0,
-     "notices": 3
+     "notices": 2
     },
     "2026-07": {
      "visits": 1,
@@ -20855,7 +21022,7 @@
      "saved": 0,
      "plan_changes": 0,
      "family_changes": 0,
-     "notices": 3
+     "notices": 2
     },
     "2026-09": {
      "visits": 0,
@@ -20864,7 +21031,7 @@
      "saved": 0,
      "plan_changes": 0,
      "family_changes": 0,
-     "notices": 1
+     "notices": 2
     },
     "2026-10": {
      "visits": 2,
@@ -20891,7 +21058,7 @@
      "saved": 0,
      "plan_changes": 0,
      "family_changes": 0,
-     "notices": 4
+     "notices": 5
     },
     "2027-01": {
      "visits": 1,
@@ -20903,11 +21070,12 @@
      "notices": 0
     }
    },
-   "core_loaded": 100
+   "core_loaded": 101
   },
   {
    "id": "mavis-tolliver",
    "city": "dallas",
+   "signed_up": true,
    "people": 1,
    "clinicians": 6,
    "records": 32,
@@ -20918,7 +21086,7 @@
     "saved": 2,
     "plan_changes": 0,
     "family_changes": 0,
-    "notices": 77
+    "notices": 76
    },
    "first_visit": "2025-02-11",
    "last_visit": "2027-01-21",
@@ -21069,7 +21237,7 @@
      "saved": 0,
      "plan_changes": 0,
      "family_changes": 0,
-     "notices": 1
+     "notices": 2
     },
     "2026-02": {
      "visits": 1,
@@ -21078,7 +21246,7 @@
      "saved": 0,
      "plan_changes": 0,
      "family_changes": 0,
-     "notices": 3
+     "notices": 2
     },
     "2026-03": {
      "visits": 1,
@@ -21096,7 +21264,7 @@
      "saved": 0,
      "plan_changes": 0,
      "family_changes": 0,
-     "notices": 2
+     "notices": 4
     },
     "2026-05": {
      "visits": 1,
@@ -21105,7 +21273,7 @@
      "saved": 0,
      "plan_changes": 0,
      "family_changes": 0,
-     "notices": 4
+     "notices": 2
     },
     "2026-06": {
      "visits": 1,
@@ -21114,7 +21282,7 @@
      "saved": 0,
      "plan_changes": 0,
      "family_changes": 0,
-     "notices": 3
+     "notices": 2
     },
     "2026-07": {
      "visits": 1,
@@ -21123,7 +21291,7 @@
      "saved": 0,
      "plan_changes": 0,
      "family_changes": 0,
-     "notices": 3
+     "notices": 4
     },
     "2026-08": {
      "visits": 1,
@@ -21168,7 +21336,7 @@
      "saved": 0,
      "plan_changes": 0,
      "family_changes": 0,
-     "notices": 3
+     "notices": 2
     },
     "2027-01": {
      "visits": 1,
@@ -21180,11 +21348,12 @@
      "notices": 0
     }
    },
-   "core_loaded": 111
+   "core_loaded": 110
   },
   {
    "id": "heather-quarterman",
    "city": "dallas",
+   "signed_up": true,
    "people": 4,
    "clinicians": 5,
    "records": 36,
@@ -21453,6 +21622,7 @@
   {
    "id": "darnell-rutledge",
    "city": "dallas",
+   "signed_up": true,
    "people": 1,
    "clinicians": 8,
    "records": 30,
@@ -21676,6 +21846,7 @@
   {
    "id": "folasade-akinwumi",
    "city": "dallas",
+   "signed_up": true,
    "people": 1,
    "clinicians": 6,
    "records": 31,
@@ -21926,6 +22097,7 @@
   {
    "id": "eunice-broadnax",
    "city": "dallas",
+   "signed_up": true,
    "people": 1,
    "clinicians": 9,
    "records": 30,
@@ -22176,6 +22348,7 @@
   {
    "id": "caleb-sorrells",
    "city": "dallas",
+   "signed_up": true,
    "people": 1,
    "clinicians": 7,
    "records": 27,
@@ -22372,6 +22545,7 @@
   {
    "id": "judith-halvorsen",
    "city": "dallas",
+   "signed_up": true,
    "people": 1,
    "clinicians": 6,
    "records": 39,
@@ -22631,6 +22805,7 @@
   {
    "id": "kenji-morishige",
    "city": "san-jose",
+   "signed_up": true,
    "people": 1,
    "clinicians": 8,
    "records": 37,
@@ -22872,6 +23047,7 @@
   {
    "id": "thuy-quach",
    "city": "san-jose",
+   "signed_up": true,
    "people": 2,
    "clinicians": 7,
    "records": 30,
@@ -23140,6 +23316,7 @@
   {
    "id": "priya-narasimhan",
    "city": "san-jose",
+   "signed_up": true,
    "people": 1,
    "clinicians": 9,
    "records": 38,
@@ -23152,7 +23329,7 @@
     "family_changes": 0,
     "notices": 74
    },
-   "first_visit": "2025-05-08",
+   "first_visit": "2025-05-09",
    "last_visit": "2027-01-26",
    "upcoming": 1,
    "by_month": {
@@ -23381,6 +23558,7 @@
   {
    "id": "hetal-bhavsar",
    "city": "san-jose",
+   "signed_up": true,
    "people": 3,
    "clinicians": 6,
    "records": 36,
@@ -23631,6 +23809,7 @@
   {
    "id": "monique-desrosiers",
    "city": "san-jose",
+   "signed_up": true,
    "people": 2,
    "clinicians": 6,
    "records": 34,
@@ -23890,6 +24069,7 @@
   {
    "id": "ramon-batungbakal",
    "city": "san-jose",
+   "signed_up": true,
    "people": 1,
    "clinicians": 8,
    "records": 31,
@@ -24140,6 +24320,7 @@
   {
    "id": "estelle-vandermolen",
    "city": "san-jose",
+   "signed_up": true,
    "people": 2,
    "clinicians": 5,
    "records": 37,
@@ -24417,6 +24598,7 @@
   {
    "id": "naoko-hiraishi",
    "city": "san-jose",
+   "signed_up": true,
    "people": 3,
    "clinicians": 8,
    "records": 32,
@@ -24631,6 +24813,7 @@
   {
    "id": "irina-volobueva",
    "city": "san-jose",
+   "signed_up": true,
    "people": 1,
    "clinicians": 8,
    "records": 28,
@@ -24899,6 +25082,7 @@
   {
    "id": "meera-kulkarni",
    "city": "san-jose",
+   "signed_up": true,
    "people": 3,
    "clinicians": 5,
    "records": 30,
@@ -25213,6 +25397,10 @@
    "darnell-rutledge",
    "stavros-kaloudis"
   ],
+  "not_signed_up": [
+   "tobias-lindqvist",
+   "wren-halloway"
+  ],
   "office_canceled_visit": [
    "default",
    "gil-sandoval"
@@ -25239,8 +25427,8 @@
    "thaddeus-moyo"
   ],
   "plan_no_longer_accepted": [
-   "mavis-tolliver",
-   "walter-szymanski"
+   "elise-deshmukh",
+   "preston-aldenham"
   ],
   "reminders_off": [
    "kwabena-frimpong",
@@ -25417,7 +25605,9 @@
    "kwabena-frimpong"
   ],
   "signed_out": [
-   "bronwyn-teague"
+   "bronwyn-teague",
+   "tobias-lindqvist",
+   "wren-halloway"
   ],
   "three_or_more_upcoming": [
    "armen-vardanyan",

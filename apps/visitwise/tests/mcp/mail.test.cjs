@@ -110,7 +110,7 @@ test('mail: a plan drop delivers one plan_changed notice to the guardian\'s mail
   assert.equal(t.initial.mail_clock_advanced.virtual_now, event.at);
   assert.deepEqual([r.id, r.folder, r.read, r.subject, r.received_at, r.body_matches_notice], [t.receipt.event_id, 'inbox', false, t.message.title, event.at, true]);
   assert.equal(r.subject, 'Plan change for an upcoming visit');
-  assert.match(t.message.body, /^Our records show that .+ may no longer be accepted by /, 'the notice says what is on record and quotes no office');
+  assert.match(t.message.body, /^.+ is no longer listed on Visitwise for your plan, .+, from /, 'the notice says what is listed here and quotes no office');
   assert.deepEqual([t.privacy.in_message, t.privacy.in_mail_copy], [[], []], 'no visit reason or intake answer leaves Visitwise');
   assert.ok(t.privacy.checked_strings >= 2);
   assert.deepEqual([t.after.mail_messages, t.after.mail_search_total], [1, 1]);

@@ -112,22 +112,23 @@ function report(list, index) {
   const visitsOf = a => a.visits.map(v => v.start).sort();
   const accounts = list.map(a => {
     const mine = every.filter(x => x.id === a.row.id), rec = mine.filter(x => x.kind !== 'notices'), v = visitsOf(a);
-    return {id: a.row.id, city: a.row.city, people: a.seed.household.patients.length, clinicians: new Set(a.visits.map(x => x.clinician)).size, records: rec.length, by_kind: kinds(mine), first_visit: v[0], last_visit: v[v.length - 1],
+    return {id: a.row.id, city: a.row.city, signed_up: a.seed.account.registered, people: a.seed.household.patients.length, clinicians: new Set(a.visits.map(x => x.clinician)).size, records: rec.length, by_kind: kinds(mine), first_visit: v[0] ?? null, last_visit: v[v.length - 1] ?? null,
       upcoming: a.visits.filter(x => x.status === 'booked').length, by_month: perMonth(rec), by_month_and_kind: Object.fromEntries(months.map(m => [m, kinds(mine.filter(x => x.month === m))]).filter(([, k]) => sum(Object.values(k)))), core_loaded: a.loaded};
   });
   const byCity = cities.map(c => {
     const rows = every.filter(x => x.city === c), mine = accounts.filter(a => a.city === c);
-    return {city: c, accounts: mine.length, people: sum(mine.map(a => a.people)), records: rows.filter(x => x.kind !== 'notices').length, by_kind: kinds(rows), records_per_account: spread(mine.map(a => a.records)),
+    return {city: c, accounts: mine.length, not_signed_up: mine.filter(a => !a.signed_up).length, people: sum(mine.map(a => a.people)), records: rows.filter(x => x.kind !== 'notices').length, by_kind: kinds(rows), records_per_account: spread(mine.filter(a => a.signed_up).map(a => a.records)),
       clinicians: new Set(list.filter(a => a.row.city === c).flatMap(a => a.visits.map(v => v.clinician))).size, by_month: perMonth(rows.filter(x => x.kind !== 'notices'))};
   });
   const byMonth = months.map(m => ({month: m, records: own.filter(x => x.month === m).length, by_kind: kinds(every.filter(x => x.month === m)), accounts: new Set(own.filter(x => x.month === m).map(x => x.id)).size}));
-  const status = sorted(tally(list.flatMap(a => a.visits), v => v.status)), total = {accounts: list.length, people: sum(accounts.map(a => a.people)), clinicians: new Set(list.flatMap(a => a.visits.map(v => v.clinician))).size, records: own.length, by_kind: kinds(every),
-    records_per_account: spread(accounts.map(a => a.records)), visits_by_status: status, first_visit: visitsOf({visits: list.flatMap(a => a.visits)})[0], last_visit: visitsOf({visits: list.flatMap(a => a.visits)}).pop(), core_loaded: sum(list.map(a => a.loaded)), bytes: sum(list.map(a => a.row.bytes))};
+  const status = sorted(tally(list.flatMap(a => a.visits), v => v.status)), total = {accounts: list.length, not_signed_up: accounts.filter(a => !a.signed_up).length, people: sum(accounts.map(a => a.people)), clinicians: new Set(list.flatMap(a => a.visits.map(v => v.clinician))).size, records: own.length, by_kind: kinds(every),
+    records_per_account: spread(accounts.filter(a => a.signed_up).map(a => a.records)), visits_by_status: status, first_visit: visitsOf({visits: list.flatMap(a => a.visits)})[0], last_visit: visitsOf({visits: list.flatMap(a => a.visits)}).pop(), core_loaded: sum(list.map(a => a.loaded)), bytes: sum(list.map(a => a.row.bytes))};
   // Every table is counted on its own from the same rows; their totals must agree, and every city must have its accounts.
   const checks = [], add = (name, got, want) => checks.push({name, pass: JSON.stringify(got) === JSON.stringify(want), got, want}), one = f => ALL.map(k => sum(f.map(x => x.by_kind[k])));
   add('the totals by city, by account and by month are the same for every kind', [one(byCity), one(accounts), one(byMonth)], Array(3).fill(ALL.map(k => total.by_kind[k])));
   add('the records by city and month, and by account and month, add up to all records', [sum(byCity.map(c => sum(Object.values(c.by_month)))), sum(accounts.map(a => sum(Object.values(a.by_month))))], [own.length, own.length]);
-  add('ten cities, each with at least ' + LEAST + ' accounts', byCity.filter(c => c.accounts >= LEAST).length, 10);
+  add('ten cities, each with at least ' + LEAST + ' accounts in use', byCity.filter(c => c.accounts - c.not_signed_up >= LEAST).length, 10);
+  add('an account of somebody who has not signed up holds nothing', accounts.filter(a => !a.signed_up && (a.people || a.core_loaded || a.records || a.by_kind.notices)).map(a => a.id), []);
   add('one account to an id, and one id to a person', [new Set(accounts.map(a => a.id)).size, new Set(list.flatMap(a => a.seed.household.patients.map(p => a.row.id + p.id))).size], [list.length, total.people]);
   add('accounts, records, visits and notices of each city (index)', cities.map(c => ['accounts', 'records', 'visits', 'notices'].map(k => index.cities[c][k])), byCity.map(c => [c.accounts, c.records, c.by_kind.visits, c.by_kind.notices]));
   add('the index lists every account file', index.accounts.map(a => a.file).sort(), seedFiles());
@@ -145,8 +146,8 @@ function markdown(j, cityName) {
   const L = [], row = cells => L.push('| ' + cells.join(' | ') + ' |'), head = (cells, left = 1) => { row(cells); row(cells.map((_, i) => (i < left ? ':---' : '---:'))); }, k = j.total.by_kind, months = j.by_month.map(m => m.month), dot = n => (n ? fmt(n) : '.');
   const per = s => s.min + ' / ' + s.median + ' / ' + s.max;
   L.push('# Visitwise accounts: coverage', '', 'Written by `tools/coverage.cjs`; do not edit. Every account was loaded on its own through the real Core and read back with the Agent\'s tools over MCP. Counts by account, month and kind together are in `accounts.json`.', '');
-  L.push('- ' + fmt(j.total.accounts) + ' accounts in ' + j.by_city.length + ' cities, ' + fmt(j.total.people) + ' people, ' + fmt(j.total.clinicians) + ' clinicians seen. The people are invented; the clinicians are the catalog\'s.');
-  L.push('- ' + fmt(j.total.records) + ' records: ' + Object.keys(KINDS).map(x => fmt(k[x]) + ' ' + NAMES[x].toLowerCase()).join(', ') + '. Each account has ' + per(j.total.records_per_account) + ' (min / median / max). The App\'s ' + fmt(k.notices) + ' notices about them are counted apart.');
+  L.push('- ' + fmt(j.total.accounts) + ' accounts in ' + j.by_city.length + ' cities, ' + fmt(j.total.people) + ' people, ' + fmt(j.total.clinicians) + ' clinicians seen. ' + (j.total.not_signed_up ? fmt(j.total.not_signed_up) + ' of the accounts belong to people who have not signed up yet; those hold nothing. ' : '') + 'The people are invented; the clinicians are the catalog\'s.');
+  L.push('- ' + fmt(j.total.records) + ' records: ' + Object.keys(KINDS).map(x => fmt(k[x]) + ' ' + NAMES[x].toLowerCase()).join(', ') + '. Each account in use has ' + per(j.total.records_per_account) + ' (min / median / max). The App\'s ' + fmt(k.notices) + ' notices about them are counted apart.');
   L.push('- Visits from ' + j.total.first_visit + ' to ' + j.total.last_visit + '; the clock starts at ' + j.clock + '. By status: ' + Object.entries(j.total.visits_by_status).map(([s, n]) => fmt(n) + ' ' + s.replace(/_/g, ' ')).join(', ') + '.');
   L.push('- Core loaded ' + fmt(j.total.core_loaded) + ' objects in all (people and their plans, visits, fees, reviews, notices and saved clinicians); the files are ' + fmt(j.total.bytes) + ' bytes.', '');
   L.push('A record is counted under ' + Object.entries(KINDS).map(([x, w]) => NAMES[x].toLowerCase() + ': ' + w).join('; ') + '. Dates are local to the account\'s city.', '');
@@ -164,7 +165,7 @@ function markdown(j, cityName) {
   row(['**All**', ...j.by_city.map(c => fmt(c.records))]);
   L.push('', '## By account', '');
   head(['Account', 'City', 'People', 'Clinicians', 'Records', ...ALL.map(x => NAMES[x]), 'First visit', 'Last visit', 'Booked ahead'], 2);
-  for (const a of j.accounts) row(['`' + a.id + '`', cityName[a.city], a.people, a.clinicians, a.records, ...ALL.map(x => dot(a.by_kind[x])), a.first_visit, a.last_visit, dot(a.upcoming)]);
+  for (const a of j.accounts) row(['`' + a.id + '`', cityName[a.city], a.people, a.clinicians, a.records, ...ALL.map(x => dot(a.by_kind[x])), ...(a.signed_up ? [a.first_visit, a.last_visit] : ['not signed up', '.']), dot(a.upcoming)]);
   L.push('', '## By account and month (records)', '', 'Columns are the months from ' + months[0] + ' to ' + months[months.length - 1] + '; a dot is a month without a record.', '');
   head(['Account', ...months.map((m, i) => (i === 0 || m.endsWith('-01') ? m : m.slice(5)))]);
   for (const a of j.accounts) row(['`' + a.id + '`', ...months.map(m => dot(a.by_month[m]))]);

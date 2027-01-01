@@ -1396,13 +1396,19 @@
                       "plans",
                       "listing"
                     ]
+                  },
+                  "unconfirmed": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "How many of these carriers no plan directory or listing confirms: the network is Visitwise's own."
                   }
                 },
                 "required": [
                   "carriers",
                   "more_count",
                   "carrier_count",
-                  "source"
+                  "source",
+                  "unconfirmed"
                 ],
                 "additionalProperties": false,
                 "description": "The listing line \"Accepts A, B, C + N more\". source plans: the carriers of the plans taken on the date, in name order. source listing: the carriers and \"+ N more\" the listing published, for a provider whose plan list is partial."
@@ -3201,13 +3207,19 @@
                 "plans",
                 "listing"
               ]
+            },
+            "unconfirmed": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "How many of these carriers no plan directory or listing confirms: the network is Visitwise's own."
             }
           },
           "required": [
             "carriers",
             "more_count",
             "carrier_count",
-            "source"
+            "source",
+            "unconfirmed"
           ],
           "additionalProperties": false,
           "description": "The \"Accepts\" line for today."

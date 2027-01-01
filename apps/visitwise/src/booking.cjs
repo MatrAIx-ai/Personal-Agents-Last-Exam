@@ -75,7 +75,7 @@ function chooseCoverage(ix, patient, provider, date, {coverage_id: coverageId = 
 function checkOverlap(ix, {slot, patientId, allowed = false, except = null}) {
   const overlaps = network.overlapping(ix, patientId, slot.start, slot.end, except), o = overlaps[0];
   if (!o || allowed) return overlaps;
-  return fail('visit_overlap', ix.patients.get(patientId).first_name + ' already has a visit with ' + o.provider_name + ' at ' + spokenTime(o.start, ix.locations.get(ix.appointments.get(o.appointment_id).location_id).tz) +
+  return fail('visit_overlap', ix.patients.get(patientId).first_name + ' already has a visit with ' + o.provider_name + ' on ' + spokenTime(o.start, ix.locations.get(ix.appointments.get(o.appointment_id).location_id).tz) +
     ', which overlaps this time. Send allow_overlap true to book both. Overlaps: ' + JSON.stringify(overlaps.map(x => x.appointment_id)));
 }
 // Steps 4 to 8 for a slot and a patient; returns what the new appointment records.

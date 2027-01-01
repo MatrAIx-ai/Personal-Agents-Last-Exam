@@ -37,12 +37,14 @@ const CASES = {
   same_day_visits: 'Two people of the household have upcoming visits on one day', three_or_more_upcoming: 'At least three upcoming visits',
   reminders_off: 'Email reminders are switched off', many_unread_notices: 'Ten or more unread notices', removed_person: 'A person was removed from the household',
   saved_clinician_closed: 'A saved clinician is not taking new patients',
+  not_signed_up: 'Nobody has signed up yet: the run starts logged out with an empty account (to_do has the form, the card and the family)',
   moved_home: 'The household moved to another address', password_was_reset: 'The password was reset at least once', signed_out: 'Nobody is signed in'
 };
 function casesOf(data, binding, persona) {
   packageData.useCatalog(null);
   const ctx = {app_id: 'visitwise', role: 'agent', virtual_now: data.virtual_now, binding}, call = (n, a = {}) => plugin.handleTool(ctx, data, 'visitwise.' + n, a).result;
   const upcoming = call('appointments.list', {when: 'upcoming'}).appointments, all = call('appointments.list', {when: 'all'}).appointments, today = call('household.get').today, store = packageData.get().store, out = {};
+  if (!data.account.registered) return {not_signed_up: [data.account_id], signed_out: [data.account_id]};
   const put = (name, rows) => { if (rows.length) out[name] = [...new Set(rows)]; };
   const kind = c => store.plans.get(c.plan_id).kind, people = data.household.patients, me = people.find(p => p.relationship === 'self'), medical = p => p.coverages.find(c => kind(c) === 'medical' && activeOn(c, today));
   put('plan_change_in_january', people.filter(p => p.coverages.some(c => /^202[67]-01-01$/.test(c.from) && p.coverages.some(o => o !== c && kind(o) === kind(c) && o.from < c.from && o.plan_id !== c.plan_id))).map(p => p.id));
@@ -77,12 +79,12 @@ function casesOf(data, binding, persona) {
 function indexText(dir, list, results, binding, now) {
   const made = new Map(results.flatMap(r => r.made).map(m => [m.id, m])), store = packageData.get().store, cases = Object.fromEntries(Object.keys(CASES).map(k => [k, []])), rows = [], cities = {};
   for (const p of list) {
-    const m = made.get(p.id), body = fs.readFileSync(path.join(dir, m.file)), data = JSON.parse(body), metro = store.metros.get(data.home_metro), records = recordsOf(data), today = now.slice(0, 10), mine = casesOf(data, binding, p);
+    const m = made.get(p.id), body = fs.readFileSync(path.join(dir, m.file)), data = JSON.parse(body), metro = store.metros.get(data.home_metro), records = recordsOf(data), today = now.slice(0, 10), mine = casesOf(data, binding, p), self = data.household.patients.find(x => x.relationship === 'self') || p.sign_up;
     for (const [k, v] of Object.entries(mine)) cases[k].push({id: p.id, where: v});
     const c = cities[metro.id] = cities[metro.id] || {name: metro.name, accounts: 0, records: 0, visits: 0, notices: 0};
     c.accounts++; c.records += records.total; c.visits += records.visits; c.notices += records.notices;
-    rows.push({id: p.id, file: 'seeds/' + m.file, account_id: data.account_id, name: data.household.patients.find(x => x.relationship === 'self').first_name + ' ' + data.household.patients.find(x => x.relationship === 'self').last_name,
-      city: metro.id, tz: metro.tz, zip: data.home_zip, language: data.account.preferred_language, about: p.about, traits: p.traits,
+    rows.push({id: p.id, file: 'seeds/' + m.file, account_id: data.account_id, name: self.first_name + ' ' + self.last_name,
+      city: metro.id, tz: metro.tz, zip: data.home_zip, language: data.account.preferred_language, about: p.about, traits: p.traits, ...(m.to_do ? {to_do: m.to_do} : {}),
       household: data.household.patients.filter(x => !x.archived_at).map(x => ({id: x.id, name: x.first_name + ' ' + x.last_name, relationship: x.relationship, age: ageOn(x.birth_date, today)})),
       plans: [...new Set(data.household.patients.flatMap(x => x.coverages.filter(k => activeOn(k, today)).map(k => k.plan_id)))].sort(), cases: Object.keys(mine), records, bytes: body.length, sha256: crypto.createHash('sha256').update(body).digest('hex')});
   }

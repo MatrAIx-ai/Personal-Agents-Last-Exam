@@ -335,7 +335,7 @@ module.exports = [
     251023 me doc new-patient-visit "Liver test for the new medicine, and I need a regular doctor."
     251120 me skin follow-up-visit "Skin is quieter, scalp is not." a:"Scalp"
     = 251212 plan me market 2026-01-01
-    260115 me skin follow-up-visit b40 x20d:cost "Scalp." a:"Scalp"
+    260115 me skin follow-up-visit b40 oldplan x20d:cost "Scalp." a:"Scalp"
     260212 me skin2 psoriasis "New dermatologist because of the new plan." a:"Scalp and hands"
     260226 me joints follow-up-visit "Six months on the weekly pill."
     260409 me skin2 follow-up-visit "Scalp treatment, eight weeks." a:"Scalp"

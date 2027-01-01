@@ -22,7 +22,7 @@ function coverageView(ix, patient, coverage) {
 const HISTORY_LABELS = {
   booked: 'Booked', rescheduled: 'Rescheduled', cancelled_by_patient: 'Canceled', cancelled_by_practice: 'Canceled',
   moved_by_practice: 'Moved to another time', completed: 'Visit completed', no_show: 'Recorded as a missed visit',
-  intake_updated: 'Intake answers updated', coverage_updated: 'Insurance updated', reminder_sent: 'Reminder sent', plan_changed: 'Plan may no longer be in network'
+  intake_updated: 'Intake answers updated', coverage_updated: 'Insurance updated', reminder_sent: 'Reminder sent', plan_changed: 'No longer listed for your plan'
 };
 // What a scenario event did never came from the real office it concerns, so these rows name no one: they say what
 // Visitwise has on record.

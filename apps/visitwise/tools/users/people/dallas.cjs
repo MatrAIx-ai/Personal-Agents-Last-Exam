@@ -101,7 +101,7 @@ module.exports = [
 {
   id: 'preston-aldenham', zip: '75225', town: 'Dallas', street: '4306 Greenbriarwick Ln', area: '214', since: '2025-02-27 06:15',
   about: 'Preston (57) runs a logistics company, wakes at five, and treats his blood pressure like a quarterly target. Four numbers-driven visits a year, a colonoscopy, a stress test before a climb in Peru, and an assistant who moves everything twice.',
-  traits: ['executive', 'blood pressure as a target', 'five in the morning', 'assistant moves his visits', 'travel shots for a climb', 'edited review'],
+  traits: ['executive', 'blood pressure as a target', 'five in the morning', 'assistant moves his visits', 'travel shots for a climb', 'edited review', 'his urologist no longer listed for his plan from January'],
   people: 'me Preston Aldenham 1969-06-02 m ; glasses ; dental "Within 6 months" ; colonoscopy ; meds "Olmesartan 20 mg." ; meds "2025-06-17" "Olmesartan 40 mg, rosuvastatin 10 mg."',
   plans: 'me uhc 2015-01-01 ; me dental 2015-01-01',
   care: `
@@ -139,12 +139,13 @@ module.exports = [
     261124 me teeth dental-cleaning x2d:conflict "Cleaning."
     261208 me teeth dental-cleaning "Cleaning."
     261221 me doc follow-up-visit b30 mv12d>261222 "Q4."
-    270119 me water prostate-check b45 "Yearly check."`
+    270119 me water prostate-check b45 "Yearly check."
+    = 261211 drop water uhc 2027-01-01`
 },
 {
   id: 'mavis-tolliver', weekdays: ['tue', 'thu'], zip: '75216', town: 'Dallas', street: '2744 Honeylocust Quarry Dr', area: '214', since: '2025-01-27 11:20',
   about: 'Mavis (74) has rheumatoid arthritis in every finger and types with a pencil eraser. A visit to her rheumatologist every eight weeks, a new shoulder in October 2025, and a church van that takes her on Tuesdays and Thursdays.',
-  traits: ['rheumatoid arthritis', 'medicine visits every eight weeks', 'shoulder replacement', 'Tuesdays and Thursdays with the church van', 'Medicare', 'plan no longer taken from January'],
+  traits: ['rheumatoid arthritis', 'medicine visits every eight weeks', 'shoulder replacement', 'Tuesdays and Thursdays with the church van', 'Medicare'],
   people: 'me Mavis Tolliver 1952-08-05 f ; glasses ; allergies ; dental "More than a year ago" ; meds "Methotrexate once a week, folic acid, prednisone 5 mg." ; meds "2025-06-10" "Methotrexate once a week, folic acid, tocilizumab infusion every month."',
   plans: 'me medicare 2017-08-01',
   care: `
@@ -181,8 +182,7 @@ module.exports = [
     260929 me joints follow-up-visit "Eight-week visit."
     261020 me doc flu-shot "Flu shot."
     261124 me joints follow-up-visit "Eight-week visit."
-    270119 me joints follow-up-visit b50 "Eight-week visit."
-    = 261210 drop joints medicare 2027-01-15`
+    270119 me joints follow-up-visit b50 "Eight-week visit."`
 },
 {
   id: 'heather-quarterman', zip: '75218', town: 'Dallas', street: '9946 Lakegrovequill Dr', area: '469', since: '2025-01-22 20:40',

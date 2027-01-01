@@ -49,7 +49,7 @@ module.exports = [
 {
   id: 'elise-deshmukh', zip: '92130', town: 'San Diego', street: '5411 Torreyquill Way', area: '858', since: '2025-01-16 12:35',
   about: 'Elise (37) and Rohan (39) both work in biotech and split daycare plagues by whose experiment can wait. Arjun started daycare at one, in January 2025, and brought everything home: seven sick visits in a year, then hardly any.',
-  traits: ['first year of daycare', 'seven sick visits in one year', 'parents alternate', 'same-day bookings', 'graphs and data', 'saved three pediatricians before choosing'],
+  traits: ['first year of daycare', 'seven sick visits in one year', 'parents alternate', 'same-day bookings', 'graphs and data', 'saved three pediatricians before choosing', 'the pediatrician no longer listed for the plan from January'],
   people: `
     me Elise Deshmukh 1989-02-23 f ; dental "Within 6 months" ; glasses
     roh Rohan Deshmukh 1987-08-07 m spouse ; allergies ; dental "Within 6 months"
@@ -93,7 +93,8 @@ module.exports = [
     261013 arj kid flu-shot "Flu shot."
     261020 me doc flu-shot "Flu shot."
     261020 roh docR flu-shot "Flu shot."
-    270112 arj kid annual-pediatric-checkup b32 "Three-year checkup."`
+    270112 arj kid annual-pediatric-checkup b32 "Three-year checkup."
+    = 261214 drop kid aetna 2027-01-01`
 },
 {
   id: 'gil-sandoval', weekdays: ['tue'], zip: '92107', town: 'San Diego', street: '4923 Kelpwick Ave', area: '619', since: '2025-02-06 07:20',
@@ -357,7 +358,7 @@ module.exports = [
 {
   id: 'walter-szymanski', zip: '92120', town: 'San Diego', street: '6415 Granitewick Ave', area: '619', since: '2025-01-15 08:15',
   about: 'Walter (76) is a retired machinist with an irregular heart. A pacemaker in March 2025, its checks every six months, and a blood thinner that decides whether anyone may touch his teeth or his knee. His wife Helen drives; the account is his.',
-  traits: ['irregular heartbeat', 'pacemaker in 2025', 'Original Medicare', 'every other office asks about his blood thinner', 'keeps carbon copies', 'plan no longer taken by one doctor'],
+  traits: ['irregular heartbeat', 'pacemaker in 2025', 'Original Medicare', 'every other office asks about his blood thinner', 'keeps carbon copies'],
   people: 'me Walter Szymanski 1950-10-12 m ; glasses ; allergies ; colonoscopy ; dental "Within 6 months" ; meds "Warfarin, digoxin." ; meds "2025-04-08" "Apixaban 5 mg twice a day, metoprolol 25 mg."',
   plans: 'me medicare 2015-10-01',
   care: `
@@ -395,7 +396,6 @@ module.exports = [
     261117 me lungs shortness-of-breath mv3d>261124 "Out of breath on the hill."
     261208 me heart follow-up-visit "Breathing test was fine, so is it the heart?"
     270119 me lungs follow-up-visit b48 "Two months on."
-    = 261214 drop lungs medicare 2027-01-01
     270413 me beat pacemaker-check b115 "Six-month check."`
 },
 {

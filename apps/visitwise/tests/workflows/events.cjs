@@ -126,14 +126,14 @@ test('provider.plan_dropped: the plan ends on the date; a booked visit after it 
   const after = f.call(T('appointments.get'), {appointment_id: 'appt-0004'}).appointment;
   assert.deepEqual([after.status, after.out_of_network_after_change, after.slot_id], ['booked', true, before.slot_id]);
   // Visitwise says what it has on record, and attributes the change to no one.
-  assert.deepEqual(after.history.at(-1), {at: '2026-12-19T09:30:00-08:00', action: 'plan_changed', by: 'visitwise', label: 'Plan may no longer be in network',
-    by_kind: 'record', by_label: 'Visitwise records', text: 'Plan may no longer be in network'});
+  assert.deepEqual(after.history.at(-1), {at: '2026-12-19T09:30:00-08:00', action: 'plan_changed', by: 'visitwise', label: 'No longer listed for your plan',
+    by_kind: 'record', by_label: 'Visitwise records', text: 'No longer listed for your plan'});
   assert.equal(f.call(T('appointments.get'), {appointment_id: early.appointment.id}).appointment.out_of_network_after_change, false);
   const notices = f.call(T('notices.list'), {appointment_id: 'appt-0004'}).notices.filter(n => n.kind === 'plan_changed');
   assert.equal(notices.length, 1);
   const n = notices[0];
   assert.deepEqual([n.recipient_person_id, n.created_at, n.title], [HOLDER, '2026-12-19T09:30:00-08:00', 'Plan change for an upcoming visit']);
-  assert.equal(n.body, 'Our records show that Sunmesa HMO Bronze may no longer be accepted by Dr. Wenqi Tsao from December 25, 2026. ' +
+  assert.equal(n.body, 'Dr. Wenqi Tsao is no longer listed on Visitwise for your plan, Sunmesa HMO Bronze, from December 25, 2026. ' +
     'Mia\'s visit on Sat, Dec 26, 2026 at 10:00 AM PT stays booked. Please check with your plan before the visit.');
   assert.ok(!/Cedarline|says/.test(n.title + n.body), 'nothing is attributed to the practice');
   assert.ok(!/sick|well-child|intake/i.test(n.body), 'no visit reason or intake in the notice');
@@ -169,5 +169,10 @@ test('provider.plan_dropped: refusals, a change on the first day of a record, an
   const valid = compile(require('../../schemas/events.schema.json'), require('node:path').resolve(__dirname, '..', '..', 'schemas'));
   assert.ok(valid(dropped({})));
   assert.ok(!valid({...dropped({}), payload: {provider_id: 'prv-003', plan_id: 'sunmesa-hmo-bronze'}}));
-  for (const e of require('../../examples/events.json')) assert.ok(valid(e), e.event_id);
+  const real = fixture({packaged: true});
+  for (const e of require('../../examples/events.json')) {
+    assert.ok(valid(e), e.event_id);
+    // What a directory publishes about a real clinician is not for an example to end.
+    if (e.operation === T('provider.plan_dropped')) assert.equal(real.call(T('providers.get'), {provider_id: e.payload.provider_id}).accepted_plans.find(a => a.plan_id === e.payload.plan_id).source, 'synthetic', e.event_id);
+  }
 });

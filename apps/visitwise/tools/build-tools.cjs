@@ -183,7 +183,7 @@ const catalogProvider = obj({...provider.properties,
   listed_since: nullable(date), bio: nullable(str(1, 3000))
 }, ['id', 'source', 'first_name', 'last_name', 'display_name', 'credential', 'gender', 'photo', 'specialty_ids', 'primary_specialty_id',
   'telehealth', 'visit_types', 'languages', 'bio', 'practice_id', 'location_ids', 'visit_reason_ids', 'accepting_new', 'accepted_plans',
-  'fill_rate', 'review_summary']);
+  'fill_rate', 'review_summary', 'sees_children']);
 const catalogException = {oneOf: [obj({...closedException.properties,
   provider_id: describe(nullable(id), 'null = every clinician of the metro (a public holiday).')}, closedException.required), extraException]};
 const catalogMetro = {
@@ -498,7 +498,7 @@ const searchFilters = obj({
     place: nullable(label), carrier: nullable(label), hospital: nullable(label), practice: nullable(label)})
 });
 const acceptsLine = describe(obj({carriers: arr(str(1, 120), 3), more_count: int(0), carrier_count: int(0),
-  source: oneOfValues('plans', 'listing')}), 'The listing line "Accepts A, B, C + N more". source plans: the carriers of the ' +
+  source: oneOfValues('plans', 'listing'), unconfirmed: describe(int(0), 'How many of these carriers no plan directory or listing confirms: the network is Visitwise\'s own.')}), 'The listing line "Accepts A, B, C + N more". source plans: the carriers of the ' +
   'plans taken on the date, in name order. source listing: the carriers and "+ N more" the listing published, for a provider ' +
   'whose plan list is partial.');
 const searchResult = obj({

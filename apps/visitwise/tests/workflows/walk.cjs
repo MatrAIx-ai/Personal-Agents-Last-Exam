@@ -37,7 +37,7 @@ test('a name two cities have means the one at home, and the answer says which ot
   f.call(T('account.update'), {home_zip: '85016'});
   assert.equal(search(f, {city: 'Glendale'}).place.metro.id, 'phoenix');
   // At home in neither: the choices, never a guess.
-  f.call(T('account.update'), {home_zip: '60614'});
+  f.call(T('account.update'), {home_zip: '19103'});
   assert.match(refuses(f, () => search(f, {city: 'Glendale'}), 'ambiguous_place').message, /Glendale, CA \(metro la\)/);
 });
 
@@ -50,6 +50,9 @@ test('other spellings and neighborhoods without an office are found, each in its
   assert.equal(search(g, {city: 'Arcadia'}).place.label, 'Arcadia, AZ', 'a Phoenix patient stays in Phoenix');
   const typed = f.call(T('search.suggest'), {query: 'arca'}).places;
   assert.deepEqual(typed.map(p => [p.name, p.metro_id, p.within]), [['Arcadia', 'la', null], ['Arcadia', 'phoenix', 'Phoenix']], 'home first');
+  const real = fixture({packaged: true}), names = query => real.call(T('search.suggest'), {query}).places.map(p => p.name + ', ' + p.state);
+  assert.deepEqual([names('glendale')[0], names('pasadena')[0]], ['Glendale, CA', 'Pasadena, CA'], 'the name itself before longer ones, and towns before neighborhoods');
+  for (const [nick, metro] of [['LA', 'la'], ['NYC', 'nyc'], ['Philly', 'philadelphia']]) assert.deepEqual(search(real, {city: nick, specialty_id: 'dentists'}).place, search(real, {metro, specialty_id: 'dentists'}).place, nick + ' is the whole city area');
 });
 
 test('everyday words lead to the specialty or the visit reason they mean', () => {

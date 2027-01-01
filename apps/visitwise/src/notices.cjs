@@ -103,7 +103,7 @@ const reminder = (ix, ctx, data, a, hours) => {
 const planDropped = (ix, ctx, data, a, {plan, effectiveFrom}) => {
   const w = words(ix, data, a);
   return write(ctx, ix, data, {kind: 'plan_changed', appointment: a, title: 'Plan change for an upcoming visit',
-    body: 'Our records show that ' + plan.name + ' may no longer be accepted by ' + w.provider + ' from ' + spokenDate(effectiveFrom) + '. ' + w.whose +
+    body: w.provider + ' is no longer listed on Visitwise for your plan, ' + plan.name + ', from ' + spokenDate(effectiveFrom) + '. ' + w.whose +
       ' visit on ' + w.when + ' stays booked. Please check with your plan before the visit.'});
 };
 const passwordReset = (ix, ctx, data) => write(ctx, ix, data, {kind: 'password_reset', recipient: data.household.account_holder_person_id,

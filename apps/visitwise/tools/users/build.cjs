@@ -18,6 +18,7 @@ const {persona} = require('./parse.cjs');
 const {planTable, WISH} = require('./plans.cjs');
 const {choose} = require('./choose.cjs');
 const {live, slugOf, personId} = require('./live.cjs');
+const NEWCOMERS = require('./people/newcomers.cjs');
 const packageData = require('../../src/data.cjs');
 
 const ROOT = path.join(__dirname, '..', '..'), NOW = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'clock.json'), 'utf8')).virtual_now;
@@ -26,13 +27,19 @@ const peopleFile = city => path.join(__dirname, 'people', city + '.cjs');
 
 function personas(city) {
   const list = [...(city === 'la' ? require(peopleFile('default')) : []), ...(fs.existsSync(peopleFile(city)) ? require(peopleFile(city)) : [])];
-  const used = new Set();
-  return list.map((p, i) => {
+  const used = new Set(), next = (p, i) => {
     let phone = p.phone;
     for (let n = 1 + (i * 17 + CITIES.indexOf(city) * 7) % 99; !phone || used.has(phone); n = n % 99 + 1) phone = '(' + p.area + ') 555-01' + String(n).padStart(2, '0');
     used.add(phone);
-    return persona({...p, city, phone});
-  });
+    return phone;
+  };
+  return [...list.map((p, i) => persona({...p, city, phone: next(p, i)})), ...NEWCOMERS.filter(p => p.city === city).map((p, i) => ({...p, newcomer: true, phone: next(p, list.length + i), actions: [], visits: [], people: [{key: 'me', first: p.sign_up.first_name, last: p.sign_up.last_name}]}))];
+}
+// The account of somebody who has not signed up: the person is known to the run, and nothing else is.
+function unsigned(p) {
+  const nothing = {email: null, phone: null, address: null, preferred_language: null, created_at: null, password_updated_at: null};
+  return {schema: 'visitwise.seed.v3', seed_id: p.id, account_id: 'acct-' + p.id, virtual_now: NOW, home_metro: p.city, home_zip: p.zip, account: {registered: false, ...nothing}, session: {signed_in: false, since: null},
+    household: {account_holder_person_id: personId(p.people[0]), patients: []}, saved: [], appointments: [], fees: [], notices: [], reviews: []};
 }
 const everyone = () => CITIES.flatMap(c => personas(c));
 function bindingOf(list) {
@@ -60,6 +67,11 @@ function text(data) {
   return '{\n' + parts.join(',\n') + '\n}\n';
 }
 
+// What a newcomer has in hand for the first hour: the sign-up form, the insurance card and the family.
+function toDo(p, table, home) {
+  home(p.zip);
+  return {sign_up: {...p.sign_up, home_zip: p.zip, phone: p.phone}, insurance: {plan_id: table[p.plan.key], member_id: p.plan.member_id, group_number: p.plan.group_number}, family: p.family};
+}
 function buildCity(city, only, out, binding) {
   const store = packageData.get().store, index = store.index, part = store.part(city), metro = store.metros.get(city), table = planTable(index, [...part.providers.values()]), report = [], usage = new Map(), zcta = packageData.get().zcta;
   const home = zip => { const z = zcta.get(zip); if (!z || z.metro_id !== city) throw Error(zip + ' is not a ZIP of ' + city); return z; };
@@ -67,14 +79,14 @@ function buildCity(city, only, out, binding) {
   for (const p of personas(city)) {
     let data, chosen;
     try {
-      chosen = choose(p, ctx, usage);
+      chosen = p.newcomer ? {roles: {}} : choose(p, ctx, usage);
       if (only && !only.includes(p.id)) continue;
-      ({data} = live(p, ctx, chosen, NOW));
+      data = p.newcomer ? unsigned(p) : live(p, ctx, chosen, NOW).data;
     } catch (e) { failed.push(e.message + (/^\S+( at| has|:)/.test(e.message) ? '' : '\n' + e.stack)); continue; }
     const file = p.file || path.join('users', city, p.id + '.json'), target = path.join(out, file), body = text(data);
     fs.mkdirSync(path.dirname(target), {recursive: true});
     fs.writeFileSync(target, body);
-    made.push({id: p.id, file: file.split(path.sep).join('/'), city, bytes: Buffer.byteLength(body), sha256: crypto.createHash('sha256').update(body).digest('hex'), about: p.about, traits: p.traits, visits: data.appointments.length,
+    made.push({id: p.id, file: file.split(path.sep).join('/'), city, bytes: Buffer.byteLength(body), sha256: crypto.createHash('sha256').update(body).digest('hex'), about: p.about, traits: p.traits, ...(p.newcomer ? {to_do: toDo(p, table, home)} : {}), visits: data.appointments.length,
       roles: Object.fromEntries(Object.entries(chosen.roles).map(([k, r]) => [k, r.provider.display_name + ' (' + r.provider.specialty_label + ', ' + r.miles.toFixed(1) + ' mi)']))});
   }
   if (failed.length) { console.error(failed.join('\n')); process.exit(1); }

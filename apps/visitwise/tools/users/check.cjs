@@ -51,6 +51,15 @@ function checkAll() {
     if (row.bytes !== body.length || row.sha256 !== crypto.createHash('sha256').update(body).digest('hex')) say(id, 'index.json has another size or hash');
     if (JSON.stringify(row.records) !== JSON.stringify(records)) say(id, 'index.json has other record counts');
     if (JSON.stringify(row.cases) !== JSON.stringify(Object.keys(casesOf(data, binding, {actions: row.cases.includes('moved_home') ? [{verb: 'address'}] : []})))) say(id, 'index.json lists other cases');
+    // somebody who has not signed up: an empty account, and what they will type is as invented as everyone else's
+    if (!data.account.registered) {
+      const {sign_up: form, family} = row.to_do;
+      if (records.total || records.notices || data.household.patients.length || data.session.signed_in) say(id, 'has not signed up, and is not empty');
+      once('phone', form.phone, id); once('email', form.email, id);
+      for (const p of [form, ...family]) once('name', p.first_name + ' ' + p.last_name, id);
+      if (!/^\(\d{3}\) 555-01\d\d$/.test(form.phone) || !/@example\.com$/.test(form.email) || !store.plans.has(row.to_do.insurance.plan_id)) say(id, 'what is to be typed is not the reserved kind');
+      continue;
+    }
     if (!LARGE.has(id) && (records.total < LEAST || records.total > MOST)) say(id, records.total + ' records, outside ' + LEAST + ' to ' + MOST);
     // people and contacts
     once('phone', data.account.phone, id); once('email', data.account.email, id); once('street', data.account.address.street, id);
@@ -123,7 +132,7 @@ module.exports = {checkAll};
 if (require.main === module) {
   const {wrong, rows, pairs, general, visitsAll, weekday, simulated, index} = checkAll(), sorted = (k, f = x => x) => rows.map(r => f(r[k])).sort((a, b) => a - b), stat = l => l[0] + ' / ' + l[Math.floor(l.length / 2)] + ' / ' + l[l.length - 1];
   for (const w of wrong) console.log('WRONG ' + w);
-  console.log(rows.length + ' accounts, ' + rows.reduce((n, r) => n + r.records.total, 0) + ' records (min / median / max ' + stat(sorted('records', r => r.total)) + '), ' + visitsAll + ' visits (' + stat(sorted('visits')) + '), notices ' + stat(sorted('records', r => r.notices)) + ', unread ' + stat(sorted('unread')) + ', clinicians per account ' + stat(sorted('clinicians')) +
+  console.log(rows.length + ' accounts in use and ' + (index.accounts.length - rows.length) + ' of people who have not signed up, ' + rows.reduce((n, r) => n + r.records.total, 0) + ' records (min / median / max ' + stat(sorted('records', r => r.total)) + '), ' + visitsAll + ' visits (' + stat(sorted('visits')) + '), notices ' + stat(sorted('records', r => r.notices)) + ', unread ' + stat(sorted('unread')) + ', clinicians per account ' + stat(sorted('clinicians')) +
     ', visits in 2025 ' + stat(sorted('first2025')) + ', median days booked ahead ' + stat(sorted('lead', l => l[Math.floor(l.length / 2)])) + ', general consultations ' + general + ', accounts with a practice-side change ' + simulated.length);
   console.log('visits from Monday to Sunday: ' + weekday.slice(1).join(' '));
   console.log('cases: ' + Object.entries(index.cases).map(([k, v]) => k + ' ' + v.length).join(', '));

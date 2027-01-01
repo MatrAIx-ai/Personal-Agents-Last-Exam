@@ -41,6 +41,11 @@ function checkSeed(file, {binding = read(bindingFor(file))} = {}) {
   for (const a of visits) for (const h of a.history) need(h.by_kind !== 'other' && !/_/.test(h.text), a.id + ' has a history line without wording: ' + h.text);
   // Nobody reading their own messages is told that what happened to them is made up; the About page and the Terms say it once.
   for (const t of [...seed.notices.map(n => n.title + ' ' + n.body), ...visits.flatMap(a => a.history.map(h => h.text))]) need(!/simulat|scenario|synthetic|demonstration|made.up/i.test(t), 'talks about the simulation: ' + t);
+  // A plan the directories publish for a clinician is theirs until a directory says otherwise: only a link of our own may end in a story.
+  for (const c of seed.provider_changes || []) {
+    const link = c.kind === 'plan_dropped' && call('providers.get', {provider_id: c.provider_id}).accepted_plans.find(x => x.plan_id === c.plan_id);
+    need(!link || link.source === 'synthetic', c.provider_id + ' drops ' + c.plan_id + ', which is a published link');
+  }
   const count = {};
   for (const a of visits) count[a.status] = (count[a.status] || 0) + 1;
   return {seed_id: seed.seed_id, metro: seed.home_metro, bytes: Buffer.byteLength(text), records: plugin.records(seed).length, patients: seed.household.patients.length, visits: count};

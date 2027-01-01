@@ -9,7 +9,7 @@ const {replay} = require('./replay.cjs');
 
 const root = path.resolve(__dirname, '..', '..');
 const read = file => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
-const NOW = read('fixtures/clock.json').initial_time, HUI = 'pat-001', HAORAN = 'pat-002', MIA = 'pat-003', LEO = 'pat-004', PED = 'prv-z12637', PCP = 'prv-z601676';
+const NOW = read('fixtures/clock.json').initial_time, HUI = 'pat-001', HAORAN = 'pat-002', MIA = 'pat-003', LEO = 'pat-004', PED = 'prv-z12637', PCP = 'prv-z601676', SECOND = 'prv-1689201543';   // SECOND: the plan link is ours, so an example may end it
 const person = (n, first, birth, sex, relationship, coverages) => ({id: 'pat-00' + n, person_id: 'person-patient-00' + n, first_name: first, last_name: 'Lin', birth_date: birth, sex, relationship,
   guardian_person_id: relationship === 'child' ? 'person-patient-001' : null, coverages});
 const cover = (id, member, from = '2025-01-01', to = null, plan = 'aetna-ppo') => ({id, plan_id: plan, member_id: member, group_number: 'GRP-20418', from, to});
@@ -49,10 +49,10 @@ const lateBy = new Date(Date.parse(flu.start) - 20 * 3600000).toISOString().repl
 r.at(lateBy).write('appointments.cancel', {appointment_id: flu.id, reason_code: 'schedule_conflict'});
 past('2026-11-12T19:00:00-08:00', {patient_id: MIA, provider_id: PED, visit_reason_id: 'immunization', from: '2026-11-20'});
 r.at('2026-11-28T10:20:00-08:00').write('saved.add', {provider_id: 'prv-z740118'});
-// Upcoming: Hui on Monday (inside the 48-hour window), Haoran on Wednesday or later, and Leo after the holidays.
+// Upcoming: Hui on Monday (inside the 48-hour window), Haoran on Wednesday or later, and Leo after the holidays, with another pediatrician.
 const soon = visit('2026-12-10T19:40:00-08:00', {patient_id: HUI, provider_id: PCP, visit_reason_id: 'follow-up-visit', from: '2026-12-21'});
 visit('2026-12-11T12:15:00-08:00', {patient_id: HAORAN, provider_id: PCP, visit_reason_id: 'flu-shot', from: '2026-12-22'});
-visit('2026-12-13T08:05:00-08:00', {patient_id: LEO, provider_id: PED, visit_reason_id: 'pediatric-follow-up', from: '2026-12-29'});
+visit('2026-12-13T08:05:00-08:00', {patient_id: LEO, provider_id: SECOND, visit_reason_id: 'pediatric-consultation', from: '2026-12-29'});
 r.remind(soon.id, 72);
 const data = r.finish(NOW, {readUntil: '2026-12-12T00:00:00-08:00'});
 fs.writeFileSync(path.join(root, 'fixtures/minimal.json'), JSON.stringify(data, null, 2) + '\n');

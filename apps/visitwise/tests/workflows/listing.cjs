@@ -119,9 +119,9 @@ test('accepts: the first three carriers of the plans taken on date_from, in name
   })});
   const rows = searchAll(f, {radius_miles: 50, date_from: '2026-12-19', date_to: '2027-01-01'}).rows, row = id => rows.find(r => r.provider.id === id);
   assert.deepEqual(row('prv-004').accepts, {carriers: ['Aster Health', 'Bayline Care', 'CobaltCare'], more_count: 2, carrier_count: 5,
-    source: 'plans'}, 'CobaltCare (two plans) counts once; Harborline and Zephyr are the 2 more; Sunmesa starts in 2027');
-  assert.deepEqual(row('prv-006').accepts, {carriers: ['CobaltCare'], more_count: 0, carrier_count: 1, source: 'plans'});
-  assert.deepEqual(row('prv-007').accepts, {carriers: ['Zephyr Health', 'Aster Health'], more_count: 6, carrier_count: 8, source: 'listing'},
+    unconfirmed: 2, source: 'plans'}, 'CobaltCare (two plans) counts once; Harborline and Zephyr are the 2 more; Sunmesa starts in 2027');
+  assert.deepEqual(row('prv-006').accepts, {carriers: ['CobaltCare'], more_count: 0, carrier_count: 1, unconfirmed: 1, source: 'plans'});
+  assert.deepEqual(row('prv-007').accepts, {carriers: ['Zephyr Health', 'Aster Health'], more_count: 6, carrier_count: 8, unconfirmed: 0, source: 'listing'},
     'the listed order and "+ 6 more"; the ended Harborline entry is left out');
   const profile7 = f.call(T('providers.get'), {provider_id: 'prv-007'});
   assert.deepEqual([profile7.accepts, profile7.insurance_more_count, profile7.accepted_carriers.map(a => [a.carrier_name, a.active_today])],

@@ -56,7 +56,8 @@ function neighborhoods(ix, part) {
   });
 }
 const inNeighborhood = (ix, key) => l => fold(ix.pkg.zcta.get(l.zip)?.neighborhood || '') === key;
-const isMetroName = (metro, key) => fold(metro.name) === key || fold(metro.name).replace(/ city$/, '') === key;
+const NICKNAMES = {la: ['la', 'l.a.'], nyc: ['nyc', 'ny', 'n.y.c.'], philadelphia: ['philly'], 'san-antonio': ['san antone']};
+const isMetroName = (metro, key) => fold(metro.name) === key || fold(metro.name).replace(/ city$/, '') === key || (NICKNAMES[metro.id] || []).includes(key);
 
 // What a name means inside one metro, the surest reading first: a town offices are in, a neighborhood or borough they are in,
 // the metro's own name, a row of data/places.json (towns, boroughs and neighborhoods of the city, by their names and other
@@ -126,7 +127,7 @@ function suggest(ix, text, metro, limit) {
   const key = fold(text).trim().replace(/,\s*[a-z]{2}$/, '');
   if (key.length < 2) return [];
   const rows = ix.pkg.places.filter(p => ix.store.metros.has(p.metro_id) && [p.name, ...p.aka].some(n => { const x = fold(n); return x.startsWith(key) || x.includes(' ' + key); }));
-  const KIND = {city: 0, borough: 0, neighborhood: 1}, rank = p => (p.metro_id === metro.id ? 0 : 10) + (fold(p.name).startsWith(key) ? 0 : 4) + KIND[p.kind];
+  const KIND = {city: 0, borough: 0, neighborhood: 1}, named = p => ([p.name, ...p.aka].some(n => fold(n) === key) ? 0 : fold(p.name).startsWith(key) ? 2 : 4), rank = p => (p.metro_id === metro.id ? 0 : 10) + named(p) + KIND[p.kind];   // at home first, then the exact name, then towns
   return rows.map((p, i) => ({p, i})).sort((a, b) => rank(a.p) - rank(b.p) || a.i - b.i).filter((x, i, all) => all.findIndex(y => y.p.name === x.p.name && y.p.metro_id === x.p.metro_id) === i)
     .slice(0, limit).map(({p}) => ({name: p.name, state: p.state, metro_id: p.metro_id, kind: p.kind, within: p.within, zip: p.zip}));
 }

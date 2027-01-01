@@ -128,22 +128,24 @@ const offers = (ix, p, reason) => facts(ix, p).reasons.has(reason.id);
 // The listing line "Accepts A, B, C + N more". Where the catalog has only the listing's carrier line (accepted_carriers and
 // insurance_more_count, set when the plan list is partial), the carriers taken on `date` in their listed order and the
 // published "N more"; otherwise the carriers of the plans taken on `date`, in name order, the first `shown` of them and
-// how many more there are.
+// how many more there are. `unconfirmed` counts the carriers of that line for which no plan directory or listing says so.
 function acceptsSummary(ix, p, date, shown = 3) {
   if (p.accepted_carriers) {
     const names = p.accepted_carriers.filter(a => activeOn(a, date)).map(a => ix.carriers.get(a.carrier_id)?.name).filter(Boolean);
     const more = p.insurance_more_count ?? 0;
     return {carriers: names.slice(0, shown), more_count: Math.max(0, names.length - shown) + more, carrier_count: names.length + more,
-      source: 'listing'};
+      source: 'listing', unconfirmed: 0};
   }
-  const carriers = new Map();
+  const carriers = new Map(), published = new Set();
   for (const a of p.accepted_plans) {
     if (!activeOn(a, date)) continue;
     const c = ix.carriers.get(ix.plans.get(a.plan_id)?.carrier_id);
-    if (c) carriers.set(c.id, c);
+    if (!c) continue;
+    carriers.set(c.id, c);
+    if ((a.source ?? 'published') === 'published') published.add(c.id);
   }
   const names = [...carriers.values()].sort((a, b) => fold(a.name).localeCompare(fold(b.name)) || (a.id < b.id ? -1 : 1)).map(c => c.name);
-  return {carriers: names.slice(0, shown), more_count: Math.max(0, names.length - shown), carrier_count: names.length, source: 'plans'};
+  return {carriers: names.slice(0, shown), more_count: Math.max(0, names.length - shown), carrier_count: names.length, source: 'plans', unconfirmed: carriers.size - published.size};
 }
 
 const neighborhoodOf = (ix, zip) => ix.pkg.zcta.get(zip)?.neighborhood || null;

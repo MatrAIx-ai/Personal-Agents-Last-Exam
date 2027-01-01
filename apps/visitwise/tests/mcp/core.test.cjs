@@ -223,7 +223,7 @@ test('mcp: change a visit through Core: reschedule once per request, cancel with
   let version = (await infra.call('env.snapshot')).version, n = 0;
   const write = async (name, args) => { const r = await agent.call('visitwise.' + name, {...args, request_id: 'w-' + (++n), expected_version: version}); if (r.status === 'committed') version = r.version; return r; };
   // Leo's visit after the holidays (appt-0017) moves to another open time of the same clinician.
-  const days = (await agent.call('visitwise.providers.availability', {provider_id: PED, date_from: '2027-01-04', date_to: '2027-01-15'})).days, slot = days.flatMap(d => d.slots).find(s => s.state === 'open');
+  const days = (await agent.call('visitwise.providers.availability', {provider_id: minimal.appointments.find(a => a.id === 'appt-0017').provider_id, date_from: '2027-01-04', date_to: '2027-01-15'})).days, slot = days.flatMap(d => d.slots).find(s => s.state === 'open');
   const hold = await write('slots.hold', {slot_id: slot.slot_id, patient_id: 'pat-004'}), args = {appointment_id: 'appt-0017', hold_id: hold.hold.hold_id, request_id: 'move', expected_version: version};
   const moved = await agent.call('visitwise.appointments.reschedule', args);
   assert.equal(moved.status, 'committed', JSON.stringify(moved).slice(0, 300));
@@ -301,7 +301,7 @@ test('mcp: an account at home in another city loads, and a 14-day search over a 
     assert.ok(r.total > 100, metro + ' ' + r.total);
   }
   const glendale = await agent.call('visitwise.search', {city: 'Glendale'});
-  assert.deepEqual([glendale.place.label, glendale.place.others.map(o => o.label).sort()], ['Glendale, AZ', ['Glendale, CA', 'Glendale, NY']], 'the one at home, and the others named');
+  assert.deepEqual([glendale.place.label, glendale.place.others.map(o => o.label).sort()], ['Glendale, AZ', ['Glendale, CA', 'Glendale, IL', 'Glendale, NY']], 'the one at home, and the others named');
   // Pasadena is near Los Angeles and near Houston, and not at home: the choices.
   assert.equal((await agent.call('visitwise.search', {city: 'Pasadena'})).status, 'ambiguous_place');
   assert.equal((await agent.call('visitwise.search', {city: 'Queens, NY'})).place.label, 'Queens, NY');

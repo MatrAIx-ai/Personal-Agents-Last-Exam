@@ -2,10 +2,10 @@
 
 Written by `tools/coverage.cjs`; do not edit. Every account was loaded on its own through the real Core and read back with the Agent's tools over MCP. Counts by account, month and kind together are in `accounts.json`.
 
-- 101 accounts in 10 cities, 206 people, 731 clinicians seen. The people are invented; the clinicians are the catalog's.
-- 3,483 records: 2,875 visits, 89 fees, 264 reviews, 208 saved clinicians, 33 plan changes, 14 family changes. Each account has 26 / 34 / 87 (min / median / max). The App's 8,067 notices about them are counted apart.
+- 103 accounts in 10 cities, 206 people, 733 clinicians seen. 2 of the accounts belong to people who have not signed up yet; those hold nothing. The people are invented; the clinicians are the catalog's.
+- 3,483 records: 2,875 visits, 89 fees, 264 reviews, 208 saved clinicians, 33 plan changes, 14 family changes. Each account in use has 26 / 34 / 87 (min / median / max). The App's 8,067 notices about them are counted apart.
 - Visits from 2025-01-13 to 2027-04-19; the clock starts at 2026-12-19T09:00:00-08:00. By status: 171 booked, 108 cancelled by patient, 3 cancelled by practice, 2,513 completed, 16 no show, 64 rescheduled.
-- Core loaded 12,045 objects in all (people and their plans, visits, fees, reviews, notices and saved clinicians); the files are 6,772,201 bytes.
+- Core loaded 12,045 objects in all (people and their plans, visits, fees, reviews, notices and saved clinicians); the files are 6,673,766 bytes.
 
 A record is counted under visits: the day of the visit; fees: the day the fee was recorded; reviews: the day the review was written; saved clinicians: the day the clinician was saved; plan changes: the day a plan was entered after sign-up; family changes: the day a person was added or removed. Dates are local to the account's city.
 
@@ -14,16 +14,16 @@ A record is counted under visits: the day of the visit; fees: the day the fee wa
 | City | Accounts | People | Records | Visits | Fees | Reviews | Saved clinicians | Plan changes | Family changes | Notices | Records per account | Clinicians seen |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | New York City | 10 | 22 | 384 | 314 | 17 | 24 | 25 | 3 | 1 | 851 | 35 / 39 / 43 | 73 |
-| Los Angeles | 11 | 23 | 430 | 358 | 9 | 37 | 22 | 4 | . | 1,004 | 31 / 34 / 87 | 79 |
-| Chicago | 10 | 24 | 323 | 267 | 8 | 23 | 21 | 3 | 1 | 755 | 28 / 34 / 37 | 67 |
+| Los Angeles | 11 | 23 | 430 | 358 | 9 | 37 | 22 | 4 | . | 1,004 | 31 / 34 / 87 | 80 |
+| Chicago | 11 | 24 | 323 | 267 | 8 | 23 | 21 | 3 | 1 | 755 | 28 / 34 / 37 | 68 |
 | Houston | 10 | 19 | 342 | 285 | 9 | 25 | 22 | 1 | . | 809 | 31 / 34 / 37 | 77 |
-| Phoenix | 10 | 18 | 360 | 295 | 6 | 31 | 17 | 8 | 3 | 840 | 26 / 34 / 54 | 75 |
+| Phoenix | 11 | 18 | 360 | 295 | 6 | 31 | 17 | 8 | 3 | 840 | 26 / 34 / 54 | 75 |
 | Philadelphia | 10 | 20 | 346 | 285 | 6 | 23 | 28 | 3 | 1 | 796 | 32 / 35 / 38 | 71 |
 | San Antonio | 10 | 24 | 325 | 272 | 8 | 27 | 14 | 3 | 1 | 768 | 28 / 32 / 36 | 74 |
 | San Diego | 10 | 20 | 319 | 265 | 5 | 26 | 21 | 1 | 1 | 737 | 28 / 32 / 39 | 74 |
 | Dallas | 10 | 17 | 321 | 256 | 8 | 27 | 24 | 2 | 4 | 716 | 27 / 32 / 39 | 72 |
 | San Jose | 10 | 19 | 333 | 278 | 13 | 21 | 14 | 5 | 2 | 791 | 28 / 34 / 38 | 69 |
-| **All** | 101 | 206 | 3,483 | 2,875 | 89 | 264 | 208 | 33 | 14 | 8,067 | 26 / 34 / 87 | 731 |
+| **All** | 103 | 206 | 3,483 | 2,875 | 89 | 264 | 208 | 33 | 14 | 8,067 | 26 / 34 / 87 | 733 |
 
 ## By month and kind
 
@@ -32,32 +32,32 @@ A record is counted under visits: the day of the visit; fees: the day the fee wa
 | 2025-01 | 24 | 20 | . | 1 | 3 | . | . | 93 | 18 |
 | 2025-02 | 105 | 82 | . | 7 | 16 | . | . | 262 | 53 |
 | 2025-03 | 145 | 119 | 2 | 10 | 11 | 1 | 2 | 350 | 67 |
-| 2025-04 | 146 | 107 | 4 | 12 | 23 | . | . | 316 | 67 |
-| 2025-05 | 126 | 99 | 4 | 12 | 9 | . | 2 | 296 | 63 |
+| 2025-04 | 146 | 107 | 4 | 12 | 23 | . | . | 317 | 67 |
+| 2025-05 | 126 | 99 | 4 | 12 | 9 | . | 2 | 295 | 63 |
 | 2025-06 | 156 | 124 | 3 | 14 | 13 | 1 | 1 | 359 | 75 |
 | 2025-07 | 117 | 98 | 3 | 11 | 5 | . | . | 298 | 62 |
-| 2025-08 | 124 | 96 | 2 | 16 | 7 | 2 | 1 | 272 | 53 |
-| 2025-09 | 154 | 120 | 4 | 16 | 13 | 1 | . | 390 | 77 |
-| 2025-10 | 235 | 199 | 7 | 18 | 11 | . | . | 546 | 90 |
+| 2025-08 | 124 | 96 | 2 | 16 | 7 | 2 | 1 | 273 | 53 |
+| 2025-09 | 154 | 120 | 4 | 16 | 13 | 1 | . | 391 | 77 |
+| 2025-10 | 235 | 199 | 7 | 18 | 11 | . | . | 544 | 90 |
 | 2025-11 | 145 | 121 | 1 | 8 | 13 | . | 2 | 359 | 78 |
 | 2025-12 | 103 | 82 | 2 | 10 | 2 | 7 | . | 209 | 62 |
-| 2026-01 | 133 | 108 | 3 | 12 | 8 | 1 | 1 | 343 | 76 |
-| 2026-02 | 159 | 132 | 4 | 12 | 10 | 1 | . | 393 | 78 |
-| 2026-03 | 191 | 152 | 4 | 22 | 7 | 4 | 2 | 425 | 89 |
-| 2026-04 | 178 | 142 | 5 | 15 | 13 | 2 | 1 | 412 | 86 |
-| 2026-05 | 141 | 117 | 3 | 11 | 9 | 1 | . | 352 | 75 |
-| 2026-06 | 158 | 124 | 12 | 16 | 3 | 3 | . | 343 | 81 |
-| 2026-07 | 116 | 103 | 5 | 5 | 3 | . | . | 309 | 62 |
-| 2026-08 | 121 | 106 | 4 | 7 | 3 | 1 | . | 294 | 67 |
+| 2026-01 | 133 | 108 | 3 | 12 | 8 | 1 | 1 | 345 | 76 |
+| 2026-02 | 159 | 132 | 4 | 12 | 10 | 1 | . | 388 | 78 |
+| 2026-03 | 191 | 152 | 4 | 22 | 7 | 4 | 2 | 427 | 89 |
+| 2026-04 | 178 | 142 | 5 | 15 | 13 | 2 | 1 | 416 | 86 |
+| 2026-05 | 141 | 117 | 3 | 11 | 9 | 1 | . | 350 | 75 |
+| 2026-06 | 158 | 124 | 12 | 16 | 3 | 3 | . | 341 | 81 |
+| 2026-07 | 116 | 103 | 5 | 5 | 3 | . | . | 311 | 62 |
+| 2026-08 | 121 | 106 | 4 | 7 | 3 | 1 | . | 293 | 67 |
 | 2026-09 | 129 | 110 | 2 | 11 | 4 | 1 | 1 | 361 | 83 |
-| 2026-10 | 185 | 164 | 4 | 9 | 8 | . | . | 448 | 89 |
-| 2026-11 | 153 | 125 | 8 | 5 | 10 | 4 | 1 | 356 | 83 |
+| 2026-10 | 185 | 164 | 4 | 9 | 8 | . | . | 447 | 89 |
+| 2026-11 | 153 | 125 | 8 | 5 | 10 | 4 | 1 | 357 | 83 |
 | 2026-12 | 89 | 75 | 3 | 4 | 4 | 3 | . | 281 | 58 |
 | 2027-01 | 114 | 114 | . | . | . | . | . | . | 84 |
 | 2027-02 | 28 | 28 | . | . | . | . | . | . | 25 |
 | 2027-03 | 6 | 6 | . | . | . | . | . | . | 6 |
 | 2027-04 | 2 | 2 | . | . | . | . | . | . | 2 |
-| **All** | 3,483 | 2,875 | 89 | 264 | 208 | 33 | 14 | 8,067 | 101 |
+| **All** | 3,483 | 2,875 | 89 | 264 | 208 | 33 | 14 | 8,067 | 103 |
 
 ## By city and month (records)
 
@@ -104,11 +104,11 @@ A record is counted under visits: the day of the visit; fees: the day the fee wa
 | `rafferty-doyle` | New York City | 1 | 8 | 42 | 32 | 3 | 4 | 2 | 1 | . | 89 | 2025-02-17 | 2027-01-04 | 2 |
 | `priyanka-sundaram` | New York City | 2 | 8 | 36 | 31 | . | 1 | 4 | . | . | 90 | 2025-01-23 | 2027-01-18 | 2 |
 | `concetta-scarpati` | New York City | 6 | 9 | 43 | 39 | 1 | 1 | 2 | . | . | 107 | 2025-01-27 | 2027-01-26 | 3 |
-| `yelena-zhuravleva` | New York City | 3 | 8 | 35 | 32 | . | 1 | 2 | . | . | 86 | 2025-02-21 | 2027-02-17 | 4 |
+| `yelena-zhuravleva` | New York City | 3 | 8 | 35 | 32 | . | 1 | 2 | . | . | 86 | 2025-02-21 | 2027-02-18 | 4 |
 | `stavros-kaloudis` | New York City | 1 | 5 | 36 | 27 | 4 | 2 | 3 | . | . | 72 | 2025-02-06 | 2027-01-15 | 2 |
 | `kwabena-frimpong` | New York City | 1 | 8 | 39 | 29 | 5 | 2 | 3 | . | . | 66 | 2025-09-15 | 2026-12-21 | 1 |
 | `default` | Los Angeles | 4 | 13 | 87 | 77 | 4 | 3 | 3 | . | . | 214 | 2025-02-18 | 2027-01-23 | 5 |
-| `dashiell-brandt` | Los Angeles | 1 | 6 | 39 | 30 | 1 | 4 | 1 | 3 | . | 85 | 2025-02-04 | 2027-02-15 | 2 |
+| `dashiell-brandt` | Los Angeles | 1 | 6 | 39 | 30 | 1 | 4 | 1 | 3 | . | 85 | 2025-02-04 | 2027-02-11 | 2 |
 | `rosaura-meza` | Los Angeles | 4 | 6 | 32 | 27 | . | 4 | 1 | . | . | 76 | 2025-03-22 | 2027-01-18 | 1 |
 | `myungsook-bang` | Los Angeles | 1 | 8 | 31 | 30 | . | 1 | . | . | . | 88 | 2025-01-27 | 2027-01-25 | 1 |
 | `armen-vardanyan` | Los Angeles | 2 | 7 | 34 | 29 | 1 | 1 | 3 | . | . | 81 | 2025-04-10 | 2027-02-08 | 3 |
@@ -128,6 +128,7 @@ A record is counted under visits: the day of the visit; fees: the day the fee wa
 | `xochitl-barrientos` | Chicago | 1 | 7 | 28 | 24 | . | 1 | 2 | 1 | . | 66 | 2025-03-12 | 2027-01-28 | 1 |
 | `latrice-goodwin` | Chicago | 6 | 6 | 37 | 32 | 2 | 1 | 2 | . | . | 90 | 2025-02-17 | 2027-03-08 | 1 |
 | `gordon-lisecki` | Chicago | 1 | 7 | 30 | 26 | . | 3 | 1 | . | . | 73 | 2025-02-10 | 2027-03-16 | 2 |
+| `wren-halloway` | Chicago | 0 | 0 | 0 | . | . | . | . | . | . | . | not signed up | . | . |
 | `adaeze-obi` | Houston | 5 | 9 | 36 | 30 | . | 2 | 4 | . | . | 86 | 2025-08-19 | 2027-01-19 | 1 |
 | `bich-dao` | Houston | 2 | 8 | 31 | 28 | . | 1 | 2 | . | . | 79 | 2025-02-03 | 2027-02-22 | 2 |
 | `rosalind-eubanks` | Houston | 1 | 9 | 36 | 32 | . | 1 | 3 | . | . | 92 | 2025-01-20 | 2027-01-25 | 1 |
@@ -148,6 +149,7 @@ A record is counted under visits: the day of the visit; fees: the day the fee wa
 | `yusuf-karagoz` | Phoenix | 1 | 9 | 30 | 26 | . | 1 | 3 | . | . | 74 | 2025-01-27 | 2027-02-22 | 2 |
 | `travis-mulcahy` | Phoenix | 2 | 9 | 41 | 35 | . | 6 | . | . | . | 101 | 2025-01-24 | 2027-01-22 | 2 |
 | `shoshana-feldbaum` | Phoenix | 1 | 8 | 26 | 24 | . | 1 | 1 | . | . | 68 | 2025-05-27 | 2027-04-19 | 2 |
+| `tobias-lindqvist` | Phoenix | 0 | 0 | 0 | . | . | . | . | . | . | . | not signed up | . | . |
 | `freya-tasdelen` | Philadelphia | 3 | 6 | 35 | 28 | . | 2 | 3 | 1 | 1 | 78 | 2025-02-24 | 2027-03-24 | 1 |
 | `nadia-petrosyan` | Philadelphia | 1 | 8 | 32 | 27 | . | 2 | 3 | . | . | 74 | 2025-01-24 | 2027-01-28 | 2 |
 | `augustus-wellborn` | Philadelphia | 1 | 6 | 35 | 29 | 1 | 1 | 3 | 1 | . | 83 | 2025-02-07 | 2027-01-21 | 2 |
@@ -169,19 +171,19 @@ A record is counted under visits: the day of the visit; fees: the day the fee wa
 | `buck-ledbetter` | San Antonio | 1 | 6 | 36 | 25 | 3 | 5 | 3 | . | . | 70 | 2025-03-03 | 2027-02-22 | 2 |
 | `valentina-alegria` | San Antonio | 1 | 6 | 36 | 29 | . | 6 | 1 | . | . | 82 | 2025-01-22 | 2027-01-27 | 2 |
 | `kiersten-aldridge` | San Diego | 3 | 9 | 31 | 27 | . | 3 | 1 | . | . | 71 | 2025-02-25 | 2027-01-27 | 4 |
-| `elise-deshmukh` | San Diego | 3 | 7 | 30 | 24 | 1 | 2 | 3 | . | . | 63 | 2025-01-21 | 2027-01-12 | 1 |
+| `elise-deshmukh` | San Diego | 3 | 7 | 30 | 24 | 1 | 2 | 3 | . | . | 64 | 2025-01-21 | 2027-01-12 | 1 |
 | `gil-sandoval` | San Diego | 1 | 7 | 28 | 24 | . | 2 | 2 | . | . | 67 | 2025-02-26 | 2027-02-24 | 1 |
 | `corazon-ilustre` | San Diego | 2 | 8 | 39 | 31 | 2 | 4 | 2 | . | . | 90 | 2025-02-13 | 2026-12-28 | 1 |
 | `wyatt-kessler` | San Diego | 1 | 8 | 32 | 26 | 1 | 2 | 3 | . | . | 70 | 2026-02-05 | 2027-01-12 | 2 |
 | `bronwyn-teague` | San Diego | 1 | 9 | 29 | 24 | . | 2 | 3 | . | . | 69 | 2025-03-03 | 2027-01-25 | 1 |
 | `lorena-ybarra` | San Diego | 4 | 8 | 33 | 30 | . | 1 | 2 | . | . | 83 | 2025-02-10 | 2027-01-05 | 2 |
 | `marguerite-fontenot` | San Diego | 2 | 5 | 35 | 28 | . | 5 | 2 | . | . | 80 | 2025-09-03 | 2027-01-28 | 2 |
-| `walter-szymanski` | San Diego | 1 | 8 | 29 | 24 | . | 3 | 2 | . | . | 66 | 2025-02-11 | 2027-04-16 | 2 |
+| `walter-szymanski` | San Diego | 1 | 8 | 29 | 24 | . | 3 | 2 | . | . | 65 | 2025-02-11 | 2027-04-16 | 2 |
 | `jasmine-okonjo` | San Diego | 2 | 5 | 33 | 27 | 1 | 2 | 1 | 1 | 1 | 78 | 2025-05-28 | 2027-01-14 | 1 |
 | `savannah-merriweather` | Dallas | 1 | 9 | 33 | 27 | 3 | 1 | 2 | . | . | 70 | 2025-02-04 | 2026-12-29 | 1 |
 | `ananya-venkatesan` | Dallas | 5 | 10 | 33 | 24 | . | 3 | 2 | . | 4 | 68 | 2025-03-10 | 2027-02-12 | 1 |
-| `preston-aldenham` | Dallas | 1 | 8 | 30 | 27 | . | 1 | 2 | . | . | 67 | 2025-03-18 | 2027-01-19 | 2 |
-| `mavis-tolliver` | Dallas | 1 | 6 | 32 | 26 | 1 | 3 | 2 | . | . | 77 | 2025-02-11 | 2027-01-21 | 1 |
+| `preston-aldenham` | Dallas | 1 | 8 | 30 | 27 | . | 1 | 2 | . | . | 68 | 2025-03-18 | 2027-01-19 | 2 |
+| `mavis-tolliver` | Dallas | 1 | 6 | 32 | 26 | 1 | 3 | 2 | . | . | 76 | 2025-02-11 | 2027-01-21 | 1 |
 | `heather-quarterman` | Dallas | 4 | 5 | 36 | 28 | 1 | 4 | 3 | . | . | 81 | 2025-02-10 | 2027-01-11 | 1 |
 | `darnell-rutledge` | Dallas | 1 | 8 | 30 | 24 | 1 | 2 | 3 | . | . | 66 | 2025-03-26 | 2027-01-11 | 1 |
 | `folasade-akinwumi` | Dallas | 1 | 6 | 31 | 24 | . | 4 | 3 | . | . | 69 | 2025-02-19 | 2027-01-20 | 1 |
@@ -190,7 +192,7 @@ A record is counted under visits: the day of the visit; fees: the day the fee wa
 | `judith-halvorsen` | Dallas | 1 | 6 | 39 | 30 | . | 7 | 2 | . | . | 88 | 2025-01-20 | 2027-01-26 | 1 |
 | `kenji-morishige` | San Jose | 1 | 8 | 37 | 28 | 1 | 6 | 2 | . | . | 81 | 2025-02-04 | 2027-01-14 | 1 |
 | `thuy-quach` | San Jose | 2 | 7 | 30 | 26 | . | 3 | 1 | . | . | 72 | 2025-02-03 | 2027-02-12 | 3 |
-| `priya-narasimhan` | San Jose | 1 | 9 | 38 | 26 | 7 | 2 | 1 | 2 | . | 74 | 2025-05-08 | 2027-01-26 | 1 |
+| `priya-narasimhan` | San Jose | 1 | 9 | 38 | 26 | 7 | 2 | 1 | 2 | . | 74 | 2025-05-09 | 2027-01-26 | 1 |
 | `hetal-bhavsar` | San Jose | 3 | 6 | 36 | 30 | 1 | 1 | 2 | 1 | 1 | 87 | 2025-02-25 | 2027-01-07 | 1 |
 | `monique-desrosiers` | San Jose | 2 | 6 | 34 | 31 | 1 | 1 | 1 | . | . | 88 | 2025-02-13 | 2027-01-25 | 2 |
 | `ramon-batungbakal` | San Jose | 1 | 8 | 31 | 26 | 1 | 1 | 3 | . | . | 71 | 2025-02-11 | 2027-02-11 | 2 |
@@ -236,6 +238,7 @@ Columns are the months from 2025-01 to 2027-04; a dot is a month without a recor
 | `xochitl-barrientos` | . | . | 1 | 1 | . | 1 | 1 | . | 2 | 2 | 1 | 1 | 1 | 2 | . | 2 | . | 1 | 2 | 3 | 1 | 1 | 1 | 3 | 1 | . | . | . |
 | `latrice-goodwin` | . | 2 | 1 | 1 | . | . | . | 4 | . | 5 | . | . | 1 | 2 | 2 | 3 | 3 | 1 | . | 4 | 1 | 3 | 2 | 1 | . | . | 1 | . |
 | `gordon-lisecki` | . | 3 | 2 | 1 | 3 | 3 | 5 | . | 1 | . | . | 1 | . | 2 | 2 | . | 1 | 1 | . | 1 | 1 | . | 1 | . | 1 | . | 1 | . |
+| `wren-halloway` | . | . | . | . | . | . | . | . | . | . | . | . | . | . | . | . | . | . | . | . | . | . | . | . | . | . | . | . |
 | `adaeze-obi` | . | . | . | . | . | . | . | 5 | 3 | 6 | 2 | 1 | . | . | 1 | 1 | . | 6 | . | 2 | 2 | 5 | 1 | . | 1 | . | . | . |
 | `bich-dao` | . | 1 | 2 | 1 | 4 | 1 | . | 2 | 1 | 3 | . | . | 1 | 1 | 3 | 1 | . | 1 | 1 | 2 | 1 | 2 | 1 | . | 1 | 1 | . | . |
 | `rosalind-eubanks` | 1 | 4 | 6 | 3 | 2 | 3 | . | . | 1 | 2 | . | . | 2 | . | 1 | 1 | 1 | 1 | 3 | 1 | 1 | 1 | 1 | . | 1 | . | . | . |
@@ -256,6 +259,7 @@ Columns are the months from 2025-01 to 2027-04; a dot is a month without a recor
 | `yusuf-karagoz` | 1 | . | 2 | 2 | 1 | 2 | 1 | 1 | 1 | 2 | 2 | 2 | 2 | 1 | 2 | 1 | . | 1 | 1 | . | 1 | . | 1 | 1 | 1 | 1 | . | . |
 | `travis-mulcahy` | 2 | 2 | . | . | . | . | 4 | . | 5 | 5 | 1 | . | 3 | 1 | 3 | 3 | 1 | 2 | 1 | 1 | 1 | 1 | 2 | 1 | 2 | . | . | . |
 | `shoshana-feldbaum` | . | . | . | . | 1 | 1 | 2 | 2 | 1 | 2 | 2 | 1 | . | . | . | 1 | 1 | 2 | 3 | . | 1 | 1 | 2 | 2 | . | . | . | 1 |
+| `tobias-lindqvist` | . | . | . | . | . | . | . | . | . | . | . | . | . | . | . | . | . | . | . | . | . | . | . | . | . | . | . | . |
 | `freya-tasdelen` | . | 2 | 6 | 3 | 3 | 4 | 4 | 2 | 1 | . | 1 | 1 | . | . | 2 | . | . | 1 | . | 1 | 1 | 1 | 1 | . | . | . | 1 | . |
 | `nadia-petrosyan` | 2 | . | . | 2 | 2 | 1 | 2 | 1 | 3 | 3 | . | 1 | 1 | 2 | 1 | 1 | 2 | . | 2 | . | 2 | . | 2 | . | 2 | . | . | . |
 | `augustus-wellborn` | . | 3 | 1 | . | 2 | 1 | 1 | 2 | 1 | 3 | 1 | 1 | 1 | 1 | 3 | 1 | 1 | 2 | 1 | 3 | . | 2 | 2 | . | 2 | . | . | . |
@@ -323,12 +327,13 @@ Columns are the months from 2025-01 to 2027-04; a dot is a month without a recor
 | `missed_visit_fee` | 12 | `altagracia-brito`, `augustus-wellborn`, `bryce-dunleavy`, `corazon-ilustre`, `default`, `dorota-wojtas`, `harlan-ostrom`, `ines-valdovinos`, `kwabena-frimpong`, `latrice-goodwin`, `stavros-kaloudis`, `yesenia-zaragoza` |
 | `moved_home` | 2 | `freya-tasdelen`, `jasmine-okonjo` |
 | `no_medical_plan` | 3 | `antonella-bevilacqua`, `darnell-rutledge`, `stavros-kaloudis` |
+| `not_signed_up` | 2 | `tobias-lindqvist`, `wren-halloway` |
 | `office_canceled_visit` | 2 | `default`, `gil-sandoval` |
 | `office_moved_visit` | 1 | `marguerite-fontenot` |
 | `password_was_reset` | 1 | `thaddeus-moyo` |
 | `plan_change_in_january` | 9 | `adrian-escarcega`, `augustus-wellborn`, `colette-vanderhoek`, `eunice-broadnax`, `harlan-ostrom`, `irina-volobueva`, `rafferty-doyle`, `thaddeus-moyo`, `xochitl-barrientos` |
 | `plan_ends_before_visit` | 2 | `irina-volobueva`, `thaddeus-moyo` |
-| `plan_no_longer_accepted` | 2 | `mavis-tolliver`, `walter-szymanski` |
+| `plan_no_longer_accepted` | 2 | `elise-deshmukh`, `preston-aldenham` |
 | `reminders_off` | 2 | `kwabena-frimpong`, `skylar-brinkerhoff` |
 | `removed_person` | 2 | `ananya-venkatesan`, `wilhelmina-oakley` |
 | `returning_patient` | 100 | `adaeze-obi`, `adrian-escarcega`, `altagracia-brito`, `ananya-venkatesan`, `annika-sorensen`, `antonella-bevilacqua`, `armen-vardanyan`, `augustus-wellborn` and 92 more |
@@ -336,7 +341,7 @@ Columns are the months from 2025-01 to 2027-04; a dot is a month without a recor
 | `same_day_visits` | 8 | `concetta-scarpati`, `harlan-ostrom`, `maybelle-purvis`, `paloma-villasenor`, `shirin-daneshvar`, `sophea-chhim`, `talia-rosengarten`, `thuy-quach` |
 | `saved_clinician_closed` | 2 | `adaeze-obi`, `darnell-rutledge` |
 | `self_pay_visit_upcoming` | 3 | `darnell-rutledge`, `dashiell-brandt`, `kwabena-frimpong` |
-| `signed_out` | 1 | `bronwyn-teague` |
+| `signed_out` | 3 | `bronwyn-teague`, `tobias-lindqvist`, `wren-halloway` |
 | `three_or_more_upcoming` | 11 | `armen-vardanyan`, `concetta-scarpati`, `default`, `keisha-thibodeaux`, `kiersten-aldridge`, `shirin-daneshvar`, `sophea-chhim`, `talia-rosengarten`, `thuy-quach`, `vikram-rajagopal`, `yelena-zhuravleva` |
 | `unfinished_intake` | 4 | `graciela-montemayor`, `guorong-shen`, `shoshana-feldbaum`, `yelena-zhuravleva` |
 | `waived_fee` | 1 | `default` |
@@ -345,37 +350,38 @@ Columns are the months from 2025-01 to 2027-04; a dot is a month without a recor
 
 For each account:
 
-- 101 of 101: Core's `loaded` is the number of records in the seed
-- 101 of 101: Core's stored state is the seed file
-- 101 of 101: Core's provenance check passes
-- 101 of 101: the run starts at data/clock.json
-- 101 of 101: city and account (household.get, account.get)
-- 101 of 101: people of the household today (household.get)
-- 101 of 101: visits by id (appointments.list)
-- 101 of 101: visits by status (appointments.list, index)
-- 101 of 101: visits by month (appointments.list)
-- 101 of 101: fees by id (fees.list)
-- 101 of 101: reviews by id (reviews.mine)
-- 101 of 101: notices by id (notices.list)
-- 101 of 101: unread notices (notices.list)
-- 101 of 101: every clinician of a visit is in the catalog, at the practice of the visit (providers.get)
-- 101 of 101: every clinician of a visit is in the care team (care_team.get)
-- 101 of 101: past visits are settled and booked visits are ahead of the clock
-- 101 of 101: every fee, notice and review of a visit names a visit of the account
-- 101 of 101: records by kind (index)
-- 101 of 101: records in all (index)
-- 101 of 101: size and SHA-256 (index)
+- 103 of 103: Core's `loaded` is the number of records in the seed
+- 103 of 103: Core's stored state is the seed file
+- 103 of 103: Core's provenance check passes
+- 103 of 103: the run starts at data/clock.json
+- 103 of 103: city and account (household.get, account.get)
+- 103 of 103: people of the household today (household.get)
+- 103 of 103: visits by id (appointments.list)
+- 103 of 103: visits by status (appointments.list, index)
+- 103 of 103: visits by month (appointments.list)
+- 103 of 103: fees by id (fees.list)
+- 103 of 103: reviews by id (reviews.mine)
+- 103 of 103: notices by id (notices.list)
+- 103 of 103: unread notices (notices.list)
+- 103 of 103: every clinician of a visit is in the catalog, at the practice of the visit (providers.get)
+- 103 of 103: every clinician of a visit is in the care team (care_team.get)
+- 103 of 103: past visits are settled and booked visits are ahead of the clock
+- 103 of 103: every fee, notice and review of a visit names a visit of the account
+- 103 of 103: records by kind (index)
+- 103 of 103: records in all (index)
+- 103 of 103: size and SHA-256 (index)
 
 For all of them:
 
 - pass: the totals by city, by account and by month are the same for every kind
 - pass: the records by city and month, and by account and month, add up to all records
-- pass: ten cities, each with at least 10 accounts
+- pass: ten cities, each with at least 10 accounts in use
+- pass: an account of somebody who has not signed up holds nothing
 - pass: one account to an id, and one id to a person
 - pass: accounts, records, visits and notices of each city (index)
 - pass: the index lists every account file
 
-Agent calls: `account.get` 101, `appointments.list` 101, `care_team.get` 101, `fees.list` 101, `household.get` 101, `notices.list` 101, `providers.get` 747, `reviews.mine` 101.
+Agent calls: `account.get` 103, `appointments.list` 103, `care_team.get` 103, `fees.list` 103, `household.get` 103, `notices.list` 103, `providers.get` 747, `reviews.mine` 103.
 
 ## Commands
 
