@@ -30,7 +30,7 @@ export function openBodyFat({o, refresh}) {
     option('fat', 'own', own, 'Enter a number', 'From a scale, calipers or a scan, between 2 and 75%.'), h('div', {class: 'inline-form option-input'}, pct, h('span', {}, '%'))));
   buttons(m, 'SAVE', async () => {
     const value = picked(m) === 'auto' ? null : pct.value === '' ? undefined : Number(pct.value);
-    if (value === undefined) { m.error({code: 'required', message: 'Enter your body fat in percent. Nothing was sent.'}); pct.focus(); return; }
+    if (value === undefined) { m.error({code: 'required', message: 'Enter your body fat in percent.'}); pct.focus(); return; }
     await w.submit('profile.update', {body_fat_pct: value}, async () => { m.close(); toast(value === null ? 'Body fat follows your readings again' : 'Body fat saved'); await refresh(); });
   });
   return m;

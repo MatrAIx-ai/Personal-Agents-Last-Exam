@@ -48,7 +48,7 @@ export async function openRepeat({food, repeat, amount, unit, meal = 'breakfast'
     const args = {food_id, food_version: newer && newer.checked ? old.latest : food_version, amount: a, unit: u, meal: mealSel.value, weekdays: EVERY.filter(d => chosen.has(d)), from: from.value, to: to.value || null};
     await w.submit('repeats.save', repeat ? {repeat_id: repeat.id, ...args} : args, async r => {
       m.close();
-      toast(foodName(r.repeat.food.name) + ' repeats: ' + daysText(r.repeat.weekdays).toLowerCase() + ', ' + mealName(r.repeat.meal));
+      toast(foodName(r.repeat.food.name) + ' repeats in ' + mealName(r.repeat.meal) + ': ' + daysText(r.repeat.weekdays));
       await refresh();
     });
   }}, repeat ? 'SAVE' : 'REPEAT THIS FOOD'));

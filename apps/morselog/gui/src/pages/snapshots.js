@@ -36,7 +36,7 @@ function comparison(a, b, names) {
     h('thead', {}, h('tr', {}, h('td', {}), names.map(n => h('th', {class: 'num', scope: 'col'}, n)), h('th', {class: 'num', scope: 'col'}, 'Change'))),
     h('tbody', {}, head('Body measures'), measures.length ? measures.map(measure) : h('tr', {}, h('td', {colspan: 4, class: 'muted'}, 'No readings in these two periods.')),
       head(a.counts.days > 1 ? 'Intake, daily average' : 'Intake'), NUTRIENTS.map(nutrient),
-      head('Target scores'), a.analysis.scores.map((x, i) => row(x.name, '%', x.score, b.analysis.scores[i].score)),
+      head('Nutrition scores'), a.analysis.scores.map((x, i) => row(x.name, '%', x.score, b.analysis.scores[i].score)),
       head('Activity'), row('Exercise' + week, 'kcal', perDay(a, a.exercise.kcal), perDay(b, b.exercise.kcal), {text: grouped}), row('Exercise time' + week, 'min', perDay(a, a.exercise.minutes), perDay(b, b.exercise.minutes), {text: grouped}),
       row('Water logged', a.water.unit + ' a day', a.water.average_ml === null ? null : fluid(a.water.average_ml, a.water.unit), b.water.average_ml === null ? null : fluid(b.water.average_ml, b.water.unit), {text: grouped}))));
 }
@@ -71,7 +71,7 @@ export async function snapshotsPage(ctx) {
     h('div', {class: 'snap-pair'}, card(a, names[0], 'First'), card(b, names[1], 'Second')),
     h('section', {class: 'card report-card'}, h('h2', {class: 'card-title card-title-lg'}, 'Side by Side'), h('p', {class: 'card-desc'}, apart === 0 ? 'Both sides show the same date.' : Math.abs(apart) + (Math.abs(apart) === 1 ? ' day' : ' days') + ' apart. A measure with no reading on one side shows the latest one before it.'), comparison(a, b, names)),
     h('section', {class: 'card photo-card'}, icon('photo', 'goal-icon'), h('div', {}, h('h2', {class: 'card-title'}, 'Progress Photos'),
-      h('p', {class: 'card-desc'}, 'Photos can’t be added. This is a made-up account that works offline, and its records are text and numbers only, so there is nowhere to keep a picture of you. Waist, hips and other body measures show the same progress: add them as biometrics and they appear in the table above.'),
+      h('p', {class: 'card-desc'}, 'Adding photos is not available here. Waist, hips and other body measures show the same progress: add them as biometrics and they appear in the table above.'),
       link('/diary?add=biometric&tab=all', {class: 'btn'}, 'ADD A BODY MEASURE'))));
   return {title: 'Snapshots', node};
 }

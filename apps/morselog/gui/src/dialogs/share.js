@@ -127,7 +127,7 @@ export function openShare({list, share = null, refresh}) {
     h('fieldset', {class: 'share-set'}, h('legend', {}, 'Which days, and for how long'), h('div', {class: 'share-dates'}, field('First diary day', from),
       field('Last diary day', to, {hint: 'Empty: new days are added as you log them'}), field('Last day of access', until))),
     summary);
-  m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.close()}, 'CANCEL'),
+  m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.leave()}, 'CANCEL'),
     h('button', {type: 'button', class: 'btn btn-primary', onclick: save}, share ? 'SAVE CHANGES' : 'SEND INVITATION'));
   drawPeople(); drawKinds(); sync();
   (share ? m.body.querySelector('.share-scope input') : find).focus();
@@ -175,7 +175,7 @@ export async function copyText(area) {
 const recipeText = r => [r.name, 'Serves ' + r.servings, '', ...r.ingredients.map(i => i.grams + ' g ' + i.food.name)].join('\n');
 export async function openRecipeText() {
   const {recipes} = await read('recipes.list', {});
-  const m = modal({title: 'Share a Recipe', cls: 'modal-small'});
+  const m = modal({title: 'Share a Recipe', cls: 'modal-small', light: true});
   const close = h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.close()}, 'CLOSE');
   if (!recipes.length) { m.body.append(h('p', {class: 'confirm-text'}, 'You have no recipes yet. Create one under Custom Recipes first.')); m.foot.append(close); return m; }
   const text = h('textarea', {rows: '10', readonly: true, 'aria-label': 'Recipe as text'}), copy = h('button', {type: 'button', class: 'btn btn-primary', onclick: () => copyText(text)}, 'COPY TEXT');

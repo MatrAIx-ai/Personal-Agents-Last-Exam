@@ -131,14 +131,16 @@ export const NUTRIENTS = [
   ['zinc', 'Zinc', 'mg', 'minerals', true, 0]
 ].map(([id, name, unit, group, visible, indent]) => ({id, name, unit, group, visible, indent}));
 export const NUTRIENT = new Map(NUTRIENTS.map(n => [n.id, n]));
-// Net carbs: the carbs without what the account's settings leave out. A food that does not report its fiber has none.
+// Net carbs: the carbs without what the account's settings leave out. A food that does not report its fiber leaves none out, so
+// the figure can then be too high: `netFromFiber` says whether that matters.
 let netWithout = ['fiber', 'sugar_alcohol'];
 export const setNetCarbs = settings => { netWithout = settings.net_carbs_without; };
 export function netCarbs(get) {
-  const known = v => v !== null && v !== undefined, carbs = get('carbs');
-  if (!known(carbs) || (netWithout.includes('fiber') && !known(get('fiber')))) return null;
+  const carbs = get('carbs');
+  if (carbs === null || carbs === undefined) return null;
   return Math.max(0, netWithout.reduce((left, id) => left - (get(id) || 0), carbs));
 }
+export const netFromFiber = () => netWithout.includes('fiber');
 export const nutrientName = id => id === 'net_carbs' ? 'Net Carbs' : NUTRIENT.get(id)?.name || id;
 export const nutrientUnit = id => id === 'net_carbs' ? 'g' : NUTRIENT.get(id)?.unit || '';
 
@@ -173,10 +175,10 @@ export const ERRORS = {
   invalid_arguments: 'Some of the details are missing or not in the expected form.',
   invalid_date_range: 'The end date is before the start date.',
   range_too_large: 'That period is too long. Choose a shorter one.',
-  stale_version: 'This diary changed after you opened this form (another tab or the assistant saved a change).',
-  idempotency_conflict: 'This form was already sent with different details. Reload before sending it again.',
-  permission_denied: 'This action is not allowed in the current session.',
-  access_denied: 'The session has ended. Open the access link printed by the Host again.',
+  stale_version: 'This diary changed after you opened this form: another tab or your assistant saved something.',
+  idempotency_conflict: 'This form was already saved with other details. Reload before saving it again.',
+  permission_denied: 'You are not allowed to do this here.',
+  access_denied: 'You are signed out of Morselog. Open it again the way you opened it first.',
   internal_error: 'Morselog could not complete this request.'
 };
 // For these codes the App's own message names the case ("A fast cannot end later than the current time."), so it is shown

@@ -1,5 +1,5 @@
 // Display Settings (/more/display): what the diary shows and in which units. Switches and choices save at once; the
-// group names, the key nutrients and the nutrient list have a save button. One read, morselog.targets.overview.
+// group names, the highlighted nutrients and the nutrient list have a save button. One read, morselog.targets.overview.
 import {h, icon, link} from '../dom.js';
 import {read} from '../bridge.js';
 import {MASS_CHOICES} from '../body-format.js';
@@ -53,9 +53,9 @@ export async function displayPage(ctx) {
     return [h('form', {class: 'group-names', onsubmit: save}, MEALS.map((g, i) => h('label', {class: 'group-name'}, icon(g.icon, 'meal-icon'), h('span', {class: 'visually-hidden'}, g.usual), inputs[i])), h('button', {type: 'submit', class: 'btn'}, 'SAVE NAMES'))];
   });
 
-  const keys = card('keys-card', 'Key Nutrients', 'Up to ' + MAX_KEY + ' rings above the nutrient tables, in this order.', f => {
+  const keys = card('keys-card', 'Highlighted Nutrients', 'Up to ' + MAX_KEY + ' rings above the nutrient tables, in this order.', f => {
     let list = [...s.highlighted];
-    const chips = h('ol', {class: 'key-list'}), add = select([['', 'Add a nutrient…'], ...NUTRIENTS.filter(n => n.id !== 'energy').map(n => [n.id, n.name])], '', {'aria-label': 'Add a key nutrient'});
+    const chips = h('ol', {class: 'key-list'}), add = select([['', 'Add a nutrient…'], ...NUTRIENTS.filter(n => n.id !== 'energy').map(n => [n.id, n.name])], '', {'aria-label': 'Add a highlighted nutrient'});
     const move = (i, by) => { const [x] = list.splice(i, 1); list.splice(i + by, 0, x); draw(); chips.children[i + by].querySelector('button:not(:disabled)')?.focus(); };
     const act = (label, iconName, disabled, onclick) => h('button', {type: 'button', class: 'icon-btn', 'aria-label': label, title: label, disabled, onclick}, icon(iconName));
     function draw() {
@@ -68,7 +68,7 @@ export async function displayPage(ctx) {
     add.addEventListener('change', () => { if (add.value) { list.push(add.value); add.value = ''; draw(); add.focus(); } });
     draw();
     return [chips, h('div', {class: 'key-foot'}, add, h('button', {type: 'button', class: 'btn', onclick: () => (JSON.stringify(list) === JSON.stringify(s.highlighted)
-      ? f.error({code: 'no_change', message: 'Nothing changed, so there is nothing to save.'}) : put(f, {highlighted: list}, 'Key nutrients saved'))}, 'SAVE KEY NUTRIENTS'))];
+      ? f.error({code: 'no_change', message: 'Nothing changed, so there is nothing to save.'}) : put(f, {highlighted: list}, 'Highlighted nutrients saved'))}, 'SAVE HIGHLIGHTED NUTRIENTS'))];
   });
 
   const shown = card('shown-card', 'Nutrients in the Diary', 'Tick what the nutrient tables show. Hidden nutrients are still counted.', f => {
@@ -89,6 +89,6 @@ export async function displayPage(ctx) {
     return [...NUTRIENT_GROUPS.map(group), h('div', {class: 'key-foot'}, h('button', {type: 'button', class: 'btn', onclick: save}, 'SAVE NUTRIENTS'), link('/targets', {class: 'link-btn'}, 'EDIT THEIR TARGETS'))];
   });
 
-  return {title: 'Display Settings', node: h('div', {class: 'display-page'}, h('div', {class: 'page-head'}, h('div', {}, h('h1', {class: 'page-title'}, 'Display Settings', helpMark('units', 'units and display')),
+  return {title: 'Display Settings', node: h('div', {class: 'display-page'}, h('div', {class: 'page-head'}, h('div', {}, h('h1', {class: 'page-title'}, 'Display Settings', helpMark('display', 'Display Settings')),
     h('p', {class: 'page-desc'}, 'What the diary shows, in which order and in which units.'))), h('div', {class: 'display-grid'}, h('div', {class: 'display-col'}, units, diary), h('div', {class: 'display-col'}, groups, keys, shown)))};
 }

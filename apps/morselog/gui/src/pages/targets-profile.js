@@ -58,10 +58,10 @@ export function profileCard({o, date, form, refresh}) {
     ev.preventDefault();
     const birth = String(year.value).padStart(4, '0') + '-' + month.value + '-' + day.value, height = cm.value === String(num(p.height_cm, 1)) ? p.height_cm : Number(cm.value);
     const list = sexes.value() === 'female' ? stages.read() : [];
-    if (!name.value.trim()) return problem('Enter your name. Nothing was sent.', name);
-    if (!/^(19|20)\d\d$/.test(year.value)) return problem('Enter your birth year with four digits. Nothing was sent.', year);
-    if (list.some(s => !s.from)) return problem('Each pregnancy or breastfeeding period needs its first day. Nothing was sent.', stages.undated());
-    if (!tall()) return problem('Enter a height from ' + HEIGHT.join(' to ') + ' cm (1 ft 8 in to 8 ft 11 in). Nothing was sent.', cm);
+    if (!name.value.trim()) return problem('Enter your name.', name);
+    if (!/^(19|20)\d\d$/.test(year.value)) return problem('Enter your birth year with four digits.', year);
+    if (list.some(s => !s.from)) return problem('Each pregnancy or breastfeeding period needs its first day.', stages.undated());
+    if (!tall()) return problem('Enter a height from ' + HEIGHT.join(' to ') + ' cm (1 ft 8 in to 8 ft 11 in).', cm);
     const all = {display_name: name.value.trim(), sex: sexes.value(), birth_date: birth, height_cm: height, activity_level: activity.value, life_stages: list, timezone: zone.value, units: {mass: mass.value(), glucose: lab.value()}};
     const args = Object.fromEntries(Object.entries(all).filter(([k, v]) => !same(v, p[k])));
     if (!Object.keys(args).length) return f.error({code: 'no_change', message: 'Nothing changed, so there is nothing to save.'});

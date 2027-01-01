@@ -7,6 +7,7 @@ import {read, writeForm} from '../bridge.js';
 import {bar} from '../charts.js';
 import {modal, writer, toast, field} from '../dialog.js';
 import {errorText} from '../meta.js';
+import {view as kept, keepView} from '../view-state.js';
 import {time, localParts, dateMedium, grouped} from '../format.js';
 
 const ML_PER_FLOZ = 29.5735295625;   // US fluid ounce, exact
@@ -28,7 +29,7 @@ function glass(level) {
     s('path', {class: 'glass-line', d: 'M4 3h16l-2 24H6z'}));
 }
 
-let noteHidden = false;      // the note under the glasses, closed for as long as the page stays open
+let noteHidden = !!kept.waterNoteHidden;      // the note under the glasses, put away for good once it was closed
 export function waterCard({water, date, refresh, locked = false, total = null}) {
   let form = writeForm(), view = water;
   const error = h('p', {class: 'inline-error', role: 'alert', hidden: true});
@@ -75,7 +76,7 @@ export function waterCard({water, date, refresh, locked = false, total = null}) 
       h('div', {class: 'water-head'}, icon('water', 'icon'), h('h3', {class: 'water-title'}, 'Water'),
         h('span', {class: 'water-sum'}, written(ml, unit) + ' / ' + waterText(goal_ml, unit))),
       h('div', {class: 'glasses'}, row),
-      noteHidden || locked ? null : h('div', {class: 'water-note'}, h('p', {}, view.count_in_totals === false ? 'Water logged here is kept apart from the day’s total water.' : 'Water logged here counts toward the day’s total water.'), h('button', {type: 'button', class: 'icon-btn', 'aria-label': 'Hide this note', title: 'Hide this note', onclick: () => { noteHidden = true; draw(); }}, icon('close'))),
+      noteHidden || locked ? null : h('div', {class: 'water-note'}, h('p', {}, view.count_in_totals === false ? 'Water logged here is kept apart from the day’s total water.' : 'Water logged here counts toward the day’s total water.'), h('button', {type: 'button', class: 'icon-btn', 'aria-label': 'Hide this note', title: 'Hide this note', onclick: () => { noteHidden = true; keepView({waterNoteHidden: true}); draw(); }}, icon('close'))),
       locked ? null : h('div', {class: 'water-sizes'}, sizes_ml.map(x => h('button', {type: 'button', class: 'chip', 'aria-label': 'Add ' + waterText(x, unit),
         onclick: () => add(x)}, '+ ' + waterText(x, unit)))),
       line('Goal for the day', ml, goal_ml, ml >= goal_ml ? 'fill-green' : 'fill-grey'),
@@ -91,7 +92,7 @@ export function waterCard({water, date, refresh, locked = false, total = null}) 
 // Any amount, and the day's entries with a delete button each.
 export function openWater({water, date, refresh}) {
   if (document.querySelector('dialog.modal-water')) return null;
-  const m = modal({title: 'Add water', cls: 'modal-small modal-water', subtitle: dateMedium(date)});
+  const m = modal({title: 'Add water', cls: 'modal-small modal-water', light: true, subtitle: dateMedium(date)});
   let view = water;
   const amount = h('input', {type: 'number', class: 'num-input', min: '0', step: 'any', 'aria-label': 'Amount'});
   const unit = h('select', {'aria-label': 'Unit', class: 'water-unit'}, ['fl oz', 'ml'].map(u => h('option', {value: u}, u)));

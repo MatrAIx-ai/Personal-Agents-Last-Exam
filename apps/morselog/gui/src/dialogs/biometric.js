@@ -9,7 +9,6 @@ import {read} from '../bridge.js';
 import {modal, writer, toast, field, select, confirm} from '../dialog.js';
 import {appWords} from '../forms.js';
 import {setQuery} from '../router.js';
-import {goldCard} from './answer.js';
 import {GLUCOSE_CONTEXT, MEALS, errorText} from '../meta.js';
 import {grouped, instant, localParts, localInstant, dateMedium, addDays} from '../format.js';
 
@@ -79,7 +78,6 @@ export function openBiometric({date, reading, refresh, kind, tab, query = '', sy
   const panel = h('div', {class: 'bio-panel', id: 'bio-panel', role: 'tabpanel'});
   const picker = h('div', {class: 'bio-picker'},
     h('div', {class: 'search-box bio-search'}, icon('search', 'icon search-icon'), search),
-    goldCard({picture: 'gold-biometric', title: 'More with Morselog Gold', text: 'Measures of your own are a Gold feature. Your account can already add them.'}),
     h('div', {class: 'bio-tabrow'}, tabs, h('div', {class: 'bio-custom'}, custom)), chips, panel);
 
   const row = (x, detail) => h('li', {}, h('button', {type: 'button', class: 'measure-row', dataset: {kind: x.kind}, onclick: () => choose(x.kind)},
@@ -179,7 +177,7 @@ export function openBiometric({date, reading, refresh, kind, tab, query = '', sy
   h('div', {class: 'fd-form'}, field('Lowest value (optional)', own.minimum), field('Highest value (optional)', own.maximum)),
   h('p', {class: 'form-note'}, 'With a lowest or highest value, a reading outside it is refused, which catches typing mistakes.'));
   async function createOwn() {
-    if (!own.name.value.trim() || !own.unit.value.trim()) { m.error({code: 'required', message: 'Give the measure a name and a unit. Nothing was sent.'}); (own.name.value.trim() ? own.unit : own.name).focus(); return; }
+    if (!own.name.value.trim() || !own.unit.value.trim()) { m.error({code: 'required', message: 'Give the measure a name and a unit.'}); (own.name.value.trim() ? own.unit : own.name).focus(); return; }
     const args = {name: own.name.value.trim(), unit: own.unit.value.trim(), category: own.category.value};
     for (const k of ['minimum', 'maximum']) if (own[k].value !== '') args[k] = Number(own[k].value);
     await w.submit('measures.create', args, async r => { toast(r.measure.name + ' is ready to use'); w.form.rebase(); state.measures.push(r.measure); choose(r.measure.kind); });
@@ -219,7 +217,7 @@ export function openBiometric({date, reading, refresh, kind, tab, query = '', sy
     const v = Object.fromEntries(Object.entries(inputs).filter(([, el]) => el.value !== '').map(([f, el]) => [f, Number(el.value)]));
     // Without a date or a time there is no moment to send; writer.submit then says which one to enter.
     const taken = dateIn.value && timeIn.value ? localInstant(dateIn.value, timeIn.value) : null, first = Object.keys(inputs)[0];
-    if (v[first] === undefined) { m.error({code: 'required', message: 'Enter a value first. Nothing was sent.'}); inputs[first].focus(); return null; }
+    if (v[first] === undefined) { m.error({code: 'required', message: 'Enter a value first.'}); inputs[first].focus(); return null; }
     if (!editing) {
       const args = {kind: state.kind, taken_at: taken, unit: unitSel.value, ...v};
       if (state.kind === 'glucose') args.context = ctxSel.value;

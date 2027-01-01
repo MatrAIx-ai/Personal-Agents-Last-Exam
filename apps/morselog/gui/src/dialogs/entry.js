@@ -61,9 +61,9 @@ export async function openEntry({view, entry, refresh, reopen = null}) {
     h('div', {class: 'fd-head'}, icon(foodIcon(entry.food), 'food-icon-lg'), h('div', {},
       h('h3', {class: 'fd-name'}, foodName(food.name)),
       h('p', {class: 'fd-src'}, (food.kind === 'catalog' ? aboutFood(food) : (food.kind === 'custom' ? 'Custom food' : 'Recipe') + (food.category ? ' · ' + categoryName(food.category) : '')) +
-        ' · data version ' + food.version + (food.latest_version > food.version ? ' of ' + food.latest_version : '')), sourceNameLine(food))),
+        (food.latest_version > food.version ? ' · as it was when you logged it' : '')), sourceNameLine(food))),
     entry.catalog_corrected ? h('p', {class: 'banner banner-info'}, icon('corrected', 'icon inline-icon'),
-      'This food’s published data was corrected after you logged it. This entry keeps the values it was logged with (version ' + food.version + ').') : null,
+      'This food’s published data was corrected after you logged it. This entry keeps the values it was logged with.') : null,
     reopen ? h('div', {class: 'banner banner-done'}, icon('lock', 'icon inline-icon'), h('span', {}, 'This day is marked complete. Reopen it to change this entry.'),
       h('button', {type: 'button', class: 'btn btn-small', onclick: () => { m.close(); reopen(); }}, 'Reopen day')) : null,
     note,

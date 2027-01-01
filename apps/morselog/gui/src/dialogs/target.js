@@ -17,7 +17,7 @@ function sideText(row, side) {
 
 export function openNutrientTarget({row, date, refresh}) {
   const m = modal({title: 'Edit Target: ' + nutrientName(row.nutrient), cls: 'modal-target',
-    subtitle: 'In effect on ' + dateMedium(date) + ': minimum ' + sideText(row, 'minimum') + ', maximum ' + sideText(row, 'maximum')});
+    subtitle: 'In effect on ' + dateMedium(date) + ': minimum ' + sideText(row, 'minimum') + ', maximum ' + sideText(row, 'maximum') + (row.target === null ? '' : ', and ' + grouped(row.target, 1) + ' ' + row.unit + ' from the macro targets')});
   const min = h('input', {type: 'number', step: 'any', class: 'num-input', 'aria-label': 'Minimum', value: text(row.minimum)});
   const max = h('input', {type: 'number', step: 'any', class: 'num-input', 'aria-label': 'Maximum', value: text(row.maximum)});
   const from = h('input', {type: 'date', class: 'date-input', 'aria-label': 'Effective from', value: date, required: true});
@@ -92,9 +92,9 @@ export function openEnergyTarget({t, date, refresh}) {
     if (changed) args.macros = {mode: mode.value, protein: p.value === '' ? null : Number(p.value), carbs: c.value === '' ? null : Number(c.value), fat: f.value === '' ? null : Number(f.value)};
     if (!args.energy && !args.macros) { m.error({code: 'no_change', message: 'Nothing changed, so there is nothing to save.'}); return; }
     // An empty number is not sent (the App would refuse its form): each one needs a value.
-    if (args.energy && args.energy.kcal === null) { m.error({code: 'required', message: 'Enter an energy target in kcal. Nothing was sent.'}); kcal.focus(); return; }
+    if (args.energy && args.energy.kcal === null) { m.error({code: 'required', message: 'Enter an energy target in kcal.'}); kcal.focus(); return; }
     const blank = args.macros ? [p, c, f].find(x => x.value === '') : null;
-    if (blank) { m.error({code: 'required', message: 'Enter a value for each of the three macro targets. Nothing was sent.'}); blank.focus(); return; }
+    if (blank) { m.error({code: 'required', message: 'Enter a value for each of the three macro targets.'}); blank.focus(); return; }
     if (reason.value.trim()) args.reason = reason.value.trim();
     await w.submit('targets.set', {...args, ...over.args()}, async r => {
       m.close(); toast('Energy and macro targets saved from ' + dateMedium(r.target_version.effective_from)); await refresh();

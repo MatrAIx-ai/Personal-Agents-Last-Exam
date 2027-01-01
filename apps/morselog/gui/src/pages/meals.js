@@ -12,7 +12,7 @@ import {listPage} from './foods.js';
 import {factsLabel, nutrientTables, energySplit, ofSums} from '../nutrition.js';
 import {foodList, toRow, fromPick, toItem, rowOk} from '../food-list.js';
 import {sourceBadge, kindLabel} from '../food-search.js';
-import {draftOf, keepDraft, dropDraft} from '../drafts.js';
+import {draftOf, keepDraft, dropDraft, showEditor} from '../drafts.js';
 import {openPickFood} from '../dialogs/add-food.js';
 import {openLogMeal, openSaveMeal} from '../dialogs/saved-meal.js';
 import {openRepeat, daysText} from '../dialogs/repeat.js';
@@ -39,7 +39,7 @@ export async function mealsPage(ctx) {
   if (sort !== 'recent') meals.sort((a, b) => (sort === 'name' ? 1 : -1) * a.name.localeCompare(b.name, 'en'));
   const rows = meals.map(x => link('/foods/meals?meal=' + x.id, {class: 'list-row', role: 'listitem', dataset: {mealId: x.id}}, h('span', {class: 'row-main'}, h('span', {class: 'row-name'}, x.name),
     h('span', {class: 'row-sub'}, x.item_count + (x.item_count === 1 ? ' food' : ' foods') + ' · ' + grouped(x.energy) + ' kcal · updated ' + instantDay(x.updated_at)))));
-  const node = listPage({ctx, q, sort, rows, title: 'Custom Meals', desc: DESC,
+  const node = listPage({ctx, q, sort, rows, title: 'Custom Meals', help: ['saved-meals', 'custom meals'], desc: DESC,
     actions: [link('/foods/meals?new=1', {class: 'btn btn-text'}, 'CREATE MEAL'),
       h('button', {type: 'button', class: 'btn btn-text', onclick: async () => openSaveMeal({date: await todayOf(), refresh: () => ctx.refresh(), done: x => ctx.navigate('/foods/meals?meal=' + x.id)})}, 'FROM THE DIARY')],
     searchLabel: 'Search custom meals', searchHint: 'Find a meal by name…', listLabel: 'Your meals', empty: 'You have no saved meals yet. Create one, or save a meal you have already logged.',
@@ -71,6 +71,7 @@ async function mealDetail(ctx, meal) {
 
 function mealEditor(ctx, meal) {
   const address = location.pathname + '?' + (meal ? 'meal=' + meal.id : 'new'), kept = draftOf(address);
+  showEditor(address);
   const draft = kept || {name: meal ? meal.name : '', rows: meal ? meal.items.map(toRow) : [], rev: meal ? meal.rev : 0};
   const to = meal ? '/foods/meals?meal=' + meal.id : '/foods/meals', touch = () => { keepDraft(address, draft); state.hidden = false; changed(node); };
   const moved = m => !!m && m.rev !== draft.rev;
@@ -121,9 +122,9 @@ export async function repeatPage(ctx) {
   const asked = ctx.query.get('date'), stopped = ctx.query.get('stopped') === '1';
   const {date, repeats} = await read('repeats.list', {...(isDate(asked) ? {date: asked} : {}), include_stopped: stopped});
   const refresh = () => ctx.refresh(), form = pageForms(refresh)(() => node), active = repeats.filter(x => x.status === 'active'), due = active.filter(x => x.due), open = due.filter(x => !x.logged && x.food.status === 'active');
-  const go = (d, s) => { const p = new URLSearchParams(); if (d) p.set('date', d); if (s) p.set('stopped', '1'); return ctx.navigate('/foods/repeat' + (p.toString() ? '?' + p : '')); };
+  const go = changes => ctx.change('/foods/repeat', changes);
   const day = h('input', {type: 'date', class: 'date-input', 'aria-label': 'Day', value: date, required: true});
-  day.addEventListener('change', () => { if (isDate(day.value)) go(day.value, stopped); });
+  day.addEventListener('change', () => { if (isDate(day.value)) go({date: day.value}); });
   const amount = x => num(x.amount, 2) + ' ' + unitText(x.unit, x.grams, x.amount);
   const log = ids => form.submit('repeats.log', {date, ...(ids ? {repeat_ids: ids} : {})}, async r => { toast('Logged ' + r.entries.length + (r.entries.length === 1 ? ' food' : ' foods') + ' for ' + dateMedium(date)); await refresh(); });
   const stop = async x => {
@@ -131,7 +132,7 @@ export async function repeatPage(ctx) {
     await form.submit('repeats.stop', {repeat_id: x.id}, async () => { toast('Stopped repeating ' + foodName(x.food.name)); await refresh(); });
   };
   const add = () => openPickFood({title: 'Choose a food to repeat', button: 'NEXT', onPick: ({food, amount: a, unit}) => setTimeout(() => openRepeat({food, amount: a, unit, today: date, refresh}))});
-  const node = h('div', {class: 'repeat-page'}, h('h1', {class: 'page-title'}, 'Repeat Items', helpMark('copy-day', 'repeat items')), h('p', {class: 'page-desc'}, 'Foods you eat on fixed days. Morselog offers them on those days; you decide when to log them.'),
+  const node = h('div', {class: 'repeat-page'}, h('h1', {class: 'page-title'}, 'Repeat Items', helpMark('repeat', 'repeat items')), h('p', {class: 'page-desc'}, 'Foods you eat on fixed days. Morselog offers them on those days; you decide when to log them.'),
     form.el,
     h('section', {class: 'card'}, h('div', {class: 'card-head due-head'}, h('h2', {class: 'card-title'}, 'Due on ' + dateMedium(date)), day),
       due.length ? h('ul', {class: 'due-list'}, due.map(x => h('li', {dataset: {repeatId: x.id}, class: x.logged ? 'is-logged' : ''}, icon(x.logged ? 'check' : 'repeat', 'icon'), h('span', {class: 'due-food'}, h('strong', {}, foodName(x.food.name)), h('span', {class: 'muted'}, mealName(x.meal) + ' · ' + amount(x))),
@@ -143,6 +144,6 @@ export async function repeatPage(ctx) {
           h('td', {class: 'rt-amount'}, amount(x)), h('td', {}, mealName(x.meal)), h('td', {}, daysText(x.weekdays)), h('td', {}, 'From ' + dateDay(x.from) + (x.to ? ' to ' + dateDay(x.to) : '')), h('td', {class: 'num'}, x.energy === null ? 'n/a' : grouped(x.energy) + ' kcal'),
           h('td', {class: 'fl-act'}, x.status === 'stopped' ? null : [h('button', {type: 'button', class: 'btn btn-small', 'aria-label': 'Change ' + foodName(x.food.name), onclick: () => openRepeat({repeat: x, today: date, refresh})}, 'Change'),
             h('button', {type: 'button', class: 'btn btn-small btn-danger-ghost', 'aria-label': 'Stop ' + foodName(x.food.name), onclick: () => stop(x)}, 'Stop')])))))) : h('p', {class: 'list-empty'}, 'Nothing repeats yet. Add a food such as a daily coffee or a Friday lunch.'),
-      h('p', {class: 'list-foot'}, active.length + ' active. ', h('button', {type: 'button', class: 'link-btn', onclick: () => go(isDate(asked) ? date : '', !stopped)}, stopped ? 'Hide stopped items' : 'Show stopped items'))));
+      h('p', {class: 'list-foot'}, active.length + ' active. ', h('button', {type: 'button', class: 'link-btn', onclick: () => go({stopped: stopped ? '' : '1'})}, stopped ? 'Hide stopped items' : 'Show stopped items'))));
   return {title: 'Repeat Items', node};
 }

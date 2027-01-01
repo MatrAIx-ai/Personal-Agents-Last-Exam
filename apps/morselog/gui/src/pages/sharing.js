@@ -1,13 +1,13 @@
 // Sharing (/more/sharing) and the preview of what one professional sees (/more/sharing/preview/<id>?date=…&tab=…).
 // Reads morselog.shares.list and proposals.list; the preview reads morselog.shares.preview alone and shows nothing else.
-import {h, icon, link, onDay, stackable} from '../dom.js';
+import {h, icon, link, onDay, plainClick, stackable} from '../dom.js';
 import {read, writeForm} from '../bridge.js';
 import {errorText, MEALS, NUTRIENT_GROUPS, SET_BY, DAY_STATUS, GLUCOSE_CONTEXT} from '../meta.js';
 import {timeChart} from '../charts.js';
 import {toast} from '../dialog.js';
 import {addDays, dateDay, dateMedium, dateNoYear, foodName, grouped, instant, instantDay, isDate, isMass, num} from '../format.js';
 import {SCOPES, STATUS, accessText, avatar, daysText, isOpen, limitText, openDecision, openEndShare, openRecipeText, openShare, roleName, scopeLabels} from '../dialogs/share.js';
-import {goldCard, helpMark} from '../dialogs/answer.js';
+import {goldCard, helpMark, openAnswer} from '../dialogs/answer.js';
 
 const button = (label, onclick, cls = 'btn btn-small', more = {}) => h('button', {type: 'button', class: cls, onclick, ...more}, label);
 // An invitation taken back before it was answered never gave access, so it is not called an ended share.
@@ -73,21 +73,21 @@ export async function sharingPage(ctx) {
     waiting.length ? h('div', {class: 'banner banner-info share-waiting'}, icon('professional', 'banner-icon'), h('p', {}, h('strong', {class: 'banner-title'},
       waiting.length === 1 ? waiting[0].person.name + ' proposed a new target' : waiting.length + ' proposed targets are waiting'), 'Nothing changes until you accept.'),
       h('button', {type: 'button', class: 'btn', onclick: () => { const row = node.querySelector('.proposal-row[data-status="pending"]'); row.scrollIntoView({block: 'center'}); row.focus({preventScroll: true}); }}, 'Review')) : null,
-    sectionCard('friends', 'Friends', 'Pass a recipe on to someone who keeps a diary too.', button('+ SHARE A RECIPE', openRecipeText, 'btn btn-text'),
-      none('This copy of Morselog holds one account, so there is no friend’s diary to connect to. A recipe can travel as text instead.')),
-    sectionCard('professionals', 'Professionals', 'Dietitians, clinicians and coaches you have invited to read part of your diary.', button('+ INVITE A PROFESSIONAL', () => openShare({list, refresh}), 'btn btn-text'),
+    sectionCard('friends', 'Friends', 'Pass a recipe on to someone who keeps a diary too.', button('+ ADD A FRIEND', () => openAnswer('friend', {act: ['SHARE A RECIPE', openRecipeText]}), 'btn btn-text'),
+      none('You have no friends here yet. A recipe can be passed on as text.'), h('div', {class: 'dash-actions'}, button('SHARE A RECIPE', openRecipeText, 'btn'))),
+    sectionCard('professionals', 'Professionals', 'Dietitians, clinicians and coaches you have invited to read part of your diary.', button('+ FIND A PROFESSIONAL', () => openShare({list, refresh}), 'btn btn-text'),
       open.length ? rows(open) : none('Nobody can read your diary right now.'),
       past.length ? h('details', {class: 'share-past'}, h('summary', {}, 'Past shares (' + past.length + ')'), rows(past)) : null),
     sectionCard('proposals', 'Proposed Targets', 'Changes to your targets that a professional suggests. You decide on each one.', null,
       proposals.length ? h('ul', {class: 'share-list'}, [...waiting, ...decided].map(p => proposalRow(p, list.today, refresh))) : none('No proposals so far.')),
     sectionCard('research', 'Research', 'Would you let researchers use your records with your name removed?', null,
       h('label', {class: 'share-switch-row', for: 'research-switch'}, research, h('span', {}, 'Yes, I would take part')), researchError,
-      h('p', {class: 'form-note'}, 'This only records your answer. Morselog runs no study, and no record leaves this copy of the App either way.')),
+      h('p', {class: 'form-note'}, 'This only records your answer. There is no study at the moment, and no record leaves Morselog either way.')),
     sectionCard('connected-apps', 'Connected Apps', 'Other apps on this device and what they get from Morselog.', null,
       h('ul', {class: 'share-list'}, h('li', {class: 'share-row'}, icon('mail', 'food-icon-lg'), h('div', {class: 'share-main'}, h('p', {class: 'share-name'}, h('strong', {}, 'Mail'), h('span', {class: 'badge badge-ok'}, 'Notices only')),
         h('p', {class: 'share-when'}, 'Receives the notices listed under each share above: invitations, changes, ended access and proposed targets. It cannot open your diary. Whether a notice arrived is recorded in Mail, not here.'))),
       h('li', {class: 'share-row'}, icon('assistant', 'food-icon-lg'), h('div', {class: 'share-main'}, h('p', {class: 'share-name'}, h('strong', {}, 'Your assistant'), h('span', {class: 'badge badge-ok'}, 'Acts for you')),
-        h('p', {class: 'share-when'}, 'An assistant working for you uses the same diary through Morselog’s tools, with the permissions of this session. Its changes appear here like your own.'))))));
+        h('p', {class: 'share-when'}, 'An assistant you let work for you reads and writes the same diary. Its changes appear here like your own.'))))));
   return {title: 'Sharing', node, list};
 }
 
@@ -155,15 +155,20 @@ export async function previewPage(ctx) {
 
   const inside = d => d >= p.visible.from && d <= p.visible.to, limits = dateDay(p.visible.from) + (p.visible.from === p.visible.to ? '' : ' to ' + dateDay(p.visible.to));
   const outside = h('p', {class: 'inline-error preview-outside', role: 'alert', hidden: true}), say = d => { outside.textContent = who + ' cannot see ' + dateDay(d) + '. The days in this share so far: ' + limits + '.'; outside.hidden = false; };
-  const jump = onDay(h('input', {type: 'date', 'aria-label': 'Go to a day', value: p.date, min: p.visible.from, max: p.visible.to}), d => { if (inside(d)) ctx.navigate(at(d)); else say(d); });
+  const jump = onDay(h('input', {type: 'date', 'aria-label': 'Go to a day', value: p.date, min: p.visible.from, max: p.visible.to}), d => { if (inside(d)) ctx.change(path, {date: d}); else say(d); });
   if (refused) { ctx.replace(at(null)); say(asked); }
   const step = (n, label, name) => {
     const d = addDays(p.date, n);
-    return inside(d) ? link(at(d), {class: 'icon-btn', 'aria-label': label}, icon(name)) : h('span', {class: 'icon-btn preview-edge', 'aria-hidden': 'true'});
+    return inside(d) ? link(at(d), {class: 'icon-btn', 'aria-label': label, onclick: ev => {
+      if (!plainClick(ev)) return;
+      ev.preventDefault();      // from the day in the address, which an earlier press may have moved already
+      const next = addDays(ctx.asked(path).get('date') || p.date, n);
+      if (inside(next)) ctx.change(path, {date: next});
+    }}, icon(name)) : h('span', {class: 'icon-btn preview-edge', 'aria-hidden': 'true'});
   };
   const cards = [];
   if (p.day) cards.push(card('preview-diary', 'Food Diary', h('p', {class: 'card-desc'}, grouped(p.day.totals.nutrients.energy ?? 0) + ' kcal from ' + p.day.totals.entries + (p.day.totals.entries === 1 ? ' food' : ' foods') + '. Day ' + DAY_STATUS[p.day.status].toLowerCase() + '.'), mealTable(p.day)));
-  if (p.day || p.targets) cards.push(nutrientCard(p, tab, t => ctx.navigate(at(p.date === p.visible.to && !asked ? null : p.date, t))));
+  if (p.day || p.targets) cards.push(nutrientCard(p, tab, t => ctx.change(path, {tab: t === 'general' ? '' : t})));
   const span = dateDay(p.period.from) + ' to ' + dateDay(p.period.to);
   if (p.energy_by_day) cards.push(card('preview-energy', 'Energy Eaten, ' + span, timeChart({kind: 'columns', from: p.period.from, to: p.period.to, unit: 'kcal', label: 'Energy eaten per day, ' + span,
     series: [{name: 'Energy', color: 1, points: p.energy_by_day.map(d => ({date: d.date, value: d.entries ? d.energy : null}))}]})));

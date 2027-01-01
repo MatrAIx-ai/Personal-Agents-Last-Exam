@@ -28,27 +28,22 @@ async function listRead(ctx, scope) {
 
 // The list layout of the reference: title and lead text, then a card with the actions, a rule, the search box on
 // the left and the sort menu on the right, and the rows in a fixed-height box that scrolls. The words are Morselog's.
-export function listPage({title, desc, banner, actions, searchLabel, searchHint, ctx, q, sort, rows, foot, empty, listLabel, sorts = SORTS}) {
+export function listPage({title, help, desc, banner, actions, searchLabel, searchHint, ctx, q, sort, rows, foot, empty, listLabel, sorts = SORTS}) {
   const input = h('input', {type: 'search', class: 'list-search-input', placeholder: searchHint, 'aria-label': searchLabel, value: q});
   const sortSel = h('select', {class: 'sort-select', 'aria-label': 'Sort order'}, sorts.map(([v, label]) => h('option', {value: v}, label)));
   sortSel.value = sort;
-  const go = (nq, ns) => {
-    const p = new URLSearchParams();
-    if (nq) p.set('q', nq);
-    if (ns !== 'recent') p.set('sort', ns);
-    ctx.navigate(location.pathname + (p.toString() ? '?' + p : ''));
-  };
-  sortSel.addEventListener('change', () => go(q, sortSel.value));
+  const go = changes => ctx.change(location.pathname, changes);
+  sortSel.addEventListener('change', () => go({sort: sortSel.value === 'recent' ? '' : sortSel.value}));
   return h('div', {class: 'list-page'},
-    h('h1', {class: 'page-title'}, title, title === 'Custom Recipes' ? helpMark('recipe', 'recipes') : helpMark('not-found', 'custom foods')), h('p', {class: 'page-desc'}, desc),
+    h('h1', {class: 'page-title'}, title, helpMark(...help)), h('p', {class: 'page-desc'}, desc),
     banner,
     h('section', {class: 'card list-card'},
       h('div', {class: 'card-actions'}, actions),
       h('hr', {class: 'divider'}),
       h('div', {class: 'list-tools'},
-        h('form', {class: 'list-search', role: 'search', onsubmit: ev => { ev.preventDefault(); go(input.value.trim(), sort); }},
+        h('form', {class: 'list-search', role: 'search', onsubmit: ev => { ev.preventDefault(); go({q: input.value.trim()}); }},
           icon('search', 'icon search-icon'), input,
-          q ? h('button', {type: 'button', class: 'link-btn', onclick: () => go('', sort)}, 'Clear') : null),
+          q ? h('button', {type: 'button', class: 'link-btn', onclick: () => go({q: ''})}, 'Clear') : null),
         sortSel),
       h('div', {class: 'list-box', role: 'list', 'aria-label': listLabel}, rows.length ? rows : h('p', {class: 'list-empty'}, q ? 'Nothing matches “' + q + '”.' : empty)),
       h('p', {class: 'list-foot'}, foot)));
@@ -67,7 +62,7 @@ export async function customFoodsPage(ctx) {
     icon(foodIcon(f), 'food-icon'),
     h('span', {class: 'row-main'}, h('span', {class: 'row-name'}, f.name),
       h('span', {class: 'row-sub'}, portionText({label: f.serving.label, grams: f.serving.grams}) + ' · ' + grouped(f.energy_per_serving) + ' kcal · ' + categoryName(f.category)))));
-  const node = listPage({ctx, q, sort, rows, title: 'Custom Foods', desc: 'Foods you typed in from a nutrition label, ready to log like any other.',
+  const node = listPage({ctx, q, sort, rows, title: 'Custom Foods', help: ['custom-food', 'custom foods'], desc: 'Foods you typed in from a nutrition label, ready to log like any other.',
     actions: h('button', {type: 'button', class: 'btn btn-text', onclick: () => openCustomFood({refresh: () => ctx.refresh(), navigate: ctx.navigate})}, 'CREATE FOOD'),
     searchLabel: 'Search custom foods', searchHint: 'Find a custom food by name…', listLabel: 'Your custom foods',
     empty: 'You have no custom foods yet. Create one from a nutrition label.',
@@ -86,7 +81,7 @@ export async function recipesPage(ctx) {
     h('span', {class: 'row-main'}, h('span', {class: 'row-name'}, x.name),
       h('span', {class: 'row-sub'}, '1 ' + x.serving.label + ' (' + grouped(x.serving.grams, 1) + ' g) · ' + grouped(x.energy_per_serving) + ' kcal' +
         (x.updated_at ? ' · updated ' + instantDay(x.updated_at) : '')))));
-  const node = listPage({ctx, q, sort, rows, title: 'Custom Recipes', desc: 'Dishes you make often, saved with their ingredients so one entry logs the lot.',
+  const node = listPage({ctx, q, sort, rows, title: 'Custom Recipes', help: ['recipe', 'recipes'], desc: 'Dishes you make often, saved with their ingredients so one entry logs the lot.',
     actions: [link('/foods/recipes/new', {class: 'btn btn-text'}, 'CREATE RECIPE'), h('button', {type: 'button', class: 'btn btn-text', onclick: () => openImport({navigate: ctx.navigate})}, 'IMPORT RECIPE')],
     searchLabel: 'Search recipes', searchHint: 'Find a recipe by name…', listLabel: 'Your recipes',
     empty: 'You have no recipes yet. Create one from its ingredients, or import one you have written down.',
@@ -155,7 +150,7 @@ export async function recipePage(ctx) {
   let recipe;
   try { recipe = (await read('recipes.get', {recipe_id: ctx.params.id})).recipe; }
   catch (e) { if (e.code === 'not_found') return missingRecipe(ctx); throw e; }
-  const archived = recipe.status === 'archived', form = pageForms(() => ctx.refresh())(() => node), amounts = ofSums(recipe.reported, recipe.missing, recipe.ingredients.length);
+  const archived = recipe.status === 'archived', form = pageForms(() => ctx.refresh())(() => node), amounts = ofSums(recipe.per_serving, recipe.missing, recipe.ingredients.length, 1, 'ingredients');
   const starred = (await read('foods.search', {source: 'favorites', query: recipe.name, limit: LIMIT})).items.some(i => i.id === recipe.id);
   const archive = async () => {
     if (!await confirm({title: 'Archive ' + recipe.name + '?', text: 'It stays on the diary days it was logged on, but it can no longer be logged, changed or added to other recipes.', yes: 'Archive', danger: true})) return;
@@ -188,7 +183,7 @@ export async function recipePage(ctx) {
               h('td', {class: 'fl-src'}, sourceBadge(kindLabel(i.food))),
               h('td', {class: 'num'}, num(i.amount, 2)), h('td', {}, unitText(i.unit, i.grams, i.amount)),
               h('td', {class: 'num'}, i.energy === null ? 'n/a' : grouped(i.energy, 1) + ' kcal'), h('td', {class: 'num'}, grouped(i.grams, 1) + ' g')))),
-            h('tfoot', {}, h('tr', {}, h('td', {}, 'Whole recipe'), h('td', {class: 'fl-src'}), h('td', {}), h('td', {}), h('td', {class: 'num'}, recipe.reported.energy === null ? 'n/a' : grouped(recipe.reported.energy * recipe.servings, 1) + ' kcal'),
+            h('tfoot', {}, h('tr', {}, h('td', {}, 'Whole recipe'), h('td', {class: 'fl-src'}), h('td', {}), h('td', {}), h('td', {class: 'num'}, recipe.per_serving.energy === null ? 'n/a' : grouped(recipe.per_serving.energy * recipe.servings, 1) + ' kcal'),
               h('td', {class: 'num'}, grouped(recipe.raw_grams, 1) + ' g')),
               recipe.cooked_grams === null ? null : h('tr', {class: 'cooked-row'}, h('td', {}, 'Once cooked'), h('td', {class: 'fl-src'}), h('td', {}), h('td', {}), h('td', {}), h('td', {class: 'num'}, grouped(recipe.cooked_grams, 1) + ' g')))))),
         recipe.note ? h('section', {class: 'card'}, h('h2', {class: 'card-title'}, 'Notes'), h('p', {class: 'note-text'}, recipe.note)) : null,

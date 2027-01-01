@@ -1,4 +1,4 @@
-// Logging in and out, as page state only: it practises the steps and protects nothing. The Host's access link and Core decide
+// Logging in and out, as page state only: it protects nothing. The Host's access link and Core decide
 // who may read and write. This browser keeps whether the account is logged out and an e-mail address that was changed; a
 // password is checked for its length in its field and then forgotten: it is never sent and never stored.
 import {read} from './bridge.js';

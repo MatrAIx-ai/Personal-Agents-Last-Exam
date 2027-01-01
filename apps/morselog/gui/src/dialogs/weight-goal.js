@@ -43,7 +43,7 @@ export function openWeightGoal({o, date, refresh}) {
     h('p', {class: 'form-note'}, 'The energy target is what you use at rest and in daily life, minus or plus the rate at 7,700 kcal per kilogram (about 3,500 per pound), a common rule of thumb. At most 1 kg (2.2 lb) a week.'));
   sync();
   async function save() {
-    if (goal.value === '' || (change() && rate.value === '')) { m.error({code: 'required', message: 'Enter a goal weight and a weekly rate. Nothing was sent.'}); return; }
+    if (goal.value === '' || (change() && rate.value === '')) { m.error({code: 'required', message: 'Enter a goal weight and a weekly rate.'}); return; }
     const args = {goal_weight: change() ? Number(goal.value) : fromKg(start, unit), unit, ...(change() ? {rate_per_week: Number(rate.value)} : {}), ...(from.value ? {effective_from: from.value} : {}), ...over.args()};
     await w.submit('goals.set', args, async r => { m.close(); toast('Weight goal saved: ' + grouped(r.goal.energy_kcal) + ' kcal a day from ' + dateMedium(r.goal.effective_from)); await refresh(); });
     over.ask(m.el.querySelector('.form-error')?.dataset.code);

@@ -124,7 +124,7 @@ export function openExercise({date, entry = null, refresh, tab, query = '', head
     if (!a.code) own.checked = true;
     kcalField.hidden = !own.checked;
     const value = computed();
-    if (!a.code) { clear(burn, h('span', {class: 'muted'}, 'Morselog has no MET value for your own exercise, so enter the energy yourself, for example from a machine or a watch.')); return; }
+    if (!a.code) { clear(burn, h('span', {class: 'muted'}, 'Morselog cannot work out the energy of your own exercise. Enter it yourself, for example from a machine or a watch.')); return; }
     clear(burn, h('span', {class: 'ex-burn-label'}, own.checked ? 'Estimate, for comparison' : 'Energy burned'),
       h('strong', {class: 'ex-burn-value'}, value === null ? '–' : grouped(value) + ' kcal'),
       h('span', {class: 'muted'}, state.weight === null ? 'There is no weight on or before this day, so enter the energy yourself or add a weight first.'
@@ -151,7 +151,7 @@ export function openExercise({date, entry = null, refresh, tab, query = '', head
       burn,
       a.code ? h('label', {class: 'check-row'}, own, h('span', {}, 'I know the energy burned')) : null,
       h('div', {class: 'fd-form'}, kcalField),
-      a.code ? h('p', {class: 'form-note'}, 'Activity and MET value: 2024 Adult Compendium of Physical Activities, code ' + a.code + '. The burn is an estimate for an average adult.') : null);
+      a.code ? h('p', {class: 'form-note'}, 'How hard an activity is comes from the 2024 Adult Compendium of Physical Activities. The burn is an estimate for an average adult.') : null);
     drawExtras();
   }
 

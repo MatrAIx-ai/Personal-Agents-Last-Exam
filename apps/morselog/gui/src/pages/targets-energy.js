@@ -59,7 +59,7 @@ function macroBox({o, date, form, refresh, query, setQuery}) {
   // Sends {mode, protein, carbs, fat}; the target applies from the date the page shows.
   async function save(values) {
     const empty = MACROS.find(([id]) => values[id] === null);
-    if (empty) return problem('Enter a number for each of the three macros. Nothing was sent.', body.querySelector('[data-macro="' + empty[0] + '"] input'));
+    if (empty) return problem('Enter a number for each of the three macros.', body.querySelector('[data-macro="' + empty[0] + '"] input'));
     if (m && !fromPlan && m.mode === values.mode && MACROS.every(([id]) => m[id] === values[id])) return f.error({code: 'no_change', message: 'Nothing changed, so there is nothing to save.'});
     await f.submit('targets.set', {effective_from: date, macros: values, ...over.args()}, async () => { toast('Macro targets saved from ' + dateMedium(date)); await refresh('save-macros'); });
     over.ask(f.code());
@@ -183,7 +183,7 @@ export function expenditureCard({o, date, form, refresh}) {
   const custom = h('input', {type: 'number', step: 'any', class: 'num-input', 'aria-label': 'Your BMR in kcal', value: String(s.bmr_kcal ?? x.bmr ?? '')});
   const own = h('form', {class: 'inline-form', hidden: s.bmr_kcal === null, onsubmit: ev => {
     ev.preventDefault();
-    if (custom.value === '') return f.error({code: 'required', message: 'Enter your BMR in kcal. Nothing was sent.'});
+    if (custom.value === '') return f.error({code: 'required', message: 'Enter your BMR in kcal.'});
     return save({bmr_kcal: Number(custom.value)}, 'bmr-own', 'Your BMR is saved');
   }}, custom, h('span', {}, 'kcal'), h('button', {type: 'submit', class: 'btn btn-small'}, 'SAVE BMR'));
   // "Your own" only opens the number; the setting changes when it is saved.

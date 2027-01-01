@@ -1,10 +1,10 @@
-// /login?next=…, /signup and /password, shown without the menu. They practise the steps of an account: see src/session.js for
-// what is kept (never a password) and what this does not protect.
+// /login?next=…, /signup and /password, shown without the menu. They are page state, not security: see src/session.js for what
+// is kept (never a password) and what this does not protect.
 import {h, icon, link} from '../dom.js';
 import {field, modal, toast} from '../dialog.js';
 import {LEAST, accountEmail, emailOk, loggedOut, safeNext, setEmail, setLoggedOut} from '../session.js';
 
-const NOTE = 'A practice log-in: a password is never sent or stored, so any one of ' + LEAST + ' or more characters works. Do not use one you use elsewhere.';
+const NOTE = 'A password is not sent or stored, so any one of ' + LEAST + ' or more characters works. Do not use one from elsewhere.';
 function passwordBox(label, auto) {
   const el = h('input', {type: 'password', class: 'text-input', autocomplete: auto, 'aria-label': label});
   const eye = h('button', {type: 'button', class: 'link-btn', onclick: () => { const hidden = el.type === 'password'; el.type = hidden ? 'text' : 'password'; eye.textContent = hidden ? 'HIDE' : 'SHOW'; eye.setAttribute('aria-label', (hidden ? 'Hide ' : 'Show ') + label.toLowerCase()); el.focus(); }, 'aria-label': 'Show ' + label.toLowerCase()}, 'SHOW');
@@ -31,10 +31,10 @@ export async function loginPage(ctx) {
   const next = safeNext(ctx.query.get('next')), known = await accountEmail();
   if (!loggedOut()) return authPage({title: 'Log in', heading: 'You are logged in', lead: 'as ' + known + '.', below: h('div', {class: 'auth-more'}, link(next, {class: 'btn btn-primary'}, 'GO ON'))});
   const email = emailBox(), pw = passwordBox('Password', 'current-password');
-  return authPage({title: 'Log in', heading: 'Log in', button: 'LOG IN', fields: [field('E-mail address', email), field('Password', pw.node), h('p', {class: 'form-note'}, link('/password', {}, 'Forgot your password?')), h('p', {class: 'form-note auth-note'}, 'This copy of Morselog holds one account: ' + known + '. ' + NOTE)],
+  return authPage({title: 'Log in', heading: 'Log in', button: 'LOG IN', fields: [field('E-mail address', email), field('Password', pw.node), h('p', {class: 'form-note'}, link('/password', {}, 'Forgot your password?')), h('p', {class: 'form-note auth-note'}, 'The account here is ' + known + '. ' + NOTE)],
     async send() {
       if (!emailOk(email.value.trim())) return ['Enter your e-mail address.', email];
-      if (email.value.trim().toLowerCase() !== known.toLowerCase()) return ['No account here uses this address. The one account is ' + known + '.', email];
+      if (email.value.trim().toLowerCase() !== known.toLowerCase()) return ['No account here uses this address. Log in as ' + known + '.', email];
       if (pw.el.value.length < LEAST) return ['Enter a password of at least ' + LEAST + ' characters.', pw.el];
       pw.el.value = '';
       setLoggedOut(false);
@@ -55,7 +55,7 @@ export async function signupPage() {
     if (pw.el.value.length < LEAST) return ['Choose a password of at least ' + LEAST + ' characters.', pw.el];
     if (!agree.checked) return ['Please agree to the terms first.', agree];
     pw.el.value = '';
-    answer(main, 'No second account here', ['This copy of Morselog holds one account, so none was created. Nothing you typed was sent or kept.', 'You can go on with the account that is here, and change its name and targets to yours.'],
+    answer(main, 'Signing up is not available here', ['No account was created, and what you typed was not kept.', 'You can go on with the account that is here, and change its name and targets to yours.'],
       link(out ? '/login' : '/targets', {class: 'btn btn-primary'}, out ? 'LOG IN' : 'OPEN THE PROFILE'));
     return null;
   }, below: h('p', {class: 'auth-more'}, 'Have an account? ', link('/login', {}, 'Log in'))});
@@ -66,7 +66,7 @@ export async function passwordPage() {
   return authPage({title: 'Forgot your password', heading: 'Forgot your password?', lead: 'Enter your e-mail address to get a link for a new one.', button: 'SEND THE LINK', fields: [field('E-mail address', email)],
     send(main) {
       if (!emailOk(email.value.trim())) return ['Enter your e-mail address.', email];
-      answer(main, 'No e-mail is sent from here', ['This copy of Morselog runs without the internet, so no link is on its way.', 'You do not need the old password: any one of ' + LEAST + ' or more characters logs you in.'], link(out ? '/login' : '/more/account', {class: 'btn btn-primary'}, out ? 'BACK TO LOG IN' : 'YOUR ACCOUNT'));
+      answer(main, 'A link by e-mail is not available here', ['You do not need the old password: any one of ' + LEAST + ' or more characters logs you in.'], link(out ? '/login' : '/more/account', {class: 'btn btn-primary'}, out ? 'BACK TO LOG IN' : 'YOUR ACCOUNT'));
       return null;
     }, below: h('p', {class: 'auth-more'}, link(out ? '/login' : '/more/account', {}, out ? 'Back to log in' : 'Back to your account'))});
 }
