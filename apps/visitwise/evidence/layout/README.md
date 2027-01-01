@@ -77,7 +77,7 @@ Where these come from:
 - No pair at 390: below 1,024 px the saved page is blank. Ours is in `shots-app-full/provider-390.webp`.
 
 ### Specialties
-- Every specialty has its count in the city. Five are grey, because nobody of that kind is listed in Los Angeles.
+- Every specialty has its count in the city. Five are grey, because nobody of that kind is listed in Los Angeles. At 1280 px two of those take a second line.
 - Another drawing in the blue band.
 
 ### A specialty in a city
