@@ -1,6 +1,7 @@
 """Replay the shipped verifier evidence without a model API or private folders."""
 
 import argparse
+from copy import deepcopy
 from datetime import datetime
 import gzip
 import hashlib
@@ -11,7 +12,7 @@ import tempfile
 
 from history import report as history_report
 from record_run import compare_grader, verify_dialogue
-from study import HERE, MODEL, PACKAGE, PHASES, SLOTS, SOURCE, hash_file, plan, protocol, read, write
+from study import HERE, MODEL, PACKAGE, PHASES, SLOTS, SOURCE, hash_file, plan, read, write
 
 
 EVIDENCE = PACKAGE / "demo" / SOURCE.name / "evidence"
@@ -19,6 +20,8 @@ EVIDENCE = PACKAGE / "demo" / SOURCE.name / "evidence"
 
 CURRENT = EVIDENCE / "single-choice"
 INTERRUPTED = EVIDENCE / "vethra"
+RECHECK = EVIDENCE / "grader-0.3.1"
+SOURCE_INDEX_SHA = "af23d24ced7ac328fbd362f0551c46ca3bc08afb488d5ab6164c2163f4271a59"
 ARCHIVE_SHA = "9a68b71f5023437f07e40721e13ebb7bb8e2a995c90597db50a7d22e2b642e0d"
 CONTROL_SCORES = {"primary-reference": 100, "alternate-reference": 100, "primary-nop": 0}
 
@@ -173,19 +176,55 @@ def verify_interrupted_route(current, cases):
             "reason": "HTTP 500 on both sessions before any model response.", "runs": index}
 
 
-def catalog(controls):
-    frozen = read(CURRENT/"freeze.json")
-    assert all(frozen[k] == v for k, v in protocol().items())
-    with tempfile.TemporaryDirectory() as temp:
-        root = Path(temp)
-        plan(root)
-        prepared = read(root/"freeze.json")
-        assert prepared == {**frozen, "created_utc": prepared["created_utc"]}
+def verify_revision(frozen, prepared):
+    """Require the only task change to be the verifier, in all three arms."""
+    path = "tests/bridge-grade.cjs"
+    original, revised = frozen["task_files"][path], hash_file(SOURCE / path)
+    assert original != revised
+    expected = deepcopy(frozen)
+    for tree in [expected["task_files"], *expected["prepared"].values()]:
+        assert tree[path] == original
+        tree[path] = revised
+    expected["created_utc"] = prepared["created_utc"]
+    assert prepared == expected, "Drift outside the approved verifier repair"
+    return {"path": path, "original_sha256": original, "revised_sha256": revised}
+
+
+def check_controls(controls):
     with gzip.open(CURRENT/"control-checks.json.gz", "rt", encoding="utf-8") as stream:
+        previous = json.load(stream)
+    with gzip.open(RECHECK/"control-checks.json.gz", "rt", encoding="utf-8") as stream:
         cases = json.load(stream)
     if controls:
         assert cases == read(controls), "Regenerated offline controls differ"
-    assert cases["matched_worlds"] and len(cases["replays"]) == 162
+    forms = json.loads(subprocess.check_output(["node", str(HERE/"test_forms.cjs")], text=True))
+    assert cases["form_checks"] == forms and all(forms.values())
+    additions = {name: row for name, row in cases["replays"].items() if " form " in name}
+    assert len(additions) == 66
+    # All older workflows, bookings, messages and compatibility checks must agree.
+    original = {k: v for k, v in cases.items() if k != "form_checks"}
+    original["replays"] = {k: v for k, v in cases["replays"].items() if k not in additions}
+    assert original == previous
+    for arm in ("primary", "alternate"):
+        def form(label):
+            return additions[f"{arm} form {label}"]
+        assert form("extra mark **") == form("extra mark plain")
+        assert form("extra mark **")["points"] == 95
+        assert not form("extra mark **")["gates"]["release_implemented"]
+        assert form("excluded inline") == form("excluded newline") == cases["replays"][arm+" reference"]
+        assert form("invalid counted inline")["points"] == 99
+        assert not form("invalid counted inline")["gates"]["eligible_original_receipts"]
+    return cases
+
+
+def catalog(controls):
+    frozen = read(CURRENT/"freeze.json")
+    with tempfile.TemporaryDirectory() as temp:
+        root = Path(temp)
+        plan(root)
+        revision = verify_revision(frozen, read(root/"freeze.json"))
+    cases = check_controls(controls)
+    assert cases["matched_worlds"] and len(cases["replays"]) == 228
     assert len(cases["booking_controls"]) == 62
     messages = json.loads(subprocess.check_output(["node", str(HERE/"test_messages.cjs")], text=True))
     assert messages == cases["message_checks"] and sum(messages.values()) == 600
@@ -197,7 +236,7 @@ def catalog(controls):
     combined = index + prior["runs"]
     assert len({record["harbor_job_id"] for record in combined}) == len(combined)
     assert len({record["run_id"] for record in combined}) == len(combined)
-    return {"task": SOURCE.name, "package_version": "0.3.0", "model": MODEL,
+    original_index = {"task": SOURCE.name, "package_version": "0.3.0", "model": MODEL,
             "validation": validate_batch(runs, frozen), "free_text_archive": archive,
             "gateway": frozen["gateway"], "completion_options": frozen["completion_options"],
             "reasoning": frozen["reasoning"], "seed": frozen["seed"],
@@ -211,6 +250,32 @@ def catalog(controls):
             "grader_controls_sha256": hash_file(CURRENT/"control-checks.json.gz"),
             "history_coverage": "single-choice/history-coverage.json", "analysis": "single-choice/failure-analysis.md",
             "runs": index, "interrupted_route": prior}
+    # Regenerate the original index from its untouched run artifacts before
+    # adding any verifier-only checks. No offline control becomes a model run.
+    source_index = EVIDENCE / "single-choice-manifest.json"
+    assert hash_file(source_index) == SOURCE_INDEX_SHA
+    assert read(source_index) == original_index
+    checks, fresh = verify_group(RECHECK, frozen, cases)
+    assert set(checks) == set(CONTROL_SCORES)
+    assert len({r["harbor_job_id"] for r in combined + fresh}) == len(combined) + len(fresh)
+    assert len({r["run_id"] for r in combined + fresh}) == len(combined) + len(fresh)
+    for name, check in checks.items():
+        assert check["responses"] == 0 and not check["model"]
+        assert read(RECHECK/"runs"/name/"score.json") == read(CURRENT/"runs"/name/"score.json")
+    scored = [r for r in combined if r["status"] == "scored"]
+    model_runs = [r for r in scored if r["model"]]
+    return {**original_index, "package_version": "0.3.1",
+            "analysis": "grader-0.3.1/report.md",
+            "grader_controls": "grader-0.3.1/control-checks.json.gz",
+            "grader_controls_sha256": hash_file(RECHECK/"control-checks.json.gz"),
+            "offline_verification": {
+                "source_commit": "a8a0785ebe4127edc78e3954b8d86a5fe6d82413",
+                "source_index": source_index.name, "source_index_sha256": SOURCE_INDEX_SHA,
+                "verifier_change": revision, "new_model_requests": 0,
+                "matching_scores_and_audits": len(scored),
+                "matching_model_run_ids": [r["run_id"] for r in model_runs],
+                "workflow_count": len(cases["replays"]), "form_checks": cases["form_checks"],
+                "harbor_controls": fresh}}
 
 
 if __name__ == "__main__":
@@ -228,6 +293,6 @@ if __name__ == "__main__":
     assert read(target) == index
     print("Verified the freeze, the archived records and the current Harbor evidence.")
     status = index["validation"]["status"]
-    print(f"Fresh single-choice model batch: {status}")
+    print(f"Frozen single-choice model batch after offline verification: {status}")
     if args.require_qualified and status != "thresholds_met":
         raise SystemExit("Hold submission until the complete revised batch meets both thresholds.")

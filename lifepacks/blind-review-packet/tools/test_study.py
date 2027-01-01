@@ -3,6 +3,7 @@ import asyncio
 import json
 import tempfile
 import unittest
+from copy import deepcopy
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, patch
@@ -10,7 +11,7 @@ from unittest.mock import AsyncMock, Mock, patch
 from harbor.models.agent.context import AgentContext
 from packet_agent import PacketAgent, chat_session, public_tools
 from study import MODEL, SOURCE, SLOTS, plan, read, run, task_hashes, write
-from verify_evidence import CONTROL_SCORES, validate_batch
+from verify_evidence import CONTROL_SCORES, CURRENT, validate_batch, verify_revision
 
 
 class StudyTests(unittest.TestCase):
@@ -35,6 +36,30 @@ class StudyTests(unittest.TestCase):
                                  (SOURCE/f).read_text().rstrip()+"\n\n"+data["hint"]+"\n")
             with self.assertRaises(ValueError):
                 plan(root)
+
+    def test_offline_revision_preserves_every_other_frozen_input(self):
+        frozen = read(CURRENT / "freeze.json")
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            plan(root)
+            current = read(root / "freeze.json")
+        revision = verify_revision(frozen, current)
+        self.assertEqual(revision["path"], "tests/bridge-grade.cjs")
+        self.assertNotEqual(revision["original_sha256"], revision["revised_sha256"])
+        for path in [
+            ("model",), ("hint",), ("budget", "max_turns"),
+            ("tool_files", "packet_agent.py"), ("task_files", "tests/rubrics.yaml"),
+            ("prepared", "primary", "tests/bridge-grade.cjs"),
+            ("prepared", "hinted", "steps/morning/instruction.md"),
+            ("prepared", "alternate", "context/user/script.json"),
+        ]:
+            changed = deepcopy(current)
+            field = changed
+            for key in path[:-1]:
+                field = field[key]
+            field[path[-1]] = "unexpected input"
+            with self.subTest(path=path), self.assertRaises(AssertionError):
+                verify_revision(frozen, changed)
 
     def test_frozen_slots_reject_drift_and_unearned_retries(self):
         with tempfile.TemporaryDirectory() as temp:

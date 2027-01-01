@@ -48,7 +48,7 @@ function replay(root, run) {
 }
 
 let count = 0;
-for (const batch of ['single-choice', 'vethra']) {
+for (const batch of ['single-choice', 'vethra', 'grader-0.3.1']) {
   const runs = path.join(evidence, batch, 'runs');
   for (const name of fs.readdirSync(runs).sort()) {
     const root = path.join(runs, name);

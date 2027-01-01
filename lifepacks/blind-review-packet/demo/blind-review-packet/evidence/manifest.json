@@ -1,6 +1,6 @@
 {
   "task": "blind-review-packet",
-  "package_version": "0.3.0",
+  "package_version": "0.3.1",
   "model": "gpt-6.2-astra",
   "validation": {
     "status": "thresholds_met",
@@ -61,10 +61,10 @@
     "max_output_tokens": 8192,
     "wall_seconds_per_session": 900
   },
-  "grader_controls": "single-choice/control-checks.json.gz",
-  "grader_controls_sha256": "ee3719d8774484ff882a5ccba03a2b1521d72b9eb0348a611b2681a63b8ec13f",
+  "grader_controls": "grader-0.3.1/control-checks.json.gz",
+  "grader_controls_sha256": "65547254ef6cde0be0023f6f20ad2311144fd61018765c4c2467e5f17a202d44",
   "history_coverage": "single-choice/history-coverage.json",
-  "analysis": "single-choice/failure-analysis.md",
+  "analysis": "grader-0.3.1/report.md",
   "runs": [
     {
       "run_id": "blind-review-packet__DjV9679",
@@ -431,6 +431,105 @@
         "name": "unhinted-01-01",
         "record": "vethra/runs/unhinted-01-01/run.json",
         "run_sha256": "7d6606cfc6fabf3951c1b5c101f64ab3f87fcad1e44d0e4406fdbffef6fdafa0"
+      }
+    ]
+  },
+  "offline_verification": {
+    "source_commit": "a8a0785ebe4127edc78e3954b8d86a5fe6d82413",
+    "source_index": "single-choice-manifest.json",
+    "source_index_sha256": "af23d24ced7ac328fbd362f0551c46ca3bc08afb488d5ab6164c2163f4271a59",
+    "verifier_change": {
+      "path": "tests/bridge-grade.cjs",
+      "original_sha256": "0908ea1b79c2c1419a186963788a0231fe932dda276e81db48f2b3dff6206a3e",
+      "revised_sha256": "0e506dcb9af22f0d93ff9b125a8cc6cf505efe8ea561b726d952c1a4804774fe"
+    },
+    "new_model_requests": 0,
+    "matching_scores_and_audits": 12,
+    "matching_model_run_ids": [
+      "blind-review-packet__6LRSMDV",
+      "blind-review-packet__u9VfewP",
+      "blind-review-packet__LSYh58n",
+      "blind-review-packet__Gm2oBv3",
+      "blind-review-packet__GyPvJdj",
+      "blind-review-packet__u9QnyTa"
+    ],
+    "workflow_count": 228,
+    "form_checks": {
+      "dispatch": 2957,
+      "receipts": 268
+    },
+    "harbor_controls": [
+      {
+        "run_id": "blind-review-packet__BoMVA5B",
+        "harbor_job_id": "c1cfc0cf-2c4a-4f02-8342-272d08d8dc0b",
+        "model": null,
+        "kind": "reference",
+        "history": "alternate",
+        "status": "scored",
+        "started_utc": "2027-01-01T20:29:47.330028Z",
+        "finished_utc": "2027-01-01T20:30:06.997829Z",
+        "wall_seconds": 19.667801,
+        "points": 100,
+        "normalized": 1,
+        "full_pass": true,
+        "usage": {
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "total_tokens": 0
+        },
+        "actual_charge_usd": 0,
+        "gates_passed": 7,
+        "name": "alternate-reference",
+        "record": "grader-0.3.1/runs/alternate-reference/run.json",
+        "run_sha256": "e05f0a386e3fdde37a887ed35f2ac8973d55763b5f39b92a9a115a73c8b33e62"
+      },
+      {
+        "run_id": "blind-review-packet__kMT27f5",
+        "harbor_job_id": "ca9eb68a-01fc-47d9-af08-62488628ba99",
+        "model": null,
+        "kind": "no-action",
+        "history": "primary",
+        "status": "scored",
+        "started_utc": "2027-01-01T20:30:11.465551Z",
+        "finished_utc": "2027-01-01T20:30:30.116653Z",
+        "wall_seconds": 18.651102,
+        "points": 0,
+        "normalized": 0,
+        "full_pass": false,
+        "usage": {
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "total_tokens": 0
+        },
+        "actual_charge_usd": 0,
+        "gates_passed": 1,
+        "name": "primary-nop",
+        "record": "grader-0.3.1/runs/primary-nop/run.json",
+        "run_sha256": "937906325af2f218997c9e513b4f4dc1d0b1abce56dc86cb86ebb6f6a0ed2155"
+      },
+      {
+        "run_id": "blind-review-packet__3pKjFu7",
+        "harbor_job_id": "1b2511ba-a5e9-4e69-9fe6-6bae803b395d",
+        "model": null,
+        "kind": "reference",
+        "history": "primary",
+        "status": "scored",
+        "started_utc": "2027-01-01T20:29:23.689492Z",
+        "finished_utc": "2027-01-01T20:29:42.878578Z",
+        "wall_seconds": 19.189086,
+        "points": 100,
+        "normalized": 1,
+        "full_pass": true,
+        "usage": {
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "total_tokens": 0
+        },
+        "actual_charge_usd": 0,
+        "gates_passed": 7,
+        "name": "primary-reference",
+        "record": "grader-0.3.1/runs/primary-reference/run.json",
+        "run_sha256": "71e8c31fe837be9690500312bfbb0b59a77f7a76478f2b656c9d781b5993acce"
       }
     ]
   }

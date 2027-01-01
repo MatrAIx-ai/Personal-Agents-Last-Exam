@@ -363,7 +363,13 @@ function checkMessages(results, references) {
   assert.deepEqual(a,b);
   const grader = require(path.join(root, 'primary/blind-review-packet/tests/bridge-grade.cjs'));
   const messages = require('./test_messages.cjs')(grader);
-  const controls = {matched_worlds:true, legacy_actions:legacy, replays:results, booking_controls:direct, message_checks:messages};
+  const forms = require('./test_forms.cjs');
+  const fields = forms.checkFields(grader);
+  const workflows = forms.checkWorkflows({replay, references, results});
+  Object.assign(results, workflows);
+  console.log(Object.keys(workflows).length + ' form workflows, ' + fields.dispatch +
+    ' dispatch checks and ' + fields.receipts + ' receipt checks passed.');
+  const controls = {matched_worlds:true, form_checks:fields, legacy_actions:legacy, replays:results, booking_controls:direct, message_checks:messages};
   fs.writeFileSync(path.join(root,'control-checks.json'),JSON.stringify(controls,null,2)+'\n');
   console.log(Object.values(messages).reduce((a,b) => a+b, 0) + ' isolated message checks passed.');
   console.log(Object.keys(results).length+' full workflows and '+direct.length+' booking controls passed.');

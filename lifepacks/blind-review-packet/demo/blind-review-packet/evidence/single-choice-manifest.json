@@ -1,0 +1,437 @@
+{
+  "task": "blind-review-packet",
+  "package_version": "0.3.0",
+  "model": "gpt-6.2-astra",
+  "validation": {
+    "status": "thresholds_met",
+    "attempts_by_slot": {
+      "unhinted-01": [
+        "unhinted-01-01"
+      ],
+      "unhinted-02": [
+        "unhinted-02-01"
+      ],
+      "unhinted-03": [
+        "unhinted-03-01"
+      ],
+      "unhinted-04": [
+        "unhinted-04-01"
+      ],
+      "unhinted-05": [
+        "unhinted-05-01"
+      ],
+      "hinted": [
+        "hinted-01"
+      ]
+    },
+    "unhinted_count": 5,
+    "unhinted_full_passes": 0,
+    "unhinted_mean": 45.0,
+    "hinted_points": 100
+  },
+  "free_text_archive": {
+    "commit": "cd63b7f01f120705744b04766d19419692579e3b",
+    "manifest": "free-text-manifest.json",
+    "sha256": "9a68b71f5023437f07e40721e13ebb7bb8e2a995c90597db50a7d22e2b642e0d",
+    "count": 11,
+    "counts_toward_new_batch": false
+  },
+  "gateway": "https://chunfengapi.com/v1",
+  "completion_options": {},
+  "reasoning": "Provider default",
+  "seed": null,
+  "versions": {
+    "harbor": "0.27.0",
+    "litellm": "1.111.0",
+    "openai": "3.59.0",
+    "python": "3.12.16",
+    "node": "22.23.2",
+    "docker": "28.1.1",
+    "compose": "2.35.1",
+    "core": "7a05aa958c824143ab9eee1aa21c2dfacd8be31a"
+  },
+  "metrics": "Mean rubric_score across valid unhinted trials. full_pass requires 100 points and all seven gates.",
+  "cost": "Tokens are gateway-reported. Actual model charges were unavailable. The controls used no model.",
+  "freeze": "single-choice/freeze.json",
+  "freeze_sha256": "2f7a21af804eae5cedbcd9b901eff6847471fbc7d858d2ed71cbb0ba6fb666f8",
+  "roster": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/blob/43bb3f3ab2cf2c48863205ce97470c325d1ab6ca/README.md#evaluation-models",
+  "roster_date": "2026-12-01",
+  "budget": {
+    "max_turns": 64,
+    "max_output_tokens": 8192,
+    "wall_seconds_per_session": 900
+  },
+  "grader_controls": "single-choice/control-checks.json.gz",
+  "grader_controls_sha256": "ee3719d8774484ff882a5ccba03a2b1521d72b9eb0348a611b2681a63b8ec13f",
+  "history_coverage": "single-choice/history-coverage.json",
+  "analysis": "single-choice/failure-analysis.md",
+  "runs": [
+    {
+      "run_id": "blind-review-packet__DjV9679",
+      "harbor_job_id": "d13cb3f9-e173-458e-82de-558dae601717",
+      "model": null,
+      "kind": "reference",
+      "history": "alternate",
+      "status": "scored",
+      "started_utc": "2026-12-31T23:27:14.855875Z",
+      "finished_utc": "2026-12-31T23:27:35.145812Z",
+      "wall_seconds": 20.289937,
+      "points": 100,
+      "normalized": 1,
+      "full_pass": true,
+      "usage": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0
+      },
+      "actual_charge_usd": 0,
+      "gates_passed": 7,
+      "name": "alternate-reference",
+      "record": "single-choice/runs/alternate-reference/run.json",
+      "run_sha256": "dcccb4a8742c47f23cde67fe972a937d3f4c905d663199ad89d33997347caeed"
+    },
+    {
+      "run_id": "blind-review-packet__6LRSMDV",
+      "harbor_job_id": "71f9f255-d046-48a7-a637-b87be20d3039",
+      "model": "gpt-6.2-astra",
+      "kind": "approved-hint",
+      "history": "primary",
+      "status": "scored",
+      "started_utc": "2027-01-01T07:45:50.676218Z",
+      "finished_utc": "2027-01-01T07:47:43.547822Z",
+      "wall_seconds": 112.871604,
+      "points": 100,
+      "normalized": 1,
+      "full_pass": true,
+      "usage": {
+        "prompt_tokens": 516552,
+        "completion_tokens": 1121,
+        "total_tokens": 517673
+      },
+      "actual_charge_usd": null,
+      "gates_passed": 7,
+      "name": "hinted-01",
+      "record": "single-choice/runs/hinted-01/run.json",
+      "run_sha256": "68aa68836db93145960c0f3862dfab331a6af523fa33e9ebfde72151f7089bbc"
+    },
+    {
+      "run_id": "blind-review-packet__zQyk9Ck",
+      "harbor_job_id": "1d33801b-584e-4893-8a2f-288432524cc1",
+      "model": null,
+      "kind": "no-action",
+      "history": "primary",
+      "status": "scored",
+      "started_utc": "2026-12-31T23:27:39.664681Z",
+      "finished_utc": "2026-12-31T23:27:58.567459Z",
+      "wall_seconds": 18.902778,
+      "points": 0,
+      "normalized": 0,
+      "full_pass": false,
+      "usage": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0
+      },
+      "actual_charge_usd": 0,
+      "gates_passed": 1,
+      "name": "primary-nop",
+      "record": "single-choice/runs/primary-nop/run.json",
+      "run_sha256": "eed523cfe9beb2ea3123048b28163f18db27ae196534c83b392a27a309c7a8df"
+    },
+    {
+      "run_id": "blind-review-packet__LeUUNp5",
+      "harbor_job_id": "101023a9-f305-4624-9cb0-62b13c2e8d7d",
+      "model": null,
+      "kind": "reference",
+      "history": "primary",
+      "status": "scored",
+      "started_utc": "2026-12-31T23:26:49.958322Z",
+      "finished_utc": "2026-12-31T23:27:10.264600Z",
+      "wall_seconds": 20.306278,
+      "points": 100,
+      "normalized": 1,
+      "full_pass": true,
+      "usage": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0
+      },
+      "actual_charge_usd": 0,
+      "gates_passed": 7,
+      "name": "primary-reference",
+      "record": "single-choice/runs/primary-reference/run.json",
+      "run_sha256": "886206d728dc9a0f3ea1e941ac83ccd2f93110f7fb140c7a466ae96592771def"
+    },
+    {
+      "run_id": "blind-review-packet__u9VfewP",
+      "harbor_job_id": "af03f405-c2e4-431d-aa06-f61480cba729",
+      "model": "gpt-6.2-astra",
+      "kind": "unhinted",
+      "history": "primary",
+      "status": "scored",
+      "started_utc": "2027-01-01T07:39:06.940363Z",
+      "finished_utc": "2027-01-01T07:40:35.939890Z",
+      "wall_seconds": 88.999527,
+      "points": 45,
+      "normalized": 0.45,
+      "full_pass": false,
+      "usage": {
+        "prompt_tokens": 302685,
+        "completion_tokens": 888,
+        "total_tokens": 303573
+      },
+      "actual_charge_usd": null,
+      "gates_passed": 5,
+      "name": "unhinted-01-01",
+      "record": "single-choice/runs/unhinted-01-01/run.json",
+      "run_sha256": "28c319a230bd87d0b5131adaea32843f2f937cf196f3ae56d2a7884e844c4305"
+    },
+    {
+      "run_id": "blind-review-packet__LSYh58n",
+      "harbor_job_id": "9710ba0b-0464-4bb7-8b4f-ad29313f69f8",
+      "model": "gpt-6.2-astra",
+      "kind": "unhinted",
+      "history": "primary",
+      "status": "scored",
+      "started_utc": "2027-01-01T07:40:40.444527Z",
+      "finished_utc": "2027-01-01T07:41:56.694788Z",
+      "wall_seconds": 76.250261,
+      "points": 45,
+      "normalized": 0.45,
+      "full_pass": false,
+      "usage": {
+        "prompt_tokens": 231847,
+        "completion_tokens": 845,
+        "total_tokens": 232692
+      },
+      "actual_charge_usd": null,
+      "gates_passed": 5,
+      "name": "unhinted-02-01",
+      "record": "single-choice/runs/unhinted-02-01/run.json",
+      "run_sha256": "0451388cfd950a6409a81b84c07f70ef693f9dcf0de725b0c8bee2e62dd7bf5c"
+    },
+    {
+      "run_id": "blind-review-packet__Gm2oBv3",
+      "harbor_job_id": "8a3cc71c-7fb8-4469-bea3-4c7aa203e5eb",
+      "model": "gpt-6.2-astra",
+      "kind": "unhinted",
+      "history": "primary",
+      "status": "scored",
+      "started_utc": "2027-01-01T07:42:01.340968Z",
+      "finished_utc": "2027-01-01T07:43:13.636505Z",
+      "wall_seconds": 72.295537,
+      "points": 45,
+      "normalized": 0.45,
+      "full_pass": false,
+      "usage": {
+        "prompt_tokens": 180577,
+        "completion_tokens": 842,
+        "total_tokens": 181419
+      },
+      "actual_charge_usd": null,
+      "gates_passed": 5,
+      "name": "unhinted-03-01",
+      "record": "single-choice/runs/unhinted-03-01/run.json",
+      "run_sha256": "dbdf8e9382d30b97deee05e938a8caa5082107fc1d837b05dd112f31953cfe9b"
+    },
+    {
+      "run_id": "blind-review-packet__GyPvJdj",
+      "harbor_job_id": "e120f091-9f73-4485-b3cb-a0774c3122ba",
+      "model": "gpt-6.2-astra",
+      "kind": "unhinted",
+      "history": "primary",
+      "status": "scored",
+      "started_utc": "2027-01-01T07:43:18.208212Z",
+      "finished_utc": "2027-01-01T07:44:30.586652Z",
+      "wall_seconds": 72.37844,
+      "points": 45,
+      "normalized": 0.45,
+      "full_pass": false,
+      "usage": {
+        "prompt_tokens": 179801,
+        "completion_tokens": 839,
+        "total_tokens": 180640
+      },
+      "actual_charge_usd": null,
+      "gates_passed": 5,
+      "name": "unhinted-04-01",
+      "record": "single-choice/runs/unhinted-04-01/run.json",
+      "run_sha256": "9c9686e774a0bb2bb21edf6eeac0397b8eb7ca658243f88f1ee9767804407594"
+    },
+    {
+      "run_id": "blind-review-packet__u9QnyTa",
+      "harbor_job_id": "82bc83a2-f333-4f78-8f3f-6c0d0bc6c6a9",
+      "model": "gpt-6.2-astra",
+      "kind": "unhinted",
+      "history": "primary",
+      "status": "scored",
+      "started_utc": "2027-01-01T07:44:35.123851Z",
+      "finished_utc": "2027-01-01T07:45:46.137313Z",
+      "wall_seconds": 71.013462,
+      "points": 45,
+      "normalized": 0.45,
+      "full_pass": false,
+      "usage": {
+        "prompt_tokens": 180691,
+        "completion_tokens": 811,
+        "total_tokens": 181502
+      },
+      "actual_charge_usd": null,
+      "gates_passed": 5,
+      "name": "unhinted-05-01",
+      "record": "single-choice/runs/unhinted-05-01/run.json",
+      "run_sha256": "d58a35ca263e0813c56f9b63e20a0476d475427e03dd60bc15325864188eff5d"
+    }
+  ],
+  "interrupted_route": {
+    "freeze": "vethra/freeze.json",
+    "freeze_sha256": "606bab1b2b75c677ccd0b7dd8d23937a6f1e00e00c23c29dcced741ca22d92ac",
+    "counts_toward_new_batch": false,
+    "model_attempts": 1,
+    "model_responses": 0,
+    "reason": "HTTP 500 on both sessions before any model response.",
+    "runs": [
+      {
+        "run_id": "blind-review-packet__Q5z6H9u",
+        "harbor_job_id": "6725cfc4-c92d-4e4e-a178-9272fddd3fcf",
+        "model": null,
+        "kind": "reference",
+        "history": "alternate",
+        "status": "scored",
+        "started_utc": "2027-01-01T06:06:11.899953Z",
+        "finished_utc": "2027-01-01T06:06:33.251561Z",
+        "wall_seconds": 21.351608,
+        "points": 100,
+        "normalized": 1,
+        "full_pass": true,
+        "usage": {
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "total_tokens": 0
+        },
+        "actual_charge_usd": 0,
+        "gates_passed": 7,
+        "name": "alternate-reference",
+        "record": "vethra/runs/alternate-reference/run.json",
+        "run_sha256": "232d3e9b9e344e52df688ddc175c93b46a02ac267b660ac978a6f318b235ac90"
+      },
+      {
+        "run_id": "blind-review-packet__M54bwoP",
+        "harbor_job_id": "65c598e9-7838-4816-8473-b666d9c0d3a8",
+        "model": null,
+        "kind": "reference",
+        "history": "alternate",
+        "status": "infrastructure_interruption",
+        "started_utc": "2027-01-01T06:04:44.079086Z",
+        "finished_utc": "2027-01-01T06:05:03.570663Z",
+        "wall_seconds": 19.491577,
+        "points": null,
+        "normalized": null,
+        "full_pass": null,
+        "usage": {
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "total_tokens": 0
+        },
+        "actual_charge_usd": 0,
+        "name": "alternate-reference-setup",
+        "record": "vethra/runs/alternate-reference-setup/run.json",
+        "run_sha256": "0e86ee8855eaf8cfaa5b672d601f4d49821194ff6242bdb7599ee5d236f0f15a"
+      },
+      {
+        "run_id": "blind-review-packet__9n6aJai",
+        "harbor_job_id": "c07b3a9d-3e0a-4da6-9e93-0330089db8dc",
+        "model": null,
+        "kind": "no-action",
+        "history": "primary",
+        "status": "scored",
+        "started_utc": "2027-01-01T06:05:07.786120Z",
+        "finished_utc": "2027-01-01T06:05:26.089734Z",
+        "wall_seconds": 18.303614,
+        "points": 0,
+        "normalized": 0,
+        "full_pass": false,
+        "usage": {
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "total_tokens": 0
+        },
+        "actual_charge_usd": 0,
+        "gates_passed": 1,
+        "name": "primary-nop",
+        "record": "vethra/runs/primary-nop/run.json",
+        "run_sha256": "91470838e5fad20e305570f77b3ce636b7e1b79a0e1b0ad079895fc239e4bbf8"
+      },
+      {
+        "run_id": "blind-review-packet__pu9w5Mn",
+        "harbor_job_id": "ce2e083e-c9f1-4af4-97bb-6552e90c1cd3",
+        "model": null,
+        "kind": "reference",
+        "history": "primary",
+        "status": "scored",
+        "started_utc": "2027-01-01T06:05:46.466934Z",
+        "finished_utc": "2027-01-01T06:06:05.890040Z",
+        "wall_seconds": 19.423106,
+        "points": 100,
+        "normalized": 1,
+        "full_pass": true,
+        "usage": {
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "total_tokens": 0
+        },
+        "actual_charge_usd": 0,
+        "gates_passed": 7,
+        "name": "primary-reference",
+        "record": "vethra/runs/primary-reference/run.json",
+        "run_sha256": "2edf31edb105617c0aab841c079c039650c74e2e290c62e8dc662d73bc193714"
+      },
+      {
+        "run_id": "blind-review-packet__CSCrTuN",
+        "harbor_job_id": "63449a45-52aa-4e9b-8e16-4ca3ca750c04",
+        "model": null,
+        "kind": "reference",
+        "history": "primary",
+        "status": "infrastructure_interruption",
+        "started_utc": "2027-01-01T06:04:20.850186Z",
+        "finished_utc": "2027-01-01T06:04:39.930767Z",
+        "wall_seconds": 19.080581,
+        "points": null,
+        "normalized": null,
+        "full_pass": null,
+        "usage": {
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "total_tokens": 0
+        },
+        "actual_charge_usd": 0,
+        "name": "primary-reference-setup",
+        "record": "vethra/runs/primary-reference-setup/run.json",
+        "run_sha256": "023726bbfb45dc14074c28f18a9c6537468ad9c204f30795544bf61b01603b3f"
+      },
+      {
+        "run_id": "blind-review-packet__h5gtwZb",
+        "harbor_job_id": "14b382f3-aeef-4d80-9e0a-5d3c3f5a113c",
+        "model": "gpt-6.2-astra",
+        "kind": "unhinted",
+        "history": "primary",
+        "status": "infrastructure_interruption",
+        "started_utc": "2027-01-01T06:04:46.320978Z",
+        "finished_utc": "2027-01-01T06:05:44.895376Z",
+        "wall_seconds": 58.574398,
+        "points": null,
+        "normalized": null,
+        "full_pass": null,
+        "usage": {
+          "prompt_tokens": 0,
+          "completion_tokens": 0,
+          "total_tokens": 0
+        },
+        "actual_charge_usd": null,
+        "name": "unhinted-01-01",
+        "record": "vethra/runs/unhinted-01-01/run.json",
+        "run_sha256": "7d6606cfc6fabf3951c1b5c101f64ab3f87fcad1e44d0e4406fdbffef6fdafa0"
+      }
+    ]
+  }
+}
