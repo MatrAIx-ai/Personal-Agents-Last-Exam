@@ -37,5 +37,7 @@ export function goldCard({title, text, picture, white = false}) {
     h('div', {class: 'gold-text'}, h('strong', {}, title), h('p', {}, text)),
     h('button', {type: 'button', class: 'btn btn-dark', onclick: () => leaveTo('/plans')}, 'UPGRADE'));
 }
+// Under tables of sums. The rule itself is said once, in Support.
+export const sumNote = () => ['≥ means “at least”. ', link('/support?topic=missing-values', {}, 'When does it stand there?')];
 // The small question mark beside a title: it opens the topic in Support.
 export const helpMark = (topic, about) => link('/support?topic=' + topic, {class: 'help-mark', 'aria-label': 'Help: ' + about, title: 'Help: ' + about}, icon('help'));

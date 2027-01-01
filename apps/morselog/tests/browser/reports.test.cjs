@@ -214,7 +214,7 @@ test('charts: add, remove, period, link and reload', async () => {
   await page.getByLabel('Add a chart').selectOption('vitamin_c'); await idle(page);
   assert.deepEqual(await ids(), ['vitamin_c', ...before]);
   const s = await ask('reports.summary', {last_days: 28, nutrients: ['vitamin_c']}), average = s.nutrients[0].average;
-  assert.match(await page.locator('[data-chart="vitamin_c"] .chart-detail').innerText(), new RegExp('^Average ' + (s.nutrients[0].days_partial ? '≥ ' : '') + wide(average, average >= 100 ? 0 : 1) + ' mg a day'));
+  assert.match(await page.locator('[data-chart="vitamin_c"] .chart-detail').innerText(), new RegExp('^Average ' + (s.nutrients[0].lacking >= 0.1 ? '≥ ' : '') + wide(average, average >= 100 ? 0 : 1) + ' mg a day'));
   await act(button(page, 'Remove the Energy chart'));
   assert.equal((await ids()).includes('energy'), false);
   let m = mark(page);
@@ -266,7 +266,7 @@ test('nutrition report: averages, custom dates, completed days, all nutrients, e
   await visit(page, host.url, '/trends/report');
   const s = await ask('reports.summary', {last_days: 28, nutrients: ['sodium', 'energy']}), row = id => page.locator('[data-nutrient="' + id + '"] td').allInnerTexts();
   const sodium = await row('sodium');
-  assert.deepEqual([sodium[1], sodium[2], sodium[6]], [(s.nutrients[0].days_partial ? '≥ ' : '') + wide(s.nutrients[0].average) + ' mg', 'at most 1,500 mg', String(s.nutrients[0].days_over)]);
+  assert.deepEqual([sodium[1], sodium[2], sodium[6]], [(s.nutrients[0].lacking >= 0.1 ? '≥ ' : '') + wide(s.nutrients[0].average) + ' mg', 'at most 1,500 mg', String(s.nutrients[0].days_over)]);
   assert.equal(await page.locator('[data-tile="energy"] .tile-value').innerText(), wide(s.nutrients[1].average) + ' kcal');
   assert.equal(await page.locator('.group-scores .ring').count(), 7);
   assert.equal(await page.locator('[data-balance]').count(), 7);
@@ -385,7 +385,7 @@ test('snapshots: periods and days side by side, and why there are no photos', as
   const cells = label => page.locator('[data-row="' + label + '"] td').allInnerTexts(), change = Math.round(b.nutrients[0].average) - Math.round(a.nutrients[0].average);
   assert.deepEqual(await cells('Sodium'), [wide(a.nutrients[0].average), wide(b.nutrients[0].average), (change < 0 ? '−' : '+') + wide(Math.abs(change))]);
   // Every change is the difference of the two numbers beside it.
-  const number = t => Number(t.split('\n')[0].replace(/,/g, '').replace('−', '-')), rows = await page.locator('.snap-table tbody tr[data-row]').evaluateAll(list => list.map(tr => [...tr.querySelectorAll('td')].map(td => td.firstChild ? td.firstChild.textContent : '')));
+  const number = t => Number(t.split('\n')[0].replace(/,/g, '').replace('−', '-').replace('≥ ', '')), rows = await page.locator('.snap-table tbody tr[data-row]').evaluateAll(list => list.map(tr => [...tr.querySelectorAll('td')].map(td => td.firstChild ? td.firstChild.textContent : '')));
   let compared = 0;
   for (const [x, y, z] of rows) if (z) { compared++; assert.equal(z === 'same' ? 0 : number(z), Number((number(y) - number(x)).toFixed(2)), [x, y, z].join(' ')); }
   assert.ok(compared > 20);

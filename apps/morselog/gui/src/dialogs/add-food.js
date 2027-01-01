@@ -6,7 +6,7 @@ import {read} from '../bridge.js';
 import {modal, writer, toast, field, select} from '../dialog.js';
 import {setQuery} from '../router.js';
 import {MEALS, NUTRIENTS, NUTRIENT, ERRORS, foodIcon, mealName, errorText, categoryName} from '../meta.js';
-import {num, grouped, foodName, isMass, dateMedium, mealWeight} from '../format.js';
+import {num, grouped, atLeast, foodName, isMass, dateMedium, mealWeight} from '../format.js';
 import {foodSearch, starButton, sourceLabel, unitOptions, measureOf, weightLine, hasWeight, toQuery, TABS} from '../food-search.js';
 import {nutrientTables, ofFood} from '../nutrition.js';
 export {unitOptions, measureOf, weightLine, sourceLabel};
@@ -19,7 +19,7 @@ export function preview(food, held, ids = PREVIEW) {
     const n = NUTRIENT.get(id), stored = food.nutrients[id];
     const value = held === null ? null : stored === undefined ? undefined : stored * held.factor;
     return h('div', {class: 'preview-item preview-' + id}, h('span', {class: 'preview-label'}, n.name),
-      h('strong', {class: 'preview-value'}, value === undefined ? 'n/a' : value === null ? '–' : (id === 'energy' ? grouped(value) : num(value, 1)) + ' ' + n.unit));
+      h('strong', {class: 'preview-value'}, value === undefined ? 'n/a' : value === null ? '–' : atLeast((id === 'energy' ? grouped(value) : num(value, 1)) + ' ' + n.unit, food.lacking?.[id])));
   }));
 }
 export function aboutFood(food) {
@@ -113,7 +113,7 @@ function chooser(m, {state, tabs, remember, hint, chosen, chosenMeal}) {
   return {search, choose, detail};
 }
 function dialog(title, subtitle, button) {
-  const m = modal({title, cls: 'modal-food', subtitle, light: true});
+  const m = modal({title, cls: 'modal-food', subtitle});
   let run = null;
   const main = h('button', {type: 'button', class: 'btn btn-primary', onclick: () => run && run()}, button);
   m.action = fn => { run = fn; main.disabled = !fn; main.title = fn ? '' : 'Choose a food first'; };
@@ -166,7 +166,7 @@ export function openAddFood({date, meal, refresh, query = '', scope = 'all', cat
       }));
       times.focus();
     }});
-  m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.close()}, 'CANCEL'), main);
+  m.foot.append(h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.leave()}, 'CANCEL'), main);
   remember();
   if (food) c.choose(food); else { c.search.input.focus(); if (state.query || state.filter || state.category || state.scope !== 'all') c.search.search(); }
   return m;
@@ -201,7 +201,7 @@ export function openPickFood({title, button, many = false, exclude, weighed = fa
       });
       form.amount.focus();
     }});
-  m.foot.append(added, h('span', {class: 'spacer'}), h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.close()}, many ? 'DONE' : 'CANCEL'), main);
+  m.foot.append(added, h('span', {class: 'spacer'}), h('button', {type: 'button', class: 'btn btn-ghost', onclick: () => m.leave()}, many ? 'DONE' : 'CANCEL'), main);
   c.search.input.focus();
   return m;
 }

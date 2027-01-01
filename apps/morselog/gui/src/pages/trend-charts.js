@@ -4,26 +4,28 @@
 import {h, icon, link} from '../dom.js';
 import {timeChart} from '../charts.js';
 import {select, toast} from '../dialog.js';
-import {NUTRIENTS, NUTRIENT, NUTRIENT_GROUPS} from '../meta.js';
+import {NUTRIENT, NUTRIENT_GROUPS, nutrientName} from '../meta.js';
 import {dateMedium, grouped} from '../format.js';
-import {periodOf, PERIOD_KEYS, address, readSummary, filterBar, errorCard, rangeText, limitLines, figure, boundOf, reading, plural, fluid, signed} from './report-parts.js';
+import {periodOf, PERIOD_KEYS, address, readSummary, filterBar, errorCard, rangeText, limitLines, average, reading, plural, fluid, signed} from './report-parts.js';
 import {helpMark} from '../dialogs/answer.js';
 import {lastFood, fourWeeksTo} from '../last-food.js';
 
 const STANDARD = ['energy', 'm:weight', 'protein', 'fiber', 'sodium', 'm:blood_pressure', 'exercise', 'water-logged'];
 const ACTIVITY = [['exercise', 'Exercise energy', 'kcal'], ['exercise-minutes', 'Exercise time', 'min'], ['water-logged', 'Water logged', null]];
 const MOST = 24;
+const isNutrient = id => id === 'net_carbs' || NUTRIENT.has(id);
 const measureKinds = s => [...new Map(s.measures.map(m => [m.kind, m])).values()].map(m => ({id: 'm:' + m.kind, name: m.kind === 'blood_pressure' ? 'Blood Pressure' : m.name}));
 
 // What one chart shows: title, a line of figures below it and the options of timeChart(); null for an unknown id.
 function definition(id, s) {
   const range = {from: s.from, to: s.to};
-  if (NUTRIENT.has(id)) {
+  if (isNutrient(id)) {
     const n = s.nutrients.find(x => x.nutrient === id), days = s.counts.counted;
     if (!n) return null;
+    const what = id === 'net_carbs' ? 'their fiber' : 'it';
     const judged = [n.days_over ? plural(n.days_over, 'day') + ' over' : null, n.days_under ? plural(n.days_under, 'day') + ' under' : null].filter(Boolean);
-    return {title: n.name, detail: n.average === null ? (days ? 'No food you logged reports it' : 'No food logged') : 'Average ' + boundOf(id, n.days_partial) + figure(n.average) + ' ' + n.unit + ' a day' + (judged.length ? ' · ' + judged.join(', ') + ' target' : ''),
-      warn: n.average !== null && n.days_partial ? 'On ' + plural(n.days_partial, 'day') + (n.days_low_coverage ? ' some foods do not report it, and on ' + grouped(n.days_low_coverage) + ' of them most do not' : ' some foods do not report it') + ', so those days may be higher.' : null,
+    return {title: n.name, detail: n.average === null ? (days ? 'No food you logged reports it' : 'No food logged') : 'Average ' + average(n) + ' a day' + (judged.length ? ' · ' + judged.join(', ') + ' target' : ''),
+      warn: n.average !== null && n.days_partial ? 'On ' + plural(n.days_partial, 'day') + (n.days_low_coverage ? ' some foods do not report ' + what + ', and on ' + grouped(n.days_low_coverage) + ' of them most do not' : ' some foods do not report ' + what) + ', so those days may be ' + (id === 'net_carbs' ? 'lower.' : 'higher.') : null,
       chart: {...range, unit: n.unit, limits: limitLines(n), label: n.name + ' per day', series: [{name: n.name, color: 1, points: s.days.map(d => ({date: d.date, value: d.counted ? d.values[id] ?? null : null}))}]}};
   }
   const activity = ACTIVITY.find(a => a[0] === id);
@@ -46,7 +48,7 @@ function definition(id, s) {
 
 export async function chartsPage(ctx) {
   const p = periodOf(ctx.query), asked = (ctx.query.get('charts') || '').split(',').filter(Boolean), chosen = [...new Set(asked.length ? asked : STANDARD)].slice(0, MOST);
-  const wanted = chosen.filter(id => NUTRIENT.has(id));
+  const wanted = chosen.filter(isNutrient);
   const {s, error} = await readSummary(ctx, {...p.args, nutrients: wanted.length ? wanted : ['energy']});
   // The charts as the address has them now, which may be more than this page was drawn with.
   const now = () => { const list = (ctx.asked('/trends/charts').get('charts') || '').split(',').filter(Boolean); return list.length ? list : STANDARD; };
@@ -61,7 +63,7 @@ export async function chartsPage(ctx) {
   const group = (label, options) => (options.length ? h('optgroup', {label}, options) : null);
   const add = h('select', {class: 'chart-select', 'aria-label': 'Add a chart'}, h('option', {value: ''}, 'Choose one…'),
     group('Body measures', left(measureKinds(s).map(k => [k.id, k.name]))), group('Activity', left(ACTIVITY)),
-    NUTRIENT_GROUPS.map(g => group(g.name, left(NUTRIENTS.filter(n => n.group === g.id).map(n => [n.id, n.name])))));
+    NUTRIENT_GROUPS.map(g => group(g.name, left(g.rows.map(r => [r.id, nutrientName(r.id)])))));
   add.addEventListener('change', () => {
     if (!add.value) return;
     if (now().length >= MOST) { toast('A page holds ' + MOST + ' charts. Remove one first.'); add.value = ''; return; }

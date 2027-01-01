@@ -4,8 +4,8 @@
 import {h, icon, link, clear, plainClick} from '../dom.js';
 import {read, writeForm} from '../bridge.js';
 import {ring, bar} from '../charts.js';
-import {MEALS, nameMeals, setNetCarbs, netCarbs, netFromFiber, NUTRIENT, NUTRIENT_GROUPS, foodIcon, nutrientName, nutrientUnit, errorText} from '../meta.js';
-import {dateMedium, dateNoYear, dateShort, dateDay, addDays, num, grouped, pct, foodName, unitText, time, clockText, localParts, monthBounds, addMonths, parseDate, monthYear, weekday, weekdayShort} from '../format.js';
+import {MEALS, nameMeals, setNetCarbs, netCarbs, NUTRIENT, NUTRIENT_GROUPS, foodIcon, nutrientName, nutrientUnit, errorText} from '../meta.js';
+import {dateMedium, dateNoYear, dateShort, dateDay, addDays, num, grouped, atLeast, pct, foodName, unitText, time, clockText, localParts, monthBounds, addMonths, parseDate, monthYear, weekday, weekdayShort} from '../format.js';
 import {toast, confirm} from '../dialog.js';
 import {openAddFood} from '../dialogs/add-food.js';
 import {openEntry} from '../dialogs/entry.js';
@@ -18,7 +18,7 @@ import {openFast, planName, hoursText} from '../dialogs/fast.js';
 import {waterCard} from '../dialogs/water.js';
 import {cycleCard, PHASES} from '../dialogs/cycle.js';
 import {openDayTarget} from '../dialogs/day-target.js';
-import {goldCard} from '../dialogs/answer.js';
+import {goldCard, sumNote} from '../dialogs/answer.js';
 import {lastFood} from '../last-food.js';
 import {view as kept, keepView} from '../view-state.js';
 
@@ -66,9 +66,12 @@ function rowBasis(row) {
   return {target, text: 'of the ' + (row.target !== null ? 'macro target' : row.minimum !== null ? 'minimum' : 'maximum') + ', ' + grouped(target, 1) + ' ' + row.unit};
 }
 
+// The share of the day's energy from foods that do not report a nutrient; net carbs have none (nutrition.js).
+const lackingIn = (view, id) => view.totals.lacking?.[id] || 0;
+
 // One nutrient table row: name, amount, % bar, percent (4 cells, like the reference).
 function nutrientRow(spec, view, rows) {
-  const total = view.totals.nutrients, missing = view.totals.missing;
+  const total = view.totals.nutrients, absent = view.totals.missing[spec.id] || 0;
   let value, target = null, row = null, color = 'fill-grey', basis = '';
   if (spec.id === 'energy') {
     value = view.energy.consumed; target = view.energy.target; color = barColor(value, target);
@@ -77,14 +80,13 @@ function nutrientRow(spec, view, rows) {
     row = rows.get(spec.id) || null; value = spec.id === 'net_carbs' ? netCarbs(id => total[id]) : total[spec.id]; color = barClass(row, value);
     ({target, text: basis} = rowBasis(row));
   }
-  const net = spec.id === 'net_carbs', absent = (net ? netFromFiber() && missing.fiber : missing[spec.id]) || 0;
+  // No food reports it, or those that do add up to nothing while others say nothing: there is no total to measure, so no percent either.
+  const written = value === null || value === undefined ? 'n/a' : atLeast((spec.id === 'energy' ? grouped(value) : num(value, 1, 1)) + ' ' + nutrientUnit(spec.id), lackingIn(view, spec.id));
   const name = h('td', {class: 'n-name' + (spec.indent ? ' indent-' + spec.indent : '')}, h('span', {class: 'n-label'}, nutrientName(spec.id)));
   if (row && row.set_by === 'professional') name.append(icon('professional', 'icon tiny-icon', 'Set by a professional'));
   if (row && row.override) name.append(h('span', {class: 'badge badge-override'}, 'override'));
-  if (absent && view.totals.entries) name.append(h('span', {class: 'na', title: absent + ' of ' + view.totals.entries + ' foods do not report ' + (net ? 'their fiber, so this is the most it can be' : 'it, or only in part, so this is the least it can be')}, absent + ' n/a'));
-  const amount = h('td', {class: 'n-amount'}, value === null || value === undefined ? 'n/a' : (spec.id === 'energy' ? grouped(value) : num(value, 1, 1)) + ' ' + nutrientUnit(spec.id));
-  // No food reports it: there is no total to measure, so no percent either (never 0%).
-  const p = target && value !== null && value !== undefined ? pct(value, target) : null;
+  const amount = h('td', {class: 'n-amount', title: absent && value !== null ? absent + ' of ' + view.totals.entries + ' foods do not report it, or only in part' : null}, written);
+  const p = target && written !== 'n/a' ? pct(value, target) : null;
   const barCell = h('td', {class: 'n-bar'}, p === null ? h('span', {class: 'dashes'}, '–   –   –   –') : bar(p / 100, color));
   const pctCell = h('td', {class: 'n-pct', title: p === null ? null : p + '% ' + basis, dataset: {basis: basis.split(',')[0]}}, p === null ? '' : p + '%');
   return h('tr', {class: 'n-row', dataset: {nutrient: spec.id, status: row ? row.status : 'unset'}}, name, amount, barCell, pctCell);
@@ -104,7 +106,7 @@ function highlights(view) {
   const rows = new Map(view.targets.rows.map(r => [r.nutrient, r]));
   return h('div', {class: 'highlights'}, view.settings.highlighted.map(id => {
     const label = nutrientName(id).replace(/^Vitamin /, 'Vit. ').replace(/ \(.*\)$/, '');
-    const row = rows.get(id), value = view.totals.nutrients[id], target = rowTarget(row), p = target && (value !== null || !view.totals.entries) ? pct(value || 0, target) : null;
+    const row = rows.get(id), sum = view.totals.nutrients[id], value = sum === 0 && atLeast('0', lackingIn(view, id)) === 'n/a' ? null : sum, target = rowTarget(row), p = target && (value !== null || !view.totals.entries) ? pct(value || 0, target) : null;
     const color = !row || p === null ? 'ring-grey' : row.status === 'over' ? 'ring-red' : row.status === 'within' ? 'ring-green' : 'ring-amber';
     return ring({size: 72, stroke: 6, fraction: p === null ? 0 : p / 100, color, value: p === null ? '–' : p + '%', label,
       title: nutrientName(id) + ': ' + (p !== null ? p + '% of target' : target ? 'not reported by the foods of this day' : 'no target')});
@@ -130,7 +132,7 @@ function nutritionScore(view) {
   return h('div', {class: 'score-row'},
     h('div', {class: 'score-all', title: about}, ring({size: 78, stroke: 5, fraction: p === null ? 0 : p / 100, color: 'ring-score', value: p === null ? '–' : p + '%', label: 'All targets', title: about}),
       h('p', {class: 'score-count'}, judged.length ? met + ' of ' + judged.length + ' met' : 'No targets')),
-    goldCard({white: true, picture: 'gold-scores', title: 'Talk to a coach with Gold', text: 'In Gold you ask the coach in your own words, and it answers. Here it answers five set questions about your diary.'}));
+    goldCard({white: true, picture: 'gold-scores', title: 'More scores with Gold', text: 'Gold shows every nutrition score. Here you get one for all your targets, and one for each area below.'}));
 }
 
 // The three rings: what was eaten (split by macro), what is burned (split by source), and what is left of the target or
@@ -145,7 +147,7 @@ function groupScores(view) {
 }
 function balances(view) {
   return h('div', {class: 'balances'}, view.analysis.balances.map(b => h('div', {class: 'balance', dataset: {balance: b.id}, title: b.note},
-    h('div', {class: 'balance-line'}, h('span', {}, b.name), h('strong', {title: b.missing ? b.missing + ' of ' + b.foods + ' foods do not report all of it' : null}, b.value === null ? 'n/a' : (b.lower_bound ? '≥ ' : '') + num(b.value, 1) + (b.unit ? (b.unit === '%' ? '' : ' ') + b.unit : ''))),
+    h('div', {class: 'balance-line'}, h('span', {}, b.name), h('strong', {title: b.missing ? b.missing + ' of ' + b.foods + ' foods do not report all of it' : null}, b.value === null ? 'n/a' : atLeast(num(b.value, 1) + (b.unit ? (b.unit === '%' ? '' : ' ') + b.unit : ''), b.lower_bound ? b.lacking : 0))),
     b.value === null ? h('span', {class: 'balance-track'}) : scale(b))));
 }
 // Where a value sits between the ends of its scale, with the usual range marked.
@@ -159,7 +161,6 @@ function scale(b) {
 
 function energyCard(view) {
   const e = view.energy, x = view.expenditure, m = view.macros, target = e.target;
-  const carbsName = m.carbs_as === 'net' ? 'Net Carbs' : 'Carbs';
   // What the energy comes from, in whole kcal that add up to it. The last part can be below 0; a ring cannot show that.
   const PART = {protein: 'ring-protein', carbs: 'ring-carbs', net_carbs: 'ring-carbs', fat: 'ring-fat', alcohol: 'ring-alcohol'};
   const parts = e.parts.map(p => ({label: p.id === 'other' ? 'Other' : p.name, kcal: p.kcal, color: PART[p.id] || 'ring-rest', note: p.id === 'other' ? 'What the foods’ own energy values differ by from the usual energy of a gram of each macro' : null}));
@@ -175,8 +176,10 @@ function energyCard(view) {
     ring({fraction: x.total ? 1 : 0, segments: x.total ? burned.map(([, v, color]) => ({fraction: v / x.total, color})) : [], color: 'ring-bmr',
       value: x.total === null ? '–' : grouped(x.total), unit: x.total === null ? '' : 'kcal', label: 'Expenditure'}),
     third);
-  // A macro without a split has the nutrient's own target, as in the tables below.
-  const rows = new Map(view.targets.rows.map(r => [r.nutrient, r])), basis = key => rowBasis(rows.get(key === 'carbs' && m.carbs_as === 'net' ? 'net_carbs' : key) || null);
+  // A macro without a split has the nutrient's own target, as in the tables below. Net carbs have a target only with a split; without
+  // one the target is for carbs, so the card shows carbs then.
+  const rows = new Map(view.targets.rows.map(r => [r.nutrient, r])), basis = key => rowBasis(rows.get(key) || null);
+  const net = m.carbs_as === 'net' && (!!basis('net_carbs').target || !basis('carbs').target);
   const line = (label, value, share, note = null) => h('div', {class: 'energy-line', title: note}, h('span', {}, label), h('strong', {}, value), h('span', {class: 'muted'}, share === null ? '' : share + '%'));
   const list = h('div', {class: 'energy-list', hidden: true},
     h('div', {}, h('h3', {class: 'mini-title'}, 'Consumed'), parts.map(p => line(p.label, (p.kcal < 0 ? '−' : '') + grouped(Math.abs(p.kcal)) + ' kcal', p.kcal > 0 && sum ? pct(p.kcal, Math.round(e.consumed)) : null, p.note)), line('Total', grouped(e.consumed) + ' kcal', null)),
@@ -206,7 +209,7 @@ function energyCard(view) {
   };
   const bars = h('div', {class: 'macro-bars'}), draw = () => {
     clear(bars, macroBar('Energy', e.consumed, {target}, 'kcal', 'fill-energy'), macroBar('Protein', m.protein.consumed, basis('protein'), 'g', 'fill-protein'),
-      macroBar(carbsName, m.carbs.consumed, basis('carbs'), 'g', 'fill-carbs'), macroBar('Fat', m.fat.consumed, basis('fat'), 'g', 'fill-fat'));
+      macroBar(net ? 'Net Carbs' : 'Carbs', net ? m.carbs.consumed : view.totals.nutrients.carbs || 0, basis(net ? 'net_carbs' : 'carbs'), 'g', 'fill-carbs'), macroBar('Fat', m.fat.consumed, basis('fat'), 'g', 'fill-fat'));
     leftBtn.firstChild.textContent = shown.macrosLeft ? 'REMAINING' : 'CONSUMED';
     leftBtn.title = shown.macrosLeft ? 'Show what you ate' : 'Show what is left'; leftBtn.setAttribute('aria-label', shown.macrosLeft ? 'REMAINING, show what you ate' : 'CONSUMED, show what is left');
   };
@@ -461,8 +464,7 @@ export async function diaryPage(ctx) {
     h('h3', {class: 'sub-title'}, 'Highlighted Nutrients'), highlights(view),
     nutrientTables(view),
     h('h3', {class: 'sub-title'}, 'Nutrient Balances'), balances(view),
-    h('p', {class: 'footnote'}, 'n/a: how many of the day’s foods do not report that nutrient, or only for a part of a recipe; totals count what is reported. ',
-      'Bars show the day’s total against the minimum target, or against the maximum when only a maximum is set. ',
+    h('p', {class: 'footnote'}, sumNote(), ' Bars show the day’s total against the minimum target, or against the maximum when only a maximum is set. ',
       'With a macro split, the three macros are measured against its grams, as in the energy card above. Point at a percent to see its basis.'));
 
   // ---- right column ----

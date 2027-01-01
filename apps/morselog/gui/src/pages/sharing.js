@@ -5,7 +5,7 @@ import {read, writeForm} from '../bridge.js';
 import {errorText, MEALS, NUTRIENT_GROUPS, SET_BY, DAY_STATUS, GLUCOSE_CONTEXT} from '../meta.js';
 import {timeChart} from '../charts.js';
 import {toast} from '../dialog.js';
-import {addDays, dateDay, dateMedium, dateNoYear, foodName, grouped, instant, instantDay, isDate, isMass, num} from '../format.js';
+import {addDays, atLeast, dateDay, dateMedium, dateNoYear, foodName, grouped, instant, instantDay, isDate, isMass, num} from '../format.js';
 import {SCOPES, STATUS, accessText, avatar, daysText, isOpen, limitText, openDecision, openEndShare, openRecipeText, openShare, roleName, scopeLabels} from '../dialogs/share.js';
 import {goldCard, helpMark, openAnswer} from '../dialogs/answer.js';
 
@@ -116,10 +116,10 @@ function nutrientCard(p, tab, onTab) {
   const totals = p.day && p.day.totals, limits = p.targets && new Map(p.targets.limits.map(l => [l.nutrient, l]));
   const cell = (x, digits = 1) => h('td', {class: 'num'}, x === null || x === undefined ? '–' : grouped(x, digits));
   function row(n) {
-    const l = limits && limits.get(n.id), value = totals ? totals.nutrients[n.id] : null, lacking = totals ? totals.missing[n.id] : 0;
+    const l = limits && limits.get(n.id), value = totals ? totals.nutrients[n.id] : null, absent = totals ? totals.missing[n.id] : 0;
     if (n.id === 'energy') return h('tr', {}, h('td', {}, 'Energy'), totals ? cell(totals.nutrients.energy, 0) : null, limits ? (p.targets.energy_kcal === null ? h('td', {colspan: '3', class: 'muted'}, 'No target set') : h('td', {colspan: '2', class: 'num'}, 'Target ' + grouped(p.targets.energy_kcal))) : null, limits && p.targets.energy_kcal !== null ? h('td', {}) : null, h('td', {}, 'kcal'));
     if ((value === null || value === undefined) && !(l && (l.minimum !== null || l.maximum !== null || l.withheld))) return null;
-    return h('tr', {dataset: {nutrient: n.id}}, h('td', {class: n.indent ? 'indent-' + n.indent : ''}, n.name, h('span', {class: 'phone-unit muted'}, ' ' + n.unit), lacking && value !== null ? h('span', {class: 'na', title: lacking + ' of the day’s foods do not report it'}, lacking + ' not reported') : null), totals ? cell(value) : null,
+    return h('tr', {dataset: {nutrient: n.id}}, h('td', {class: n.indent ? 'indent-' + n.indent : ''}, n.name, h('span', {class: 'phone-unit muted'}, ' ' + n.unit)), totals ? h('td', {class: 'num', title: absent && value !== null ? absent + ' of the day’s foods do not report it' : null}, value === null || value === undefined ? '–' : atLeast(grouped(value, 1), totals.lacking?.[n.id])) : null,
       limits ? (l && l.withheld ? h('td', {colspan: '3', class: 'muted'}, 'Follows body weight, which is not shared') : [cell(l && l.minimum), cell(l && l.maximum), h('td', {}, l && l.set_by ? (l.set_by === 'self' ? p.owner_name : SET_BY[l.set_by]) : '',
         l && l.override ? h('span', {class: 'badge badge-override'}, 'override') : null)]) : null, h('td', {}, n.unit));
   }

@@ -20,7 +20,7 @@ const TOPICS = [
     ['not-found', 'My food is not in the list', ['Try fewer words, or a plainer name: “yogurt, plain” finds more than a full product title. If it is still missing, make your own from the label on the pack.'], ['Custom Foods', '/foods/custom']],
     ['custom-food', 'How do I add a food of my own?', ['Choose CREATE FOOD and copy the label on the pack: a name, the serving and its weight, then the energy and the three macros. Leave the rest empty if the label does not give it; Morselog counts it as not reported, not as zero.'], ['Custom Foods', '/foods/custom']],
     ['saved-meals', 'What is a custom meal?', ['Foods you eat together, kept under one name. Create one, or save a meal you have already logged. FOOD in the diary has them under Meals: all their foods are logged at once, each on a line of its own.'], ['Custom Meals', '/foods/meals']],
-    ['missing-values', 'What does “not reported” mean?', ['The source of that food gives no figure for that nutrient. Morselog leaves it out of the total and says how many foods were left out, so a total can be lower than what you ate. It never counts a gap as zero.'], null],
+    ['missing-values', 'What do “≥” and “n/a” mean?', ['Some foods have no figure for a nutrient. Morselog leaves them out of the sum and never counts a gap as zero. “≥” stands before a sum when the foods left out hold 10% or more of the energy: you ate at least that much. A smaller gap changes little, so the number stands alone.', '“n/a” means that there is no sum to show. How many foods were left out is said when you point at a number; the chart of a nutrient says on how many days.'], ['Charts', '/trends/charts']],
     ['recipe', 'How do I add a recipe?', ['List the ingredients and the number of servings, and Morselog works out one serving. You can also paste a recipe as text and check what it matched.'], ['Custom Recipes', '/foods/recipes']],
     ['recipe-change', 'If I edit a recipe, do old days change?', ['No. Each logged food keeps the version it was logged with. Only new entries use the edited one.'], ['Custom Recipes', '/foods/recipes']]]],
   ['Finding foods', [
@@ -143,7 +143,7 @@ export async function sourcesPage() {
   const node = h('div', {class: 'about-page'}, head('Data Sources', 'Morselog’s reference figures come from these public sources.'),
     SOURCES.map(([use, name, who, url, terms, parts]) => h('section', {class: 'card source-card'}, h('p', {class: 'mini-title'}, use), h('h2', {class: 'card-title'}, name), h('p', {class: 'box-text'}, who), h('ul', {class: 'plain-list'}, parts.map(p => h('li', {}, p))),
       h('p', {class: 'source-meta'}, url + ' · ' + terms))),
-    h('section', {class: 'card source-card'}, h('p', {class: 'mini-title'}, 'In numbers'), h('p', {class: 'box-text'}, grouped(total) + ' foods can be logged from the list, with up to 94 nutrients each. A figure the source does not report is shown as not reported, never as zero.'),
+    h('section', {class: 'card source-card'}, h('p', {class: 'mini-title'}, 'In numbers'), h('p', {class: 'box-text'}, grouped(total) + ' foods can be logged from the list, with up to 94 nutrients each. A figure the source does not report is shown as n/a, never as zero.'),
       h('p', {class: 'box-text'}, 'None of these organizations or restaurants has checked or endorsed Morselog.')));
   return {title: 'Data sources', node};
 }

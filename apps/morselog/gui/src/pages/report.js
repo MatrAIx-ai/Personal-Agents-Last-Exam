@@ -5,8 +5,8 @@ import {bar} from '../charts.js';
 import {openExport, EXPORT_KINDS} from '../dialogs/export.js';
 import {NUTRIENTS, NUTRIENT_GROUPS} from '../meta.js';
 import {grouped, dateMedium, dateShort, num} from '../format.js';
-import {periodOf, PERIOD_KEYS, address, readSummary, filterBar, errorCard, emptyCard, rangeText, tile, plural, waterText, figure, reading, signed, targetText, comparison, boundOf, scoreRings, balanceList} from './report-parts.js';
-import {helpMark} from '../dialogs/answer.js';
+import {periodOf, PERIOD_KEYS, address, readSummary, filterBar, errorCard, emptyCard, rangeText, tile, plural, waterText, figure, reading, signed, targetText, comparison, average, scoreRings, balanceList} from './report-parts.js';
+import {helpMark, sumNote} from '../dialogs/answer.js';
 import {lastFood, fourWeeksTo} from '../last-food.js';
 
 const MACROS = [['protein', 'Protein', 4, 'fill-protein'], ['carbs', 'Carbs', 4, 'fill-carbs'], ['fat', 'Fat', 9, 'fill-fat'], ['alcohol', 'Alcohol', 7, 'fill-grey']];
@@ -28,7 +28,7 @@ export function energySplit(s) {
     return h('div', {class: 'macro'}, h('div', {class: 'macro-line'}, h('strong', {}, name), h('span', {class: 'macro-val'}, figure(of(id)) + ' g, ' + grouped(of(id) * k) + ' kcal'), h('span', {class: 'macro-pct'}, num(share * 100, 0) + '%')), bar(share, color));
   }));
 }
-const partlyText = n => 'On ' + plural(n.days_partial, 'day') + (n.nutrient === 'net_carbs' ? ' some foods do not report their fiber, so this is the most it can be' : ' some foods, or part of a recipe, do not report it, so the true average may be higher');
+const partlyText = n => 'On ' + plural(n.days_partial, 'day') + (n.nutrient === 'net_carbs' ? ' some foods do not report their fiber' : ' some foods, or part of a recipe, do not report it');
 // The table of one nutrient group. `href(id)` links a name to its chart; without it the names are plain (print).
 export function nutrientTable(group, s, {all = false, href = null} = {}) {
   const by = new Map(s.nutrients.map(n => [n.nutrient, n])), rows = group.rows.filter(r => by.has(r.id) && (all || r.derived || by.get(r.id).shown));
@@ -37,10 +37,9 @@ export function nutrientTable(group, s, {all = false, href = null} = {}) {
     h('div', {class: 'table-scroll'}, h('table', {class: 'data-table report-table'}, h('thead', {}, h('tr', {}, h('th', {}, 'Nutrient'), h('th', {class: 'num'}, 'Average'), h('th', {class: 'r-target'}, 'Target'), h('th', {class: 'r-bar'}, ''), h('th', {class: 'num'}, ''),
       h('th', {class: 'num'}, 'Days under'), h('th', {class: 'num'}, 'Days over'))),
     h('tbody', {}, rows.map(spec => {
-      const n = by.get(spec.id), c = comparison(n), judged = n.days_averaged > 0;
-      const low = n.days_low_coverage ? h('span', {class: 'na', title: 'On ' + plural(n.days_low_coverage, 'day') + ' more than half of the foods do not report it'}, plural(n.days_low_coverage, 'day') + ' partial') : null;
-      return h('tr', {dataset: {nutrient: n.nutrient}}, h('td', {class: spec.indent ? 'indent-' + spec.indent : ''}, href ? link(href(n.nutrient), {class: 'quiet-link'}, n.name) : n.name, ' ', low),
-        h('td', {class: 'num', title: n.average !== null && n.days_partial ? partlyText(n) : null}, n.average === null ? h('span', {class: 'muted'}, 'n/a') : boundOf(n.nutrient, n.days_partial) + figure(n.average) + ' ' + n.unit), h('td', {class: 'r-target' + (n.minimum === null && n.maximum === null ? ' r-unset' : '')}, targetText(n)), h('td', {class: 'r-bar'}, c.percent === null ? null : bar(c.percent / 100, c.color)),
+      const n = by.get(spec.id), written = average(n), c = written === 'n/a' ? {percent: null} : comparison(n), judged = n.days_averaged > 0;
+      return h('tr', {dataset: {nutrient: n.nutrient}}, h('td', {class: spec.indent ? 'indent-' + spec.indent : ''}, href ? link(href(n.nutrient), {class: 'quiet-link'}, n.name) : n.name),
+        h('td', {class: 'num', title: n.average !== null && n.days_partial ? partlyText(n) : null}, written === 'n/a' ? h('span', {class: 'muted'}, written) : written), h('td', {class: 'r-target' + (n.minimum === null && n.maximum === null ? ' r-unset' : '')}, targetText(n)), h('td', {class: 'r-bar'}, c.percent === null ? null : bar(c.percent / 100, c.color)),
         h('td', {class: 'num'}, c.percent === null ? '' : c.percent + '%'), h('td', {class: 'num'}, judged && n.minimum !== null ? n.days_under : '–'), h('td', {class: 'num'}, judged && n.maximum !== null ? n.days_over : '–'));
     })))));
 }
@@ -53,7 +52,6 @@ export function measureTable(s) {
     h('tbody', {}, list.map(m => h('tr', {dataset: {measure: m.id}}, h('td', {}, m.name, unitOf(m)), h('td', {class: 'num'}, m.readings), h('td', {class: 'num'}, reading(m.average, m.unit)), h('td', {class: 'num'}, reading(m.lowest, m.unit)),
       h('td', {class: 'num'}, reading(m.highest, m.unit)), h('td', {class: 'num'}, reading(m.last.value, m.unit) + ', ' + dateShort(m.last.date)), h('td', {class: 'num'}, m.change === null ? '—' : signed(Number(m.change.toPrecision(3))))))))));
 }
-export const partly = s => '≥ marks an average that may be higher in truth: on some days a food, or part of a recipe, does not report the nutrient.' + (s.nutrients.some(n => n.nutrient === 'net_carbs' && n.days_partial) ? ' ≤ is the most the net carbs can be, because some fiber is not reported.' : '');
 const section = (title, desc, ...body) => h('section', {class: 'card report-card'}, h('h2', {class: 'card-title card-title-lg'}, title), desc ? h('p', {class: 'card-desc'}, desc) : null, body);
 
 export async function reportPage(ctx) {
@@ -77,7 +75,7 @@ export async function reportPage(ctx) {
   const result = page(range, overview(s),
     h('div', {class: 'report-pair'}, section('Energy Sources', 'Average share of the energy from each macronutrient, counted with 4, 4, 9 and 7 kcal per gram.', energySplit(s)),
       section('Nutrition Scores', 'How much of the targets each group of nutrients reached, averaged over the days.', scoreRings(s.analysis.scores))),
-    section('Nutrients', 'Averages over ' + plural(s.counts.counted, 'day') + '. A day counts as under or over by the target in effect on that day; energy has 10% of room either way.', showAll, h('div', {class: 'report-tables'}, column(['general', 'carbohydrates', 'lipids']), column(['vitamins', 'minerals', 'protein'])), h('p', {class: 'form-note'}, partly(s))),
+    section('Nutrients', 'Averages over ' + plural(s.counts.counted, 'day') + '. A day counts as under or over by the target in effect on that day; energy, and the grams of a macro split, have 10% of room either way.', showAll, h('div', {class: 'report-tables'}, column(['general', 'carbohydrates', 'lipids']), column(['vitamins', 'minerals', 'protein'])), h('p', {class: 'form-note'}, sumNote())),
     section('Nutrient Balances', 'Worked out from all foods of the counted days that report both nutrients. The shaded part is the usual range.', balanceList(s.analysis.balances)),
     section('Body Measures', null, measureTable(s)));
   return {...result, after: () => { const kind = ctx.query.get('export'); if (EXPORT_KINDS.includes(kind)) exportNow(kind); }};

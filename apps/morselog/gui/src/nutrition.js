@@ -1,9 +1,9 @@
 // How the nutrients of a food, a recipe or a saved meal are shown: the label, the full tables and the energy split.
-// `amounts` is what they read: get(id) -> {value, partial, missing}. A partial value is the sum of the foods that report
-// the nutrient when others do not, or only in part; it is drawn as "≥ 3.2 mg" and never as a complete total.
+// `amounts` is what they read: get(id) -> {value, missing, lacking}: the sum of the foods that report the nutrient, how many do not, or
+// only in part, and the share of the energy that those hold (format.js, atLeast).
 import {h, s} from './dom.js';
-import {NUTRIENTS, NUTRIENT_GROUPS, netCarbs, netFromFiber, nutrientName, nutrientUnit} from './meta.js';
-import {grouped} from './format.js';
+import {NUTRIENTS, NUTRIENT_GROUPS, netCarbs, nutrientName, nutrientUnit} from './meta.js';
+import {grouped, atLeast} from './format.js';
 
 // U.S. Daily Values for adults and children from 4 years: 21 CFR 101.9(c)(8)(iv) and (c)(9), based on 2,000 kcal a day.
 const DAILY_VALUE = {fat: 78, saturated: 20, cholesterol: 300, sodium: 2300, carbs: 275, fiber: 28, added_sugars: 50, protein: 50, vitamin_a: 900, vitamin_c: 90,
@@ -16,21 +16,15 @@ const known = v => v !== null && v !== undefined;
 // are for 100 g, or for one serving where no weight is known, and `held.factor` says how many times the amount holds them.
 // A recipe names in `partial` how many of its ingredients do not report a nutrient.
 export const ofFood = (food, held) => ({of: 'ingredients', count: food.ingredient_count, get: id => ({value: food.nutrients[id] === undefined || held === null ? null : food.nutrients[id] * held.factor,
-  missing: food.partial?.[id] || 0, partial: !!food.partial?.[id]})});
-// Values of several foods: `sums` over those that report each nutrient, `missing` how many do not, times `share` of the whole.
-export const ofSums = (sums, missing, count, share = 1, of = 'foods') => ({of, count,
-  get: id => ({value: known(sums[id]) ? sums[id] * share : null, missing: missing[id] || 0, partial: !!missing[id] && known(sums[id])})});
+  missing: food.partial?.[id] || 0, lacking: food.lacking?.[id] || 0})});
+// Values of several foods: `sums` over those that report each nutrient, with the `missing` and `lacking` of the read.
+export const ofSums = (sums, {missing, lacking}, count, of = 'foods') => ({of, count, get: id => ({value: sums[id] ?? null, missing: missing[id] || 0, lacking: lacking?.[id] || 0})});
 
-function withNet(amounts, id) {
-  if (id !== 'net_carbs') return amounts.get(id);
-  const value = netCarbs(x => amounts.get(x).value), fiber = amounts.get('fiber');
-  return {value, missing: fiber.missing, most: value !== null && netFromFiber() && (!known(fiber.value) || fiber.partial)};
-}
-// A lower bound, or the most it can be (net carbs without all of the fiber).
-const bound = a => (a.partial ? '≥ ' : a.most ? '≤ ' : '');
-const written = (a, id, digits) => (known(a.value) ? bound(a) + grouped(a.value, id === 'energy' ? 1 : a.value >= 1000 ? 0 : a.value >= 100 ? 1 : digits) + ' ' + nutrientUnit(id) : 'n/a');
-const gap = (a, amounts) => (a.most ? 'Not all of the fiber is reported, so this is the most it can be' : a.partial ? a.missing + ' of ' + amounts.count + ' ' + amounts.of + ' do not report this nutrient, or only in part' : null);
-const percent = (a, id, of = DAILY_VALUE) => (known(a.value) && of[id] ? Math.round(a.value / of[id] * 100) + '%' : '');
+// Net carbs carry no sign: a food without a figure for fiber makes them too high, not too low.
+const withNet = (amounts, id) => (id === 'net_carbs' ? {value: netCarbs(x => amounts.get(x).value), missing: 0, lacking: 0} : amounts.get(id));
+const written = (a, id, digits) => (known(a.value) ? atLeast(grouped(a.value, id === 'energy' ? 1 : a.value >= 1000 ? 0 : a.value >= 100 ? 1 : digits) + ' ' + nutrientUnit(id), a.lacking) : 'n/a');
+const gap = (a, amounts) => (a.missing && known(a.value) ? a.missing + ' of ' + amounts.count + ' ' + amounts.of + ' do not report this nutrient, or only in part' : null);
+const percent = (a, id, of = DAILY_VALUE) => (known(a.value) && of[id] && written(a, id, 2) !== 'n/a' ? Math.round(a.value / of[id] * 100) + '%' : '');
 // The U.S. label before the 2016 rule: its Daily Values, energy from fat, and only the percentages of four vitamins and
 // minerals. It counts vitamin A in international units: 0.3 µg of retinol, 0.6 µg of beta-carotene or 1.2 µg of the other
 // two carotenoids each.
@@ -40,7 +34,7 @@ const CANADA = {fat: 75, saturated: 20, sodium: 2300, fiber: 28, sugars: 100, po
 const OLDER = {fat: 65, saturated: 20, cholesterol: 300, sodium: 2400, carbs: 300, fiber: 25, vitamin_a_iu: 5000, vitamin_c: 60, calcium: 1000, iron: 18};
 function vitaminAIU(amounts) {
   const parts = [['retinol', 0.3], ['beta_carotene', 0.6], ['alpha_carotene', 1.2], ['beta_cryptoxanthin', 1.2]].map(([id, per]) => ({a: amounts.get(id), per})), given = parts.filter(p => known(p.a.value));
-  return given.length ? {value: given.reduce((sum, p) => sum + p.a.value / p.per, 0), missing: Math.max(...parts.map(p => p.a.missing || 0)), partial: given.length < parts.length || given.some(p => p.a.partial)} : {value: null, missing: 0};
+  return given.length ? {value: given.reduce((sum, p) => sum + p.a.value / p.per, 0), missing: Math.max(...parts.map(p => p.a.missing || 0)), lacking: given.length < parts.length ? 1 : Math.max(...parts.map(p => p.a.lacking || 0))} : {value: null, missing: 0};
 }
 
 // The European and the Australian and New Zealand label: plain amounts, for the serving and for 100 g where its weight is
@@ -53,9 +47,8 @@ function amountsLabel({title, serving, amounts, style, grams}) {
   const columns = [['Per serving', 1], ...(grams > 0 ? [['Per 100 g', 100 / grams]] : [])];
   const cell = (a, id, by) => {
     if (!known(a.value)) return 'n/a';
-    const sign = a.partial ? '≥ ' : '';
-    if (id === 'energy') return sign + grouped(a.value * by * KJ) + ' kJ / ' + grouped(a.value * by) + ' kcal';
-    return sign + (id === 'salt' ? grouped(a.value * by * 2.5 / 1000, 2) + ' g' : grouped(a.value * by, 1) + ' ' + nutrientUnit(id));
+    if (id === 'energy') return atLeast(grouped(a.value * by * KJ) + ' kJ / ' + grouped(a.value * by) + ' kcal', a.lacking);
+    return atLeast(id === 'salt' ? grouped(a.value * by * 2.5 / 1000, 2) + ' g' : grouped(a.value * by, 1) + ' ' + nutrientUnit(id), a.lacking);
   };
   const row = ([id, label, sub]) => { const a = amounts.get(id === 'salt' ? 'sodium' : id);
     return h('tr', {class: sub ? 'facts-under' : null, title: gap(a, amounts), dataset: {nutrient: id}}, h('td', {}, label), columns.map(([, by]) => h('td', {class: 'num'}, cell(a, id, by)))); };
@@ -76,8 +69,8 @@ export function factsLabel({title, serving, amounts, style = 'current', grams = 
       h('span', {class: 'facts-dv'}, id === 'protein' ? '' : percent(a, id, values)));
   };
   // A vitamin or mineral of the older label: its percentage alone.
-  const share = (id, label, a = amounts.get(id)) => h('div', {class: 'facts-line', title: gap(a, amounts), dataset: {nutrient: id}}, h('span', {}, label || nutrientName(id)), h('span', {class: 'facts-amount'}), h('span', {class: 'facts-dv'}, known(a.value) ? (a.partial ? '≥ ' : '') + percent(a, id, OLDER) : 'n/a'));
-  const gaps = NUTRIENTS.filter(n => !known(amounts.get(n.id).value)).length, partial = NUTRIENTS.some(n => amounts.get(n.id).partial);
+  const share = (id, label, a = amounts.get(id)) => h('div', {class: 'facts-line', title: gap(a, amounts), dataset: {nutrient: id}}, h('span', {}, label || nutrientName(id)), h('span', {class: 'facts-amount'}), h('span', {class: 'facts-dv'}, known(a.value) ? atLeast(Math.round(a.value / OLDER[id] * 100) + '%', a.lacking) : 'n/a'));
+  const gaps = NUTRIENTS.filter(n => !known(amounts.get(n.id).value)).length;
   if (canada) {
     // Saturated and trans fat share one percentage there.
     const [sat, trans] = ['saturated', 'trans'].map(amounts.get), both = {value: known(sat.value) ? sat.value + (trans.value || 0) : null};
@@ -103,7 +96,7 @@ export function factsLabel({title, serving, amounts, style = 'current', grams = 
     older ? null : line('added_sugars', 'Added Sugars', 'facts-sub2'), line('protein', null, 'facts-major'),
     older ? [share('vitamin_a_iu', 'Vitamin A', vitaminAIU(amounts)), share('vitamin_c'), share('calcium'), share('iron')] : [line('vitamin_d'), line('calcium'), line('iron'), line('potassium')],
     h('p', {class: 'facts-note'}, '% DV compares one serving with the ' + (older ? 'reference amounts of the U.S. label before 2016' : 'U.S. label reference amounts') + ', not with your own targets.' +
-      (gaps ? ' ' + gaps + ' of ' + NUTRIENTS.length + ' nutrients are not reported and show as n/a.' : '') + (partial ? ' ≥ marks a sum to which some ' + amounts.of + ' add nothing, because they do not report the nutrient.' : '')));
+      (gaps ? ' ' + gaps + ' of ' + NUTRIENTS.length + ' nutrients are not reported and show as n/a.' : '')));
 }
 
 // A label as plain HTML, to put on a web page of one's own: its rows as a table, without any style or link.
@@ -115,7 +108,7 @@ export function labelHtml(label) {
 
 // The six nutrient tables, two beside each other where there is room, or one under the other (`stacked`). Energy is also
 // given in kilojoules (1 kcal is 4.184 kJ), worked out from the kilocalories.
-const KJ = 4.184, kilojoules = a => (known(a.value) ? (a.partial ? '≥ ' : '') + grouped(a.value * KJ, 0) + ' kJ' : 'n/a');
+const KJ = 4.184, kilojoules = a => (known(a.value) ? atLeast(grouped(a.value * KJ, 0) + ' kJ', a.lacking) : 'n/a');
 export function nutrientTables(amounts, {per100, stacked} = {}) {
   const kjRow = () => {
     const a = amounts.get('energy');
@@ -125,7 +118,7 @@ export function nutrientTables(amounts, {per100, stacked} = {}) {
   const row = r => {
     const a = withNet(amounts, r.id);
     return h('tr', {class: known(a.value) ? null : 'is-na', dataset: {nutrient: r.id}}, h('td', {class: 'nt-name' + (r.indent ? ' indent-' + r.indent : '')}, nutrientName(r.id)),
-      h('td', {class: 'num' + (a.partial ? ' is-partial' : ''), title: gap(a, amounts)}, written(a, r.id, 2)),
+      h('td', {class: 'num', title: gap(a, amounts)}, written(a, r.id, 2)),
       per100 ? h('td', {class: 'num'}, written(withNet(per100, r.id), r.id, 2)) : null, h('td', {class: 'num nt-dv'}, percent(a, r.id)));
   };
   const table = g => h('table', {class: 'data-table nt-table', dataset: {group: g.id}},

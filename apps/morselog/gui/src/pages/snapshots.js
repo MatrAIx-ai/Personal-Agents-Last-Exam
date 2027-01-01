@@ -3,7 +3,7 @@
 import {h, icon, link} from '../dom.js';
 import {read} from '../bridge.js';
 import {field, select} from '../dialog.js';
-import {num, grouped, dateDay, dateShort, addDays, isDate, parseDate} from '../format.js';
+import {num, grouped, atLeast, dateDay, dateShort, addDays, isDate, parseDate} from '../format.js';
 import {address, PERIODS, rangeText, figure, reading, waterText, fluid, tile} from './report-parts.js';
 import {helpMark} from '../dialogs/answer.js';
 
@@ -12,10 +12,10 @@ const LENGTHS = PERIODS.filter(([id]) => Number(id) <= 92).map(([id, name]) => [
 
 // One row: a label and two values; the last column is the change from the first to the second when both are known. It is the
 // difference of the two numbers as they are shown, so that it agrees with them.
-function row(label, unit, a, b, {notes = [null, null], text = figure} = {}) {
-  const shown = x => Number(text(x).replace(/,/g, '')), known = typeof a === 'number' && typeof b === 'number', change = known ? Number((shown(b) - shown(a)).toFixed(2)) : null;
-  const value = (x, note) => h('td', {class: 'num'}, typeof x === 'number' ? text(x) : h('span', {class: 'muted'}, '—'), note ? h('span', {class: 'snap-note'}, note) : null);
-  return h('tr', {dataset: {row: label}}, h('th', {scope: 'row'}, label, unit && unit.toLowerCase() !== label.toLowerCase() ? h('span', {class: 'muted'}, ' ' + unit) : null), value(a, notes[0]), value(b, notes[1]), h('td', {class: 'num snap-change'}, change === null ? '' : change === 0 ? 'same' : (change > 0 ? '+' : '−') + grouped(Math.abs(change), 2)));
+function row(label, unit, a, b, {notes = [null, null], text = figure, lacking = [0, 0]} = {}) {
+  const shown = x => Number(text(x).replace(/,/g, '')), written = (x, i) => atLeast(text(x), lacking[i]), known = [a, b].every((x, i) => typeof x === 'number' && written(x, i) !== 'n/a'), change = known ? Number((shown(b) - shown(a)).toFixed(2)) : null;
+  const value = (x, i) => h('td', {class: 'num'}, typeof x === 'number' ? written(x, i) : h('span', {class: 'muted'}, '—'), notes[i] ? h('span', {class: 'snap-note'}, notes[i]) : null);
+  return h('tr', {dataset: {row: label}}, h('th', {scope: 'row'}, label, unit && unit.toLowerCase() !== label.toLowerCase() ? h('span', {class: 'muted'}, ' ' + unit) : null), value(a, 0), value(b, 1), h('td', {class: 'num snap-change'}, change === null ? '' : change === 0 ? 'same' : (change > 0 ? '+' : '−') + grouped(Math.abs(change), 2)));
 }
 function comparison(a, b, names) {
   const head = title => h('tr', {class: 'group-row'}, h('th', {colspan: 4, scope: 'colgroup'}, title));
@@ -30,7 +30,7 @@ function comparison(a, b, names) {
     const note = s => { const x = of(s); return x && !x.readings ? 'from ' + dateShort(x.latest.date) + (x.latest.date.slice(0, 4) === s.to.slice(0, 4) ? '' : ', ' + x.latest.date.slice(0, 4)) : null; };
     return row(m.name, m.unit, pick(a), pick(b), {notes: [note(a), note(b)], text: x => reading(x, m.unit)});
   };
-  const nutrient = id => { const [x, y] = [a, b].map(s => s.nutrients.find(n => n.nutrient === id)); return row(x.name, x.unit, x.average, y.average); };
+  const nutrient = id => { const [x, y] = [a, b].map(s => s.nutrients.find(n => n.nutrient === id)); return row(x.name, x.unit, x.average, y.average, {lacking: [x.lacking, y.lacking]}); };
   const perDay = (s, value) => (s.counts.days > 1 ? value / s.counts.days * 7 : value), week = a.counts.days > 1 ? ' a week' : '';
   return h('div', {class: 'table-scroll'}, h('table', {class: 'data-table snap-table'},
     h('thead', {}, h('tr', {}, h('td', {}), names.map(n => h('th', {class: 'num', scope: 'col'}, n)), h('th', {class: 'num', scope: 'col'}, 'Change'))),

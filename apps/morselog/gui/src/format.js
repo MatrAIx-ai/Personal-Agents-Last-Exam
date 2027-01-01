@@ -79,6 +79,10 @@ export function num(x, max = 1, min = 0) {
   return Number(x).toLocaleString('en-US', {maximumFractionDigits: max, minimumFractionDigits: min, useGrouping: false});
 }
 export const grouped = (x, max = 0) => x === null || x === undefined ? '—' : Number(x).toLocaleString('en-US', {maximumFractionDigits: max});
+// The one sign of Morselog for a sum that may be higher in truth, see Help, "missing-values": "≥" before the number, where the foods that
+// do not report the value hold 10% or more of the energy (`lacking`, a share from 0 to 1). A sum of 0 says nothing then: "n/a".
+const LACKING = 0.1;
+export const atLeast = (text, lacking) => (!(lacking >= LACKING) ? text : /[1-9]/.test(text.split(' ')[0]) ? '≥ ' + text : 'n/a');
 export const pct = (value, target) => (value === null || value === undefined || !target) ? null : Math.round(value / target * 100);
 
 // "15:40" as the pages write a time: "3:40 PM".

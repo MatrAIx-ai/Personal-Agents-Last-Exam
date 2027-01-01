@@ -12,9 +12,9 @@ import {openCheckIn} from '../dialogs/weight-goal.js';
 import {openBiometric} from '../dialogs/biometric.js';
 import {openExercise} from '../dialogs/exercise.js';
 import {openFast, planName, hoursText} from '../dialogs/fast.js';
-import {num, grouped, dateDay, dateMedium, addDays, instant} from '../format.js';
+import {num, grouped, atLeast, dateDay, dateMedium, addDays, instant} from '../format.js';
 import {askReopen} from './diary.js';
-import {address, plural, figure, boundOf, signed} from './report-parts.js';
+import {address, plural, figure, signed} from './report-parts.js';
 import {massDigits, devicesText} from '../body-format.js';
 import {helpMark} from '../dialogs/answer.js';
 import {lastFood, fourWeeksTo} from '../last-food.js';
@@ -180,7 +180,7 @@ const every = (from, to) => { const out = []; for (let date = from; date <= to; 
 function weekCard(d) {
   const w = d.week;
   const row = (n, over) => h('li', {class: 'week-row'}, h('span', {class: 'week-name'}, link('/trends/charts?' + new URLSearchParams({period: '28', charts: n.nutrient}), {}, n.name),
-    h('span', {class: 'muted', title: n.partial ? 'On some days a food does not report it' : null}, boundOf(n.nutrient, n.partial) + figure(n.average) + ' of ' + figure(n.limit) + ' ' + n.unit)), bar(n.percent / 100, over ? 'fill-red' : 'fill-grey'), h('span', {class: 'week-pct'}, num(n.percent, 0) + '%'));
+    h('span', {class: 'muted', title: n.partial ? 'On some days a food does not report it' : null}, atLeast(figure(n.average), n.lacking) + ' of ' + figure(n.limit) + ' ' + n.unit)), bar(n.percent / 100, over ? 'fill-red' : 'fill-grey'), h('span', {class: 'week-pct'}, num(n.percent, 0) + '%'));
   return card('week', 'Last Week’s Nutrients', !w.days ? [h('p', {class: 'dash-lead'}, 'Nothing was logged in the seven days before today.'), lastFood(w.from, day => ['The last day with food is ' + dateMedium(day) + '. ', link(address('/trends/report', fourWeeksTo(day)), {}, 'Show the four weeks before it')], 'dash-small')] : [
     h('p', {class: 'muted dash-small'}, 'Daily averages, ' + dateDay(w.from) + ' to ' + dateDay(w.to) + ', against your targets.'),
     w.short.length ? [h('h3', {class: 'mini-title'}, 'Furthest below target'), h('ul', {class: 'week-list'}, w.short.map(n => row(n, false)))] : h('p', {class: 'dash-small'}, 'No nutrient was regularly below its target.'),

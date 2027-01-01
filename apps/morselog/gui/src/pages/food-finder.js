@@ -6,7 +6,7 @@ import {read} from '../bridge.js';
 import {bar} from '../charts.js';
 import {field, select} from '../dialog.js';
 import {NUTRIENTS, NUTRIENT, CATEGORIES, categoryName, foodIcon, nutrientName, nutrientUnit, errorText} from '../meta.js';
-import {num, grouped, foodName, portionText, dateMedium, isDate} from '../format.js';
+import {num, grouped, atLeast, foodName, portionText, dateMedium, isDate} from '../format.js';
 import {foodSearch, starButton, sourceBadge, sourceLabel, toQuery, fromQuery, TABS} from '../food-search.js';
 import {amountForm, openAddFood} from '../dialogs/add-food.js';
 import {openRepeat} from '../dialogs/repeat.js';
@@ -36,8 +36,7 @@ export async function suggestPage(ctx) {
   const card = f => h('li', {class: 'suggestion', dataset: {foodId: f.id}}, icon(foodIcon(f), 'food-icon-lg'),
     h('div', {class: 'sg-main'}, h('p', {class: 'sg-title'}, detailLink(f), ' ', sourceBadge(sourceLabel(f))), h('p', {class: 'sg-serving'}, servingText(f.serving) + ' · ' + grouped(f.energy_per_serving) + ' kcal'), h('p', {class: 'sg-reason'}, 'Of what is still missing, one serving gives'),
       h('ul', {class: 'sg-closes'}, f.closes.slice(0, 8).map(c => h('li', {title: num(c.amount, 2) + ' ' + nutrientUnit(c.nutrient)}, nutrientName(c.nutrient) + ' ' + Math.round(c.share * 100) + '%'))),
-      f.unknown.length ? h('p', {class: 'sg-unknown'}, 'Not reported for this food: ' + f.unknown.map(nutrientName).join(', ') + '.') : null,
-      f.partial.length ? h('p', {class: 'sg-unknown'}, 'Reported by some of its ingredients only: ' + f.partial.map(nutrientName).join(', ') + '.') : null),
+      f.unknown.length ? h('p', {class: 'sg-unknown'}, 'Not reported for this food: ' + f.unknown.map(nutrientName).join(', ') + '.') : null),
     h('button', {type: 'button', class: 'btn btn-small', 'aria-label': 'Add ' + foodName(f.name) + ' to the diary', onclick: () => openAddFood({date: r.date, food: f, refresh})}, 'Add'));
   const node = h('div', {class: 'finder-page'}, h('h1', {class: 'page-title'}, 'Suggest Food', helpMark('suggest', 'Suggest Food')), h('p', {class: 'page-desc'}, 'Foods that bring this day closer to its nutrient minimums, one serving at a time, without passing a maximum.'),
     h('div', {class: 'ff-grid'},
@@ -47,7 +46,7 @@ export async function suggestPage(ctx) {
       h('div', {class: 'ff-side'},
         h('section', {class: 'card'}, h('h2', {class: 'card-title'}, 'Still missing'), h('p', {class: 'card-desc'}, r.energy_left === null ? 'No energy target is set.' : r.energy_left >= 0 ? grouped(r.energy_left) + ' kcal are left for ' + dateMedium(r.date) + '.' : 'This day is ' + grouped(-r.energy_left) + ' kcal over its energy target, so only small foods are suggested.'),
           r.gaps.length ? h('ul', {class: 'gap-list'}, r.gaps.map(g => h('li', {}, h('button', {type: 'button', class: 'gap', 'aria-pressed': String(g.nutrient === focus), onclick: () => go({n: g.nutrient === focus ? '' : g.nutrient})},
-            h('span', {class: 'gap-line'}, h('strong', {}, nutrientName(g.nutrient)), h('span', {}, num(g.total, 1) + ' / ' + amountOf(g.nutrient, g.minimum))), bar(g.total / g.minimum, 'fill-accent'))))) : h('p', {class: 'detail-empty'}, 'Nothing: every minimum is met.')),
+            h('span', {class: 'gap-line'}, h('strong', {}, nutrientName(g.nutrient)), h('span', {}, atLeast(num(g.total, 1), g.lacking) + ' / ' + amountOf(g.nutrient, g.minimum))), bar(g.total / g.minimum, 'fill-accent'))))) : h('p', {class: 'detail-empty'}, 'Nothing: every minimum is met.')),
         near.length ? h('section', {class: 'card'}, h('h2', {class: 'card-title'}, 'Little room left'), h('ul', {class: 'gap-list'}, near.map(x => h('li', {class: 'gap-line'}, h('strong', {}, nutrientName(x.nutrient)), h('span', {}, x.left > 0 ? amountOf(x.nutrient, x.left) + ' left of ' + amountOf(x.nutrient, x.maximum) : 'maximum of ' + amountOf(x.nutrient, x.maximum) + ' reached'))))) : null)));
   return {title: 'Suggest Food', node};
 }
@@ -68,7 +67,7 @@ export async function finderPage(ctx) {
         h('button', {type: 'submit', class: 'btn'}, 'Find')),
       r.foods.length ? h('div', {class: 'table-scroll'}, h('table', {class: 'data-table finder-table'}, h('thead', {}, h('tr', {}, h('th', {class: 'num'}, '#'), h('th', {}, 'Food'), h('th', {class: 'num'}, nutrientName(n) + ' in ' + PER.find(p => p[0] === per)[1]), h('th', {class: 'ft-bar'}, h('span', {class: 'visually-hidden'}, 'Compared with the top food')), h('th', {class: 'ft-serving'}, 'Serving'), h('th', {class: 'fl-act'}, h('span', {class: 'visually-hidden'}, 'Add')))),
         h('tbody', {}, r.foods.map((f, i) => h('tr', {dataset: {foodId: f.id}}, h('td', {class: 'num ft-rank'}, String(i + 1)), h('td', {class: 'ft-food'}, detailLink(f), h('span', {class: 'row-sub'}, [f.category ? categoryName(f.category) : null, sourceLabel(f)[0]].filter(Boolean).join(' · '))),
-          h('td', {class: 'num ft-amount', title: f.partial ? 'Some of its ingredients do not report it' : null}, (f.partial ? '≥ ' : '') + num(f.amount, 2) + ' ' + r.unit), h('td', {class: 'ft-bar'}, bar(top ? f.amount / top : 0, 'fill-accent')), h('td', {class: 'ft-serving'}, servingText(f.serving) + ', ' + grouped(f.energy_per_serving) + ' kcal'),
+          h('td', {class: 'num ft-amount', title: f.partial ? 'Some of its ingredients do not report it' : null}, atLeast(num(f.amount, 2) + ' ' + r.unit, f.lacking)), h('td', {class: 'ft-bar'}, bar(top ? f.amount / top : 0, 'fill-accent')), h('td', {class: 'ft-serving'}, servingText(f.serving) + ', ' + grouped(f.energy_per_serving) + ' kcal'),
           h('td', {class: 'fl-act'}, h('button', {type: 'button', class: 'btn btn-small', 'aria-label': 'Add ' + foodName(f.name) + ' to the diary', onclick: async () => openAddFood({date: await today(), pickDate: true, food: f, refresh: () => ctx.refresh()})}, 'Add'))))))) : h('p', {class: 'detail-empty ff-empty'}, nothing(words, r.not_reported, nutrientName(n))),
       h('p', {class: 'list-foot'}, r.total ? 'Showing ' + r.foods.length + ' of ' + grouped(r.total) + (r.total === 1 ? ' food' : ' foods') + ' that report ' + nutrientName(n) + (r.not_reported ? '; ' + grouped(r.not_reported) + ' more do not report it' : '') + '. ' : '',
         !all && r.total > r.foods.length ? h('button', {type: 'button', class: 'link-btn', onclick: () => go({more: '1'})}, 'Show the first ' + Math.min(100, r.total)) : null)));

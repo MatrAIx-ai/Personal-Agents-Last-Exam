@@ -5,7 +5,7 @@ import {read} from '../bridge.js';
 import {ring, bar} from '../charts.js';
 import {field, select} from '../dialog.js';
 import {errorText} from '../meta.js';
-import {num, grouped, dateDay, dateShort, addDays, isDate, parseDate} from '../format.js';
+import {num, grouped, atLeast, dateDay, dateShort, addDays, isDate, parseDate} from '../format.js';
 
 export const PERIODS = [['7', 'Last 7 days'], ['14', 'Last 2 weeks'], ['28', 'Last 4 weeks'], ['56', 'Last 8 weeks'], ['92', 'Last 3 months'], ['183', 'Last 6 months'],
   ['366', 'Last year']];
@@ -72,8 +72,8 @@ export const fluid = (ml, unit) => (unit === 'ml' ? ml : ml / FL_OZ);
 export const figure = x => (x === null || x === undefined ? '—' : Number(x).toLocaleString('en-US', {maximumFractionDigits: Math.abs(x) >= 100 ? 0 : Math.abs(x) >= 1 ? 1 : 2}));
 // A value of a body measure: a weight keeps its decimal above 100 too, because in pounds that is where the change shows.
 export const reading = (x, unit) => (unit === 'kg' || unit === 'lb' ? grouped(x, 1) : unit === 'st' ? grouped(x, 2) : figure(x));
-// How an amount is written that is a lower bound, or for net carbs the most it can be.
-export const boundOf = (id, partial) => (!partial ? '' : id === 'net_carbs' ? '≤ ' : '≥ ');
+// The average of a summarized nutrient, with its unit.
+export const average = n => (n.average === null ? 'n/a' : atLeast(figure(n.average) + ' ' + n.unit, n.lacking));
 export const signed = (x, unit = '') => (x === null ? '—' : (x > 0 ? '+' : x < 0 ? '−' : '') + figure(Math.abs(x)) + (unit ? ' ' + unit : ''));
 
 // The target of a summarized nutrient, and how its average compares with the targets of the same days (`percent`).
@@ -103,7 +103,7 @@ export function balanceList(balances) {
     const lo = at(b.low ?? b.scale_min), hi = at(b.high ?? b.scale_max);
     good.style.left = lo + '%'; good.style.width = hi - lo + '%';
     if (mark) mark.style.left = at(b.value) + '%';
-    return h('div', {class: 'balance', dataset: {balance: b.id}}, h('p', {class: 'balance-line'}, h('strong', {}, b.name), h('span', {title: b.missing ? grouped(b.missing) + ' of ' + grouped(b.foods) + ' foods do not report all of it' : null}, b.value === null ? 'Too few foods report it' : (b.lower_bound ? '≥ ' : '') + figure(b.value) + (b.unit ? (b.unit === '%' ? '' : ' ') + b.unit : ''))),
+    return h('div', {class: 'balance', dataset: {balance: b.id}}, h('p', {class: 'balance-line'}, h('strong', {}, b.name), h('span', {title: b.missing ? grouped(b.missing) + ' of ' + grouped(b.foods) + ' foods do not report all of it' : null}, b.value === null ? 'Too few foods report it' : atLeast(figure(b.value) + (b.unit ? (b.unit === '%' ? '' : ' ') + b.unit : ''), b.lower_bound ? b.lacking : 0))),
       h('span', {class: 'balance-track', role: 'presentation'}, good, mark), h('p', {class: 'balance-note'}, b.note));
   }));
 }

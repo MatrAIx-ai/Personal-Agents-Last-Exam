@@ -2,9 +2,9 @@
 // the sheet (gui/styles/reports.css, @media print). One morselog.reports.summary read.
 import {h, icon, link, stackable} from '../dom.js';
 import {NUTRIENT_GROUPS, mealName} from '../meta.js';
-import {num, grouped, dateDay, dateMedium, dateNoYear, unitName, foodName} from '../format.js';
-import {periodOf, PERIOD_KEYS, address, readSummary, filterBar, errorCard, rangeText, figure, boundOf, scoreRings, balanceList, plural} from './report-parts.js';
-import {ALL, partly, overview, energySplit, nutrientTable, measureTable} from './report.js';
+import {num, grouped, atLeast, dateDay, dateMedium, dateNoYear, unitName, foodName} from '../format.js';
+import {periodOf, PERIOD_KEYS, address, readSummary, filterBar, errorCard, rangeText, figure, scoreRings, balanceList, plural} from './report-parts.js';
+import {ALL, overview, energySplit, nutrientTable, measureTable} from './report.js';
 import {helpMark} from '../dialogs/answer.js';
 import {lastFood, fourWeeksTo} from '../last-food.js';
 
@@ -17,7 +17,7 @@ const STATUS = {open: 'Open', completed: 'Completed', reopened: 'Reopened'};
 const part = (id, title, ...body) => h('section', {class: 'sheet-part', dataset: {part: id}}, h('h2', {class: 'sheet-title'}, title), body);
 const dailyTable = s => h('div', {class: 'table-scroll'}, stackable(h('table', {class: 'data-table sheet-days'},
   h('thead', {}, h('tr', {}, h('th', {}, 'Date'), h('th', {}, 'Status'), DAILY.map(([, name, unit]) => withUnit(name, unit)), withUnit('Exercise', 'kcal'))),
-  h('tbody', {}, s.days.filter(d => d.entries || d.exercise_minutes).map(d => h('tr', {}, h('td', {}, dateDay(d.date)), h('td', {}, STATUS[d.status]), DAILY.map(([id]) => h('td', {class: 'num'}, boundOf(id, d.partial.includes(id)) + figure(d.values[id]))), h('td', {class: 'num'}, d.exercise_minutes ? grouped(d.exercise_kcal) : '–')))))));
+  h('tbody', {}, s.days.filter(d => d.entries || d.exercise_minutes).map(d => h('tr', {}, h('td', {}, dateDay(d.date)), h('td', {}, STATUS[d.status]), DAILY.map(([id]) => h('td', {class: 'num'}, atLeast(figure(d.values[id]), d.lacking?.[id]))), h('td', {class: 'num'}, d.exercise_minutes ? grouped(d.exercise_kcal) : '–')))))));
 function foodList(s) {
   const days = s.days.filter(d => d.foods.length || d.note);
   if (!days.length) return h('p', {class: 'box-text'}, 'No food was logged in this period.');
@@ -44,7 +44,7 @@ export async function printPage(ctx) {
   const some = s.counts.counted > 0, none = () => h('p', {class: 'box-text'}, 'No day with food is counted in this period.');
   const content = {
     overview: () => part('overview', 'Overview', overview(s), some ? energySplit(s) : null),
-    nutrients: () => part('nutrients', 'Nutrient Averages', some ? h('div', {class: 'sheet-tables'}, NUTRIENT_GROUPS.map(g => nutrientTable(g, s))) : none(), some ? h('p', {class: 'box-text'}, partly(s)) : null),
+    nutrients: () => part('nutrients', 'Nutrient Averages', some ? h('div', {class: 'sheet-tables'}, NUTRIENT_GROUPS.map(g => nutrientTable(g, s))) : none(), some ? h('p', {class: 'box-text'}, '≥ means “at least”.') : null),
     scores: () => part('scores', 'Nutrition Scores and Balances', some ? [scoreRings(s.analysis.scores), balanceList(s.analysis.balances)] : none()),
     measures: () => part('measures', 'Body Measures', measureTable(s)),
     days: () => part('days', 'Daily Totals', s.counts.logged ? dailyTable(s) : none()),

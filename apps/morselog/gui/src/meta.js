@@ -131,8 +131,7 @@ export const NUTRIENTS = [
   ['zinc', 'Zinc', 'mg', 'minerals', true, 0]
 ].map(([id, name, unit, group, visible, indent]) => ({id, name, unit, group, visible, indent}));
 export const NUTRIENT = new Map(NUTRIENTS.map(n => [n.id, n]));
-// Net carbs: the carbs without what the account's settings leave out. A food that does not report its fiber leaves none out, so
-// the figure can then be too high: `netFromFiber` says whether that matters.
+// Net carbs: the carbs without what the account's settings leave out. A food that does not report its fiber leaves none out.
 let netWithout = ['fiber', 'sugar_alcohol'];
 export const setNetCarbs = settings => { netWithout = settings.net_carbs_without; };
 export function netCarbs(get) {
@@ -140,7 +139,6 @@ export function netCarbs(get) {
   if (carbs === null || carbs === undefined) return null;
   return Math.max(0, netWithout.reduce((left, id) => left - (get(id) || 0), carbs));
 }
-export const netFromFiber = () => netWithout.includes('fiber');
 export const nutrientName = id => id === 'net_carbs' ? 'Net Carbs' : NUTRIENT.get(id)?.name || id;
 export const nutrientUnit = id => id === 'net_carbs' ? 'g' : NUTRIENT.get(id)?.unit || '';
 
