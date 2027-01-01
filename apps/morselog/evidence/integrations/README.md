@@ -1,6 +1,6 @@
 # Mail 1.3.0: delivered notices, real Apps
 
-Morselog declares one dependency, Mail 1.3.0 (`examples/apps/mail`). These traces were written by `examples/deliver-to-mail.cjs` at App commit `e903948570ef0b743031ee4aa800a9379201ca31` on Node v22.24.0, with both Apps running through the real Core and the real Messaging Router over MCP. Nothing is simulated except the fault each failure case needs.
+Morselog declares one dependency, Mail 1.3.0 (`examples/apps/mail`). These traces were written by `examples/deliver-to-mail.cjs` at App commit `e97af5f1221c3dd03a795c4af44c7440b185fa48` on Node v22.24.0, with both Apps running through the real Core and the real Messaging Router over MCP. Nothing is simulated except the fault each failure case needs.
 
 ```sh
 # From the repository root

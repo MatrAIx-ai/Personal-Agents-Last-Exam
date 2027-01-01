@@ -1,10 +1,10 @@
 # Layout: Morselog beside Cronometer
 
-Eight pages of Morselog 3.0.0 beside the eight Cronometer pages saved on 2026-12-18, at 1920 × 1080, 1280 × 1080 and 390 × 844. Commit `e903948570ef0b743031ee4aa800a9379201ca31`, a clean clone, `seeds/default.json`, Chromium 141.0.7390.37 (Playwright 1.56). Each page is opened by its address alone; nothing was typed, filtered or arranged. Add Food carries the search `q=apple`, because the saved page has it.
+Eight pages of Morselog 3.0.0 beside the eight Cronometer pages saved on 2026-12-18, at 1920 × 1080, 1280 × 1080 and 390 × 844. Commit `e97af5f1221c3dd03a795c4af44c7440b185fa48`, a clean clone, `seeds/default.json`, Chromium 141.0.7390.37 (Playwright 1.56). Each page is opened by its address alone; nothing was typed, filtered or arranged. Add Food carries the search `q=apple`, because the saved page has it.
 
-**Result of the `gui-layout-compare` skill** (pass mark 0.50): average 0.77 at 1920 px and 0.73 at 1280 px, so both pass. **At 390 px the average is 0.38, below the mark, and the number says little:** there is no saved phone page. The archives were saved in a wide window and keep its open menu, 300 of the 390 px, when they are drawn on a phone's width. The pictures show it; what a phone page of Cronometer looks like is for the author's look at the site.
+**Result of the `gui-layout-compare` skill** (pass mark 0.50): average 0.77 at 1920 px and 0.73 at 1280 px, so both pass. **At 390 px the average is 0.38, below the mark, and the number says little:** there is no saved phone page. The archives were saved in a wide window and keep its open menu, 300 of the 390 px, when they are drawn on a phone's width. The pictures show it; what a phone page of Cronometer looks like is not known here.
 
-**By eye** each pair at 1920 and 1280 px reads as the same page. An agent compared the 48 pictures, two for each page and width; the person who knows both sites has still to do it (section 5 of the [index](../README.md#5-used-by-a-person)). What still differs is listed page by page below.
+**By eye** each pair at 1920 and 1280 px reads as the same page. An agent compared the 48 pictures, two for each page and width; no person has used both sites side by side, for the reason in section 6 of the [index](../README.md#6-findings). What still differs is listed page by page below.
 
 The side-by-side page is [`report/index.html`](report/index.html). Cronometer's pictures are in `shots-ref/<width>/`, ours in `shots-app/<width>/`. Each shows the first 2,400 px of its page. What is further down was not compared by picture; the heights of the pages are below.
 
@@ -130,7 +130,7 @@ The entry stays, and its page says why it stops there: [functions.md](../functio
 [`wording-audit.txt`](wording-audit.txt) has two checks against the visible text of the eight archives:
 
 - **The strings of `gui/`** (`tests/browser/support/wording-audit.py`): 0 shared runs of four or more words and 0 of 14 names of Cronometer's that we do not use. The names the review of 2026-12-31 asked for are left out of that list.
-- **The pages as shown** ([`rendered-wording.py`](rendered-wording.py)): every page and dialog of three people and the pages of 19 more, 33,172 different lines, read by [`read-pages.cjs`](read-pages.cjs). 95 runs of four words are the same. They are numbers with units, lists of months or periods, food names, one food category of the USDA, and "Add Food to Diary", which the review asked for. None is a sentence.
+- **The pages as shown** ([`rendered-wording.py`](rendered-wording.py)): every page and dialog of three people and the pages of 19 more, 33,200 different lines, read by [`read-pages.cjs`](read-pages.cjs). 95 runs of four words are the same. They are numbers with units, lists of months or periods, food names, one food category of the USDA, and "Add Food to Diary", which the review asked for. None is a sentence.
 
 ## The reference pictures
 

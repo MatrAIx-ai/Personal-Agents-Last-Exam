@@ -4,7 +4,8 @@ The review of 2026-12-31 asks for all functions, and for a reason in the row of 
 the eight pages saved from the author's own browser session (Basic account, 2026-12-18). Each saved page also holds panels that
 were not on screen when it was saved (the Dashboard, the account menu, dialogs), so it shows more than its picture. *Capture*
 names the page; *(hidden)* means the panel was not on screen; "not captured" means that no saved page shows it. Pages without a
-capture stand at the end. The author compares those with Cronometer on screen, and the result goes into the PR.
+capture stand at the end. They were not compared with Cronometer on screen, because its terms do not allow its site to be used for
+developing or testing AI.
 
 *Built*: it works, and the App stores or computes the result. *Entry point*: it can be clicked and says plainly that it is not
 available here. *Other way*: the same result by another control, named in the row. *Left out*: not there.
@@ -170,7 +171,7 @@ One row can hold several controls.
 
 ## Pages without a capture
 
-Each exists and works. Their controls follow the menu's name, the hidden panels and common sense, so they are the ones to compare by eye.
+Each exists and works. Their controls follow the menu's name, the hidden panels and common sense. Cronometer's own may differ: nobody compared them on screen.
 
 | Page | Ours | Status | Capture |
 | :--- | :--- | :--- | :--- |
@@ -192,5 +193,6 @@ Each exists and works. Their controls follow the menu's name, the hidden panels 
 
 1. Plans shows no price for Pro and only what the captures say of it, because no source gives more (`gui/src/plans-data.js`).
 2. Logging in and out is page state; it does not guard the records.
-3. The Keto Calculator asks for a carbs limit, protein by lean mass and activity; theirs is not known.
+3. The Keto Calculator asks for a carbs limit, protein by lean mass and activity; theirs is not known. Nor are its full list of biometric types and its
+   choices for fasting and macros, so ours may differ.
 4. Sentences, icons, name and logo are ours, as agreed; the names of the menu, the cards and the tabs are the reference's.
