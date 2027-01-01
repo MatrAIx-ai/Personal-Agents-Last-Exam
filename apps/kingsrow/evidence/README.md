@@ -14,6 +14,7 @@ cd apps/kingsrow
 npm test                 # App-only business tests
 npm run test:mcp         # real MCP: duplicate and conflicting request IDs, stale versions, App errors, events, reset
 npm run test:browser     # GUI sequences in Chromium on the delivery seed; writes evidence/sequences/
+npm run test:responsive  # the main pages at 1280, 1024, 900, 768 and 390 px; writes evidence/responsive/
 npm run example          # the example event on the fixture
 npm run check            # generated files, coverage, real-data evidence and puzzle catalogue match the committed data
 npm run check:dataset    # full replay of the seed and every partition
@@ -27,7 +28,7 @@ The scripts under `dev/data/` need the author's raw extracts, and `npm run layou
 
 ## Business and MCP tests
 
-`npm test` runs 23 App-only tests in `tests/business.test.cjs`, one or more per acceptance row of the plan:
+`npm test` runs 25 App-only tests in `tests/business.test.cjs`, one or more per acceptance row of the plan:
 
 | Acceptance row | Test |
 | --- | --- |
@@ -41,6 +42,7 @@ The scripts under `dev/data/` need the author's raw extracts, and `npm run layou
 | W3 pairings | `W3 pairings: a round must name exactly the active players` |
 | W4 (Example 2, puzzle rating); `position_from_ongoing_game`, `study_full` | `W4: Example 2, …`; `W4: the lock covers chapter edits; the chapter limit holds`; `W4: first puzzle attempts are rated, repeats are not`; `W4: study deletion needs a fresh preview` |
 | Events, activity, seed validation | `Events: …`; `Activity rows …`; `Seed validation rejects broken references` |
+| Long lists, other players' lists, games without moves (review of 2027-01-01, points 2 to 4) | `Lists: every game, tournament and follow list can be read in full, for any player`; `Games without moves say why, on the page and in the PGN; Daniela's older Swiss games keep their moves` |
 
 `npm run test:mcp` (`tests/mcp.test.cjs`) runs through Core over real MCP connections on the fixture: a committed write; its identical retry, deduplicated with no second change; the same request ID for a different request (`idempotency_conflict`); a stale `expected_version` (`stale_version`, with the current version); an App error (`not_your_turn`) that leaves the version unchanged; Example 1 as an Infra event, its deduplicated retry and a refused changed payload; the Agent refused `env.reset`; and Infra's reset restoring the baseline.
 
@@ -66,7 +68,8 @@ Started with `node runtime/web/server.cjs --app kingsrow --registry apps/kingsro
 | --- | --- | --- |
 | Reference pictures of Lichess, one per workflow | [`reference/README.md`](reference/README.md): five pictures from MHTML saved on 2026-12-30, signed out or in the author's capture account, usernames and uploaded pictures blurred | done |
 | Layout pairs, 13 pages, `gui-layout-compare` | [`layout/README.md`](layout/README.md), [report](layout/report/index.html) (opens from a checkout) | average 0.89 over all 13 pages, pass mark 0.50 → **pass** |
-| Ordered sequences: opponent move → locked analysis → resignation → study chapter; challenge with `assistance: allowed` → accepted → game; puzzle attempt → rating and dashboard; Swiss join → round start → pairing → result. Each includes refused cases, and the first a stale write and a cancelled confirmation | [`sequences/README.md`](sequences/README.md): 29 steps on the delivery seed, each checked again through Agent MCP, no browser console errors (`npm run test:browser`) | passed, rerun on the refined GUI on 2026-12-30 |
+| Ordered sequences: opponent move while the game is open → stale action refused, page redrawn → locked analysis → resignation → study chapter → chapter reordered → study renamed; Challenge a friend with `assistance: allowed` → accepted → game → abort, and a cancelled and a declined challenge; puzzle attempt → rating and dashboard; Swiss join → round start → pairing → result. Each includes refused cases, and the first a cancelled confirmation | [`sequences/README.md`](sequences/README.md): 33 steps on the delivery seed, each checked again through Agent MCP, no browser console errors (`npm run test:browser`) | passed |
+| Narrow windows: 14 main pages at 1280, 1024, 900, 768 and 390 px | [`responsive/README.md`](responsive/README.md), with pictures at 768 and 390 px (`npm run test:responsive`) | passed: no page wider than the window, every board wholly inside it, Swiss standings and Join in view |
 
 ### Layout pairs
 
@@ -78,22 +81,38 @@ Scores from [`layout/layout-compare.txt`](layout/layout-compare.txt). The GUI wa
 | 2 | game, in progress | 0.86 | The Lichess capture is a Crazyhouse game: its piece pockets join the board and the right column into one wide column (2 columns, widest 1050 px). Kingsrow plays standard chess only (3 columns). |
 | 3 | analysis board | 0.98 | none of note; both sides show 23 half-moves |
 | 4 | challenge | 0.77 | Lichess's open-link challenge shows a QR code (picture share 2%). A Kingsrow challenge goes to a named player, so there is no link to share. |
-| 5 | player profile | 0.92 | Lichess's Activity entries span several lines (rows 112 px). Kingsrow lists recent games one per row (59 px). |
+| 5 | player profile | 0.89 | Lichess's Activity entries span several lines (rows 112 px). Kingsrow lists recent games one per row (38 px). |
 | 6 | following | 0.95 | Kingsrow lists followers as well as followed players, so its text runs wider. |
 | 7 | team | 0.74 | Lichess's team description holds uploaded pictures, and its largest list is a two-cell list. Kingsrow's largest list is its tournaments table (5 cells: name, date, time control, rounds, state), and Kingsrow has no uploaded pictures. |
 | 8 | Swiss | 0.90 | Lichess draws trophy pictures on the podium of a finished event (picture share 6%). Kingsrow has no podium pictures. |
 | 9 | puzzle trainer | 0.97 | none of note |
 | 10 | puzzle dashboard | 0.81 | Lichess's metric tiles have background pictures (picture share 38%), and its fourth tile is a different kind of block, so it counts 3 tiles. Kingsrow's tiles are flat colours, 4 of one kind. |
 | 11 | studies list | 0.93 | Lichess's study cards list their first chapters, so they are taller (148 px against 120). |
-| 12 | study | 0.93 | none of note |
+| 12 | study | 0.94 | none of note |
 | 13 | home | 0.87 | Lichess's home timeline rows have more cells (6 against 3), and its blog row holds 4 cards. Kingsrow shows 3 recent studies. |
 
 ## Delivery evidence index
 
 | Workflow | Scope | Reference | Sequence | Business and MCP tests | Dependencies | Data | Verdict |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| W1 correspondence games | required | [reference](reference/README.md) | [w1-game-to-study](sequences/README.md) | passed (`npm test`, `app:verify`) | N/A (none in v1) | coverage, load check | [layout 0.89 -> pass](layout/report/index.html) |
-| W2 challenges and follows | required | [reference](reference/README.md) | [w2-challenge](sequences/README.md) | passed | N/A | as above | [layout 0.89 -> pass](layout/report/index.html) |
-| W3 teams and Swiss | required | [reference](reference/README.md) | [w3-swiss](sequences/README.md) | passed | N/A | as above | [layout 0.89 -> pass](layout/report/index.html) |
-| W4 puzzles, studies and analysis | required | [reference](reference/README.md) | [w1-game-to-study, w4-puzzles](sequences/README.md) | passed | N/A | as above | [layout 0.89 -> pass](layout/report/index.html) |
+| W1 correspondence games | required | [reference](reference/README.md) | [w1-game-to-study](sequences/README.md) | passed (`npm test`, `app:verify`) | N/A (none in v1) | coverage, load check | [layout 0.89 -> pass](layout/report/index.html); [narrow windows pass](responsive/README.md) |
+| W2 challenges and follows | required | [reference](reference/README.md) | [w2-challenge](sequences/README.md) | passed | N/A | as above | [layout 0.89 -> pass](layout/report/index.html); [narrow windows pass](responsive/README.md) |
+| W3 teams and Swiss | required | [reference](reference/README.md) | [w3-swiss](sequences/README.md) | passed | N/A | as above | [layout 0.89 -> pass](layout/report/index.html); [narrow windows pass](responsive/README.md) |
+| W4 puzzles, studies and analysis | required | [reference](reference/README.md) | [w1-game-to-study, w4-puzzles](sequences/README.md) | passed | N/A | as above | [layout 0.89 -> pass](layout/report/index.html); [narrow windows pass](responsive/README.md) |
 | Evaluation dataset 2025-01 to 2026-12 | required | N/A | N/A | `check:dataset`, load check | N/A | `coverage.json`, real-data report | passed; advisory notes in the report |
+
+## Implementation review of 2027-01-01
+
+The seven points of the review of commit `618c0e43`, what changed, and where to check it.
+
+| # | Point | Change | Evidence |
+| --- | --- | --- | --- |
+| 1 | "Challenge a friend" led to Daniela's own profile | A page at `/challenge/new`, from the home page button and the Play menu: choose the opponent among friends, follows, followers and team members (their challenge preference is shown), then the challenge form | sequence `w2-challenge` steps 1-2 and 8 |
+| 2 | Lists were cut off: 10 of Daniela's games, 20 of the team's 114 tournaments | A Games tab on every profile (`/@/<id>/games`, 30 a page, filters All, In play, Finished, Correspondence, Swiss) and a tournaments page per team (`/team/<id>/tournaments`, 50 a page). For Agents, `games.list` and `swiss.list` return `total` and page with `offset`; `games.list` takes `player_id` | business test `Lists: …`; [responsive](responsive/README.md) page `my-games` |
+| 3 | 193 of Daniela's older Swiss games showed the starting position and no moves | Their moves are back in the default seed (now 1.7 MiB, under the 1.8 MiB limit), and the seed builders no longer leave moves out. 205 real games end with no move at all (199 lost on time before the first move, 6 resigned); their page and PGN now say so in words | business test `Games without moves …`; `npm run check:dataset` |
+| 4 | Another player's Following page showed Daniela's list | `following.list` takes `player_id`; the page shows that player's lists, read-only | business test `Lists: …` |
+| 5 | After an event, the next action was refused and the page stayed old; a second press went through | A write carries the version of the page on screen, not of the newest read. A refused stale write redraws the page from the current state with a notice in plain words, and nothing goes through until the user acts again on the new page | sequence `w1-game-to-study` step 2 (Marek moves while the game is open) |
+| 6 | Main pages broke in narrow windows | Play pages fold from three columns into two, then one; the board shrinks with the window; long tables scroll sideways; the menus fold behind one button below 980 px | [`responsive/README.md`](responsive/README.md): 70 page views pass |
+| 7 | Studies could not be renamed or their chapters reordered on the page | A Rename form and up and down arrows beside each chapter on the study page (`studies.update`) | sequence `w1-game-to-study` steps 10-11 |
+
+Also checked in the browser, which the review could not: aborting a game before the first moves, and cancelling and declining a challenge on the page (sequence `w2-challenge` steps 7-9).
