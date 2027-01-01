@@ -130,6 +130,20 @@ table.cw-table{border-collapse:collapse;width:100%;font-size:14px}
 .cw-statement .cw-table td,.cw-statement .cw-table th{padding:6px 7px}
 .cw-pager{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px}
 
+/* Narrow screens: each row is a card, every column named beside its value. */
+@media(max-width:860px){
+  .cw-table-wrap{overflow-x:visible}
+  .cw-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  table.cw-table,.cw-table tbody,.cw-table tr,.cw-table td{display:block;width:100%}
+  .cw-table tr{border-bottom:2px solid var(--line);padding:6px 0}
+  .cw-table tr:last-child{border-bottom:0}
+  .cw-table td,.cw-table td.num,.cw-table.cw-wrap td.num,.cw-statement .cw-table td{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;text-align:right;white-space:normal;border:0;padding:4px 10px}
+  .cw-table td[data-label]::before{content:attr(data-label);color:var(--muted);font-weight:600;text-align:left;flex:none;max-width:45%}
+  .cw-table td:empty{display:none}
+  .cw-table td[colspan],.cw-table tr.cw-detail>td{display:block;text-align:left}
+  .cw-table .cw-vcell{text-align:left}
+}
+
 /* Preview, confirmation and receipt */
 .cw-preview{border:2px solid var(--brand);border-radius:8px;padding:18px;display:flex;flex-direction:column;gap:10px;background:var(--soft)}
 .cw-done{border:2px solid #3c9a5f;border-radius:8px;padding:16px;display:flex;flex-direction:column;gap:8px;background:#f1faf4}
@@ -251,3 +265,4 @@ img.cw-car-large{width:248px;height:104px;object-fit:cover;background:#f1f4f7;bo
 .cw-vhead p{margin:8px 0 0}
 .cw-initials{width:36px;height:36px;border-radius:50%;background:#fff;color:var(--brand-dark);display:flex;align-items:center;justify-content:center;font-size:14px;letter-spacing:.02em}
 img.cw-icon{width:32px;height:32px}
+#view *{scroll-margin:12px 0}

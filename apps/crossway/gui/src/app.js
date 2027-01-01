@@ -122,7 +122,7 @@ function table(columns, rows, {onRow, selected, id, expand, wrap, label} = {}) {
   for (const row of rows) {
     const key = id ? id(row) : row.id;
     const tr = el('tr', {'data-record-id': key, class: onRow ? 'cw-click' : '', 'aria-selected': selected && selected === key ? 'true' : false},
-      ...columns.map(c => { const v = c.value(row); return el('td', {class: c.num ? 'num' : '', 'data-col': c.key || null, 'data-value': c.raw ? String(c.raw(row) ?? '') : null}, v instanceof Node ? v : String(v ?? '')); }));
+      ...columns.map(c => { const v = c.value(row); return el('td', {class: c.num ? 'num' : '', 'data-col': c.key || null, 'data-label': c.label || null, 'data-value': c.raw ? String(c.raw(row) ?? '') : null}, v instanceof Node ? v : String(v ?? '')); }));
     if (onRow) {
       tr.tabIndex = 0;
       tr.addEventListener('click', () => onRow(row));
@@ -262,6 +262,30 @@ async function allTolls(filter) {
   }
   return {total, tolls: rows};
 }
+// Scrolls a result into view when any of it is outside the window.
+function reveal(node) {
+  if (!node) return;
+  const r = node.getBoundingClientRect();
+  if (r.top >= 0 && r.bottom <= innerHeight) return;
+  node.scrollIntoView({block: r.top < 0 || r.height > innerHeight ? 'start' : 'nearest'});
+}
+// What the holder typed, chose or ticked, so Cancel on a preview and Refresh
+// re-read the account without losing it. Only changed fields are kept.
+const fieldKey = f => [f.closest('section')?.getAttribute('aria-label') || '', f.dataset.field, f.type === 'checkbox' ? f.value : ''].join('|');
+const fieldState = f => (f.type === 'checkbox' ? String(f.checked) : f.value);
+const changedFields = () => new Map([...view.querySelectorAll('[data-field]')]
+  .filter(f => 'initial' in f.dataset && fieldState(f) !== f.dataset.initial).map(f => [fieldKey(f), fieldState(f)]));
+function restoreFields(draft) {
+  for (const f of view.querySelectorAll('[data-field]')) {
+    f.dataset.initial = fieldState(f);
+    const kept = draft && draft.get(fieldKey(f));
+    if (kept === undefined || kept === null || f.disabled) continue;
+    if (f.type === 'checkbox') f.checked = kept === 'true';
+    else if (f.tagName === 'SELECT' && ![...f.options].some(o => o.value === kept && !o.disabled)) continue;
+    else f.value = kept;
+    f.dispatchEvent(new Event('change', {bubbles: true}));
+  }
+}
 function setBusy(value) {
   busy = value;
   app.setAttribute('aria-busy', String(value));
@@ -282,7 +306,7 @@ function form(fields, {submit, run, wide = [], cancel = null, cls = ''}) {
     if (busy) return;
     clearOutcome();
     setBusy(true);
-    try { await run(); } catch (e) { alert.textContent = e.message; alert.dataset.code = e.code || 'request_failed'; } finally { setBusy(false); }
+    try { await run(); reveal(view.querySelector('.cw-preview')); } catch (e) { alert.textContent = e.message; alert.dataset.code = e.code || 'request_failed'; } finally { setBusy(false); }
   });
   return f;
 }
@@ -310,6 +334,7 @@ function confirmStep({title, lines, confirm, keep = 'Cancel', run, slot}) {
   });
   slot.replaceChildren(el('section', {class: 'cw-confirm', role: 'dialog', 'aria-label': title}, el('h3', {}, title), ...lines, el('div', {class: 'cw-row'}, yes, no), alert));
   yes.focus();
+  reveal(slot.firstElementChild);
 }
 // Card choices. A card that cannot be charged stays listed but is disabled,
 // with the reason in its label, so no choice on the page is certain to fail.
@@ -337,7 +362,7 @@ function cardSelect(field, cards, {current = null, offerDefault = null} = {}) {
 }
 // Cancel on a preview: the preview record stays unused and expires on its own;
 // the page re-reads, so the next action uses the account's current version.
-function closePreview() { render(); }
+function closePreview() { render({keep: true}); }
 function requireCard(select) {
   if (select.value === 'choose') throw Object.assign(Error('Choose a card that can be charged.'), {code: 'choose_card'});
   return select.value ? {card_id: select.value} : {};
@@ -443,7 +468,7 @@ const V = {
         link('/account/add-funds', [picture('/icons/funds.svg', ''), el('span', {}, 'Add Funds')], {'data-action': 'home-funds'}),
         link('/account/vehicles', [picture('/icons/vehicles.svg', ''), el('span', {}, 'Vehicles and Tags')], {'data-action': 'home-vehicles'}))));
     out.push(el('section', {class: 'cw-reminder', 'aria-label': 'Reminder'}, picture('/icons/reminder.svg', ''),
-      el('p', {}, el('b', {}, 'Reminders: '), `Check the license plates listed on your account. ${plural(vehicles.length, 'vehicle is', 'vehicles are')} listed as active (${vehicles.map(v => v.plate).join(', ')}). A toll read on a plate that is not listed is billed by mail as a violation notice, at the higher mail rate. `,
+      el('p', {}, el('b', {}, 'Reminders: '), `Check the license plates listed on your account. ${plural(vehicles.length, 'vehicle is', 'vehicles are')} listed as active (${vehicles.map(v => v.plate).join(', ')}). A listed plate read without a tag is billed by mail as a violation notice, at the higher mail rate. A toll on a plate that is not listed is not billed to this account. `,
         link('/account/vehicles', 'Review your vehicles.'))));
     const rule = a.replenish;
     out.push(el('section', {class: 'cw-glance', 'aria-label': 'Your account'},
@@ -579,7 +604,7 @@ const V = {
         {label: 'Auto-replenish', num: true, value: s => money(s.replenish_cents)}, {label: 'Closing balance', key: 'closing', num: true, value: s => money(s.closing_balance_cents)},
         {label: 'Notices issued', num: true, value: s => String(s.notices_issued)},
       ], rows, {selected: open ? open.id : null, expand: open ? {id: open.id, node: detail} : null, label: 'Monthly statements',
-        onRow: s => go(open && open.id === s.id ? '/account/statements' : `/account/statements/${s.period}`)}))];
+        onRow: s => go(open && open.id === s.id ? '/account/statements' : `/account/statements/${s.period}`, {show: '[data-statement]'})}))];
   },
 
   async vehicles({arg, q}) {
@@ -604,7 +629,7 @@ const V = {
         {label: 'Possession', key: 'possession', value: v => `${day(v.possession_start)} to ${v.possession_end ? day(v.possession_end) : 'open'}`},
         {label: 'Temporary plate', value: v => (v.temporary ? `Yes${v.rental_agency_name ? ', ' + v.rental_agency_name : ''}` : '')},
         {label: 'Status', key: 'status', raw: v => v.status, value: v => badge('vehicle', v.status)},
-      ], shown, {selected: selected ? selected.id : null, wrap: true, label: 'Vehicles on the account', onRow: v => go(here(v))}))];
+      ], shown, {selected: selected ? selected.id : null, wrap: true, label: 'Vehicles on the account', onRow: v => go(here(v), {show: '[data-selected-id]'})}))];
     if (selected) {
       const forms = [el('div', {class: 'cw-row'}, el('h2', {}, `${selected.plate}: ${selected.label}`), el('button', {type: 'button', 'data-action': 'close-vehicle', onclick: () => go(here(null))}, 'Close'))];
       const carried = tagOf(selected);
@@ -731,11 +756,11 @@ const V = {
           el('span', {'data-key': 'month-total'}, tollSentence(tollTotals(rows))))));
         last = m;
       }
-      body.append(el('tr', {'data-record-id': t.id}, ...columns.map(c => { const v = c.value(t); return el('td', {class: c.num ? 'num' : '', 'data-col': c.key, 'data-value': c.raw ? String(c.raw(t)) : null}, v instanceof Node ? v : String(v ?? '')); })));
+      body.append(el('tr', {'data-record-id': t.id}, ...columns.map(c => { const v = c.value(t); return el('td', {class: c.num ? 'num' : '', 'data-col': c.key, 'data-label': c.label, 'data-value': c.raw ? String(c.raw(t)) : null}, v instanceof Node ? v : String(v ?? '')); })));
     }
     if (!shown.length) body.append(el('tr', {'data-empty': 'true'}, el('td', {colspan: String(columns.length), class: 'cw-note'}, 'No tolls in this period.')));
-    const older = el('button', {type: 'button', 'data-action': 'older', onclick: () => go(address(f, page + 1))}, 'Older');
-    const newer = el('button', {type: 'button', 'data-action': 'newer', onclick: () => go(address(f, page - 1))}, 'Newer');
+    const older = el('button', {type: 'button', 'data-action': 'older', onclick: () => go(address(f, page + 1), {show: '[aria-label=Tolls]'})}, 'Older');
+    const newer = el('button', {type: 'button', 'data-action': 'newer', onclick: () => go(address(f, page - 1), {show: '[aria-label=Tolls]'})}, 'Newer');
     if (page >= pages - 1) older.dataset.locked = 'true';
     if (page === 0) newer.dataset.locked = 'true';
     return [
@@ -746,7 +771,7 @@ const V = {
         backwards ? el('p', {class: 'cw-alert', role: 'status', 'data-key': 'range-error'}, `The From date, ${day(f.from)}, is after the To date, ${day(f.to)}, so no tolls are listed. Choose a From date on or before the To date.`) : null,
         form([labelled('Period', choice), labelled('From', from), labelled('To', to), labelled('Plate', plate), labelled('Plaza', plaza), labelled('Status', disposition)], {submit: 'Show tolls', run: async () => {
           if (choice.value === 'custom' && from.value && to.value && from.value > to.value) fieldError(to, `The To date, ${day(to.value)}, is before the From date, ${day(from.value)}. Choose a To date on or after the From date.`);
-          await go(address({period: choice.value, from: from.value, to: to.value, plate: plate.value.trim().toUpperCase(), plaza_id: plaza.value, disposition: disposition.value}, 0));
+          await go(address({period: choice.value, from: from.value, to: to.value, plate: plate.value.trim().toUpperCase(), plaza_id: plaza.value, disposition: disposition.value}, 0), {show: '[aria-label=Tolls]'});
         }})),
       el('section', {class: 'cw-panel', 'aria-label': 'Tolls'},
         el('p', {class: 'cw-note'}, 'Newest first. A tag read is paid from the balance at the account rate. A plate image, or any read while the account is suspended, is billed by mail as a violation notice at the mail rate.'),
@@ -769,7 +794,7 @@ const V = {
       form([labelled('Status', state)], {submit: 'Apply filter', run: async () => { await go(`/notices${state.value ? '?status=' + state.value : ''}`); }}),
       el('p', {class: 'cw-note'}, 'Select a notice for its toll, dispute and history.'),
       table([{label: 'Notice number', key: 'number', value: n => noticeNo(n.id)}, ...noticeColumns()], r.notices,
-        {selected: selectedId, label: 'Violation notices', onRow: n => go(here(n.id))}))];
+        {selected: selectedId, label: 'Violation notices', onRow: n => go(here(n.id), {show: '[data-selected-id]'})}))];
     if (selectedId) {
       const d = await read('notices.get', {notice_id: selectedId});
       const n = d.notice, t = d.toll;
@@ -783,8 +808,8 @@ const V = {
         el('h3', {}, 'History'),
         el('ul', {class: 'cw-list', 'data-key': 'history'}, ...n.history.map(h => el('li', {'data-value': h.action}, `${when(h.at)}: ${word('history', h.action)}${h.due_date ? ', due ' + day(h.due_date) : ''}${h.late_fee_cents ? ', late fee ' + money(h.late_fee_cents) : ''}`))),
         el('div', {class: 'cw-row'},
-          n.payable ? el('button', {type: 'button', 'data-action': 'pay-this', onclick: () => go('/pay?notice=' + noticeNo(n.id))}, 'Go to payment') : null,
-          n.can_dispute ? el('button', {type: 'button', 'data-action': 'dispute-this', onclick: () => go('/disputes?notice=' + noticeNo(n.id))}, 'Dispute this notice') : null)));
+          n.payable ? el('button', {type: 'button', 'data-action': 'pay-this', onclick: () => go('/pay?notice=' + noticeNo(n.id), {show: '[data-key=pay-results]'})}, 'Go to payment') : null,
+          n.can_dispute ? el('button', {type: 'button', 'data-action': 'dispute-this', onclick: () => go('/disputes?notice=' + noticeNo(n.id), {show: '[aria-label="Dispute a notice"]'})}, 'Dispute this notice') : null)));
     }
     return out;
   },
@@ -829,7 +854,7 @@ const V = {
           const number = noticeField.value.replace(/\D/g, '');
           if (number.length !== 11) throw Object.assign(Error('Enter the 11-digit notice number.'), {code: 'notice_number'});
           const plate = plateField.value.replace(/\s/g, '').toUpperCase();
-          go(`/pay?notice=${number}${plate ? '&plate=' + encodeURIComponent(plate) : ''}`);
+          go(`/pay?notice=${number}${plate ? '&plate=' + encodeURIComponent(plate) : ''}`, {show: '[data-key=pay-results]'});
         }),
       lookup('Search and Pay by License Plate', picture('/img/toll-gantry-highway.jpg', 'A tolling gantry over a highway, where plates are read', {width: '176', height: '88'}),
         [labelled('License plate', lookupPlate), el('div', {class: 'cw-split'}, labelled('Show', which),
@@ -838,7 +863,7 @@ const V = {
         () => {
           const plate = lookupPlate.value.replace(/\s/g, '').toUpperCase();
           if (!plate) throw Object.assign(Error('Enter a license plate.'), {code: 'plate'});
-          go(`/pay?plate=${encodeURIComponent(plate)}${which.value ? '&show=all' : ''}`);
+          go(`/pay?plate=${encodeURIComponent(plate)}${which.value ? '&show=all' : ''}`, {show: '[data-key=pay-results]'});
         }))];
     const boxes = new Map();
     const submit = el('span', {'data-key': 'selected-total'});
@@ -1032,7 +1057,7 @@ function noticeColumns() {
 // page across re-renders (selection, Refresh) until the next submission or a
 // move to another page.
 function flash(text, id) {
-  ui.flash = {view: current(), node: el('div', {class: 'cw-done', role: 'status', 'data-outcome': 'receipt', 'data-receipt-id': id || null}, text)};
+  ui.flash = {view: current(), fresh: true, node: el('div', {class: 'cw-done', role: 'status', 'data-outcome': 'receipt', 'data-receipt-id': id || null}, text)};
 }
 
 // ---- Shell ------------------------------------------------------------------------
@@ -1051,7 +1076,7 @@ const holderNumber = el('small', {}, '');
 const initials = el('b', {class: 'cw-initials', 'aria-hidden': 'true'}, '');
 const menu = el('nav', {class: 'cw-menu', 'aria-label': 'Main menu', id: 'menu'});
 const menuToggle = el('button', {type: 'button', class: 'cw-round cw-menu-toggle', 'aria-expanded': 'false', 'aria-controls': 'menu', 'data-action': 'menu'}, 'Menu');
-const refresh = el('button', {type: 'button', class: 'cw-round', 'data-action': 'refresh', onclick: () => render()}, 'Refresh');
+const refresh = el('button', {type: 'button', class: 'cw-round', 'data-action': 'refresh', onclick: () => render({keep: true})}, 'Refresh');
 
 // The page an address names, with its own state: a path capture and the query.
 function route() {
@@ -1063,12 +1088,24 @@ function route() {
 }
 const current = () => route().id;
 // Moves to an address in the page, with a history entry, and renders it.
-let depth = 0;
-function go(url, {replace = false} = {}) {
+let depth = 0, entry = 'first';
+const places = new Map();  // scroll position of each history entry left behind
+// `show` names the part of the page that answers the action; `top` opens the
+// page at its top even when it is the page already shown.
+async function go(url, {replace = false, show = null, top = false} = {}) {
   closeMenus();
-  if (location.pathname + location.search === url && !replace) return render();
-  if (replace) history.replaceState({depth}, '', url); else history.pushState({depth: ++depth}, '', url);
-  return render();
+  const from = current();
+  if (location.pathname + location.search !== url || replace) {
+    if (replace) history.replaceState({depth, key: entry}, '', url);
+    else {
+      places.set(entry, scrollY);
+      entry = crypto.randomUUID();
+      history.pushState({depth: ++depth, key: entry}, '', url);
+    }
+  }
+  await render();
+  if (show) reveal(view.querySelector(show));
+  else if (top || current() !== from) scrollTo(0, 0);
 }
 function closeMenus() {
   for (const b of menu.querySelectorAll('[aria-expanded]')) b.setAttribute('aria-expanded', 'false');
@@ -1077,7 +1114,7 @@ function closeMenus() {
   menuToggle.setAttribute('aria-expanded', 'false');
 }
 
-async function render() {
+async function render({keep = false} = {}) {
   const ticket = ++renderTicket, r = route(), id = r.id;
   const meta = id === 'home' ? HOME : VIEWS.find(v => v.id === id) || NOT_FOUND;
   setBusy(true);
@@ -1115,7 +1152,10 @@ async function render() {
     for (const g of menu.querySelectorAll('.cw-top')) g.setAttribute('aria-current', String(g.dataset.menu === meta.menu));
     view.dataset.view = id;
     view.dataset.render = String(++renders);  // each completed render, so a re-read with the same result still shows it happened
+    const draft = keep ? changedFields() : null;
     view.replaceChildren(...(ui.flash ? [ui.flash.node] : []), ...body.filter(Boolean));
+    restoreFields(draft);
+    if (ui.flash && ui.flash.fresh) { ui.flash.fresh = false; reveal(ui.flash.node); }
     status.textContent = 'Up to date';
     delete status.dataset.error;
   } catch (e) {
@@ -1174,13 +1214,20 @@ function mount() {
     const a = event.target.closest && event.target.closest('a[data-link]');
     if (a && !event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
       event.preventDefault();
-      go(a.getAttribute('href'));
+      go(a.getAttribute('href'), {top: true});
       return;
     }
     if (!event.target.closest || !event.target.closest('.cw-menu')) closeMenus();
   });
   document.addEventListener('keydown', event => { if (event.key === 'Escape') closeMenus(); });
-  window.addEventListener('popstate', event => { depth = (event.state && event.state.depth) || 0; render(); });
+  history.scrollRestoration = 'manual';
+  window.addEventListener('popstate', async event => {
+    places.set(entry, scrollY);
+    depth = (event.state && event.state.depth) || 0;
+    entry = (event.state && event.state.key) || 'first';
+    await render();
+    scrollTo(0, places.get(entry) || 0);
+  });
 }
 
 (async () => {
@@ -1197,6 +1244,7 @@ function mount() {
       if (old) history.replaceState({depth: 0}, '', old.path);
     }
     if (history.state && history.state.depth) depth = history.state.depth;
+    if (history.state && history.state.key) entry = history.state.key;
     await render();
   } catch (e) {
     status.textContent = e.message;

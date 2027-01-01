@@ -550,6 +550,9 @@ async function main() {
     await show('account');
     ok('scenario (reads only): no auto-replenish form', (await page.getByRole('button', {name: 'Save auto-replenish'}).count()) === 0);
 
+    // ---- The points of the review of 5e7494a, on runs of their own ----
+    await require('./web-review-checks.cjs')({browser, start, registry, ok});
+
     // ---- Narrow viewport ----
     await page.setViewportSize({width: 390, height: 844});
     for (const v of VIEWS) {
@@ -558,7 +561,7 @@ async function main() {
     }
     ok('all ten pages fit a 390px viewport without horizontal page scroll', true);
     await show('notices');
-    await shot('narrow', 1, 'The notices page at 390px wide: the table scrolls inside its frame, the page does not.');
+    await shot('narrow', 1, 'The notices page at 390px wide: each notice is a card with every column named, and nothing scrolls sideways.');
     await page.setViewportSize(VIEWPORT);
 
     // ---- Other seeds, and check (e) on the pages ----
