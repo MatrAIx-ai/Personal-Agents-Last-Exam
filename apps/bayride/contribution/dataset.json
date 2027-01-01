@@ -1,0 +1,121 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "bayride-full-window",
+  "version": "1.0.0",
+  "description": "Full-window Greater Boston transit corpus spanning 2025-01-01 through 2026-12-31 in fixtures/full-window.json with 4220 records across all 24 months: 49 real MBTA routes, 1341 real stations and stops matching live MBTA V3 API stop lists with coordinates, Commuter Rail fare zones, and wheelchair accessibility, 2385 multi-day stop timetable records (40810 individual real multi-direction weekday and weekend departures) across all 49 routes from official MBTA GTFS/V3, and 184 real official service alerts with original timestamps and untruncated descriptions from MassDOT Open Data Portal 2025-2026 archives and live MBTA V3 API, plus 261 synthetic private rider records.",
+  "record_source_ids": [
+    "mbta-v3-api",
+    "massdot-alerts-2025",
+    "massdot-alerts-2026",
+    "authored"
+  ],
+  "sources": [
+    {
+      "source_id": "mbta-v3-api",
+      "kind": "collected",
+      "description": "Real Greater Boston routes, stations, coordinates, wheelchair boarding flags, Commuter Rail fare zones, elevator/escalator facilities, weekday schedules, and late-2026 service alerts collected from the official MBTA V3 Public API under the MassDOT Developers License Agreement.",
+      "uri": "https://api-v3.mbta.com",
+      "license": "MassDOT Developers License Agreement (credit: MassDOT / MBTA)",
+      "usage": "permitted",
+      "collection": {
+        "method": "Official MBTA V3 REST API JSON queries",
+        "collected_at": "2026-12-29T17:04:00+00:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "massdot-alerts-2025",
+      "kind": "collected",
+      "description": "Real 2025 historical service alerts from MassDOT Open Data Portal MBTA Service Alerts 2025 monthly CSV archive covering 2025-01 through 2025-12.",
+      "uri": "https://mbta-massdot.opendata.arcgis.com",
+      "license": "MassDOT Developers License Agreement (credit: MassDOT / MBTA)",
+      "usage": "permitted",
+      "collection": {
+        "method": "MassDOT Open Data Portal ArcGIS CSV Collection item ef115f7cf6684360b040b6d1d033eff0",
+        "collected_at": "2026-12-29T17:05:00+00:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "massdot-alerts-2026",
+      "kind": "collected",
+      "description": "Real 2026 historical service alerts from MassDOT Open Data Portal MBTA Service Alerts 2026 monthly CSV archive covering 2026-01 through 2026-05.",
+      "uri": "https://mbta-massdot.opendata.arcgis.com",
+      "license": "MassDOT Developers License Agreement (credit: MassDOT / MBTA)",
+      "usage": "permitted",
+      "collection": {
+        "method": "MassDOT Open Data Portal ArcGIS CSV Collection item d233f1820cf54139bd18e75e30dd2c6c",
+        "collected_at": "2026-12-29T17:05:00+00:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "wikimedia-commons",
+      "kind": "collected",
+      "description": "Verified Creative Commons 2022 MBTA subway geographic map and 6 real Boston hub station photographs from Wikimedia Commons under CC BY-SA 4.0, CC BY 4.0, and CC BY-SA 3.0 with full per-file attribution in NOTICE.",
+      "uri": "https://commons.wikimedia.org",
+      "license": "CC BY-SA 4.0 / CC BY 4.0 / CC BY-SA 3.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "Wikimedia Commons MediaWiki API imageinfo download",
+        "collected_at": "2026-12-29T17:04:00+00:00"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "ui-generated",
+      "kind": "synthetic",
+      "description": "Original 64x64 BayRide geometric companion icon PNG authored under MIT license.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted",
+        "tool": "BayRide icon generator",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {
+          "width": 64,
+          "height": 64
+        }
+      }
+    },
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Private synthetic rider account records in fixtures/full-window.json including transit cards, 24-month monthly passes, tap history, mobile tickets, alert subscriptions, and fare claims with zero personal data.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted",
+        "tool": "BayRide fixture builder",
+        "tool_version": "1.0.0",
+        "seed": 20261118,
+        "parameters": {
+          "timezone": "America/New_York",
+          "window": "2025-01-01..2026-12-31"
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Normalized offset-bearing ISO-8601 timestamps in America/New_York, linked Commuter Rail fare zones from MBTA V3 stops, and separated public transit facts from private synthetic rider records."
+  ],
+  "expected_counts": {
+    "records": 4220,
+    "assets": 9
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "allow_declared"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Full-window 2025 to 2026 corpus loaded by default in app.json; compact smoke fixture in fixtures/minimal.json."
+  }
+}

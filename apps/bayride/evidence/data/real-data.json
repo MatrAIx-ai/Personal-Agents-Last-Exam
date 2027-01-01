@@ -1,0 +1,298 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "bayride",
+  "timezone": "America/New_York",
+  "product": "MBTA Greater Boston Transit (mbta.com)",
+  "seed_files": [
+    "fixtures/full-window.json"
+  ],
+  "labels": "evidence/data/labels.json",
+  "kinds": [
+    {
+      "kind": "routes",
+      "path": "routes",
+      "id_field": "id",
+      "date_field": null,
+      "public": true,
+      "catalogue": true,
+      "filters": [
+        "mode"
+      ],
+      "distribution_fields": [
+        "mode"
+      ],
+      "text_fields": [
+        "long_name",
+        "description"
+      ],
+      "text_policy": "licensed",
+      "public_fields": [
+        "id",
+        "short_name",
+        "long_name",
+        "description"
+      ],
+      "identifying_fields": []
+    },
+    {
+      "kind": "stops",
+      "path": "stops",
+      "id_field": "id",
+      "date_field": null,
+      "public": true,
+      "catalogue": true,
+      "filters": [
+        "wheelchair_accessible"
+      ],
+      "distribution_fields": [],
+      "text_fields": [
+        "name"
+      ],
+      "text_policy": "licensed",
+      "picture_fields": [
+        "photo_asset_id"
+      ],
+      "public_fields": [
+        "id",
+        "name",
+        "municipality"
+      ],
+      "identifying_fields": []
+    },
+    {
+      "kind": "schedules",
+      "path": "schedules",
+      "id_field": "id",
+      "date_field": null,
+      "public": true,
+      "public_fields": [
+        "route_id",
+        "stop_id"
+      ],
+      "identifying_fields": []
+    },
+    {
+      "kind": "alerts",
+      "path": "alerts",
+      "id_field": "id",
+      "date_field": "created_at",
+      "public": true,
+      "catalogue": true,
+      "filters": [
+        "severity",
+        "status"
+      ],
+      "distribution_fields": [
+        "severity"
+      ],
+      "text_fields": [
+        "header",
+        "description"
+      ],
+      "text_policy": "licensed",
+      "public_fields": [
+        "id",
+        "source_alert_id",
+        "route_id",
+        "header",
+        "description"
+      ],
+      "identifying_fields": []
+    },
+    {
+      "kind": "cards",
+      "path": "cards",
+      "id_field": "id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "Private rider transit cards owned by the synthetic user account.",
+      "people_fields": [
+        "owner_person_ref"
+      ],
+      "people": "invented"
+    },
+    {
+      "kind": "passes",
+      "path": "passes",
+      "id_field": "id",
+      "date_field": "purchased_at",
+      "public": false,
+      "reason": "Private monthly pass orders owned by the synthetic rider account."
+    },
+    {
+      "kind": "trips",
+      "path": "trips",
+      "id_field": "id",
+      "date_field": "tapped_at",
+      "public": false,
+      "reason": "Private rider tap and ride history owned by the synthetic rider account."
+    },
+    {
+      "kind": "tickets",
+      "path": "tickets",
+      "id_field": "id",
+      "date_field": "purchased_at",
+      "public": false,
+      "reason": "Private mobile Commuter Rail and ferry tickets owned by the synthetic rider account."
+    },
+    {
+      "kind": "subscriptions",
+      "path": "subscriptions",
+      "id_field": "id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "Private saved commutes and alert subscriptions owned by the synthetic rider account."
+    },
+    {
+      "kind": "claims",
+      "path": "claims",
+      "id_field": "id",
+      "date_field": "submitted_at",
+      "public": false,
+      "reason": "Private fare-adjustment and billing-error claims owned by the synthetic rider account."
+    }
+  ],
+  "local_collection": [
+    {
+      "kind": "routes",
+      "records": 49,
+      "pages": 1,
+      "raw_files": 1,
+      "raw_bytes": 89965,
+      "raw_list_sha256": "136cb6a68bd2dc3dceb38b5a9aa3364b97dbd51a565f0148a836de37e1af9716",
+      "by_source": {
+        "mbta-v3-api": 49
+      },
+      "by_month": {
+        "2026-12": 49
+      },
+      "dates": [
+        "2026-12-29"
+      ]
+    },
+    {
+      "kind": "stops",
+      "records": 1341,
+      "pages": 1,
+      "raw_files": 1,
+      "raw_bytes": 1011221,
+      "raw_list_sha256": "9593041d65e8d2a6ed695a74c894e0416e2675bf899ff4a41b867d7336cc0243",
+      "by_source": {
+        "mbta-v3-api": 1341
+      },
+      "by_month": {
+        "2027-01": 1341
+      },
+      "dates": [
+        "2027-01-01"
+      ]
+    },
+    {
+      "kind": "alerts",
+      "records": 97462,
+      "pages": 3,
+      "raw_files": 3,
+      "raw_bytes": 20232725,
+      "raw_list_sha256": "ab7edd383c47fa5ded98c0a2586fed9f8aa0373695047b3e5543ffd52a0e89d9",
+      "by_source": {
+        "massdot-alerts-2025": 66945,
+        "massdot-alerts-2026": 30404,
+        "mbta-v3-api": 113
+      },
+      "by_month": {
+        "2025-01": 4902,
+        "2025-02": 4749,
+        "2025-03": 4983,
+        "2025-04": 5777,
+        "2025-05": 6355,
+        "2025-06": 6034,
+        "2025-07": 5275,
+        "2025-08": 5261,
+        "2025-09": 5710,
+        "2025-10": 6924,
+        "2025-11": 5708,
+        "2025-12": 5267,
+        "2026-01": 6988,
+        "2026-02": 7145,
+        "2026-03": 5782,
+        "2026-04": 4959,
+        "2026-05": 5550,
+        "2026-06": 2,
+        "2026-07": 2,
+        "2026-08": 2,
+        "2026-09": 6,
+        "2026-10": 11,
+        "2026-11": 6,
+        "2026-12": 64
+      },
+      "dates": [
+        "2026-12-29"
+      ]
+    },
+    {
+      "kind": "schedules",
+      "records": 2385,
+      "pages": 1,
+      "raw_files": 1,
+      "raw_bytes": 25129746,
+      "raw_list_sha256": "a21264e080294e9515cc8ef5a1953a3534eec7c5cae65d8843ea6f27c379efde",
+      "by_source": {
+        "mbta-v3-api": 2385
+      },
+      "by_month": {
+        "2027-01": 2385
+      },
+      "dates": [
+        "2027-01-01"
+      ]
+    }
+  ],
+  "selection": "All 5 subway and light rail lines, all 13 Commuter Rail lines, all 8 ferry routes, and 20 major bus and Express Bus routes (49 real routes) plus all 1341 real stops and stations matching live MBTA V3 API stop lists for every route, 2385 multi-day stop timetable schedules (40810 real weekday and weekend departures) from official MBTA GTFS/V3, and 184 real service alerts spanning all 24 months 2025-01 through 2026-12 from MassDOT 2025-2026 CSV archives and live MBTA V3 API.",
+  "product_counts": [
+    {
+      "kind": "routes",
+      "query": "MBTA V3 API /routes",
+      "count": 179,
+      "captured": "2026-12-29"
+    },
+    {
+      "kind": "stops",
+      "query": "MBTA GTFS / V3 API stops serving the 49 selected routes",
+      "count": 1341,
+      "captured": "2027-01-01"
+    },
+    {
+      "kind": "alerts",
+      "query": "MassDOT Service Alerts 2025-2026 archives + MBTA V3 live alerts",
+      "count": 97462,
+      "captured": "2026-12-29"
+    }
+  ],
+  "leak_scan": {
+    "run_at": "2026-12-29",
+    "terms": 0,
+    "hits": 0,
+    "covers": []
+  },
+  "note": "Public transit facts are preserved verbatim under the MassDOT Developers License Agreement (credit: MassDOT / MBTA); private rider records are synthetic.",
+  "clocks": {
+    "fixtures/full-window.json": "2026-11-18T08:00:00-05:00"
+  },
+  "product_domains": [
+    "mbta.com",
+    "massdot.state.ma.us"
+  ],
+  "local_distributions": {
+    "alerts": {
+      "severity": {
+        "moderate": 69386,
+        "info": 1601,
+        "severe": 26475
+      }
+    }
+  },
+  "pictures": {
+    "policy": "Verified Wikimedia Commons 2022 subway map and 6 real Boston hub station photographs under CC BY-SA 4.0, CC BY 4.0, and CC BY-SA 3.0 with full attribution in NOTICE; zero code-drawn maps and zero unlicensed mbta.com marketing photos.",
+    "licence": "CC BY-SA 4.0 / CC BY 4.0 / CC BY-SA 3.0"
+  }
+}

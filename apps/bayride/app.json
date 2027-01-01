@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "app_id": "bayride",
+  "version": "1.0.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Repository issue / PR #792 tagged app:bayride (@Hoyant-Su)"
+  },
+  "license": "MIT",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/full-window.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "bayride.alert.published",
+    "bayride.alert.cleared",
+    "bayride.trip.recorded",
+    "bayride.claim.decided"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": true,
+    "ui": "reviewer renderer",
+    "real_delivery": false
+  },
+  "limitations": [
+    "BayRide is a simulated Greater Boston transit companion environment and is not affiliated with or endorsed by the MBTA or MassDOT.",
+    "Outbound channel.email notifications are dispatched explicitly after commit via src/publisher.cjs and the Messaging router; advancing virtual time never mutates state or dispatches Mail automatically."
+  ],
+  "dataset": "contribution/dataset.json",
+  "resources": {
+    "catalog": "contribution/assets.catalog.json",
+    "directory": "assets"
+  },
+  "contribution": "contribution/contribution.json"
+}
