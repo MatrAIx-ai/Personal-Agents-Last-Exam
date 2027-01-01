@@ -14,7 +14,7 @@ The clinicians are real people from public records. The patients, and every book
 
 ## Run it
 
-Node.js 18 or newer; nothing to install. From the repository root:
+Node.js 18 or newer; nothing to install. On Windows, clone with `git clone -c core.autocrlf=false`, because the repository's own files are checked byte by byte. From the repository root:
 
 ```sh
 node apps/visitwise/gui/serve.cjs                                        # the Lin household in Los Angeles
@@ -40,7 +40,7 @@ Visitwise needs Mail beside it, so always use the registry `visitwise.registry.j
 | Reviews and notices | `reviews.submit`, `.update`, `.mine`; `notices.list`, `.mark_read`, `.outbound` |
 | Account | `account.get`, `.update`; `preferences.update`; `session.sign_up`, `.sign_in`, `.sign_out`, `.request_password_reset`, `.reset_password` |
 
-What Zocdoc has and an offline App cannot do (its phone and chat assistants, the phone app, joining as a practice, messages to an office, uploads, the video room) keeps its place on the page and says so when clicked. [`evidence/functions.md`](evidence/functions.md) lists every function of the reference and where ours is.
+What Zocdoc has and an offline App cannot do (its phone and chat assistants, the phone app, joining as a practice, messages to an office, uploads, the video room) keeps its place on the page and says so when clicked. [`evidence/functions.md`](evidence/functions.md) lists every function of the reference and where ours is: 96 rows, of which 84 work, 11 say that they are not available here and 1 is left out.
 
 ### Rules a task depends on
 
@@ -95,7 +95,7 @@ From `apps/visitwise`:
 | Command | Checks |
 | :--- | :--- |
 | `npm test` | every workflow and refusal, without the runtime |
-| `npm run test:long` | the checks that `npm test` runs on a sample, over all ten cities and every shared place name |
+| `npm run test:long` | the checks that `npm test` runs on a sample, over all ten cities, every shared place name and every account's Well Guide |
 | `npm run test:mcp` | the same App through the real Core, and delivery to the real Mail |
 | `npm run check:tools`, `check:catalog`, `check:seeds` | generated files are current; the catalog and every account are valid |
 | `npm run check:accounts`, `check:coverage` | the accounts rebuild to the same bytes; what loads is what the files hold, month by month |
@@ -121,7 +121,7 @@ The plan was approved on 2026-12-14 for one county with invented clinicians. The
 - Ten cities instead of Los Angeles County, each office on its own local time.
 - Real clinicians instead of about 140 invented ones per seed. The catalog is part of the package, so every run has all ten cities.
 - 103 accounts, ten or eleven per city and the default household, instead of three households.
-- Browse pages for clinicians, practices, hospitals, insurers, locations, conditions, procedures and treatments; care team; messages; profile and settings; sign-up, log-in, log-out and password reset.
+- Browse pages for clinicians, practices, hospitals, insurers, locations, conditions, procedures and treatments; care team and saved doctors; Well Guide; messages; profile and settings; sign-up, log-in, log-out and password reset.
 - Zocdoc's colors and page order, with our own name, logo and drawings.
 
 **Different from the plan**

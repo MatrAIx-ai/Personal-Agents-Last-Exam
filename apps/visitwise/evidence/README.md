@@ -17,7 +17,7 @@ Verdicts: passed, failed, not run, not applicable.
 | Host and runtime | public runtime 1.6.0, Core API 1.2.0, Mail 1.3.0; registry `visitwise.registry.json` |
 | Node and browser versions | Node v22.24.0 and v18.20.8; Chromium 141.0.7390.37 (Playwright 1.56.1) on Node v22.20.0 |
 | Start it | `node apps/visitwise/gui/serve.cjs` from the repository root; prints a link on 127.0.0.1 |
-| Reference | https://www.zocdoc.com/, five public pages saved from the author's own browser session on 2026-12-18, not signed in |
+| Reference | https://www.zocdoc.com/, five public pages saved from the author's own browser session on 2026-12-18, not signed in; on 2027-01-01 a look at the signed-in pages in the same way, with nothing saved |
 | Dataset | catalog 3.0.0 (`data/catalog/`), accounts in `seeds/index.json`; loaded with `env.load_seed` |
 
 ## 1. The review of 2026-12-21, item by item
@@ -83,7 +83,7 @@ Each has a browser test and, where the App does the work, business tests. Most a
 | No management access from the page | N/A | the browser gets no management access | `tests/mcp/core.test.cjs` |  | passed |
 | Every account loads | N/A | every seed | `npm run check:seeds` |  | passed |
 
-Every control of the reference, with ours and its status: [functions.md](functions.md).
+Every control of the reference, with ours and its status: [functions.md](functions.md), 96 rows: 84 work, 11 say that they are not available here, 1 is left out.
 
 ## 4. Data coverage
 
