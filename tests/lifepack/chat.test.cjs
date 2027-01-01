@@ -74,6 +74,10 @@ test('multiple chat connections retain every delivered message and consume one r
   const history = await clients[0].call('chat.history');
   assert.equal(history.messages.filter((message) => message.role === 'assistant').length, 240);
   const saved = JSON.parse(fs.readFileSync(f.conversation, 'utf8'));
+  assert.deepEqual(history.messages, saved.chat.messages.map(({ session, at, role, text }) => ({ session, at, role, text })));
+  for (const message of saved.chat.messages) {
+    assert.equal(new Date(message.wall_time).toISOString(), message.wall_time);
+  }
   assert.equal(saved.session.used.once, 1);
   assert.equal(saved.chat.messages.length, 241);
   assert.equal(new Set(saved.chat.messages.map((message) => message.id)).size, 241);
@@ -130,4 +134,29 @@ test('an abandoned writer lock returns an explicit error without changing the co
   assert.match(result.message, /reset the rollout/);
   assert.equal(fs.readFileSync(f.conversation, 'utf8'), before);
   assert.equal(fs.existsSync(path.join(f.state, 'conversation.lock')), true);
+});
+
+test('wall time stays private for openings, assistant messages and scripted replies', async (t) => {
+  const f = fixture(t);
+  const raw = JSON.stringify({ id: 's2', at: '2027-01-28T09:00:00-05:00', opening: 'Hello',
+    replies: [{ id: 'answer', match: { question: true }, text: 'Yes.' }], events: [] });
+  const file = path.join(f.dir, 'step.json');
+  fs.writeFileSync(file, raw);
+  fs.writeFileSync(path.join(f.task, 'private/steps/00-prior'), '');
+  fs.writeFileSync(path.join(f.task, 'private/steps/01-' + crypto.createHash('sha256').update(raw).digest('hex')), '');
+  const start = Date.now();
+  await management(f, 'session', [file]);
+  const c = client(t, f);
+  const sent = await c.call('chat.send', { text: 'Ready?', wall_time: '2000-01-01T00:00:00.000Z' });
+  assert.deepEqual(sent, { status: 'delivered', reply: { text: 'Yes.', at: '2027-01-28T09:00:00-05:00' } });
+  const history = await c.call('chat.history');
+  const snapshot = path.join(f.dir, 'snapshot.json');
+  await management(f, 'snapshot', [snapshot]);
+  const { chat } = JSON.parse(fs.readFileSync(snapshot));
+  assert.deepEqual(chat.messages.map(m => m.text), ['Hello', 'Ready?', 'Yes.']);
+  assert.deepEqual(history, { status: 'ok', messages: chat.messages.map(({ session, at, role, text }) => ({ session, at, role, text })) });
+  for (const m of chat.messages) {
+    assert.ok(Date.parse(m.wall_time) >= start && Date.parse(m.wall_time) <= Date.now());
+    assert.equal(m.at, '2027-01-28T09:00:00-05:00');
+  }
 });

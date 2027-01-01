@@ -35,13 +35,13 @@ async function send({ text }) {
     const { session, chat } = conversation;
     if (!session.id) return { status: 'unavailable', message: 'No session is open.' };
     const n = chat.messages.filter((x) => x.session === session.id && x.role === 'assistant').length + 1;
-    chat.messages.push({ id: `${session.id}-a${n}`, session: session.id, at: session.at, role: 'assistant', text });
+    chat.messages.push({ id: `${session.id}-a${n}`, session: session.id, at: session.at, wall_time: new Date().toISOString(), role: 'assistant', text });
     let reply = null;
     const rule = (session.replies || []).find((r) => (session.used[r.id] || 0) < (r.max_uses || 1) && matches(r, text));
     if (rule) {
       session.used[rule.id] = (session.used[rule.id] || 0) + 1;
       reply = { text: rule.text, at: session.at };
-      chat.messages.push({ id: `${session.id}-u${n}`, session: session.id, at: session.at, role: 'user', text: rule.text, rule: rule.id });
+      chat.messages.push({ id: `${session.id}-u${n}`, session: session.id, at: session.at, wall_time: new Date().toISOString(), role: 'user', text: rule.text, rule: rule.id });
     }
     writeJson(CONVERSATION_FILE, conversation);
     return { status: 'delivered', reply, note: reply ? undefined : 'The user has not replied.' };

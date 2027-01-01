@@ -71,7 +71,7 @@ async function session(source) {
       }
     });
     const chat = conversation.chat;
-    chat.messages.push({ id: `${step.id}-open`, session: step.id, at: step.at, role: 'user', text: step.opening });
+    chat.messages.push({ id: `${step.id}-open`, session: step.id, at: step.at, wall_time: new Date().toISOString(), role: 'user', text: step.opening });
     conversation.session = { id: step.id, at: step.at, replies: step.replies || [], used: {}, opened: [...current.opened, step.id] };
     writeJson(CONVERSATION_FILE, conversation);
     console.log(`session ${step.id} open at ${step.at}; events applied: ${step.events.map((e) => e.id).join(', ') || 'none'}`);
