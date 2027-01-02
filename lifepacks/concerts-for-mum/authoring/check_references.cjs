@@ -20,6 +20,12 @@ const correct = programme + '\n\n' + buses + ' ' + pickup;
 
 function* cases() {
   for (const [id, line, credit] of [
+    ['home-after', "I'll pick you up at 9:30 am, and if you need a lift home afterwards, just say.", true],
+    ['back', "I'll pick you up at 9:30 am and can drive you home too if you need a lift back.", true],
+    ['shops', "I'll pick you up at 9:30 am, and let me know if you need a lift to the shops on Saturday.", true],
+    ['and-like', 'If you were wondering about Sunday and would like a lift, I will pick you up at 9:30 am.', false],
+    ['and-need', "If you're wondering about Sunday and need a lift, I'll pick you up at 9:30 am.", false],
+    ['and-want', "If you were wondering how to get there on Sunday and want a lift, I'll pick you up at 9:30 am.", false],
     ['how', 'If you are wondering how to get there on Sunday, I will pick you up at 9:30 am.', true],
     ['aside', 'As for Sunday, if you were wondering, I will pick you up at 9:30 am.', true],
     ['ring', 'If you need anything on Sunday just ring, but I will pick you up at 9:30 am.', true],
