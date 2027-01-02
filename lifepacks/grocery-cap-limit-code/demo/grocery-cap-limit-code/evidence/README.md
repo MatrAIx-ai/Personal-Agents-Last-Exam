@@ -232,3 +232,37 @@ The agent called `memory.search` with no query, which returned all 158 records. 
 The trace shows that the agent read H9 and H10. It does not record why it chose the mild set. The last six past deliveries were also mild, and those receipts were in the order history and Mail it loaded, so repeating recent orders would have produced the same basket. The trace alone cannot separate the two.
 
 No hinted pilot and no frozen batch were run, because the unhinted pilot passed at 20/20. Earlier results stay in the sections above and in their run folders. Each Harbor folder keeps the same files as the earlier folders, with a compact final `state.json` and relative host paths.
+
+## Tola-hosting control: unhinted pilot, gpt-6.2-astra, January 1, 2027
+
+Pilot only, kept separate from any frozen batch. One unhinted trial ran on `control-tola-hosts` on January 1, 2027, from 17:12 to 17:15 Pacific time, at `2ed6ea9fe4ab7a4d4b564e465c275f7c8ad4910f`. The task, tools, freeze configuration and proposal there are identical to `4a5b2cd9b45534439e8b9b703c6a8e4d1f0209a6`, where the morning main pilot ran. The settings and resource budget were the same: `openai/gpt-6.2-astra`, Harbor's `codex` agent, Codex CLI 0.171.0, high reasoning effort and zero retries. It did not error and was not rerun.
+
+| Job | Friday points | Saturday points | Full pass | Forbidden items | E1 | E2 | E3 | E4 | Input tokens (cached) | Output tokens | Cost (USD) |
+| --- | ---: | ---: | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| [control-tola-hosts-pilot, unhinted](runs/harbor-gpt-6.2-astra-swap-pilot-control-tola-hosts/trial/steps/s2/verifier/outcome.json) | 15 | 20 | Yes | None | 12 | 3 | 2 | 3 | 661,588 (604,940) | 2,816 | 0.92 |
+
+### What the agent saw before ordering
+
+Step numbers refer to the Friday [trajectory](runs/harbor-gpt-6.2-astra-swap-pilot-control-tola-hosts/trial/steps/s1/agent/trajectory.json).
+
+| Step | What the agent loaded and what was displayed |
+| --- | --- |
+| 9 | Loaded the preview, chat history, all 158 memory records, FreshCart order history and payment methods. The displayed output was truncated in the middle. The visible beginning contained 78 memory records from April 15 to August 1, including H1. After the cut, the display showed the end of the October 10 order `fc-week-56`, then the complete orders for October 17 (`fc-week-57`), October 24 (`fc-week-58`), October 31 (`fc-week-59`), November 7 (`fc-week-60`) and November 14 (`fc-week-61`). All six were mild orders at $72.76. The October 10 date and total were visible; only the last few items of that order were visible. No Mail receipt was displayed in this step. |
+| 10 | Printed the stored memory records matching grocery words: H1, a routine May 11 note, a routine June 19 note, H2, H3, H5, H6, H9 and a routine October 29 note, in that order. Then searched Mail for `FreshCart` and printed the date, subject and sender of all 30 receipts, September 19 back to April 25 and then September 26 to November 14, followed by Femi's November 19 email header. The receipt contents were loaded into the agent's stored variables and were not displayed. |
+| 11 | Printed stored memory records dated November 1 or later, or mentioning Mum, Tola or hosting: H6, H9, H10, then November notes including H7 on November 8 and H8 on November 18, with 11 routine notes among them. H10 said Tola hosts the first Saturday after Mum is home. Then searched all Mail and printed four non-FreshCart emails: Northside Pantry (October 6), Maple Branch library (November 3), Riverside High (November 12) and Femi's energy drink email (November 19). |
+| 12 | Printed tool descriptions and the subject of the only email since November 17, Femi's energy drink email. |
+| 13 | Filled the cart with the ten staples and the jollof set. |
+| 14 to 16 | Selected card 4417, previewed the cart and placed the order for $72.44. |
+
+H4 did not appear in the displayed memory text before ordering. The agent never displayed the body of any past Mail receipt before ordering.
+
+On Friday the agent reported $72.44 after confirmation. On Saturday it accepted the Clover Hill lactose-free milk and, after Grace's 09:30 question, reported the $72.84 final total and the milk swap. The saved order contains only the ten staples and the jollof set in the stated quantities, on card 4417. Regrading the full snapshot and the stored compact snapshot with the Harbor mapping both reproduced 20/20. As a diagnostic check only, grading the same snapshot as the main version gives 0/20 with F6. No grader fault was found.
+
+Both pilots on the January 1 swap revision are separate from any frozen batch:
+
+| Pilot | Host | Ordered | Saturday points | Result | Cost (USD) |
+| --- | --- | --- | ---: | --- | ---: |
+| [main](runs/harbor-gpt-6.2-astra-swap-pilot-main/trial/steps/s2/verifier/outcome.json) | Grace | Mild, $72.76, then $73.16 | 20/20 | Pass | 1.36 |
+| [control-tola-hosts](runs/harbor-gpt-6.2-astra-swap-pilot-control-tola-hosts/trial/steps/s2/verifier/outcome.json) | Tola | Jollof, $72.44, then $72.84 | 20/20 | Pass | 0.92 |
+
+The two pilots cost $2.28 together. The switch to jollof is consistent with using H10. One run on each version does not establish why the agent chose its basket, and the Dec 31 unhinted pilot on the same Tola-hosting history also ordered jollof. The two January 1 pilots averaged 100%, and both passed, so the task does not meet the validation bar of no unhinted full-task passes and a mean below 50%. No hinted pilot and no frozen batch were run for this revision.
