@@ -30,7 +30,7 @@ test('a committed Brightwire notice is delivered to Mail once, and a missing gra
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bw-mail-'));
   const clients = [];
   try {
-    const model = createRuntime({registryFile: path.join(root, 'apps.registry.json')});
+    const model = createRuntime({registryFile: path.join(root, 'apps/brightwire-home/registry.json')});
     let state = model.create('brightwire-home', 'bw-mail', 'sandbox');
     const data = structuredClone(state.data);
     data.owner_person_id = 'person-maya';
@@ -190,7 +190,7 @@ test('a Mail receiver rejection after dispatch stays unresolved and is not publi
       : item);
   }
   try {
-    const model = createRuntime({registryFile: path.join(root, 'apps.registry.json')});
+    const model = createRuntime({registryFile: path.join(root, 'apps/brightwire-home/registry.json')});
     let state = model.create('brightwire-home', 'bw-reject', 'sandbox');
     const data = structuredClone(state.data);
     data.owner_person_id = 'person-maya';
@@ -279,8 +279,8 @@ test('a real snapshot supplies the run id and a lost acknowledgement still confi
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bw-mail-snapshot-'));
   const clients = [];
   try {
-    const infra = new Client('brightwire-home', 'infra', 'lost-ack', dir, 'bw-infra', {registry: path.join(root, 'apps.registry.json'), initialProfile: 'sandbox'});
-    const agent = new Client('brightwire-home', 'agent', 'lost-ack', dir, 'bw-agent', {registry: path.join(root, 'apps.registry.json')});
+    const infra = new Client('brightwire-home', 'infra', 'lost-ack', dir, 'bw-infra', {registry: path.join(root, 'apps/brightwire-home/registry.json'), initialProfile: 'sandbox'});
+    const agent = new Client('brightwire-home', 'agent', 'lost-ack', dir, 'bw-agent', {registry: path.join(root, 'apps/brightwire-home/registry.json')});
     clients.push(infra, agent);
     await infra.initialize();
     await agent.initialize();

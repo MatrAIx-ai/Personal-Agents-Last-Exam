@@ -13,20 +13,23 @@ node apps/brightwire-home/scripts/count.cjs --check
 node --test apps/brightwire-home/tests/runtime.test.cjs
 node --test apps/brightwire-home/tests/mail-integration.test.cjs
 node runtime/cli.cjs verify --app apps/brightwire-home --output .artifacts/brightwire-home.json
+node apps/brightwire-home/scripts/verify.cjs
 ```
 
 From this directory, `node --test tests/business.test.cjs` and `node examples/run.cjs` are enough to exercise the household. Those tests do not import the runtime. `tests/runtime.test.cjs` and `tests/mail-integration.test.cjs` do, and they expect to run from a checkout that contains `runtime/`. `npm run app:verify -- --app apps/brightwire-home` is the same verifier.
 
+`registry.json` registers Brightwire Home at `2026-11-18T09:00:00-08:00`, the same time as the shared `apps.registry.json`. `scripts/verify.cjs` verifies the package and runs the runtime, Mail, image and clock tests.
+
 `service.cjs` launches the public runtime. Infra starts the run, then the Agent connects to the same state directory:
 
 ```sh
-node runtime/mcp-server.cjs --registry apps.registry.json --app brightwire-home --role infra --run demo --state-dir .state --initial-profile sandbox
-node runtime/mcp-server.cjs --registry apps.registry.json --app brightwire-home --role agent --run demo --state-dir .state
+node runtime/mcp-server.cjs --registry apps/brightwire-home/registry.json --app brightwire-home --role infra --run demo --state-dir .state --initial-profile sandbox
+node runtime/mcp-server.cjs --registry apps/brightwire-home/registry.json --app brightwire-home --role agent --run demo --state-dir .state
 ```
 
 ## Web app
 
-Start it with `node runtime/web/server.cjs --registry apps.registry.json --app brightwire-home --profile sandbox` and open the printed access link. Every seed opens on the sign-in page. The accounts are [listed below](#accounts). To open another seed in throwaway state, run `node apps/brightwire-home/examples/open.cjs households-03` or pass any other fixture name.
+Start it with `node runtime/web/server.cjs --registry apps/brightwire-home/registry.json --app brightwire-home --profile sandbox` and open the printed access link. Every seed opens on the sign-in page. The accounts are [listed below](#accounts). To open another seed in throwaway state, run `node apps/brightwire-home/examples/open.cjs households-03` or pass any other fixture name.
 
 The top bar holds Dashboard, Rooms and Automations. **+** adds a device, room, routine, scene, lighting group or member. **⋮** opens the management pages, Settings, the Advanced console and Sign out. The location name switches between locations.
 
@@ -253,7 +256,7 @@ The repository holds a 160 px thumbnail for every product in the App, packed in 
 
 ```sh
 BRIGHTWIRE_PICTURE_BASE_URL=https://huggingface.co/datasets/<owner>/<dataset>/resolve/main/pictures \
-  node runtime/web/server.cjs --registry apps.registry.json --app brightwire-home --profile sandbox
+  node runtime/web/server.cjs --registry apps/brightwire-home/registry.json --app brightwire-home --profile sandbox
 ```
 
 Each file is named `<product id>.webp`. The shared Host allows only same-origin images, so the App fetches remote pictures itself through `catalog.pictures` and passes them to the page. Only the configured address is fetched. A value that starts with `/` is read as a path under `gui/`. A picture that cannot be fetched falls back to the bundled thumbnail. A seed may also add its own products in `catalog_devices`.

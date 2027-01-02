@@ -9,7 +9,7 @@ const {Client} = require('../../../runtime/client.cjs');
 const {chromium} = require('playwright');
 const {credentials} = require('../scripts/accounts.cjs');
 
-const registry = path.resolve(__dirname, '../../../apps.registry.json');
+const registry = path.resolve(__dirname, '../registry.json');
 const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bw-gui-'));
 const updateShots = process.argv.includes('--update-screenshots');
 const shots = updateShots ? path.join(__dirname, '../contribution') : fs.mkdtempSync(path.join(os.tmpdir(), 'bw-gui-shots-'));

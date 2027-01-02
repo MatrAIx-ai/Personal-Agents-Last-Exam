@@ -8,7 +8,7 @@
 - [ ] Task Track
 - [ ] Other change
 
-**Stage (required):** Implementation. The code and data were last changed in `58ccd9dd975b455b320a109064621b51fbc214fa`; the commit after it updates documentation only. `npm run app:verify -- --app apps/brightwire-home` prints the `package_sha256` of the submitted revision.
+**Stage (required):** Implementation. The code and data for these changes were last changed in `58ccd9dd975b455b320a109064621b51fbc214fa`; later commits update documentation, merge upstream main and move the shared-file edits into the App. `npm run app:verify -- --app apps/brightwire-home` prints the `package_sha256` of the submitted revision.
 
 ## Design
 
@@ -100,7 +100,7 @@ Functions for the other 2,005 products are labelled synthetic. Pictures can be l
 - [x] Implementation complete
 - [x] Validation evidence attached
 
-Try it with `node runtime/web/server.cjs --registry apps.registry.json --app brightwire-home`, or `node apps/brightwire-home/examples/open.cjs households-03` for another seed.
+Try it with `node runtime/web/server.cjs --registry apps/brightwire-home/registry.json --app brightwire-home`, or `node apps/brightwire-home/examples/open.cjs households-03` for another seed.
 
 | Check (Node v24.24.0) | Result |
 | --- | --- |
@@ -125,11 +125,9 @@ Details are in [contribution/evidence.md](https://github.com/suraj-ranganath/Per
 
 ### Files outside `apps/brightwire-home`
 
-Unchanged in this round. These three need Infra review:
+Only the proposal file, `proposals/environment/brightwire-home-devices.md`.
 
-- `apps.registry.json`: adds the Brightwire entry.
-- `runtime/tests/clock.test.cjs`: the clock test counts the Apps listed in `apps.registry.json`.
-- `runtime/tests/run.cjs`: adds the Brightwire verifier and its runtime, Mail and image tests.
+Brightwire now runs from its own `apps/brightwire-home/registry.json`. `apps.registry.json`, `runtime/tests/clock.test.cjs` and `runtime/tests/run.cjs` match upstream `main`. The Brightwire clock check is in `tests/clock.test.cjs`, and `node apps/brightwire-home/scripts/verify.cjs` runs the package verifier together with the runtime, Mail, image and clock tests. The `npm test` result above was recorded before this change.
 
 ## How the implementation suggestion was handled
 

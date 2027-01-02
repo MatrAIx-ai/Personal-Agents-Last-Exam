@@ -15,7 +15,7 @@ async function main() {
   const data = read(name + '.json');
   const binding = read('binding-' + name + '.json');
   const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'brightwire-open-'));
-  const host = await start({app: 'brightwire-home', registry: path.resolve(__dirname, '../../../apps.registry.json'), run: 'bw-open', profile: 'sandbox', stateDir});
+  const host = await start({app: 'brightwire-home', registry: path.resolve(__dirname, '../registry.json'), run: 'bw-open', profile: 'sandbox', stateDir});
   const infra = new Client('brightwire-home', 'infra', 'bw-open', stateDir, 'bw-open-setup', {registry: host.registry});
   await infra.initialize();
   const {version, snapshot} = await infra.call('env.snapshot');

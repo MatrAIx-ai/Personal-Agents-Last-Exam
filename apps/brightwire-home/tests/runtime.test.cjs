@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const {createRuntime} = require('../../../runtime/core/runtime.cjs');
 
-const registry = path.resolve(__dirname, '../../../apps.registry.json');
+const registry = path.resolve(__dirname, '../registry.json');
 const clock = '2026-11-17T12:00:00-06:00';
 
 function start() {

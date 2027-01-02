@@ -16,7 +16,7 @@ async function main() {
   try {
     host = await start({
       app: 'brightwire-home',
-      registry: path.resolve(__dirname, '../../../apps.registry.json'),
+      registry: path.resolve(__dirname, '../registry.json'),
       run: 'bw-layout',
       profile: 'sandbox',
       stateDir

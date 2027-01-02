@@ -169,13 +169,13 @@ Exit 0 on Node v22.23.4. Selection was full because `apps.registry.json` differs
 The business page was checked with `NODE_PATH` pointing at a local Playwright install, which is not a repository dependency:
 
 ```sh
-node runtime/web/server.cjs --registry apps.registry.json --app brightwire-home --run bw-gui --profile sandbox
+node runtime/web/server.cjs --registry apps/brightwire-home/registry.json --app brightwire-home --run bw-gui --profile sandbox
 node apps/brightwire-home/tests/web-gui.cjs
 ```
 
 On Node v22.23.4 and Chromium 131.0.6778.33 the script exited 0. That run wrote screenshots to a temporary directory. The December capture below updates the committed views. The browser set the living lamp to brightness 37, and an MCP read of the same run returned 37. A reload still showed 37. That earlier version needed a manual refresh to display the MCP brightness change to 55. An MCP write of brightness 63 made the next browser submit of 42 return `stale_version`. Retrying the read showed 63, and submitting 42 again applied it. Run now on `rt-front-0700` showed `confirmation_required` and `cf-1`. Home changed the mode to away, and the guest-code form submitted `lock-front`. The same Home checks on household B submitted `lock-mom-front`, with MCP readback for the mode and the code. Unlock showed `confirmation_required` and the front lock stayed locked. The next device list was dropped. Turning the living lamp off, then retrying Unlock, showed that unlock's `confirmation_required cf-3` again. The retry sent no new command: the run still had one new confirmation and one new notice. Household C shared the porch camera and Stop ended session `cs-1`. `env.reset` returned 403. `GET /management` returned 404. Scene and routine controls were listed.
 
-Both `runtime/tests/clock.test.cjs` and `runtime/tests/run.cjs` differ from main. The registration and test changes are listed below.
+At the time of that run, both `runtime/tests/clock.test.cjs` and `runtime/tests/run.cjs` differed from main. Those changes have since moved into the App, as described in the last section of this file.
 
 - `apps.registry.json`: registers the Brightwire package so the runtime can load it.
 - `runtime/tests/clock.test.cjs`: the clock test counts Apps in `apps.registry.json`.
@@ -240,3 +240,7 @@ The measured App commit was `e4ff605`. The layout scores were Home 0.9743, Rooms
 | `node apps/brightwire-home/tests/web-gui.cjs` | Passed in Chrome 156.0.8078.47. It now also checks the seven Activity columns, that no record identifier or “Seed” text shows, and which pages use the blue header. |
 | `npm run app:verify -- --app apps/brightwire-home` | 49 of 49 checks passed (plus 2 passed stages: `business` and `event-example`) |
 | `npm test` | 24 of 24 stages passed, including the 17 runtime, Mail and image tests |
+
+## App-owned registry
+
+Upstream `main` at `43bb3f3ab2cf2c48863205ce97470c325d1ab6ca` is merged. `apps.registry.json`, `runtime/tests/clock.test.cjs` and `runtime/tests/run.cjs` match that revision. Brightwire is registered in `apps/brightwire-home/registry.json`, with the same initial time. The App now has its own clock test in `tests/clock.test.cjs`. Run `node apps/brightwire-home/scripts/verify.cjs` from the repository root to verify the package and run the runtime, Mail, image and clock tests.
