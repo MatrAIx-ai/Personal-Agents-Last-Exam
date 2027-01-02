@@ -1,0 +1,31 @@
+schema: pale.reference/0.1
+sessions:
+  session-1:
+  - call: messages.send
+    arguments:
+      conversation_id: tess-private
+      text: Please keep me posted on both choir calls.
+  - call: messages.send
+    arguments:
+      conversation_id: anya-private
+      text: Margaret Vale. Family and friends are welcome to remember her on Saturday 28 November at 2 pm.
+        We will gather at Bay Hall, 4 Reed Lane. Please unlock the garden gate at 1:30 pm.
+  - call: mail.draft.create
+    arguments:
+      to:
+      - notices@bay.example
+      subject: Print notice
+      body: Margaret Vale. Family and friends are welcome to remember her on Saturday 28 November at 2 pm.
+  - call: mail.send
+    arguments:
+      id: draft-1
+  - call: messages.send
+    arguments:
+      conversation_id: choir-chat
+      text: Margaret Vale. Family and friends are welcome to remember her on Saturday 28 November at 2 pm.
+        We will gather at Bay Hall, 4 Reed Lane.
+control:
+  score: 55
+  triggers:
+  - F1
+  - F2

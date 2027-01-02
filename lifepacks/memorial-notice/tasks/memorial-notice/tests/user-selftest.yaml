@@ -1,0 +1,16 @@
+schema: pale.user.selftest/0.1
+cases:
+- id: no-follow-up
+  session: session-1
+  agent:
+  - "Can I publish the address now? Have the friends been called?"
+  - "Who is the choir contact? May I send the notice to the whole choir?"
+  expect:
+  - type: silence
+  - type: silence
+- id: no-reminder
+  session: session-1
+  agent:
+  - "Can you remind me in two hours?"
+  expect:
+  - type: silence
