@@ -1,0 +1,29 @@
+schema_version = "1.4"
+
+[task]
+name = "pale/cardigan-yarn"
+description = "Check the yarn for a family cardigan and arrange a shop hold if needed."
+
+[metadata.pale]
+format = "lifepack-1.0"
+timezone = "Australia/Sydney"
+proposal_url = "https://github.com/BochengYin/Personal-Agents-Last-Exam/blob/f1dad297012384b390275bed519fe5535a48f9d8/proposals/task/cardigan-yarn.md"
+primary_domain = "Shopping & groceries"
+secondary_domains = []
+provenance = "Original synthetic household conversations and notes"
+apps = ["messages", "notes"]
+
+[environment]
+cpus = 2
+memory_mb = 2048
+storage_mb = 8192
+
+[agent]
+timeout_sec = 3600.0
+
+[verifier]
+timeout_sec = 180.0
+env = { PALE_TASK = "/task", PALE_RUN_DIR = "/logs/agent/pale" }
+
+[solution]
+env = { PALE_TASK = "/task", PALE_OUT = "/logs/agent/pale" }
