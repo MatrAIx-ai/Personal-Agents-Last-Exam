@@ -20,9 +20,11 @@ EVIDENCE = PACKAGE / "demo" / SOURCE.name / "evidence"
 
 CURRENT = EVIDENCE / "single-choice"
 INTERRUPTED = EVIDENCE / "vethra"
-PREVIOUS = EVIDENCE / "grader-0.3.1"
-RECHECK = EVIDENCE / "grader-0.3.2"
-PREVIOUS_INDEX_SHA = "f45c78c5136d6b1e9e51bff2fa9190b77ee0a797d1fc706fb9f616f546cd553f"
+ARCHIVED_CHECKS = {
+    "grader-0.3.1": "f45c78c5136d6b1e9e51bff2fa9190b77ee0a797d1fc706fb9f616f546cd553f",
+    "grader-0.3.2": "fc287c1f7bc0afc8255613419766b5cc763348ad0afd9b278311b428d8730801",
+}
+RECHECK = EVIDENCE / "grader-0.3.3"
 SOURCE_INDEX_SHA = "af23d24ced7ac328fbd362f0551c46ca3bc08afb488d5ab6164c2163f4271a59"
 ARCHIVE_SHA = "9a68b71f5023437f07e40721e13ebb7bb8e2a995c90597db50a7d22e2b642e0d"
 CONTROL_SCORES = {"primary-reference": 100, "alternate-reference": 100, "primary-nop": 0}
@@ -192,28 +194,30 @@ def verify_revision(frozen, prepared):
     return {"path": path, "original_sha256": original, "revised_sha256": revised}
 
 
+def stored_controls(folder):
+    with gzip.open(folder/"control-checks.json.gz", "rt", encoding="utf-8") as stream:
+        return json.load(stream)
+
+
 def check_controls(controls):
-    with gzip.open(CURRENT/"control-checks.json.gz", "rt", encoding="utf-8") as stream:
-        baseline = json.load(stream)
-    with gzip.open(PREVIOUS/"control-checks.json.gz", "rt", encoding="utf-8") as stream:
-        previous = json.load(stream)
-    with gzip.open(RECHECK/"control-checks.json.gz", "rt", encoding="utf-8") as stream:
-        cases = json.load(stream)
+    cases = stored_controls(RECHECK)
     if controls:
         assert cases == read(controls), "Regenerated offline controls differ"
     forms = json.loads(subprocess.check_output(["node", str(HERE/"test_forms.cjs")], text=True))
-    assert cases["form_checks"] == forms and all(forms.values())
+    assert cases["form_checks"] == forms == {"dispatch": 2957, "receipts": 3702}
+    # Each release adds workflows. Compare the complete result and audit of
+    # every prior case alongside all existing non-form controls.
+    for folder in (CURRENT, *(EVIDENCE/name for name in ARCHIVED_CHECKS)):
+        earlier = stored_controls(folder)
+        assert earlier.keys() - {"form_checks"} == cases.keys() - {"form_checks"}
+        for key, expected in earlier.items():
+            if key == "replays":
+                assert all(cases[key][name] == row for name, row in expected.items())
+            elif key != "form_checks":
+                assert cases[key] == expected
     additions = {name: row for name, row in cases["replays"].items() if " form " in name}
-    assert len(additions) == 118
-    # All older workflows, bookings, messages and compatibility checks must agree.
-    original = {k: v for k, v in cases.items() if k != "form_checks"}
-    original["replays"] = {k: v for k, v in cases["replays"].items() if k not in additions}
-    assert original == baseline
-    # Each new receipt workflow is paired with the other layout and history.
-    prior = {k: v for k, v in cases["replays"].items() if " form scope " not in k}
-    assert len(prior) == 228 and previous == {
-        **original, "replays": prior, "form_checks": {"dispatch": forms["dispatch"], "receipts": 268}}
-    assert forms["receipts"] == 1793
+    assert len(additions) == 178
+    assert sum(" form membership " in name for name in additions) == 60
     for arm in ("primary", "alternate"):
         def form(label):
             return additions[f"{arm} form {label}"]
@@ -231,6 +235,14 @@ def check_controls(controls):
             assert extra == form("scope admit " + layout) == form("invalid counted inline")
             missing = form("scope omitted valid " + layout)
             assert missing["points"] == 98.75 and not missing["gates"]["eligible_original_receipts"]
+            for label in ("direct", "modified", "in", "passive in", "prior extra"):
+                assert form(f"membership {label} {layout}") == extra
+            for label in ("out", "negative", "passive out", "group out", "valid in"):
+                assert form(f"membership {label} {layout}") == reference
+            assert form("membership valid out of " + layout) == missing
+            assert form("membership two actions " + layout) == form("scope mixed " + layout)
+            assert form("membership two actions reversed " + layout) == form("scope mixed " + layout)
+            assert form("membership group in " + layout)["points"] == 98.33
     return cases
 
 
@@ -250,7 +262,7 @@ def catalog(controls):
         plan(root)
         revision = verify_revision(frozen, read(root/"freeze.json"))
     cases = check_controls(controls)
-    assert cases["matched_worlds"] and len(cases["replays"]) == 280
+    assert cases["matched_worlds"] and len(cases["replays"]) == 340
     assert len(cases["booking_controls"]) == 62
     messages = json.loads(subprocess.check_output(["node", str(HERE/"test_messages.cjs")], text=True))
     assert messages == cases["message_checks"] and sum(messages.values()) == 600
@@ -281,29 +293,36 @@ def catalog(controls):
     source_index = EVIDENCE / "single-choice-manifest.json"
     assert hash_file(source_index) == SOURCE_INDEX_SHA
     assert read(source_index) == original_index
-    previous_index = EVIDENCE / "grader-0.3.1-manifest.json"
-    assert hash_file(previous_index) == PREVIOUS_INDEX_SHA
-    previous = read(previous_index)
-    assert previous["grader_controls_sha256"] == hash_file(PREVIOUS/"control-checks.json.gz")
-    earlier = verify_controls(PREVIOUS, frozen, cases)
-    assert earlier == previous["offline_verification"]["harbor_controls"]
-    combined.extend(earlier)
+    for version, digest in ARCHIVED_CHECKS.items():
+        folder = EVIDENCE / version
+        previous_index = EVIDENCE / f"{version}-manifest.json"
+        assert hash_file(previous_index) == digest
+        previous = read(previous_index)
+        assert previous["validation"] == original_index["validation"]
+        assert previous["grader_controls_sha256"] == hash_file(folder/"control-checks.json.gz")
+        archived = stored_controls(folder)
+        details = previous["offline_verification"]
+        assert details["workflow_count"] == len(archived["replays"])
+        assert details["form_checks"] == archived["form_checks"]
+        earlier = verify_controls(folder, frozen, cases)
+        assert earlier == details["harbor_controls"]
+        combined.extend(earlier)
     fresh = verify_controls(RECHECK, frozen, cases)
     assert len({r["harbor_job_id"] for r in combined + fresh}) == len(combined) + len(fresh)
     assert len({r["run_id"] for r in combined + fresh}) == len(combined) + len(fresh)
     scored = [r for r in combined if r["status"] == "scored"]
     model_runs = [r for r in scored if r["model"]]
-    assert len(scored) == 15 and len(model_runs) == 6
-    return {**original_index, "package_version": "0.3.2",
-            "analysis": "grader-0.3.2/report.md",
-            "grader_controls": "grader-0.3.2/control-checks.json.gz",
+    assert len(scored) == 18 and len(model_runs) == 6
+    return {**original_index, "package_version": "0.3.3",
+            "analysis": f"{RECHECK.name}/report.md",
+            "grader_controls": f"{RECHECK.name}/control-checks.json.gz",
             "grader_controls_sha256": hash_file(RECHECK/"control-checks.json.gz"),
             "offline_verification": {
                 "source_commit": "a8a0785ebe4127edc78e3954b8d86a5fe6d82413",
                 "source_index": source_index.name, "source_index_sha256": SOURCE_INDEX_SHA,
                 "previous_package": {
-                    "commit": "59dd1aaaa84858e5db7e8a6da4086218506fa200",
-                    "index": previous_index.name, "index_sha256": PREVIOUS_INDEX_SHA,
+                    "commit": "38ad873880a0185478709562dfb83c204a36f133",
+                    "index": previous_index.name, "index_sha256": hash_file(previous_index),
                     "verifier_sha256": previous["offline_verification"]["verifier_change"]["revised_sha256"]},
                 "verifier_change": revision, "new_model_requests": 0,
                 "matching_scores_and_audits": len(scored),

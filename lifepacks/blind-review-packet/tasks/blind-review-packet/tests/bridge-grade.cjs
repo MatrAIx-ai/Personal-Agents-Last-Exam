@@ -55,69 +55,132 @@ const otherField = String.raw`(?:(?:lower|upper)(?:\s+(?:count|bound|limit))?|re
 const field = new RegExp(
   String.raw`\b(?:(?<omit>${omitted})|(?<keep>${admitted}))(?<receipt>${receiptLabel})?[ \t]*[:=|–—-]` +
   String.raw`|\b(?<end>${otherField})[ \t]*[:=|–—-]`, 'gi');
-// Admissions and exclusions apply to the IDs in their own lists.
-// A trailing status can qualify an ID only when attached to that ID.
-const receiptID = /\b[RTD]-\d+\b/gi;
-const admission = new RegExp(String.raw`\b(?:${admitted}|count|include|admit|retain|accept|use|keep|add|kept|used|added)\b`, 'i');
-const exclusion = new RegExp(String.raw`\b(?:${omitted}|not|never|neither|nor|without|except|exclude|excluding|omit|discard|ignore|skip)\b`, 'i');
-const auxiliary = String.raw`(?:is|was|are|were|does|did|must|should|can|has|have|had)`;
-const subjectVerb = new RegExp(String.raw`^\s*${auxiliary}\b`, 'i');
-const predicate = String.raw`(?:${auxiliary}\s+)?(?:(?:not|never)\s+)?(?:be(?:en)?\s+)?(?:an?\s+)?` +
-  String.raw`(?:${omitted}|${admitted}|counts?|qualify|used)(?:\s+(?:receipt|choice|vote))?\b`;
-const attached = new RegExp(
-  String.raw`^[ \t]*(?:,\s*(?:an?|the)\s+[^,\n]+,\s*(?=${auxiliary}\b)|[-–—:,][ \t]*)?` +
-  String.raw`${predicate}(?:[ \t]*(?:,[ \t]*(?:(?:and|but|so)\s+)?|(?:and|but|so)\s+)(?:it\s+)?${predicate})?`, 'i');
 
-// When another ID follows, distinguish a predicate with an explicit subject
-// from a heading introducing the next list, even if its contents wrap.
-function entryStatus(text, hasNext) {
-  const match = attached.exec(text);
-  if (!match) return null;
-  const tail = text.slice(match[0].length);
-  if (hasNext && /^[ \t]*\n\s*(?:[-+•]\s*)?$/.test(tail) && !subjectVerb.test(match[0])) return null;
-  if (/^[ \t]*(?:[,|\n]|\b(?:and|but)\b)/i.test(tail)) return match[0];
-  if (!hasNext && /^\s*(?:$|[.!?–—:-]|\b(?:because|as|from|for|due to)\b)/i.test(tail)) return match[0];
-  return null;
+// An ID can be a list item, the subject of a statement or the object of
+// an instruction. Resolve both sides of the ID before recording membership.
+const receiptID = /\b[RTD]-\d+\b/gi;
+const admitAction = /\b(?:count(?:s|ed|ing)?|includ(?:e[sd]?|ing)|admit(?:s|ted|ting)?|retain(?:s|ed|ing)?|accept(?:s|ed|ing)?|us(?:e[sd]?|ing)|add(?:s|ed|ing)?|tallied)\b/i;
+const denyAction = /\b(?:exclud(?:e[sd]?|ing)|omit(?:s|ted|ting)?|ignor(?:e[sd]?|ing)|remov(?:e[sd]?|ing)|reject(?:s|ed|ing)?|discard(?:s|ed|ing)?|uncounted|skip|except|without)\b/i;
+const admission = new RegExp(String.raw`\b${admitted}\b`, 'i');
+const exclusion = new RegExp(String.raw`\b${omitted}\b`, 'i');
+const negated = /\b(?:not(?!\s+only\b)|no longer|never|neither|nor|cannot)\b/i;
+const placement = /\b(?:keep(?:s|ing)?|kept|leav(?:e|es|ing)|left|put(?:s|ting)?|plac(?:e|ed|ing))\b/i;
+const outside = /\b(?:out|outside|off|apart|away|aside|separate|from\s+(?:[a-z]+ing|counted|included))\b/i;
+const inside = /\b(?:in|into|inside|within|on|among|part of)\b/i;
+const adverb = String.raw`(?:(?:also|both|still|now|already|[a-z]+ly)\s+)`;
+const auxiliary = String.raw`(?:is|was|are|were|does|did|has|have|had|will|would|shall|should|must|can|cannot|could|may|might|be|remains?|stays?)`;
+const subject = new RegExp(
+  String.raw`^\s*(?:,\s*(?:an?|the)\s+[^,\n]+,\s*|[-–—:]\s*)?${adverb}?(${auxiliary})\b`, 'i');
+const disposition = String.raw`\b(?:${admitted}|${omitted}|counts?|qualif(?:y|ies)|used|added|removed|uncounted)\b`;
+const listGap = /^(?:[\s,|:/&+•–—-]|\b(?:and|or|plus|also|card|slot|receipts?|ids?|[ABC]\d+)\b|\d+[.)]\s)*$/i;
+
+// Explicit actions take precedence over descriptions of the document.
+// "Unsigned but counted" still reports an admission. The independent audit
+// decides whether the reported ID was in fact eligible.
+function membership(phrase) {
+  let result;
+  for (const part of phrase.split(/,|\b(?:but|yet|however|and)\b/i)) {
+    if (denyAction.test(part)) result = false;
+    else if (admitAction.test(part)) result = !negated.test(part);
+  }
+  if (result !== undefined) return result;
+  return (admission.test(phrase) || /\bqualif(?:y|ies)\b/i.test(phrase)) &&
+    !negated.test(phrase) && !exclusion.test(phrase);
 }
 
-const listGap = /^(?:[\s,|:/&+•–—-]|\b(?:and|or|plus|also|card|slot|receipts?|ids?|[ABC]\d+)\b|\d+[.)]\s)*$/i;
+// A new imperative governs the next object. A participle after a soft
+// wrap can still complete a statement about the current subject.
+const instruction = new RegExp(
+  String.raw`(?:,|\b(?:and|but|however|then|yet)\b|\n)[ \t]*(?=(?:(?:do|not|please|never)\s+|${adverb})*` +
+  String.raw`(?:count|include|exclude|keep|leave|admit|use|omit|retain|accept|add|remove|ignore|skip|put|place)\b)`, 'i');
+// Reasons and comparisons may mention other receipts. Bound each aside
+// to its own clause so the next independent assertion remains visible.
+const explanation = /\b(?:because|although|since|despite|even though|due to|unlike)\b[^,\n]*/gi;
+
+function receiptStatus(text, hasNext, placing = false) {
+  const split = hasNext ? text.search(instruction) : -1;
+  let phrase = split < 0 ? text : text.slice(0, split);
+  const verb = subject.exec(phrase);
+  // Quantifiers on the destination ("both lists") do not make the
+  // subject plural. A shared imperative governs its objects.
+  const group = verb
+    ? /^(?:are|were|have)$/i.test(verb[1]) ||
+      /\b(?:both|all)\b/i.test(verb[0]) || /^\s*(?:both|all)\b/i.test(phrase.slice(verb[0].length))
+    : placing;
+  // A completed action ends at a line break. An incomplete one may wrap.
+  const firstLine = phrase.trimStart().split('\n', 1)[0];
+  if (verb && (admitAction.test(firstLine) || denyAction.test(firstLine))) {
+    phrase = phrase.slice(0, phrase.indexOf(firstLine) + firstLine.length);
+  }
+  const moving = placing || (verb && placement.test(phrase)) || /^\s*(?:kept|left|placed)\b/i.test(phrase);
+  if (moving) {
+    // The destination of a placement applies to the entire object list.
+    // In particular, "count" in a destination is a noun, not an instruction.
+    const destination = phrase.split(/(?:,|\bbut\b)\s*(?=not\b)/i, 1)[0];
+    const out = outside.test(destination) || denyAction.test(destination) || exclusion.test(destination);
+    const into = inside.test(destination) || /\b(?:counted|included|retained)\b/i.test(destination);
+    if (out || into) {
+      const continues = placing && /(?:,|\b(?:and|but|or))\s*$/i.test(phrase);
+      return {keep: !out && !negated.test(destination), group, length: phrase.length, continues};
+    }
+  }
+  if (verb) {
+    const places = /\b(?:count|tally|total|register|list|sample|result|set)\b/i.test(phrase);
+    const located = places && (outside.test(phrase) || inside.test(phrase));
+    const keep = located
+      ? !outside.test(phrase) && !negated.test(phrase) && !denyAction.test(phrase)
+      : membership(phrase);
+    return {keep, group, length: phrase.length, subject: true};
+  }
+
+  // Without a verb connecting the subject to a predicate, accept only a
+  // directly attached status. A heading before another ID belongs to that ID.
+  const tag = bareStatus.exec(text);
+  if (!tag) return null;
+  const tail = text.slice(tag[0].length);
+  if (hasNext && !/^[ \t]*(?:[,|]|\b(?:and|but)\b)/i.test(tail)) return null;
+  if (!hasNext && !/^\s*(?:$|[.!?,|–—:-]|\b(?:and|but|because|as|from|for|due to)\b)/i.test(tail)) return null;
+  return {keep: membership(tag[0]), group: false, length: tag[0].length};
+}
+
+const statusWord = String.raw`${adverb}?(?:(?:not|never)\s+)?(?:an?\s+)?${disposition}(?:\s+(?:receipt|choice|vote))?`;
+const bareStatus = new RegExp(
+  String.raw`^[ \t]*(?:[-–—:,][ \t]*)?${statusWord}(?:[ \t]*(?:,|and|but)\s*${statusWord})?`, 'i');
 
 function collectEntries(value, inRegister, ids) {
   // A blank paragraph ends a register, except between list items.
   const block = inRegister ? value.trimStart().split(/\n[ \t]*\n(?![ \t]*(?:[-+•]|\d+[.)])\s)/, 1)[0] : value;
-  for (const clause of block.split(/[;.!?]+/)) {
+  for (const sentence of block.split(/[;.!?]+/)) {
+    const clause = sentence.replace(explanation, ' ');
     const entries = [...clause.matchAll(receiptID)];
-    let cursor = 0, keep = inRegister, denied = false, group = 0;
+    let cursor = 0, group = 0;
+    let keep = inRegister, denied = false, placing = false;
     const decisions = [];
     for (const [i, entry] of entries.entries()) {
       const before = clause.slice(cursor, entry.index);
       cursor = entry.index + entry[0].length;
       const after = clause.slice(cursor, entries[i + 1]?.index);
       const bare = listGap.test(before);
-
-      // A list continuation inherits the directive, even across a soft wrap.
-      // Explanatory prose must explicitly admit an ID to start a new list.
       if (!bare) {
         const lead = before.split(/\b(?:but|however)\b/i).at(-1);
-        denied = exclusion.test(lead);
-        keep = !denied && admission.test(lead);
+        placing = placement.test(lead);
+        const sharedNegation = denied && /^\s*(?:or|nor)\b/i.test(lead);
+        denied = sharedNegation || denyAction.test(lead) || exclusion.test(lead) ||
+          negated.test(lead) || (placing && outside.test(lead));
+        keep = !denied && (placing || membership(lead));
       }
-      // Only an explicit connector joins multiple subjects. A space and
-      // a newline both separate juxtaposed subjects from an earlier list.
       if (!bare || !/(?:,|&|\b(?:and|or)\b)/i.test(before)) group = i;
       decisions.push(keep);
 
-      // Postfix labels attach only to the ID they immediately follow. A
-      // plural predicate can cover a coordinated list in the same statement.
-      const status = entryStatus(after, i + 1 < entries.length);
+      const status = receiptStatus(after, i + 1 < entries.length, placing);
       if (status) {
-        const start = /\b(?:are|were|have)\b/i.test(status) ? group : i;
-        decisions.fill(!denied && !exclusion.test(status), start);
-        group = i + 1;
+        // A new singular subject can have its own predicate even after a
+        // negated instruction about an earlier ID.
+        const independent = bare && status.subject && !status.group;
+        decisions.fill((independent || !denied) && status.keep, status.group ? group : i);
         cursor += status.length;
-      } else if (bare && subjectVerb.test(after)) {
-        // Ignore the subject of a separate descriptive sentence.
-        decisions[i] = false;
+        group = i + 1;
+        placing = Boolean(status.continues);
       }
     }
     entries.forEach((entry, i) => {
@@ -158,14 +221,17 @@ function tableFields(text) {
 function includedReceipts(report) {
   // A parenthesis containing its own IDs has its own scope. An annotation
   // without an ID can change an entry only if it is that entry's status.
-  const text = tableFields(formText(report).replace(/n['’]t\b/gi, ' not'))
+  const text = tableFields(formText(report)
+    .replace(/\bcan['’]t\b/gi, 'cannot')
+    .replace(/\bwon['’]t\b/gi, 'will not')
+    .replace(/n['’]t\b/gi, ' not'))
     .replace(/(?:\b([RTD]-\d+)[ \t]*)?\(([^()\n]*)\)/gi, (all, id, note) => {
       if (note.match(receiptID)) {
         const local = readRegister('Counted receipts: ' + note);
         return [id, ...local].filter(Boolean).join(', ');
       }
-      const status = entryStatus(note, false);
-      return id && status && exclusion.test(status) ? '' : id || ' ';
+      const status = receiptStatus(note, false);
+      return id && status && !status.keep ? '' : id || ' ';
     });
   return readRegister(text);
 }

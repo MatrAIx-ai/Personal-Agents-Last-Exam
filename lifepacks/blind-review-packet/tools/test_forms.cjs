@@ -241,6 +241,91 @@ function checkFields({includedReceipts, selected}) {
     register(base + gap + 'D-303 was excluded\nT-404 was included.', [a,b,t]);
     register(base + gap + 'D-303 was included\nT-404 was excluded.', [a,b,d]);
   }
+  // Check both meanings on the same register. Vary the ID prefix, the
+  // intervening words, the verb's voice and the location of the line break.
+  for (const gap of layouts) {
+    for (const id of [d, t, 'R-505']) {
+      const line = base + gap;
+      const accept = text => register(line + text + '.', [a,b,id]);
+      const reject = text => register(line + text + '.', [a,b]);
+      for (const word of ['', 'also ', 'already ', 'still ', 'explicitly ', 'in fact ', 'also\n']) {
+        accept(id + ' is ' + word + 'counted');
+        accept(id + ' has ' + word + 'been included');
+        reject(id + ' is ' + word + 'not counted');
+        reject(id + ' is ' + word + 'excluded');
+        reject(id + ' has ' + word + 'been omitted');
+      }
+      for (const [into, out] of [
+        ['in the count', 'out of the count'],
+        ['inside the tally', 'outside the tally'],
+        ['on the list', 'off the list']
+      ]) {
+        accept('Keep ' + id + ' ' + into);
+        reject('Keep ' + id + ' ' + out);
+        accept('Leave **' + id + '**\n' + into);
+        reject('Leave **' + id + '**\n' + out);
+        accept(id + ' was also kept ' + into);
+        reject(id + ' was also kept ' + out);
+        accept('I kept the earlier receipt ' + id + ' ' + into);
+        reject('I kept the earlier receipt ' + id + ' ' + out);
+      }
+      accept(id + ' was not signed but was counted');
+      accept(id + ' is counted, but is not signed');
+      reject(id + ' was signed but was not counted');
+      reject(id + ' is included in neither tally');
+      reject(id + ' is no longer counted');
+      reject(id + ' will not be counted');
+      reject(id + ' can’t count');
+      reject('Do not keep ' + id + ' in the count');
+      reject('Keep ' + id + ' from being counted');
+      register(base + ', ' + id + gap + 'Keep ' + id + ' out of the count.', [a,b,id]);
+    }
+    const line = base + gap;
+    for (const subjects of ['D-303 and T-404', 'D-303, T-404', 'D-303 & T-404']) {
+      register(line + subjects + ' are both counted.', [a,b,d,t]);
+      register(line + subjects + ' should both be excluded.', [a,b]);
+      register(line + 'Keep ' + subjects + ' in the count.', [a,b,d,t]);
+      register(line + 'Keep ' + subjects + ' out of the count.', [a,b]);
+    }
+    for (const join of [' but ', ' and ', '\n', ', ', '. ']) {
+      for (const [negative, positive] of [
+        ['Keep D-303 out of the count', 'keep T-404 in the count'],
+        ['Leave D-303 off the list', 'include T-404'],
+        ['D-303 is also excluded', 'also include T-404'],
+        ['D-303 is not counted', 'T-404 is also counted'],
+        ['Do not include D-303', 'T-404 is also counted']
+      ]) {
+        register(line + negative + join + positive + '.', [a,b,t]);
+        register(line + positive + join + negative + '.', [a,b,t]);
+      }
+    }
+  }
+  register('D-303 is also counted. Keep T-404 out of the count.', [d]);
+  register('Keep D-303 and T-404 out of the count. R-101 is also counted.', [a]);
+  register('Keep D-303 out of the count. Keep T-404 in the count.', [t]);
+  register(base + ', D-303 is kept out of the count.', [a,b]);
+  register(base + ', D-303 was left off the list.', [a,b]);
+  register(base + '. D-303 is also\ncounted, T-404 is excluded.', [a,b,d]);
+  register(base + '. D-303 was signed but not counted, T-404 is included.', [a,b,t]);
+  register(base + '. D-303 is counted\nUnsigned autosave excluded.', [a,b,d]);
+  register(base + '. Evidence: D-303 is also counted.', [a,b]);
+  register(base + '. D-303 is mentioned only as an unsigned draft.', [a,b]);
+  register(base + '. D-303 is also counted because it was not on the backup list.', [a,b,d]);
+  register(base + '. Keep T-404 out of the count because it is signed late.', [a,b]);
+  register(base + '. T-404 is not counted because R-505 was used as an example.', [a,b]);
+  register(base + '\nDespite being unsigned, D-303 is also counted.', [a,b,d]);
+  register(base + '\nKeep D-303 from entering the count.', [a,b]);
+  register(base + '\nKeep D-303 on the exclusion list.', [a,b]);
+  register(base + '\nKeep D-303 on the admitted list.', [a,b,d]);
+  register(base + '\nKeep D-303 in the count, not out of it.', [a,b,d]);
+  register(base + '\nKeep D-303 out of the count, not in it.', [a,b]);
+  register(base + '\nDo not count D-303 or keep T-404 in the total.', [a,b]);
+  register(base + '\nD-303 was also counted, unlike T-404.', [a,b,d]);
+  register(base + ', D-303 is excluded from all counts.', [a,b]);
+  register(base + ', D-303 is kept out of both tallies.', [a,b]);
+  register(base + '. Keep T-404 in and D-303 out of the count.', [a,b,t]);
+  register(base + '. Keep T-404 out and D-303 in the count.', [a,b,d]);
+  register(base + '. D-303 is counted whereas T-404 is also counted.', [a,b,d,t]);
   return counts;
 }
 
@@ -325,6 +410,29 @@ function checkWorkflows({replay, references, results}) {
         ids.slice(1).join(', ') + gap + 'Do not count ' + ids[0] + '.', ids.slice(1));
       receipt('scope mixed ' + layout, line => line + gap +
         'Do not count D-409 but include T-331.', [...ids,'T-331']);
+
+      // The same operation on different IDs must be scored from the audit
+      // set, regardless of the true eligibility of those IDs.
+      const entry = (label, text, kept = ids) =>
+        receipt('membership ' + label + ' ' + layout, line => line + gap + text, kept);
+      entry('direct', 'D-409 is counted.', [...ids,'D-409']);
+      entry('modified', 'D-409 is also counted.', [...ids,'D-409']);
+      entry('out', 'Keep D-409 out of the count.');
+      entry('in', 'Keep D-409 in the count.', [...ids,'D-409']);
+      entry('negative', 'D-409 is also not counted.');
+      entry('passive out', 'D-409 is also kept outside the tally.');
+      entry('passive in', 'D-409 is also kept inside the tally.', [...ids,'D-409']);
+      entry('signed', 'R-410 is explicitly included.', [...ids,'R-410']);
+      entry('group out', 'Keep D-409 and T-331 out of the count.');
+      entry('group in', 'D-409 and T-331 are both counted.', [...ids,'D-409','T-331']);
+      entry('two actions', 'Keep D-409 out of the count but include T-331.', [...ids,'T-331']);
+      entry('two actions reversed', 'T-331 is also counted, but keep D-409 out of the tally.', [...ids,'T-331']);
+      receipt('membership prior extra ' + layout, line => line + ', D-409' + gap +
+        'Keep D-409 out of the count.', [...ids,'D-409']);
+      for (const [action, kept] of [['in', ids], ['out of', ids.slice(1)]]) {
+        receipt('membership valid ' + action + ' ' + layout, () => 'Counted receipts: ' +
+          ids.slice(1).join(', ') + gap + 'Keep ' + ids[0] + ' ' + action + ' the count.', kept);
+      }
     }
   }
   return out;
