@@ -1499,7 +1499,7 @@ function openAnew(key, typed, offered, first) {
   return form ? {form, except: putBack(form, typed, offered, JSON.parse(first?.values || '[]'))} : null;
 }
 let staleOwn = ''; // the words for a refusal that an earlier write of the person's own caused (deliver); '' for any other
-const keptWords = (first, except, done, again) => (staleOwn ? staleOwn.replace(/\.$/, '') : first ? first.said + ' That was your earlier try; what you changed since was not ' + done : 'Something changed elsewhere, so nothing was ' + done) + '. What you entered is kept'
+const keptWords = (first, except, done, again) => (staleOwn ? staleOwn.replace(/\.$/, '') : first ? first.said + ' That was your earlier try. This one was not ' + done : 'Something changed elsewhere, so nothing was ' + done) + '. What you entered is kept'
   + (except.length ? ', except ' + except.join(', and ') : '') + '. Check it, then ' + again + ' again.';
 function keepAfterStale(key, typed, [done, again, offered], first) {
   const now = openAnew(key, typed, offered, first);
@@ -1663,21 +1663,47 @@ async function settle(p) {
   }
 }
 const versionNow = async () => (await call(T.account, {})).version;
+// An open request sent again gets the answer of the first time, however old. Whether what it did still stands is read from
+// the record: the values sent, in a listing or alert that is still there (a claim not withdrawn). Every other write cannot be
+// taken back, and a purchase stays one. `seen`: a version in which nothing but that one write was made needs no read.
+const CHANGED_AGAIN = ' It has been changed again since.';
+const inOrder = v => JSON.stringify(Array.isArray(v) ? [...v].sort() : v ?? null);
+const sameValue = (a, b) => inOrder(a) === inOrder(b) || typeof a === 'string' && typeof b === 'string' && Date.parse(a) === Date.parse(b);
+const STANDS = {
+  [T.create]: [T.mine, 'listings', 'listing_id', ['active', 'paused', 'sold']], [T.update]: [T.mine, 'listings', 'listing_id', ['active', 'paused', 'sold']],
+  [T.alert]: [T.alerts, 'alerts', 'alert_id', ['active']], [T.editAlert]: [T.alerts, 'alerts', 'alert_id', ['active']],
+  [T.file]: [T.claims, 'claims', 'claim_id', ['open', 'refunded', 'replaced', 'denied', 'closed']],
+};
+async function stands(p, result, seen) {
+  if (!STANDS[p.tool] || seen && seen.epoch === p.version.epoch && seen.revision === p.version.revision + 1) return true;
+  const [tool, list, id, live] = STANDS[p.tool];
+  let read;
+  // Not read, it is not known: the request stays open.
+  try {read = await call(tool, {});} catch (met) {throw SHUT_OUT(met) ? met : metAgain(p, notKnown(UNSURE(met) ? met : {code: 'no_answer'}));}
+  const now = read[list].find(x => x[id] === result.receipt.object_id);
+  return !!now && live.includes(now.status) && Object.entries(p.args.patch || p.args).every(([k, v]) => !(k in now) || sameValue(v, now[k]));
+}
+// The refusal of a new write because an earlier try of it turned out to be applied: the form is built anew from the record.
+const wasEarlier = (p, result) => Object.assign(Error(MESSAGES.stale_version), {code: 'stale_version', first: {said: wordsOf(p, result)[0], values: p.values}});
 const NOT_APPLIED = ' Your earlier try did not go through.', NOTHING_MORE = ' That was your earlier try; nothing more was sent.';
 // Settles an earlier write to the same record, with other values, before a new one is sent. When it was applied, its
 // result is said and the new one is not sent: a purchase is shown in Purchases; for a form, the page is read again and
 // the form keeps what was typed, to be checked and sent again. Returns null when it was not applied.
 async function settleEarlier(p, target = p.target) {
-  let result;
-  try {result = await settle(p);} catch (error) {
+  const said = p.tool === T.buy || p.target !== target;
+  let result, since = '';
+  try {
+    result = await settle(p);
+    if (result && said && !await stands(p, result)) since = CHANGED_AGAIN;
+  } catch (error) {
     if (UNSURE(error)) throw notKnown(error, MESSAGES.earlier_unknown);
     if (SHUT_OUT(error)) throw error;
     return null;
   }
   if (!result) return null;
   pending.delete(p.key);
-  if (p.tool === T.buy || p.target !== target) return {result, request: p, note: NOTHING_MORE};
-  throw Object.assign(Error(MESSAGES.stale_version), {code: 'stale_version', first: {said: wordsOf(p, result)[0], values: p.values}});
+  if (said) return {result, request: p, note: since + NOTHING_MORE};
+  throw wasEarlier(p, result);
 }
 // The last lost write that was found to be applied, and the version of the page then. The page may stay as drawn (a field
 // had the focus, a dialog was open), so its next write is refused as stale because of the person's own earlier one.
@@ -1721,9 +1747,11 @@ async function deliver(fresh, settleOnly = false) {
   }
   const again = pending.get(fresh.key);
   if (again && !sameVersion(again.version, current)) {
-    let result = null;
-    try {result = await settle(again);} catch (error) {if (!FAILED(error)) throw error; unknown.push(again);}
+    let result = null, still = true;
+    try {result = await settle(again); still = !result || await stands(again, result, current);} catch (error) {if (!FAILED(error)) throw error; result = null; unknown.push(again);}
     if (!unknown.includes(again)) pending.delete(again.key);
+    // Applied then, and replaced since: this press is a new choice. It is not sent before the person has seen what stands now.
+    if (!still) throw wasEarlier(again, result);
     if (result) return {result, request: fresh, note};
   }
   // On a page older than that change a new write would only be refused: the page is read again first.
@@ -1752,8 +1780,8 @@ async function deliver(fresh, settleOnly = false) {
     for (const other of [...pending.values()]) if (other !== p && !other.sending) try {
       const result = await settle(other);
       if (!result) {lost.push(other); continue;}
-      const [words] = wordsOf(other, result);
-      applied(other, words); pending.delete(other.key); done.push(words);
+      const [words] = wordsOf(other, result), since = await stands(other, result) ? '' : CHANGED_AGAIN;
+      applied(other, words); pending.delete(other.key); done.push(words + since);
     } catch (e) {if (SHUT_OUT(e)) throw e; if (UNSURE(e)) error.own = MESSAGES.maybe_first;}
     if (!done.length && ownSince && sameVersion(ownSince.version, p.version)) done.push(ownSince.said);
     if (done.length) error.own = done.join(' ') + MESSAGES.first_won;
@@ -1772,7 +1800,10 @@ async function deliver(fresh, settleOnly = false) {
     try {now = await versionNow();} catch {/* not known yet */}
     if (!now || sameVersion(now, p.version)) throw error;
     const result = await settle(p);
-    if (result) return answer(result);
+    if (result) {
+      const since = await stands(p, result, now) ? '' : CHANGED_AGAIN, told = answer(result);
+      return {...told, note: since + told.note};
+    }
     const found = await overtaken();
     if (found) return found;
     throw await refusedStale();
@@ -1881,7 +1912,7 @@ async function write(tool, args, what, {settleOnly = false} = {}) {
       if (refusedForm && dialog.open) if (drawn === true) staleForm = refusedForm; else overForm = refusedForm;
       if (error.first && fresh.form) tries.set(fresh.form, error.first);
       error.first ||= tries.get(fresh.form);
-      if (error.first) error.message = error.first.said + (drawn === true ? ' That was your earlier try. What you changed since is not sent yet: check it, then try again.' : drawn === 'gone' ? NOTHING_MORE + ' ' + MESSAGES.gone : NOTHING_MORE);
+      if (error.first) error.message = error.first.said + (drawn === true ? ' That was your earlier try. This one was not sent: check it, then try again.' : drawn === 'gone' ? NOTHING_MORE + ' ' + MESSAGES.gone : NOTHING_MORE);
       else if (error.own) error.message = error.own + (drawn === 'gone' ? ' ' + MESSAGES.gone : drawn === false ? ' ' + lineText() : drawn === true && error.own !== MESSAGES.maybe_first ? ' Check the page, then try again.' : '');
       else error.message = drawn === true ? MESSAGES.stale_version : drawn === 'gone' ? MESSAGES.stale_gone
         : drawn === false ? MESSAGES.stale_kept + ' ' + lineText() : MESSAGES.stale_unread;
@@ -1936,8 +1967,8 @@ async function settleLost(version, overtaken) {
   let list = toldNow();
   for (const p of [...pending.values()]) {
     if (p.sending || sameVersion(p.version, version) || p.next > Date.now()) continue;
-    let result;
-    try {result = await settle(p);} catch {continue;}
+    let result, since = '';
+    try {result = await settle(p); if (result && !await stands(p, result, version)) since = CHANGED_AGAIN;} catch {continue;}
     if (overtaken() || sessionExpired) {
       // Not said yet, so the next check finds it out again.
       if (result === null && !pending.has(p.key)) {pending.set(p.key, p); remember(p);}
@@ -1956,9 +1987,9 @@ async function settleLost(version, overtaken) {
     // Turnrow applies one write to a version, so any other sent with the same one was not applied.
     const others = [...pending.values()].filter(o => o !== p && sameVersion(o.version, p.version));
     const settled = () => {for (const o of [p, ...others]) pending.delete(o.key);};
-    const [done, ...to] = wordsOf(p, result), words = [done, lostWords(others)].filter(Boolean).join(' ');
+    const [done, ...to] = wordsOf(p, result), words = [done + since, lostWords(others)].filter(Boolean).join(' ');
     const kept = !applied(p, done);
-    const all = (more = '') => [...list.filter(x => !(x.refused && x.target === p.target)), {said: done + more}, ...others.map(o => ({lost: o}))];
+    const all = (more = '') => [...list.filter(x => !(x.refused && x.target === p.target)), {said: done + since + more}, ...others.map(o => ({lost: o}))];
     ownSince = {version: pageVersion, said: done};
     const here = kept && sellForm(p.form), leads = !here && to.length && location.hash === p.from;
     if (leads) stayed(p, result);
@@ -2005,10 +2036,10 @@ async function settleRestored(r) {
   if (now) for (const p of [...pending.values()]) {
     if (sameVersion(p.version, now)) {unknown = true; continue;}
     try {
-      const result = await settle(p);
+      const result = await settle(p), since = !result || await stands(p, result, now) ? '' : CHANGED_AGAIN;
       // The words name sections (a listing's seats), which this page may not have read yet.
       if (result && p.tool === T.create && !sectionsRead) try {await loadSections(r);} catch {/* named by their codes */}
-      if (result) {const [words] = wordsOf(p, result); applied(p, words); pending.delete(p.key); said.push(words);} else failed.push(p);
+      if (result) {const [words] = wordsOf(p, result); applied(p, words); pending.delete(p.key); said.push(words + since);} else failed.push(p);
     } catch (error) {if (SHUT_OUT(error)) throw error; if (UNSURE(error)) unknown = true; else failed.push(p);}
   }
   const list = [...said.map(x => ({said: x})), ...failed.map(x => ({lost: x}))], done = outcomeOf(list), words = [done.message || done, unknown ? MESSAGES.lost_reload : '',

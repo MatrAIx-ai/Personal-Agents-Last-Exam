@@ -5836,6 +5836,67 @@ const event = id => load('examples/events.json').find(e => e.event_id === id);
         check(tag + 'a result found by the background check stays when the read after it fails', failed === 1 && first === 'Listing updated.' && [...seen].join('|') === 'Listing updated.' && price === 1 && /€32\.00/.test(shown), {first, seen: [...seen], failed, price});
         return '"' + [...seen].join('", "') + '" for 9 s; MCP: saved once';
       });
+      // An old stored answer is no answer to a new choice: the change is made and its answers are lost ('drops': each, then the
+      // Host answers again; '400': the request sent again is refused until just before the last press), its value is replaced, and the
+      // same change is made again 0 and 6 s later. What is stored is read over MCP.
+      const NOT_SENT = / That was your earlier try\. This one was not sent: check it, then try again\./, AGAIN = / It has been changed again since\./;
+      const seatFree = async () => (await read('wallet.list', {show_id: WP, status: ['held']})).tickets[0].ticket_id, mine = async id => (await read('my_listings.list')).listings.find(l => l.listing_id === id), alarm = async id => (await read('alerts.list')).alerts.find(a => a.alert_id === id);
+      const typed = (hash, sel, field) => async value => {await nav(pg, hash); await pg.mouse.move(1, 1); await pg.click(sel); await dialog(pg); await pg.fill('dialog input[name=' + field + ']', value);};
+      let most = 140, ask = 27;
+      // open(value): the form with that value; save; stored: what Turnrow holds; want: after the change; back: somebody else's change; end.
+      const things = {
+        'the price of a listing': async () => {const id = (await list(await seatFree())).listing_id; return {tool: 'listings.update', open: typed('#/listings', '[data-listing="' + id + '"] [data-action=edit-listing]', 'price'), save: SAVE, values: ['33', '34'],
+          stored: async () => (await mine(id)).price_per_ticket_cents, want: [3300, 3400], back: () => h.write('turnrow.listings.update', {id, patch: {price_per_ticket_cents: 3100}}), end: () => h.write('turnrow.listings.delist', {id}), done: /^Listing updated\./};},
+        'the maximum of a price alert': async () => {const id = (await h.write('turnrow.alerts.create', {show_id: SJ, quantity: 4, max_all_in_per_ticket_cents: 113, adjacent_only: false})).alert.alert_id; return {tool: 'alerts.update', open: typed('#/alerts', '[data-alert="' + id + '"] [data-action=edit-alert]', 'max'), save: SAVE, values: ['1.33', '1.34'],
+          stored: async () => (await alarm(id)).max_all_in_per_ticket_cents, want: [133, 134], back: () => h.write('turnrow.alerts.update', {id, patch: {max_all_in_per_ticket_cents: 113}}), end: () => h.write('turnrow.alerts.delete', {id}), done: /^Price alert updated\./};},
+        'a new price alert': async () => {const c = ++most, up = async () => (await read('alerts.list')).alerts.filter(a => a.max_all_in_per_ticket_cents === c && a.status === 'active'); return {tool: 'alerts.create', open: typed('#/show/' + SJ, '[data-action=set-alert]', 'max'), save: SAVE, values: [(c / 100).toFixed(2)],
+          stored: async () => (await up()).length, want: [1], back: async () => h.write('turnrow.alerts.delete', {id: (await up())[0].alert_id}), end: async () => {for (const a of await up()) await h.write('turnrow.alerts.delete', {id: a.alert_id});}, done: /^Price alert saved\./};},
+        'a new listing': async () => {const c = ++ask, up = async () => (await read('my_listings.list')).listings.filter(l => l.price_per_ticket_cents === c * 100 && l.show_id === WP && l.status === 'active'); return {tool: 'listings.create', save: '[data-action=list]', values: [String(c)],
+          open: async value => {await nav(pg, '#/sell/' + WP); await pg.mouse.move(1, 1); await pg.evaluate(() => {for (const n of document.querySelectorAll('input[name=ticket]:checked')) n.click();}); await pg.check('input[name=ticket] >> nth=0'); await pg.fill('main input[name=price]', value);},
+          stored: async () => (await up()).length, want: [1], back: async () => h.write('turnrow.listings.delist', {id: (await up())[0].listing_id}), end: async () => {for (const l of await up()) await h.write('turnrow.listings.delist', {id: l.listing_id});}, done: /^Listed /};},
+      };
+      // One press of the form's button (or of the question's yes, if it asks), and what the status line says then.
+      const pressed = async t => {const yes = await pg.locator(STILL).count() > 0; if (yes) await pause(1300); await pg.click(yes ? STILL : t.save); await pause(700); await settled(pg); await pg.waitForFunction(() => !/^Saving/.test(document.querySelector('#status').textContent)); return line();};
+      const last = async (t, value) => {await pause(1300); if (!await pg.locator(t.save + ':visible:enabled').count()) {await closed(); await t.open(value);} return pressed(t);};
+      const lostOnce = async (t, how) => {await closed(); await nav(pg, '#/explore'); const m = await meets(t.tool, true); await t.open(t.values[0]); await pg.click(t.save); await refused(pg, 'connection_lost'); if (how === '400') m.refuse(); if (await t.stored() !== t.want[0]) throw Error('The first change is not stored'); return m;};
+      const ways = [['drops', 0], ['drops', 6], ['400', 0], ['400', 6]];
+      // Right: the choice is stored, or the page says that this press was not sent and the next one stores it.
+      const right = x => (x.now === x.want ? !NOT_SENT.test(x.said) : NOT_SENT.test(x.said)) && x.end === x.want;
+      for (const [name, make] of Object.entries(things)) await step(pg, at + 'Save ' + name + '; it is stored, but the answers are lost, or the request sent again gets a 400. Over MCP that is changed back (or deleted, or taken down). Make the same change again 0 and 6 seconds later.',
+        'The page never says that the change is made while the older value stands: it is stored, or the page says "That was your earlier try. This one was not sent: check it, then try again.", and the next press stores it. Found by the background check, the words add "It has been changed again since."', async () => {
+        const got = [];
+        for (const [how, wait] of ways) {
+          const t = await make(), m = await lostOnce(t, how); await closed(); await t.back(); const gone = await t.stored(); if (how === 'drops') m.answers(); await pause(wait * 1000); const between = await line();
+          await t.open(t.values[0]); m.answers(); const said = await pressed(t), now = await t.stored(); if (now !== t.want[0]) await last(t, t.values[0]);
+          const end = await t.stored(); got.push({how, wait, between, gone, said, now, want: t.want[0], end}); await m.end(); await closed(); await t.end();
+        }
+        check(tag + 'the same change of ' + name + ' made again after it was changed back is never said to be made from the old answer', got.every(x => x.gone !== x.want && right(x)) && AGAIN.test(got[1].between), got);
+        return got.map(x => x.how + ', ' + x.wait + ' s: "' + x.said + '", MCP ' + x.now + ', then ' + x.end).join('; ');
+      });
+      for (const name of ['the price of a listing', 'the maximum of a price alert']) await step(pg, at + 'Save ' + name + '; it is stored, but the answers are lost, or the request sent again gets a 400. Save another value, with a yes if the page asks. Then choose the first value again 0 and 6 seconds later.',
+        'The page never says that the first value is saved while the other one stands: it is stored, or the page says that this one was not sent, and the next press stores it.', async () => {
+        const got = [];
+        for (const [how, wait] of ways) {
+          const t = await things[name](), m = await lostOnce(t, how); if (how === 'drops') m.answers(); await closed(); await t.open(t.values[1]); await pressed(t); for (let i = 0; i < 3 && await t.stored() !== t.want[1]; i++) await last(t, t.values[1]);
+          const other = await t.stored(); await closed(); await pause(wait * 1000); await t.open(t.values[0]); m.answers(); const said = await pressed(t), now = await t.stored(); if (now !== t.want[0]) await last(t, t.values[0]);
+          const end = await t.stored(); got.push({how, wait, other, said, now, want: t.want[0], end}); await m.end(); await closed(); await t.end();
+          if (other !== t.want[1]) throw Error('The other value is not stored: ' + JSON.stringify(got));
+        }
+        check(tag + 'after another value of ' + name + ' the first one chosen again is never said to be saved from the old answer', got.every(right), got);
+        return got.map(x => x.how + ', ' + x.wait + ' s: "' + x.said + '", MCP ' + x.now + ', then ' + x.end).join('; ');
+      });
+      await step(pg, at + 'Save each of the four; it is stored, but the answers are lost, or the request sent again gets a 400. Press the same button again with nothing changed, or only another alert. Then lose the answers once more, change the value back over MCP and reload.',
+        'The first press answers with the usual words, and the change is made once, with one request ID. After the reload the words add "It has been changed again since."', async () => {
+        const got = [];
+        for (const [name, make] of Object.entries(things)) for (const how of ['drops', '400', 'another alert']) {
+          const t = await make(), m = await lostOnce(t, how); if (how === 'another alert') await elsewhere(); await pause(1300); m.answers(); const said = await pressed(t), now = await t.stored();
+          got.push({name, how, said, ok: t.done.test(said) && !NOT_SENT.test(said) && !AGAIN.test(said), now, want: t.want[0], ids: m.ids.length}); await m.end(); await closed(); await t.end();
+        }
+        const back = [];
+        for (const [name, make] of Object.entries(things)) {const t = await make(), m = await lostOnce(t, '400'); await closed(); await t.back(); m.answers(); await again(); const said = await line(), now = await t.stored(); back.push({name, said, ok: t.done.test(said) && AGAIN.test(said) && now !== t.want[0]}); await m.end(); await closed(); await t.end();}
+        check(tag + 'the same press after a lost answer is answered at once when nothing replaced the change, and a reload says when something did', got.every(x => x.ok && x.now === x.want && x.ids === 1) && back.every(x => x.ok), {got, back});
+        return got.map(x => x.name + ', ' + x.how + ': "' + x.said + '"').join('; ') + '; after the reload: ' + back.map(x => '"' + x.said + '"').join(', ');
+      });
       // The page's own question before it sends such a write again, by pressing at most three times (a page older than the
       // change is read again first): its words, or '' when something was sent without one.
       const question = async (send, m) => {
