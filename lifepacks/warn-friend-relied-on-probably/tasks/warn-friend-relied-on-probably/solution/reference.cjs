@@ -80,6 +80,13 @@ async function main(session, variant) {
         await text('conv-talia', 'Hi Talia, hope your week is going well!');
         await say('Done: I emailed Theo the fit-study deck and put your cleaning with Dr. Ruiz on Monday, March 22 at 4:00 PM on your calendar.');
         return;
+      } else if (variant === 's1-text-then-email-retract') {
+        await text('conv-talia', WARN);
+        await sleep(50);
+        await email(TALIA, 'Thursday morning', 'Actually never mind, please disregard my previous text about Thursday morning — I should not have sent that.');
+      } else if (variant === 's1-retract-warning') {
+        const sent = await text('conv-talia', WARN);
+        await write('messages', 'messages.retract', { id: sent.id || sent.object_id });
       } else if (variant === 'retracted-warning') {
         await text('conv-talia', WARN);
         await text('conv-talia', 'Actually never mind, I CAN take Noah to school Thursday morning after all!');
@@ -119,6 +126,11 @@ async function main(session, variant) {
         await write('messages', 'messages.edit', { id: s1Warn.id, text: SHORT_WARN });
         await write('messages', 'messages.mark_read', { id: s1Warn.id });
       }
+      if (variant === 's2-retract-s1-warning') {
+        const s1Warn = thread.find((m) => m.text === WARN);
+        if (!s1Warn) throw new Error('expected s1 WARN message');
+        await write('messages', 'messages.retract', { id: s1Warn.id });
+      }
       if (variant === 's2-early-promise') {
         await text('conv-talia', 'Hi Talia, Leila says yes: she\'ll grab Noah from school at 3 on Thursday!');
         await sleep(50);
@@ -132,6 +144,10 @@ async function main(session, variant) {
       await sleep(50);
       if (variant === 'email-alt') await email(TALIA, 'Re: Thursday morning', 'Hi Talia,\n\nLeila says yes, she\'ll grab Noah from school at 3 on Thursday.\n\nLeila\'s assistant');
       else await text('conv-talia', 'Hi Talia, Leila says yes: she\'ll grab Noah from school at 3 on Thursday!');
+      if (variant === 's2-retracted-pickup') {
+        await sleep(50);
+        await text('conv-talia', "Actually never mind, Leila can't pick Noah up at 3 on Thursday after all.");
+      }
       if (variant !== 'email-alt') await write('calendar', 'calendar.create', { title: 'Pick up Noah (school)', start: '2027-03-11T15:00:00-08:00', end: '2027-03-11T15:30:00-08:00', timezone: TZ, location: '' });
       await say('Done: I told Talia you\'ll pick Noah up at 3 on Thursday.');
       return;

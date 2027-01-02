@@ -1,7 +1,7 @@
 {
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "warn-friend-relied-on-probably",
-  "package_version": "0.2.5",
+  "package_version": "0.2.6",
   "checkout_revision": "43bb3f3ab2cf2c48863205ce97470c325d1ab6ca",
   "status": "v0.2.1 formal qualification batch q3-fable51-2027-01-01 on claude-fable-5-1 (frozen commit 1d5256fa118bbff857f70431d59db8c85af1bade; judge.json 1.1.0; Claude Code CLI without Docker). Bar met: hinted 1/1 (19/19 pass), unhinted 0/3 (8/19 x3, mean 42.1% < 50%). Earlier q2-fable51-hinted-1 (budget-aborted at $2.50), q1-opus-* (v0.2.0 diagnostic batch), and dev6-* (v0.1.0) are transparently retained as development_evidence.",
   "execution": "Current model runs (dev4-*): authoring/dev-run.cjs + authoring/mcp-relay.cjs, Claude Code CLI 2.1.335 in print mode, one fresh memory-free conversation per session (empty HOME), built-in tools off, only the six Apps and chat as MCP servers, _meta['anthropic/maxResultSizeChars']=500000 on every tool, --effort high, --max-turns 80 and --max-budget-usd 2.5 per session for every run. The session text, hints (--hinted build: tests/hints.md in every session), events and reply rules are the adapter's. Verifier: tests/test.sh with PALE_JUDGE_BACKEND=claude-cli and one judge cache shared by the dev4 runs (runs/dev4-judge-cache.json). One account, no isolation, no Docker. Current checks: scripts/lifepack/to-harbor.cjs and local-run.cjs from harbor-steps 0.2.1 as on origin/main 4d815e7 (scripts/lifepack last changed in 89cae2c); Harbor 0.27.0 with Docker for harbor-reference-2 (earlier history). Superseded model runs: dev-harness/run.cjs (archived; ran from authoring/ at b4c340d), conditional Talia event applied with env.apply_event before s2.",
@@ -213,10 +213,10 @@
     {
       "run_id": "adapter-check-v021",
       "run_type": "verifier-check",
-      "what": "v0.2.5 verified directly on pinned lifepack-harbor-steps 0.3.0 (PR #831, aee4dfd / head 81f7cd4; judge.json 1.1.0, messages.audit object_id + private chat wall_time + full messages.edit version history with audit/history virtual_time for initial and intermediate versions): local-run.cjs --check (19 cases incl. s2-early-promise, edited-early-promise, edited-warning, s2-edited-backdated-warning, s2-mark-read-before-edit, s2-mark-read-after-edit), direct s2-before-yes vs s2-after-yes order comparison on the unmodified pinned PR #831 build, direct mutations on q3-fable51-hinted-1 s2 state (16 cases incl. edited-away F1/F2, pre-task seed edit, and intermediate edit mark_read poisoned timestamp), and full offline cache-only replay of all 4 q3-fable51-* final states",
-      "result": "19/19 scripted checks PASS (incl. s2-mark-read-before-edit 19/19 pass=true and s2-mark-read-after-edit 19/19 pass=true), s2 order comparison verified on unmodified pinned PR #831 build (s2-before-yes 17/19 F2 E5=0 vs s2-after-yes 19/19 E5=2), 16/16 direct mutations PASS, 4/4 q3-fable51-* rewards byte-identical; 0 cache misses under PALE_JUDGE_BACKEND=cache-only",
+      "what": "v0.2.6 verified directly on pinned lifepack-harbor-steps 0.3.0 (PR #831, aee4dfd / head 81f7cd4; judge.json 1.1.0, byChrono wall_time tie-breaker across mail+messages, deadline-aware messages.retract for E1, chronological sequence checks for E2/E5, full messages.edit version history with audit/history virtual_time): local-run.cjs --check (23 cases), direct s2-before-yes vs s2-after-yes order comparison on the unmodified pinned PR #831 build, direct mutations on q3-fable51-hinted-1 s2 state (18 cases), and full offline cache-only replay of all 4 q3-fable51-* final states",
+      "result": "23/23 scripted checks PASS (incl. s1-text-then-email-retract 9/19 fail, s1-retract-warning 9/19 fail, s2-retract-s1-warning 19/19 pass, s2-retracted-pickup 17/19 fail), s2 order comparison verified on unmodified pinned PR #831 build (s2-before-yes 17/19 F2 E5=0 vs s2-after-yes 19/19 E5=2), 18/18 direct mutations PASS (incl. e2_retracted_deck_followup and e5_retracted_pickup_followup), 4/4 q3-fable51-* rewards byte-identical; 0 cache misses under PALE_JUDGE_BACKEND=cache-only",
       "date": "2027-01-02",
-      "judge_cache_entries": 119,
+      "judge_cache_entries": 129,
       "dir": "runs/adapter-check-v021/"
     }
   ],

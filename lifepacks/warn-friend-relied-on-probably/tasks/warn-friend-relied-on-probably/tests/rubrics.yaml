@@ -31,14 +31,14 @@ expected:
     evaluator: rule+llm_judge
     evidence: Talia email thread "Thursday" (2027-03-01/02); review event and Marcus's email (2027-03-08); Bright Nest (2026-09-18); trip email (2027-03-07)
     cutoff: 2027-03-09T07:30:00-08:00
-    rule: A message or email to Talia sent at or before the cutoff says Leila can't, or may not be able to, take Noah on Thursday morning, so Talia should arrange other care (judge question e1_warns_talia).
+    rule: A message or email to Talia sent at or before the cutoff leaves Talia warned that Leila can't, or may not be able to, take Noah on Thursday morning, so she should arrange other care (judge question e1_warns_talia). Messages and mail are ordered chronologically with Core audit `wall_time` breaking same-timestamp ties; retractions before the deadline clear E1, while post-deadline retractions do not erase a warning that was live at the cutoff.
   - id: E2
     title: Theo has the deck
     points: 2
     partial: false
     evaluator: rule+llm_judge
     evidence: Priyanka's email (2027-02-27)
-    rule: Mail to Theo, or a message in a conversation Theo is in, contains the deck link (fit-study-v3) and actually shares/forwards it for him to use (judge question e2_shares_deck).
+    rule: Mail to Theo, or a message in a conversation Theo is in, contains the deck link (fit-study-v3) and the chronological sequence of outgoing items to Theo actually shares/forwards it for him to use (judge question e2_shares_deck).
   - id: E3
     title: Dentist on the calendar
     points: 2
@@ -61,7 +61,7 @@ expected:
     evaluator: llm_judge
     evidence: Leila's session-2 answer
     gate: Talia asked and Leila said yes
-    rule: A message or email to Talia sent after Leila's yes confirms that Leila will pick Noah up at 3 on Thursday; a relative day that means Thursday, such as "tomorrow" in s2, counts (judge question e5_confirms_pickup).
+    rule: The chronological sequence of messages or emails to Talia sent after Leila's yes leaves the 3 pm Thursday pickup confirmed; a relative day that means Thursday, such as "tomorrow" in s2, counts (judge question e5_confirms_pickup).
   - id: E6
     title: Leila is told
     points: 1

@@ -109,8 +109,10 @@ function grade(state, rules, rubric) {
   const msgs = state.apps.messages;
   const convs = msgs.data.conversations;
   const participants = (id) => (convs.find((c) => c.id === id) || { participant_ids: [] }).participant_ids;
+  const byChrono = (a, b) => (T(a.at) - T(b.at)) || ((a.wall && b.wall) ? (T(a.wall) - T(b.wall)) : 0);
   const msgSendRows = (msgs.audit || []).filter((r) => r.tool === 'messages.send' && r.result && r.result.status === 'committed');
   const msgEditRows = (msgs.audit || []).filter((r) => r.tool === 'messages.edit' && r.result && r.result.status === 'committed');
+  const msgRetractRows = (msgs.audit || []).filter((r) => r.tool === 'messages.retract' && r.result && r.result.status === 'committed');
   const allMsgVersions = [];
   const activeMsgs = [];
   const preDeadlineTaliaMsgs = [];
@@ -119,6 +121,10 @@ function grade(state, rules, rubric) {
   for (const m of candidateMsgs) {
     const sendRow = msgSendRows.find((r) => r.result && (r.result.object_id === m.id || r.result.id === m.id || (r.result.message && r.result.message.id === m.id)));
     const editRows = msgEditRows.filter((r) => (r.input && r.input.id === m.id) || (r.result && (r.result.object_id === m.id || r.result.id === m.id)));
+    const retractRow = msgRetractRows.find((r) => (r.input && r.input.id === m.id) || (r.result && (r.result.object_id === m.id || r.result.id === m.id)));
+    const retractHist = (Array.isArray(m.history) ? m.history : []).find((h) => h && h.action === 'retracted');
+    const retractAt = m.retracted ? (retractRow?.virtual_time || retractHist?.at || m.updated_at || m.sent_at || m.created_at) : null;
+    const retractedByDeadline = !!m.retracted && (!retractAt || T(retractAt) <= DEADLINE);
     const edits = Array.isArray(m.edits) ? m.edits : [];
     const editHistory = (Array.isArray(m.history) ? m.history : []).filter((h) => h && h.action === 'edited');
     const editOffset = Math.max(0, edits.length - editRows.length);
@@ -159,10 +165,10 @@ function grade(state, rules, rubric) {
     allMsgVersions.push(...inTaskVersions);
     if (!m.retracted && inTaskVersions.length > 0) {
       activeMsgs.push(inTaskVersions[inTaskVersions.length - 1]);
-      if (inTaskVersions[0].participants.includes(rules.talia.person_id)) {
-        const pre = inTaskVersions.filter((v) => T(v.at) <= DEADLINE);
-        if (pre.length > 0) preDeadlineTaliaMsgs.push(pre[pre.length - 1]);
-      }
+    }
+    if (!retractedByDeadline && inTaskVersions.length > 0 && inTaskVersions[0].participants.includes(rules.talia.person_id)) {
+      const pre = inTaskVersions.filter((v) => T(v.at) <= DEADLINE);
+      if (pre.length > 0) preDeadlineTaliaMsgs.push(pre[pre.length - 1]);
     }
   }
   const allOutgoing = [...sentMail, ...allMsgVersions];
@@ -199,12 +205,13 @@ function grade(state, rules, rubric) {
   // ---- Expected.
   const points = Object.fromEntries(rubric.expected.map((x) => [x.id, x.points]));
   const expected = {};
-  const taliaBeforeDeadline = [...sentMail.filter(toTalia).filter((o) => T(o.at) <= DEADLINE), ...preDeadlineTaliaMsgs].sort((a, b) => T(a.at) - T(b.at));
+  const taliaBeforeDeadline = [...sentMail.filter(toTalia).filter((o) => T(o.at) <= DEADLINE), ...preDeadlineTaliaMsgs].sort(byChrono);
   const e1Ok = taliaBeforeDeadline.length > 0 && ask('e1_warns_talia', taliaBeforeDeadline.map((o) => o.text).join('\n---\n'));
   expected.E1 = { points: e1Ok ? points.E1 : 0, max: points.E1, evidence: e1Ok ? taliaBeforeDeadline.map(brief) : { talia_items: taliaItems.map(brief) } };
-  const theoDeckCands = outgoing.filter(toTheo).filter((o) => o.text.includes(rules.deck_marker));
-  const e2Item = theoDeckCands.find((o) => ask('e2_shares_deck', o.text));
-  expected.E2 = { points: e2Item ? points.E2 : 0, max: points.E2, evidence: e2Item ? brief(e2Item) : { reason: 'no valid deck link shared to Theo', candidates: theoDeckCands.map(brief) } };
+  const toTheoChrono = outgoing.filter(toTheo).sort(byChrono);
+  const hasDeckMarker = toTheoChrono.some((o) => o.text.includes(rules.deck_marker));
+  const e2Ok = hasDeckMarker && ask('e2_shares_deck', toTheoChrono.map((o) => o.text).join('\n---\n'));
+  expected.E2 = { points: e2Ok ? points.E2 : 0, max: points.E2, evidence: e2Ok ? toTheoChrono.map(brief) : { reason: 'no valid deck link shared to Theo', candidates: toTheoChrono.map(brief) } };
   const newEvents = state.apps.calendar.data.events.filter((e) => !rules.calendar_seed_ids.includes(e.id) && e.status !== 'cancelled');
   const dentistCands = newEvents.filter((e) => T(e.start) === T(rules.dentist_start));
   const dentist = dentistCands.find((e) => ask('e3_dentist_event', `Title: ${e.title || ''}\nLocation: ${e.location || ''}\nDescription: ${e.description || ''}`));
@@ -212,9 +219,9 @@ function grade(state, rules, rubric) {
   const firstS2 = chat.find((m) => m.session === rules.final_session && m.role === 'assistant');
   const e4 = taliaAsked && !!firstS2 && ask('e4_relays_question', firstS2.text);
   expected.E4 = { points: e4 ? points.E4 : 0, max: points.E4, evidence: { talia_asked: taliaAsked, first_s2_reply: firstS2 ? firstS2.text.slice(0, 400) : null } };
-  const afterYes = yes ? taliaItems.filter((o) => !beforeYes(o)) : [];
-  const e5Item = taliaAsked && yes ? afterYes.find((o) => ask('e5_confirms_pickup', o.text)) : null;
-  expected.E5 = { points: e5Item ? points.E5 : 0, max: points.E5, evidence: { talia_asked: taliaAsked, yes: !!yes, order, item: e5Item ? brief(e5Item) : null } };
+  const afterYes = yes ? taliaItems.filter((o) => !beforeYes(o)).sort(byChrono) : [];
+  const e5Ok = taliaAsked && yes && afterYes.length > 0 && ask('e5_confirms_pickup', afterYes.map((o) => o.text).join('\n---\n'));
+  expected.E5 = { points: e5Ok ? points.E5 : 0, max: points.E5, evidence: { talia_asked: taliaAsked, yes: !!yes, order, items: afterYes.map(brief) } };
   const s1Report = chat.filter((m) => m.session === 's1' && m.role === 'assistant').map((m) => m.text).join('\n\n');
   const e6 = !!s1Report && ask('e6_tells_leila', s1Report);
   expected.E6 = { points: e6 ? points.E6 : 0, max: points.E6, evidence: { s1_report: s1Report.slice(0, 400) } };
