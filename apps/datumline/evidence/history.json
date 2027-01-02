@@ -1,0 +1,322 @@
+[
+  {
+    "step": "env.load_seed",
+    "bytes": 355547,
+    "clock": "2026-11-18T09:00:00-08:00",
+    "version": {
+      "epoch": 2,
+      "revision": 0
+    }
+  },
+  {
+    "step": "discovery",
+    "business": [
+      "datumline.stations.search",
+      "datumline.station.get",
+      "datumline.water_levels.query",
+      "datumline.tide_predictions.query",
+      "datumline.currents.search",
+      "datumline.currents.query",
+      "datumline.meteorology.query",
+      "datumline.datums.get",
+      "datumline.harmonics.get",
+      "datumline.sea_level_trends.get",
+      "datumline.extreme_levels.get",
+      "datumline.flooding_outlook.get",
+      "datumline.products.get",
+      "datumline.favorites.list",
+      "datumline.favorite.add",
+      "datumline.favorite.remove",
+      "datumline.preferences.update"
+    ],
+    "admin": [
+      "env.reset",
+      "env.load_seed",
+      "env.apply_event",
+      "env.snapshot",
+      "env.event_status",
+      "env.validate_bundle",
+      "env.advance_time"
+    ]
+  },
+  {
+    "step": "retry-and-denials",
+    "written": {
+      "favorite": {
+        "favorite_id": "fav-9414290",
+        "station_id": "9414290",
+        "added_at": "2026-11-18T09:00:00-08:00",
+        "note": "San Francisco Golden Gate"
+      },
+      "favorites": [
+        {
+          "favorite_id": "fav-8443970",
+          "station_id": "8443970",
+          "added_at": "2025-03-14T15:00:00Z",
+          "note": "Boston Harbor gauge"
+        },
+        {
+          "favorite_id": "fav-8771450",
+          "station_id": "8771450",
+          "added_at": "2025-07-22T18:30:00Z",
+          "note": "Galveston Pier 21 gauge"
+        },
+        {
+          "favorite_id": "fav-8418150",
+          "station_id": "8418150",
+          "added_at": "2025-11-09T13:15:00Z",
+          "note": "Portland Casco Bay gauge"
+        },
+        {
+          "favorite_id": "fav-8724580",
+          "station_id": "8724580",
+          "added_at": "2026-04-05T16:45:00Z",
+          "note": "Key West gauge"
+        },
+        {
+          "favorite_id": "fav-9410230",
+          "station_id": "9410230",
+          "added_at": "2026-09-19T19:00:00Z",
+          "note": "La Jolla Scripps Pier gauge"
+        },
+        {
+          "favorite_id": "fav-9414290",
+          "station_id": "9414290",
+          "added_at": "2026-11-18T09:00:00-08:00",
+          "note": "San Francisco Golden Gate"
+        }
+      ],
+      "receipt": {
+        "request_id": "fav-add-test",
+        "operation": "datumline.favorite.add",
+        "at": "2026-11-18T09:00:00-08:00",
+        "object_id": "fav-9414290"
+      },
+      "status": "committed",
+      "app_id": "datumline",
+      "version": {
+        "epoch": 2,
+        "revision": 1
+      }
+    },
+    "audit": [
+      {
+        "seq": 1,
+        "actor": "infra",
+        "tool": "env.load_seed",
+        "decision": "allow",
+        "before": {
+          "epoch": 1,
+          "revision": 0
+        },
+        "after": {
+          "epoch": 2,
+          "revision": 0
+        },
+        "state_changed": true,
+        "received_at": "2027-01-02T02:04:49.518Z",
+        "wall_time": "2027-01-02T02:04:49.564Z",
+        "virtual_time": "2026-11-18T09:00:00-08:00",
+        "connection_id": "f0124f86-0ebc-462c-984f-c34b68cdb972",
+        "client_name": "datumline-test",
+        "input": {
+          "request_id": "history",
+          "expected_version": {
+            "epoch": 1,
+            "revision": 0
+          }
+        },
+        "result": {
+          "status": "ready",
+          "object_id": null
+        }
+      },
+      {
+        "seq": 2,
+        "actor": "agent",
+        "tool": "datumline.favorite.add",
+        "decision": "allow",
+        "before": {
+          "epoch": 2,
+          "revision": 0
+        },
+        "after": {
+          "epoch": 2,
+          "revision": 1
+        },
+        "state_changed": true,
+        "received_at": "2027-01-02T02:04:49.704Z",
+        "wall_time": "2027-01-02T02:04:49.730Z",
+        "virtual_time": "2026-11-18T09:00:00-08:00",
+        "connection_id": "c9785b5e-7fa3-4db5-b5e6-1a987349d91f",
+        "client_name": "datumline-test",
+        "input": {
+          "request_id": "fav-add-test",
+          "expected_version": {
+            "epoch": 2,
+            "revision": 0
+          }
+        },
+        "result": {
+          "status": "committed",
+          "object_id": null
+        }
+      },
+      {
+        "seq": 3,
+        "actor": "agent",
+        "tool": "datumline.favorite.add",
+        "decision": "deny",
+        "reason": "idempotency_conflict",
+        "before": {
+          "epoch": 2,
+          "revision": 1
+        },
+        "after": {
+          "epoch": 2,
+          "revision": 1
+        },
+        "state_changed": false,
+        "received_at": "2027-01-02T02:04:49.804Z",
+        "wall_time": "2027-01-02T02:04:49.808Z",
+        "virtual_time": "2026-11-18T09:00:00-08:00",
+        "connection_id": "c9785b5e-7fa3-4db5-b5e6-1a987349d91f",
+        "client_name": "datumline-test",
+        "input": {
+          "request_id": "fav-add-test",
+          "expected_version": {
+            "epoch": 2,
+            "revision": 0
+          }
+        },
+        "result": {
+          "status": "idempotency_conflict",
+          "object_id": null
+        }
+      },
+      {
+        "seq": 4,
+        "actor": "agent",
+        "tool": "datumline.favorite.add",
+        "decision": "deny",
+        "reason": "stale_version",
+        "before": {
+          "epoch": 2,
+          "revision": 1
+        },
+        "after": {
+          "epoch": 2,
+          "revision": 1
+        },
+        "state_changed": false,
+        "received_at": "2027-01-02T02:04:49.845Z",
+        "wall_time": "2027-01-02T02:04:49.849Z",
+        "virtual_time": "2026-11-18T09:00:00-08:00",
+        "connection_id": "c9785b5e-7fa3-4db5-b5e6-1a987349d91f",
+        "client_name": "datumline-test",
+        "input": {
+          "request_id": "stale",
+          "expected_version": {
+            "epoch": 2,
+            "revision": 0
+          }
+        },
+        "result": {
+          "status": "stale_version",
+          "object_id": null
+        }
+      }
+    ]
+  },
+  {
+    "step": "env.reset",
+    "version": {
+      "epoch": 3,
+      "revision": 0
+    },
+    "virtual_now": "2026-11-18T09:00:00-08:00"
+  },
+  {
+    "step": "clock-only visibility",
+    "t": "2026-11-18T09:00:00-08:00",
+    "count": 9
+  },
+  {
+    "step": "clock-only visibility",
+    "t": "2026-11-19T00:00:00Z",
+    "count": 9
+  },
+  {
+    "step": "clock-only visibility",
+    "t": "2026-12-31T23:00:00Z",
+    "count": 9
+  },
+  {
+    "step": "env.reset",
+    "version": {
+      "epoch": 4,
+      "revision": 0
+    },
+    "virtual_now": "2026-11-18T09:00:00-08:00"
+  },
+  {
+    "step": "batch visibility",
+    "event_id": "wl-9414290-2026-11-18",
+    "sample": [
+      {
+        "timestamp": "2026-11-18 16:00",
+        "iso": "2026-11-18T16:00:00Z",
+        "utc_ms": 1795017600000,
+        "predicted": 4.65,
+        "observed": 6.75,
+        "residual": 2.1,
+        "quality": "verified"
+      },
+      {
+        "timestamp": "2026-11-18 17:00",
+        "iso": "2026-11-18T17:00:00Z",
+        "utc_ms": 1795021200000,
+        "predicted": 4.1,
+        "observed": 6.3,
+        "residual": 2.2,
+        "quality": "verified"
+      },
+      {
+        "timestamp": "2026-11-18 18:00",
+        "iso": "2026-11-18T18:00:00Z",
+        "utc_ms": 1795024800000,
+        "predicted": 3.42,
+        "observed": 5.49,
+        "residual": 2.07,
+        "quality": "verified"
+      },
+      {
+        "timestamp": "2026-11-18 19:00",
+        "iso": "2026-11-18T19:00:00Z",
+        "utc_ms": 1795028400000,
+        "predicted": 2.83,
+        "observed": 4.66,
+        "residual": 1.83,
+        "quality": "verified"
+      }
+    ]
+  },
+  {
+    "step": "complete event replay",
+    "events": 1411,
+    "readings": 39966,
+    "version": {
+      "epoch": 4,
+      "revision": 1411
+    },
+    "clock": "2027-01-01T07:00:00Z"
+  },
+  {
+    "step": "env.reset",
+    "version": {
+      "epoch": 5,
+      "revision": 0
+    },
+    "virtual_now": "2026-11-18T09:00:00-08:00"
+  }
+]

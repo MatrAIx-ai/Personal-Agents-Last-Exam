@@ -1,0 +1,242 @@
+{
+  "type": "object",
+  "properties": {
+    "account_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "owner_person_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "account": {
+      "type": "object",
+      "properties": {
+        "preferred_datum": {
+          "enum": [
+            "MLLW",
+            "MHHW",
+            "MHW",
+            "MTL",
+            "MSL",
+            "MLW",
+            "STND",
+            "NAVD88"
+          ]
+        },
+        "units": {
+          "enum": [
+            "standard",
+            "metric"
+          ]
+        },
+        "time_zone_pref": {
+          "enum": [
+            "GMT",
+            "LST",
+            "LST_LDT"
+          ]
+        },
+        "clock_format": {
+          "enum": [
+            "12h",
+            "24h"
+          ]
+        },
+        "auto_refresh": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "preferred_datum",
+        "units",
+        "time_zone_pref",
+        "clock_format",
+        "auto_refresh"
+      ],
+      "additionalProperties": false
+    },
+    "favorites": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "favorite_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "station_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "added_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 240
+          }
+        },
+        "required": [
+          "favorite_id",
+          "station_id",
+          "added_at"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "station_overrides": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "sensor_status": {
+            "enum": [
+              "operational",
+              "degraded"
+            ]
+          },
+          "notice": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "sensor_status"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "readings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "station_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "observed_ft": {
+            "type": "number"
+          },
+          "quality": {
+            "enum": [
+              "verified",
+              "preliminary",
+              "synthetic"
+            ]
+          }
+        },
+        "required": [
+          "station_id",
+          "timestamp",
+          "observed_ft",
+          "quality"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "met_readings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "station_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "wind_speed_kn": {
+            "anyOf": [
+              { "type": "number" },
+              { "type": "null" }
+            ]
+          },
+          "wind_dir_deg": {
+            "anyOf": [
+              { "type": "number" },
+              { "type": "null" }
+            ]
+          },
+          "wind_dir_cardinal": {
+            "anyOf": [
+              { "type": "string", "maxLength": 8 },
+              { "type": "null" }
+            ]
+          },
+          "wind_gust_kn": {
+            "anyOf": [
+              { "type": "number" },
+              { "type": "null" }
+            ]
+          },
+          "air_temp_f": {
+            "anyOf": [
+              { "type": "number" },
+              { "type": "null" }
+            ]
+          },
+          "water_temp_f": {
+            "anyOf": [
+              { "type": "number" },
+              { "type": "null" }
+            ]
+          },
+          "air_pressure_mb": {
+            "anyOf": [
+              { "type": "number" },
+              { "type": "null" }
+            ]
+          },
+          "conductivity_ms": {
+            "anyOf": [
+              { "type": "number" },
+              { "type": "null" }
+            ]
+          },
+          "quality": {
+            "enum": [
+              "verified",
+              "preliminary",
+              "synthetic"
+            ]
+          }
+        },
+        "required": [
+          "station_id",
+          "timestamp",
+          "quality"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "account_id",
+    "owner_person_id",
+    "account",
+    "favorites",
+    "station_overrides",
+    "readings",
+    "met_readings"
+  ],
+  "additionalProperties": false
+}

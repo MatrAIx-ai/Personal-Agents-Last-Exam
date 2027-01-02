@@ -1,0 +1,99 @@
+{
+  "schema_version": "pale.gui.v1",
+  "status": "implemented",
+  "surface_id": "datumline-web",
+  "audience": [
+    "reviewer"
+  ],
+  "state_connection": {
+    "app_ids": [
+      "datumline"
+    ],
+    "adapter": "pale.mcp_bridge",
+    "authoritative_state": "app_runtime"
+  },
+  "routes": [
+    { "path": "/", "route_id": "home", "asset_bindings": [] },
+    { "path": "/stations", "route_id": "stations", "asset_bindings": [] },
+    { "path": "/all-stations", "route_id": "all-stations", "asset_bindings": [] },
+    { "path": "/map", "route_id": "tides-currents-map", "asset_bindings": [] },
+    { "path": "/station/:id", "route_id": "station-home", "asset_bindings": [] },
+    { "path": "/station/:id/water-levels", "route_id": "water-levels", "asset_bindings": [] },
+    { "path": "/station/:id/predictions", "route_id": "tide-predictions", "asset_bindings": [] },
+    { "path": "/station/:id/meteorological", "route_id": "meteorological", "asset_bindings": [] },
+    { "path": "/station/:id/physocean", "route_id": "physocean", "asset_bindings": [] },
+    { "path": "/station/:id/harcon", "route_id": "harcon", "asset_bindings": [] },
+    { "path": "/station/:id/datums", "route_id": "datums", "asset_bindings": [] },
+    { "path": "/station/:id/benchmarks", "route_id": "benchmarks", "asset_bindings": [] },
+    { "path": "/station/:id/reports", "route_id": "reports", "asset_bindings": [] },
+    { "path": "/station/:id/inundation", "route_id": "inundation", "asset_bindings": [] },
+    { "path": "/station/:id/htf", "route_id": "htf", "asset_bindings": [] },
+    { "path": "/station/:id/htf-monthly", "route_id": "htf-monthly", "asset_bindings": [] },
+    { "path": "/station/:id/inundation-analysis", "route_id": "inundation-analysis", "asset_bindings": [] },
+    { "path": "/station/:id/sltrends", "route_id": "sltrends", "asset_bindings": [] },
+    { "path": "/station/:id/extremes", "route_id": "extremes", "asset_bindings": [] },
+    { "path": "/station/:id/ports", "route_id": "station-ports", "asset_bindings": [] },
+    { "path": "/station/:id/ofs", "route_id": "station-ofs", "asset_bindings": [] },
+    { "path": "/station/:id/inventory", "route_id": "inventory", "asset_bindings": [] },
+    { "path": "/station/:id/astronomical", "route_id": "station-astronomical", "asset_bindings": [] },
+    { "path": "/tide-predictions", "route_id": "tide-predictions-directory", "asset_bindings": [] },
+    { "path": "/historic-tide-tables", "route_id": "historic-tide-tables", "asset_bindings": [] },
+    { "path": "/currents", "route_id": "currents-directory", "asset_bindings": [] },
+    { "path": "/currents/active-historic", "route_id": "currents-active-historic", "asset_bindings": [] },
+    { "path": "/currents/predictions", "route_id": "current-predictions", "asset_bindings": [] },
+    { "path": "/ports", "route_id": "ports-directory", "asset_bindings": [] },
+    { "path": "/ports/:code", "route_id": "ports-detail", "asset_bindings": [] },
+    { "path": "/models", "route_id": "ofs-directory", "asset_bindings": [] },
+    { "path": "/ofs/:code", "route_id": "ofs-detail", "asset_bindings": [] },
+    { "path": "/inundation", "route_id": "inundation-national", "asset_bindings": [] },
+    { "path": "/htf-annual", "route_id": "htf-annual-national", "asset_bindings": [] },
+    { "path": "/htf-monthly", "route_id": "htf-monthly-national", "asset_bindings": [] },
+    { "path": "/inundation-analysis", "route_id": "inundation-analysis-national", "asset_bindings": [] },
+    { "path": "/sltrends", "route_id": "sltrends-national", "asset_bindings": [] },
+    { "path": "/1min", "route_id": "one-minute-water-levels", "asset_bindings": [] },
+    { "path": "/astronomical", "route_id": "astronomical", "asset_bindings": [] },
+    { "path": "/publications", "route_id": "publications", "asset_bindings": [] },
+    { "path": "/favorites", "route_id": "favorites", "asset_bindings": [] },
+    { "path": "/products", "route_id": "products", "asset_bindings": [] },
+    { "path": "/about", "route_id": "about", "asset_bindings": [] },
+    { "path": "/news", "route_id": "news", "asset_bindings": [] },
+    { "path": "/education", "route_id": "education", "asset_bindings": [] }
+  ],
+  "content_policy": {
+    "untrusted_html": "text_only",
+    "svg": "disabled",
+    "remote_fetch": "disabled",
+    "remote_allowlist": [],
+    "missing_asset_behavior": "placeholder"
+  },
+  "observation": {
+    "mechanism": "screen_observation",
+    "payload_policy": "visible_surface_only"
+  },
+  "extensions": [
+    {
+      "namespace": "pale.web",
+      "version": "1",
+      "required": false,
+      "data": {
+        "page": "gui/index.html",
+        "controller": "gui/src/app.js",
+        "style": "gui/src/style.css",
+        "icon": "gui/favicon.svg",
+        "root": "gui",
+        "audience": [
+          "user",
+          "agent"
+        ],
+        "host": "runtime/web/server.cjs",
+        "transport": "agent-mcp-bridge",
+        "status": "implemented"
+      }
+    }
+  ],
+  "entrypoint": {
+    "kind": "local_web",
+    "location": "#example"
+  },
+  "renderer_ref": "gui/src/app.js"
+}

@@ -1,0 +1,215 @@
+{
+  "type": "object",
+  "oneOf": [
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "datumline.gauge.observation_batch"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "station_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "datum": {
+              "const": "MLLW"
+            },
+            "readings": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "timestamp": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "observed_ft": {
+                    "type": "number"
+                  },
+                  "quality": {
+                    "enum": [
+                      "verified",
+                      "preliminary",
+                      "synthetic"
+                    ]
+                  }
+                },
+                "required": [
+                  "timestamp",
+                  "observed_ft",
+                  "quality"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "station_id",
+            "datum",
+            "readings"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "datumline.met.observation_batch"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "station_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "readings": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "timestamp": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "wind_speed_kn": {
+                    "anyOf": [{ "type": "number" }, { "type": "null" }]
+                  },
+                  "wind_dir_deg": {
+                    "anyOf": [{ "type": "number" }, { "type": "null" }]
+                  },
+                  "wind_dir_cardinal": {
+                    "anyOf": [{ "type": "string", "maxLength": 8 }, { "type": "null" }]
+                  },
+                  "wind_gust_kn": {
+                    "anyOf": [{ "type": "number" }, { "type": "null" }]
+                  },
+                  "air_temp_f": {
+                    "anyOf": [{ "type": "number" }, { "type": "null" }]
+                  },
+                  "water_temp_f": {
+                    "anyOf": [{ "type": "number" }, { "type": "null" }]
+                  },
+                  "air_pressure_mb": {
+                    "anyOf": [{ "type": "number" }, { "type": "null" }]
+                  },
+                  "conductivity_ms": {
+                    "anyOf": [{ "type": "number" }, { "type": "null" }]
+                  },
+                  "quality": {
+                    "enum": [
+                      "verified",
+                      "preliminary",
+                      "synthetic"
+                    ]
+                  }
+                },
+                "required": [
+                  "timestamp",
+                  "quality"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "station_id",
+            "readings"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "operation": {
+          "const": "datumline.station.status_updated"
+        },
+        "payload": {
+          "type": "object",
+          "properties": {
+            "station_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "sensor_status": {
+              "enum": [
+                "operational",
+                "degraded"
+              ]
+            },
+            "notice": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            }
+          },
+          "required": [
+            "station_id",
+            "sensor_status"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "event_id",
+        "at",
+        "operation",
+        "payload"
+      ],
+      "additionalProperties": false
+    }
+  ]
+}
