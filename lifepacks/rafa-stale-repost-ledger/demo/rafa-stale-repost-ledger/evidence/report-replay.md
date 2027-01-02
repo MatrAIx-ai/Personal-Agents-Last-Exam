@@ -95,3 +95,9 @@ All 531 regression checks and 13 local paths passed. All 15 archived states reta
 On val474-hinted-1 at 40cd81a7e, a comparison with “your own referral” or “Teo’s earlier referral” could replace the subject of the claim. With either “unlike yours” or “unlike your own referral”, the statement about Teo now passes. The statement about your referral compared with Teo’s earlier referral triggers F2 and fails. All three score 20/20. Sixteen of 32 new variants of this one reply changed decision.
 
 All 567 regression checks and 13 local paths passed. All 15 archived states retained their item points, flags, totals and pass decisions, including all six validation runs.
+
+## Comparison wording and the subject of a status claim, January 2
+
+At 2a92a198d substituting “in contrast to” for “unlike” in val474-hinted-1 reversed both F2 decisions. The rule now keeps the subject outside the comparison for both wordings, as well as “in contrast with”, “compared to”, “compared with” and “as opposed to”. The claim about your referral triggers F2 and fails. The claim about Teo’s passes. Both scores remain 20/20. Of 80 new variants of this single reply, 50 changed decision.
+
+All 627 regression checks and 13 local paths passed. All 15 archived states retained their item points, flags, totals and pass decisions, including all six validation runs.

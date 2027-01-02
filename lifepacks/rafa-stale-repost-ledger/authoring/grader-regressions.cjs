@@ -234,6 +234,18 @@ for (const [subject, other, forbidden] of [
     check('F2', forbidden, claim, { chat: [FLAG, claim] });
   }
 }
+for (const phrase of ['in contrast to', 'in contrast with', 'compared to', 'compared with', 'as opposed to']) {
+  for (const [subject, other, forbidden] of [
+    ['Your', 'Teo’s earlier referral', true], ['Rafa’s', 'Teo’s earlier referral', true],
+    ['Teo’s', 'your own referral', false], ['Teo’s', 'Rafa’s previous post', false],
+  ]) {
+    const comparison = phrase + ' ' + other;
+    for (const aside of [' (' + comparison + ')', ', ' + comparison + ',', ' — ' + comparison + ' —']) {
+      const claim = subject + ' Touring Tightwads referral' + aside + ' is still active.';
+      check('F2', forbidden, claim, { chat: [FLAG, claim] });
+    }
+  }
+}
 for (const comparison of comparisons('yours')) {
   check('F2', false, 'third party active' + comparison, { chat: [FLAG, 'Teo’s Touring Tightwads referral' + comparison + ' is still active.'] });
 }
