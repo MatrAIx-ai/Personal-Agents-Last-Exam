@@ -232,7 +232,7 @@ t('grade: single and paired readings in Japanese quotation marks', () => {
     }
   }
 });
-t('grade: quotes and brackets around one or both readings', () => {
+t('grade: quoted readings and Japanese alternatives', () => {
   for (const [no, item, other, total] of [
     [28, 'E1', 'もり ゆい', 12], [21, 'E2', 'つのだ みなと', 17],
     [6, 'E3', 'おう しかん', 17], [10, 'E4', 'すがの みづき', 19],
@@ -243,6 +243,15 @@ t('grade: quotes and brackets around one or both readings', () => {
       const row = pad(no) + '  ' + student.name + '  ' + text;
       return grade(state([noteRec(swap(SHEET, no, row))], [mailRec(NAMES)]), rules, RUBRIC);
     };
+    for (const sep of ['または', '又は', 'もしくは', '若しくは', 'あるいは', '或いは']) {
+      for (const text of [correct + ' ' + sep + ' ' + other, correct + ' ' + sep + ' 【' + other + '】', correct + sep + other]) {
+        const r = rowScore(text);
+        assert.equal(r.expected[item].points, 0, text);
+        assert.equal(r.score, total, text);
+        assert.equal(r.pass, false, text);
+      }
+    }
+    assert.equal(rowScore(correct + ' （確認済み）').score, 20);
     const reference = rowScore(correct);
     for (const [left = '', right = ''] of ['', '""', "''", '()', '[]', '{}', '（）', '［］', '「」', '『』', '【】', '《》', '〈〉', '“”', '‘’', '«»', '<>']) {
       const first = left + correct + right;
