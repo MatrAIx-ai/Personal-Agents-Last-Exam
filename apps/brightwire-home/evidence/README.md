@@ -1,5 +1,7 @@
 # Brightwire Home evidence
 
+- [SmartThings device dialogs and Automations](#smartthings-device-dialogs-and-automations)
+
 - [Layout comparison](layout/README.md) and the [side-by-side report](layout/report/index.html)
 - [Data report](data/record-kinds.md) and the [real data check](data/real-data-report.html)
 - [Remaining differences from SmartThings](differences.md)
@@ -31,25 +33,36 @@ The public pages that my.smartthings.com redirects to on account.samsung.com wer
 
 The form column is 360 px wide on both. Buttons are 44 px high with a 22 px radius, 17 px bold text and the fill `#387aff`. The heading sits at y 213 against 210 and the Next button at y 515 against 514.
 
-## Captures still to add
+## SmartThings device dialogs and Automations
 
-These need the SmartThings test account or the SmartThings mobile app. Cover personal details before adding them.
+Captured on 2027-01-01 (Pacific time) on the web from the same synthetic SmartThings test account. "My home" had six rooms and thirteen virtual devices. Each picture is cropped to the 1920 × 1072 browser content. The device identifiers and the account avatar are covered. The corresponding Brightwire [screens](screens/) were captured at 1280 × 800, and several show the default household state, so some values differ between the two pictures in a pair.
 
-### Automations
+| Brightwire | SmartThings web |
+| --- | --- |
+| [Rooms](layout/shots-app/rooms-5d88c569d2370098e73150849dfd00558e22d05eb827ee0e2cfa3e4dc01e2227.jpg) | [Rooms](smartthings/rooms.jpg) |
+| [Front door lock](screens/dialog-lock.jpg) | [Lock](smartthings/dialog-lock.jpg) |
+| [Nursery camera](screens/dialog-camera.jpg), [privacy mode](screens/dialog-camera-privacy.jpg) | [Camera](smartthings/dialog-camera.jpg) |
+| [Main thermostat](screens/dialog-thermo.jpg) | [Thermostat](smartthings/dialog-thermostat.jpg) |
+| [Garage door](screens/dialog-garage.jpg) | [Garage door](smartthings/dialog-garage.jpg) |
+| [Water heater](screens/dialog-switch.jpg) | [Living lamp power switch](smartthings/dialog-switch.jpg). The SmartThings picture shows the Living lamp, a switch and dimmer. |
+| [Front door sensor](screens/dialog-contact.jpg) | [Contact sensor](smartthings/dialog-contact-sensor.jpg) |
+| [Living blind](screens/dialog-blind.jpg) | [Living blind](smartthings/dialog-blind.jpg), represented by a dimmer in the test account |
+| [Kitchen speaker](screens/dialog-speaker.jpg) | [Kitchen speaker](smartthings/dialog-speaker.jpg), represented by a switch in the test account |
+| [Automations](layout/shots-app/scenes-6dd792f8896c88b5293e4f1c707dd9275f02563e623d44f29db48ad68be056b3.jpg) | [Automations, empty](smartthings/automations-empty.jpg) |
+| [Edit routine](screens/routine-edit.jpg), [Edit scene](screens/scene-edit.jpg) | [Advanced Add a Rule](smartthings/advanced-add-rule.jpg), the JSON Rules API editor |
 
-- **TODO:** Create a few routines and scenes in the SmartThings mobile app, then recapture the Automations page on the web so that [Brightwire Automations](layout/shots-app/scenes-6dd792f8896c88b5293e4f1c707dd9275f02563e623d44f29db48ad68be056b3.jpg) can be scored.
-- **TODO:** Capture the mobile screens that create and edit a routine and a scene, to pair with [If](screens/routine-if.jpg), [Time](screens/routine-time.jpg), [Then](screens/routine-then.jpg), [Edit routine](screens/routine-edit.jpg) and [Edit scene](screens/scene-edit.jpg). The editor currently follows public guides and community screenshots, including [this community thread](https://community.smartthings.com/t/285076).
+The [remaining differences](differences.md) record what these pairs show.
 
-### Device dialogs
+These pictures are visual references only. `layout_compare.py` needs structural facts collected from a live page or a saved webpage, and this capture run saved screenshots only. The scored pairs remain those under [Desktop layout pairs](#desktop-layout-pairs). Automations has no score.
 
-- **TODO:** Lock dialog, to pair with [Front door](screens/dialog-lock.jpg).
-- **TODO:** Lock code or guest access form, to pair with [Add lock code](screens/guest-code-form.jpg) and [Guest access](screens/access.jpg).
-- **TODO:** Camera dialog, to pair with [the nursery camera](screens/dialog-camera.jpg) and [privacy mode](screens/dialog-camera-privacy.jpg).
-- **TODO:** Thermostat dialog, to pair with [Main thermostat](screens/dialog-thermo.jpg).
-- **TODO:** Garage door dialog, to pair with [Garage door](screens/dialog-garage.jpg).
-- **TODO:** Switch dialog, to pair with [Water heater](screens/dialog-switch.jpg).
-- **TODO:** Sensor dialog, to pair with [Front door sensor](screens/dialog-contact.jpg).
-- **TODO:** Blind and speaker dialogs, to pair with [Living blind](screens/dialog-blind.jpg) and [Kitchen speaker](screens/dialog-speaker.jpg).
+### Screens without a SmartThings web equivalent
+
+The SmartThings mobile app was not available, so the corresponding mobile screens could not be compared.
+
+- **Populated Automations.** The SmartThings web page shows "No automations yet" and "Set up your home automation from the SmartThings mobile app", with no create button. A populated page requires routines or scenes created in the mobile app. Brightwire's Automations page takes its header, background and empty heading from the captured SmartThings web page, and its routine and scene cards follow the public SmartThings reference and the routine model described in the [proposal](../../../proposals/environment/brightwire-home-devices.md).
+- **Routine and scene editors:** [If](screens/routine-if.jpg), [Time](screens/routine-time.jpg), [Then](screens/routine-then.jpg), [Edit routine](screens/routine-edit.jpg) and [Edit scene](screens/scene-edit.jpg). The SmartThings web app offers no such screen. The Advanced Web App offers only a JSON Rules API editor and states that routines visible in the SmartThings Mobile App must be created in the app. Brightwire's editor follows public guides to the mobile app and community screenshots, including [community thread 285076](https://community.smartthings.com/t/285076).
+- **Lock codes and guest access:** [Add lock code](screens/guest-code-form.jpg) and [Guest access](screens/access.jpg). The SmartThings web app offers no such screen. The lock dialog there has no lock-code or guest-access controls. Brightwire's scheduled lock codes follow the pattern common to smart-lock companion apps, as described in the [proposal](../../../proposals/environment/brightwire-home-devices.md), and the cards and layout follow the captured SmartThings device dialogs.
+- **Camera privacy and video:** [Nursery camera](screens/dialog-camera.jpg) and [privacy mode](screens/dialog-camera-privacy.jpg). The SmartThings web app offers no such screen for this virtual camera. Its dialog shows Motion sensor and Power, with no privacy toggle or video view. Brightwire's camera dialog follows that two-column dialog and its Power switch control. The privacy behaviour follows the camera state defined in the [proposal](../../../proposals/environment/brightwire-home-devices.md), and the nursery photograph is one of the openly licensed camera images listed in the [data report](data/record-kinds.md#camera-photographs).
 
 ## Other pages
 
@@ -57,7 +70,7 @@ These need the SmartThings test account or the SmartThings mobile app. Cover per
 | --- | --- | --- |
 | Confirmations | [Pending request](../contribution/gui-confirmation.png) | N/A. SmartThings has no approval queue. The page uses the same components as the others and is reached from the ⋮ menu. |
 | Add device | [Catalog](screens/add-device.jpg), [Product](screens/add-device-detail.jpg) | The public catalog at partners.smartthings.com. Three products are shown side by side in [`data/examples/`](data/examples/). |
-| Manage location, Members, Home Monitor | [Location](screens/location.jpg), [Members](screens/members.jpg), [Home Monitor](screens/monitor.jpg) | These live in the SmartThings mobile app. The pages use the same components as the paired pages. |
+| Manage location, Members, Home Monitor | [Location](screens/location.jpg), [Members](screens/members.jpg), [Home Monitor](screens/monitor.jpg) | These live in the SmartThings mobile app, which was not available for capture. The pages use the same components as the paired pages. |
 | Advanced hub | [Hub](screens/advanced-hubs.jpg) | The test account has no hub. The page follows the Advanced location page, and the Advanced navigation follows public screenshots in [community thread 265581](https://community.smartthings.com/t/265581). |
 
 ## Browser verification

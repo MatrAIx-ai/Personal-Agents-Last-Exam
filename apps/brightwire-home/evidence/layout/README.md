@@ -1,6 +1,6 @@
 # Brightwire Home layout comparison
 
-The layout run of 2027-01-02 measured the Brightwire GUI against SmartThings facts and pictures captured on 2026-12-27 from the filled test account. It scored five desktop pairs at 1.00 each. Scenes is unscored because the account has no automations. The [evidence index](../README.md) lists the captures still to add.
+The layout run of 2027-01-02 measured the Brightwire GUI against SmartThings facts and pictures captured on 2026-12-27 from the filled test account. It scored five desktop pairs at 1.00 each. Scenes is unscored because the account has no automations. The [evidence index](../README.md#smartthings-device-dialogs-and-automations) also pairs eleven later SmartThings screenshots with Brightwire. Those screenshots have no structural facts, so they are visual references and have no layout scores. The later Automations screenshot is also empty, so Automations remains unscored.
 
 ## Reference capture
 

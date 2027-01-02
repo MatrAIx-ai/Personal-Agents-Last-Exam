@@ -442,7 +442,7 @@ examples/open.cjs         Opens the web app on a chosen seed
 gui/                      Web app, fonts, product pictures and camera views
 gui/src/view.js           Reviewer text
 assets/                   9 room icons, 3 floor plans, 6 camera snapshots, header mark
-evidence/                 Layout, sign-in and data evidence
+evidence/                 Layout, sign-in, SmartThings dialog and data evidence
 tests/business.test.cjs   Household tests, including tests/home-cases.cjs
 tests/runtime.test.cjs    Public runtime
 tests/mail-integration.test.cjs
@@ -460,3 +460,4 @@ Following the reviews of 2026-12-27 and 2027-01-01 on PR #86, Brightwire Home go
 - **A catalog of 3,299 real products** with per-model functions and one picture each, and **100 generated households**.
 - **Routine and scene editors** modelled on the SmartThings mobile app.
 - **Pages measured against SmartThings captures**, with a layout score of 1.00 on each of five pairs. See the [evidence](evidence/README.md) and the [remaining differences](evidence/differences.md).
+- **SmartThings web captures:** eleven further captures of Rooms, device dialogs, Automations and Advanced rules are paired with Brightwire in the [evidence index](evidence/README.md#smartthings-device-dialogs-and-automations), which also lists the screens the SmartThings web app does not offer.

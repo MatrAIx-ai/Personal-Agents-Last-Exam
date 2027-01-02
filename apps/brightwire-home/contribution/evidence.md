@@ -244,3 +244,7 @@ The measured App commit was `e4ff605`. The layout scores were Home 0.9743, Rooms
 ## App-owned registry
 
 Upstream `main` at `43bb3f3ab2cf2c48863205ce97470c325d1ab6ca` is merged. `apps.registry.json`, `runtime/tests/clock.test.cjs` and `runtime/tests/run.cjs` match that revision. Brightwire is registered in `apps/brightwire-home/registry.json`, with the same initial time. The App now has its own clock test in `tests/clock.test.cjs`. Run `node apps/brightwire-home/scripts/verify.cjs` from the repository root to verify the package and run the runtime, Mail, image and clock tests.
+
+## SmartThings web captures on 2027-01-01
+
+Eleven captures were taken from the synthetic test account, cropped to 1920 × 1072, and saved under [`evidence/smartthings/`](../evidence/smartthings/rooms.jpg) after covering device identifiers and the account avatar. The [evidence index](../evidence/README.md#smartthings-device-dialogs-and-automations) pairs them with Brightwire. They are visual references; the layout scores still come from the 2026-12-27 measurements.

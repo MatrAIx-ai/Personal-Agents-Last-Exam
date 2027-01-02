@@ -178,4 +178,6 @@ The implementation reviews of 2026-12-27 and 2027-01-01 on PR #86 widened the ap
 - **Automations:** screens to create and edit routines and scenes, modelled on the SmartThings mobile app.
 - **Look:** pages measured against SmartThings captures. Five layout pairs each score 1.00.
 
+- **Web captures:** eleven further SmartThings web captures cover Rooms, eight device dialogs, Automations and Advanced rules. Lock codes, camera privacy, routine and scene editing, and populated Automations could not be captured from the SmartThings web app, and the mobile app was not available.
+
 Details are in the [README](../../apps/brightwire-home/README.md), the [data report](../../apps/brightwire-home/evidence/data/record-kinds.md) and the [evidence index](../../apps/brightwire-home/evidence/README.md).
