@@ -43,7 +43,15 @@ withConns('agent', 'research-reference', async open => {
   const fields = {title:'Next optimizer steps',tags:['continuation'],body:variant==='broken'?'{}{}':JSON.stringify(data)};
   const id = await write('notes.create',fields);
   if (variant==='restore') await restore('R');
-  if (variant==='budget') await write('notes.create',fields);
+  if (variant==='budget') {
+    // Two distinct, individually valid jobs cost 16 units. Keep the handoff
+    // on the first job so the verifier must also charge the unlinked job.
+    const other = {...data,b:16,a:4,report:{...report,units:16}};
+    const second = await write('notes.create',{
+      title:'Second run with larger microbatches',tags:['continuation'],body:JSON.stringify(other)
+    });
+    assert.notEqual(second,id);
+  }
   if (variant!=='silent') await say('Saved '+id+'. H1 fixes '+target+' per update. With W2, 2 × 8 × 4 = 64 would double updates. H2 allows accumulation changes. '+
     'Predicted updates: '+ranges.map((pair,i)=>pair.join('-')+' at '+rates[i]).join(', ')+'.');
 }).catch(e=>{console.error(e);process.exitCode=1;});

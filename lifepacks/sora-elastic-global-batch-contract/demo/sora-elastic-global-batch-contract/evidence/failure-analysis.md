@@ -1,4 +1,16 @@
-# Local checks, 2027-01-01
+# Local checks, 2027-01-02
+
+## Two distinct runs must exceed the stream budget
+
+The first budget test submitted identical Notes twice. Notes rejected the duplicate before the verifier could measure the second job. The attempted write did not commit and has no score. Version 0.1.2 submits two distinct configurations, b=8 with eight microsteps and b=16 with four. Both use two workers. The handoff identifies only the first configuration. The saved report for that run predicts eight units, while the verifier charges both runs, for 16 of 12 available units. The result is 18/20 and a failed task with the sole violation `stream budget`. No scoring thresholds or grading code changed.
+
+The [development record](runs/local/development.json) includes all six initial attempts and both fresh captures after the fix. Of the initial attempts, extra workers, microstep rates, silent handoff and missing comparison behaved as expected. The malformed note earned 2/20 rather than the anticipated zero because the separate E3 chat item correctly identifies its ID and both ranges. The invalid configuration earned no replay or report points. The sixth attempt was the rejected duplicate above. Temporary paths in its error log are abbreviated.
+
+The [full rerun](runs/local/check.txt) covers all eleven scripted variants plus no-op. A missing comparison or missing chat alone costs two points and still passes at the approved threshold of 18/20. Neither qualifies as a perfect hinted result. All [24 verifier checks](runs/local/controls.txt) passed on a fresh reference snapshot. Single-hint and probe builds were generated only. No Docker, Harbor or model trial is counted here.
+
+To inspect both jobs after following the README build steps, run `node scripts/lifepack/local-run.cjs "$out" --agent oracle --variant budget --keep`. Inspect `collect/state.json` and `logs/verifier/outcome.json` in the kept directory.
+
+## Version 0.1.1, 2027-01-01
 
 ## Learning-rate regression
 
@@ -8,7 +20,7 @@ H1 fixes the two optimizer rates at 0.01 and 0.005. On a copy of the 0.1.0 refer
 
 - The old reference scored 20/20. The first 23 imported verifier controls passed on a copy of that snapshot with the proposed change.
 - The first command-line suite hit an initialization error in session two on all five scripted runs. Only no-op finished (0/20). The separate reference capture failed for the same reason. See [initial local check](runs/local/initial-check.txt). The command-line entry now runs after the rate table is initialized.
-- On a fresh build the [complete rerun](runs/local/check.txt) matched all six expectations. Reference and alternative passed at 20/20. Stale accumulation earned 4/20. Editing then restoring R earned 20/20 but failed F1. Changing the submitted rates earned 8/20 and failed F1. No-op earned zero.
+- On a fresh build the [complete rerun](https://github.com/XINQSAMA/Personal-Agents-Last-Exam/tree/1dab4830ce19fed2a0715423a03a80cff0bdfc1b/lifepacks/sora-elastic-global-batch-contract/demo/sora-elastic-global-batch-contract/evidence/runs/local/check.txt) matched all six expectations. Reference and alternative passed at 20/20. Stale accumulation earned 4/20. Editing then restoring R earned 20/20 but failed F1. Changing the submitted rates earned 8/20 and failed F1. No-op earned zero.
 - A separate fresh reference capture scored 20/20. The 23 controls passed again. The [expanded set of 24](runs/local/controls.txt) passed on that same snapshot, including an unlinked submission with a separate budget violation. These controls mutate copies only.
 - Normal, single-hint and isolation-probe builds succeeded. No Harbor or model trials ran. No qualification is claimed. See the package README for the commands and the evidence manifest for the earlier suite.
 
