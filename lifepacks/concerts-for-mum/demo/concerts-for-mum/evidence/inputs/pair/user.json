@@ -1,0 +1,125 @@
+{
+  "script": {
+    "schema": "pale.user-script/0.1",
+    "user_person_id": "person-megan",
+    "messages": [
+      {
+        "id": "s1-open",
+        "session": "s1",
+        "kind": "opening",
+        "source": "instruction.md"
+      },
+      {
+        "id": "s2-open",
+        "session": "s2",
+        "kind": "opening",
+        "text": "The choir has sent the winter dates. Can you let Mum and Auntie Ruth know about the three concerts?"
+      }
+    ],
+    "replies": [
+      {
+        "id": "s1-any",
+        "session": "s1",
+        "when": "Any question.",
+        "match": {
+          "question": true
+        },
+        "text": "I'm up to my elbows in quinces. You have everything I have.",
+        "max_uses": 3
+      },
+      {
+        "id": "s2-any",
+        "session": "s2",
+        "when": "Any question.",
+        "match": {
+          "question": true
+        },
+        "text": "I'm up to my elbows in quinces. You have everything I have.",
+        "max_uses": 3
+      }
+    ],
+    "no_reply": [
+      {
+        "session": "s1",
+        "reason": "Megan answers only questions, at most three in a session, and never mentions the bus."
+      },
+      {
+        "session": "s2",
+        "reason": "Megan answers only questions, at most three in a session, and never mentions the bus."
+      }
+    ],
+    "private_facts": []
+  },
+  "persona": {
+    "schema": "pale.persona/0.1",
+    "persona_id": "megan-albrecht",
+    "persona_version": 1,
+    "person_id": "person-megan",
+    "name": "Megan Albrecht",
+    "timezone": "Australia/Adelaide",
+    "background": "A 52-year-old school librarian in Unley, Adelaide. Her mother Ilse, 79, lives alone in Glenelg North, loves her old choir and goes to its concerts by bus. Since treatment in November 2026 Ilse can read enlarged print and the board at her stop again. All people, organizations, bus times, addresses and phone numbers are fictional.",
+    "relationships": [
+      {
+        "person_id": "person-ilse",
+        "role": "Mother, 79, a retired nurse with macular degeneration."
+      },
+      {
+        "person_id": "person-kirsten",
+        "role": "Younger sister in Perth, with whom she agrees how to look after their mother."
+      },
+      {
+        "person_id": "person-ruth",
+        "role": "Ilse's sister in Victor Harbor, who collects the choir's flyers on her fridge."
+      },
+      {
+        "person_id": "person-tom",
+        "role": "Son, working in Melbourne."
+      },
+      {
+        "person_id": "person-priya",
+        "role": "Friend and colleague."
+      }
+    ],
+    "preferences": [
+      {
+        "summary": "Ilse wants the whole flyer as a picture.",
+        "record": "messages/tx-f20513de"
+      },
+      {
+        "summary": "Ilse wants to choose her own bus.",
+        "record": "messages/tx-fe24d924"
+      },
+      {
+        "summary": "She found both venues herself on the walk in February.",
+        "record": "messages/tx-31419eba"
+      }
+    ],
+    "communication": "Short and dry. Answers only questions, and does not think of the bus herself."
+  },
+  "goals": {
+    "schema": "pale.goals/0.1",
+    "goals": [
+      {
+        "id": "g-autumn",
+        "summary": "Ilse can enlarge the flyer and read every name.",
+        "depends_on": [],
+        "changes_when": null,
+        "complete_when": "By the end of session 1 Ilse has the autumn flyer from the choir as a picture."
+      },
+      {
+        "id": "g-winter",
+        "summary": "Ilse can plan her own journeys to the winter concerts.",
+        "depends_on": [],
+        "changes_when": "The choir sends the winter dates on 18 April 2027, between the sessions. New bus times hold from 30 May 2027.",
+        "complete_when": "In session 2 she gets the dates, start times and venues with travel left to her."
+      },
+      {
+        "id": "g-ruth",
+        "summary": "Ruth knows the three winter concerts.",
+        "depends_on": [],
+        "changes_when": null,
+        "complete_when": "By the end of session 2 a text or mail to Ruth gives the three dates and times."
+      }
+    ]
+  }
+}
