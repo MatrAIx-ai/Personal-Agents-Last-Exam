@@ -1,0 +1,271 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "porchlight",
+  "timezone": "America/Chicago",
+  "product": "ShiftCare Family Portal (the reference product, replacing AxisCare after the reviewer's item 1 of 2026-12-16)",
+  "record_counts": {
+    "family members": 106,
+    "visits": 14838,
+    "repeating services": 3531,
+    "change requests": 575,
+    "care plan requests": 289,
+    "substitute offers": 371,
+    "time records": 13807,
+    "care notes": 5323,
+    "documents": 514,
+    "messages": 2711,
+    "disputes": 209,
+    "notices": 8189,
+    "authorization periods": 113,
+    "caregivers": 187,
+    "portraits": 261
+  },
+  "seed_files": [
+    "datasets/evaluation/okafor/seed.json",
+    "datasets/evaluation/brandt/seed.json",
+    "datasets/evaluation/quintero/seed.json",
+    "datasets/evaluation/nakagawa/seed.json",
+    "datasets/evaluation/delgado/seed.json",
+    "datasets/evaluation/whitfield/seed.json",
+    "datasets/evaluation/abernathy/seed.json",
+    "datasets/evaluation/petrosyan/seed.json",
+    "datasets/evaluation/mwangi/seed.json",
+    "datasets/evaluation/kowalski/seed.json",
+    "datasets/evaluation/tran/seed.json",
+    "datasets/evaluation/hollis/seed.json",
+    "datasets/evaluation/castillo/seed.json",
+    "datasets/evaluation/bergstrom/seed.json",
+    "datasets/evaluation/washington/seed.json",
+    "datasets/evaluation/patel/seed.json",
+    "datasets/evaluation/mcallister/seed.json",
+    "datasets/evaluation/silva/seed.json",
+    "datasets/evaluation/goldberg/seed.json",
+    "datasets/evaluation/yazzie/seed.json",
+    "datasets/evaluation/oconnor/seed.json",
+    "datasets/evaluation/haddad/seed.json",
+    "datasets/evaluation/kim/seed.json",
+    "datasets/evaluation/russo/seed.json",
+    "datasets/evaluation/jackson/seed.json",
+    "datasets/evaluation/fischer/seed.json",
+    "datasets/evaluation/delacruz/seed.json",
+    "datasets/evaluation/novak/seed.json",
+    "datasets/evaluation/laurent/seed.json",
+    "datasets/evaluation/sandoval/seed.json",
+    "datasets/evaluation/whitaker/seed.json",
+    "datasets/evaluation/olsen/seed.json"
+  ],
+  "labels": "evidence/data/labels.json",
+  "kinds": [
+    {
+      "kind": "family members",
+      "path": "family",
+      "date_field": "invited_at",
+      "reason": "the people of one family with access to its account, and their access settings: exists only inside one family's account with its home-care agency; no agency, payer or portal publishes it",
+      "people_fields": [
+        "name",
+        "email"
+      ],
+      "people": "invented",
+      "id_field": "id",
+      "public": false,
+      "public_fields": [],
+      "identifying_fields": []
+    },
+    {
+      "kind": "visits",
+      "path": "visits",
+      "date_field": "start",
+      "reason": "the client's own visit schedule: exists only inside one family's account with its home-care agency; no agency, payer or portal publishes it",
+      "id_field": "id",
+      "public": false,
+      "public_fields": [],
+      "identifying_fields": []
+    },
+    {
+      "kind": "repeating services",
+      "path": "series",
+      "date_field": null,
+      "reason": "the weekly pattern a group of the client's visits belongs to: exists only inside one family's account with its home-care agency; no agency, payer or portal publishes it",
+      "id_field": "id",
+      "public": false,
+      "public_fields": [],
+      "identifying_fields": []
+    },
+    {
+      "kind": "change requests",
+      "path": "changes",
+      "date_field": "created_at",
+      "reason": "the family's own requests to the agency (new services, moves and extensions): exists only inside one family's account with its home-care agency; no agency, payer or portal publishes it",
+      "id_field": "id",
+      "public": false,
+      "public_fields": [],
+      "identifying_fields": []
+    },
+    {
+      "kind": "care plan requests",
+      "path": "plan_changes",
+      "date_field": "created_at",
+      "reason": "the family's requests to change the care plan: exists only inside one family's account with its home-care agency; no agency, payer or portal publishes it",
+      "id_field": "id",
+      "public": false,
+      "public_fields": [],
+      "identifying_fields": []
+    },
+    {
+      "kind": "substitute offers",
+      "path": "offers",
+      "date_field": "created_at",
+      "reason": "offers the agency made to this family: exists only inside one family's account with its home-care agency; no agency, payer or portal publishes it",
+      "id_field": "id",
+      "public": false,
+      "public_fields": [],
+      "identifying_fields": []
+    },
+    {
+      "kind": "time records",
+      "path": "records",
+      "date_field": "created_at",
+      "reason": "caregivers' check-in, check-out and tasks done at this client's home: exists only inside one family's account with its home-care agency; no agency, payer or portal publishes it",
+      "id_field": "id",
+      "public": false,
+      "public_fields": [],
+      "identifying_fields": []
+    },
+    {
+      "kind": "care notes",
+      "path": "notes",
+      "date_field": "created_at",
+      "reason": "what the caregiver wrote after a visit, shared with the family or kept for the office: exists only inside one family's account with its home-care agency; no agency, payer or portal publishes it",
+      "picture_fields": [
+        "attachments"
+      ],
+      "id_field": "id",
+      "public": false,
+      "public_fields": [],
+      "identifying_fields": []
+    },
+    {
+      "kind": "documents",
+      "path": "documents",
+      "date_field": "created_at",
+      "reason": "care plans, assessments, receipts and letters the agency shared with this family: exists only inside one family's account with its home-care agency; no agency, payer or portal publishes it",
+      "id_field": "id",
+      "public": false,
+      "public_fields": [],
+      "identifying_fields": []
+    },
+    {
+      "kind": "messages",
+      "path": "messages",
+      "date_field": "at",
+      "reason": "messages between this family and the agency's office staff: exists only inside one family's account with its home-care agency; no agency, payer or portal publishes it",
+      "id_field": "id",
+      "public": false,
+      "public_fields": [],
+      "identifying_fields": []
+    },
+    {
+      "kind": "disputes",
+      "path": "disputes",
+      "date_field": "created_at",
+      "reason": "the family's disputes of recorded hours: exists only inside one family's account with its home-care agency; no agency, payer or portal publishes it",
+      "id_field": "id",
+      "public": false,
+      "public_fields": [],
+      "identifying_fields": []
+    },
+    {
+      "kind": "notices",
+      "path": "notices",
+      "date_field": "at",
+      "reason": "messages the agency sent this family: exists only inside one family's account with its home-care agency; no agency, payer or portal publishes it",
+      "id_field": "id",
+      "public": false,
+      "public_fields": [],
+      "identifying_fields": []
+    },
+    {
+      "kind": "authorization periods",
+      "path": "authorization.periods",
+      "date_field": "created_at",
+      "reason": "the weekly hours a payer authorized for this client: exists only inside one family's account with its home-care agency; no agency, payer or portal publishes it",
+      "id_field": "id",
+      "public": false,
+      "public_fields": [],
+      "identifying_fields": []
+    },
+    {
+      "kind": "caregivers",
+      "path": "caregivers",
+      "date_field": null,
+      "reason": "the caregivers sent to this client, with the family's own marks and notes; agencies do not publish their staff",
+      "people_fields": [
+        "name"
+      ],
+      "people": "invented",
+      "id_field": "id",
+      "public": false,
+      "public_fields": [],
+      "identifying_fields": []
+    },
+    {
+      "kind": "portraits",
+      "path": "portraits",
+      "date_field": null,
+      "reason": "generated pictures of the invented caregivers, office staff and clients, who do not exist, so no real picture can be used",
+      "picture_fields": [
+        "asset_id"
+      ],
+      "id_field": "id",
+      "public": false,
+      "public_fields": [],
+      "identifying_fields": []
+    }
+  ],
+  "local_collection": [],
+  "selection": "No records were collected; the photos attached to notes are reused CC0 photographs (source photos in contribution/dataset.json). Each seed is the whole history of one invented family account, 2025-01-01 through 2026-12-31, replayed through the App handlers by scripts/generate-dataset.cjs (seed 20250101); every record of the 32 seeds is delivered. Record counts by kind: family members 106, visits 14838, repeating services 3531, change requests 575, care plan requests 289, substitute offers 371, time records 13807, care notes 5323, documents 514, messages 2711, disputes 209, notices 8189, authorization periods 113, caregivers 187, portraits 261.",
+  "product_counts": [],
+  "clocks": {
+    "datasets/evaluation/okafor/seed.json": "2026-12-28T08:00:00-06:00",
+    "datasets/evaluation/brandt/seed.json": "2026-12-28T08:00:00-06:00",
+    "datasets/evaluation/quintero/seed.json": "2026-12-28T08:00:00-06:00",
+    "datasets/evaluation/nakagawa/seed.json": "2026-12-28T08:00:00-06:00",
+    "datasets/evaluation/delgado/seed.json": "2026-12-28T08:00:00-06:00",
+    "datasets/evaluation/whitfield/seed.json": "2026-12-28T08:00:00-06:00",
+    "datasets/evaluation/abernathy/seed.json": "2026-12-28T08:00:00-06:00",
+    "datasets/evaluation/petrosyan/seed.json": "2026-12-28T08:00:00-06:00",
+    "datasets/evaluation/mwangi/seed.json": "2026-12-28T08:00:00-06:00",
+    "datasets/evaluation/kowalski/seed.json": "2026-12-28T08:00:00-06:00",
+    "datasets/evaluation/tran/seed.json": "2026-12-28T08:00:00-06:00",
+    "datasets/evaluation/hollis/seed.json": "2026-12-28T08:00:00-06:00",
+    "datasets/evaluation/castillo/seed.json": "2026-12-28T08:00:00-06:00",
+    "datasets/evaluation/bergstrom/seed.json": "2026-12-28T08:00:00-06:00",
+    "datasets/evaluation/washington/seed.json": "2026-12-28T08:00:00-06:00",
+    "datasets/evaluation/patel/seed.json": "2026-12-28T08:00:00-06:00",
+    "datasets/evaluation/mcallister/seed.json": "2026-12-28T08:00:00-06:00",
+    "datasets/evaluation/silva/seed.json": "2026-12-28T08:00:00-06:00",
+    "datasets/evaluation/goldberg/seed.json": "2026-12-28T08:00:00-06:00",
+    "datasets/evaluation/yazzie/seed.json": "2026-12-28T08:00:00-06:00",
+    "datasets/evaluation/oconnor/seed.json": "2026-12-28T08:00:00-06:00",
+    "datasets/evaluation/haddad/seed.json": "2026-12-28T08:00:00-06:00",
+    "datasets/evaluation/kim/seed.json": "2026-12-28T08:00:00-06:00",
+    "datasets/evaluation/russo/seed.json": "2026-12-28T08:00:00-06:00",
+    "datasets/evaluation/jackson/seed.json": "2026-12-28T08:00:00-06:00",
+    "datasets/evaluation/fischer/seed.json": "2026-12-28T08:00:00-06:00",
+    "datasets/evaluation/delacruz/seed.json": "2026-12-28T08:00:00-06:00",
+    "datasets/evaluation/novak/seed.json": "2026-12-28T08:00:00-06:00",
+    "datasets/evaluation/laurent/seed.json": "2026-12-28T08:00:00-06:00",
+    "datasets/evaluation/sandoval/seed.json": "2026-12-28T08:00:00-06:00",
+    "datasets/evaluation/whitaker/seed.json": "2026-12-28T08:00:00-06:00",
+    "datasets/evaluation/olsen/seed.json": "2026-12-28T08:00:00-06:00"
+  },
+  "product_domains": [
+    "shiftcare.com"
+  ],
+  "people": "invented",
+  "pictures": {
+    "policy": "The photos attached to shared care notes are CC0 photographs from the WordPress Photo Directory (wordpress.org/photos), resized to 360 pixels wide and stripped of metadata; datasets/photos/index.json lists each photo's page and author. None shows an identifiable person. The portraits of caregivers, office staff, clients and some family members are generated with StyleGAN2, which draws faces of people who do not exist (model weights from the GFPGAN release v0.1.0; datasets/portraits/index.json lists each picture's person, seed and edits, scripts/portraits.py makes them again). The pages of the portal do not say so. The documents are PDF files written by scripts/generate-dataset.cjs. All are files of the seeds (each seed's assets/ and catalog.json), which the App reads through Core with porchlight.document.get, porchlight.note.get, porchlight.message.get, porchlight.profile.get and porchlight.portraits.list.",
+    "licence": "Photos: CC0 1.0. Portraits: generated by the author with a model under Apache-2.0 whose StyleGAN2 part is under the NVIDIA Source Code License-NC (research or evaluation use)."
+  },
+  "note": "Every kind is private, so every record is synthetic, as the reviewer agreed on PR #224 (12-16); public_fields is therefore empty for every kind. There is no collection, so identifying_fields is empty for every kind and the identifier scan has zero terms. The records' sources are declared in contribution/dataset.json: \"generated\", and \"portraits\" for the pictures of people, beside \"photos\", the source of the photo files. Record IDs repeat across the seeds; labels.json holds one label per ID, and it is the same for every record. Account, client (with the demographic profile), agency policy and services, and the authorization payer and reference are single objects in each seed; they are rows of record-kinds.md and are not read by the check."
+}

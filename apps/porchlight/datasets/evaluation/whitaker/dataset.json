@@ -1,0 +1,85 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "porchlight-evaluation-whitaker",
+  "version": "2.0.0",
+  "description": "Synthetic evaluation history of one household (Colleen Whitaker, granddaughter and scheduler for Dorothy Whitaker, with Saltgrass Coast Caregivers; 3 family members with their own access), part of the Porchlight evaluation dataset that covers 2025-01-01 through 2026-12-31. One seed per App instance. Not a benchmark task.",
+  "record_source_ids": [
+    "generated"
+  ],
+  "sources": [
+    {
+      "source_id": "generated",
+      "kind": "synthetic",
+      "description": "Invented family members, clients, caregivers, agencies and payers, with .example addresses. A hand-written household outline is turned into a dated timeline by a seeded generator and replayed through the App handlers. No scraping, no collected data, no copied text. The rules are illustrative and describe no real agency, payer or law. Documents are PDF files written by the generator.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "seeded timeline generation (mulberry32) replayed through the App handlers",
+        "tool": "apps/porchlight/scripts/generate-dataset.cjs",
+        "tool_version": "2.0.0",
+        "seed": 20250101,
+        "parameters": {
+          "household": "whitaker",
+          "household_index": 30,
+          "window_from": "2025-01-01",
+          "window_to": "2026-12-31",
+          "state_as_of": "2026-12-28T08:00:00-06:00",
+          "agency_time_zone": "America/Los_Angeles",
+          "counting_zone": "America/Chicago"
+        }
+      }
+    },
+    {
+      "source_id": "photos",
+      "kind": "reused",
+      "uri": "https://wordpress.org/photos/",
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "Searched the WordPress Photo Directory through its public REST API (wordpress.org/photos/wp-json), one query per subject with pauses between requests, keeping CC0 photos only: 176 downloaded, 99 chosen",
+        "collected_at": "2026-12-23T08:44:33Z"
+      },
+      "generation": null,
+      "description": "Photographs attached to care notes: CC0 1.0 photographs from the WordPress Photo Directory, resized to 360 pixels wide with their metadata removed; each photo's creator and page are in apps/porchlight/datasets/photos/index.json."
+    },
+    {
+      "source_id": "portraits",
+      "kind": "synthetic",
+      "uri": null,
+      "license": "Model weights and code: GFPGAN, Apache-2.0 (github.com/TencentARC/GFPGAN), whose StyleGAN2 part is under the NVIDIA Source Code License-NC (research or evaluation use)",
+      "usage": "permitted",
+      "collection": null,
+      "description": "Portraits of invented people: 163 pictures generated with StyleGAN2 (a neural network that draws faces of people who do not exist), one for each person listed. Chosen by the author from 2,000 generated faces to fit the person's age, sex and family background; for 53 of them the age, sex or ethnic look was shifted in the generator's own latent space. No picture shows a real person, and no photograph of a person was used as input.",
+      "generation": {
+        "method": "StyleGAN2, 512 pixels, truncation 0.75; resized to 160 pixels (JPEG quality 70)",
+        "tool": "apps/porchlight/scripts/portraits.py with StyleGAN2_512_Cmul1_FFHQ_B12G4_scratch_800k.pth (GFPGAN release v0.1.0)",
+        "tool_version": "1.0.0",
+        "seed": "one per picture, in apps/porchlight/datasets/portraits/index.json",
+        "parameters": {
+          "pictures": 163,
+          "size": 160,
+          "model_sha256": "05f5d33d79b32a3355cae3ede30e7ee06a90e56c60b1c2efe4ddd0d0e5a2959f"
+        }
+      }
+    }
+  ],
+  "transformations": [
+    "Records produced by the App handlers at generated virtual times; weekly visits written as published by the agency; family members added at their invitation time; actions after the seed clock are dropped."
+  ],
+  "expected_counts": {
+    "records": 731,
+    "assets": 25
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "reject"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks do not replace human review of realism, variation and name collisions with real people, agencies or payers."
+  }
+}

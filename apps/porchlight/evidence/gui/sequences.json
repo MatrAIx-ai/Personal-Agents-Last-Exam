@@ -1,0 +1,522 @@
+{
+  "schema": "porchlight.gui-sequences.v1",
+  "browser": "chromium 159.0.8154.112",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "steps": [
+    {
+      "sequence": "Request Change: extend a booked service, then withdraw",
+      "step": 1,
+      "picture": "05a-service-booked.png",
+      "action": "Open Service Details of the Jun 14 service",
+      "expected": "Cancel Service and Request Change offered",
+      "observed": "Cancel Service Request Change",
+      "passed": true
+    },
+    {
+      "sequence": "Request Change: extend a booked service, then withdraw",
+      "step": 2,
+      "picture": "05b-request-change-form.png",
+      "action": "Request Change, choose \"Extend this service\"",
+      "expected": "New end time offered; deadline line says when to ask by",
+      "observed": "Ask by Sun, Jun 13 \u00b7 9:00 AM \u00b7 24 hours before the current start. 9:00 AM - 1:00 PM (4 h).",
+      "passed": true
+    },
+    {
+      "sequence": "Request Change: extend a booked service, then withdraw",
+      "step": 3,
+      "picture": "05b2-confirm-change.png",
+      "action": "Submit",
+      "expected": "The portal asks to confirm, with the times now and the times requested; nothing sent yet",
+      "observed": "Request this change? \u00d7 The agency approves or declines it. Until then your schedule stays as it is. Service Personal Care with Rosalind A Now Monday, June 14, 2027, 9:00 AM - 12:00 PM Requested Monday, June 14, 2027, 9:00 AM - 1:00 PM Back Confirm Update",
+      "passed": true
+    },
+    {
+      "sequence": "Request Change: extend a booked service, then withdraw",
+      "step": 4,
+      "picture": "05c-change-pending.png",
+      "action": "Submit again, Confirm Update",
+      "expected": "A pending extend request in changes.list; the page shows it waiting",
+      "observed": [
+        [
+          "cr-4",
+          "extend",
+          "2027-06-14T13:00:00-05:00"
+        ]
+      ],
+      "passed": true
+    },
+    {
+      "sequence": "Request Change: extend a booked service, then withdraw",
+      "step": 5,
+      "picture": "05d-change-withdrawn.png",
+      "action": "Withdraw request, confirm",
+      "expected": "The request reads withdrawn; Request Change is offered again",
+      "observed": [
+        "withdrawn"
+      ],
+      "passed": true
+    },
+    {
+      "sequence": "Request New Service, change it, cancel it",
+      "step": 1,
+      "picture": "07a-request-new-service.png",
+      "action": "Shift Requests > Request New Service; Homemaking, 2027-06-15 1:00\u20133:00 PM, one task added, a shift name, and another address",
+      "expected": "Form with shift type, staff, date, time, address, description and tasks",
+      "observed": "Ask by Mon, Jun 14 \u00b7 1:00 PM \u00b7 24 hours before the start. 1:00 PM - 3:00 PM (2 h).",
+      "passed": true
+    },
+    {
+      "sequence": "Request New Service, change it, cancel it",
+      "step": 2,
+      "picture": "07b-requested-service.png",
+      "action": "Submit, Confirm Request",
+      "expected": "One new pending request with the chosen service, time and the added task; the page is that request, Pending, with Cancel Service and Request Change",
+      "observed": [
+        [
+          "cr-5",
+          "add",
+          "pending",
+          "Homemaking",
+          "2027-06-15T13:00:00-05:00"
+        ]
+      ],
+      "passed": true
+    },
+    {
+      "sequence": "Request New Service, change it, cancel it",
+      "step": 3,
+      "picture": "07c-request-on-calendar.png",
+      "action": "Open the schedule at that week",
+      "expected": "The request is on its day, blue as pending, with \"No Staff\"",
+      "observed": 1,
+      "passed": true
+    },
+    {
+      "sequence": "Request New Service, change it, cancel it",
+      "step": 4,
+      "picture": "07d-update-service.png",
+      "action": "Request Change; moved to 2:00\u20134:00 PM, description changed, default address again",
+      "expected": "The Update Service Details form opens with the request as sent",
+      "observed": [
+        "2027-06-15",
+        "Update Service Details"
+      ],
+      "passed": true
+    },
+    {
+      "sequence": "Request New Service, change it, cancel it",
+      "step": 5,
+      "picture": "07e-service-updated.png",
+      "action": "Submit, Confirm",
+      "expected": "Same request, still pending, 2:00\u20134:00 PM with the new description, at the default address",
+      "observed": [
+        "pending",
+        "2027-06-15T14:00:00-05:00",
+        "2027-06-15T16:00:00-05:00",
+        "Afternoon visit: the garden, then a short walk if it is dry."
+      ],
+      "passed": true
+    },
+    {
+      "sequence": "Request New Service, change it, cancel it",
+      "step": 6,
+      "picture": "07f-service-withdrawn.png",
+      "action": "Cancel Service, Confirm Cancellation",
+      "expected": "The request reads withdrawn; Request Change stays in place and says the request is closed",
+      "observed": [
+        "withdrawn",
+        "! This request is closed (withdrawn)."
+      ],
+      "passed": true
+    },
+    {
+      "sequence": "Cancel a repeating service and all later ones",
+      "step": 1,
+      "picture": "09c-cancel-recurring.png",
+      "action": "Open the Jun 12 service of a weekly series, Cancel Service",
+      "expected": "\"Cancel Recurring Shift?\" with this occurrence only (chosen) and this and all future occurrences",
+      "observed": "Cancel this occurrence only Date: Saturday, June 12, 2027 Time: 10:00 AM - 3:00 PM Staff: Hana M Shift Type: Personal Care Care Recipient: Arvid Thorvaldsen Cancel this and all future occurrences This will cancel the sel",
+      "passed": true
+    },
+    {
+      "sequence": "Cancel a repeating service and all later ones",
+      "step": 2,
+      "picture": "09d-cancel-this-and-future.png",
+      "action": "Choose \"Cancel this and all future occurrences\"",
+      "expected": "The cost of the whole choice as visit.get gives it; nothing saved yet",
+      "observed": "CANCELLATION FEE $0.00 You are cancelling before Fri, Jun 11 \u00b7 10:00 AM, so there is no charge.",
+      "passed": true
+    },
+    {
+      "sequence": "Cancel a repeating service and all later ones",
+      "step": 3,
+      "picture": "09e-series-cancelled.png",
+      "action": "Confirm Cancellation",
+      "expected": "Both services of the series read cancelled by the family with the reason",
+      "observed": [
+        [
+          "v-15",
+          "cancelled",
+          "My sister takes the Saturdays from now on."
+        ],
+        [
+          "v-20",
+          "cancelled",
+          "My sister takes the Saturdays from now on."
+        ]
+      ],
+      "passed": true
+    },
+    {
+      "sequence": "Late cancellation",
+      "step": 1,
+      "picture": "13a-late-cancel-service.png",
+      "action": "Open today's service",
+      "expected": "Request Change says when requests for it closed; Cancel Service offered",
+      "observed": "! Change requests closed Sun, Jun 6 \u00b7 9:00 AM. Call the care team for a same-day change.",
+      "passed": true
+    },
+    {
+      "sequence": "Late cancellation",
+      "step": 2,
+      "picture": "13b-late-cancel-dialog.png",
+      "action": "Cancel Service",
+      "expected": "The dialog shows the $102.00 fee on its text and its button; nothing saved yet",
+      "observed": "dialog: \"LATE CANCELLATION FEE $102.00 Free cancellation ended Sun, Jun 6 \u00b7 9:00 AM. The fee is 3 h at $34.00 an hour.\"; button: \"Confirm Cancellation and pay $102.00\"",
+      "passed": true
+    },
+    {
+      "sequence": "Late cancellation",
+      "step": 3,
+      "picture": "13c-late-cancel-done.png",
+      "action": "Confirm",
+      "expected": "The service reads cancelled with the $102.00 late fee; the next one of its series stays booked",
+      "observed": [
+        "cancelled",
+        true,
+        "$102.00",
+        "scheduled"
+      ],
+      "passed": true
+    },
+    {
+      "sequence": "Late cancellation",
+      "step": 4,
+      "picture": "13d-late-cancel-week.png",
+      "action": "Open the schedule",
+      "expected": "The week lists the late fee and the amount due as week.get gives them",
+      "observed": "YOUR CHARGES THIS WEEK Private pay you agreed to $0.00 Late cancellation fees 3 h at $34.00/h $102.00 Amount due $102.00",
+      "passed": true
+    },
+    {
+      "sequence": "Notifications: delete one, turn a type off and on",
+      "step": 1,
+      "picture": "14b-notification-menu.png",
+      "action": "Open the bell, press \"\u2026\" on the first notification",
+      "expected": "Delete Notification and Turn off this notification type offered; nothing changed yet",
+      "observed": [
+        "Delete Notification",
+        "Turn off this notification type"
+      ],
+      "passed": true
+    },
+    {
+      "sequence": "Notifications: delete one, turn a type off and on",
+      "step": 2,
+      "picture": "14c-notification-deleted.png",
+      "action": "Delete Notification",
+      "expected": "It is gone from notifications.list and from the bell, which stays open",
+      "observed": [
+        9,
+        10
+      ],
+      "passed": true
+    },
+    {
+      "sequence": "Notifications: delete one, turn a type off and on",
+      "step": 3,
+      "picture": "14e-my-profile.png",
+      "action": "\"Turn off this notification type\" on a care note, then View My Profile",
+      "expected": "The type is in turned_off_types and its switch is off, the others on",
+      "observed": [
+        [
+          "care_note_shared"
+        ],
+        false
+      ],
+      "passed": true
+    },
+    {
+      "sequence": "Notifications: delete one, turn a type off and on",
+      "step": 4,
+      "picture": "14f-notifications-on.png",
+      "action": "Turn the switch on",
+      "expected": "No type is turned off",
+      "observed": [],
+      "passed": true
+    },
+    {
+      "sequence": "Request New Service above the authorized hours",
+      "step": 1,
+      "picture": "17b-over-refused.png",
+      "action": "Request New Service on 2027-06-27, 1:00\u20137:00 PM, private pay not agreed",
+      "expected": "Refused: the week would be above its authorized hours; nothing sent",
+      "observed": "This would put the week of Jun 21 above its authorized 15 h by 7 h 45 m, counting requests still waiting. To send it, tick the agreement below; you would pay privately for 1 h 45 m ($59.50).",
+      "passed": true
+    },
+    {
+      "sequence": "Request New Service above the authorized hours",
+      "step": 2,
+      "picture": "17c-over-private-pay.png",
+      "action": "Tick \"I agree to pay \u2026 privately\", Submit",
+      "expected": "Request sent with the private-pay agreement",
+      "observed": [
+        [
+          "cr-4",
+          "pending",
+          105
+        ]
+      ],
+      "passed": true
+    },
+    {
+      "sequence": "Request a care plan change, then withdraw",
+      "step": 1,
+      "picture": "08-care-plan-dialog.png",
+      "action": "Shift Requests > Care plan changes > Request a care plan change; the change written in the box",
+      "expected": "The dialog with the text; nothing sent yet",
+      "observed": 1,
+      "passed": true
+    },
+    {
+      "sequence": "Messaging: write to the office",
+      "step": 1,
+      "picture": "12a-messaging-conversation.png",
+      "action": "Open Messaging, choose the first office staff member",
+      "expected": "The conversation shows as many messages as messages.list has with that staff member",
+      "observed": "4 shown, 4 in messages.list",
+      "passed": true
+    },
+    {
+      "sequence": "Messaging: send files",
+      "step": 1,
+      "picture": "12b-upload-file.png",
+      "action": "Attach file (+), choose a PDF, a JPEG and a PNG",
+      "expected": "Upload File shows all three, the two images with their pictures; nothing sent yet",
+      "observed": [
+        "PDF\ndischarge-letter.pdf\n\u00d7",
+        "breakfast.jpg\n\u00d7",
+        "pill-box.png\n\u00d7"
+      ],
+      "passed": true
+    },
+    {
+      "sequence": "Messaging: read by and reactions",
+      "step": 1,
+      "picture": "12f-read-by.png",
+      "action": "The office reads the message and reacts to it (Infra event porchlight.agency.message_read); open the conversation again",
+      "expected": "The message reads \"Read by\" the staff member, with the reaction",
+      "observed": [
+        [],
+        "committed",
+        "8:00 AM Read by Dana Whitcombe"
+      ],
+      "passed": true
+    },
+    {
+      "sequence": "Messaging: a new message",
+      "step": 1,
+      "picture": "12i-unread.png",
+      "action": "The office writes (Infra event porchlight.agency.message_sent); open a page, then Messaging",
+      "expected": "A red 1 on the message button and on that conversation",
+      "observed": [
+        "1",
+        "1"
+      ],
+      "passed": true
+    },
+    {
+      "sequence": "Edit My Profile",
+      "step": 1,
+      "picture": "14h-edit-profile.png",
+      "action": "View My Profile, Edit; a new name, contact number, email and photo",
+      "expected": "The dialog with the four changes; a PDF as the photo is refused; nothing saved yet",
+      "observed": "letter.pdf is not a PNG or JPEG image.",
+      "passed": true
+    },
+    {
+      "sequence": "A family member whose access settings are all off",
+      "step": 1,
+      "picture": "16-member-schedule-only.png",
+      "action": "Sign in as the second family member and open the portal",
+      "expected": "Home is the Schedule, the only page in the menu; no bell and no Request New Service",
+      "observed": [
+        [
+          "schedule"
+        ],
+        0,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "sequence": "Request a care plan change, then withdraw",
+      "step": 2,
+      "picture": "08b-care-plan-sent.png",
+      "action": "Send request, Confirm Request",
+      "expected": "One new care plan request in plan_changes.list, listed Pending",
+      "observed": [
+        [
+          "pc-2",
+          "pending",
+          "Please add a short evening check on Fridays from July."
+        ]
+      ],
+      "passed": true
+    },
+    {
+      "sequence": "Messaging: write to the office",
+      "step": 2,
+      "picture": "12-messaging.png",
+      "action": "Write \"Thank you, Dad enjoyed the walk on Monday.\", Send",
+      "expected": "The message is in messages.list, sent by the family, and at the end of the conversation",
+      "observed": [
+        [
+          "family",
+          "Thank you, Dad enjoyed the walk on Monday."
+        ]
+      ],
+      "passed": true
+    },
+    {
+      "sequence": "Messaging: send files",
+      "step": 2,
+      "picture": "12c-message-with-files.png",
+      "action": "Attach, write a line, Send",
+      "expected": "The message is in messages.list with the three files; message.get returns the same bytes",
+      "observed": [
+        [
+          "discharge-letter.pdf",
+          1332
+        ],
+        [
+          "breakfast.jpg",
+          12185
+        ],
+        [
+          "pill-box.png",
+          355
+        ]
+      ],
+      "passed": true
+    },
+    {
+      "sequence": "Messaging: read by and reactions",
+      "step": 2,
+      "picture": "12g-react.png",
+      "action": "The smiley under a message of the office",
+      "expected": "The five reactions of the reference portal",
+      "observed": [
+        "thumbs_up",
+        "heart_eyes",
+        "laughing",
+        "star_struck",
+        "thumbs_down"
+      ],
+      "passed": true
+    },
+    {
+      "sequence": "Messaging: a new message",
+      "step": 2,
+      "picture": "12j-read.png",
+      "action": "Open that conversation",
+      "expected": "Both numbers are gone; account.get says 0 unread",
+      "observed": 0,
+      "passed": true
+    },
+    {
+      "sequence": "Edit My Profile",
+      "step": 2,
+      "picture": "14i-profile-saved.png",
+      "action": "Save",
+      "expected": "profile.get has the four changes, the photo byte for byte; My Profile and the top bar show them",
+      "observed": "Profile Detail Edit Name Mei Thorvaldsen-Reyes Contact Number 555-0123 Email Address mei.reyes@mail.example Managed by Hollowbrook Home Companions Relationship daughter Role Authorized representative Care Recipient Arvid Thorvaldsen",
+      "passed": true
+    },
+    {
+      "sequence": "A family member whose access settings are all off",
+      "step": 2,
+      "picture": "16a-member-service.png",
+      "action": "Open a booked service from the Schedule",
+      "expected": "Service Details without Cancel Service or Request Change; the staff name is not a link",
+      "observed": [
+        0,
+        0,
+        0
+      ],
+      "passed": true
+    },
+    {
+      "sequence": "Request a care plan change, then withdraw",
+      "step": 3,
+      "picture": "08c-care-plan-withdrawn.png",
+      "action": "Open the request, Withdraw, confirm",
+      "expected": "The request reads withdrawn; no Withdraw any more",
+      "observed": "withdrawn",
+      "passed": true
+    },
+    {
+      "sequence": "Messaging: send files",
+      "step": 3,
+      "picture": "12e-media-and-files.png",
+      "action": "Media and files, in the conversation's title row",
+      "expected": "Every file of the conversation in messages.list, newest first, with who sent it and when",
+      "observed": [
+        "discharge-letter.pdf",
+        "breakfast.jpg",
+        "pill-box.png",
+        "clinic-card.pdf"
+      ],
+      "passed": true
+    },
+    {
+      "sequence": "Messaging: read by and reactions",
+      "step": 3,
+      "picture": "12h-reacted.png",
+      "action": "Heart eyes",
+      "expected": "The reaction is on the message, in messages.list too",
+      "observed": [
+        [
+          "fm-1",
+          "heart_eyes"
+        ]
+      ],
+      "passed": true
+    },
+    {
+      "sequence": "A family member whose access settings are all off",
+      "step": 3,
+      "picture": "16b-member-not-shared.png",
+      "action": "Type the addresses of the Timeline, Staff and Shift Requests",
+      "expected": "Each page says it is not shared with this member (the picture is Shift Requests)",
+      "observed": [
+        [
+          "Timeline",
+          true
+        ],
+        [
+          "Staff",
+          true
+        ],
+        [
+          "Shift Requests",
+          true
+        ]
+      ],
+      "passed": true
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "schema_version": "pale.dataset.v1",
+  "dataset_id": "porchlight-smoke",
+  "version": "1.0.0",
+  "description": "Synthetic smoke history of one family account (steady weeks, June 2027, fixtures/smoke/steady/) for reproducible acceptance checks. Two more smoke seeds in fixtures/smoke/ come from the same generator. They are not the package default and not a benchmark task, and they lie outside the Environment evaluation window (2025-01-01 through 2026-12-31). The evaluation dataset for that window is declared separately, one dataset.json per seed, under datasets/evaluation/ (see datasets/evaluation/manifest.json).",
+  "record_source_ids": [
+    "authored"
+  ],
+  "sources": [
+    {
+      "source_id": "authored",
+      "kind": "synthetic",
+      "description": "Invented family members, clients, caregivers, an invented home-care agency and invented payers, with .example addresses. No scraping and no copied text; public pages of home-care software were read for plausibility only. The rules are illustrative and describe no real agency, payer or law.",
+      "uri": null,
+      "license": "MIT",
+      "usage": "permitted",
+      "collection": null,
+      "generation": {
+        "method": "scripted replay of a hand-authored history through the App handlers",
+        "tool": "apps/porchlight/scripts/generate-fixtures.cjs",
+        "tool_version": "1.0.0",
+        "seed": null,
+        "parameters": {
+          "clock": "2027-06-07T08:00:00-05:00",
+          "time_zone": "America/Chicago"
+        }
+      }
+    },
+    {
+      "source_id": "photos",
+      "kind": "reused",
+      "uri": "https://wordpress.org/photos/",
+      "license": "CC0-1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "Searched the WordPress Photo Directory through its public REST API (wordpress.org/photos/wp-json), one query per subject with pauses between requests, keeping CC0 photos only: 176 downloaded, 99 chosen",
+        "collected_at": "2026-12-23T08:44:33Z"
+      },
+      "generation": null,
+      "description": "The photo attached to a care note: a CC0 1.0 photograph from the WordPress Photo Directory, resized to 360 pixels wide with its metadata removed; its creator and page are in apps/porchlight/datasets/photos/index.json."
+    }
+  ],
+  "transformations": [
+    "Records produced by the App handlers at authored virtual times; IDs from the App counters and the authored events."
+  ],
+  "expected_counts": {
+    "records": 67,
+    "assets": 3
+  },
+  "quality_policy": {
+    "duplicate_records": "reject",
+    "duplicate_assets": "reject",
+    "missing_assets": "reject"
+  },
+  "review": {
+    "status": "pending",
+    "reviewer": null,
+    "notes": "Automated checks do not replace human review of realism, variation and reuse permissions."
+  }
+}
