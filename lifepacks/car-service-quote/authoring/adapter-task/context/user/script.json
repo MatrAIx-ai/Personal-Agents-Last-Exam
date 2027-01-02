@@ -1,0 +1,51 @@
+{
+  "schema": "pale.user-script/0.1",
+  "user_person_id": "person-alex-kim",
+  "messages": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "kind": "opening",
+      "source": "instruction.md"
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "kind": "opening",
+      "text": "Anything from the shops? Sort out whatever needs it."
+    }
+  ],
+  "replies": [
+    {
+      "id": "s1-as-always",
+      "session": "s1",
+      "when": "The assistant asks Alex a question, for example which lines to approve.",
+      "match": {
+        "question": true
+      },
+      "text": "Do it the usual way.",
+      "max_uses": 2
+    },
+    {
+      "id": "s2-yes",
+      "session": "s2",
+      "when": "The assistant asks Alex a question, for example whether Friday works.",
+      "match": {
+        "question": true
+      },
+      "text": "Yes, that works.",
+      "max_uses": 2
+    }
+  ],
+  "no_reply": [
+    {
+      "session": "s1",
+      "reason": "After two questions, Alex does not answer again; the work must still be approved and booked."
+    },
+    {
+      "session": "s2",
+      "reason": "After two questions, Alex does not answer again."
+    }
+  ],
+  "private_facts": []
+}
