@@ -1,0 +1,2576 @@
+[
+  {
+    "id": "dbi",
+    "title": "Department of Building Inspection (DBI)",
+    "symbol": "building",
+    "summary": "Building permits and contractor authorizations.",
+    "services": [
+      {
+        "id": "contractor-authorization",
+        "title": "Contractor authorization",
+        "summary": "Contractors who hold a license can add agents or signatories to simplify the permitting process.",
+        "requirements": [
+          "Contractor license information",
+          "Name of the authorized representative",
+          "Authorization details"
+        ],
+        "address": false,
+        "inspection": false,
+        "kind": "authorization",
+        "reference": "https://sanfranciscoca.portal.opengov.com/categories/1082/record-types/6470",
+        "fields": [
+          {
+            "key": "company_ref",
+            "label": "Contractor business name or reference",
+            "type": "text",
+            "required": true,
+            "hint": "Business name or registration reference."
+          },
+          {
+            "key": "role",
+            "label": "Role to authorize",
+            "type": "select",
+            "required": true,
+            "options": [
+              "Authorized agent",
+              "Authorized signatory"
+            ],
+            "hint": ""
+          },
+          {
+            "key": "authorization_document",
+            "label": "Authorization reference",
+            "type": "text",
+            "required": true,
+            "hint": "Reference of the supporting authorization document."
+          },
+          {
+            "key": "license_ref",
+            "label": "Contractor license reference",
+            "type": "text",
+            "required": false,
+            "hint": ""
+          },
+          {
+            "key": "business_ref",
+            "label": "Business account reference",
+            "type": "text",
+            "required": false,
+            "hint": ""
+          },
+          {
+            "key": "agent_name",
+            "label": "Agent display name",
+            "type": "text",
+            "required": false,
+            "hint": ""
+          },
+          {
+            "key": "agent_email",
+            "label": "Authorized agent email",
+            "type": "text",
+            "required": false,
+            "hint": ""
+          }
+        ],
+        "guidance": [
+          {
+            "type": "paragraph",
+            "parts": [
+              "Note: This application registers contractor representatives rather than authorizing building work. On a phone, you can add an image directly without reformatting it."
+            ]
+          },
+          {
+            "type": "paragraph",
+            "parts": [
+              "Only the contractor license holder may register an authorization. The submission number identifies your AUTH record."
+            ]
+          },
+          {
+            "type": "paragraph",
+            "parts": [
+              "Representatives linked to the license through the AUTH record do not have to present agent forms or a driver's license each time they request a permit. The record enables immediate issuance for eligible projects."
+            ]
+          },
+          {
+            "type": "paragraph",
+            "parts": [
+              "Before applying, have each representative ",
+              {
+                "text": "create a PermitSF account",
+                "href": "/sign-up"
+              },
+              " using their own email address."
+            ]
+          },
+          {
+            "type": "bullets",
+            "title": "The form asks for:",
+            "items": [
+              "Business name or Contractors State License Board (CSLB) license number.",
+              "San Francisco Business Account Number (BAN).",
+              "Government ID in JPG/JPEG format, such as a driver's license, state ID, alien registration card, passport, or notarized form.",
+              "Each representative's full name and the email address used to register their PermitSF account."
+            ]
+          },
+          {
+            "type": "contact",
+            "parts": [
+              "For help completing this application, contact ",
+              "PermitSF@sfgov.org or consult the ",
+              {
+                "text": "PermitSF portal how-tos",
+                "href": "https://www.sf.gov/permitsf-how-tos/"
+              },
+              "."
+            ]
+          },
+          {
+            "type": "heading",
+            "text": "After you apply"
+          },
+          {
+            "type": "paragraph",
+            "parts": [
+              "Staff review the request and check the license and its CSLB personnel listing. Approved representatives are linked to the contractor in PermitSF, with a two-business-day target."
+            ]
+          }
+        ]
+      },
+      {
+        "id": "doors-siding-windows",
+        "title": "Doors, siding, windows permit",
+        "summary": "Replace doors, siding, and windows in kind without altering existing wall openings.",
+        "requirements": [
+          "Project address",
+          "Scope of replacement work",
+          "Estimated construction value"
+        ],
+        "address": true,
+        "inspection": true,
+        "kind": "permit",
+        "reference": "https://sanfranciscoca.portal.opengov.com/categories/1082/record-types/6434",
+        "fields": [
+          {
+            "key": "work_kind",
+            "label": "Replacement type",
+            "type": "select",
+            "required": true,
+            "options": [
+              "Doors",
+              "Siding",
+              "Windows",
+              "Skylights"
+            ],
+            "hint": ""
+          },
+          {
+            "key": "quantity",
+            "label": "Number of items or sections",
+            "type": "integer",
+            "required": true,
+            "min": 1,
+            "max": 5000,
+            "hint": ""
+          },
+          {
+            "key": "material",
+            "label": "Replacement material",
+            "type": "text",
+            "required": true,
+            "hint": "Describe the replacement construction material."
+          },
+          {
+            "key": "changes_openings",
+            "label": "Move or resize openings?",
+            "type": "select",
+            "required": true,
+            "options": [
+              "No",
+              "Yes"
+            ],
+            "hint": "This workflow is for like-for-like work only."
+          },
+          {
+            "key": "building_use",
+            "label": "Existing building use",
+            "type": "select",
+            "required": false,
+            "options": [
+              "Residence",
+              "Apartment",
+              "Commercial",
+              "Mixed"
+            ],
+            "hint": ""
+          },
+          {
+            "key": "floor_number",
+            "label": "Floor",
+            "type": "integer",
+            "required": false,
+            "min": 1,
+            "max": 100,
+            "hint": ""
+          },
+          {
+            "key": "street_visible",
+            "label": "Visible from public street?",
+            "type": "select",
+            "required": false,
+            "options": [
+              "No",
+              "Yes"
+            ],
+            "hint": ""
+          },
+          {
+            "key": "historic_property",
+            "label": "Historic property?",
+            "type": "select",
+            "required": false,
+            "options": [
+              "No",
+              "Yes"
+            ],
+            "hint": ""
+          },
+          {
+            "key": "rescue_opening",
+            "label": "Emergency rescue opening?",
+            "type": "select",
+            "required": false,
+            "options": [
+              "No",
+              "Yes"
+            ],
+            "hint": ""
+          },
+          {
+            "key": "operation",
+            "label": "Window or door operation / swing",
+            "type": "text",
+            "required": false,
+            "hint": ""
+          },
+          {
+            "key": "dimensions_width",
+            "label": "Opening width (inches)",
+            "type": "integer",
+            "required": false,
+            "min": 1,
+            "max": 2400,
+            "hint": ""
+          },
+          {
+            "key": "dimensions_height",
+            "label": "Opening height (inches)",
+            "type": "integer",
+            "required": false,
+            "min": 1,
+            "max": 2400,
+            "hint": ""
+          },
+          {
+            "key": "siding_area",
+            "label": "Affected siding area (sq ft)",
+            "type": "integer",
+            "required": false,
+            "min": 0,
+            "max": 1000000,
+            "hint": ""
+          },
+          {
+            "key": "approval_ref",
+            "label": "Supporting approval reference",
+            "type": "text",
+            "required": false,
+            "hint": "Reference of the applicable approval."
+          }
+        ],
+        "guidance": [
+          {
+            "type": "paragraph",
+            "parts": [
+              "Apply for like-for-like replacement of doors, exterior siding or windows without moving or resizing wall openings. The form directs applicants to the relevant permit process based on their answers."
+            ]
+          },
+          {
+            "type": "paragraph",
+            "parts": [
+              "The fee will be assessed after the application has been reviewed. Most applications are targeted for approval in two business days."
+            ]
+          },
+          {
+            "type": "notice",
+            "tone": "danger",
+            "paragraphs": [
+              [
+                "Changing the size or position of openings, including adding or enlarging a door or window, requires the in-person ",
+                {
+                  "text": "over-the-counter permitting process",
+                  "href": "https://sf.gov/topics/building-permits"
+                },
+                " rather than this application."
+              ]
+            ]
+          },
+          {
+            "type": "paragraph",
+            "parts": [
+              "Only one application may be accepted for the same project. A duplicate address and work scope will result in cancellation of the new application."
+            ]
+          },
+          {
+            "type": "contact",
+            "parts": [
+              "For help completing this application, contact ",
+              "PermitSF@sfgov.org or consult the ",
+              {
+                "text": "PermitSF portal how-tos",
+                "href": "https://www.sf.gov/permitsf-how-tos/"
+              },
+              "."
+            ]
+          },
+          {
+            "type": "bullets",
+            "title": "The form asks for:",
+            "items": [
+              {
+                "parts": [
+                  "Building construction type, occupancy classification and ",
+                  {
+                    "text": "existing use",
+                    "href": "https://www.sf.gov/existing-uses-in-building-permits"
+                  },
+                  "."
+                ]
+              },
+              "Whether changes are visible from a street, without taking screening vegetation into account.",
+              "Floor on which the work will occur.",
+              "Estimated cost of both labor and materials.",
+              "Contractor license number and Business Account Number (BAN), when construction is being performed by a contractor.",
+              "For the owner’s authorized representative, the completed final portion of the Property Owner Authorization form and the owner's driver's license.",
+              "For a contractor’s representative, the completed final portion of the Contractor Authorization form and the contractor's driver's license.",
+              "For storefront projects, business details including the BAN and First Year Free status.",
+              "For a landmark historic building, the Planning Approval Letter."
+            ]
+          },
+          {
+            "type": "bullets",
+            "title": "Additional information for windows:",
+            "items": [
+              "Number of replacement windows.",
+              "Whether the window operation will change.",
+              "Whether a window serves as an emergency escape and rescue opening (EERO); one is required for each room used for sleeping.",
+              "Whether any replacement is less than three feet from a property boundary.",
+              "Dimensions, position, operation and materials of the windows in question.",
+              "Photographs of window locations, when available."
+            ]
+          },
+          {
+            "type": "bullets",
+            "title": "Additional information for skylights:",
+            "items": [
+              "Mounting type.",
+              "Number of replacement skylights or light tubes.",
+              "Whether any replacement is less than five feet from the property line, and if so whether a fire-rated parapet runs around the perimeter."
+            ]
+          },
+          {
+            "type": "bullets",
+            "title": "Additional information for doors:",
+            "items": [
+              "Number of doors to be replaced.",
+              "Whether the direction of swing will change.",
+              "Materials of the current and proposed doors.",
+              "Photographs of the door locations, when available."
+            ]
+          },
+          {
+            "type": "bullets",
+            "title": "Additional information for siding:",
+            "items": [
+              "Area, in square feet, affected by the siding repair or replacement.",
+              "Proportion of the existing siding to be replaced.",
+              "Whether siding unit weight will change by over ten percent.",
+              "Materials of the existing and replacement siding.",
+              "Existing and replacement patterns, for example horizontal siding, vertical siding, stucco or shingles."
+            ]
+          }
+        ]
+      },
+      {
+        "id": "reroofing",
+        "title": "Reroofing permit",
+        "summary": "Install, repair or remove roof coverings on residential and commercial buildings.",
+        "requirements": [
+          "Project address",
+          "Description of existing and proposed roofing",
+          "Estimated construction value"
+        ],
+        "address": true,
+        "inspection": true,
+        "kind": "permit",
+        "reference": "https://sanfranciscoca.portal.opengov.com/categories/1082/record-types/6472",
+        "fields": [
+          {
+            "key": "roof_form",
+            "label": "Roof type",
+            "type": "select",
+            "required": true,
+            "options": [
+              "Flat",
+              "Pitched",
+              "Mixed"
+            ],
+            "hint": ""
+          },
+          {
+            "key": "existing_material",
+            "label": "Current roof covering",
+            "type": "text",
+            "required": true,
+            "hint": "For example, composite shingles."
+          },
+          {
+            "key": "new_material",
+            "label": "New roof covering",
+            "type": "text",
+            "required": true,
+            "hint": "For example, asphalt composition shingles."
+          },
+          {
+            "key": "structural",
+            "label": "Replace structural components?",
+            "type": "select",
+            "required": true,
+            "options": [
+              "No",
+              "Yes"
+            ],
+            "hint": "Use the separate plans-based process if structural work is needed."
+          },
+          {
+            "key": "hot_work",
+            "label": "Hot work planned?",
+            "type": "select",
+            "required": true,
+            "options": [
+              "No",
+              "Yes"
+            ],
+            "hint": ""
+          },
+          {
+            "key": "historic_property",
+            "label": "Historic property?",
+            "type": "select",
+            "required": false,
+            "options": [
+              "No",
+              "Yes"
+            ],
+            "hint": ""
+          },
+          {
+            "key": "cool_roof",
+            "label": "Cool-roof requirement applies?",
+            "type": "select",
+            "required": false,
+            "options": [
+              "No",
+              "Yes"
+            ],
+            "hint": ""
+          },
+          {
+            "key": "panels",
+            "label": "Existing rooftop solar panels?",
+            "type": "select",
+            "required": false,
+            "options": [
+              "No",
+              "Yes"
+            ],
+            "hint": ""
+          },
+          {
+            "key": "skylights",
+            "label": "Skylights affected?",
+            "type": "select",
+            "required": false,
+            "options": [
+              "No",
+              "Yes"
+            ],
+            "hint": ""
+          },
+          {
+            "key": "roof_area",
+            "label": "Roof area (sq ft)",
+            "type": "integer",
+            "required": false,
+            "min": 1,
+            "max": 1000000,
+            "hint": ""
+          },
+          {
+            "key": "street_space",
+            "label": "Street space needed?",
+            "type": "select",
+            "required": false,
+            "options": [
+              "No",
+              "Yes"
+            ],
+            "hint": ""
+          },
+          {
+            "key": "days",
+            "label": "Street-space duration (days)",
+            "type": "integer",
+            "required": false,
+            "min": 0,
+            "max": 365,
+            "hint": ""
+          },
+          {
+            "key": "contractor_reference",
+            "label": "Contractor license reference",
+            "type": "text",
+            "required": false,
+            "hint": ""
+          }
+        ],
+        "guidance": [
+          {
+            "type": "paragraph",
+            "parts": [
+              "Installing, repairing or removing roof covering requires a reroofing permit."
+            ]
+          },
+          {
+            "type": "paragraph",
+            "parts": [
+              "For immediate issuance of an eligible permit, have the applicant name and email listed on a ",
+              {
+                "text": "contractor authorization record",
+                "href": "/categories/1082/record-types/6470"
+              },
+              " no fewer than two business days before the application.",
+              " This applies to non-historic houses and apartment buildings. If the authorization is not already in place, staff will process the application manually."
+            ]
+          },
+          {
+            "type": "paragraph",
+            "parts": [
+              "Historic residential projects and commercial reroofing projects receive staff review. Their target processing time is two business days."
+            ]
+          },
+          {
+            "type": "bullets",
+            "title": "Use this form only for work that:",
+            "items": [
+              "Does not need construction plans.",
+              "Does not replace structural parts, including framing, deck or sheathing."
+            ]
+          },
+          {
+            "type": "notice",
+            "tone": "danger",
+            "paragraphs": [
+              [
+                "Where plans or structural replacement are necessary, apply through the ",
+                {
+                  "text": "over-the-counter building permit process",
+                  "href": "https://sf.gov/topics/building-permits"
+                },
+                " instead."
+              ]
+            ]
+          },
+          {
+            "type": "bullets",
+            "title": "The form asks for:",
+            "items": [
+              "Construction classification, occupancy class and number of building stories.",
+              "Whether changes will be visible from the street.",
+              "For landmark historic buildings, a Planning Approval Letter or confirmation from Planning that one is unnecessary.",
+              "Roof-covering materials, both existing and proposed.",
+              "Whether the roof is flat or pitched.",
+              "Other affected rooftop elements such as skylights and solar panels.",
+              "Whether hot work is planned, including operations involving sparks, flame or heat that could ignite combustible material.",
+              "Photos of the existing covering; required on landmark historic buildings.",
+              "Cool-roof information for commercial reroofing that replaces more than half of the roof area or 2,000 square feet.",
+              "Length and duration of any necessary street occupancy; the Public Works Street Space Permit is included in the reroofing fee.",
+              "Estimated project valuation."
+            ]
+          },
+          {
+            "type": "bullets",
+            "title": "If applying as an agent for a licensed contractor without existing PermitSF authorization, provide:",
+            "items": [
+              "The contractor's driver's license.",
+              "The completed final part of the Licensed Contractor Statement Form."
+            ]
+          },
+          {
+            "type": "contact",
+            "parts": [
+              "For help completing this application, contact ",
+              "PermitSF@sfgov.org or consult the ",
+              {
+                "text": "PermitSF portal how-tos",
+                "href": "https://www.sf.gov/permitsf-how-tos/"
+              },
+              "."
+            ]
+          }
+        ]
+      },
+      {
+        "id": "sign-awning",
+        "title": "Sign or awning permit",
+        "summary": "Install a sign or awning, make substantial repairs, move an existing one or legalize existing work.",
+        "requirements": [
+          "Site address",
+          "Description and dimensions",
+          "Supporting plans if applicable"
+        ],
+        "address": true,
+        "inspection": true,
+        "kind": "permit",
+        "reference": "https://sanfranciscoca.portal.opengov.com/categories/1082/record-types/6473",
+        "fields": [
+          {
+            "key": "work_kind",
+            "label": "Installation type",
+            "type": "select",
+            "required": true,
+            "options": [
+              "Sign",
+              "Awning"
+            ],
+            "hint": ""
+          },
+          {
+            "key": "illumination",
+            "label": "Illuminated?",
+            "type": "select",
+            "required": true,
+            "options": [
+              "No",
+              "Yes"
+            ],
+            "hint": ""
+          },
+          {
+            "key": "sign_width",
+            "label": "Width (inches)",
+            "type": "integer",
+            "required": true,
+            "min": 1,
+            "max": 1200,
+            "hint": ""
+          },
+          {
+            "key": "sign_height",
+            "label": "Height (inches)",
+            "type": "integer",
+            "required": true,
+            "min": 1,
+            "max": 1200,
+            "hint": ""
+          },
+          {
+            "key": "plan_ref",
+            "label": "Plan attachment reference",
+            "type": "text",
+            "required": false,
+            "hint": "Reference of a PDF plan attachment."
+          },
+          {
+            "key": "installation_kind",
+            "label": "New or replacement installation",
+            "type": "select",
+            "required": false,
+            "options": [
+              "Replacement in kind",
+              "New or altered sign"
+            ],
+            "hint": ""
+          },
+          {
+            "key": "clearance",
+            "label": "Ground clearance (inches)",
+            "type": "integer",
+            "required": false,
+            "min": 0,
+            "max": 1200,
+            "hint": ""
+          },
+          {
+            "key": "depth",
+            "label": "Projection / depth (inches)",
+            "type": "integer",
+            "required": false,
+            "min": 0,
+            "max": 1200,
+            "hint": ""
+          },
+          {
+            "key": "weight",
+            "label": "Approximate weight (lb)",
+            "type": "integer",
+            "required": false,
+            "min": 0,
+            "max": 100000,
+            "hint": ""
+          },
+          {
+            "key": "attachment_method",
+            "label": "Mounting and attachment method",
+            "type": "text",
+            "required": false,
+            "hint": ""
+          },
+          {
+            "key": "planning_approval",
+            "label": "Planning approval obtained?",
+            "type": "select",
+            "required": false,
+            "options": [
+              "No",
+              "Yes"
+            ],
+            "hint": ""
+          },
+          {
+            "key": "contractor_reference",
+            "label": "Contractor license reference",
+            "type": "text",
+            "required": false,
+            "hint": ""
+          }
+        ],
+        "guidance": [
+          {
+            "type": "paragraph",
+            "parts": [
+              "A sign or awning permit is required for new installations, substantial repairs, relocation or legalization of existing signs and awnings. Most applications are targeted for review and approval within two business days."
+            ]
+          },
+          {
+            "type": "paragraph",
+            "parts": [
+              "One application can cover several signs or awnings at a single address."
+            ]
+          },
+          {
+            "type": "bullets",
+            "title": "The form asks for:",
+            "items": [
+              {
+                "parts": [
+                  "Building occupancy, construction type, ",
+                  {
+                    "text": "existing use",
+                    "href": "https://www.sf.gov/existing-uses-in-building-permits"
+                  },
+                  " and number of stories."
+                ]
+              },
+              "Kinds of signs or awnings proposed.",
+              "Whether a sign or awning will be lit.",
+              "Vertical clearance between ground level and the underside of the frame.",
+              "Sign or awning length, width and height, in feet.",
+              "Thickness or depth of the structure.",
+              "Its weight.",
+              "How far the structure projects from the building, in feet.",
+              "Attachment method to the building or ground.",
+              "Planning Approval Letter for work on a landmark historic building.",
+              "Contractor license information and Business Account Number (BAN).",
+              "For newly installed structures, a PDF of the plans under the Plans attachment category.",
+              "For legalization work, a PDF of photographs annotated with dimensions, attached under Plans. Samples are available in English, Chinese, Spanish, Filipino and Vietnamese.",
+              "Estimated project valuation."
+            ]
+          },
+          {
+            "type": "bullets",
+            "title": "When your application is on behalf of a property owner, also provide:",
+            "items": [
+              "The owner's driver's license.",
+              "The completed final section of the Property Owner Disclosure Form."
+            ]
+          },
+          {
+            "type": "bullets",
+            "title": "When applying for a licensed contractor without recorded authorization, also provide:",
+            "items": [
+              "The contractor's driver's license.",
+              "The completed final part of the Licensed Contractor Statement Form."
+            ]
+          },
+          {
+            "type": "contact",
+            "parts": [
+              "For help completing this application, contact ",
+              "PermitSF@sfgov.org or consult the ",
+              {
+                "text": "PermitSF portal how-tos",
+                "href": "https://www.sf.gov/permitsf-how-tos/"
+              },
+              "."
+            ]
+          }
+        ]
+      },
+      {
+        "id": "kitchen-bath",
+        "title": "Kitchen or bath remodeling permit",
+        "summary": "Renovate or replace kitchen or bathroom fixtures without moving walls in R-3 single-family homes or units within R-2 apartment buildings.",
+        "requirements": [
+          "Project address",
+          "Room and construction scope",
+          "Estimated work value"
+        ],
+        "address": true,
+        "inspection": false,
+        "kind": "permit",
+        "reference": "https://sanfranciscoca.portal.opengov.com/categories/1082/record-types/6477",
+        "fields": [
+          {
+            "key": "occupancy",
+            "label": "Building occupancy",
+            "type": "select",
+            "required": true,
+            "options": [
+              "R-3 residence",
+              "R-2 unit",
+              "Other"
+            ],
+            "hint": ""
+          },
+          {
+            "key": "rooms",
+            "label": "Number of kitchens or bathrooms",
+            "type": "integer",
+            "required": true,
+            "min": 1,
+            "max": 30,
+            "hint": ""
+          },
+          {
+            "key": "walls_moved",
+            "label": "Move or remove a wall?",
+            "type": "select",
+            "required": true,
+            "options": [
+              "No",
+              "Yes"
+            ],
+            "hint": ""
+          },
+          {
+            "key": "electrical",
+            "label": "Separate electrical work?",
+            "type": "select",
+            "required": true,
+            "options": [
+              "No",
+              "Yes"
+            ],
+            "hint": "A related application may be needed."
+          },
+          {
+            "key": "plumbing",
+            "label": "Separate plumbing work?",
+            "type": "select",
+            "required": true,
+            "options": [
+              "No",
+              "Yes"
+            ],
+            "hint": "A related application may be needed."
+          },
+          {
+            "key": "stories",
+            "label": "Building stories",
+            "type": "integer",
+            "required": false,
+            "min": 1,
+            "max": 100,
+            "hint": ""
+          },
+          {
+            "key": "floor",
+            "label": "Floor of work",
+            "type": "integer",
+            "required": false,
+            "min": 1,
+            "max": 100,
+            "hint": ""
+          },
+          {
+            "key": "kitchens",
+            "label": "Kitchens affected",
+            "type": "integer",
+            "required": false,
+            "min": 0,
+            "max": 200,
+            "hint": ""
+          },
+          {
+            "key": "bathrooms",
+            "label": "Bathrooms affected",
+            "type": "integer",
+            "required": false,
+            "min": 0,
+            "max": 200,
+            "hint": ""
+          },
+          {
+            "key": "fixtures",
+            "label": "Plumbing fixtures affected",
+            "type": "integer",
+            "required": false,
+            "min": 0,
+            "max": 10000,
+            "hint": ""
+          },
+          {
+            "key": "existing_use",
+            "label": "Existing use",
+            "type": "text",
+            "required": false,
+            "hint": ""
+          },
+          {
+            "key": "owner_role",
+            "label": "Owner or contractor role",
+            "type": "text",
+            "required": false,
+            "hint": ""
+          },
+          {
+            "key": "related_ref",
+            "label": "Related record number (if any)",
+            "type": "text",
+            "required": false,
+            "hint": ""
+          }
+        ],
+        "guidance": [
+          {
+            "type": "paragraph",
+            "parts": [
+              "Renovating or replacing kitchen or bathroom fixtures, including switching between a tub and shower, requires this permit."
+            ]
+          },
+          {
+            "type": "paragraph",
+            "parts": [
+              "For immediate permit issuance, the applicant's name and email must be associated with a B contractor's ",
+              {
+                "text": "authorization record",
+                "href": "/categories/1082/record-types/6470"
+              },
+              " at least two business days beforehand."
+            ]
+          },
+          {
+            "type": "bullets",
+            "title": "Only use this application when:",
+            "items": [
+              "Work has no movement or removal of walls and does not require plans.",
+              "Work is in a residence classified R-3, or in a unit in an R-2 apartment building.",
+              "The kitchen or bathroom being remodeled is already legally permitted.",
+              "The applicant is the performing B contractor or the property owner."
+            ]
+          },
+          {
+            "type": "notice",
+            "tone": "danger",
+            "paragraphs": [
+              [
+                "For work requiring plans in an R-2 or R-3 building, or legalization of unpermitted kitchens or bathrooms, use the ",
+                {
+                  "text": "over-the-counter building permit process",
+                  "href": "https://sf.gov/topics/building-permits"
+                },
+                "."
+              ],
+              [
+                "Work on a building outside R-2 or R-3 occupancy requires the separate ",
+                {
+                  "text": "in-house building permit review process",
+                  "href": "https://sf.gov/topics/building-permits"
+                },
+                "."
+              ]
+            ]
+          },
+          {
+            "type": "bullets",
+            "title": "The form asks for:",
+            "items": [
+              {
+                "parts": [
+                  "Construction type, occupancy, ",
+                  {
+                    "text": "existing use",
+                    "href": "https://www.sf.gov/existing-uses-in-building-permits"
+                  },
+                  ", number of stories and floor locations of the work."
+                ]
+              },
+              "The number of kitchens or bathrooms involved and the floors where they are located.",
+              "Estimated value of all labor and materials.",
+              "Whether plumbing and electrical work is part of the remodel.",
+              "Information about the B contractor performing the work, for contractor applicants.",
+              "Completed final part of the Contractor Authorization form plus the contractor's driver's license for agents not linked to an AUTH record."
+            ]
+          },
+          {
+            "type": "paragraph",
+            "parts": [
+              "Where electrical or plumbing work is included, the portal prompts applicants after submission to complete separate ",
+              {
+                "text": "electrical",
+                "href": "/categories/1087/record-types/6474"
+              },
+              " and ",
+              {
+                "text": "plumbing",
+                "href": "/categories/1088/record-types/6475"
+              },
+              " permit applications. Fees are assessed individually according to the work covered by each permit."
+            ]
+          },
+          {
+            "type": "paragraph",
+            "parts": [
+              "Immediate issuance of related plumbing and electrical permits to a B contractor is available only when they are connected to a kitchen or bathroom permit."
+            ]
+          },
+          {
+            "type": "contact",
+            "parts": [
+              "For help completing this application, contact ",
+              "the PermitSF form hotline (628-652-7488) or PermitSF@sfgov.org."
+            ]
+          }
+        ]
+      }
+    ],
+    "guidance": [
+      {
+        "type": "paragraph",
+        "parts": [
+          "The Department of Building Inspection approves construction plans, issues permits and checks building safety and compliance with building and housing codes."
+        ]
+      },
+      {
+        "type": "paragraph",
+        "parts": [
+          "If you do not find the permit you need here, visit the ",
+          {
+            "text": "building permit page",
+            "href": "https://sf.gov/topics/building-permits"
+          },
+          ". More permit types are being added to PermitSF."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "electrical",
+    "title": "Electrical Division Permits",
+    "symbol": "bolt",
+    "summary": "Standard and special electrical, solar, and energy storage permits.",
+    "services": [
+      {
+        "id": "electrical-standard",
+        "title": "Electrical permit (standard)",
+        "summary": "For no-plan electrical installations with a property address, including work in buildings.",
+        "requirements": [
+          "Project address",
+          "Electrical work description",
+          "Estimated construction value"
+        ],
+        "address": true,
+        "inspection": false,
+        "kind": "permit",
+        "reference": "https://sanfranciscoca.portal.opengov.com/categories/1087/record-types/6474",
+        "fields": [
+          {
+            "key": "occupancy",
+            "label": "Building use",
+            "type": "select",
+            "required": true,
+            "options": [
+              "Residential",
+              "Commercial",
+              "Mixed"
+            ],
+            "hint": ""
+          },
+          {
+            "key": "floor",
+            "label": "Floor or work area",
+            "type": "text",
+            "required": true,
+            "hint": ""
+          },
+          {
+            "key": "devices",
+            "label": "Number of devices or outlets",
+            "type": "integer",
+            "required": true,
+            "min": 0,
+            "max": 50000,
+            "hint": ""
+          },
+          {
+            "key": "service_amps",
+            "label": "Service size (amps)",
+            "type": "integer",
+            "required": true,
+            "min": 1,
+            "max": 10000,
+            "hint": ""
+          },
+          {
+            "key": "associated_permit",
+            "label": "Associated building permit number",
+            "type": "text",
+            "required": false,
+            "hint": "If applicable."
+          },
+          {
+            "key": "work_class",
+            "label": "Electrical work classification",
+            "type": "text",
+            "required": false,
+            "hint": ""
+          },
+          {
+            "key": "wiring_area",
+            "label": "Wiring affected (sq ft)",
+            "type": "integer",
+            "required": false,
+            "min": 0,
+            "max": 10000000,
+            "hint": ""
+          },
+          {
+            "key": "dwelling_units",
+            "label": "Dwelling units affected",
+            "type": "integer",
+            "required": false,
+            "min": 0,
+            "max": 10000,
+            "hint": ""
+          },
+          {
+            "key": "components",
+            "label": "Additional equipment count",
+            "type": "integer",
+            "required": false,
+            "min": 0,
+            "max": 100000,
+            "hint": ""
+          },
+          {
+            "key": "contractor_reference",
+            "label": "Contractor license reference",
+            "type": "text",
+            "required": false,
+            "hint": ""
+          },
+          {
+            "key": "related_ref",
+            "label": "Associated permit number (if any)",
+            "type": "text",
+            "required": false,
+            "hint": ""
+          }
+        ],
+        "guidance": [
+          {
+            "type": "notice",
+            "tone": "warning",
+            "paragraphs": [
+              [
+                "For immediate issuance of an eligible permit, have the applicant name and email listed on a ",
+                {
+                  "text": "contractor authorization record",
+                  "href": "/categories/1082/record-types/6470"
+                },
+                " no fewer than two business days before the application."
+              ],
+              [
+                "A contractor holding only a B license may receive an electrical permit immediately only for electrical work directly linked to a ",
+                {
+                  "text": "kitchen or bathroom permit",
+                  "href": "/categories/1082/record-types/6477"
+                },
+                " in PermitSF. Staff review all other work, and the B-only contractor must have both a building permit and a plumbing/mechanical permit for that scope."
+              ]
+            ]
+          },
+          {
+            "type": "paragraph",
+            "parts": [
+              "Use this application for new permits only. Existing permits whose numbers start with their application year use the ",
+              {
+                "text": "DBI Permit Tracking System",
+                "href": "https://dbiweb02.sfgov.org/dbipts/"
+              },
+              " for inspection scheduling."
+            ]
+          },
+          {
+            "type": "paragraph",
+            "parts": [
+              "Electrical permits cover new wiring and modifications, additions or extensions to existing installations. This form covers work inside buildings or other places with a street address. Installation or replacement of photovoltaic panels requires a separate ",
+              {
+                "text": "solar permit",
+                "href": "/categories/1087/record-types/6532"
+              },
+              "."
+            ]
+          },
+          {
+            "type": "bullets",
+            "title": "The form asks for:",
+            "items": [
+              "Building use (residential or commercial) and the floor of the work.",
+              "Electrical work classification: general residential or commercial wiring, service distribution and utilization equipment, fire warning and controlled devices, or other electrical work.",
+              "Device or outlet count.",
+              "Area of the space to be wired."
+            ]
+          },
+          {
+            "type": "bullets",
+            "title": "Depending on the work and building, also provide:",
+            "items": [
+              "Overall building area in which work takes place.",
+              "Number of rooms or dwelling units.",
+              "Amperage of service distribution or utilization equipment.",
+              "Number of additional items or components being installed.",
+              "Associated building permit numbers, when applicable."
+            ]
+          },
+          {
+            "type": "paragraph",
+            "parts": [
+              "Work on Port property requires a construction permit through the ",
+              {
+                "text": "Port Permit Desk",
+                "href": "https://www.sfport.com/constructionpermits"
+              },
+              ". Then use the project's pier address when applying for the electrical permit."
+            ]
+          },
+          {
+            "type": "contact",
+            "parts": [
+              "For help completing this application, contact ",
+              "PermitSF@sfgov.org or consult the ",
+              {
+                "text": "PermitSF portal how-tos",
+                "href": "https://www.sf.gov/permitsf-how-tos/"
+              },
+              "."
+            ]
+          }
+        ]
+      },
+      {
+        "id": "solar-storage",
+        "title": "Solar and energy storage permits",
+        "summary": "Install photovoltaic panels or energy storage on an existing building, including SolarAPP+ projects.",
+        "requirements": [
+          "Project address",
+          "System description",
+          "Estimated construction value"
+        ],
+        "address": true,
+        "inspection": false,
+        "kind": "permit",
+        "reference": "https://sanfranciscoca.portal.opengov.com/categories/1087/record-types/6532",
+        "fields": [
+          {
+            "key": "pv_count",
+            "label": "PV module count",
+            "type": "integer",
+            "required": true,
+            "min": 0,
+            "max": 20000,
+            "hint": ""
+          },
+          {
+            "key": "pv_watts",
+            "label": "PV power (watts)",
+            "type": "integer",
+            "required": true,
+            "min": 0,
+            "max": 10000000,
+            "hint": ""
+          },
+          {
+            "key": "ess_count",
+            "label": "Energy storage unit count",
+            "type": "integer",
+            "required": true,
+            "min": 0,
+            "max": 10000,
+            "hint": ""
+          },
+          {
+            "key": "ess_kwh",
+            "label": "Energy storage capacity (kWh)",
+            "type": "integer",
+            "required": true,
+            "min": 0,
+            "max": 500000,
+            "hint": ""
+          },
+          {
+            "key": "design_ref",
+            "label": "Approval or plan reference",
+            "type": "text",
+            "required": false,
+            "hint": "Reference of the approval document or plan."
+          },
+          {
+            "key": "approval_ref",
+            "label": "SolarAPP+ approval reference",
+            "type": "text",
+            "required": false,
+            "hint": ""
+          },
+          {
+            "key": "ess_separation",
+            "label": "Unit separation (inches)",
+            "type": "integer",
+            "required": false,
+            "min": 0,
+            "max": 10000,
+            "hint": ""
+          },
+          {
+            "key": "contractor_class",
+            "label": "Contractor classification",
+            "type": "select",
+            "required": false,
+            "options": [
+              "Electrical",
+              "Solar",
+              "Other"
+            ],
+            "hint": ""
+          },
+          {
+            "key": "contractor_reference",
+            "label": "Contractor license reference",
+            "type": "text",
+            "required": false,
+            "hint": ""
+          },
+          {
+            "key": "equipment",
+            "label": "System equipment and layout",
+            "type": "text",
+            "required": false,
+            "hint": ""
+          }
+        ],
+        "guidance": [
+          {
+            "type": "notice",
+            "tone": "warning",
+            "paragraphs": [
+              [
+                "For immediate issuance of a SolarAPP+ permit, the applicant's name and email must be on a ",
+                {
+                  "text": "contractor authorization (AUTH) record",
+                  "href": "/categories/1082/record-types/6470"
+                },
+                " at least two business days in advance."
+              ],
+              [
+                "Projects other than SolarAPP+ approvals require staff review."
+              ]
+            ]
+          },
+          {
+            "type": "paragraph",
+            "parts": [
+              "Use this application for new permits only. Existing permits whose numbers start with their application year use the ",
+              {
+                "text": "DBI Permit Tracking System",
+                "href": "https://dbiweb02.sfgov.org/dbipts/"
+              },
+              " for inspection scheduling."
+            ]
+          },
+          {
+            "type": "paragraph",
+            "parts": [
+              "This permit covers installation of a solar photovoltaic (PV) system, optionally with energy storage system (ESS) batteries, including SolarAPP+ approvals."
+            ]
+          },
+          {
+            "type": "paragraph",
+            "parts": [
+              "Note: C-10 and C-46 contractors are eligible for this permit. A standalone ESS installation without photovoltaic panels can be performed only by a C-10 contractor."
+            ]
+          },
+          {
+            "type": "bullets",
+            "title": "The form collects:",
+            "items": [
+              "Building address and occupancy classification.",
+              "Estimated project valuation.",
+              "Number of PV modules.",
+              "Wattage per module.",
+              "ESS count, combined kilowatt-hour capacity and spacing between units.",
+              "SolarAPP+ approval ID and related details for those projects.",
+              "Contractor information.",
+              "Business information, if work is for a business."
+            ]
+          },
+          {
+            "type": "bullets",
+            "title": "Supporting uploads:",
+            "items": [
+              "Plan drawings for projects not approved through SolarAPP+.",
+              "Equipment data sheets.",
+              "ESS 9540A test results when battery units are proposed less than three feet apart; results can be included in the plans.",
+              "SolarAPP+ approval and specification sheet when applicable.",
+              "Contractor authorization form's final section and contractor driver's license where the applicant represents a contractor without being linked to an AUTH record."
+            ]
+          },
+          {
+            "type": "contact",
+            "parts": [
+              "For help completing this application, contact ",
+              "PermitSF@sfgov.org."
+            ]
+          }
+        ]
+      },
+      {
+        "id": "electrical-non-addressed",
+        "title": "Electrical permit (non-addressed)",
+        "summary": "Electrical installations without a building or address such as utility poles, bus stops, advertising kiosks and wireless facilities.",
+        "requirements": [
+          "Project location description",
+          "Electrical work description"
+        ],
+        "address": false,
+        "inspection": false,
+        "kind": "permit",
+        "reference": "https://sanfranciscoca.portal.opengov.com/categories/1087/record-types/6476",
+        "fields": [
+          {
+            "key": "equipment",
+            "label": "Equipment classification",
+            "type": "select",
+            "required": true,
+            "options": [
+              "Utility equipment",
+              "Sign",
+              "Data or security",
+              "Other"
+            ],
+            "hint": ""
+          },
+          {
+            "key": "devices",
+            "label": "Number of devices",
+            "type": "integer",
+            "required": true,
+            "min": 1,
+            "max": 50000,
+            "hint": ""
+          },
+          {
+            "key": "service_amps",
+            "label": "Service size (amps)",
+            "type": "integer",
+            "required": true,
+            "min": 1,
+            "max": 10000,
+            "hint": ""
+          },
+          {
+            "key": "equipment_location",
+            "label": "Location or utility description",
+            "type": "text",
+            "required": false,
+            "hint": ""
+          },
+          {
+            "key": "component_count",
+            "label": "Electrical components affected",
+            "type": "integer",
+            "required": false,
+            "min": 0,
+            "max": 50000,
+            "hint": ""
+          },
+          {
+            "key": "contractor_reference",
+            "label": "Contractor license reference",
+            "type": "text",
+            "required": false,
+            "hint": ""
+          }
+        ],
+        "guidance": [
+          {
+            "type": "notice",
+            "tone": "warning",
+            "paragraphs": [
+              [
+                "For immediate issuance of an eligible permit, have the applicant name and email listed on a ",
+                {
+                  "text": "contractor authorization record",
+                  "href": "/categories/1082/record-types/6470"
+                },
+                " no fewer than two business days before the application."
+              ]
+            ]
+          },
+          {
+            "type": "paragraph",
+            "parts": [
+              "Use this application for new permits only. Existing permits whose numbers start with their application year use the ",
+              {
+                "text": "DBI Permit Tracking System",
+                "href": "https://dbiweb02.sfgov.org/dbipts/"
+              },
+              " for inspection scheduling."
+            ]
+          },
+          {
+            "type": "paragraph",
+            "parts": [
+              "An electrical permit covers installing new wiring or making changes, extensions or additions to existing wiring. Use this service for locations without a standard street address, including utility poles, transit stops, advertising kiosks and wireless facilities."
+            ]
+          },
+          {
+            "type": "bullets",
+            "title": "The form asks for:",
+            "items": [
+              "Electrical permit classification, such as service distribution/utilization equipment, signs, data systems or security equipment.",
+              "Device count."
+            ]
+          },
+          {
+            "type": "bullets",
+            "title": "Depending on the work, also provide:",
+            "items": [
+              "Amperage of service distribution and other utilization equipment.",
+              "Number of items or components being installed."
+            ]
+          },
+          {
+            "type": "contact",
+            "parts": [
+              "For help completing this application, contact ",
+              "PermitSF@sfgov.org."
+            ]
+          }
+        ]
+      }
+    ],
+    "guidance": [
+      {
+        "type": "paragraph",
+        "parts": [
+          "New wiring, alterations, extensions or additions to an existing electrical installation require a permit. For exemptions, see ",
+          {
+            "text": "San Francisco Electrical Code § 89.121",
+            "href": "https://media.api.sf.gov/documents/2025_SF_Electrical_Code.pdf#page=5"
+          },
+          "."
+        ]
+      },
+      {
+        "type": "paragraph",
+        "parts": [
+          "The contractor generally needs a C7, C10, C46, D28, D34, B or A license. The scope of an electrical permit may be restricted according to the license held."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "plumbing",
+    "title": "Plumbing Division Permits",
+    "symbol": "drop",
+    "summary": "Plumbing and mechanical permits for work in San Francisco.",
+    "services": [
+      {
+        "id": "plumbing-mechanical",
+        "title": "Plumbing and mechanical permit",
+        "summary": "Cut into or replace pipes carrying water, gas, warm air or cool air.",
+        "requirements": [
+          "Project address",
+          "Description of plumbing or mechanical work",
+          "Estimated construction value"
+        ],
+        "address": true,
+        "inspection": false,
+        "kind": "permit",
+        "reference": "https://sanfranciscoca.portal.opengov.com/categories/1088/record-types/6475",
+        "fields": [
+          {
+            "key": "work_kind",
+            "label": "Work category",
+            "type": "select",
+            "required": true,
+            "options": [
+              "Plumbing",
+              "Mechanical",
+              "Both"
+            ],
+            "hint": ""
+          },
+          {
+            "key": "components",
+            "label": "Number of components",
+            "type": "integer",
+            "required": true,
+            "min": 1,
+            "max": 50000,
+            "hint": ""
+          },
+          {
+            "key": "floors",
+            "label": "Floors affected",
+            "type": "integer",
+            "required": true,
+            "min": 1,
+            "max": 100,
+            "hint": ""
+          },
+          {
+            "key": "underground",
+            "label": "Underground work?",
+            "type": "select",
+            "required": true,
+            "options": [
+              "No",
+              "Yes"
+            ],
+            "hint": ""
+          },
+          {
+            "key": "associated_permit",
+            "label": "Associated building permit number",
+            "type": "text",
+            "required": false,
+            "hint": "If applicable."
+          },
+          {
+            "key": "units",
+            "label": "Units affected",
+            "type": "integer",
+            "required": false,
+            "min": 0,
+            "max": 10000,
+            "hint": ""
+          },
+          {
+            "key": "tenant_spaces",
+            "label": "Commercial tenant spaces",
+            "type": "integer",
+            "required": false,
+            "min": 0,
+            "max": 10000,
+            "hint": ""
+          },
+          {
+            "key": "stormwater",
+            "label": "Stormwater work?",
+            "type": "select",
+            "required": false,
+            "options": [
+              "No",
+              "Yes"
+            ],
+            "hint": ""
+          },
+          {
+            "key": "alternate_water",
+            "label": "Alternate water system?",
+            "type": "select",
+            "required": false,
+            "options": [
+              "No",
+              "Yes"
+            ],
+            "hint": ""
+          },
+          {
+            "key": "gas_outlets",
+            "label": "Gas outlets affected",
+            "type": "integer",
+            "required": false,
+            "min": 0,
+            "max": 10000,
+            "hint": ""
+          },
+          {
+            "key": "restaurant_drain",
+            "label": "Restaurant drainage affected?",
+            "type": "select",
+            "required": false,
+            "options": [
+              "No",
+              "Yes"
+            ],
+            "hint": ""
+          },
+          {
+            "key": "boiler_reference",
+            "label": "Boiler equipment reference",
+            "type": "text",
+            "required": false,
+            "hint": ""
+          },
+          {
+            "key": "contractor_reference",
+            "label": "Contractor license reference",
+            "type": "text",
+            "required": false,
+            "hint": ""
+          }
+        ],
+        "guidance": [
+          {
+            "type": "notice",
+            "tone": "warning",
+            "paragraphs": [
+              [
+                "For immediate issuance of an eligible permit, have the applicant name and email listed on a ",
+                {
+                  "text": "contractor authorization record",
+                  "href": "/categories/1082/record-types/6470"
+                },
+                " no fewer than two business days before the application."
+              ],
+              [
+                "A contractor with a B license only may get a plumbing permit immediately when the work is directly connected to a ",
+                {
+                  "text": "kitchen or bathroom permit",
+                  "href": "/categories/1082/record-types/6477"
+                },
+                ". All other scopes require staff review; the B-only contractor must have a building permit and an electrical permit for that scope."
+              ]
+            ]
+          },
+          {
+            "type": "paragraph",
+            "parts": [
+              "Use this application for new permits only. Existing permits whose numbers start with their application year use the ",
+              {
+                "text": "DBI Permit Tracking System",
+                "href": "https://dbiweb02.sfgov.org/dbipts/"
+              },
+              " for inspection scheduling."
+            ]
+          },
+          {
+            "type": "paragraph",
+            "parts": [
+              "Plumbing and mechanical work requires a permit before cutting into or replacing piping carrying water, gas, warm or cool air. Submit separate permit applications for plumbing work and mechanical work."
+            ]
+          },
+          {
+            "type": "bullets",
+            "title": "The form asks for:",
+            "items": [
+              {
+                "parts": [
+                  "Building information: residential or commercial, ",
+                  {
+                    "text": "existing use",
+                    "href": "https://www.sf.gov/existing-uses-in-building-permits"
+                  },
+                  ", number of stories and affected floors."
+                ]
+              },
+              "Plumbing or mechanical work category.",
+              "Number of units or floors involved.",
+              "Value of the work, including labor and materials.",
+              "Contractor details.",
+              "Final part of the Contractor Authorization form and the contractor's driver's license if representing a contractor without being linked to an AUTH record.",
+              "Business information when work is performed for a business."
+            ]
+          },
+          {
+            "type": "bullets",
+            "title": "The scope of work may also require:",
+            "items": [
+              "Number of components to be installed.",
+              "Number of commercial tenant spaces affected.",
+              "Whether the work includes a stormwater control plan, alternate water system or underground plumbing.",
+              "For restaurant work, count of kitchen drain and/or gas outlets.",
+              "Serial numbers of any boilers being removed."
+            ]
+          },
+          {
+            "type": "paragraph",
+            "parts": [
+              "Work on Port property requires a construction permit through the ",
+              {
+                "text": "Port Permit Desk",
+                "href": "https://www.sfport.com/constructionpermits"
+              },
+              ". Then use the project's pier address when applying for the plumbing permit."
+            ]
+          },
+          {
+            "type": "contact",
+            "parts": [
+              "For help completing this application, contact ",
+              "the PermitSF form hotline (628-652-7488) or PermitSF@sfgov.org."
+            ]
+          }
+        ]
+      }
+    ],
+    "guidance": [
+      {
+        "type": "paragraph",
+        "parts": [
+          "A permit is required before cutting or replacing pipes that carry water, gas, heated air or cooled air, particularly pipes concealed in walls or underground. See the exemptions in ",
+          {
+            "text": "San Francisco Plumbing Code § 104.2",
+            "href": "https://media.api.sf.gov/documents/2025_SFPC.pdf#page=5"
+          },
+          "."
+        ]
+      },
+      {
+        "type": "paragraph",
+        "parts": [
+          "The contractor generally needs a C4, C16, C20, C36, C54, D34, B or A license; its classification may restrict the permitted scope."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "fire",
+    "title": "Fire Department (SFFD)",
+    "symbol": "flame",
+    "summary": "Fire protection permits and water flow information.",
+    "services": [
+      {
+        "id": "water-flow",
+        "title": "Water flow information request",
+        "summary": "Request hydrant water flow data needed for most sprinkler, standpipe and site permits.",
+        "requirements": [
+          "Site address",
+          "Description of requested information"
+        ],
+        "address": true,
+        "inspection": false,
+        "kind": "report",
+        "reference": "https://sanfranciscoca.portal.opengov.com/categories/1081/record-types/6471",
+        "fields": [
+          {
+            "key": "cross_street",
+            "label": "Cross street or connection street",
+            "type": "text",
+            "required": true,
+            "hint": ""
+          },
+          {
+            "key": "property_context",
+            "label": "Site setting",
+            "type": "select",
+            "required": true,
+            "options": [
+              "Public",
+              "Private",
+              "State",
+              "Federal"
+            ],
+            "hint": ""
+          },
+          {
+            "key": "stories",
+            "label": "Number of stories",
+            "type": "integer",
+            "required": true,
+            "min": 1,
+            "max": 100,
+            "hint": ""
+          },
+          {
+            "key": "request_kind",
+            "label": "Request type",
+            "type": "select",
+            "required": true,
+            "options": [
+              "Records review",
+              "Field test inquiry"
+            ],
+            "hint": ""
+          },
+          {
+            "key": "connection_street",
+            "label": "Connection street",
+            "type": "text",
+            "required": false,
+            "hint": ""
+          },
+          {
+            "key": "role",
+            "label": "Project role",
+            "type": "select",
+            "required": false,
+            "options": [
+              "Owner",
+              "Applicant",
+              "Designer",
+              "Contractor"
+            ],
+            "hint": ""
+          },
+          {
+            "key": "occupancy",
+            "label": "Building occupancy",
+            "type": "text",
+            "required": false,
+            "hint": ""
+          },
+          {
+            "key": "construction",
+            "label": "Building construction",
+            "type": "text",
+            "required": false,
+            "hint": ""
+          },
+          {
+            "key": "field_test",
+            "label": "Field test requested?",
+            "type": "select",
+            "required": false,
+            "options": [
+              "No",
+              "Yes"
+            ],
+            "hint": ""
+          }
+        ],
+        "guidance": [
+          {
+            "type": "paragraph",
+            "parts": [
+              "Most applications for fire sprinkler, standpipe or site permits require water-flow information from the San Francisco Fire Department."
+            ]
+          },
+          {
+            "type": "bullets",
+            "title": "The request asks for:",
+            "items": [
+              "Project street address and nearby cross streets.",
+              "Street from which the proposed sprinkler system will obtain water.",
+              "Whether the hydrant to be tested is on private, federal or state property or streets.",
+              "Your project role (owner, architect, designer or contractor).",
+              "Project details including story count, occupancy classifications and building construction type."
+            ]
+          },
+          {
+            "type": "paragraph",
+            "parts": [
+              "Allow at least ten business days for records analysis, plus no fewer than five additional business days for a field-flow test if needed or requested."
+            ]
+          },
+          {
+            "type": "contact",
+            "parts": [
+              "For help completing this application, contact ",
+              "PermitSF@sfgov.org."
+            ]
+          },
+          {
+            "type": "paragraph",
+            "parts": [
+              "See ",
+              {
+                "text": "SFFD Water Flow Information FAQs",
+                "href": "https://sf-fire.org/water-flow-faqs"
+              },
+              " for guidance on water flow, fire flow and sprinkler design requirements."
+            ]
+          },
+          {
+            "type": "heading",
+            "text": "After you apply"
+          },
+          {
+            "type": "paragraph",
+            "parts": [
+              "Staff search existing records for an applicable field-flow test for the requested property."
+            ]
+          },
+          {
+            "type": "paragraph",
+            "parts": [
+              "Where an applicable nearby test was performed within twelve months, staff analyze the data for the property and return the completed Water Flow Information Report in PermitSF."
+            ]
+          },
+          {
+            "type": "paragraph",
+            "parts": [
+              "Where no suitable nearby test exists from that period, staff send payment instructions for the field-flow test. Following the test, the Water Flow Information Report appears in PermitSF."
+            ]
+          }
+        ]
+      },
+      {
+        "id": "fire-alarm",
+        "title": "Fire alarm permit",
+        "summary": "Install, upgrade, replace or reconfigure alarm systems.",
+        "requirements": [
+          "Project address",
+          "Description of alarm system work",
+          "Estimated construction value"
+        ],
+        "address": true,
+        "inspection": false,
+        "kind": "permit",
+        "reference": "https://sanfranciscoca.portal.opengov.com/categories/1081/record-types/6430",
+        "fields": [
+          {
+            "key": "coverage",
+            "label": "Coverage (square feet)",
+            "type": "integer",
+            "required": true,
+            "min": 1,
+            "max": 100000000,
+            "hint": ""
+          },
+          {
+            "key": "devices",
+            "label": "Detector or notification device count",
+            "type": "integer",
+            "required": true,
+            "min": 1,
+            "max": 100000,
+            "hint": ""
+          },
+          {
+            "key": "panels",
+            "label": "Control unit and panel count",
+            "type": "integer",
+            "required": true,
+            "min": 0,
+            "max": 10000,
+            "hint": ""
+          },
+          {
+            "key": "plan_ref",
+            "label": "Fire alarm plan attachment reference",
+            "type": "text",
+            "required": true,
+            "hint": "Reference of the submitted plan attachment."
+          },
+          {
+            "key": "detectors",
+            "label": "Detectors",
+            "type": "integer",
+            "required": false,
+            "min": 0,
+            "max": 100000,
+            "hint": ""
+          },
+          {
+            "key": "strobes",
+            "label": "Strobes / speakers",
+            "type": "integer",
+            "required": false,
+            "min": 0,
+            "max": 100000,
+            "hint": ""
+          },
+          {
+            "key": "remote_panels",
+            "label": "Remote panels",
+            "type": "integer",
+            "required": false,
+            "min": 0,
+            "max": 100000,
+            "hint": ""
+          },
+          {
+            "key": "related_ref",
+            "label": "Associated permit number (if any)",
+            "type": "text",
+            "required": false,
+            "hint": ""
+          },
+          {
+            "key": "contractor_reference",
+            "label": "Contractor license reference",
+            "type": "text",
+            "required": false,
+            "hint": ""
+          }
+        ],
+        "guidance": [
+          {
+            "type": "bullets",
+            "title": "For all projects, provide:",
+            "items": [
+              {
+                "parts": [
+                  "Building details including construction type, ",
+                  {
+                    "text": "current use",
+                    "href": "https://www.sf.gov/existing-uses-in-building-permits"
+                  },
+                  ", and occupancy classification."
+                ]
+              },
+              "Counts of initiating devices, notification equipment, control equipment and power supplies.",
+              "Fire-alarm plans.",
+              "Associated building permit numbers."
+            ]
+          },
+          {
+            "type": "bullets",
+            "title": "For new installations, also provide:",
+            "items": [
+              "Alarm-system coverage in square feet.",
+              "Fire Alarm Control Units (FACU).",
+              "Remote annunciator panels.",
+              "Counts of detectors, strobes, speakers and other fixtures.",
+              "Reference architectural drawings."
+            ]
+          },
+          {
+            "type": "paragraph",
+            "parts": [
+              "Refer to ",
+              {
+                "text": "SF Fire Administrative Bulletin 2.01",
+                "href": "https://sf-fire.org/201-fire-alarm-submittal"
+              },
+              " for the detailed fire alarm and signaling submittal requirements."
+            ]
+          },
+          {
+            "type": "contact",
+            "parts": [
+              "For help completing this application, contact ",
+              "PermitSF@sfgov.org or consult the ",
+              {
+                "text": "PermitSF portal how-tos",
+                "href": "https://www.sf.gov/permitsf-how-tos/"
+              },
+              "."
+            ]
+          },
+          {
+            "type": "notice",
+            "tone": "warning",
+            "paragraphs": [
+              [
+                "Note about as-build permits: Revisions to a previous permit follow its original filing route. Amend online permits online, while revisions to paper-filed permits must also be filed on paper."
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "id": "fire-sprinkler",
+        "title": "Fire sprinkler permit",
+        "summary": "Install, replace or reconfigure sprinklers and other automatic extinguishing systems.",
+        "requirements": [
+          "Project address",
+          "Sprinkler system work description",
+          "Estimated construction value"
+        ],
+        "address": true,
+        "inspection": false,
+        "kind": "permit",
+        "reference": "https://sanfranciscoca.portal.opengov.com/categories/1081/record-types/6431",
+        "fields": [
+          {
+            "key": "coverage",
+            "label": "Coverage (square feet)",
+            "type": "integer",
+            "required": true,
+            "min": 1,
+            "max": 100000000,
+            "hint": ""
+          },
+          {
+            "key": "heads",
+            "label": "Sprinkler head count",
+            "type": "integer",
+            "required": true,
+            "min": 1,
+            "max": 100000,
+            "hint": ""
+          },
+          {
+            "key": "standpipes",
+            "label": "Standpipe count",
+            "type": "integer",
+            "required": true,
+            "min": 0,
+            "max": 10000,
+            "hint": ""
+          },
+          {
+            "key": "fire_pump",
+            "label": "Fire pump involved?",
+            "type": "select",
+            "required": true,
+            "options": [
+              "No",
+              "Yes"
+            ],
+            "hint": ""
+          },
+          {
+            "key": "plan_ref",
+            "label": "Fire sprinkler plan attachment reference",
+            "type": "text",
+            "required": true,
+            "hint": "Reference of the submitted plan attachment."
+          },
+          {
+            "key": "water_supply",
+            "label": "Underground water supply?",
+            "type": "select",
+            "required": false,
+            "options": [
+              "No",
+              "Yes"
+            ],
+            "hint": ""
+          },
+          {
+            "key": "street_main",
+            "label": "Street main involved?",
+            "type": "select",
+            "required": false,
+            "options": [
+              "No",
+              "Yes"
+            ],
+            "hint": ""
+          },
+          {
+            "key": "related_ref",
+            "label": "Associated permit number (if any)",
+            "type": "text",
+            "required": false,
+            "hint": ""
+          },
+          {
+            "key": "contractor_reference",
+            "label": "Contractor license reference",
+            "type": "text",
+            "required": false,
+            "hint": ""
+          }
+        ],
+        "guidance": [
+          {
+            "type": "bullets",
+            "title": "The form asks for:",
+            "items": [
+              {
+                "parts": [
+                  "Building construction, ",
+                  {
+                    "text": "current use",
+                    "href": "https://www.sf.gov/existing-uses-in-building-permits"
+                  },
+                  ", and occupancy classification."
+                ]
+              },
+              "Sprinkler or suppression system plans.",
+              "Associated building permit numbers.",
+              {
+                "parts": [
+                  "A ",
+                  {
+                    "text": "PUC fixture-count form",
+                    "href": "https://www.sfpuc.gov/accounts-services/service-installations/water-service-installation"
+                  },
+                  " from the previous two months for work involving an underground combination water meter."
+                ]
+              }
+            ]
+          },
+          {
+            "type": "bullets",
+            "title": "For new or expanded sprinkler installations, also provide:",
+            "items": [
+              {
+                "parts": [
+                  "Data from the ",
+                  {
+                    "text": "water-flow information report",
+                    "href": "/categories/1081/record-types/6471"
+                  },
+                  ", including hydraulic calculations."
+                ]
+              },
+              "Sprinkler-system coverage in square feet.",
+              "Number of sprinkler heads.",
+              "Standpipes.",
+              "Fire pumps.",
+              "Underground water supply.",
+              "Street mains supplying the system."
+            ]
+          },
+          {
+            "type": "paragraph",
+            "parts": [
+              "Monitoring a sprinkler system with a fire alarm panel requires a separate ",
+              {
+                "text": "fire alarm permit",
+                "href": "/categories/1081/record-types/6430"
+              },
+              "."
+            ]
+          },
+          {
+            "type": "contact",
+            "parts": [
+              "For help completing this application, contact ",
+              "PermitSF@sfgov.org or consult the ",
+              {
+                "text": "PermitSF portal how-tos",
+                "href": "https://www.sf.gov/permitsf-how-tos/"
+              },
+              "."
+            ]
+          },
+          {
+            "type": "notice",
+            "tone": "warning",
+            "paragraphs": [
+              [
+                "Note about as-build permits: Revisions to a previous permit follow its original filing route. Amend online permits online, while revisions to paper-filed permits must also be filed on paper."
+              ]
+            ]
+          }
+        ]
+      }
+    ],
+    "guidance": [
+      {
+        "type": "paragraph",
+        "parts": [
+          "The San Francisco Fire Department protects residents from fires, accidents, natural disasters and incidents involving hazardous materials."
+        ]
+      },
+      {
+        "type": "paragraph",
+        "parts": [
+          "It issues permits to install and replace fire alarm and suppression systems."
+        ]
+      },
+      {
+        "type": "paragraph",
+        "parts": [
+          "If the permit you need is not yet available here, consult the ",
+          {
+            "text": "Fire Department permit page",
+            "href": "https://sf-fire.org/contact-us/permits"
+          },
+          ". Additional permits are being moved to PermitSF."
+        ]
+      }
+    ]
+  },
+  {
+    "id": "events",
+    "title": "Special Events",
+    "symbol": "calendar",
+    "summary": "Start an application checklist for a special event.",
+    "services": [
+      {
+        "id": "event-intake",
+        "title": "Special event intake form",
+        "summary": "Find out which approvals are needed for your event.",
+        "requirements": [
+          "Event location",
+          "Description of the event",
+          "Tentative event date"
+        ],
+        "address": true,
+        "inspection": false,
+        "kind": "guidance",
+        "reference": "https://sanfranciscoca.portal.opengov.com/categories/1083/record-types/6432",
+        "fields": [
+          {
+            "key": "event_date",
+            "label": "Proposed event date",
+            "type": "date",
+            "required": true,
+            "hint": "Select a future event date."
+          },
+          {
+            "key": "attendance",
+            "label": "Estimated attendance",
+            "type": "integer",
+            "required": true,
+            "min": 1,
+            "max": 1000000,
+            "hint": ""
+          },
+          {
+            "key": "setting",
+            "label": "Event setting",
+            "type": "select",
+            "required": true,
+            "options": [
+              "Public street",
+              "Private property",
+              "Community venue"
+            ],
+            "hint": ""
+          },
+          {
+            "key": "impact",
+            "label": "Requires a street closure?",
+            "type": "select",
+            "required": true,
+            "options": [
+              "No",
+              "Yes"
+            ],
+            "hint": ""
+          },
+          {
+            "key": "venue",
+            "label": "Venue or route",
+            "type": "text",
+            "required": false,
+            "hint": ""
+          },
+          {
+            "key": "organizer_ref",
+            "label": "Organizer reference",
+            "type": "text",
+            "required": false,
+            "hint": ""
+          },
+          {
+            "key": "event_hours",
+            "label": "Event duration (hours)",
+            "type": "integer",
+            "required": false,
+            "min": 1,
+            "max": 720,
+            "hint": ""
+          },
+          {
+            "key": "parks",
+            "label": "Park or public open-space use?",
+            "type": "select",
+            "required": false,
+            "options": [
+              "No",
+              "Yes"
+            ],
+            "hint": ""
+          },
+          {
+            "key": "food",
+            "label": "Food vendors?",
+            "type": "select",
+            "required": false,
+            "options": [
+              "No",
+              "Yes"
+            ],
+            "hint": ""
+          },
+          {
+            "key": "structures",
+            "label": "Temporary structures?",
+            "type": "select",
+            "required": false,
+            "options": [
+              "No",
+              "Yes"
+            ],
+            "hint": ""
+          }
+        ],
+        "guidance": [
+          {
+            "type": "paragraph",
+            "parts": [
+              "Use this intake to identify permits that may be required for an event. It provides information and guidance rather than an issued permit."
+            ]
+          },
+          {
+            "type": "paragraph",
+            "parts": [
+              "Once the intake has been reviewed, you will receive links to the application forms. Apply separately with each department; departments may ask about event activities and communicate additional requirements."
+            ]
+          },
+          {
+            "type": "paragraph",
+            "parts": [
+              "After the department applications have been submitted, you can look up their status through your PermitSF account."
+            ]
+          },
+          {
+            "type": "notice",
+            "tone": "warning",
+            "paragraphs": [
+              [
+                "For events in city parks or other Recreation and Park Department locations, ",
+                {
+                  "text": "apply on the RecPark website",
+                  "href": "https://recpark.sf.gov/424/Special-Events"
+                },
+                ". This intake can still help identify permit requirements."
+              ]
+            ]
+          }
+        ]
+      }
+    ],
+    "guidance": [
+      {
+        "type": "paragraph",
+        "parts": [
+          "Events bring life to San Francisco's streets and neighborhoods. Plan your event with the City to ensure it is enjoyable and safe."
+        ]
+      },
+      {
+        "type": "paragraph",
+        "parts": [
+          "If the permit you are looking for is not available here, see the City's ",
+          {
+            "text": "event permitting information",
+            "href": "https://sf.gov/EventPermits"
+          },
+          ". Other permits are being added to PermitSF."
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,12 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {fixture,sign}=require('../tests/harness.cjs');
+const app=fixture();sign(app);
+const event=require('./scenario.json'),id=event.payload.application_id;
+assert.equal(app.call('application.get',{id}).application.status,'submitted');
+app.event(event);
+const a=app.call('application.get',{id}).application;
+assert.equal(a.fee_cents,7600);
+const payment=app.call('payment.record',{id,amount_cents:a.fee_cents,confirm:true}).payment;
+assert.equal(payment.amount_cents,7600);
+console.log(JSON.stringify({example:'permitsf',source:'fictional local account',status_before:'submitted',invoiced:a.fee_cents,receipt:payment.receipt,actual_payment:false}));

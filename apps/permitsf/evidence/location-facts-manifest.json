@@ -1,0 +1,228 @@
+{
+  "schema": "permitsf.location-facts.v1",
+  "collected_utc": "2027-01-01T21:47:53.448677+00:00",
+  "data_as_of_notes": "EAS current base-address snapshot reports Dec 31 2026 18:01:01; it is joined only to previously frozen exact address coordinates. Active parcel snapshot excludes source rows dated on or after Jan 1 2027. Assessor latest closed roll 2025, published June 2026. This is supplemental public location evidence, not a change to the historic permit record snapshot.",
+  "exact_match_rule": "Normalize case/space and concatenate known EAS suffix; exact normalized EAS address and actual frozen 7-decimal coordinate must match. Omit if EAS aliases yield multiple parcel/coordinate candidates. Use exact EAS parcel_number == active parcel blklot and == assessor parcel_number. Conflicting values, absent columns and invalid years are omitted; no fuzzy/range or example-specific match.",
+  "sources": {
+    "eas": {
+      "dataset": "https://data.sf.gov/d/3mea-di5p",
+      "title": "San Francisco Addresses - Enterprise Addressing System",
+      "metadata_url": "https://data.sf.gov/api/views/3mea-di5p",
+      "metadata_sha256": "674833ba1948ae97319e884ec464d6b153c53fd10788bfbd288ba2d636b6d3dc",
+      "license": "PDDL-1.0",
+      "kind": "eas",
+      "endpoint": "3mea-di5p",
+      "count_query": "https://data.sf.gov/resource/3mea-di5p.json?%24select=count%28%2A%29&%24where=parcel_number+IS+NOT+NULL+AND+longitude+IS+NOT+NULL+AND+latitude+IS+NOT+NULL",
+      "count_response_sha256": "cbe782465a637575e090209d4875dce0b2f3b886d84ddbfee4205df816ef9ef7",
+      "count": 213009,
+      "predicate": "parcel_number IS NOT NULL AND longitude IS NOT NULL AND latitude IS NOT NULL",
+      "columns": "address_number,address_number_suffix,street_full_street_name,address,parcel_number,longitude,latitude",
+      "order": "eas_baseid,eas_address_id,parcel_number",
+      "parts": [
+        {
+          "url": "https://data.sf.gov/resource/3mea-di5p.json?%24select=address_number%2Caddress_number_suffix%2Cstreet_full_street_name%2Caddress%2Cparcel_number%2Clongitude%2Clatitude&%24where=parcel_number+IS+NOT+NULL+AND+longitude+IS+NOT+NULL+AND+latitude+IS+NOT+NULL&%24order=eas_baseid%2Ceas_address_id%2Cparcel_number&%24limit=50000&%24offset=0",
+          "sha256": "17c3fea923eecc049e213b5fb37bc735541864d24f97f557014a807fa53cb4e5",
+          "rows": 50000
+        },
+        {
+          "url": "https://data.sf.gov/resource/3mea-di5p.json?%24select=address_number%2Caddress_number_suffix%2Cstreet_full_street_name%2Caddress%2Cparcel_number%2Clongitude%2Clatitude&%24where=parcel_number+IS+NOT+NULL+AND+longitude+IS+NOT+NULL+AND+latitude+IS+NOT+NULL&%24order=eas_baseid%2Ceas_address_id%2Cparcel_number&%24limit=50000&%24offset=50000",
+          "sha256": "8fe65510b84d63130a365f31df7cfb48c93ca12ec594f9b34a7be97bce46e8e3",
+          "rows": 50000
+        },
+        {
+          "url": "https://data.sf.gov/resource/3mea-di5p.json?%24select=address_number%2Caddress_number_suffix%2Cstreet_full_street_name%2Caddress%2Cparcel_number%2Clongitude%2Clatitude&%24where=parcel_number+IS+NOT+NULL+AND+longitude+IS+NOT+NULL+AND+latitude+IS+NOT+NULL&%24order=eas_baseid%2Ceas_address_id%2Cparcel_number&%24limit=50000&%24offset=100000",
+          "sha256": "1430ec3f2fabf7fa0cb1e8072d63d5b5f51646086d5018942ba64f5b113451ef",
+          "rows": 50000
+        },
+        {
+          "url": "https://data.sf.gov/resource/3mea-di5p.json?%24select=address_number%2Caddress_number_suffix%2Cstreet_full_street_name%2Caddress%2Cparcel_number%2Clongitude%2Clatitude&%24where=parcel_number+IS+NOT+NULL+AND+longitude+IS+NOT+NULL+AND+latitude+IS+NOT+NULL&%24order=eas_baseid%2Ceas_address_id%2Cparcel_number&%24limit=50000&%24offset=150000",
+          "sha256": "12e122e08b22f3e3b2eb201de8e18be31f7691f7f8ffedff208fda97ec943142",
+          "rows": 50000
+        },
+        {
+          "url": "https://data.sf.gov/resource/3mea-di5p.json?%24select=address_number%2Caddress_number_suffix%2Cstreet_full_street_name%2Caddress%2Cparcel_number%2Clongitude%2Clatitude&%24where=parcel_number+IS+NOT+NULL+AND+longitude+IS+NOT+NULL+AND+latitude+IS+NOT+NULL&%24order=eas_baseid%2Ceas_address_id%2Cparcel_number&%24limit=50000&%24offset=200000",
+          "sha256": "078c7f664f2d32c7c0a68bebf281b0f72e85a3e0c569057a4d0214001e7f30b4",
+          "rows": 13009
+        }
+      ]
+    },
+    "parcel": {
+      "dataset": "https://data.sf.gov/d/acdm-wktn",
+      "title": "Parcels – Active and Retired",
+      "metadata_url": "https://data.sf.gov/api/views/acdm-wktn",
+      "metadata_sha256": "e393cfac67eb516afedf81a88991b17ee4e11b4746f35eed513f89ca2dd27b75",
+      "license": "PDDL-1.0",
+      "kind": "parcel",
+      "endpoint": "acdm-wktn",
+      "count_query": "https://data.sf.gov/resource/acdm-wktn.json?%24select=count%28%2A%29&%24where=active%3Dtrue+AND+data_as_of+%3C+%272027-01-01T00%3A00%3A00.000%27",
+      "count_response_sha256": "0ed0e5d44a4c2140cf8121c64d1b6eaf0ef63f8eb60a3c5a10cae0c5bc875895",
+      "count": 227965,
+      "predicate": "active=true AND data_as_of < '2027-01-01T00:00:00.000'",
+      "columns": "mapblklot,blklot,zoning_code",
+      "order": "blklot,mapblklot",
+      "parts": [
+        {
+          "url": "https://data.sf.gov/resource/acdm-wktn.json?%24select=mapblklot%2Cblklot%2Czoning_code&%24where=active%3Dtrue+AND+data_as_of+%3C+%272027-01-01T00%3A00%3A00.000%27&%24order=blklot%2Cmapblklot&%24limit=50000&%24offset=0",
+          "sha256": "4c27c7425cf2f5f1c41ae76c59414b1a1da366a12d75bef42affb22cfee55953",
+          "rows": 50000
+        },
+        {
+          "url": "https://data.sf.gov/resource/acdm-wktn.json?%24select=mapblklot%2Cblklot%2Czoning_code&%24where=active%3Dtrue+AND+data_as_of+%3C+%272027-01-01T00%3A00%3A00.000%27&%24order=blklot%2Cmapblklot&%24limit=50000&%24offset=50000",
+          "sha256": "8f6b226c36fe5ff671de76bd673effc60f1e1002714107e06a9108bf74abf2c8",
+          "rows": 50000
+        },
+        {
+          "url": "https://data.sf.gov/resource/acdm-wktn.json?%24select=mapblklot%2Cblklot%2Czoning_code&%24where=active%3Dtrue+AND+data_as_of+%3C+%272027-01-01T00%3A00%3A00.000%27&%24order=blklot%2Cmapblklot&%24limit=50000&%24offset=100000",
+          "sha256": "2ce4f25ec48fa9c4f377be20149204902037e2d7668615ae54f4d73b2bb7c52f",
+          "rows": 50000
+        },
+        {
+          "url": "https://data.sf.gov/resource/acdm-wktn.json?%24select=mapblklot%2Cblklot%2Czoning_code&%24where=active%3Dtrue+AND+data_as_of+%3C+%272027-01-01T00%3A00%3A00.000%27&%24order=blklot%2Cmapblklot&%24limit=50000&%24offset=150000",
+          "sha256": "893dfac7ba4d440cb1fc3d72b00ea99ba652d328c9d8fce2323f84f59a67e6c2",
+          "rows": 50000
+        },
+        {
+          "url": "https://data.sf.gov/resource/acdm-wktn.json?%24select=mapblklot%2Cblklot%2Czoning_code&%24where=active%3Dtrue+AND+data_as_of+%3C+%272027-01-01T00%3A00%3A00.000%27&%24order=blklot%2Cmapblklot&%24limit=50000&%24offset=200000",
+          "sha256": "2917373bda79705a967844da4f44405402ec855c500ae038b0249c251897b845",
+          "rows": 27965
+        }
+      ]
+    },
+    "tax": {
+      "dataset": "https://data.sf.gov/d/wv5m-vpq2",
+      "title": "Assessor Historical Secured Property Tax Rolls",
+      "metadata_url": "https://data.sf.gov/api/views/wv5m-vpq2",
+      "metadata_sha256": "cd26df4fc8ed52a8c681746fc07a460bbefbaee72df57582dacb6c4f7ebf2d9d",
+      "license": "PDDL-1.0",
+      "kind": "tax",
+      "endpoint": "wv5m-vpq2",
+      "count_query": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=count%28%2A%29&%24where=closed_roll_year%3D2025",
+      "count_response_sha256": "12ba8c1520f8454fff5f3c8ab56cad736e73c443bd572ee837eefa745ee44eda",
+      "count": 211547,
+      "predicate": "closed_roll_year=2025",
+      "columns": "parcel_number,year_property_built",
+      "order": "parcel_number,row_id",
+      "parts": [
+        {
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=parcel_number%2Cyear_property_built&%24where=closed_roll_year%3D2025&%24order=parcel_number%2Crow_id&%24limit=50000&%24offset=0",
+          "sha256": "1e824bbfce459545678ee2ce2daa7d9e5d6de91037e3fca840b6d255c911fad9",
+          "rows": 50000
+        },
+        {
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=parcel_number%2Cyear_property_built&%24where=closed_roll_year%3D2025&%24order=parcel_number%2Crow_id&%24limit=50000&%24offset=50000",
+          "sha256": "211f286fc1ecb4c82363b676f014ea809d11688667d72857d70af69bec86f499",
+          "rows": 50000
+        },
+        {
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=parcel_number%2Cyear_property_built&%24where=closed_roll_year%3D2025&%24order=parcel_number%2Crow_id&%24limit=50000&%24offset=100000",
+          "sha256": "92bc6220ca44b2e9b36e70ee83d64f90fd07dafb3c038214a6bab0dce41da244",
+          "rows": 50000
+        },
+        {
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=parcel_number%2Cyear_property_built&%24where=closed_roll_year%3D2025&%24order=parcel_number%2Crow_id&%24limit=50000&%24offset=150000",
+          "sha256": "c5755690b2c5bf6a46b4d2ac3fcc4bd969730b19e2b093fd5f0fc332337df32c",
+          "rows": 50000
+        },
+        {
+          "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=parcel_number%2Cyear_property_built&%24where=closed_roll_year%3D2025&%24order=parcel_number%2Crow_id&%24limit=50000&%24offset=200000",
+          "sha256": "1b0549c5c819849e28103bcc9a83b4bba6f9e9c71e0719e7b7d1ae501083b0e5",
+          "rows": 11547
+        }
+      ]
+    }
+  },
+  "source_observation_checks": {
+    "eas_count": {
+      "url": "https://data.sf.gov/resource/3mea-di5p.json?%24select=count%28%2A%29%2Cmax%28data_as_of%29%2Cmin%28data_as_of%29&%24where=parcel_number+IS+NOT+NULL",
+      "response_sha256": "999e3bdeb7aa93b1c5c5a24b42d7b12c8a55c225e363c3b80e64d953b12673a1",
+      "values": [
+        {
+          "count": "213009",
+          "max_data_as_of": "2026-12-31T18:01:01.000",
+          "min_data_as_of": "2026-12-31T18:01:01.000"
+        }
+      ]
+    },
+    "parcel_count": {
+      "url": "https://data.sf.gov/resource/acdm-wktn.json?%24select=count%28%2A%29%2Cmax%28data_as_of%29%2Cmin%28data_as_of%29&%24where=active%3Dtrue",
+      "response_sha256": "edf46753c6a5dccf4b476dc50bfb335468b8ddaeef14f6732440d1bfd506cc00",
+      "values": [
+        {
+          "count": "227971",
+          "max_data_as_of": "2027-01-01T03:48:00.000",
+          "min_data_as_of": "2026-10-01T03:56:00.000"
+        }
+      ]
+    },
+    "tax_max": {
+      "url": "https://data.sf.gov/resource/wv5m-vpq2.json?%24select=closed_roll_year%2Ccount%28%2A%29&%24group=closed_roll_year&%24order=closed_roll_year+DESC&%24limit=4",
+      "response_sha256": "c282d835963ea153b09734399e8b2ae69969f270fedf3ba4c1167bc132bc5e19",
+      "values": [
+        {
+          "closed_roll_year": "2025",
+          "count": "211547"
+        },
+        {
+          "closed_roll_year": "2024",
+          "count": "212653"
+        },
+        {
+          "closed_roll_year": "2023",
+          "count": "212206"
+        },
+        {
+          "closed_roll_year": "2022",
+          "count": "211551"
+        }
+      ]
+    }
+  },
+  "output": "catalog/geodata/location-facts.json",
+  "output_sha256": "e434299471c41738753226c53b23a18befefa37a05e37812113cb296a082cdb1",
+  "input_frozen_coordinates_sha256": "64885ae7e0d860a5088b1a060a617ea272cdff47e93724174b7175883b050d1d",
+  "input_frozen_modern_catalogue_sha256": "9296d414b5dd786eeb598f1ed331f1b4f9d8a310e8359d619c18572d69272fd8",
+  "exact_base_parcel_matches": 25553,
+  "ambiguous_eas_keys": 0,
+  "eas_coordinate_mismatch": 0,
+  "modern": {
+    "mapped_addresses": 9896,
+    "supplemented": 9117,
+    "mbl": 9106,
+    "zoning": 9027,
+    "year_built": 8965
+  },
+  "all_mapped": {
+    "mapped_addresses": 26066,
+    "supplemented": 24093,
+    "mbl": 24057,
+    "zoning": 23819,
+    "year_built": 23629
+  },
+  "examples": {
+    "301 CLAY ST": {
+      "eas_parcel": "0230028",
+      "mbl": "0230028",
+      "zoning": "C-3-O",
+      "year_built": "1970"
+    },
+    "1 MARKET ST": {
+      "eas_parcel": "3713006",
+      "mbl": "3713006",
+      "zoning": "C-3-O(SD)",
+      "year_built": "1917"
+    },
+    "101 CALIFORNIA ST": {
+      "eas_parcel": "0263011",
+      "mbl": "0263011",
+      "zoning": "C-3-O",
+      "year_built": "1983"
+    },
+    "1 DR CARLTON B GOODLETT PL": {
+      "eas_parcel": "0787001",
+      "mbl": "0787001",
+      "zoning": "P",
+      "year_built": "1900"
+    }
+  },
+  "scope": "One selected-field public location fact row per exact mapped address where at least one of MBL/zoning/year built is known. No owner, occupant, applicant, taxpayer, unit number, contact, assessment/value or other person data selected or retained."
+}

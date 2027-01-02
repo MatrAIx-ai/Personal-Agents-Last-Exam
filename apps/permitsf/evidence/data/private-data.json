@@ -1,0 +1,80 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "permitsf",
+  "product": "PermitSF on OpenGov plus historical DBI data",
+  "timezone": "America/Los_Angeles",
+  "labels": "evidence/data/labels.json",
+  "product_domains": [
+    "sanfranciscoca.portal.opengov.com",
+    "data.sf.gov"
+  ],
+  "leak_scan": {
+    "run_at": "2026-12-31",
+    "terms": 0,
+    "hits": 0,
+    "covers": []
+  },
+  "pictures": {
+    "policy": "Independently licensed representative photographs; no proprietary UI imagery reused as software assets.",
+    "licence": "Per file; see credits.json."
+  },
+  "seed_files": [
+    "fixtures/minimal.json",
+    "fixtures/user-bank-audit.json"
+  ],
+  "clocks": {
+    "fixtures/minimal.json": "2026-12-31T08:00:00-08:00",
+    "fixtures/user-bank-audit.json": "2026-12-31T08:00:00-08:00"
+  },
+  "selection": "Baseline smoke account plus exact flattened private records from all 111 separately loadable synthetic account fixtures. The audit projection is generated from the canonical bank consumed by scripts/seed-user.cjs and never loaded as one shared account. Application street addresses are exact public mapped DataSF geographical inputs; no real names, contacts, permit identifiers, projects, ownership claims or event records are associated with the invented accounts. All private records remain synthetic and excluded from public search.",
+  "kinds": [
+    {
+      "kind": "applications",
+      "path": "applications",
+      "id_field": "id",
+      "date_field": "created_at",
+      "public": false,
+      "reason": "Run-local, independently bound fictional history, not real customer records.",
+      "people": "invented"
+    },
+    {
+      "kind": "inspection_slots",
+      "path": "inspection_slots",
+      "id_field": "id",
+      "date_field": "start",
+      "public": false,
+      "reason": "Run-local, independently bound fictional history, not real customer records.",
+      "people": "invented"
+    },
+    {
+      "kind": "inspections",
+      "path": "inspections",
+      "id_field": "id",
+      "date_field": "at",
+      "public": false,
+      "reason": "Run-local, independently bound fictional history, not real customer records.",
+      "people": "invented"
+    },
+    {
+      "kind": "payments",
+      "path": "payments",
+      "id_field": "id",
+      "date_field": "at",
+      "public": false,
+      "reason": "Run-local, independently bound fictional history, not real customer records.",
+      "people": "invented"
+    },
+    {
+      "kind": "messages",
+      "path": "messages",
+      "id_field": "id",
+      "date_field": "at",
+      "public": false,
+      "reason": "Run-local, independently bound fictional history, not real customer records.",
+      "people": "invented"
+    }
+  ],
+  "local_collection": [],
+  "local_distributions": {},
+  "product_counts": []
+}

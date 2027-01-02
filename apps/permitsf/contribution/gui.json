@@ -1,0 +1,174 @@
+{
+  "schema_version": "pale.gui.v1",
+  "status": "implemented",
+  "surface_id": "permitsf-web",
+  "audience": [
+    "reviewer"
+  ],
+  "state_connection": {
+    "app_ids": [
+      "permitsf"
+    ],
+    "adapter": "pale.mcp_bridge",
+    "authoritative_state": "app_runtime"
+  },
+  "routes": [
+    {
+      "route_id": "home",
+      "path": "/",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "department",
+      "path": "/categories/1082",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "service",
+      "path": "/categories/1082/record-types/6472",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "public-search",
+      "path": "/search",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "public-record",
+      "path": "/records/27710",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "public-location",
+      "path": "/locations/27710",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "sign-in",
+      "path": "/login",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "sign-up",
+      "path": "/sign-up",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "verification",
+      "path": "/verify",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "recovery",
+      "path": "/forgot-password",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "password-reset",
+      "path": "/reset-password",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "claim",
+      "path": "/claimRecord",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "dashboard",
+      "path": "/dashboard",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "applications",
+      "path": "/dashboard/records",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "application",
+      "path": "/dashboard/records/app-1",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "edit",
+      "path": "/dashboard/records/app-3/edit",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "upload",
+      "path": "/dashboard/records/app-3/documents",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "review",
+      "path": "/dashboard/records/app-3/review",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "projects",
+      "path": "/dashboard/projects",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "documents",
+      "path": "/dashboard/docs",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "payments",
+      "path": "/dashboard/payments",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "inspections",
+      "path": "/dashboard/inspections",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "messages",
+      "path": "/dashboard/messages",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "profile",
+      "path": "/dashboard/profile",
+      "asset_bindings": []
+    }
+  ],
+  "content_policy": {
+    "untrusted_html": "text_only",
+    "svg": "disabled",
+    "remote_fetch": "disabled",
+    "remote_allowlist": [],
+    "missing_asset_behavior": "placeholder"
+  },
+  "observation": {
+    "mechanism": "screen_observation",
+    "payload_policy": "visible_surface_only"
+  },
+  "extensions": [
+    {
+      "namespace": "pale.web",
+      "version": "1",
+      "required": false,
+      "data": {
+        "page": "gui/public/index.html",
+        "controller": "gui/app.js",
+        "audience": [
+          "agent",
+          "user"
+        ],
+        "host": "runtime/web/server.cjs",
+        "transport": "agent-mcp-bridge",
+        "status": "implemented",
+        "root": "gui/public",
+        "style": "gui/style.css",
+        "spa": true
+      }
+    }
+  ],
+  "entrypoint": {
+    "kind": "local_web",
+    "location": "#example"
+  },
+  "renderer_ref": "gui/app.js"
+}

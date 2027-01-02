@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "app_id": "permitsf",
+  "version": "0.1.0",
+  "core_api_version": "1.2.0",
+  "maintainer": {
+    "contact": "Xiao Cui (@2018cx)"
+  },
+  "license": "MIT (code only; see imagery and PDDL data notices)",
+  "entrypoint": "plugin.cjs",
+  "service": "service.cjs",
+  "tools": "tools.json",
+  "schemas": {
+    "seed": "schemas/seed.schema.json",
+    "state": "schemas/state.schema.json",
+    "events": "schemas/events.schema.json"
+  },
+  "fixtures": {
+    "seed": "fixtures/minimal.json",
+    "binding": "fixtures/binding.json",
+    "policies": "fixtures/policies.json"
+  },
+  "dependencies": [],
+  "event_types": [
+    "permitsf.review.decision",
+    "permitsf.inspection.slot"
+  ],
+  "capabilities": {
+    "modes": [
+      "synthetic"
+    ],
+    "resources": true,
+    "ui": "local business Web Host",
+    "real_delivery": false
+  },
+  "limitations": [
+    "Local sandbox transactions only. No genuine identity, City application, records claim, payment, message, or inspection is transmitted.",
+    "Public facts are frozen from DataSF; no live portal connectivity. Account workflow approximations awaiting product confirmation."
+  ],
+  "resources": {
+    "catalog": "contribution/assets.catalog.json",
+    "directory": "gui/public/images"
+  },
+  "dataset": "contribution/dataset.json",
+  "contribution": "contribution/contribution.json"
+}

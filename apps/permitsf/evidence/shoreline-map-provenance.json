@@ -1,0 +1,62 @@
+{
+  "purpose": "Public location map visual backdrop. Real exact DataSF permit address coordinates and street geometries are unchanged; no Esri source tiles copied.",
+  "sources": [
+    {
+      "name": "DataSF SF Shoreline and Islands",
+      "dataset": "https://data.sf.gov/d/txuc-3kzm",
+      "download": "https://data.sf.gov/resource/txuc-3kzm.geojson?$limit=50000",
+      "metadata": "https://data.sf.gov/api/views/txuc-3kzm.json",
+      "license": "PDDL-1.0",
+      "source_sha256": "660b70e1d0606e8981c7d79b64c786b0b89aac57fc4d84f1aeffbd4d0b570058",
+      "source_polygons": 38,
+      "source_points": 37702
+    },
+    {
+      "name": "Natural Earth 1:10m land",
+      "dataset": "https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-land/",
+      "license_page": "https://www.naturalearthdata.com/about/terms-of-use/",
+      "download": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_land.geojson",
+      "license": "Public domain",
+      "source_sha256": "1ac90796408bc6ad6911d69448485d3c4dbf2190370080368a09976e1c9f7416"
+    }
+  ],
+  "rendering": "Natural Earth regional polygon crop provides a generalized offshore/east-bay/Marin backdrop; inside the stated city region, DataSF shoreline is used, after RDP simplification at 0.00004 degrees. Region boundary is cartographic, not administrative. No extrapolated private owner, zoning or property facts. East Bay street data and map tiles are not bundled.",
+  "artifact": {
+    "path": "gui/public/maps/sf-bay-land-plus-city.json",
+    "sha256": "cb0dda5fe1cc573395b84f31c327b1091fca5ca7729f0fee8aae76f9d8bdf819",
+    "bytes": 130273,
+    "city_polygons": 24,
+    "city_points": 5017,
+    "regional_polygons": 3,
+    "regional_points": 443
+  },
+  "reproduction": "python scripts/prepare-shoreline-map.py SOURCE_DIRECTORY OUTPUT; cmp OUTPUT gui/public/maps/sf-bay-land-plus-city.json; original source hashes verified by script",
+  "dataset_sources": [
+    {
+      "source_id": "datasf-shoreline",
+      "kind": "collected",
+      "description": "DataSF public SF shoreline and islands geometry used for visual location map; locally simplified",
+      "uri": "https://data.sf.gov/d/txuc-3kzm",
+      "license": "PDDL-1.0",
+      "usage": "permitted",
+      "collection": {
+        "method": "Official public GeoJSON API filtered to shoreline geometry, source SHA pinned",
+        "collected_at": "2027-01-01T21:43:00Z"
+      },
+      "generation": null
+    },
+    {
+      "source_id": "naturalearth-land",
+      "kind": "collected",
+      "description": "Natural Earth public-domain regional land background, generalized at 1:10m; no Esri tiles",
+      "uri": "https://www.naturalearthdata.com/downloads/10m-physical-vectors/10m-land/",
+      "license": "Public domain",
+      "usage": "permitted",
+      "collection": {
+        "method": "Public Natural Earth v5.1.2 repo tag GeoJSON, clipped to Bay region and SHA pinned",
+        "collected_at": "2027-01-01T21:42:00Z"
+      },
+      "generation": null
+    }
+  ]
+}

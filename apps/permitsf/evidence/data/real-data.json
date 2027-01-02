@@ -1,0 +1,198 @@
+{
+  "schema": "pale.real-data.v1",
+  "app": "permitsf",
+  "product": "PermitSF on OpenGov plus historical DBI data",
+  "timezone": "America/Los_Angeles",
+  "labels": "evidence/data/labels.json",
+  "product_domains": [
+    "sanfranciscoca.portal.opengov.com",
+    "data.sf.gov"
+  ],
+  "leak_scan": {
+    "run_at": "2026-12-30",
+    "terms": 0,
+    "hits": 0,
+    "covers": []
+  },
+  "pictures": {
+    "policy": "Independently licensed representative photographs; no proprietary UI imagery reused as software assets.",
+    "licence": "Per file; see credits.json."
+  },
+  "seed_files": [
+    "catalog/records.json",
+    "catalog/legacy-records-01.json",
+    "catalog/legacy-records-02.json",
+    "catalog/legacy-records-03.json",
+    "catalog/legacy-records-04.json"
+  ],
+  "clocks": {
+    "catalog/records.json": "2026-12-31T08:00:00-08:00",
+    "catalog/legacy-records-01.json": "2026-12-31T08:00:00-08:00",
+    "catalog/legacy-records-02.json": "2026-12-31T08:00:00-08:00",
+    "catalog/legacy-records-03.json": "2026-12-31T08:00:00-08:00",
+    "catalog/legacy-records-04.json": "2026-12-31T08:00:00-08:00"
+  },
+  "selection": "All 17,986 current PermitSF rows and all 28,743 actual predecessor DBI address rows in the earlier 13 months; preserve multiple addresses per permit, source IDs and factual safe fields; never merge the two record systems.",
+  "kinds": [
+    {
+      "kind": "permit-records",
+      "path": "records",
+      "id_field": "recordid",
+      "date_field": "submitted_date",
+      "public": true,
+      "catalogue": true,
+      "filters": [
+        "recordtype",
+        "status_detail"
+      ],
+      "distribution_fields": [
+        "recordtype",
+        "status_detail"
+      ],
+      "public_fields": [
+        "application_type",
+        "completed_date",
+        "expiration_date",
+        "legacy_approved_date",
+        "legacy_filed_date",
+        "legacy_permit_id",
+        "legacy_record_id",
+        "legacy_source_record.approved_date",
+        "legacy_source_record.block",
+        "legacy_source_record.completed_date",
+        "legacy_source_record.data_as_of",
+        "legacy_source_record.data_loaded_at",
+        "legacy_source_record.estimated_cost",
+        "legacy_source_record.filed_date",
+        "legacy_source_record.issued_date",
+        "legacy_source_record.lot",
+        "legacy_source_record.permit_creation_date",
+        "legacy_source_record.permit_number",
+        "legacy_source_record.permit_type",
+        "legacy_source_record.permit_type_definition",
+        "legacy_source_record.primary_address_flag",
+        "legacy_source_record.record_id",
+        "legacy_source_record.revised_cost",
+        "legacy_source_record.status",
+        "legacy_source_record.status_date",
+        "legacy_source_record.street_name",
+        "legacy_source_record.street_number",
+        "legacy_source_record.street_number_suffix",
+        "legacy_source_record.street_suffix",
+        "legacy_source_record.zipcode",
+        "legacy_status_date",
+        "permit_issued",
+        "permit_issued_date",
+        "postalcode",
+        "recordid",
+        "recordno",
+        "recordtype",
+        "source",
+        "status_detail",
+        "streetname",
+        "streetno",
+        "submitted_date",
+        "url.url",
+        "valuation"
+      ],
+      "identifying_fields": []
+    }
+  ],
+  "product_counts": [
+    {
+      "kind": "permit-records",
+      "query": "Two complete selected-field official DataSF snapshots: PermitSF 17986 and legacy DBI 28743 historical address rows (26539 permits), not a count of the modern UI alone.",
+      "count": 46729,
+      "captured": "2026-12-31"
+    }
+  ],
+  "local_collection": [
+    {
+      "kind": "permit-records",
+      "records": 46729,
+      "pages": 2,
+      "raw_files": 2,
+      "raw_bytes": 27284057,
+      "raw_list_sha256": "2f201c911396013dd5a17728c2d989433551a70a441deb7fb5dc1364d2312c73",
+      "by_source": {
+        "datasf": 17986,
+        "datasf-legacy": 28743
+      },
+      "by_month": {
+        "2025-01": 1992,
+        "2025-02": 1985,
+        "2025-03": 2162,
+        "2025-04": 2261,
+        "2025-05": 2273,
+        "2025-06": 2226,
+        "2025-07": 2307,
+        "2025-08": 2274,
+        "2025-09": 2300,
+        "2025-10": 2497,
+        "2025-11": 1958,
+        "2025-12": 2482,
+        "2026-01": 2026,
+        "2026-02": 276,
+        "2026-03": 588,
+        "2026-04": 547,
+        "2026-05": 605,
+        "2026-06": 617,
+        "2026-07": 991,
+        "2026-08": 964,
+        "2026-09": 2944,
+        "2026-10": 4055,
+        "2026-11": 3199,
+        "2026-12": 3200
+      },
+      "dates": [
+        "2026-12-31"
+      ]
+    }
+  ],
+  "local_distributions": {
+    "permit-records": {
+      "recordtype": {
+        "Reroofing permit": 2338,
+        "Doors, siding, windows permit": 2522,
+        "Fire alarm permit": 1593,
+        "Special event intake form": 594,
+        "Fire sprinkler permit": 1016,
+        "Sign or awning permit": 189,
+        "Plumbing and mechanical permit": 4609,
+        "Electrical permit (standard)": 4459,
+        "Kitchen or bath remodeling permit": 631,
+        "Electrical permit (non-addressed)": 11,
+        "Solar and energy storage permits": 24,
+        "additions alterations or repairs": 1524,
+        "demolitions": 56,
+        "new construction wood frame": 66,
+        "new construction": 38,
+        "otc alterations permit": 25998,
+        "wall or painted sign": 55,
+        "sign - erect": 618,
+        "grade or quarry or fill or excavate": 7,
+        "UNKNOWN": 381
+      },
+      "status_detail": {
+        "Active - Issued": 9730,
+        "Complete": 5946,
+        "Active - Not Issued": 1276,
+        "Stopped": 1034,
+        "issued": 6923,
+        "filed": 1235,
+        "complete": 19483,
+        "approved": 74,
+        "reinstated": 69,
+        "suspend": 33,
+        "withdrawn": 233,
+        "expired": 214,
+        "cancelled": 334,
+        "triage": 132,
+        "unknown": 1,
+        "filing": 11,
+        "revoked": 1
+      }
+    }
+  },
+  "note": "One source page is the full captured API selected-fields artifact for each publication; legacy raw JSONL is canonical safe selected-field representation of the original API response pinned in its manifest. All public field exemptions are factual public values from those two sources. Raw free-text descriptions and private unit fields are omitted."
+}
