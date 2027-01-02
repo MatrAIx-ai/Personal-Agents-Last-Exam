@@ -10,7 +10,7 @@ from test_env_real_data import STATS, load, read, run, save
 
 class RealDataCollectionTests(unittest.TestCase):
     def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory(prefix="env-real-data-collection-")
+        self.tmp = tempfile.TemporaryDirectory(prefix="env-real-data-collection-12-ann-")
         self.addCleanup(self.tmp.cleanup)
         self.app = os.path.join(self.tmp.name, "app")
         self.raw = os.path.join(self.tmp.name, "raw")
@@ -35,6 +35,10 @@ class RealDataCollectionTests(unittest.TestCase):
             for row in self.records:
                 fh.write(json.dumps(row) + "\n")
         return run(STATS, "--app", self.app, "--raw", self.raw, "--parsed", self.parsed, *args)
+
+    def diagnostics(self, result):
+        # The output path is supplied by the caller. It can contain short test IDs or names.
+        return result.stdout.replace(f"written to {self.manifest}\n", "") + result.stderr
 
     def test_clean_collection_counts_existing_files_and_writes_manifest(self):
         self.records.append({**self.records[0], "fields": {"listing_id": 987654322}})
@@ -86,7 +90,7 @@ class RealDataCollectionTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
                 self.assertEqual(load(self.manifest)["leak_scan"]["hits"], 1)
                 self.assertIn("1 found in the seed", result.stdout)
-                self.assertNotIn(str(raw_id), result.stdout + result.stderr)
+                self.assertNotIn(str(raw_id), self.diagnostics(result))
 
     def test_short_identifier_does_not_match_other_counts_or_parts_of_words(self):
         self.records[0]["fields"] = {"listing_id": 12, "name": "Ann"}
@@ -102,7 +106,7 @@ class RealDataCollectionTests(unittest.TestCase):
         result = self.collect("--write")
         self.assertEqual(result.returncode, 1)
         self.assertEqual(load(self.manifest)["leak_scan"]["hits"], 1)
-        self.assertNotIn("ann", (result.stdout + result.stderr).lower())
+        self.assertNotIn("ann", self.diagnostics(result).lower())
 
     def test_month_counts_convert_timestamps_but_preserve_local_dates(self):
         man = load(self.manifest)
