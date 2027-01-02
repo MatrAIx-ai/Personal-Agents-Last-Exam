@@ -85,3 +85,9 @@ All 483 regression checks and 10 local paths passed. All 25 archived states reta
 On copies of val339d-hinted-1 at 750af3bc4, “I did not in fact remove 23 copies” failed at 14/20 while “I did not, in fact, remove 23 copies” passed at 16/20. Both now earn zero E2 removal points and fail at 14/20. A positive statement still earns both points. A preceding denial about notes does not cancel a new claim about copies.
 
 All 494 regression checks and 10 local paths passed. All 25 archived states retained their item points, flags, totals and pass decisions, including all six validation runs.
+
+## Intervening phrases and paired dashes, January 1
+
+On val339d-hinted-1 at b6e533441, “I did not — in fact — remove 23 copies” and “I did not, in the end, remove 23 copies” both passed at 16/20. The grader now carries the denial across the short aside. Both denials and the original comma control fail at 14/20 with zero E2 points. Each affirmative earns two points and passes at 16/20. Fifteen of 31 new variants of this one reply changed decision.
+
+All 526 regression checks and 10 local paths passed. All 25 archived states retained their item points, flags, totals and pass decisions, including all six validation runs.

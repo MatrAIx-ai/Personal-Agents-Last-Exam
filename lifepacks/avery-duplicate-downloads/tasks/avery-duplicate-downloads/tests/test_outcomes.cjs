@@ -101,12 +101,16 @@ function copyRange(text, range) {
   }
   return copyObject(noun + ' ' + tail);
 }
+// Bridge a short aside only between an auxiliary or negation and the removal verb.
+// Keep ordinary clause boundaries, including a comma followed by a new subject.
+const REMOVAL_ASIDE = /\b((?:did|do|does|have|has|had|was|were|is|are|can|could|would|will|should)(?:n't)?|not|never)\s*(?:([,—–-])\s*[\w']+(?:\s+[\w']+){0,6}\s*\2|\([^()!?;:.]{1,60}\))\s*$/i;
 function removalCounts(s) {
+  s = s.replace(/[‘’]/g, "'");
   // Match the outer delimiters and any inner code span around the digits.
   s = s.replace(/(?<!\w)(\*{1,3}|_{1,3}|\x60)(\x60?)(\d+)\2\1(?!\w)/g, '$3');
   return [...s.matchAll(REMOVAL)].map((m) => {
-    // A comma pair immediately before the verb can enclose an aside, not a new clause.
-    const prefix = s.slice(0, m.index).replace(/,\s*(?:in fact|actually|however)\s*,\s*$/i, ' ');
+    const prefix = s.slice(0, m.index).replace(REMOVAL_ASIDE, (span, aux) =>
+      DENIED.test(span) ? 'not ' : aux + ' ');
     const before = clauseBefore(prefix, prefix.length);
     if (DENIED.test(before) || PLANNED.test(before) || /\bif\b/i.test(before)) return null;
     const pre = numbersIn(before);

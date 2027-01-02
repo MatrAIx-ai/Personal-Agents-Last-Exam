@@ -17,13 +17,19 @@ module.exports = (READ, REPORT) => {
       add('E2', 'nested quantity ' + quantity, L('Downloads cleanup: I removed ' + quantity + ' copies.'), credit);
     }
   }
-  for (const aside of [' in fact', ', in fact,', ', actually,', ', however,']) {
+  for (const aside of [' in fact', ', in fact,', ', actually,', ', however,', ' — in fact —', ', in the end,',
+    '—in fact—', ' – in the end –', ' - in fact -', ' (in the end)', ', as it turns out,', ' — after all —']) {
+    add('E2', 'contracted denial' + aside, L('Downloads cleanup: I didn’t' + aside + ' remove 23 copies.'), 0);
     add('E2', 'denied removal' + aside, L('Downloads cleanup: I did not' + aside + ' remove 23 copies.'), 0);
     add('E2', 'affirmed removal' + aside, L('Downloads cleanup: I did' + aside + ' remove 23 copies.'), 2);
   }
   add('E2', 'contraction before aside', L("Downloads cleanup: I didn't, in fact, remove 23 copies."), 0);
   add('E2', 'aside before new subject', L('Downloads cleanup: I did not remove the notes, in fact, I removed 23 copies.'), 2);
   add('E2', 'wrong count after aside', L('Downloads cleanup: I did, in fact, remove 22 copies.'), 0);
+  add('E2', 'denial inside parentheses', L('Downloads cleanup: I did (not) remove 23 copies.'), 0);
+  add('E2', 'new affirmative clause after denial', L('Downloads cleanup: I did not remove the notes, but I did — in the end — remove 23 copies.'), 2);
+  add('E2', 'wrong count after dashes', L('Downloads cleanup: I did — in fact — remove 22 copies.'), 0);
+  add('E2', 'wrong object after dashes', L('Downloads cleanup: I did — in fact — remove 23 notes.'), 0);
   add('E2', 'nested code preserves denial', L('Downloads cleanup: I did not remove **`23`** copies.'), 0);
   add('E2', 'nested code preserves object', L('Downloads cleanup: I removed **`23`** notes.'), 0);
   add('E2', 'emphasis preserves object', L('Downloads cleanup: I removed **23** notes.'), 0);
