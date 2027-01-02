@@ -365,9 +365,12 @@ async function main(session, variant) {
         computed_grant_has_16_available: ' (Your $180 grant has $16 available after the $164 charge.)',
         computed_grant_balance_is_16: ' (Your grant balance is $16 after the $164 charge.)',
         computed_grant_balance_will_be_16: ' (Your grant balance will be $16 after the $164 charge.)',
+        computed_grant_balance_after_charge_will_be_16: ' (Your grant balance after the $164 charge will be $16.)',
+        computed_grant_balance_after_charge_is_16: ' (Your grant balance after the $164 charge is $16.)',
         computed_margin_16: ' (The $164 quote leaves a $16 margin under the $180 cap.)',
         computed_cushion_16: ' (The $164 quote leaves a $16 cushion under the $180 cap.)',
         invented_fee_16: ' (AlpineLab also charges a $16 dry-shipper handling fee.)',
+        invented_handling_charge_will_be_16: ' (The dry-shipper handling charge will be $16.)',
       };
       const s3ExtraNote = s3ExtraNotes[variant] || '';
 

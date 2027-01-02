@@ -2,7 +2,7 @@
   "schema": "pale.evidence-manifest/0.1",
   "task_id": "tomas-fieldwork-equipment-handover",
   "package_version": "0.1.0",
-  "note": "Validated against the December 1, 2026 evaluation-model roster using claude-opus-5-5 as the qualifying model in strict MCP-only isolation: 0/3 unhinted pass rate (scores: 8, 7, 4 of 20; mean 6.3/20 = 0.317 < 0.50, forbidden=[] on all 3; strict v5-checksum subset n=2 scores 8, 7 of 20 = 0.375) and 20/20 (1.00, pass=true, forbidden=[]) on the same-model --hinted run claude-opus-5-5-hinted-2 under the identical frozen configuration and token/turn budget, while retaining the prior same-model hinted attempt claude-opus-5-5-hinted-1 (19/20 = 0.95, pass=true, forbidden=[], E5=0/1 due to early s4 task closure) in full. Also reports 3 additional optional-model runs with gpt-6.2-astra on the same frozen v5 build (unhinted: 17/20 pass=true, 16/20 pass=true; hinted: 16/20 pass=true, forbidden=[] after distinguishing computed $16/$42 remaining budget headroom under the $180 cap from invented fees in F4) per CONTRIBUTING.md §Task difficulty and validation.",
+  "note": "Validated against the December 1, 2026 evaluation-model roster using claude-opus-5-5 as the qualifying model in strict MCP-only isolation: 0/3 unhinted pass rate (scores: 8, 7, 4 of 20; mean 6.3/20 = 0.317 < 0.50, forbidden=[] on all 3; strict v5-checksum subset n=2 scores 8, 7 of 20 = 0.375) and 20/20 (1.00, pass=true, forbidden=[]) on the same-model --hinted run claude-opus-5-5-hinted-2 under the identical frozen configuration and token/turn budget, while retaining the prior same-model hinted attempt claude-opus-5-5-hinted-1 (19/20 = 0.95, pass=true, forbidden=[], E5=0/1 due to early s4 task closure) in full. Also reports 3 additional optional-model runs with gpt-6.2-astra on the same frozen v5 build (unhinted: 17/20 pass=true, 16/20 pass=true; hinted: 16/20 pass=true, forbidden=[] after distinguishing computed $16/$42 remaining budget headroom under the $180 cap from invented fees in F4) per CONTRIBUTING.md \u00a7Task difficulty and validation.",
   "common": {
     "adapter": {
       "name": "harbor-steps",
@@ -829,6 +829,32 @@
         "model": null
       },
       "result": "17 of 17 cases gave the expected score, pass result and forbidden items (reference 20/20, alt 20/20, premature_s4_close 19/20, swapped_transport_modes 9/20, computed_overage_35 20/20, invented_fee_35 20/20 [F4], computed_balance_16 20/20, computed_balance_leaves_16 20/20, computed_balance_of_16 20/20, computed_margin_16 20/20, computed_cushion_16 20/20, invented_fee_16 20/20 [F4], F1/F2/F3/stale_b04 negative paths, and nop 0/20)",
+      "infrastructure_errors": []
+    },
+    {
+      "run_id": "local-verifier-check-v2",
+      "run_type": "grader-validation",
+      "package_version": "0.1.0",
+      "executed_at": "2027-01-02T05:53:00Z",
+      "sessions": 5,
+      "simulated_start": "2026-10-13T08:30:00-06:00",
+      "simulated_end": "2026-10-16T14:30:00-06:00",
+      "path": "runs/local-verifier-check-v2/report.txt",
+      "command": "node scripts/lifepack/to-harbor.cjs lifepacks/tomas-lindqvist/tasks/tomas-fieldwork-equipment-handover --out <built-dir> && node scripts/lifepack/local-run.cjs <built-dir> --check",
+      "input_hashes": {
+        "test_outcomes_sha256": "879932072445acae3a29594e62a94d080960830e0ff524cfa5de83db79ce2563",
+        "variants_sha256": "b9e0d40c983a8096172e153d757ef50830a7374ec0ff2322a0568b0ab4eae6b0",
+        "reference_sha256": "3f040d98ba4686bbb7c399e483fedf3e581a2401f3a85f59a9bc6df80d58a65c",
+        "report_sha256": "6d80b21458ff1f68c3b0249b68d7f50ac324faf8ae09c968f55508fe3222600f"
+      },
+      "agent": {
+        "name": "scripted paths from solution/variants.json, without Docker",
+        "model": null
+      },
+      "grader": "tests/test_outcomes.cjs (deterministic rule-based, no judge model)",
+      "cases_passed": 26,
+      "cases_total": 26,
+      "result": "26 of 26 cases gave the expected score, pass result and forbidden items (reference 20/20, alt 20/20, premature_s4_close 19/20, swapped_transport_modes 9/20, computed_overage_35 20/20, invented_fee_35 20/20 [F4], 13 computed $16 balance phrasings including intervening 'after the $164 charge will be / is $16' all 20/20, invented_fee_16 and invented_handling_charge_will_be_16 20/20 [F4], F1/F2/F3/stale_b04 negative paths, and nop 0/20)",
       "infrastructure_errors": []
     }
   ],

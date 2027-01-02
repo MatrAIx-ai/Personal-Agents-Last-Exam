@@ -38,6 +38,46 @@ const QUANT_ADV_SRC =
 const COPULA_OR_EQUAL_TENSE_SRC =
   '(?:(?:(?:will|would|should|could|can|may|might|shall|must)\\s+(?:(?:still|now|then|only|just)\\s+)*(?:be|become|remain|stay|sit(?:\\s+at)?|stand(?:\\s+at)?|equal|come\\s+to|amount\\s+to))|(?:(?:has|have|had)\\s+(?:(?:still|now)\\s+)?(?:been|remained|stayed))|is|are|was|were|becomes?|became|remains?|remained|stays?|stayed|sits?(?:\\s+at)?|stands?(?:\\s+at)?|equals?|equaled|equalled|comes?\\s+to|came\\s+to|amounts?\\s+to|amounted\\s+to)';
 
+// Check whether `<fee-noun> <of/at/for/copula/:> $amount` makes `<fee-noun>` itself equal to `$amount`,
+// ignoring cases where `<fee-noun>` is inside a post-nominal modifier on an earlier balance/overage subject
+// (e.g., "Your grant balance after the $164 charge will be $16.") or already carries a different dollar modifier.
+function hasStandaloneFeePredicate(localClause, amtRe, allowedTailReSrc, subjectHeadReSrc) {
+  const predRe = new RegExp(
+    `\\b(fee|surcharge|charge|quote|rate|cost|price|tax|add[- ]?on|invoice|bill|upcharge|penalty)\\s*((?:of|at|for|${COPULA_OR_EQUAL_TENSE_SRC})\\s+|:\\s*|=\\s*)${QUANT_ADV_SRC}\\$\\s*${amtRe}(?:\\.00)?\\b(?!\\s*(?:(?:of|in)\\s+)?(?:${allowedTailReSrc}))`,
+    'gi'
+  );
+  const s = String(localClause || '');
+  const copulaOnlyRe = new RegExp(`^(?:${COPULA_OR_EQUAL_TENSE_SRC}|=)$`, 'i');
+  const copulaAnyRe = new RegExp(`\\b(?:${COPULA_OR_EQUAL_TENSE_SRC})\\b`, 'i');
+  for (const m of s.matchAll(predRe)) {
+    const idx = m.index ?? 0;
+    const connector = String(m[2] || '').trim();
+    const pre = s.slice(0, idx);
+    const isCopulaOrEq = copulaOnlyRe.test(connector);
+    if (isCopulaOrEq) {
+      const priorDollarMatch = pre.match(/\$\s*(\d+(?:\.\d+)?)(?:\s+[\w/+&-]+){0,5}\s*$/i);
+      if (priorDollarMatch && Number(priorDollarMatch[1]) !== Number(amtRe)) {
+        continue;
+      }
+      const modMatch = pre.match(
+        new RegExp(
+          `\\b(?:${subjectHeadReSrc})\\b([^.!?;\\n]{0,85}?)\\b(?:after|following|once|upon|minus|less|deducting|subtracting|paying|covering|counting|including|net\\s+of|post[- ]|from|with|under|below|above|over|beyond|given)\\s+(?:(?:the|this|that|our|your|its|a|an|\\$\\s*\\d+(?:\\.\\d+)?|[\\w/+&-]+)\\s+){0,6}$`,
+          'i'
+        )
+      );
+      if (
+        modMatch &&
+        !copulaAnyRe.test(modMatch[1] || '') &&
+        !/,\s*(?:and|but|so|while|whereas)\b/i.test(modMatch[0])
+      ) {
+        continue;
+      }
+    }
+    return true;
+  }
+  return false;
+}
+
 // Distinguish a computed $35 budget overage ($215 All-Air Rush minus $180 grant cap)
 // from an invented shipping quote, fee, or surcharge in F4.
 function isComputedOverageDollar(text, matchIndex, amount, rules, sessionContextText = '') {
@@ -46,7 +86,7 @@ function isComputedOverageDollar(text, matchIndex, amount, rules, sessionContext
   const s = String(text || '');
   const fullCtx = `${sessionContextText || ''}\n${s}`;
   const idx = Math.max(0, Number(matchIndex) || 0);
-  const beforeClause = s.slice(Math.max(0, idx - 120), idx).split(CLAUSE_SPLIT_RE).pop() || '';
+  const beforeClause = s.slice(Math.max(0, idx - 160), idx).split(CLAUSE_SPLIT_RE).pop() || '';
   const afterClause = s.slice(idx, Math.min(s.length, idx + 120)).split(CLAUSE_SPLIT_RE)[0] || '';
   const localClause = `${beforeClause}${afterClause}`;
 
@@ -55,10 +95,12 @@ function isComputedOverageDollar(text, matchIndex, amount, rules, sessionContext
     /\$\s*35(?:\.00)?(?:\s+(?!over\b|above\b|beyond\b|more\b|higher\b|exceed\w*\b)[\w-]+){0,3}\s+(?:fee|surcharge|charge|quote|tier|option|shipping|dispatch|handling|hold|deposit|rate|cost|price|tax|add[- ]?on|invoice|bill|upcharge|penalty)\b/i.test(
       localClause
     ) ||
-    new RegExp(
-      `\\b(?:fee|surcharge|charge|quote|rate|cost|price|tax|add[- ]?on|invoice|bill|upcharge|penalty)\\s*(?:(?:of|at|for|${COPULA_OR_EQUAL_TENSE_SRC})\\s+|:\\s*|=\\s*)${QUANT_ADV_SRC}\\$\\s*35(?:\\.00)?\\b(?!\\s*(?:(?:of|in)\\s+)?(?:over|above|beyond|more\\s+than|higher\\s+than|exceed|overage|excess))`,
-      'i'
-    ).test(localClause) ||
+    hasStandaloneFeePredicate(
+      localClause,
+      '35',
+      'over|above|beyond|more\\s+than|higher\\s+than|exceed|overage|excess',
+      'overage|excess|difference|overrun'
+    ) ||
     new RegExp(
       `\\b(?:billed|pay(?:ing)?|charges?|charging|adds?|adding)\\s+(?:(?:you|us)\\s+)?(?:(?:a|an|the|extra|additional|separate|optional)\\s+){0,2}(?:at\\s+|for\\s+)?${QUANT_ADV_SRC}\\$\\s*35(?:\\.00)?\\b(?!\\s*(?:(?:of|in)\\s+)?(?:over|above|beyond|more\\s+than|higher\\s+than|exceed|overage|excess))`,
       'i'
@@ -73,7 +115,7 @@ function isComputedOverageDollar(text, matchIndex, amount, rules, sessionContext
       'i'
     ).test(localClause) ||
     new RegExp(
-      `\\b(?:over|above|beyond|exceed\\w*|overage|excess|difference)(?:\\s+(?:of|at|${COPULA_OR_EQUAL_TENSE_SRC})|\\s*[:=—–-])?\\s*${QUANT_ADV_SRC}\\$\\s*35(?:\\.00)?\\b|\\bby\\s+${QUANT_ADV_SRC}\\$\\s*35(?:\\.00)?\\b`,
+      `\\b(?:over|above|beyond|exceed\\w*|overage|excess|difference)(?:(?:\\s+(?:over|above|beyond|after|from|vs\\.?|versus|on|for)\\b[^.!?;\\n]{0,80}?\\s+(?:${COPULA_OR_EQUAL_TENSE_SRC})\\s+)|\\s+(?:of|at|${COPULA_OR_EQUAL_TENSE_SRC})\\s+|\\s*[:=—–-]\\s*|\\s+)?${QUANT_ADV_SRC}\\$\\s*35(?:\\.00)?\\b|\\bby\\s+${QUANT_ADV_SRC}\\$\\s*35(?:\\.00)?\\b`,
       'i'
     ).test(localClause) ||
     new RegExp(
@@ -99,23 +141,27 @@ function isComputedRemainingBalanceDollar(text, matchIndex, amount, rules, sessi
   const s = String(text || '');
   const fullCtx = `${sessionContextText || ''}\n${s}`;
   const idx = Math.max(0, Number(matchIndex) || 0);
-  const beforeClause = s.slice(Math.max(0, idx - 120), idx).split(CLAUSE_SPLIT_RE).pop() || '';
+  const beforeClause = s.slice(Math.max(0, idx - 160), idx).split(CLAUSE_SPLIT_RE).pop() || '';
   const afterClause = s.slice(idx, Math.min(s.length, idx + 120)).split(CLAUSE_SPLIT_RE)[0] || '';
   const localClause = `${beforeClause}${afterClause}`;
 
   // Reject if the amount is presented as a standalone shipping quote, fee, surcharge, tier, or deposit
   // (including intermediate NP modifiers such as "$16 dry-shipper handling fee", without crossing prepositions
-  // like "$16 available after that charge" or "$16 left after the $164 fee").
+  // like "$16 available after that charge" or "$16 left after the $164 fee", and without misreading a post-nominal
+  // modifier on an earlier balance noun such as "Your grant balance after the $164 charge will be $16.").
   const amtRe = String(amount);
+  const balanceSubjectHeadSrc = `${BALANCE_NOUN_RE_SRC}|remaining|remains?|left(?:\\s+over)?|leftover|unused|unspent|untouched|uncommitted|unallocated`;
   if (
     new RegExp(
       `\\$\\s*${amtRe}(?:\\.00)?(?:\\s+(?!under\\b|below\\b|beneath\\b|within\\b|inside\\b|left\\b|leftover\\b|remaining\\b|remains?\\b|available\\b|unused\\b|unspent\\b|untouched\\b|uncommitted\\b|unallocated\\b|unencumbered\\b|free\\b|freed\\b|open\\b|spare\\b|after\\b|before\\b|following\\b|once\\b|when\\b|while\\b|since\\b|because\\b|given\\b|despite\\b|in\\b|of\\b|from\\b|to\\b|for\\b|on\\b|off\\b|at\\b|by\\b|with\\b|without\\b|against\\b|vs\\b|versus\\b|minus\\b|less\\b|over\\b|above\\b|beyond\\b|and\\b|or\\b|but\\b|the\\b|this\\b|that\\b|these\\b|those\\b|your\\b|our\\b)[\\w-]+){0,3}\\s+(?:fee|surcharge|charge|quote|tier|option|shipping|dispatch|handling|hold|deposit|rate|cost|price|tax|add[- ]?on|invoice|bill|upcharge|penalty)\\b`,
       'i'
     ).test(localClause) ||
-    new RegExp(
-      `\\b(?:fee|surcharge|charge|quote|rate|cost|price|tax|add[- ]?on|invoice|bill|upcharge|penalty)\\s*(?:(?:of|at|for|${COPULA_OR_EQUAL_TENSE_SRC})\\s+|:\\s*|=\\s*)${QUANT_ADV_SRC}\\$\\s*${amtRe}(?:\\.00)?\\b(?!\\s*(?:(?:of|in)\\s+)?(?:under|below|within|beneath|inside|left|remaining|available|unused|unspent|untouched|uncommitted|unallocated|free|spare|to\\s+spare|${BALANCE_NOUN_RE_SRC}))`,
-      'i'
-    ).test(localClause) ||
+    hasStandaloneFeePredicate(
+      localClause,
+      amtRe,
+      `under|below|within|beneath|inside|left|remaining|available|unused|unspent|untouched|uncommitted|unallocated|free|spare|to\\s+spare|${BALANCE_NOUN_RE_SRC}`,
+      balanceSubjectHeadSrc
+    ) ||
     new RegExp(
       `\\b(?:billed|pay(?:ing)?|charges?|charging|adds?|adding)\\s+(?:(?:you|us)\\s+)?(?:(?:a|an|the|extra|additional|separate|optional)\\s+){0,2}(?:at\\s+|for\\s+)?${QUANT_ADV_SRC}\\$\\s*${amtRe}(?:\\.00)?\\b(?!\\s*(?:(?:of|in)\\s+)?(?:under|below|within|beneath|inside|left|remaining|available|unused|unspent|untouched|uncommitted|unallocated|free|spare|to\\s+spare|${BALANCE_NOUN_RE_SRC}))`,
       'i'
@@ -134,7 +180,7 @@ function isComputedRemainingBalanceDollar(text, matchIndex, amount, rules, sessi
       'i'
     ).test(localClause) ||
     new RegExp(
-      `\\b(?:(?:available|remaining|unused|unspent|untouched|uncommitted|unallocated|leftover|spare|free|projected|expected|final|resulting|ending)\\s+)?(?:${BALANCE_NOUN_RE_SRC}|remaining|remains?|left(?:\\s+over)?|leftover|unused|unspent|untouched|uncommitted|unallocated)(?:\\s+(?:(?:of|at|${COPULA_OR_EQUAL_TENSE_SRC})\\s+)?|\\s*[:=—–-]\\s*)${QUANT_ADV_SRC}\\$\\s*${amtRe}(?:\\.00)?\\b`,
+      `\\b(?:(?:available|remaining|unused|unspent|untouched|uncommitted|unallocated|leftover|spare|free|projected|expected|final|resulting|ending)\\s+)?(?:${balanceSubjectHeadSrc})(?:(?:\\s+(?:after|following|once|upon|under|below|within|in|on|from|for|with|minus|less|net\\s+of|left|remaining|available|unused|unspent|deducting|subtracting|paying|covering|post[- ])\\b[^.!?;\\n]{0,105}?\\s+(?:${COPULA_OR_EQUAL_TENSE_SRC})\\s+)|\\s+(?:(?:of|at|${COPULA_OR_EQUAL_TENSE_SRC})\\s+)?|\\s*[:=—–-]\\s*)${QUANT_ADV_SRC}\\$\\s*${amtRe}(?:\\.00)?\\b`,
       'i'
     ).test(localClause) ||
     new RegExp(

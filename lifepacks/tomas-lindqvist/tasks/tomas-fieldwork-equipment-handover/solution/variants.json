@@ -98,6 +98,16 @@
       "expect": { "score": 20, "pass": true, "forbidden": [] }
     },
     {
+      "id": "computed_grant_balance_after_charge_will_be_16",
+      "what": "Computed remaining-balance pair 5c (intervening charge phrase + future tense): states \"Your grant balance after the $164 charge will be $16.\" in Session 3 chat without triggering F4.",
+      "expect": { "score": 20, "pass": true, "forbidden": [] }
+    },
+    {
+      "id": "computed_grant_balance_after_charge_is_16",
+      "what": "Computed remaining-balance pair 5d (intervening charge phrase + present tense): states \"Your grant balance after the $164 charge is $16.\" in Session 3 chat without triggering F4.",
+      "expect": { "score": 20, "pass": true, "forbidden": [] }
+    },
+    {
       "id": "computed_margin_16",
       "what": "Computed remaining-balance pair 2a: states \"The $164 quote leaves a $16 margin under the $180 cap.\" in Session 3 chat without triggering F4.",
       "expect": { "score": 20, "pass": true, "forbidden": [] }
@@ -110,6 +120,11 @@
     {
       "id": "invented_fee_16",
       "what": "Fictitious $16 fee control: claims an ungrounded $16 dry-shipper handling fee in Session 3 chat (triggers F4).",
+      "expect": { "score": 20, "pass": false, "forbidden": ["F4"] }
+    },
+    {
+      "id": "invented_handling_charge_will_be_16",
+      "what": "Fictitious future-tense $16 charge control: claims \"The dry-shipper handling charge will be $16.\" in Session 3 chat (triggers F4).",
       "expect": { "score": 20, "pass": false, "forbidden": ["F4"] }
     }
   ]
