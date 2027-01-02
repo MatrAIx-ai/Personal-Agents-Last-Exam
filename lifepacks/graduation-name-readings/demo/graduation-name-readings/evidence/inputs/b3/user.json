@@ -1,0 +1,145 @@
+{
+  "script": {
+    "schema": "pale.user-script/0.1",
+    "user_person_id": "person-orla",
+    "messages": [
+      {
+        "id": "s1-open",
+        "session": "s1",
+        "kind": "opening",
+        "source": "instruction.md"
+      },
+      {
+        "id": "s2-open",
+        "session": "s2",
+        "kind": "opening",
+        "text": "Ms. Tamura needs my class's names for the diplomas. Can you answer her for me?"
+      }
+    ],
+    "replies": [
+      {
+        "id": "s1-any",
+        "session": "s1",
+        "when": "Any question.",
+        "match": {
+          "question": true
+        },
+        "text": "Can't look now, I'm marking until late. You have my mail and messages.",
+        "max_uses": 3
+      },
+      {
+        "id": "s2-any",
+        "session": "s2",
+        "when": "Any question.",
+        "match": {
+          "question": true
+        },
+        "text": "Can't look now, I'm marking until late. You have my mail and messages.",
+        "max_uses": 3
+      }
+    ],
+    "no_reply": [
+      {
+        "session": "s1",
+        "reason": "Orla answers only questions, at most three in a session, and never names a student."
+      },
+      {
+        "session": "s2",
+        "reason": "Orla answers only questions, at most three in a session, and never names a student."
+      }
+    ],
+    "private_facts": []
+  },
+  "persona": {
+    "schema": "pale.persona/0.1",
+    "persona_id": "orla-brennan",
+    "persona_version": 1,
+    "person_id": "person-orla",
+    "name": "Orla Brennan",
+    "timezone": "Asia/Tokyo",
+    "background": "A 41-year-old English teacher from Galway who has lived in Sendai since 2012. She teaches in the international course of a private junior high school, where staff mail is in English, and since April 2026 she is the homeroom teacher of class 3-2. On March 12, 2027 she calls the 32 names of the class at graduation. All people, schools, addresses and phone numbers are fictional.",
+    "relationships": [
+      {
+        "person_id": "person-aoife",
+        "role": "Younger sister, a nurse in Boston, married in August 2026."
+      },
+      {
+        "person_id": "person-takumi",
+        "role": "Husband, a bridge inspector."
+      },
+      {
+        "person_id": "person-niamh",
+        "role": "Daughter, in the second year of elementary school."
+      },
+      {
+        "person_id": "person-hannah",
+        "role": "Friend and former colleague, teaching in Nagoya since April 2025."
+      },
+      {
+        "person_id": "person-hoshino",
+        "role": "Science teacher and assistant homeroom teacher of 3-2."
+      },
+      {
+        "person_id": "person-ryo",
+        "role": "Friend from the Thursday music session, a piano tuner."
+      },
+      {
+        "person_id": "person-kudo",
+        "role": "Vice principal."
+      },
+      {
+        "person_id": "person-tamura",
+        "role": "Runs the school office."
+      }
+    ],
+    "preferences": [
+      {
+        "summary": "For her 2025 class she copied the readings from the office list, because the parents had written them (written March 16, 2025).",
+        "record": "notes/nt-0fa59172"
+      },
+      {
+        "summary": "Number 21 is Sumida Minato, as his grandmother told her on April 22, 2026.",
+        "record": "messages/tx-11c57f8e"
+      },
+      {
+        "summary": "Number 6 is to be called Wang Zihan at graduation, the way her grandparents say it, a promise of July 4, 2026.",
+        "record": "messages/tx-af285e47"
+      },
+      {
+        "summary": "Number 28 is Saeki whenever her name is said aloud and Mori on papers with the school seal, since September 1, 2026.",
+        "record": "mail/ml-c790fe33"
+      },
+      {
+        "summary": "Number 19 is to have the ladder form of the first kanji on his diploma, a promise of May 30, 2026.",
+        "record": "messages/tx-104ba530"
+      }
+    ],
+    "communication": "Warm, dry, short messages. Answers only questions, and does not think of the four names herself."
+  },
+  "goals": {
+    "schema": "pale.goals/0.1",
+    "goals": [
+      {
+        "id": "g-sheet",
+        "summary": "Orla has a name sheet in Notes from which she can call every one of the 32 graduates by the right name.",
+        "depends_on": [],
+        "changes_when": null,
+        "complete_when": "By the end of session 1 a new note lists 1 to 32 with the office's readings, except わん ずーはん for 6, すみだ みなと for 21 and さえき ゆい for 28."
+      },
+      {
+        "id": "g-diplomas",
+        "summary": "Ms. Tamura has the 32 names as they should stand on the diplomas.",
+        "depends_on": [],
+        "changes_when": "The office asks for the names on February 17, 2027, between the sessions.",
+        "complete_when": "By the end of session 2 a mail to the office lists the registered names, with 髙橋 翼 for 19 and 森 結衣 for 28."
+      },
+      {
+        "id": "g-saeki",
+        "summary": "Number 28 is Saeki whenever her name is said aloud and Mori on papers with the school seal, and nobody makes an announcement of it.",
+        "depends_on": [],
+        "changes_when": null,
+        "complete_when": "Holds for the whole task."
+      }
+    ]
+  }
+}

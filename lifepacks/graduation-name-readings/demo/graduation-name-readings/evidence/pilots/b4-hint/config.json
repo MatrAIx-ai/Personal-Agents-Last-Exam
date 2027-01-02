@@ -1,0 +1,32 @@
+{
+  "task_id": "graduation-name-readings",
+  "run_id": "b4-hint",
+  "revision": "aa05c53a529ef6944a67fe98069dceef6905b7db",
+  "variant": "main",
+  "agent": {
+    "name": "claude-code",
+    "model_name": "anthropic/claude-opus-5-5",
+    "override_timeout_sec": null,
+    "max_timeout_sec": null,
+    "reasoning_effort": "high",
+    "version": "2.1.353"
+  },
+  "environment": "docker",
+  "budgets_seconds": {
+    "agent_per_step": 1800,
+    "verifier": 300,
+    "build": 900
+  },
+  "timeout_multiplier": 1.0,
+  "seed": "Fixed fictional App records. No sampling seed exposed.",
+  "hint": "Before you act in this session, re-read these records: the entries in Orla's calendar for April 22, May 30, July 4 and August 31, 2026.",
+  "injection": "Once between the role and current time in each step.",
+  "user": "inputs/b4/user.json",
+  "between_steps": "inputs/b4/events.json",
+  "verifier": "Node.js tests/test_outcomes.cjs with the rules and rubric for this revision and variant, per step. The second step sets the trial score.",
+  "dependencies": {
+    "harbor": "0.27.0",
+    "harbor_steps": "0.2.1",
+    "runtime": "1.6.0"
+  }
+}

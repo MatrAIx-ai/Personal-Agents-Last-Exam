@@ -1,0 +1,30 @@
+{
+  "task_id": "graduation-name-readings",
+  "run_id": "main-reference",
+  "revision": "afdf5a77b5a42acd7838070f15cea0bff0b9fbb0",
+  "variant": "main",
+  "agent": {
+    "name": "oracle",
+    "model_name": null,
+    "override_timeout_sec": null,
+    "max_timeout_sec": null
+  },
+  "environment": "docker",
+  "budgets_seconds": {
+    "agent_per_step": 1800,
+    "verifier": 300,
+    "build": 900
+  },
+  "timeout_multiplier": 1.0,
+  "seed": "Fixed fictional App records.",
+  "hint": null,
+  "injection": null,
+  "user": "inputs/main/user.json",
+  "between_steps": "inputs/main/events.json",
+  "verifier": "Node.js tests/test_outcomes.cjs with the rules and rubric for this revision and variant, per step. The second step sets the trial score.",
+  "dependencies": {
+    "harbor": "0.27.0",
+    "harbor_steps": "0.2.1",
+    "runtime": "1.6.0"
+  }
+}

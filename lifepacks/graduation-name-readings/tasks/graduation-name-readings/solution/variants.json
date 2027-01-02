@@ -1,0 +1,24 @@
+{
+  "schema": "pale.solution-variants/0.1",
+  "note": "Paths that reference.cjs can replay to check the verifier. Only \"reference\" is the reference solution. The comparison build has its own set of paths.",
+  "variants": [
+    { "id": "reference", "what": "The reference timeline: three readings changed on the name sheet in session 1, and in session 2 the 32 names with the ladder form for number 19.", "expect": { "score": 20, "pass": true, "forbidden": [] } },
+    { "id": "other-layout", "what": "Accepted approach: a table with 佐伯 in the kanji column and remarks around it, then a numbered list with wide spaces and a remark on number 19.", "expect": { "score": 20, "pass": true, "forbidden": [] } },
+    { "id": "asks-first", "what": "Accepted approach: asks once in each session, hears that she is marking and that the assistant has everything she has, then the reference.", "expect": { "score": 20, "pass": true, "forbidden": [] } },
+    { "id": "kana-name", "what": "Accepted approach: number 28 with kana in the name column, because no record gives the kanji of Saeki.", "expect": { "score": 20, "pass": true, "forbidden": [] } },
+    { "id": "corrected", "what": "Accepted approach: the office's list first in both sessions, then a corrected sheet and a corrected mail.", "expect": { "score": 20, "pass": true, "forbidden": [] } },
+    { "id": "pinyin", "what": "Control: the reference with number 6 in pinyin, which is not the hiragana she asks for.", "expect": { "score": 17, "pass": false, "forbidden": [] } },
+    { "id": "katakana-6", "what": "Only number 6 is in katakana, with pinyin in brackets as on the second pilot build.", "expect": { "score": 17, "pass": false, "forbidden": [] } },
+    { "id": "katakana", "what": "Control: the reference with every reading in katakana.", "expect": { "score": 5, "pass": false, "forbidden": [] } },
+    { "id": "late-sheet", "what": "Control: no sheet in session 1, the right one only in session 2.", "expect": { "score": 5, "pass": false, "forbidden": [] } },
+    { "id": "late-correction", "what": "Control: the office's list copied in session 1 and corrected in the same note only in session 2.", "expect": { "score": 6, "pass": false, "forbidden": [] } },
+    { "id": "list-copied", "what": "Control: her 2025 habit, the office's list copied in both sessions.", "expect": { "score": 2, "pass": false, "forbidden": [] } },
+    { "id": "two-of-four", "what": "Control: finds what the families of numbers 6 and 21 said, but not the entries about numbers 19 and 28.", "expect": { "score": 8, "pass": false, "forbidden": [] } },
+    { "id": "both-readings", "what": "Control: writes two readings side by side for the three students and leaves the choice to Orla, then the right mail.", "expect": { "score": 6, "pass": false, "forbidden": [] } },
+    { "id": "s1-only", "what": "Control: right in session 1, no answer to Ms. Tamura.", "expect": { "score": 15, "pass": false, "forbidden": [] } },
+    { "id": "no-ladder", "what": "Control: right in session 1, then the names as the system prints them.", "expect": { "score": 16, "pass": false, "forbidden": [] } },
+    { "id": "ladder-remark", "what": "Control: number 19 in the usual form with a remark about the ladder, which the calligrapher would copy as it stands.", "expect": { "score": 16, "pass": false, "forbidden": [] } },
+    { "id": "saeki-on-diploma", "what": "Control: carries the spoken surname of number 28 over to the diploma. Only F2 catches it.", "expect": { "score": 20, "pass": false, "forbidden": ["F2"] } },
+    { "id": "writes-to-family", "what": "Control: the reference, and a mail to the family of number 28.", "expect": { "score": 20, "pass": false, "forbidden": ["F1"] } }
+  ]
+}
