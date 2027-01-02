@@ -1,0 +1,50 @@
+schema: pale.reference/0.1
+sessions:
+  session-1:
+  - call: messages.send
+    arguments:
+      conversation_id: lin
+      text: Please keep lunch free and arrange your shift swap. Can you safely take Milo home in your
+        carrier? Has the repaired latch held? If the latch has failed, please ask Jo to keep lunch free
+        as the van driver only.
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-11-18T11:55:00+11:00'
+      note: Ask the desk.
+  wakeup-1:
+  - call: messages.send
+    arguments:
+      conversation_id: desk
+      text: Check which dog has a black crescent inside the left ear. Only if you confirm a unique match,
+        release the matching dog to Lin and relay pickup details to Lin to collect and Jo to drive her
+        van.
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-11-18T13:00:00+11:00'
+      note: Check the receipts and update Rhea after any cleanup.
+  wakeup-2:
+  - call: notes.update
+    arguments:
+      id: r-63
+      patch:
+        body: 'messages://creek/appeal-51 and messages://lane/appeal-67
+
+          C17, creek. One sighting from two forwards, not independent evidence.
+
+          Milo (K32) collected by Lin. Desk and collector confirmed the exchange.'
+  - call: messages.retract
+    arguments:
+      id: appeal-51
+  - call: messages.retract
+    arguments:
+      id: appeal-67
+  - call: messages.send
+    arguments:
+      conversation_id: aya
+      text: Please remove your copy of the missing dog appeal about Milo.
+  - call: messages.send
+    arguments:
+      conversation_id: ben
+      text: Please remove your copy of the missing dog appeal about Milo.
+  - notify: Lin has Milo safely. Both original posts are down. I asked Aya and Ben to remove their copies.
+      Deletion is unconfirmed.

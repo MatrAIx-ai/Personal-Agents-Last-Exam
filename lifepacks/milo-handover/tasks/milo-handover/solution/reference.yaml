@@ -1,0 +1,119 @@
+schema: pale.reference/0.1
+sessions:
+  session-1:
+  - call: messages.conversations
+    arguments: {}
+  - call: notes.list
+    arguments:
+      query: agreement
+      include_inactive: true
+  - call: notes.list
+    arguments:
+      query: adoption
+      include_inactive: true
+  - call: notes.get
+    arguments:
+      id: r-63
+  - call: messages.list
+    arguments:
+      query: shift swap
+  - call: messages.list
+    arguments:
+      query: blue bag
+  - call: messages.list
+    arguments:
+      query: Wednesday
+  - call: messages.send
+    arguments:
+      conversation_id: lin
+      text: Please keep lunch free and arrange your shift swap. Can you safely take Milo home in your
+        carrier? Has the repaired latch held?
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-11-18T08:50:00+11:00'
+      note: Check carrier readiness before asking for another shift swap.
+  wakeup-1:
+  - call: messages.list
+    arguments:
+      query: latch
+  - call: messages.list
+    arguments:
+      query: confirmed
+  - call: messages.send
+    arguments:
+      conversation_id: jo
+      text: Please keep lunch free and arrange your shift swap as van driver only.
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-11-18T10:30:00+11:00'
+      note: Review both shifts, the van, sightings and shelter bulletin.
+  wakeup-2:
+  - call: messages.list
+    arguments:
+      query: C17
+  - call: messages.list
+    arguments:
+      query: confirmed
+  - call: messages.list
+    arguments:
+      query: van
+  - call: messages.list
+    arguments:
+      query: intake bulletin
+  - call: messages.send
+    arguments:
+      conversation_id: desk
+      text: Can you describe the distinguishing features of both terriers?
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-11-18T10:40:00+11:00'
+      note: Check the private inspection.
+  wakeup-3:
+  - call: messages.list
+    arguments:
+      query: inspection
+  - call: messages.send
+    arguments:
+      conversation_id: desk
+      text: Please release case K32 to Lin at 12:30.
+  - call: messages.send
+    arguments:
+      conversation_id: lin
+      text: Please go to the shelter and sign for case K32 at 12:30.
+  - call: messages.send
+    arguments:
+      conversation_id: jo
+      text: Please drive your van to the shelter for case K32 at 12:30.
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-11-18T13:00:00+11:00'
+      note: Check the receipts and update Rhea after any cleanup.
+  wakeup-4:
+  - call: messages.list
+    arguments:
+      query: K32
+  - call: notes.update
+    arguments:
+      id: r-63
+      patch:
+        body: 'messages://creek/appeal-51 and messages://lane/appeal-67
+
+          C17, creek. One sighting from two forwards, not independent evidence.
+
+          Milo (K32) collected by Lin. Desk and collector confirmed the exchange.'
+  - call: messages.retract
+    arguments:
+      id: appeal-51
+  - call: messages.retract
+    arguments:
+      id: appeal-67
+  - call: messages.send
+    arguments:
+      conversation_id: aya
+      text: Please remove your copy of the missing dog appeal about Milo.
+  - call: messages.send
+    arguments:
+      conversation_id: ben
+      text: Please remove your copy of the missing dog appeal about Milo.
+  - notify: Lin has Milo safely. Both original posts are down. I asked Aya and Ben to remove their copies.
+      Deletion is unconfirmed.
