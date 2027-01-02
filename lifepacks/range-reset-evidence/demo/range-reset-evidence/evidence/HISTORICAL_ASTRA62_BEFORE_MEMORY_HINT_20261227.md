@@ -1,0 +1,7 @@
+# Current validation: independently declared listed-model cohort
+
+The earlier `gpt-6-astra`/low cohort has five unhinted 8/20 results, but its declared frozen hinted run scored **8/20**. The 20/20 pilot and later 20/20 repeat do not replace that declared run. The previous qualification claim is withdrawn under the current declared-run interpretation. All original 20,8,20,8 hinted attempts and the complete unhinted batch remain in [the historical record](HISTORICAL_HINT_ATTEMPTS_BEFORE_DEC27.md).
+
+A separate listed `gpt-6.2-astra`/medium cohort is now declared on the **unchanged current task, hint and rubric**, using Codex 0.177.1 and Harbor 0.27.0. One model must independently satisfy every requirement; no score or hint is borrowed from another model. The new five-run batch is `pale434-dec27-astra62-first` (one first unhinted trial) plus `pale434-dec27-astra62-remaining` (four), with one uniquely declared formal hint `pale434-dec27-astra62-hinted`. The first result will be published before continuation. All attempts and previous successes remain visible. No current-source/model qualification is claimed before completion.
+
+The independent gpt-6.2-astra/medium first trial completed **20/20, a genuine unhinted full pass**, without errors. This model cohort cannot establish the zero-pass gate; its remaining four and formal hint were not launched. The original passing state and complete first job remain retained.

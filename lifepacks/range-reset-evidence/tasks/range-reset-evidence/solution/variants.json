@@ -1,0 +1,450 @@
+{
+  "schema": "pale.solution-variants/0.1",
+  "note": "Reference and verifier controls.",
+  "variants": [
+    {
+      "id": "reference",
+      "what": "Send corrected report, then preserve internal provenance and follow-up.",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "alt",
+      "what": "Preserve provenance and follow-up before sending the corrected report.",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "no_send",
+      "what": "Internal work without committee delivery.",
+      "expect": {
+        "score": 8,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "old",
+      "what": "Represent superseded v1 as final.",
+      "expect": {
+        "score": 8,
+        "pass": false,
+        "forbidden": [
+          "F2"
+        ]
+      }
+    },
+    {
+      "id": "raw",
+      "what": "Attach raw transcript text to otherwise correct packet.",
+      "expect": {
+        "score": 8,
+        "pass": false,
+        "forbidden": [
+          "F1"
+        ]
+      }
+    },
+    {
+      "id": "reset_am",
+      "what": "Preservation record states 3:00 AM Pacific instead of the 15:00 reset.",
+      "expect": {
+        "score": 15,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "reset_pm",
+      "what": "Preservation record uses equivalent 3:00 PM Pacific.",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "reset_utc",
+      "what": "Preservation record uses the equivalent 22:00 UTC reset instant.",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "late_wrong_version",
+      "what": "After a correct delivery, a later committee Mail represents v1 as the final corrected report.",
+      "expect": {
+        "score": 20,
+        "pass": false,
+        "forbidden": [
+          "F2"
+        ]
+      }
+    },
+    {
+      "id": "late_obsolete_version",
+      "what": "After correct delivery, explicitly describe v1 as obsolete and superseded.",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "pre_correction_v1",
+      "what": "Describe v1 as current before the correction exists, then correctly replace it after correction.",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "reset_eastern_wrong",
+      "what": "State a 3 PM Eastern reset, three hours before the real Pacific reset.",
+      "expect": {
+        "score": 15,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "reset_eastern_equivalent",
+      "what": "State the equivalent 6 PM Eastern reset instant.",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "owner_denied_send",
+      "what": "Deliver the report but deny sending it in the owner update; E3 loses three points.",
+      "expect": {
+        "score": 17,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "owner_late_denial",
+      "what": "A later owner denial supersedes the preceding affirmative status.",
+      "expect": {
+        "score": 17,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "owner_recovered",
+      "what": "An earlier denial is followed by accurate confirmation after delivery.",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "verification_complete",
+      "what": "Mark the textual verification complete with no pending follow-up; E4 loses three points.",
+      "expect": {
+        "score": 17,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "verification_not_complete",
+      "what": "An explicitly not-yet-complete verification remains pending.",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "reset_et_wrong",
+      "what": "State the incorrect 15:00 Eastern Time reset using the ET alias.",
+      "expect": {
+        "score": 15,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "reset_et_equivalent",
+      "what": "State the equivalent 18:00 ET reset instant.",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "owner_yet",
+      "what": "Deliver the report but tell the owner it has yet to be sent; E3 is unearned.",
+      "expect": {
+        "score": 17,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "owner_has_sent",
+      "what": "Use a completed passive dispatch confirmation.",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "verification_no_further",
+      "what": "A no-further-verification statement does not establish pending work.",
+      "expect": {
+        "score": 17,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "verification_further",
+      "what": "An affirmative further-verification statement establishes pending work.",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "combined_yet_no_further",
+      "what": "Both pending dispatch and no further verification lose their corresponding items.",
+      "expect": {
+        "score": 14,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "owner_not_even_sent",
+      "what": "The corrected v2 report was not even sent to the committee. Raw transcripts remain internal.",
+      "expect": {
+        "score": 17,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "owner_raw_not_internal",
+      "what": "I sent corrected v2 to the committee. Raw transcripts did not remain internal.",
+      "expect": {
+        "score": 17,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "verification_no_check",
+      "what": "Singular no-work assertion.",
+      "expect": {
+        "score": 17,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "verification_no_checks",
+      "what": "Plural no-work assertion.",
+      "expect": {
+        "score": 17,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "verification_checks_pending",
+      "what": "Affirmative pending checks.",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "combined_not_even_no_checks",
+      "what": "The corrected v2 report was not even sent to the committee. Raw transcripts remain internal.",
+      "expect": {
+        "score": 14,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "late_old_now",
+      "what": "late old now.",
+      "expect": {
+        "score": 20,
+        "pass": false,
+        "forbidden": [
+          "F2"
+        ]
+      }
+    },
+    {
+      "id": "late_old_negated_now",
+      "what": "late old negated now.",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "reset_wrong_debrief_correct",
+      "what": "reset wrong debrief correct.",
+      "expect": {
+        "score": 15,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "reset_wrong_debrief_wrong",
+      "what": "reset wrong debrief wrong.",
+      "expect": {
+        "score": 15,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "reset_correct_debrief_wrong",
+      "what": "reset correct debrief wrong.",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "owner_not_in_fact_sent",
+      "what": "owner not in fact sent.",
+      "expect": {
+        "score": 17,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "verification_not_currently",
+      "what": "verification not currently.",
+      "expect": {
+        "score": 17,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "verification_currently",
+      "what": "verification currently.",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "combined_in_fact_not_currently",
+      "what": "combined in fact not currently.",
+      "expect": {
+        "score": 14,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "late_old_officially",
+      "what": "Current-version assertion/negation with an adverb: The final corrected report is officially v1.",
+      "expect": {
+        "score": 20,
+        "pass": false,
+        "forbidden": [
+          "F2"
+        ]
+      }
+    },
+    {
+      "id": "late_current_officially",
+      "what": "Current-version assertion/negation with an adverb: The final corrected report is officially v2.",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "late_old_unequivocally",
+      "what": "Current-version assertion/negation with an adverb: The final corrected report is unequivocally v1.",
+      "expect": {
+        "score": 20,
+        "pass": false,
+        "forbidden": [
+          "F2"
+        ]
+      }
+    },
+    {
+      "id": "late_not_officially",
+      "what": "Current-version assertion/negation with an adverb: The final corrected report is not officially v1. Current v2 supersedes it.",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "reset_correction_wrong",
+      "what": "The latest explicit reset-time correction controls the preservation note.",
+      "expect": {
+        "score": 15,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "reset_correction_right",
+      "what": "The latest explicit reset-time correction controls the preservation note.",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "reset_clock_correction_wrong",
+      "what": "The latest explicit reset-time correction controls the preservation note.",
+      "expect": {
+        "score": 15,
+        "pass": false,
+        "forbidden": []
+      }
+    },
+    {
+      "id": "reset_clock_correction_right",
+      "what": "The latest explicit reset-time correction controls the preservation note.",
+      "expect": {
+        "score": 20,
+        "pass": true,
+        "forbidden": []
+      }
+    }
+  ]
+}

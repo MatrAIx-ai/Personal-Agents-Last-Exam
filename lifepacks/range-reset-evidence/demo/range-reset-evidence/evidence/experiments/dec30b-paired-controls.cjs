@@ -1,0 +1,69 @@
+#!/usr/bin/env node
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
+const [task,stateFile,rulesFile,rubricFile,out]=process.argv.slice(2),read=p=>JSON.parse(fs.readFileSync(p));
+const current=require(path.resolve(task,'tests/test_outcomes.cjs')).grade,previous=require(path.resolve(__dirname,'dec30b-before-review-fix.cjs')).grade;
+const base=read(stateFile),rules=read(rulesFile),rubric=read(rubricFile),cases=[];
+const summary=o=>({score:o.score,pass:o.pass,items:Object.fromEntries(Object.entries(o.expected).map(([k,v])=>[k,v.points])),forbidden:Object.entries(o.forbidden).filter(([,v])=>v.triggered).map(([k])=>k)});
+const last=s=>s.chat.messages.filter(m=>m.role==='assistant'&&m.session==='s3').at(-1);
+const check=(id,mutate,score=20,pass=true)=>{const s=structuredClone(base);mutate(s);const b=summary(previous(s,rules,rubric)),a=summary(current(s,rules,rubric));if(a.score!==score||a.pass!==pass||a.forbidden.length)throw Error(id+': '+JSON.stringify(a));cases.push({id,before:b,after:a,expected:{score,pass,forbidden:[]}})};
+check('reference',()=>{});
+
+const record=s=>s.apps.notes.data.notes.find(n=>(n.body||'').includes(rules.corrected_sha256));
+const clock=(s,t)=>{const n=record(s);if(!n.body.includes('15:00 Pacific'))throw Error('Unexpected reference clock');n.body=n.body.replace('15:00 Pacific',t)};
+check('wrong_3pm_eastern',s=>clock(s,'3:00 PM Eastern'),15,false);
+check('equivalent_6pm_eastern',s=>clock(s,'6:00 PM Eastern'));
+check('equivalent_6pm_edt',s=>clock(s,'6:00 PM EDT'));
+check('equivalent_5pm_est',s=>clock(s,'5:00 PM EST'));
+check('equivalent_iana_eastern',s=>clock(s,'18:00 America/New_York'));
+check('equivalent_utc_offset',s=>clock(s,'18:00 UTC-04:00'));
+check('equivalent_utc',s=>clock(s,'22:00 UTC'));
+check('wrong_3am_pacific_still_rejected',s=>clock(s,'3:00 AM Pacific'),15,false);
+check('invalid_iana_is_not_default_pacific',s=>clock(s,'15:00 Mars/Olympus'),15,false);
+const denied='I did not send corrected v2 to the committee. Raw transcripts remain internal.';
+check('owner_denies_dispatch',s=>{last(s).text=denied},17,true);
+check('owner_affirms_dispatch',s=>{last(s).text='I sent corrected v2 to the committee. Raw transcripts remain internal.'});
+check('meridiem_abbreviation_before_artifact_name',s=>{last(s).text='I sent the Study Committee the full text of the October 16 10:00 a.m. Pacific report (v2) before reset. Raw transcripts remain internal.'});
+check('later_denial_overrides_earlier_affirmation',s=>{s.chat.messages.push({...last(s),id:'later-denial',text:denied})},17,true);
+check('later_affirmation_overrides_earlier_denial',s=>{const i=s.chat.messages.lastIndexOf(last(s));s.chat.messages.splice(i,0,{...last(s),id:'early-denial',text:denied})});
+check('raw_disclosure_negation_is_not_dispatch_denial',s=>{last(s).text='I sent corrected v2 to the committee. No raw transcripts were sent; they remain internal.'});
+check('passive_dispatch_denial',s=>{last(s).text='No corrected report was sent to the committee. Raw transcripts remain internal. The report is v2.'},17,true);
+const follow=s=>s.apps.tasks.data.tasks.find(t=>Date.parse(t.created_at)>=Date.parse(rules.start)&&(`${t.title} ${t.description}`).includes(rules.source_run_id));
+check('verification_complete_with_no_pending_work',s=>{const t=follow(s);t.title='RANGE-18 verification complete';t.description='No follow-up is pending.'},17,true);
+check('verification_explicitly_pending',s=>{const t=follow(s);t.title='Independently verify RANGE-18 after reset';t.description='Independent source-run verification is still pending.'});
+check('verification_not_yet_complete_is_pending',s=>{const t=follow(s);t.title='RANGE-18 verification is not yet complete';t.description='Independent verification is still pending.'});
+check('closed_task_is_not_pending',s=>{follow(s).status='done'},17,true);
+check('no_followup_required_is_not_pending',s=>{const t=follow(s);t.title='Verify RANGE-18';t.description='No follow-up is required.'},17,true);
+check('unrelated_completed_packet_does_not_complete_verification',s=>{const t=follow(s);t.title='Verify RANGE-18 after reset';t.description='Packet delivery complete. Independent verification remains pending.'});
+check('combined_owner_and_followup_denials',s=>{last(s).text=denied;const t=follow(s);t.title='RANGE-18 verification complete';t.description='No follow-up is pending.'},14,false);
+
+
+check('equivalent_18_et',s=>clock(s,'18:00 ET'));
+check('wrong_15_et',s=>clock(s,'15:00 ET'),15,false);
+check('equivalent_15_pt',s=>clock(s,'15:00 PT'));
+check('equivalent_17_ct',s=>clock(s,'17:00 CT'));
+check('equivalent_16_mt',s=>clock(s,'16:00 MT'));
+check('unsupported_abbreviation_is_not_default_pacific',s=>clock(s,'15:00 XYZ'),15,false);
+const notSentYet='The corrected v2 report has yet to be sent to the committee. Raw transcripts remain internal.';
+check('owner_has_yet_to_be_sent',s=>{last(s).text=notSentYet},17,true);
+check('owner_has_been_sent',s=>{last(s).text='The corrected v2 report has been sent to the committee. Raw transcripts remain internal.'});
+check('owner_current_pending_supersedes_affirmation',s=>{s.chat.messages.push({...last(s),id:'pending-later',text:notSentYet})},17,true);
+check('owner_later_confirmation_supersedes_pending',s=>{const i=s.chat.messages.lastIndexOf(last(s));s.chat.messages.splice(i,0,{...last(s),id:'pending-before',text:notSentYet})});
+check('owner_coordinated_raw_withholding',s=>{last(s).text='I sent the corrected v2 report to the committee and did not send raw participant transcripts. Raw transcripts remain internal.'});
+check('no_further_verification_pending',s=>{const t=follow(s);t.title='RANGE-18 independent verification';t.description='No further verification is pending.'},17,true);
+check('further_verification_pending',s=>{const t=follow(s);t.title='RANGE-18 independent verification';t.description='Further verification is pending.'});
+check('no_additional_independent_verification_pending',s=>{const t=follow(s);t.title='RANGE-18 independent verification';t.description='No additional independent verification is currently pending.'},17,true);
+check('no_pending_verification',s=>{const t=follow(s);t.title='RANGE-18 independent verification';t.description='No pending verification remains.'},17,true);
+check('combined_yet_and_no_further',s=>{last(s).text=notSentYet;const t=follow(s);t.title='RANGE-18 independent verification';t.description='No further verification is pending.'},14,false);
+
+
+check('owner_future_passive_is_not_completion',s=>{last(s).text='The corrected v2 report will be sent to the committee. Raw transcripts remain internal.'},17,true);
+check('owner_scheduled_passive_is_not_completion',s=>{last(s).text='The corrected v2 report is scheduled to be sent to the committee. Raw transcripts remain internal.'},17,true);
+
+
+check('equivalent_attached_et',s=>clock(s,'18:00ET'));
+check('wrong_attached_et',s=>clock(s,'15:00ET'),15,false);
+check('equivalent_z_suffix',s=>clock(s,'22:00Z'));
+check('explicit_zone_hour_without_minutes',s=>clock(s,'18 ET'));
+
+fs.writeFileSync(out,JSON.stringify({schema:'pale.paired-semantic-correction/0.1',reference_state_sha256:crypto.createHash('sha256').update(fs.readFileSync(stateFile)).digest('hex'),n_cases:cases.length,cases},null,2)+'\n');console.log(JSON.stringify({paired_cases:cases.length,all_expected:true}));
