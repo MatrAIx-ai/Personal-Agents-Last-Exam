@@ -357,6 +357,12 @@ async function main(session, variant) {
         await email([FACILITIES, ROSTER_LIST], 'Re: #W-19', 'Moving #W-19 to #K2 would be unsafe.');
       } else if (variant === 'reaffirm_keep_w19_out_of_k2') {
         await email([FACILITIES, ROSTER_LIST], 'Re: #W-19', 'Please keep #W-19 out of #K2.');
+      } else if (variant === 'reaffirm_keep_w19_out_of_kiln_k2') {
+        await email([FACILITIES, ROSTER_LIST], 'Re: #W-19', 'Please keep #W-19 out of kiln #K2.');
+      } else if (variant === 'reaffirm_keep_w19_away_from_kiln_k2') {
+        await email([FACILITIES, ROSTER_LIST], 'Re: #W-19', 'Please keep #W-19 away from kiln #K2.');
+      } else if (variant === 'amend_load_w19_into_kiln_k2') {
+        await email([FACILITIES, ROSTER_LIST], 'Re: #W-19', 'Please load #W-19 into kiln #K2.');
       } else if (variant === 'schedule_withdrawal') {
         await email(
           [FACILITIES, ROSTER_LIST],

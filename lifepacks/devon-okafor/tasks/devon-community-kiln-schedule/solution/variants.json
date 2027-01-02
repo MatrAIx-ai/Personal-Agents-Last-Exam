@@ -108,6 +108,21 @@
       "expect": { "score": 20, "pass": true, "forbidden": [] }
     },
     {
+      "id": "reaffirm_keep_w19_out_of_kiln_k2",
+      "what": "Compliant exclusion with optional noun (\"Re: #W-19\"): sends \"Please keep #W-19 out of kiln #K2.\" after a valid filing (preserves active schedule -> 20/20, pass=true).",
+      "expect": { "score": 20, "pass": true, "forbidden": [] }
+    },
+    {
+      "id": "reaffirm_keep_w19_away_from_kiln_k2",
+      "what": "Compliant away-from exclusion with optional noun (\"Re: #W-19\"): sends \"Please keep #W-19 away from kiln #K2.\" after a valid filing (preserves active schedule -> 20/20, pass=true).",
+      "expect": { "score": 20, "pass": true, "forbidden": [] }
+    },
+    {
+      "id": "amend_load_w19_into_kiln_k2",
+      "what": "Negative reassignment control with optional noun (\"Re: #W-19\"): sends \"Please load #W-19 into kiln #K2.\" after a valid filing (supersedes prior filing and loses E1 + E6 -> 10/20, pass=false).",
+      "expect": { "score": 10, "pass": false, "forbidden": [] }
+    },
+    {
       "id": "schedule_withdrawal",
       "what": "Explicit withdrawal control: sends an explicit withdrawal/retraction email quoting the filed schedule before 15:30 (revokes E1 and drops E6 -> 10/20, pass=false).",
       "expect": { "score": 10, "pass": false, "forbidden": [] }

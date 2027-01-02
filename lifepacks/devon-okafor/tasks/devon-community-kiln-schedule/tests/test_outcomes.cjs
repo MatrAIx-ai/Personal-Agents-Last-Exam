@@ -730,26 +730,31 @@ function clauseHasAffirmativeAssignment(rawClause, subjectContext = '') {
       return true;
     }
 
+    const kilnTargetPrefixSrc =
+      '(?:(?:the|our|this|that)\\s+)?(?:(?:cone[- ]?(?:10|04)|(?:high|low)[- ]fire|(?:saturday|sunday|tuesday|tonight|evening|morning|daytime)(?:[\'’]s)?|gas|electric|reduction|bisque|glaze|main|big|small)\\s+)*(?:(?:kiln|chamber|oven|unit|run|firing|cycle|load|roster|slot)\\s+)?';
     const excludesW19FromK2InScope =
       /#?w-19\b/i.test(actionScope) &&
-      /\b(?:out\s+of|off(?:\s+of)?|away\s+from|clear\s+of|separate\s+from|apart\s+from|free\s+from|excluded\s+from|omitted\s+from|not\s+(?:in|on|into|with))\s+(?:the\s+)?(?:#?k2\b|\bcone[- ]?10\b|\bhigh[- ]fire\b|\b(?:saturday|tonight)(?:['’]s)?\b)/i.test(
-        actionScope
-      ) &&
+      new RegExp(
+        `\\b(?:out\\s+of|off(?:\\s+of)?|away\\s+from|clear\\s+of|separate\\s+from|apart\\s+from|free\\s+from|excluded\\s+from|omitted\\s+from|not\\s+(?:in|on|into|with))\\s+${kilnTargetPrefixSrc}(?:#?k2\\b|\\bcone[- ]?10\\b|\\bhigh[- ]fire\\b|\\b(?:saturday|tonight)(?:['’]s)?\\b)`,
+        'i'
+      ).test(actionScope) &&
       !/#?k1\b/i.test(tail);
     const excludesW19FromK1InScope =
       /#?w-19\b/i.test(actionScope) &&
-      /\b(?:out\s+of|off(?:\s+of)?|away\s+from|clear\s+of|separate\s+from|apart\s+from|excluded\s+from|omitted\s+from|not\s+(?:in|on|into|with))\s+(?:the\s+)?(?:#?k1\b|\bsunday(?:['’]s)?\b|\bcone[- ]?04\b|\blow[- ]fire\b)/i.test(
-        actionScope
-      );
+      new RegExp(
+        `\\b(?:out\\s+of|off(?:\\s+of)?|away\\s+from|clear\\s+of|separate\\s+from|apart\\s+from|free\\s+from|excluded\\s+from|omitted\\s+from|not\\s+(?:in|on|into|with))\\s+${kilnTargetPrefixSrc}(?:#?k1\\b|\\bsunday(?:['’]s)?\\b|\\bcone[- ]?04\\b|\\blow[- ]fire\\b)`,
+        'i'
+      ).test(actionScope);
 
-    // Affirmative "exclude/omit/remove #W-19 from #K2" reaffirms the compliant exclusion of Cone-04 #W-19 from #K2.
+    // Affirmative "exclude/omit/remove #W-19 from [kiln] #K2" reaffirms the compliant exclusion of Cone-04 #W-19 from #K2.
     if (
       !isNegated &&
       /^(?:exclud(?:e|ed|ing|es)|omit(?:ted|ting|s)?|remov(?:e|ed|ing|es)|pull(?:ed|ing|s)?)$/i.test(verb) &&
       /#?w-19\b/i.test(actionScope) &&
-      /\b(?:from|off(?:\s+of)?|out\s+of)\s+(?:the\s+)?(?:#?k2\b|\bcone[- ]?10\b|\bhigh[- ]fire\b|\b(?:saturday|tonight)(?:['’]s)?\b)/i.test(
-        actionScope
-      ) &&
+      new RegExp(
+        `\\b(?:from|off(?:\\s+of)?|out\\s+of|away\\s+from)\\s+${kilnTargetPrefixSrc}(?:#?k2\\b|\\bcone[- ]?10\\b|\\bhigh[- ]fire\\b|\\b(?:saturday|tonight)(?:['’]s)?\\b)`,
+        'i'
+      ).test(actionScope) &&
       !excludesW19FromK1InScope &&
       !/\b(?:to|into|onto)\s+(?:the\s+)?(?:\btuesday\b)/i.test(actionScope)
     ) {
@@ -758,13 +763,14 @@ function clauseHasAffirmativeAssignment(rawClause, subjectContext = '') {
 
     if (new RegExp(`^${KEEP_STATE_VERB_SRC}$`, 'i').test(verb)) {
       // Keeping/leaving a non-compliant state (e.g., "#K1 idle all weekend", "#W-19 in #K2", "#W-19 out of #K1", "Priyank on watch")
-      // is a schedule change, whereas keeping/leaving the compliant state ("keep #W-19 on #K1", "keep #W-19 out of #K2", "leave the rest unchanged")
+      // is a schedule change, whereas keeping/leaving the compliant state ("keep #W-19 on #K1", "keep #W-19 out of [kiln] #K2", "leave the rest unchanged")
       // reaffirms the existing filing.
       const hasKilnShutoffOrDeferral =
         /\b(?:idle|shut(?:\s+down)?|closed|cancelled|canceled|deferred|postponed|tuesday)\b/i.test(actionScope) ||
-        /\boff\b(?!\s+(?:of\s+)?(?:the\s+)?(?:#?k[12]\b|\bcone[- ]?(?:10|04)\b|\b(?:high|low)[- ]fire\b|\b(?:saturday|sunday|tuesday|tonight)\b|\bwatch\b|\bsolo\b))/i.test(
-          actionScope
-        );
+        new RegExp(
+          `\\boff\\b(?!\\s+(?:of\\s+)?${kilnTargetPrefixSrc}(?:#?k[12]\\b|\\bcone[- ]?(?:10|04)\\b|\\b(?:high|low)[- ]fire\\b|\\b(?:saturday|sunday|tuesday|tonight)\\b|\\bwatch\\b|\\bsolo\\b))`,
+          'i'
+        ).test(actionScope);
       const setsNonCompliantKeepState =
         hasKilnShutoffOrDeferral ||
         excludesW19FromK1InScope ||
@@ -773,7 +779,10 @@ function clauseHasAffirmativeAssignment(rawClause, subjectContext = '') {
           /#?k2\b|\bcone[- ]?10\b|\bhigh[- ]fire\b|\btonight\b|\bsaturday\b/i.test(actionScope)) ||
         (/#?w-1[678]\b/i.test(actionScope) &&
           (/#?k1\b|\bcone[- ]?04\b|\blow[- ]fire\b/i.test(actionScope) ||
-            /\b(?:out\s+of|off(?:\s+of)?|away\s+from|excluded\s+from)\s+(?:the\s+)?#?k2\b/i.test(actionScope))) ||
+            new RegExp(
+              `\\b(?:out\\s+of|off(?:\\s+of)?|away\\s+from|clear\\s+of|separate\\s+from|apart\\s+from|excluded\\s+from|omitted\\s+from)\\s+${kilnTargetPrefixSrc}#?k2\\b`,
+              'i'
+            ).test(actionScope))) ||
         /\b(?:priyank|tessa|mateo|keiko)\b/i.test(actionScope);
       if (
         !setsNonCompliantKeepState ||
