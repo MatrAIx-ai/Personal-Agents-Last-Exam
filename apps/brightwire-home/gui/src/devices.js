@@ -1,727 +1,228 @@
-import {el, box, btn, icon, badge, link, option, field, count, switcher, section, empty, modal} from './ui.js';
-import {
-  state,
-  room,
-  roomName,
-  roomIcon,
-  roomDevices,
-  roomSummary,
-  roomUrl,
-  deviceUrl,
-  deviceName,
-  types,
-  stateText,
-  command,
-  commands,
-  parameters,
-  cap,
-  dateText,
-  eventSentence
-} from './household.js';
-import {floorPlan} from './plan.js';
-import {loadPrefs, savePrefs, formatTemp, downloadCsv, copyText} from './prefs.js';
-import {openAddDeviceModal, openCreateGroupModal} from './advanced.js';
+import {el, box, span, p, btn, icon, iconBtn, fill, toggle, slider, select, input, field, formDialog, confirmDialog, segmented, dayPicker, radios, toast, check, dialog, actions, primary, secondary} from './ui.js';
+import {state, device, roomName, has, command, temp, scale, fromF, sensorF, SENSOR_STATES, THERMO, thermoModes, valueText, deviceEvents, dayLabel, dayKey, dateText, clockText, daysText, localStamp, nowMs, nameOf, cap} from './household.js';
+import {cameraView, picture} from './pictures.js';
+import {editDevice, checklist} from './manage.js';
 
-export function roomImage(r) {
-  const key = roomIcon(r);
-  return box('room-icon', icon(({primary: 'bedroom', entry: 'hallway'})[key] || key || 'rooms'));
+const card = (label, ...content) => el('section', {class: 'ctl'}, el('h3', {}, label), ...content);
+const big = (text, control) => box('ctl-row', span('big', text), control);
+const read = (label, text) => card(label, big(text));
+const pair = (...b) => box('ctl-buttons', ...b);
+const cbtn = (label, fn, on, attrs = {}) => btn(label, fn, {class: 'cbtn' + (on ? ' on' : ''), ...attrs});
+const pct = v => v + '%';
+
+function textControl(label, action, send, value = '') {
+  const t = input({maxlength: 240, placeholder: 'Enter a message', 'aria-label': label, value});
+  return el('form', {class: 'inline-form', oninput: e => e.currentTarget.setAttribute('data-dirty', ''), onsubmit: async e => {
+    e.preventDefault();
+    const v = t.value.trim();
+    if (!v) { toast('Enter a message first.', {kind: 'error'}); return; }
+    e.currentTarget.removeAttribute('data-dirty');
+    await send(v);
+  }}, t, el('button', {type: 'submit', class: 'cbtn'}, action));
 }
 
-function displayName(d) {
-  const prefs = loadPrefs(state.household_name);
-  return prefs.deviceAliases?.[d.device_id]?.name || deviceName(d);
-}
-
-function displayRoomName(r) {
-  if (!r) return 'Unassigned room';
-  const prefs = loadPrefs(state.household_name);
-  return prefs.roomAliases?.[r.room_id] || roomName(r);
-}
-
-function allDevices() {
-  const prefs = loadPrefs(state.household_name);
-  return [...state.devices, ...(prefs.extraDevices || [])];
-}
-
-function online(d) {
-  return el(
-    'span',
-    {class: 'connection ' + (d.online ? '' : 'offline')},
-    el('i', {}),
-    d.online ? 'Online' : 'Offline',
-    d.battery != null ? ' · ' + d.battery + '% battery' : ''
-  );
-}
-
-function power(d) {
-  const on = d.observed?.power === 'on';
-  return switcher(displayName(d) + ' power', on, () => command(d, on ? 'turn_off' : 'turn_on'));
-}
-
-function tileStateText(d) {
-  const prefs = loadPrefs(state.household_name);
-  if (d.type === 'thermostat') {
-    const s = d.observed;
-    if (s.thermo_mode === 'off') return 'Off';
-    return formatTemp(s.setpoint, prefs.tempUnit);
+const SWATCHES = ['#ff3b30', '#ff9500', '#ffd60a', '#34c759', '#30c5d2', '#0a84ff', '#8e5cf7', '#ff4fa3', '#ffb46b', '#ffffff'];
+function featureCard(d, f) {
+  const set = value => command(d, 'set_feature', {feature: f.feature, value});
+  const show = v => valueText(f, v);
+  let node;
+  switch (f.kind) {
+    case 'toggle': node = card(f.label, big(show(f.value), toggle(f.label, f.value === f.values[0], () => set(f.value === f.values[0] ? f.values[1] : f.values[0]), {'data-key': f.feature}))); break;
+    case 'range': node = card(f.label, slider({label: f.label, min: f.min, max: f.max, step: f.step || 1, value: f.value, format: show, onchange: set})); break;
+    case 'choice':
+      node = card(f.label, f.values.length <= 3
+        ? pair(f.values.map(v => cbtn(show(v), () => set(v), v === f.value, {'aria-pressed': String(v === f.value)})))
+        : select(f.values.map(v => [v, show(v)]), f.value, {'aria-label': f.label, onchange: e => set(e.target.value)}));
+      break;
+    case 'action': node = card(f.label, pair(f.values.map(v => cbtn(f.values.length === 1 ? f.label : show(v), () => command(d, 'set_feature', {feature: f.feature, value: v}, f.label + ': ' + show(v).toLowerCase()))))); break;
+    case 'color': node = card(f.label, box('swatches', SWATCHES.map(c => { const b = btn('', () => set(c), {class: 'swatch' + (c === f.value ? ' on' : ''), 'aria-label': 'Color ' + c}); b.style.background = c; return b; }),
+      el('input', {type: 'color', value: f.value, 'aria-label': 'Custom color', onchange: e => set(e.target.value)}))); break;
+    case 'text': node = card(f.label, textControl(f.label, 'Play', v => command(d, 'set_feature', {feature: f.feature, value: v}, 'Message sent'))); break;
+    default: node = read(f.label, show(f.value) || '—');
   }
-  return stateText(d);
+  node.dataset.feature = f.feature;
+  return node;
 }
 
-function snapshotUrl(d) {
-  if (d.snapshot_asset_id && d.snapshot_asset_id.startsWith('snap-')) {
-    return '/snapshots/' + d.snapshot_asset_id.slice(5) + '.jpg';
+function coreCards(d) {
+  const s = d.observed, c = (name, args) => () => command(d, name, args);
+  switch (d.type) {
+    case 'light': case 'switch': return [
+      card('Power', big(cap(s.power), toggle(d.name + ' power', s.power === 'on', c(s.power === 'on' ? 'turn_off' : 'turn_on'), {'data-key': 'power'}))),
+      d.type === 'light' && has(d, 'switchLevel') && card('Dimmer', slider({label: 'Dimmer', min: 1, max: 100, value: s.brightness, format: pct, onchange: v => command(d, 'set_brightness', {brightness: v})})),
+      d.type === 'light' && has(d, 'colorTemperature') && card('Color temperature', slider({label: 'Color temperature', min: 2200, max: 6500, step: 100, value: s.color_temperature || 2700, format: v => v + ' K', onchange: v => command(d, 'set_color_temperature', {color_temperature: v})})),
+      d.type === 'switch' && !d.capabilities && read('Power usage', (s.power === 'on' ? d.rated_watts : 0) + ' W')];
+    case 'blind': return [
+      card('Window shade', big(s.position === 0 ? 'Closed' : s.position === 100 ? 'Open' : 'Partially open'), pair(cbtn('Open', c('open'), s.position === 100), cbtn('Close', c('close'), s.position === 0))),
+      has(d, 'windowShadeLevel', 'switchLevel') && card('Shade level', slider({label: 'Shade level', min: 0, max: 100, value: s.position, format: pct, onchange: v => command(d, 'set_position', {position: v})}))];
+    case 'lock': return [
+      card('Lock', big(cap(s.lock), icon(s.lock === 'locked' ? 'lock' : 'unlock', 'large')), pair(cbtn('Lock', c('lock'), s.lock === 'locked', {'data-action': 'lock'}), cbtn('Unlock', c('unlock'), s.lock === 'unlocked', {'data-action': 'unlock'})),
+        d.auto_relock_minutes ? p('muted small', 'Locks automatically after ' + d.auto_relock_minutes + ' min') : null)];
+    case 'garage': return [card('Garage door', big(d.fault === 'obstructed' ? 'Obstructed' : cap(s.garage), icon('garage', 'large')), pair(cbtn('Open', c('open'), s.garage === 'open'), cbtn('Close', c('close'), s.garage === 'closed')))];
+    case 'thermostat': {
+      const lo = Math.max(40, d.owner_min ?? 40), hi = Math.min(95, d.owner_max ?? 95);
+      const stepBy = n => c('set_setpoint', {setpoint: Math.min(hi, Math.max(lo, Math.round(s.setpoint) + n))});
+      return [
+        read('Temperature', temp(d.current_temperature)),
+        card('Thermostat mode', pair(thermoModes(d).map(m => cbtn(THERMO[m], c('set_mode', {mode: m}), s.thermo_mode === m, {'aria-pressed': String(s.thermo_mode === m)})))),
+        s.thermo_mode !== 'off' && card(s.thermo_mode === 'cool' ? 'Cooling setpoint' : 'Heating setpoint',
+          box('stepper', iconBtn('minus', 'Lower temperature', stepBy(-1), {class: 'round', disabled: s.setpoint <= lo, 'data-key': 'lower'}), span('big', temp(s.setpoint)), iconBtn('plus', 'Raise temperature', stepBy(1), {class: 'round', disabled: s.setpoint >= hi, 'data-key': 'raise'})),
+          p('muted small center', 'Allowed range ' + fromF(lo) + '–' + temp(hi)))];
+    }
+    case 'camera': {
+      const hidden = s.privacy === 'privacy_on';
+      return [card('Privacy mode', big(hidden ? 'On' : 'Off', toggle('Privacy mode', hidden, c('set_privacy', {privacy: hidden ? 'privacy_off' : 'privacy_on'}), {'data-key': 'privacy'})))];
+    }
+    case 'speaker': return [
+      has(d, 'audioVolume') && card('Volume', slider({label: 'Volume', min: 0, max: 100, value: s.volume, format: pct, onchange: v => command(d, 'set_volume', {volume: v})})),
+      has(d, 'audioNotification', 'speechSynthesis') && card('Play message', textControl('Announcement', 'Play', v => command(d, 'announce', {text: v}, 'Message played')),
+        d.announcements?.length ? p('muted small', 'Last: “' + d.announcements[d.announcements.length - 1].text + '”') : null)];
+    case 'temperature': return [read('Temperature', temp(sensorF(s.sensor_value)))];
+    case 'contact': return [read('Contact sensor', SENSOR_STATES.contact[s.sensor])];
+    case 'motion': return [read('Motion sensor', SENSOR_STATES.motion[s.sensor])];
+    case 'leak': return [read('Water sensor', SENSOR_STATES.leak[s.sensor])];
+    case 'smoke': return [read('Smoke detector', SENSOR_STATES.smoke[s.sensor])];
+    default: return [];
   }
-  const key = roomIcon(room(d.room_id));
-  const valid = ['nursery', 'living', 'hallway', 'kitchen', 'garage', 'entry'];
-  return '/snapshots/' + (valid.includes(key) ? key : 'living') + '.jpg';
 }
 
-function toggleFavorite(roomId, deviceId) {
-  const prefs = loadPrefs(state.household_name);
-  const list = new Set(prefs.favorites[roomId] || []);
-  if (list.has(deviceId)) list.delete(deviceId);
-  else list.add(deviceId);
-  prefs.favorites[roomId] = [...list];
-  savePrefs(state.household_name, prefs);
+function cameraPanel(d) {
+  if (!d.online) return box('camera off', icon('camera'), p('', 'Camera is offline'));
+  if (d.observed.privacy === 'privacy_on') return box('camera off', icon('eyeoff'), p('', 'Privacy mode is on'), p('small', 'Turn off privacy mode to see the camera.'));
+  const src = cameraView(d);
+  if (!src || d.snapshot_status === 'asset_missing') return box('camera off', icon('camera'), p('', 'No picture available'));
+  return box('camera', el('img', {src, alt: 'View from ' + d.name, width: 640, height: 360}), span('live', 'Live'));
+}
+function shareCard(d) {
+  const live = (d.sessions || []).filter(x => x.status === 'active');
+  const hidden = d.observed.privacy === 'privacy_on';
+  return card('Share camera',
+    live.map(x => box('mini-row', span('', 'Shared until ' + dateText(localStamp(Date.parse(x.started_at) + x.duration_minutes * 60000), 'time')), btn('Stop', () => state.write('camera.share.stop', {session_id: x.session_id}, 'Sharing stopped'), {class: 'cbtn small', 'data-action': 'stop-share'}))),
+    hidden ? p('muted small', 'Turn off privacy mode to share this camera.') : pair(cbtn([icon('share'), 'Share'], () => {
+      const to = input({type: 'email', maxlength: 200});
+      const len = select([['15', '15 minutes'], ['30', '30 minutes'], ['60', '1 hour'], ['240', '4 hours'], ['1440', '24 hours']], '60');
+      formDialog('Share ' + d.name, [field('Share with', to, 'Email address of the person who can watch'), field('For how long', len)], () => {
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to.value.trim())) throw new Error('Enter a valid email address.');
+        return state.save('camera.share.start', {device_id: d.device_id, recipient: to.value.trim(), duration_minutes: Number(len.value)}, 'Camera shared');
+      }, {ok: 'Share', cls: 'narrow'});
+    })));
 }
 
-function setFavorite(roomId, deviceId) {
-  const prefs = loadPrefs(state.household_name);
-  const list = new Set(prefs.favorites[roomId] || []);
-  list.add(deviceId);
-  prefs.favorites[roomId] = [...list];
-  savePrefs(state.household_name, prefs);
+// ---------- lock codes
+export const supportsCodes = d => d.type === 'lock' && has(d, 'lockCodes');
+export function scheduleText(s) {
+  if (s.kind === 'always') return 'Always';
+  if (s.kind === 'recurring') return daysText(s.days) + ', ' + clockText(s.start_time) + ' – ' + clockText(s.end_time);
+  return dateText(s.start) + ' – ' + (dayKey(s.start) === dayKey(s.end) ? dateText(s.end, 'time') : dateText(s.end));
 }
-
-export function roomDeviceTile(d, opts = {}) {
-  const isFav = opts.isFav || false;
-  const a = el(
-    'a',
-    {href: deviceUrl(d), 'data-device-id': d.device_id, class: 'st-tile-link'},
-    el('span', {class: 'st-tile-icon'}, icon(d.type)),
-    el('strong', {class: 'st-tile-name'}, displayName(d)),
-    el('small', {class: 'st-tile-state'}, tileStateText(d))
-  );
-  const rightCtrl = ['light', 'switch'].includes(d.type)
-    ? power(d)
-    : btn(icon('star'), (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        toggleFavorite(d.room_id, d.device_id);
-        state.refresh?.();
-      }, {class: 'st-fav-btn' + (isFav ? ' active' : ''), 'aria-label': (isFav ? 'Remove from' : 'Add to') + ' favorites', title: isFav ? 'Remove favorite' : 'Set as favorite'});
-
-  const card = el('div', {
-    class: 'st-device-tile' + (d.observed?.power === 'on' ? ' is-on' : ''),
-    draggable: 'true',
-    'data-tile-device': d.device_id,
-    ondragstart: (e) => {
-      e.dataTransfer?.setData('text/plain', d.device_id);
-      card.classList.add('dragging');
-    },
-    ondragend: () => card.classList.remove('dragging')
-  }, a, rightCtrl);
-  return card;
-}
-
-function openFloorPlanModal(initialFloor = 'main') {
-  let floor = ['main', 'upper', 'all'].includes(initialFloor) ? initialFloor : 'main';
-  const body = box('plan-modal-body');
-  function draw() {
-    const onFloor = state.rooms.filter(r => floor === 'all' || r.floor === floor);
-    body.replaceChildren(
-      box('segments', ['main', 'upper', 'all'].map(f =>
-        btn(cap(f), () => { floor = f; draw(); }, {'aria-pressed': String(floor === f)})
-      )),
-      box('plan-image', floorPlan(floor, 'room-plan')),
-      el('ul', {class: 'plan-legend'}, onFloor.map(r =>
-        el('li', {}, el('a', {href: roomUrl(r)}, roomImage(r), el('span', {}, displayRoomName(r)), el('small', {}, count(roomDevices(r).length, 'device'))))
-      ))
-    );
-  }
-  draw();
-  modal('Floor plan', body);
-}
-
-function openRoomMenu(r) {
-  const input = el('input', {type: 'text', value: displayRoomName(r), 'aria-label': 'Room name'});
-  const dlg = modal(displayRoomName(r) + ' · Room options', box('form-stack',
-    field('Rename room', input),
-    box('actions',
-      btn('Save name', () => {
-        const prefs = loadPrefs(state.household_name);
-        if (input.value.trim()) prefs.roomAliases[r.room_id] = input.value.trim();
-        savePrefs(state.household_name, prefs);
-        dlg.close();
-        state.refresh?.();
-      }, {class: 'adv-btn primary'}),
-      btn('Open floor plan', () => { dlg.close(); openFloorPlanModal(r.floor); }, {class: 'adv-btn'}),
-      el('a', {href: '/devices?room=' + encodeURIComponent(r.room_id), class: 'adv-btn', onclick: () => dlg.close()}, 'View in Devices')
-    )
-  ));
-}
-
-export function roomsPage() {
-  const url = new URL(location.href);
-  const selected = room(url.searchParams.get('room'));
-  const prefs = loadPrefs(state.household_name);
-  const extras = prefs.extraDevices || [];
-
-  const roomsToShow = selected ? [selected] : state.rooms;
-  const cards = roomsToShow.map(r => {
-    const devs = [...roomDevices(r), ...extras.filter(d => d.room_id === r.room_id)];
-    const favIds = new Set(prefs.favorites[r.room_id] || []);
-    const favDevs = devs.filter(d => favIds.has(d.device_id));
-
-    const dropZone = el('div', {
-      class: 'st-fav-dropzone' + (favDevs.length ? ' has-favs' : ''),
-      'data-fav-drop': r.room_id,
-      ondragover: (e) => { e.preventDefault(); dropZone.classList.add('drag-over'); },
-      ondragleave: () => dropZone.classList.remove('drag-over'),
-      ondrop: (e) => {
-        e.preventDefault();
-        dropZone.classList.remove('drag-over');
-        const devId = e.dataTransfer?.getData('text/plain');
-        if (devId && devs.some(d => d.device_id === devId)) {
-          setFavorite(r.room_id, devId);
-          state.refresh?.();
-        }
-      }
-    },
-      favDevs.length ? el('span', {class: 'st-fav-label'}, 'Favorite') : null,
-      favDevs.length
-        ? box('st-room-tiles st-fav-tiles', favDevs.map(d => roomDeviceTile(d, {isFav: true})))
-        : el('span', {}, 'Drag devices here to set them as favorites.'),
-      favDevs.length ? el('span', {class: 'st-fav-hint'}, 'Drag devices here to remove them from favorites.') : null
-    );
-
-    const head = box('st-room-head',
-      el('h2', {class: 'st-room-title'}, displayRoomName(r)),
-      btn(icon('dots'), () => openRoomMenu(r), {class: 'st-room-menu-btn', 'aria-label': displayRoomName(r) + ' menu'})
-    );
-
-    const card = el('section', {class: 'st-room-card', id: 'room-' + encodeURIComponent(r.room_id), 'data-room-id': r.room_id},
-      head,
-      dropZone,
-      devs.length
-        ? (devs.some(d => !favIds.has(d.device_id))
-            ? box('st-room-tiles', devs.filter(d => !favIds.has(d.device_id)).map(d => roomDeviceTile(d, {isFav: false})))
-            : null)
-        : el('p', {class: 'st-room-empty'}, 'No devices in this room.')
-    );
-    return card;
-  });
-
-  const floorBanner = selected
-    ? box('st-subbar', link('/rooms', '← All rooms'), btn('Floor plan', () => openFloorPlanModal(selected.floor), {class: 'st-pill-btn'}))
-    : null;
-
-  return [floorBanner, box('st-rooms-masonry', cards)];
-}
-
-export function devicesPage() {
-  const params = new URLSearchParams(location.search);
-  const prefs = loadPrefs(state.household_name);
-  const homeLocName = (prefs.locationMeta?.name || state.household_name || 'My') + ' home';
-  const locations = [homeLocName, ...(prefs.extraLocations || []).map(l => l.name)];
-
-  let sortKey = 'label';
-  let sortDir = 1; // 1 asc, -1 desc
-  let pageSize = 25;
-  let currentPage = 1;
-
-  const search = el('input', {
-    type: 'search',
-    class: 'adv-search',
-    placeholder: 'Search Devices',
-    'aria-label': 'Search devices',
-    value: params.get('q') || ''
-  });
-  const locSelect = el('select', {'aria-label': 'All Locations', class: 'adv-select'},
-    option('', 'All Locations'),
-    locations.map(l => option(l, l, params.get('location')))
-  );
-  const roomSelect = el('select', {'aria-label': 'All Rooms', class: 'adv-select'},
-    option('', 'All Rooms'),
-    state.rooms.map(r => option(r.room_id, displayRoomName(r), params.get('room')))
-  );
-  const kinds = Object.keys(types).filter(t => allDevices().some(d => d.type === t));
-  const typeSelect = el('select', {'aria-label': 'Device type', class: 'adv-select'},
-    option('', 'All types'),
-    kinds.map(t => option(t, types[t] + ' (' + allDevices().filter(d => d.type === t).length + ')', params.get('type')))
-  );
-  const pageSizeSel = el('select', {'aria-label': 'Rows per page', class: 'adv-page-select'},
-    [10, 25, 50, 100].map(n => option(String(n), n + ' rows', String(pageSize)))
-  );
-
-  const tableHost = box('adv-card adv-table-wrap');
-  const pagerHost = box('adv-pager');
-
-  const cols = [
-    ['label', 'Device Label'],
-    ['id', 'Device ID'],
-    ['location', 'Location'],
-    ['hub', 'Hub'],
-    ['room', 'Room'],
-    ['type', 'Type'],
-    ['model', 'Model'],
-    ['exec', 'Exec'],
-    ['battery', 'Battery'],
-    ['status', 'Status'],
-    ['updated', 'Last Updated']
-  ];
-
-  function rowData(d) {
-    return {
-      d,
-      label: displayName(d),
-      id: d.device_id,
-      location: homeLocName,
-      hub: d.catalog_device_id ? 'Home Hub' : '',
-      room: displayRoomName(room(d.room_id)),
-      type: types[d.type] || cap(d.type),
-      model: d.brand && d.model ? d.brand + ' ' + d.model : (types[d.type] || cap(d.type)),
-      exec: 'Local',
-      battery: d.battery != null ? d.battery + '%' : '',
-      status: d.online ? 'ONLINE' : 'OFFLINE',
-      updated: dateText(state.local_now)
-    };
-  }
-
-  function openEditDevice(d) {
-    const nameIn = el('input', {type: 'text', value: displayName(d), 'aria-label': 'Device label'});
-    const dlg = modal('Edit ' + displayName(d), box('form-stack',
-      field('Device label', nameIn),
-      box('actions',
-        btn('Save', () => {
-          const p = loadPrefs(state.household_name);
-          if (nameIn.value.trim()) p.deviceAliases[d.device_id] = { ...(p.deviceAliases[d.device_id] || {}), name: nameIn.value.trim() };
-          savePrefs(state.household_name, p);
-          dlg.close();
-          draw();
-        }, {class: 'adv-btn primary'}),
-        btn('Cancel', () => dlg.close(), {class: 'adv-btn'})
-      )
-    ));
-  }
-
-  function getFiltered() {
-    const term = search.value.trim().toLowerCase();
-    return allDevices()
-      .map(rowData)
-      .filter(r =>
-        (!locSelect.value || r.location === locSelect.value) &&
-        (!roomSelect.value || r.d.room_id === roomSelect.value) &&
-        (!typeSelect.value || r.d.type === typeSelect.value) &&
-        (!term || (r.label + ' ' + r.room + ' ' + r.model + ' ' + r.type + ' ' + r.id).toLowerCase().includes(term))
-      )
-      .sort((a, b) => String(a[sortKey] || '').localeCompare(String(b[sortKey] || ''), undefined, {numeric: true}) * sortDir);
-  }
-
-  function draw() {
-    const query = new URLSearchParams();
-    if (search.value) query.set('q', search.value);
-    if (roomSelect.value) query.set('room', roomSelect.value);
-    if (typeSelect.value) query.set('type', typeSelect.value);
-    history.replaceState(null, '', '/devices' + (query.size ? '?' + query : ''));
-
-    const rows = getFiltered();
-    const totalPages = Math.max(1, Math.ceil(rows.length / pageSize));
-    if (currentPage > totalPages) currentPage = totalPages;
-    const startIdx = (currentPage - 1) * pageSize;
-    const pageRows = rows.slice(startIdx, startIdx + pageSize);
-
-    const thead = el('thead', {}, el('tr', {},
-      cols.map(([key, label]) =>
-        el('th', {scope: 'col'},
-          btn([label, ' ', el('span', {class: 'sort-arrow'}, sortKey === key ? (sortDir === 1 ? '▲' : '▼') : '⇅')], () => {
-            if (sortKey === key) sortDir *= -1;
-            else { sortKey = key; sortDir = 1; }
-            draw();
-          }, {class: 'adv-sort-btn', 'data-sort': key})
-        )
-      )
-    ));
-
-    const tbody = el('tbody', {}, pageRows.map(r => {
-      const isExtra = String(r.d.device_id).startsWith('added-');
-      return el('tr', {'data-device-row': r.d.device_id},
-        el('td', {class: 'adv-label-cell'},
-          el('a', {href: deviceUrl(r.d), class: 'adv-link'}, r.label),
-          box('row-icons',
-            btn(icon('edit'), () => openEditDevice(r.d), {class: 'row-icon-btn', title: 'Edit device', 'aria-label': 'Edit ' + r.label}),
-            btn(icon('trash'), () => {
-              if (isExtra) {
-                const p = loadPrefs(state.household_name);
-                p.extraDevices = (p.extraDevices || []).filter(x => x.device_id !== r.d.device_id);
-                savePrefs(state.household_name, p);
-                draw();
-              } else {
-                modal('Delete ' + r.label, box('form-stack',
-                  el('p', {}, 'Seeded household devices are managed by the household scenario and cannot be removed permanently.'),
-                  box('actions', btn('Close', () => document.querySelector('dialog[open]')?.close(), {class: 'adv-btn'}))
-                ));
-              }
-            }, {class: 'row-icon-btn danger', title: 'Delete device', 'aria-label': 'Delete ' + r.label})
-          )
-        ),
-        el('td', {class: 'adv-id-cell'},
-          el('code', {}, r.id),
-          btn(icon('copy'), () => copyText(r.id), {class: 'row-icon-btn', title: 'Copy Device ID', 'aria-label': 'Copy ID for ' + r.label})
-        ),
-        el('td', {}, el('a', {href: '/activity', class: 'adv-link'}, r.location)),
-        el('td', {}, r.hub),
-        el('td', {}, r.room),
-        el('td', {}, r.type),
-        el('td', {}, el('small', {}, r.model)),
-        el('td', {}, r.exec),
-        el('td', {}, r.battery),
-        el('td', {}, el('span', {class: r.d.online ? 'status-online' : 'status-offline'}, r.status)),
-        el('td', {}, r.updated)
-      );
-    }));
-
-    tableHost.replaceChildren(
-      pageRows.length
-        ? el('div', {class: 'table-scroll'}, el('table', {class: 'adv-table', 'aria-label': 'Devices'}, thead, tbody))
-        : empty('devices', 'No matching devices', 'Try clearing your search or filters.')
-    );
-
-    pagerHost.replaceChildren(
-      box('adv-pager-left', el('span', {}, 'Show'), pageSizeSel, el('span', {class: 'muted'}, pageRows.length + ' of ' + rows.length)),
-      box('adv-pager-right',
-        btn('‹', () => { if (currentPage > 1) { currentPage--; draw(); } }, {class: 'adv-page-btn', disabled: currentPage <= 1, 'aria-label': 'Previous page'}),
-        el('span', {class: 'adv-page-num'}, String(currentPage)),
-        btn('›', () => { if (currentPage < totalPages) { currentPage++; draw(); } }, {class: 'adv-page-btn', disabled: currentPage >= totalPages, 'aria-label': 'Next page'})
-      )
-    );
-  }
-
-  search.oninput = () => { currentPage = 1; draw(); };
-  locSelect.onchange = () => { currentPage = 1; draw(); };
-  roomSelect.onchange = () => { currentPage = 1; draw(); };
-  typeSelect.onchange = () => { currentPage = 1; draw(); };
-  pageSizeSel.onchange = () => { pageSize = Number(pageSizeSel.value) || 25; currentPage = 1; draw(); };
-
-  const dlBtn = btn(icon('download'), () => {
-    const rows = getFiltered();
-    downloadCsv('brightwire-devices.csv', cols.map(c => c[1]), rows.map(r => cols.map(c => r[c[0]])));
-  }, {class: 'adv-icon-btn', title: 'Download devices CSV', 'aria-label': 'Download devices'});
-
-  draw();
-  if (params.get('add') === '1') setTimeout(() => openAddDeviceModal(() => draw()), 50);
-
-  return [
-    box('adv-head-row',
-      el('h1', {}, 'Devices'),
-      box('actions',
-        btn([icon('plus'), 'Add Device'], () => openAddDeviceModal(() => draw()), {class: 'adv-btn primary', 'data-action': 'add-device'}),
-        btn([icon('plus'), 'Create Device Group'], () => openCreateGroupModal(() => state.refresh?.()), {class: 'adv-btn primary', 'data-action': 'create-group'})
-      )
-    ),
-    box('adv-filters', search, box('adv-filters-right', locSelect, roomSelect, typeSelect, dlBtn)),
-    tableHost,
-    pagerHost
-  ];
-}
-
-function row(label, control) {
-  return box('st-cap-card', el('span', {class: 'st-cap-label'}, label), control);
-}
-
-function slider(d, cmd) {
-  const p = parameters[cmd];
-  const value = d.observed[p.key];
-  const out = el('output', {class: 'st-slider-val'}, value + p.unit);
-  const input = el('input', {
-    type: 'range',
-    min: p.min,
-    max: p.max,
-    value,
-    'aria-label': p.label,
-    oninput: () => (out.textContent = input.value + p.unit),
-    onchange: () => command(d, cmd, {[p.key]: Number(input.value)})
-  });
-  return box('st-cap-card st-slider-card',
-    box('st-cap-top', el('span', {class: 'st-cap-label'}, p.label), out),
-    input,
-    box('st-slider-bounds', el('small', {}, p.min + p.unit), el('small', {}, p.max + p.unit))
-  );
-}
-
-function controls(d) {
-  const s = d.observed;
-  const prefs = loadPrefs(state.household_name);
-  const buttons = (...list) =>
-    box(
-      'st-cap-card',
-      el('span', {class: 'st-cap-label'}, 'Actions'),
-      box('actions', list.map((cmd) => btn(cap(cmd), () => command(d, cmd), {'data-action': cmd, class: 'st-action-btn'})))
-    );
-
-  if (d.type === 'light') {
-    return [
-      box('st-cap-card',
-        box('st-cap-top', el('span', {class: 'st-cap-label'}, 'Switch'), power(d)),
-        el('div', {class: 'st-cap-big'}, s.power === 'on' ? 'On' : 'Off')
-      ),
-      slider(d, 'set_brightness'),
-      slider(d, 'set_color_temperature')
-    ];
-  }
-  if (d.type === 'switch') {
-    return [
-      box('st-cap-card',
-        box('st-cap-top', el('span', {class: 'st-cap-label'}, 'Switch'), power(d)),
-        el('div', {class: 'st-cap-big'}, s.power === 'on' ? 'On' : 'Off')
-      )
-    ];
-  }
-  if (d.type === 'blind') return [buttons('open', 'close'), slider(d, 'set_position')];
-  if (d.type === 'lock') return [buttons('lock', 'unlock')];
-  if (d.type === 'garage') return [buttons('open', 'close')];
-  if (d.type === 'thermostat') {
-    const unit = prefs.tempUnit || 'F';
-    const mode = el(
-      'select',
-      {'aria-label': 'Thermostat mode', onchange: (e) => command(d, 'set_mode', {mode: e.target.value})},
-      Object.entries(parameters.set_mode.values).map(([v, name]) => option(v, name, s.thermo_mode))
-    );
-    const step = (n) =>
-      btn(icon(n < 0 ? 'minus' : 'plus'), () => command(d, 'set_setpoint', {setpoint: s.setpoint + n}), {
-        'aria-label': n < 0 ? 'Lower temperature' : 'Raise temperature',
-        class: 'st-step-btn'
-      });
-    const unitSwitch = box('st-unit-toggle',
-      btn('°F', () => { const p = loadPrefs(state.household_name); p.tempUnit = 'F'; savePrefs(state.household_name, p); state.refresh?.(); }, {class: unit === 'F' ? 'active' : '', 'aria-pressed': String(unit === 'F')}),
-      btn('°C', () => { const p = loadPrefs(state.household_name); p.tempUnit = 'C'; savePrefs(state.household_name, p); state.refresh?.(); }, {class: unit === 'C' ? 'active' : '', 'aria-pressed': String(unit === 'C')})
-    );
-    return [
-      box('st-cap-card',
-        box('st-cap-top', el('span', {class: 'st-cap-label'}, 'Target temperature'), unitSwitch),
-        box('stepper', step(-1), el('b', {}, formatTemp(s.setpoint, unit)), step(1))
-      ),
-      row('Thermostat mode', mode),
-      box('st-cap-card muted',
-        'Room temperature ' + formatTemp(d.current_temperature, unit) + ' · Owner range ' + formatTemp(d.owner_min, unit) + ' to ' + formatTemp(d.owner_max, unit)
-      )
-    ];
-  }
-  if (d.type === 'camera') {
-    const privacy = s.privacy === 'privacy_on';
-    const email = el('input', {
-      type: 'email',
-      required: true,
-      placeholder: 'name@example.com',
-      'data-field': 'recipient'
+export const CODE_STATUS = {active: 'Active', scheduled: 'Scheduled', expired: 'Expired', revoked: 'Deleted'};
+export const codeStatus = c => (c.approval === 'pending' && c.status === 'scheduled' ? 'Waiting for approval' : CODE_STATUS[c.status]);
+export function codeDialog(code, lockId) {
+  const s = code?.schedule || {kind: 'window'};
+  const startDefault = localStamp(Math.ceil((nowMs() + 60000) / 1800000) * 1800000);
+  const endDefault = localStamp(Date.parse(startDefault) + 4 * 3600000);
+  const a = s.kind === 'window' && s.start ? localStamp(Date.parse(s.start)) : startDefault;
+  const b = s.kind === 'window' && s.end ? localStamp(Date.parse(s.end)) : endDefault;
+  const who = input({maxlength: 80, value: code?.holder_name || ''});
+  const label = input({maxlength: 80, value: code?.name || '', placeholder: 'Optional'});
+  const locks = state.devices.filter(supportsCodes);
+  const which = checklist(locks.map(l => [l.device_id, l.name, roomName(l.room_id)]), [lockId || locks[0]?.device_id], 'Locks');
+  const sd = input({type: 'date', value: a.slice(0, 10)}), st = input({type: 'time', value: a.slice(11, 16)});
+  const ed = input({type: 'date', value: b.slice(0, 10)}), et = input({type: 'time', value: b.slice(11, 16)});
+  const days = dayPicker(s.days || ['MO', 'TU', 'WE', 'TH', 'FR']);
+  const rs = input({type: 'time', value: s.start_time || '09:00'}), re = input({type: 'time', value: s.end_time || '17:00'});
+  const area = box('stack');
+  const draw = k => fill(area, k === 'window' ? [box('pair', field('Start date', sd), field('Start time', st)), box('pair', field('End date', ed), field('End time', et))]
+    : k === 'recurring' ? [days, box('pair', field('From', rs), field('Until', re))] : p('muted', 'This code works at any time until you delete it.'));
+  const kind = segmented('Access', [['window', 'One time'], ['recurring', 'Repeating'], ['always', 'Always']], s.kind, draw);
+  draw(s.kind);
+  formDialog(code ? 'Edit schedule' : 'Add lock code', [code ? null : [field('Guest name', who), field('Label', label), locks.length > 1 ? which : null], box('field', span('label', 'Access'), kind), area], async () => {
+    let schedule = {kind: kind.value};
+    if (kind.value === 'window') {
+      if (!sd.value || !st.value || !ed.value || !et.value) throw new Error('Enter a start and an end.');
+      schedule = {kind: 'window', start: sd.value + 'T' + st.value + ':00' + state.utc_offset, end: ed.value + 'T' + et.value + ':00' + state.utc_offset};
+      if (Date.parse(schedule.end) <= Date.parse(schedule.start)) throw new Error('The end must be after the start.');
+    }
+    if (kind.value === 'recurring') {
+      if (!days.value.length) throw new Error('Choose at least one day.');
+      if (!rs.value || !re.value) throw new Error('Enter a start and an end time.');
+      schedule = {kind: 'recurring', days: days.value, start_time: rs.value, end_time: re.value};
+    }
+    if (code) return state.save('access_codes.update', {code_id: code.code_id, schedule}, 'Schedule updated');
+    const holder = who.value.trim();
+    if (!holder) throw new Error("Enter the guest's name.");
+    if (!which.value.length) throw new Error('Choose at least one lock.');
+    const out = await state.save('access_codes.create', {name: label.value.trim() || holder, holder_name: holder, locks: which.value, schedule});
+    setTimeout(() => {
+      const dlg = dialog('Lock code for ' + holder, [box('modal-body center', el('p', {class: 'digits'}, out.digits), p('', scheduleText(schedule)), p('muted', out.outcome === 'applied' ? "Share this code with your guest. For security, it won't be shown again." : 'This code will work once the owner approves it. It won\'t be shown again.')), actions(primary('Done', () => dlg.close()))], {cls: 'narrow'});
     });
-    const duration = el('input', {type: 'number', min: 1, max: 1440, required: true, value: 15});
-    const share = el(
-      'form',
-      {
-        class: 'st-cap-card form-stack',
-        onsubmit: (e) => {
-          e.preventDefault();
-          state.write('camera.share.start', {
-            device_id: d.device_id,
-            recipient: email.value,
-            duration_minutes: Number(duration.value)
-          });
-        }
-      },
-      field('Share with', email),
-      field('Duration in minutes', duration),
-      el('button', {class: 'adv-btn primary', 'data-action': 'share-camera'}, 'Share camera')
-    );
-    return [
-      row(
-        'Privacy mode',
-        switcher('Privacy mode', privacy, () =>
-          command(d, 'set_privacy', {privacy: privacy ? 'privacy_off' : 'privacy_on'})
-        )
-      ),
-      share,
-      ...(d.sessions || [])
-        .filter((x) => x.status === 'active')
-        .map((x) =>
-          row(
-            'Sharing since ' + dateText(x.started_at, 'time'),
-            btn('Stop sharing', () => state.write('camera.share.stop', {session_id: x.session_id}), {
-              'data-action': 'stop-share',
-              'data-session-id': x.session_id,
-              class: 'st-action-btn'
-            })
-          )
-        )
-    ];
-  }
-  if (d.type === 'speaker') {
-    const input = el('textarea', {
-      required: true,
-      maxlength: 240,
-      rows: 2,
-      placeholder: 'Write a message to play on this speaker'
-    });
-    return [
-      slider(d, 'set_volume'),
-      el(
-        'form',
-        {
-          class: 'st-cap-card form-stack',
-          onsubmit: (e) => {
-            e.preventDefault();
-            command(d, 'announce', {text: input.value});
-          }
-        },
-        field('Announcement', input),
-        el('button', {class: 'adv-btn primary'}, icon('speaker'), 'Announce')
-      ),
-      ...(d.announcements || [])
-        .slice(-3)
-        .reverse()
-        .map((a) => row(dateText(a.at), a.text))
-    ];
-  }
-  return [row('Sensor reading', stateText(d)), row('Connection', online(d))];
+  }, {ok: code ? 'Save' : 'Create code', subtitle: code ? code.holder_name : null});
+}
+export const deleteCode = c => confirmDialog('Delete this code?', c.holder_name + ' will no longer be able to use it.', 'Delete', () => state.save('access_codes.revoke', {code_id: c.code_id}, 'Code deleted'));
+function codesCard(d) {
+  const codes = state.codes.filter(c => c.locks.includes(d.device_id) && c.status !== 'revoked');
+  return card('Lock codes',
+    codes.length ? el('ul', {class: 'code-list'}, codes.map(c => el('li', {'data-code-id': c.code_id},
+      box('', el('strong', {}, c.holder_name), el('small', {}, scheduleText(c.schedule)), el('small', {class: 'tag ' + c.status}, codeStatus(c))),
+      span('row-tools', iconBtn('edit', 'Edit schedule for ' + c.holder_name, () => codeDialog(c)), iconBtn('trash', 'Delete code for ' + c.holder_name, () => deleteCode(c)))))) : p('muted small', 'No codes yet.'),
+    pair(cbtn([icon('plus'), 'Add code'], () => codeDialog(null, d.device_id))));
 }
 
-function groupedHistory(entries) {
-  let limit = 6;
-  const host = box('st-history-list timeline');
-  const today = (state.local_now || '').slice(0, 10);
-  function draw() {
-    const sorted = [...(entries || [])].reverse().sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
-    const list = sorted.slice(0, limit);
-    if (!list.length) {
-      host.replaceChildren(el('p', {class: 'muted'}, 'No activity history yet.'));
-      return;
-    }
-    const groups = new Map();
-    for (const e of list) {
-      const day = (e.at || '').slice(0, 10);
-      const label = day === today ? 'TODAY' : dateText(e.at, 'day');
-      if (!groups.has(label)) groups.set(label, []);
-      groups.get(label).push(e);
-    }
-    const nodes = [];
-    for (const [label, rows] of groups) {
-      nodes.push(el('div', {class: 'st-hist-date'}, label));
-      for (const e of rows) {
-        nodes.push(box('st-hist-item',
-          el('span', {class: 'st-hist-dot'}, '◆'),
-          el('span', {class: 'st-hist-text'}, eventSentence(e)),
-          el('time', {class: 'st-hist-time'}, dateText(e.at, 'time'))
-        ));
-      }
-    }
-    if ((entries || []).length > limit) {
-      nodes.push(btn('More', () => { limit += 10; draw(); }, {class: 'st-hist-more'}));
-    }
-    host.replaceChildren(...nodes);
+export function historyList(entries, limit) {
+  const rows = [];
+  for (let i = entries.length - 1; i >= 0 && rows.length < limit; i--) rows.push(...deviceEvents(entries[i]));
+  const out = [];
+  let day = null, list;
+  for (const r of rows.slice(0, limit)) {
+    if (dayKey(r.at) !== day) { day = dayKey(r.at); list = el('ul', {class: 'timeline'}); out.push(el('h4', {}, dayLabel(r.at)), list); }
+    list.append(el('li', {}, span('', r.text), el('time', {datetime: r.at}, dateText(r.at, 'time'))));
   }
-  draw();
-  return host;
+  return {nodes: out.length ? out : [p('muted', 'No recent activity')], more: rows.length > limit};
 }
 
-export function deviceBreadcrumb(d) {
-  if (!d) return link('/devices', 'Devices');
-  const r = room(d.room_id);
-  return box('breadcrumb', link('/rooms', 'Rooms'), icon('chevron'), link(roomUrl(r), displayRoomName(r)),
-    icon('chevron'), displayName(d));
-}
-
-export function detailPage(closeFn) {
-  const d = state.detail;
-  const r = room(d.room_id);
-  const prefs = loadPrefs(state.household_name);
-  const settingsHost = box('st-gear-panel');
-  settingsHost.hidden = true;
-
-  function toggleGear() {
-    settingsHost.hidden = !settingsHost.hidden;
-    if (!settingsHost.hidden) {
-      const nameIn = el('input', {type: 'text', value: displayName(d), 'aria-label': 'Device label'});
-      const unit = loadPrefs(state.household_name).tempUnit || 'F';
-      settingsHost.replaceChildren(
-        box('form-stack',
-          field('Device label', nameIn),
-          d.brand ? el('p', {class: 'muted'}, 'Model: ' + d.brand + ' ' + d.model) : null,
-          box('actions',
-            btn('Save', () => {
-              const p = loadPrefs(state.household_name);
-              if (nameIn.value.trim()) p.deviceAliases[d.device_id] = { ...(p.deviceAliases[d.device_id] || {}), name: nameIn.value.trim() };
-              savePrefs(state.household_name, p);
-              settingsHost.hidden = true;
-              state.refresh?.();
-            }, {class: 'adv-btn primary'}),
-            btn('Switch to °' + (unit === 'F' ? 'C' : 'F'), () => {
-              const p = loadPrefs(state.household_name);
-              p.tempUnit = unit === 'F' ? 'C' : 'F';
-              savePrefs(state.household_name, p);
-              state.refresh?.();
-            }, {class: 'adv-btn'})
-          )
-        )
-      );
-    }
+export function openDevice(id, close) {
+  let limit = 8;
+  const node = el('dialog', {class: 'device-dialog', 'aria-modal': 'true'});
+  const shut = () => { node.remove(); close(); };
+  node.addEventListener('cancel', e => { e.preventDefault(); shut(); });
+  node.addEventListener('mousedown', e => { if (e.target === node) { const r = node.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) shut(); } });
+  function update() {
+    const d = device(id);
+    if (!d) return;
+    const keep = [...node.querySelectorAll('.dev-left, .dev-right, .dev-body')].map(n => n.scrollTop);
+    const focus = node.contains(document.activeElement) ? document.activeElement.getAttribute('data-key') || document.activeElement.getAttribute('aria-label') : null;
+    const toastNode = node.querySelector('#status');
+    node.setAttribute('aria-label', d.name);
+    const all = d.features || [];
+    const fs = all.filter(f => !(d.type === 'lock' && ['lockUsers', 'lockSchedules'].includes(f.feature)) && !(f.feature === 'powerConsumptionReport' && all.some(x => x.feature === 'energyMeter')));
+    const lead = fs.filter(f => f.feature === 'switch'), rest = fs.filter(f => f.feature !== 'switch');
+    const act = rest.filter(f => f.kind !== 'reading'), reads = rest.filter(f => f.kind === 'reading');
+    const controls = box('dev-controls', lead.map(f => featureCard(d, f)), coreCards(d),
+      d.type === 'camera' && shareCard(d), supportsCodes(d) && codesCard(d),
+      act.map(f => featureCard(d, f)), reads.map(f => featureCard(d, f)));
+    if (!d.online) { controls.inert = true; controls.classList.add('disabled'); }
+    const h = historyList(state.history || [], limit);
+    fill(node,
+      box('dev-head', box('', el('h1', {}, d.name), p('sub', roomName(d.room_id))), iconBtn('gear', 'Device settings', () => editDevice(device(id)))),
+      box('dev-body',
+        d.type === 'camera' ? cameraPanel(d) : null,
+        box('dev-cols',
+          box('dev-left',
+            !d.online ? card('Status', big('Offline'), p('muted small', 'Check that the device has power and is connected.')) : null,
+            controls,
+            card('Refresh', box('ctl-row end', iconBtn('nodes', 'Refresh', async () => { await state.refresh(); toast('Refreshed'); }, {class: 'round big-round', 'data-key': 'refresh'}))),
+            el('section', {class: 'ctl about'}, d.picture ? picture(d, 'pic', true) : null, box('', el('strong', {}, d.product_title || d.name), el('small', {}, d.uuid)))),
+          el('section', {class: 'dev-right', 'aria-label': 'Activity history'}, el('h3', {}, 'Activity history'), h.nodes,
+            h.more ? btn('More', () => { limit += 20; update(); }, {class: 'more-link'}) : null))),
+      box('dev-foot', btn('Done', shut, {class: 'done'})));
+    if (toastNode) node.append(toastNode);
+    [...node.querySelectorAll('.dev-left, .dev-right, .dev-body')].forEach((n, i) => { if (keep[i]) n.scrollTop = keep[i]; });
+    if (focus) (node.querySelector('[data-key="' + CSS.escape(focus) + '"]') || node.querySelector('[aria-label="' + CSS.escape(focus) + '"]'))?.focus({preventScroll: true});
   }
-
-  const snapSrc = snapshotUrl(d);
-  const camera =
-    d.type === 'camera'
-      ? el(
-          'figure',
-          {class: 'snapshot'},
-          d.snapshot_status === 'ready'
-            ? el('img', {
-                src: snapSrc,
-                alt: displayRoomName(r) + ' camera photograph'
-              })
-            : el('p', {}, 'No snapshot available.'),
-          d.snapshot_status === 'ready' ? el('figcaption', {}, displayRoomName(r) + ' · Live room snapshot') : null
-        )
-      : null;
-
-  const refreshCard = box('st-cap-card st-refresh-card',
-    el('span', {class: 'st-cap-label'}, 'Refresh'),
-    btn(icon('refresh'), () => state.refresh?.(true), {class: 'st-refresh-circle', 'aria-label': 'Refresh device', 'data-action': 'refresh'})
-  );
-
-  const favIds = new Set(prefs.favorites[d.room_id] || []);
-  const isFav = favIds.has(d.device_id);
-
-  return [
-    box(
-      'detail-title st-dlg-head',
-      box('grow',
-        el('h1', {}, displayName(d)),
-        el('p', {class: 'st-dlg-sub'}, displayRoomName(r) + (d.brand ? ' · ' + d.brand + ' ' + d.model : ''))
-      ),
-      box('actions',
-        btn(icon('star'), () => { toggleFavorite(d.room_id, d.device_id); state.refresh?.(); }, {class: 'st-dlg-icon' + (isFav ? ' active' : ''), 'aria-label': isFav ? 'Remove favorite' : 'Set as favorite', title: 'Favorite'}),
-        btn(icon('gear'), toggleGear, {class: 'st-dlg-icon', 'aria-label': 'Device settings', title: 'Settings'}),
-        online(d)
-      )
-    ),
-    settingsHost,
-    box(
-      'detail-grid st-dlg-cols',
-      box(
-        'st-dlg-left',
-        box('st-cap-card st-state-card',
-          el('small', {}, 'Current state'),
-          el('h2', {'data-device-state': d.device_id}, tileStateText(d))
-        ),
-        camera,
-        ...controls(d),
-        refreshCard
-      ),
-      box('detail-history st-dlg-right',
-        el('h2', {}, 'Activity history'),
-        groupedHistory(state.history)
-      )
-    ),
-    closeFn ? box('st-dlg-footer', btn('Done', closeFn, {class: 'st-done-btn'})) : null
-  ];
+  update();
+  document.body.append(node);
+  node.showModal();
+  node.tabIndex = -1;
+  node.focus();
+  return {node, update};
 }

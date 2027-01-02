@@ -1,462 +1,165 @@
-import {el, box, btn, icon, badge, empty, section, link, count, dataTable, field, option, modal} from './ui.js';
-import {loadPrefs, savePrefs, downloadCsv, copyText} from './prefs.js';
-import {state, cap, device, deviceName, deviceUrl, room, roomName, member, readable, dateText, words, parameters, eventSentence} from './household.js';
+import {el, box, span, p, btn, icon, iconBtn, link, fill, field, select, input, toggle, check, primary, secondary, confirmDialog, count, menuBtn, debounce} from './ui.js';
+import {state, device, here, people, member, owner, realRooms, roomDevices, roomName, byName, modeLabel, SECURITY, dateText, dayLabel, dayKey, eventText, actorText, requestText, nameOf, localStamp, nowMs, cap, words, errorText} from './household.js';
+import {shield, arm, monitorControls} from './home.js';
+import {codeDialog, deleteCode, scheduleText, codeStatus, supportsCodes} from './devices.js';
+import {addRoom, renameRoom, removeRoom, addMode, renameMode, removeMode, setMode, addLocation, editLocation, removeLocation, switchLocation, inviteMember, editMember, removeMember, ROLES, checklist, createGroup, openGroup, removeGroup} from './manage.js';
 
-function actorName(entry) {
-  const routine = state.routines.find((r) => r.routine_id === entry.actor_id);
-  return (
-    member(entry.actor_id)?.name ||
-    (routine && readable(routine.name)) ||
-    {sensor: 'Sensor', fault: 'Device diagnostics', system: 'Brightwire'}[entry.actor_id] ||
-    words(entry.actor_kind)
-  );
-}
-export function timeline(entries, limit = 10) {
-  if (!entries.length) return empty('clock', 'No activity yet', 'Device changes will appear here.');
-  const sorted = [...entries].reverse().sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
-  const list = box('timeline');
-  let shown = 0;
-  let day = '';
-  const more = btn('Show more activity', add, {class: 'more'});
-  function add() {
-    for (const entry of sorted.slice(shown, shown + limit)) {
-      const nextDay = dateText(entry.at, 'day');
-      if (day !== nextDay) {
-        list.append(el('h3', {class: 'timeline-day'}, nextDay));
-        day = nextDay;
-      }
-      const d = device(entry.device_id);
-      list.append(
-        box(
-          'event',
-          el('time', {datetime: entry.at}, dateText(entry.at, 'time')),
-          box(
-            'event-copy',
-            el('strong', {}, eventSentence(entry)),
-            el('small', {}, [actorName(entry), d && deviceName(d)].filter(Boolean).join(' · '))
-          )
-        )
-      );
-    }
-    shown += limit;
-    if (shown >= sorted.length) more.hidden = true;
+const page = (title, tools, ...body) => box('sheet', box('sheet-head', el('h1', {}, title), box('row', tools)), ...body);
+const panel = (title, tools, ...body) => el('section', {class: 'panel'}, title ? box('panel-head', el('h2', {}, title), tools) : null, ...body);
+const list = rows => el('ul', {class: 'rows'}, rows);
+const row = (lead, title, sub, tools, attrs = {}) => el('li', attrs, lead, box('grow', el('strong', {}, title), [sub].flat().filter(Boolean).map(s => el('small', {}, s))), tools ? box('row-tools', tools) : null);
+const none = text => p('none', text);
+const avatar = name => span('avatar', name.split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase());
+const dot = (ic, cls = '') => span('lead-icon ' + cls, icon(ic));
+const small = (label, fn, attrs = {}) => btn(label, fn, {class: 'btn small', ...attrs});
+const addBtn = (label, fn) => primary([icon('plus'), label], fn);
+function byDay(items, at, draw) {
+  const out = [];
+  let day, ul;
+  for (const it of items) {
+    if (dayKey(at(it)) !== day) { day = dayKey(at(it)); ul = list([]); out.push(el('h3', {class: 'day'}, dayLabel(at(it))), ul); }
+    ul.append(draw(it));
   }
-  add();
-  return box('card history', list, more);
+  return out;
 }
-function previousValue(entry) {
-  const before = entry.before || {};
-  const p = parameters[entry.command];
-  if (entry.command === 'set_mode') return words(before.home_mode || before.thermo_mode) || '–';
-  if (p && before[p.key] != null) return p.values?.[before[p.key]] || before[p.key] + (p.unit || '');
-  const key = {turn_on: 'power', turn_off: 'power', lock: 'lock', unlock: 'lock', sensor_change: 'sensor',
-    open: before.type === 'blind' ? 'position' : 'garage', close: before.type === 'blind' ? 'position' : 'garage'}[entry.command];
-  if (before[key] == null) return '–';
-  return key === 'position' ? before[key] + '% open' : words(before[key]);
-}
-function activityLog(entries) {
-  if (!entries.length) return empty('clock', 'No activity yet', 'Device changes will appear here.');
-  const sorted = [...entries].reverse().sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
-  const log = dataTable('Household timeline',
-    ['Date', 'Time', 'Activity', 'Actor', 'Room', 'Device', 'Previous value'], []);
-  const body = log.querySelector('tbody');
-  const more = btn('Show more activity', add, {class: 'more'});
-  function add() {
-    const start = body.rows.length;
-    for (const entry of sorted.slice(start, start + 40)) {
-      const d = device(entry.device_id);
-      const cells = [
-        dateText(entry.at, 'day'), el('time', {datetime: entry.at}, dateText(entry.at, 'time')),
-        eventSentence(entry), actorName(entry),
-        d ? roomName(room(d.room_id)) : '–', d ? link(deviceUrl(d), deviceName(d)) : '–',
-        previousValue(entry)
-      ];
-      body.append(el('tr', {}, cells.map(value => el('td', {}, value))));
-    }
-    more.hidden = body.rows.length >= sorted.length;
-  }
-  add();
-  return box('activity-log', log, more);
-}
-export function activityPage() {
-  const s = state;
-  const prefs = loadPrefs(s.household_name);
-  const locName = (prefs.locationMeta?.name || s.household_name || 'My') + ' home';
-  const locId = 'loc-' + (s.household_name || 'home').toLowerCase().replace(/[^a-z0-9]+/g, '-');
-  const ownerMember = s.members.find(m => m.role === 'owner');
-  const unit = prefs.tempUnit || 'F';
 
-  const openAddLocation = () => {
-    const nIn = el('input', {type: 'text', required: true, placeholder: 'e.g. Lake house', 'aria-label': 'Location name'});
-    const tzIn = el('input', {type: 'text', value: 'America/Chicago', 'aria-label': 'Time Zone ID'});
-    const dlg = modal('Add Location', el('form', {
-      class: 'form-stack',
-      onsubmit: (e) => {
-        e.preventDefault();
-        if (!nIn.value.trim()) return;
-        const p = loadPrefs(s.household_name);
-        p.extraLocations.push({ id: 'loc-' + Date.now(), name: nIn.value.trim(), timezone: tzIn.value.trim() || 'America/Chicago', country: 'USA', locale: 'en', radius: '150 m' });
-        savePrefs(s.household_name, p);
-        dlg.close();
-        s.refresh?.();
-      }
-    }, field('Location Name', nIn), field('Time Zone ID', tzIn), box('actions', el('button', {class: 'adv-btn primary', type: 'submit'}, 'Add Location'))));
+// ---------- location
+function locationPage() {
+  const l = here();
+  const mode = select(state.modes.map(m => [m.mode_id, m.label]), state.home_mode, {'aria-label': 'Location mode', onchange: e => setMode(e.target.value)});
+  return page(l.name, [secondary('Edit location', () => editLocation(l)), addBtn('Add location', () => addLocation())],
+    box('sheet-cols',
+      box('',
+        panel('Location', null, list([
+          row(dot('home'), 'Location mode', 'Routines can use the mode to decide when to run.', mode),
+          row(dot('users'), 'Members', count(people().length, 'member'), link('/members', 'Manage', {class: 'btn small'})),
+          row(dot('pin'), 'Geolocation', l.latitude != null ? l.latitude + ', ' + l.longitude + ' · ' + l.radius_m + ' m radius' : 'Not set', small('Edit', () => editLocation(l))),
+          row(dot('clock'), 'Time zone', l.timezone, null)])),
+        panel('Modes', small([icon('plus'), 'Add mode'], () => addMode()), list(state.modes.map(m => row(dot(m.current ? 'check' : 'circle', m.current ? 'good' : ''), m.label, m.current ? 'Current mode' : null,
+          [m.current ? null : small('Set', () => setMode(m.mode_id), {'aria-label': 'Set mode to ' + m.label}), iconBtn('edit', 'Edit ' + m.label, () => renameMode(m)), iconBtn('trash', 'Delete ' + m.label, () => removeMode(m), {class: 'icon-btn danger-text'})]))))),
+      box('',
+        panel('Rooms', small([icon('plus'), 'Add room'], () => addRoom()), realRooms().length ? list(realRooms().slice().sort(byName).map(r => row(dot('rooms'), link('/rooms?room=' + encodeURIComponent(r.room_id), r.name), count(roomDevices(r.room_id).length, 'device'),
+          [iconBtn('edit', 'Rename ' + r.name, () => renameRoom(r)), iconBtn('trash', 'Remove ' + r.name, () => removeRoom(r), {class: 'icon-btn danger-text'})]))) : none('No rooms yet.')),
+        panel('Lighting groups', small([icon('plus'), 'Create group'], () => createGroup()), state.groups.length ? list(state.groups.map(g => row(dot('group'), g.name, g.device_ids.map(nameOf).join(', ') || 'No devices',
+          [small('Open', () => openGroup(g.group_id)), iconBtn('trash', 'Delete ' + g.name, () => removeGroup(g), {class: 'icon-btn danger-text'})]))) : none('Control several lights together with a group.')),
+        panel('All locations', null, list(state.locations.map(x => row(dot('pin'), x.name, count(x.device_count, 'device') + ' · ' + count(x.room_count, 'room'),
+          [x.active ? span('tag active', 'Current') : small('Switch', () => switchLocation(x.location_id), {'aria-label': 'Switch to ' + x.name}), state.locations.length > 1 ? iconBtn('trash', 'Remove ' + x.name, () => removeLocation(x), {class: 'icon-btn danger-text'}) : null])))))));
+}
+
+// ---------- members
+function membersPage() {
+  const pending = state.invitations.filter(i => i.status === 'pending');
+  const past = state.invitations.filter(i => i.status !== 'pending').reverse();
+  return page('Members', addBtn('Invite member', inviteMember),
+    panel(here().name, null, list(people().map(m => row(avatar(m.name), m.name, [[ROLES[m.role], m.email].filter(Boolean).join(' · ')],
+      [span('tag ' + (m.presence === 'home' ? 'active' : ''), m.presence === 'home' ? 'At home' : 'Away'), iconBtn('edit', 'Edit ' + m.name, () => editMember(m)), m.role === 'owner' ? null : iconBtn('trash', 'Remove ' + m.name, () => removeMember(m), {class: 'icon-btn danger-text'})], {'data-member': m.person_id})))),
+    panel('Invitations', null, pending.length ? list(pending.map(i => row(dot('mail'), i.name, [i.email + ' · ' + ROLES[i.role], 'Invited ' + dateText(i.created_at)],
+      [small('Resend', () => state.write('invitations.resend', {invitation_id: i.invitation_id}, 'Invitation sent again')), small('Cancel', () => confirmDialog('Cancel invitation?', i.name + " won't be able to join with this invitation.", 'Cancel invitation', () => state.save('invitations.cancel', {invitation_id: i.invitation_id}, 'Invitation cancelled')))], {'data-invitation': i.invitation_id}))) : none('No pending invitations.')),
+    past.length ? panel('Past invitations', null, list(past.map(i => row(dot('mail'), i.name, i.email, span('tag', cap(i.status)))))) : null);
+}
+
+// ---------- Home Monitor
+function monitorPage() {
+  const m = state.monitor;
+  const sensors = state.devices.filter(d => d.type === 'contact' || d.type === 'motion');
+  const items = sensors.map(d => [d.device_id, d.name, roomName(d.room_id)]);
+  const away = checklist(items, m.settings.away_sensors, 'Armed (away)'), stay = checklist(items, m.settings.stay_sensors, 'Armed (stay)');
+  const kinds = {intrusion: 'alert', leak: 'drop', smoke: 'alert', dismissed: 'check', settings: 'gear', state: 'shield'};
+  const has = t => state.devices.some(d => d.type === t);
+  const form = el('form', {class: 'form', onchange: e => e.currentTarget.setAttribute('data-dirty', ''), onsubmit: e => { e.preventDefault(); e.currentTarget.removeAttribute('data-dirty'); state.write('monitor.configure', {away_sensors: away.value, stay_sensors: stay.value}, 'Monitoring settings saved'); }},
+    box('pair', away, stay), box('row end', el('button', {type: 'submit', class: 'btn primary'}, 'Save')));
+  return page('Home Monitor', null, box('sheet-cols',
+    box('',
+      panel('Security', null, el('div', {class: 'sec-modes', role: 'radiogroup', 'aria-label': 'Security mode', 'data-monitor-state': m.state}, Object.entries(SECURITY).map(([k, l]) => btn([shield(k), span('', l)], () => arm(k), {role: 'radio', 'aria-checked': String(m.state === k), class: m.state === k ? 'on ' + k : ''}))),
+        m.changed_at ? p('muted center', 'Since ' + dateText(m.changed_at)) : null),
+      panel('Alarms', m.alarms.length > 1 ? small('Dismiss all', () => state.write('monitor.dismiss', {}, 'Alarms dismissed')) : null,
+        m.alarms.length ? list(m.alarms.slice().reverse().map(a => row(dot('alert', 'bad'), a.summary, dateText(a.created_at), small('Dismiss', () => state.write('monitor.dismiss', {alert_id: a.alert_id}, 'Alarm dismissed')), {'data-alarm': a.alert_id}))) : none('No active alarms.')),
+      panel('Monitored sensors', null, sensors.length ? form : none('Add a contact or motion sensor to watch for intrusion.'),
+        list([row(dot('drop'), 'Leaks', has('leak') ? 'Watch water leak sensors' : 'No leak sensors in this location', toggle('Monitor leaks', m.settings.leak, () => state.write('monitor.configure', {leak: !m.settings.leak}))),
+          row(dot('alert'), 'Smoke', has('smoke') ? 'Watch smoke detectors' : 'No smoke detectors in this location', toggle('Monitor smoke', m.settings.smoke, () => state.write('monitor.configure', {smoke: !m.settings.smoke})))]))),
+    panel('History', null, m.history.length ? byDay(m.history.slice().reverse().slice(0, 100), e => e.at, e => row(dot(kinds[e.kind] || 'shield', ['intrusion', 'leak', 'smoke'].includes(e.kind) ? 'bad' : ''), e.summary, dateText(e.at, 'time'))) : none('No history yet.'))));
+}
+
+// ---------- guest access
+function accessPage() {
+  const locks = state.devices.filter(supportsCodes);
+  const live = state.codes.filter(c => c.status === 'active' || c.status === 'scheduled'), old = state.codes.filter(c => !live.includes(c)).reverse();
+  const item = (c, tools) => row(dot('key', c.status === 'active' ? 'good' : ''), c.holder_name, [(c.name !== c.holder_name ? c.name + ' · ' : '') + c.locks.map(nameOf).join(', '), scheduleText(c.schedule)], [span('tag ' + c.status, codeStatus(c)), tools], {'data-code-id': c.code_id});
+  const uses = (state.code_uses || []).slice().reverse().slice(0, 15);
+  return page('Guest access', locks.length ? addBtn('Add lock code', () => codeDialog(null)) : null,
+    panel('Lock codes', null, !locks.length ? none(state.devices.some(d => d.type === 'lock') ? "Your locks don't support lock codes." : 'Add a smart lock to give guests their own code.')
+      : live.length ? list(live.map(c => item(c, [small('Edit schedule', () => codeDialog(c), {'aria-label': 'Edit schedule for ' + c.holder_name}), iconBtn('trash', 'Delete code for ' + c.holder_name, () => deleteCode(c), {class: 'icon-btn danger-text'})]))) : none('No lock codes yet.')),
+    uses.length ? panel('Recent use', null, list(uses.map(u => row(dot(u.outcome === 'unlocked' ? 'unlock' : 'lock', u.outcome === 'unlocked' ? '' : 'bad'), (u.holder_name || 'Unknown code') + (u.outcome === 'unlocked' ? ' unlocked ' : ' was denied at ') + nameOf(u.lock_device_id), dateText(u.at))))) : null,
+    old.length ? panel('Past codes', null, list(old.slice(0, 20).map(c => item(c)))) : null);
+}
+
+// ---------- notifications
+const ALERT_ICONS = {intrusion: 'alert', leak: 'drop', smoke: 'alert', camera_shared: 'camera', quiet_hours: 'moon', door_left_open: 'away', notification: 'bell'};
+function notificationsPage() {
+  const all = state.alerts.slice().reverse();
+  const open = all.filter(a => a.status !== 'acknowledged'), done = all.filter(a => a.status === 'acknowledged');
+  const lead = a => dot(ALERT_ICONS[a.kind] || 'bell', ['intrusion', 'leak', 'smoke'].includes(a.kind) ? 'bad' : '');
+  const sub = a => [a.device_id ? nameOf(a.device_id) + ' · ' : '', dateText(a.created_at)].join('');
+  return page('Notifications', open.length > 1 ? secondary('Mark all as read', async () => { for (const a of open) await state.write('alerts.acknowledge', {alert_id: a.alert_id}); }) : null,
+    panel('New', null, open.length ? list(open.map(a => row(lead(a), a.summary, [sub(a), a.status === 'snoozed' ? 'Snoozed until ' + dateText(a.snooze_until, 'time') : null],
+      [a.status === 'open' ? small('Snooze 1 hour', () => state.write('alerts.snooze', {alert_id: a.alert_id, until: localStamp(nowMs() + 3600000)})) : null, small('Acknowledge', () => state.write('alerts.acknowledge', {alert_id: a.alert_id}))], {'data-alert': a.alert_id}))) : none("You're all caught up.")),
+    done.length ? panel('Earlier', null, list(done.slice(0, 50).map(a => row(lead(a), a.summary, sub(a), span('tag', 'Acknowledged'), {'data-alert': a.alert_id})))) : null);
+}
+
+// ---------- confirmations
+function confirmationsPage() {
+  const all = state.confirmations.slice().reverse();
+  const waiting = all.filter(c => c.status === 'pending'), past = all.filter(c => c.status !== 'pending');
+  const label = {approved: 'Approved', denied: 'Declined', cancelled: 'Cancelled', expired: 'Expired'};
+  return page('Confirmations', null,
+    panel('Waiting for approval', null, waiting.length ? list(waiting.map(c => row(dot('hourglass', 'warn'), requestText(c.summary), 'Requested ' + dateText(c.created_at, 'time') + ' · ' + (owner()?.name || 'The owner') + ' has until ' + dateText(c.expires_at, 'time') + ' to respond',
+      small('Cancel request', () => state.write('confirmations.cancel', {confirmation_id: c.confirmation_id}, 'Request cancelled')), {id: 'request-' + c.confirmation_id, 'data-confirmation-id': c.confirmation_id}))) : none('There are no requests waiting for confirmation.')),
+    past.length ? panel('Earlier requests', null, list(past.map(c => row(dot(c.status === 'approved' ? 'check' : 'close', c.status === 'approved' ? 'good' : ''), requestText(c.summary), dateText(c.resolved_at || c.created_at) + (member(c.by_person_id) ? ' · ' + member(c.by_person_id).name : ''), span('tag ' + c.status, label[c.status] || cap(c.status)))))) : null);
+}
+
+// ---------- history
+const hist = {q: '', device: ''};
+function historyPage() {
+  const out = box('');
+  const draw = () => {
+    const term = hist.q.toLowerCase();
+    const rows = state.activity.slice().reverse().filter(e => !hist.device || e.device_id === hist.device).map(e => ({e, title: e.device_id ? nameOf(e.device_id) : here().name, text: eventText(e), who: actorText(e)}))
+      .filter(r => !term || (r.title + ' ' + r.text + ' ' + r.who).toLowerCase().includes(term));
+    fill(out, rows.length ? byDay(rows, r => r.e.at, r => row(null, device(r.e.device_id) ? link('/devices/' + encodeURIComponent(r.e.device_id), r.title) : r.title, r.text + (r.who ? ' · ' + r.who : ''), el('time', {class: 'muted'}, dateText(r.e.at, 'time')))) : none('No activity found.'),
+      state.activity.length < state.activity_total && state.activity.length < 5000 ? box('row center', secondary('Show more', () => state.more(Math.min(5000, state.activity.length + 200)))) : null);
   };
-
-  const openEditMeta = (label, key, current) => {
-    const inp = el('input', {type: 'text', value: current, 'aria-label': label});
-    const dlg = modal('Edit ' + label, box('form-stack',
-      field(label, inp),
-      box('actions', btn('Save', () => {
-        const p = loadPrefs(s.household_name);
-        p.locationMeta[key] = inp.value.trim();
-        savePrefs(s.household_name, p);
-        dlg.close();
-        s.refresh?.();
-      }, {class: 'adv-btn primary'}))
-    ));
-  };
-
-  const openAddMode = () => {
-    const inp = el('input', {type: 'text', required: true, placeholder: 'e.g. Vacation', 'aria-label': 'Mode name'});
-    const dlg = modal('Add Mode', el('form', {
-      class: 'form-stack',
-      onsubmit: (e) => {
-        e.preventDefault();
-        if (!inp.value.trim()) return;
-        const p = loadPrefs(s.household_name);
-        p.customModes.push({ id: 'mode-' + Date.now(), label: inp.value.trim(), name: inp.value.trim() });
-        savePrefs(s.household_name, p);
-        dlg.close();
-        s.refresh?.();
-      }
-    }, field('Mode name', inp), box('actions', el('button', {class: 'adv-btn primary', type: 'submit'}, 'Add Mode'))));
-  };
-
-  const openAddRoom = () => {
-    const inp = el('input', {type: 'text', required: true, placeholder: 'e.g. Office', 'aria-label': 'Room name'});
-    const dlg = modal('Add Room', el('form', {
-      class: 'form-stack',
-      onsubmit: (e) => {
-        e.preventDefault();
-        if (!inp.value.trim()) return;
-        const p = loadPrefs(s.household_name);
-        p.extraRooms.push({ room_id: 'room-' + Date.now(), name: inp.value.trim(), floor: 'main' });
-        savePrefs(s.household_name, p);
-        dlg.close();
-        s.refresh?.();
-      }
-    }, field('Room name', inp), box('actions', el('button', {class: 'adv-btn primary', type: 'submit'}, 'Add Room'))));
-  };
-
-  const factCard = (label, value, extra = null) =>
-    box('loc-fact-card', el('small', {class: 'loc-fact-label'}, label), box('loc-fact-val', value, extra));
-
-  const modeSelect = el('select', {
-    class: 'adv-select',
-    'aria-label': 'Current Mode',
-    onchange: (e) => s.write('modes.set', {mode: e.target.value})
-  }, ['home', 'away', 'night'].map(m => option(m, cap(m), s.mode.home_mode)));
-
-  const tempScale = box('temp-scale-radios',
-    el('label', {}, el('input', {type: 'radio', name: 'temp-scale', value: 'F', checked: unit === 'F', onchange: () => { const p = loadPrefs(s.household_name); p.tempUnit = 'F'; savePrefs(s.household_name, p); s.refresh?.(); }}), ' F°'),
-    el('label', {}, el('input', {type: 'radio', name: 'temp-scale', value: 'C', checked: unit === 'C', onchange: () => { const p = loadPrefs(s.household_name); p.tempUnit = 'C'; savePrefs(s.household_name, p); s.refresh?.(); }}), ' C°')
-  );
-
-  const summarySec = el('section', {class: 'loc-section', id: 'loc-summary'},
-    box('adv-head-row',
-      el('h2', {}, 'Summary'),
-      btn([icon('plus'), 'Add Location'], openAddLocation, {class: 'adv-btn primary'})
-    ),
-    box('loc-facts-grid',
-      factCard('Location Name', locName, btn(icon('edit'), () => openEditMeta('Location Name', 'name', prefs.locationMeta?.name || s.household_name), {class: 'row-icon-btn', 'aria-label': 'Edit Location Name'})),
-      factCard('Location ID', el('code', {}, locId), btn(icon('copy'), () => copyText(locId), {class: 'row-icon-btn', 'aria-label': 'Copy Location ID'})),
-      factCard('Owner', ownerMember?.name || 'Household owner'),
-      factCard('Latitude, Longitude', prefs.locationMeta?.latlng || '41.8781, -87.6298'),
-      factCard('Region Radius', prefs.locationMeta?.radius || '150 m', btn(icon('edit'), () => openEditMeta('Region Radius', 'radius', prefs.locationMeta?.radius || '150 m'), {class: 'row-icon-btn', 'aria-label': 'Edit Region Radius'})),
-      factCard('Country Code', prefs.locationMeta?.country || 'USA'),
-      factCard('Locale', prefs.locationMeta?.locale || 'en'),
-      factCard('Time Zone ID', 'America/Chicago'),
-      factCard('Modified', dateText(s.local_now)),
-      factCard('Created', 'Jan 1, 2025'),
-      factCard('Devices Count', el('a', {href: '/devices', class: 'adv-link'}, s.devices.length + ' (all assigned to a room)')),
-      factCard('Rooms Count', el('a', {href: '/rooms', class: 'adv-link'}, String(s.rooms.length + (prefs.extraRooms || []).length))),
-      factCard('Temperature Scale', tempScale),
-      factCard('Current Mode', box('form-stack', modeSelect, el('a', {href: '#loc-modes', class: 'adv-btn'}, 'Manage Modes')))
-    )
-  );
-
-  // Modes table
-  const allModes = [
-    { id: 'mode-away', label: 'Away', name: 'Away' },
-    { id: 'mode-home', label: 'Home', name: 'Home' },
-    { id: 'mode-night', label: 'Night', name: 'Night' },
-    ...(prefs.customModes || [])
-  ];
-  const modeSearch = el('input', {type: 'search', class: 'adv-search', placeholder: 'Search Modes', 'aria-label': 'Search Modes'});
-  const modeBody = el('tbody', {});
-  function drawModes() {
-    const q = modeSearch.value.trim().toLowerCase();
-    const list = allModes.filter(m => !q || m.label.toLowerCase().includes(q));
-    modeBody.replaceChildren(...list.map(m =>
-      el('tr', {},
-        el('td', {}, el('strong', {}, m.label)),
-        el('td', {}, m.name),
-        el('td', {}, el('code', {}, m.id), ' ', btn(icon('copy'), () => copyText(m.id), {class: 'row-icon-btn', 'aria-label': 'Copy mode ID'}))
-      )
-    ));
-  }
-  modeSearch.oninput = drawModes;
-  drawModes();
-  const modesSec = el('section', {class: 'loc-section', id: 'loc-modes'},
-    box('adv-head-row',
-      el('h2', {}, 'Modes'),
-      box('actions',
-        btn([icon('plus'), 'Add Mode'], openAddMode, {class: 'adv-btn primary'}),
-        btn(icon('download'), () => downloadCsv('brightwire-modes.csv', ['Label', 'Name', 'ID'], allModes.map(m => [m.label, m.name, m.id])), {class: 'adv-icon-btn', 'aria-label': 'Download modes'})
-      )
-    ),
-    box('adv-filters', modeSearch),
-    box('adv-card', el('table', {class: 'adv-table', 'aria-label': 'Modes'},
-      el('thead', {}, el('tr', {}, ['Label', 'Name', 'ID'].map(h => el('th', {scope: 'col'}, h)))),
-      modeBody
-    ))
-  );
-
-  // Rooms table
-  const allRooms = [...s.rooms, ...(prefs.extraRooms || [])];
-  const roomSearch = el('input', {type: 'search', class: 'adv-search', placeholder: 'Search Rooms', 'aria-label': 'Search Rooms'});
-  const roomBody = el('tbody', {});
-  function drawRooms() {
-    const q = roomSearch.value.trim().toLowerCase();
-    const list = allRooms.filter(r => !q || roomName(r).toLowerCase().includes(q));
-    roomBody.replaceChildren(...list.map(r => {
-      const cnt = s.devices.filter(d => d.room_id === r.room_id).length;
-      return el('tr', {},
-        el('td', {}, el('a', {href: '/rooms?room=' + encodeURIComponent(r.room_id), class: 'adv-link'}, roomName(r))),
-        el('td', {}, el('code', {}, r.room_id), ' ', btn(icon('copy'), () => copyText(r.room_id), {class: 'row-icon-btn', 'aria-label': 'Copy room ID'})),
-        el('td', {}, String(cnt)),
-        el('td', {}, dateText(s.local_now)),
-        el('td', {}, 'Jan 1, 2025')
-      );
-    }));
-  }
-  roomSearch.oninput = drawRooms;
-  drawRooms();
-  const roomsSec = el('section', {class: 'loc-section', id: 'loc-rooms'},
-    box('adv-head-row',
-      el('h2', {}, 'Rooms'),
-      box('actions',
-        btn([icon('plus'), 'Add Room'], openAddRoom, {class: 'adv-btn primary'}),
-        btn(icon('download'), () => downloadCsv('brightwire-rooms.csv', ['Name', 'Room ID', 'Devices'], allRooms.map(r => [roomName(r), r.room_id, s.devices.filter(d => d.room_id === r.room_id).length])), {class: 'adv-icon-btn', 'aria-label': 'Download rooms'})
-      )
-    ),
-    box('adv-filters', roomSearch),
-    box('adv-card', el('table', {class: 'adv-table', 'aria-label': 'Rooms'},
-      el('thead', {}, el('tr', {}, ['Name', 'Room ID', 'Devices', 'Modified', 'Created'].map(h => el('th', {scope: 'col'}, h)))),
-      roomBody
-    ))
-  );
-
-  // Events (Activity) table preserving exact 7 columns: Date, Time, Activity, Actor, Room, Device, Previous value
-  const sortedEntries = [...(s.entries || [])].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
-  let shown = 25;
-  const evSearch = el('input', {type: 'search', class: 'adv-search', placeholder: 'Search Events', 'aria-label': 'Search Events'});
-  const evHeadings = ['Date', 'Time', 'Activity', 'Actor', 'Room', 'Device', 'Previous value'];
-  const evHost = box('adv-card activity-log');
-  const evPager = box('adv-pager');
-
-  function formatRow(e) {
-    const dev = e.device_id ? device(e.device_id) : null;
-    const rm = dev ? room(dev.room_id) : null;
-    const actor = e.actor_kind === 'member'
-      ? (member(e.actor_id)?.name || 'Household member')
-      : ({assistant: 'Assistant', routine: 'Routine', scene: 'Scene', system: 'Household'}[e.actor_kind] || 'Household');
-    const prev = e.before ? Object.entries(e.before).map(([k, v]) => cap(k.replaceAll('_', ' ')) + ': ' + v).join(', ') : '—';
-    return [
-      dateText(e.at, 'day'),
-      dateText(e.at, 'time'),
-      e.summary || cap((e.command || e.cause || 'Updated').replaceAll('_', ' ')),
-      actor,
-      rm ? roomName(rm) : 'Household',
-      dev ? deviceName(dev) : 'Household',
-      prev
-    ];
-  }
-
-  function drawEvents() {
-    const q = evSearch.value.trim().toLowerCase();
-    const rows = sortedEntries.map(formatRow).filter(r => !q || r.join(' ').toLowerCase().includes(q));
-    const slice = rows.slice(0, shown);
-    evHost.replaceChildren(
-      slice.length
-        ? dataTable('Household activity', evHeadings, slice.map(cols => el('tr', {}, cols.map(c => el('td', {}, c)))))
-        : empty('activity', 'No matching events', 'Try a different search term.')
-    );
-    evPager.replaceChildren(
-      el('span', {class: 'muted'}, 'Showing ' + slice.length + ' of ' + rows.length + ' events')
-    );
-  }
-  evSearch.oninput = drawEvents;
-  drawEvents();
-
-  const eventsSec = el('section', {class: 'loc-section', id: 'loc-events'},
-    box('adv-head-row',
-      el('h2', {}, 'Events'),
-      box('actions',
-        btn('Load More', () => { shown += 25; drawEvents(); }, {class: 'adv-btn primary'}),
-        btn('Load All', () => { shown = Math.max(sortedEntries.length, 1000); drawEvents(); }, {class: 'adv-btn primary'}),
-        btn(icon('download'), () => downloadCsv('brightwire-events.csv', evHeadings, sortedEntries.map(formatRow)), {class: 'adv-icon-btn', 'aria-label': 'Download events'})
-      )
-    ),
-    box('adv-filters', evSearch),
-    evHost,
-    evPager
-  );
-
-  // Energy fold (preserved from previous implementation)
-  const energyDetails = s.energy
-    ? el('details', {class: 'adv-card energy-fold'},
-        el('summary', {}, 'Energy summary (last 7 days) · ' + (s.energy.total_kwh ?? 0).toFixed(2) + ' kWh'),
-        box('energy-body',
-          el('p', {class: 'muted'}, 'Closed energy intervals through ' + dateText(s.local_now))
-        )
-      )
-    : null;
-
-  const jumpNav = el('nav', {class: 'jump-nav', 'aria-label': 'Jump To Section'},
-    el('h3', {}, 'Jump To Section'),
-    el('a', {href: '#main'}, 'Top'),
-    el('a', {href: '#loc-summary'}, 'Summary'),
-    el('a', {href: '#loc-modes'}, 'Modes'),
-    el('a', {href: '#loc-rooms'}, 'Rooms'),
-    el('a', {href: '#loc-events'}, 'Events')
-  );
-
-  return [
-    box('loc-layout',
-      box('loc-main',
-        el('div', {class: 'loc-crumb'}, el('span', {class: 'muted'}, 'Locations › '), el('strong', {}, locName)),
-        el('h1', {class: 'loc-title'}, locName),
-        summarySec,
-        modesSec,
-        roomsSec,
-        eventsSec,
-        energyDetails
-      ),
-      jumpNav
-    )
-  ];
+  if (hist.device && !device(hist.device)) hist.device = '';
+  draw();
+  return page('History', null, panel(null, null, box('filters',
+    box('search-box', icon('search'), input({type: 'search', placeholder: 'Search history', 'aria-label': 'Search history', value: hist.q, oninput: debounce(e => { hist.q = e.target.value; draw(); }, 150)})),
+    select([['', 'All devices'], ...state.devices.slice().sort(byName).map(d => [d.device_id, d.name])], hist.device, {'aria-label': 'Device', onchange: e => { hist.device = e.target.value; draw(); }})), out));
 }
 
-export function confirmationsPage() {
-  const pending = state.confirmations.filter((c) => c.status === 'pending').reverse();
-  const past = state.confirmations.filter((c) => c.status !== 'pending').reverse();
-  const title = (c) => readable(c.summary);
-  const history = past.map((c) =>
-    box(
-      'list-row',
-      badge(device(c.target.id)?.type || 'confirmations'),
-      box(
-        'grow',
-        el('strong', {}, title(c)),
-        el('small', {}, dateText(c.resolved_at || c.expires_at || c.created_at))
-      ),
-      el('span', {class: 'pill'}, words(c.status))
-    )
-  );
-  return [
-    section(
-      'Pending requests',
-      pending.length
-        ? box(
-            'stack',
-            pending.map((c) => {
-              const d = device(c.target.id);
-              const minutes = Math.max(
-                0,
-                Math.ceil((Date.parse(c.expires_at) - Date.parse(state.local_now)) / 60000)
-              );
-              return el(
-                'article',
-                {
-                  class: 'card pending',
-                  id: 'request-' + c.confirmation_id,
-                  'data-confirmation-id': c.confirmation_id
-                },
-                badge(d?.type || 'confirmations', 'mint'),
-                box(
-                  'grow',
-                  el('small', {}, 'Requested by ' + (member('assistant')?.name || 'Household assistant')),
-                  el('h3', {}, title(c)),
-                  el('p', {}, dateText(c.created_at) + ' · Expires in ' + count(minutes, 'minute'))
-                ),
-                btn('Cancel request', () =>
-                  state.write('confirmations.cancel', {confirmation_id: c.confirmation_id})
-                )
-              );
-            })
-          )
-        : empty('confirmations', 'All caught up', 'There are no requests waiting for confirmation.'),
-      el('span', {class: 'counter'}, pending.length)
-    ),
-    section(
-      'Request history',
-      history.length
-        ? box('card', history)
-        : box('quiet-row', icon('clock'), 'Resolved and expired requests will appear here.')
-    )
-  ];
-}
-export function receiptView(receipt) {
-  const status = el('div', {id: 'status', role: 'status', 'aria-live': 'polite'});
-  if (!receipt) return status;
-  const {result = {}, error, refreshFailed} = receipt;
-  const rows = result.results || [];
-  const conf =
-    (result.outcome === 'confirmation_required' && result.confirmation_id) ||
-    rows.find((row) => row.confirmation_id)?.confirmation_id;
-  const bad = Boolean(error || conf || (result.outcome && result.outcome !== 'applied'));
-  status.className = 'receipt ' + (bad || refreshFailed ? 'attention' : 'success');
-  if (bad || refreshFailed) status.dataset.error = 'true';
-  status.dataset.status = error?.code || result.outcome || '';
-  if (conf) status.dataset.confirmationId = conf;
-  const messages = {
-    applied: 'Changes saved.',
-    confirmation_required: 'Confirmation required. Your request is waiting for approval.',
-    partial: 'Some actions need attention.',
-    conditions_not_met: 'The routine conditions are not met.'
-  };
-  const message = error?.message || messages[result.outcome] || words(result.outcome);
-  status.append(box('receipt-head', icon(bad ? 'bell' : 'check'), el('strong', {}, message)));
-  if (receipt.request?.command && result.outcome)
-    status.append(el('p', {}, eventSentence({...receipt.request, ...result})));
-  if (result.digits) status.append(el('p', {}, 'Guest code · Digits ' + result.digits));
-  if (conf)
-    status.append(
-      link('/confirmations#request-' + encodeURIComponent(conf), 'View confirmation', icon('arrow'))
-    );
-  if (refreshFailed) status.append(el('p', {}, 'Your home could not be refreshed.'));
-  if (refreshFailed || ['refresh_failed', 'stale_version'].includes(error?.code))
-    status.append(btn('Retry refresh', () => state.refresh(true), {'data-action': 'refresh'}));
-  for (const [index, row] of rows.entries()) {
-    const action = receipt.actions?.[index];
-    const text = eventSentence({...action, ...row, command: row.command || row.kind, after: action?.args});
-    status.append(
-      el(
-        'div',
-        {
-          class: 'action-result ' + (row.outcome === 'applied' ? '' : 'form-error'),
-          'data-result': row.device_id,
-          'data-outcome': row.outcome,
-          'data-confirmation-id': row.confirmation_id
-        },
-        text,
-        row.confirmation_id
-          ? link('/confirmations#request-' + encodeURIComponent(row.confirmation_id), 'View request')
-          : null
-      )
-    );
+// ---------- energy
+let span_ = 7;
+function energyPage() {
+  const out = box('', none('Loading…'));
+  const range = select([['1', 'Last 24 hours'], ['7', 'Last 7 days'], ['30', 'Last 30 days'], ['365', 'Last 12 months']], String(span_), {'aria-label': 'Period', onchange: e => { span_ = Number(e.target.value); load(); }});
+  async function load() {
+    try {
+      const r = await state.call('energy.summary', {start: localStamp(nowMs() - span_ * 86400000), end: state.local_now});
+      const rows = r.devices.slice().sort((a, b) => b.kwh - a.kwh), max = Math.max(0.001, ...rows.map(x => x.kwh));
+      fill(out, rows.length ? [box('energy-total', span('big', r.total_kwh.toFixed(r.total_kwh < 10 ? 2 : 1) + ' kWh'), span('muted', 'used by plugs and switches')),
+        list(rows.map(x => { const bar = span('bar'); bar.style.width = (x.kwh / max) * 100 + '%'; return el('li', {}, box('grow', el('strong', {}, link('/devices/' + encodeURIComponent(x.device_id), nameOf(x.device_id))), box('bar-track', bar)), span('', x.kwh.toFixed(2) + ' kWh')); }))]
+        : none('Add a smart plug or switch to see energy use.'));
+    } catch (err) { fill(out, none(errorText(err))); }
   }
-  return status;
+  load();
+  return page('Energy', range, panel(null, null, out));
 }
+
+export const pages = {
+  location: ['Manage location', locationPage],
+  members: ['Members', membersPage],
+  monitor: ['Home Monitor', monitorPage],
+  access: ['Guest access', accessPage],
+  notifications: ['Notifications', notificationsPage],
+  confirmations: ['Confirmations', confirmationsPage],
+  history: ['History', historyPage],
+  energy: ['Energy', energyPage]
+};

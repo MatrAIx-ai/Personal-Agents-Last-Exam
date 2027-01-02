@@ -53,10 +53,10 @@ function ensureMonitor(data) { data.monitor = monitor(data); return data.monitor
 const list = (data, key) => data[key] || (data[key] = []);
 
 function uuid(seed) {
-  const h = crypto.createHash('sha1').update(String(seed)).digest('hex');
-  // Mostly letters, so an identifier never reads as a phone number.
-  const s = h.replace(/[0-9]/g, d => 'abcdef'[Number(d) % 6]).slice(0, 32).split('');
-  for (let i = 3; i < 32; i += 5) s[i] = String(parseInt(h[i], 16) % 10);
+  const s = crypto.createHash('sha1').update(String(seed)).digest('hex').slice(0, 32).split('');
+  // Break long runs of digits, so an identifier never reads as a phone number.
+  for (let i = 4; i < 32; i += 5) s[i] = 'abcdef'[parseInt(s[i], 16) % 6];
+  s[12] = '4';
   const t = s.join('');
   return [t.slice(0, 8), t.slice(8, 12), t.slice(12, 16), t.slice(16, 20), t.slice(20, 32)].join('-');
 }

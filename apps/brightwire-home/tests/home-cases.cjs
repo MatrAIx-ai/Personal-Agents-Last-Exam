@@ -86,6 +86,8 @@ test('a forgotten password is reset with a verification code', () => {
   assert.equal(code(() => call(h, 'account.reset_password', {email: hana.email, code: '123456', password: 'fresh-start9'})), 'invalid_code');
   const {message} = call(h, 'account.request_reset', {email: hana.email});
   assert.equal(code(() => call(h, 'account.reset_password', {email: hana.email, code: '000000', password: 'fresh-start9'})), 'invalid_code');
+  assert.equal(code(() => call(h, 'account.check_reset', {email: hana.email, code: '000000'})), 'invalid_code');
+  assert.equal(call(h, 'account.check_reset', {email: hana.email, code: message.code}).valid, true);
   call(h, 'account.reset_password', {email: hana.email, code: message.code, password: 'fresh-start9'});
   assert.equal(code(() => call(h, 'account.sign_in', hana)), 'wrong_password');
   call(h, 'account.sign_in', {email: hana.email, password: 'fresh-start9'});

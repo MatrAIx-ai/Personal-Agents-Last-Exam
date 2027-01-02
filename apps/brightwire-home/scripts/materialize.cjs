@@ -1142,6 +1142,7 @@ W('account.sign_in', 'Sign in with an email address and password. Later calls ac
 W('account.sign_out', 'Sign out of the current account.');
 W('account.sign_up', 'Create an account with an empty home and sign in to it.', {email, password, name: name60});
 W('account.request_reset', 'Request a verification code to reset a forgotten password. The code is valid for 15 minutes.', {email});
+R('account.check_reset', 'Check a password reset code before choosing a new password.', {email, code: str(10)}, ['email', 'code'], {valid: {type: 'boolean'}});
 W('account.reset_password', 'Set a new password with the verification code.', {email, code: str(10), password});
 W('account.change_password', 'Change the password of the signed-in account.', {current_password: password, password});
 R('home.overview', 'Read everything about the current location in one call: rooms, devices, members, modes, automations, favorites, groups, hubs, Home Monitor and recent activity.', {activity_limit: {type: 'integer', minimum: 1, maximum: 5000}});

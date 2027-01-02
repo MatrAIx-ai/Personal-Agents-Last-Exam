@@ -3,6 +3,8 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const {start} = require('../../../runtime/web/server.cjs');
+const {Client} = require('../../../runtime/client.cjs');
+const {credentials} = require('../scripts/accounts.cjs');
 
 async function main() {
   const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'brightwire-layout-'));
@@ -19,6 +21,15 @@ async function main() {
       profile: 'sandbox',
       stateDir
     });
+    // The reference capture shows the front door sensor open.
+    const infra = new Client('brightwire-home', 'infra', 'bw-layout', stateDir, 'bw-layout-setup', {registry: host.registry});
+    await infra.initialize();
+    const opened = await infra.call('env.snapshot');
+    const door = await infra.call('env.apply_event', {expected_version: opened.version, event: {event_id: 'layout-door', at: opened.snapshot.virtual_now, operation: 'sensor.change', payload: {device_id: 'contact-front', state: 'open'}}});
+    await infra.close();
+    if (door.status !== 'committed') throw new Error('Could not open the front door: ' + JSON.stringify(door));
+    const session = await host.client.call('brightwire-home.account.sign_in', {...credentials('morales', 'Hana Morales'), expected_version: door.version, request_id: 'layout-sign-in'});
+    if (!session.signed_in) throw new Error('Could not sign in: ' + JSON.stringify(session));
     const {devices} = await host.client.call('brightwire-home.devices.list', {});
     const lamp = devices.find(device => device.type === 'light' && device.room_id === 'living');
     if (!lamp) throw new Error('The default household has no living room lamp.');

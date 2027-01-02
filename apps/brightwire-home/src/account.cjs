@@ -236,6 +236,13 @@ function handle(ctx, data, name, args) {
     // No mail leaves the App, so the verification message is handed back to the caller.
     return {outcome: 'applied', message: {to: user.email, subject: 'Reset your Brightwire account password', code, expires_at: user.reset.expires_at}};
   }
+  if (name === 'account.check_reset') {
+    const user = findUser(data, args.email);
+    if (!user || !user.reset) fail('invalid_code', 'Request a verification code first.');
+    if (Date.parse(ctx.virtual_now) >= Date.parse(user.reset.expires_at)) fail('invalid_code', 'That code has expired. Request a new one.');
+    if (user.reset.code !== String(args.code).trim()) fail('invalid_code', 'Incorrect verification code.');
+    return {valid: true};
+  }
   if (name === 'account.reset_password') {
     const user = findUser(data, args.email);
     if (!user || !user.reset) fail('invalid_code', 'Request a verification code first.');
