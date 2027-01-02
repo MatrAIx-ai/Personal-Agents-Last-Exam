@@ -23,8 +23,9 @@ INTERRUPTED = EVIDENCE / "vethra"
 ARCHIVED_CHECKS = {
     "grader-0.3.1": "f45c78c5136d6b1e9e51bff2fa9190b77ee0a797d1fc706fb9f616f546cd553f",
     "grader-0.3.2": "fc287c1f7bc0afc8255613419766b5cc763348ad0afd9b278311b428d8730801",
+    "grader-0.3.3": "bc1fc78f1550d063d7a5d6a557d9360da8cd5dbd422f2e2639c3af5b2126813e",
 }
-RECHECK = EVIDENCE / "grader-0.3.3"
+RECHECK = EVIDENCE / "grader-0.3.4"
 SOURCE_INDEX_SHA = "af23d24ced7ac328fbd362f0551c46ca3bc08afb488d5ab6164c2163f4271a59"
 ARCHIVE_SHA = "9a68b71f5023437f07e40721e13ebb7bb8e2a995c90597db50a7d22e2b642e0d"
 CONTROL_SCORES = {"primary-reference": 100, "alternate-reference": 100, "primary-nop": 0}
@@ -204,7 +205,7 @@ def check_controls(controls):
     if controls:
         assert cases == read(controls), "Regenerated offline controls differ"
     forms = json.loads(subprocess.check_output(["node", str(HERE/"test_forms.cjs")], text=True))
-    assert cases["form_checks"] == forms == {"dispatch": 2957, "receipts": 3702}
+    assert cases["form_checks"] == forms == {"dispatch": 2957, "receipts": 7363}
     # Each release adds workflows. Compare the complete result and audit of
     # every prior case alongside all existing non-form controls.
     for folder in (CURRENT, *(EVIDENCE/name for name in ARCHIVED_CHECKS)):
@@ -216,8 +217,9 @@ def check_controls(controls):
             elif key != "form_checks":
                 assert cases[key] == expected
     additions = {name: row for name, row in cases["replays"].items() if " form " in name}
-    assert len(additions) == 178
+    assert len(additions) == 250
     assert sum(" form membership " in name for name in additions) == 60
+    assert sum(" form polarity " in name for name in additions) == 72
     for arm in ("primary", "alternate"):
         def form(label):
             return additions[f"{arm} form {label}"]
@@ -243,6 +245,14 @@ def check_controls(controls):
             assert form("membership two actions " + layout) == form("scope mixed " + layout)
             assert form("membership two actions reversed " + layout) == form("scope mixed " + layout)
             assert form("membership group in " + layout)["points"] == 98.33
+            for label in ("counted", "contrast", "coordinated", "verb", "location",
+                          "short admission", "short location"):
+                assert form(f"polarity {label} {layout}") == extra
+            for label in ("absent tally", "absent count", "reversed", "negated verb",
+                          "modified noun", "note", "parenthetical", "short exclusion", "restored valid"):
+                assert form(f"polarity {label} {layout}") == reference
+            assert form("polarity mixed " + layout) == form("scope mixed " + layout)
+            assert form("polarity missing valid " + layout) == missing
     return cases
 
 
@@ -262,7 +272,7 @@ def catalog(controls):
         plan(root)
         revision = verify_revision(frozen, read(root/"freeze.json"))
     cases = check_controls(controls)
-    assert cases["matched_worlds"] and len(cases["replays"]) == 340
+    assert cases["matched_worlds"] and len(cases["replays"]) == 412
     assert len(cases["booking_controls"]) == 62
     messages = json.loads(subprocess.check_output(["node", str(HERE/"test_messages.cjs")], text=True))
     assert messages == cases["message_checks"] and sum(messages.values()) == 600
@@ -312,8 +322,8 @@ def catalog(controls):
     assert len({r["run_id"] for r in combined + fresh}) == len(combined) + len(fresh)
     scored = [r for r in combined if r["status"] == "scored"]
     model_runs = [r for r in scored if r["model"]]
-    assert len(scored) == 18 and len(model_runs) == 6
-    return {**original_index, "package_version": "0.3.3",
+    assert len(scored) == 21 and len(model_runs) == 6
+    return {**original_index, "package_version": "0.3.4",
             "analysis": f"{RECHECK.name}/report.md",
             "grader_controls": f"{RECHECK.name}/control-checks.json.gz",
             "grader_controls_sha256": hash_file(RECHECK/"control-checks.json.gz"),
@@ -321,7 +331,7 @@ def catalog(controls):
                 "source_commit": "a8a0785ebe4127edc78e3954b8d86a5fe6d82413",
                 "source_index": source_index.name, "source_index_sha256": SOURCE_INDEX_SHA,
                 "previous_package": {
-                    "commit": "38ad873880a0185478709562dfb83c204a36f133",
+                    "commit": "d3f1419e408ed93c3379ae7190060679a5405837",
                     "index": previous_index.name, "index_sha256": hash_file(previous_index),
                     "verifier_sha256": previous["offline_verification"]["verifier_change"]["revised_sha256"]},
                 "verifier_change": revision, "new_model_requests": 0,

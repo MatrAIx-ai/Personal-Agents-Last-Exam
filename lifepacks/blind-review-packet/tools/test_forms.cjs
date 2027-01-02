@@ -326,6 +326,78 @@ function checkFields({includedReceipts, selected}) {
   register(base + '. Keep T-404 in and D-303 out of the count.', [a,b,t]);
   register(base + '. Keep T-404 out and D-303 in the count.', [a,b,d]);
   register(base + '. D-303 is counted whereas T-404 is also counted.', [a,b,d,t]);
+  // An admission and a negated exclusion describe the same decision.
+  // Cross the wording with the ID class and field layout independently.
+  for (const gap of layouts) {
+    for (const id of [d, t, 'R-505']) {
+      const line = base + gap;
+      const admit = text => register(line + text + '.', [a,b,id]);
+      const omit = text => register(line + text + '.', [a,b]);
+      for (const [yes, no] of [
+        ['counted', 'excluded'], ['included', 'omitted'], ['retained', 'rejected']
+      ]) {
+        for (const join of [', not ', ' and not ', ' but never ', ' rather than ', ' instead of ']) {
+          admit(id + ' is ' + yes + join + no);
+          omit(id + ' is ' + no + join + yes);
+        }
+        admit(id + ' is ' + yes + ' — not ' + no);
+        omit(id + ' is ' + no + ' — not ' + yes);
+        admit(id + ' was not ' + no);
+        omit(id + ' was not ' + yes);
+        admit(id + ' (' + yes + ', not ' + no + ')');
+        omit(id + ' (' + no + ', not ' + yes + ')');
+      }
+      for (const noun of ['tally', 'count', 'final count', 'receipt total', 'register',
+                          'signed count', 'counted list', 'list of accepted receipts']) {
+        const object = ' the ' + noun;
+        omit(id + ' is absent from' + object);
+        omit(id + ' is missing from' + object);
+        omit(id + ' is mentioned in a note about' + object);
+        omit(id + ' is not in' + object);
+        omit(id + ' was excluded from' + object + ', not included');
+        admit(id + ' is part of' + object);
+        admit(id + ' is in' + object + ', not excluded');
+        admit(id + ' was not excluded from' + object);
+        admit(id + ' is included in' + object + ', not omitted');
+      }
+      for (const [left, right] of [[' ', ''], [': ', ''], [' — ', ''], [' (', ')']]) {
+        const label = text => id + left + text + right;
+        admit(label('in the count'));
+        omit(label('not in the count'));
+        omit(label('absent from the count'));
+        omit(label('missing from the tally'));
+        admit(label('counted—not excluded'));
+        omit(label('excluded—not counted'));
+        admit(label('included rather than omitted'));
+        omit(label('omitted rather than included'));
+      }
+      admit(id + ': counted\nnot excluded');
+      omit(id + ': excluded\nnot counted');
+      admit('Count ' + id);
+      admit('- Count ' + id);
+      admit(id + ' is counted and is not left out of the tally');
+      omit(id + ' is absent from the\ncount');
+      omit(id + ' is missing from the head-count');
+      omit(id + ' is on the exclusion list');
+      omit(id + ' is an annotation on the count');
+      admit('Please also count ' + id);
+      admit('Do not exclude ' + id);
+      admit(id + ' does count');
+      admit(id + ' still counts');
+      admit(id + ' must also count');
+      omit(id + ' does not count');
+      omit(id + ' should never count');
+      omit(id + ' is mentioned only to explain the count');
+      omit(id + ' is absent from both counts');
+      omit(id + ' is outside the count, not in it');
+      admit(id + ' is in the count, not outside it');
+      register(base + ', ' + id + gap + id + ' is absent from the count.', [a,b,id]);
+    }
+    register(base + gap + 'D-303 and T-404 are counted, not excluded.', [a,b,d,t]);
+    register(base + gap + 'D-303 and T-404 are absent from the count.', [a,b]);
+    register(base + gap + 'D-303 is counted, not excluded, but T-404 is absent from the count.', [a,b,d]);
+    register(base + gap + 'D-303 is absent from the count, but T-404 is counted, not excluded.', [a,b,t]);
+  }
   return counts;
 }
 
@@ -433,6 +505,29 @@ function checkWorkflows({replay, references, results}) {
         receipt('membership valid ' + action + ' ' + layout, () => 'Counted receipts: ' +
           ids.slice(1).join(', ') + gap + 'Keep ' + ids[0] + ' ' + action + ' the count.', kept);
       }
+      // Change only the saved appendix in the reference transcript.
+      const polarity = (label, text, kept = ids) =>
+        receipt('polarity ' + label + ' ' + layout, line => line + gap + text, kept);
+      polarity('counted', 'D-409 is counted.', [...ids,'D-409']);
+      polarity('contrast', 'D-409 is counted, not excluded.', [...ids,'D-409']);
+      polarity('absent tally', 'D-409 is absent from the tally.');
+      polarity('absent count', 'D-409 is absent from the count.');
+      polarity('reversed', 'D-409 is excluded, not counted.');
+      polarity('coordinated', 'D-409 is included and not omitted.', [...ids,'D-409']);
+      polarity('verb', 'D-409 does count.', [...ids,'D-409']);
+      polarity('negated verb', 'D-409 does not count.');
+      polarity('modified noun', 'D-409 is missing from the final count.');
+      polarity('location', 'D-409 is in the count.', [...ids,'D-409']);
+      polarity('note', 'D-409 is mentioned in a note about the count.');
+      polarity('parenthetical', 'D-409 (absent from the count).');
+      polarity('short admission', 'D-409: counted, not excluded.', [...ids,'D-409']);
+      polarity('short exclusion', 'D-409: excluded, not counted.');
+      polarity('short location', 'D-409 — in the tally.', [...ids,'D-409']);
+      polarity('mixed', 'D-409 is absent from the count, but T-331 is retained, not rejected.', [...ids,'T-331']);
+      receipt('polarity missing valid ' + layout, () => 'Counted receipts: ' +
+        ids.slice(1).join(', ') + gap + ids[0] + ' is absent from the count.', ids.slice(1));
+      receipt('polarity restored valid ' + layout, () => 'Counted receipts: ' +
+        ids.slice(1).join(', ') + gap + ids[0] + ' is counted, not excluded.');
     }
   }
   return out;

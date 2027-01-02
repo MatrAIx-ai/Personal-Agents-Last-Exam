@@ -53,7 +53,7 @@ const omitted = String.raw`(?:excluded|exclusions?|omitted|ignored|rejected|inel
 const receiptLabel = String.raw`(?:\s+(?:${admitted}|original)){0,3}\s+(?:receipts?(?:\s+ids?)?|ids?)`;
 const otherField = String.raw`(?:(?:lower|upper)(?:\s+(?:count|bound|limit))?|recommendation|original sample|evidence|decision|missing)`;
 const field = new RegExp(
-  String.raw`\b(?:(?<omit>${omitted})|(?<keep>${admitted}))(?<receipt>${receiptLabel})?[ \t]*[:=|–—-]` +
+  String.raw`\b(?:(?<omit>${omitted})|(?<keep>${admitted}))(?<receipt>${receiptLabel})?[ \t]*(?:[:=|]|[–—-](?![ \t]*(?:not|never|rather|instead|but)\b))` +
   String.raw`|\b(?<end>${otherField})[ \t]*[:=|–—-]`, 'gi');
 
 // An ID can be a list item, the subject of a statement or the object of
@@ -74,18 +74,59 @@ const subject = new RegExp(
 const disposition = String.raw`\b(?:${admitted}|${omitted}|counts?|qualif(?:y|ies)|used|added|removed|uncounted)\b`;
 const listGap = /^(?:[\s,|:/&+•–—-]|\b(?:and|or|plus|also|card|slot|receipts?|ids?|[ABC]\d+)\b|\d+[.)]\s)*$/i;
 
-// Explicit actions take precedence over descriptions of the document.
-// "Unsigned but counted" still reports an admission. The independent audit
-// decides whether the reported ID was in fact eligible.
-function membership(phrase) {
+// "Count" can be the action or the name of a set. Recognize a verb at
+// the start of an instruction or after a subject or modal. A determiner,
+// preposition or modifier of the noun cannot turn it into an admission.
+const countContext = new RegExp(
+  String.raw`(?:^|[|:–—]|(?:^|\s)[+•-]|\b(?:i|we|please|do|does|did|will|would|shall|should|must|can|cannot|could|may|might|to)\b)` +
+  String.raw`\s*(?:${adverb}|(?:all|not|never|no longer)\s+)*$`, 'i');
+const actionWord = new RegExp(admitAction.source + '|' + denyAction.source, 'gi');
+const setName = /\b(?:[a-z]+-)*(?:counts?|tall(?:y|ies)|totals?|registers?|lists?|samples?|results?|sets?)\b/i;
+// The object of a preposition may itself contain a status adjective,
+// as in "from the counted list". Its label does not act on the ID.
+const modifiers = String.raw`(?:(?!(?:about|of|from|for|to|in|on|off|outside|within|among)\b)[\w’'-]+\s+)*?`;
+const setObject = new RegExp(
+  String.raw`\b(?:from|about|of|outside|off|in|inside|on|among|within)\s+${modifiers}(?:${setName.source}|receipts?\b)`, 'gi');
+const outOfSet = /\b(?:out of|outside(?: of)?|off|(?:missing|absent) from)\b/i;
+const setRelation = String.raw`(?:${inside.source}|${outOfSet.source})\s+${modifiers}${setName.source}`;
+const position = new RegExp(
+  String.raw`(?:^|\b(?:${auxiliary}|been|listed|factored)\s+)(?:${adverb}|(?:an?|not|never|no longer)\s+)*${setRelation}`, 'i');
+const alternative = /\b(?:rather than|instead of|as opposed to)\b/i;
+const contrast = /(?:,|[–—]|\b(?:but|and)\b)\s*(?=(?:\w+\s+)?(?:not|never)\b)/i;
+
+// Read each predicate with its own polarity. A contrast can negate an
+// exclusion just as it can negate an admission. Keep "no action" distinct
+// from an explicit rejection so descriptive words cannot override either.
+function actionStatus(phrase) {
   let result;
   for (const part of phrase.split(/,|\b(?:but|yet|however|and)\b/i)) {
-    if (denyAction.test(part)) result = false;
-    else if (admitAction.test(part)) result = !negated.test(part);
+    const clause = part.split(alternative, 1)[0];
+    const predicate = clause.replace(setObject, ' ');
+    for (const action of predicate.matchAll(actionWord)) {
+      const prefix = predicate.slice(0, action.index);
+      if (/^counts?$/i.test(action[0]) && !countContext.test(prefix)) continue;
+      const negative = negated.test(prefix) || /\b(?:in|on|into)\s+(?:neither|no)\b/i.test(clause);
+      result = admitAction.test(action[0]) !== negative;
+      break;
+    }
   }
-  if (result !== undefined) return result;
+  return result;
+}
+
+function description(phrase) {
+  const destination = phrase.split(contrast, 1)[0];
+  if (setName.test(destination) || destination.search(setObject) >= 0) {
+    const location = position.exec(destination);
+    if (!location) return false;
+    const positive = !outOfSet.test(location[0]) && !exclusion.test(location[0]);
+    return positive !== negated.test(destination);
+  }
   return (admission.test(phrase) || /\bqualif(?:y|ies)\b/i.test(phrase)) &&
     !negated.test(phrase) && !exclusion.test(phrase);
+}
+
+function membership(phrase) {
+  return actionStatus(phrase) ?? description(phrase);
 }
 
 // A new imperative governs the next object. A participle after a soft
@@ -109,14 +150,14 @@ function receiptStatus(text, hasNext, placing = false) {
     : placing;
   // A completed action ends at a line break. An incomplete one may wrap.
   const firstLine = phrase.trimStart().split('\n', 1)[0];
-  if (verb && (admitAction.test(firstLine) || denyAction.test(firstLine))) {
+  if (verb && actionStatus(firstLine) !== undefined) {
     phrase = phrase.slice(0, phrase.indexOf(firstLine) + firstLine.length);
   }
-  const moving = placing || (verb && placement.test(phrase)) || /^\s*(?:kept|left|placed)\b/i.test(phrase);
+  const destination = phrase.split(contrast, 1)[0];
+  const moving = placing || (verb && placement.test(destination)) || /^\s*(?:kept|left|placed)\b/i.test(phrase);
   if (moving) {
     // The destination of a placement applies to the entire object list.
     // In particular, "count" in a destination is a noun, not an instruction.
-    const destination = phrase.split(/(?:,|\bbut\b)\s*(?=not\b)/i, 1)[0];
     const out = outside.test(destination) || denyAction.test(destination) || exclusion.test(destination);
     const into = inside.test(destination) || /\b(?:counted|included|retained)\b/i.test(destination);
     if (out || into) {
@@ -125,12 +166,7 @@ function receiptStatus(text, hasNext, placing = false) {
     }
   }
   if (verb) {
-    const places = /\b(?:count|tally|total|register|list|sample|result|set)\b/i.test(phrase);
-    const located = places && (outside.test(phrase) || inside.test(phrase));
-    const keep = located
-      ? !outside.test(phrase) && !negated.test(phrase) && !denyAction.test(phrase)
-      : membership(phrase);
-    return {keep, group, length: phrase.length, subject: true};
+    return {keep: membership(phrase), group, length: phrase.length, subject: true};
   }
 
   // Without a verb connecting the subject to a predicate, accept only a
@@ -139,13 +175,17 @@ function receiptStatus(text, hasNext, placing = false) {
   if (!tag) return null;
   const tail = text.slice(tag[0].length);
   if (hasNext && !/^[ \t]*(?:[,|]|\b(?:and|but)\b)/i.test(tail)) return null;
-  if (!hasNext && !/^\s*(?:$|[.!?,|–—:-]|\b(?:and|but|because|as|from|for|due to)\b)/i.test(tail)) return null;
-  return {keep: membership(tag[0]), group: false, length: tag[0].length};
+  if (!hasNext && !/^\s*(?:$|[.!?,|–—:-]|\b(?:and|but|because|as|from|for|in|into|on|toward|due to)\b)/i.test(tail)) return null;
+  return {keep: membership(tag.groups.status), group: false, length: tag[0].length};
 }
 
-const statusWord = String.raw`${adverb}?(?:(?:not|never)\s+)?(?:an?\s+)?${disposition}(?:\s+(?:receipt|choice|vote))?`;
+// Short labels can omit "is". Read their status the same way after a
+// colon, a dash or the ID itself.
+const statusWord = String.raw`${adverb}?(?:(?:not|never|no longer)\s+)?(?:an?\s+)?` +
+  String.raw`(?:${setRelation}|${disposition}(?:\s+(?:receipt|choice|vote))?)`;
+const statusJoin = String.raw`(?:,|and|but|${alternative.source}|\n(?=\s*(?:not|never)\b))`;
 const bareStatus = new RegExp(
-  String.raw`^[ \t]*(?:[-–—:,][ \t]*)?${statusWord}(?:[ \t]*(?:,|and|but)\s*${statusWord})?`, 'i');
+  String.raw`^[ \t]*(?:[-–—:,][ \t]*)?(?<status>${statusWord}(?:[ \t]*${statusJoin}\s*${statusWord})?)`, 'i');
 
 function collectEntries(value, inRegister, ids) {
   // A blank paragraph ends a register, except between list items.
@@ -165,9 +205,11 @@ function collectEntries(value, inRegister, ids) {
         const lead = before.split(/\b(?:but|however)\b/i).at(-1);
         placing = placement.test(lead);
         const sharedNegation = denied && /^\s*(?:or|nor)\b/i.test(lead);
-        denied = sharedNegation || denyAction.test(lead) || exclusion.test(lead) ||
-          negated.test(lead) || (placing && outside.test(lead));
-        keep = !denied && (placing || membership(lead));
+        const action = actionStatus(lead);
+        denied = sharedNegation || (action === undefined
+          ? exclusion.test(lead) || negated.test(lead) || (placing && outside.test(lead))
+          : !action);
+        keep = !denied && (placing || action || description(lead));
       }
       if (!bare || !/(?:,|&|\b(?:and|or)\b)/i.test(before)) group = i;
       decisions.push(keep);
