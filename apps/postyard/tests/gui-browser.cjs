@@ -1,4 +1,5 @@
 'use strict';
+require('./host-registration.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');

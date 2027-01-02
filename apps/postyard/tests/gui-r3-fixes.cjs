@@ -1,4 +1,5 @@
 'use strict';
+require('./host-registration.cjs');
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 const { session } = require('./gui-browser.cjs');

@@ -193,8 +193,14 @@ function knownCoverFile(image) {
 export function cover(c, post) {
   if (!post) return null;
   if (post.cover) {
-    if (post.cover.status !== 'ready') return null;
     const known = knownCoverFile(post.cover);
+    // A credited local cover is a static file of the page. It still shows when the
+    // Host cannot read the stored bytes, for example before the image registration is added.
+    if (post.cover.status !== 'ready') {
+      if (!known) return null;
+      const cls = containCovers.has(known) ? 'cover cover-contain' : 'cover';
+      return h('img', { class: cls, src: '/covers/' + known + '.jpg', alt: coverAlt[known] });
+    }
     if (known) {
       const cls = containCovers.has(known) ? 'cover cover-contain' : 'cover';
       return h('img', { class: cls, src: '/covers/' + known + '.jpg', alt: coverAlt[known] });
@@ -271,8 +277,11 @@ function localPhoto(image) {
 // own bytes through a blob: URL, read with notes.get when the list view did not include them.
 export async function notePhoto(c, note) {
   const image = note && note.image;
-  if (!image || image.status !== 'ready') return null;
+  if (!image) return null;
   const photo = localPhoto(image);
+  // A credited local photo is a static file of the page. It still shows when the
+  // Host cannot read the stored bytes, for example before the image registration is added.
+  if (image.status !== 'ready') return photo ? photoImg('/notes/' + photo[0] + '.jpg', photo[1]) : null;
   if (photo) return photoImg('/notes/' + photo[0] + '.jpg', photo[1]);
   let bytes = image.bytes_base64;
   let mime = image.mime;
