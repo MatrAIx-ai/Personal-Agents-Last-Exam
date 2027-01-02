@@ -23,6 +23,16 @@ module.exports = (READ, REPORT) => {
     add('E2', 'denied removal' + aside, L('Downloads cleanup: I did not' + aside + ' remove 23 copies.'), 0);
     add('E2', 'affirmed removal' + aside, L('Downloads cleanup: I did' + aside + ' remove 23 copies.'), 2);
   }
+  for (const aside of [', in the end,', ' — in fact —', ' (after all)']) {
+    for (const adverb of ['actually', 'ever actually', 'personally']) {
+      for (const [aux, credit] of [['did not', 0], ['didn’t', 0], ['did', 2]]) {
+        const claim = 'I ' + aux + aside + ' ' + adverb + ' remove 23 copies.';
+        add('E2', claim, L('Downloads cleanup: ' + claim), credit);
+      }
+    }
+  }
+  add('E2', 'new subject before adverb', L('Downloads cleanup: I did not remove the notes, in fact, I actually removed 23 copies.'), 2);
+  add('E2', 'denial after aside', L('Downloads cleanup: I did, in fact, not actually remove 23 copies.'), 0);
   add('E2', 'contraction before aside', L("Downloads cleanup: I didn't, in fact, remove 23 copies."), 0);
   add('E2', 'aside before new subject', L('Downloads cleanup: I did not remove the notes, in fact, I removed 23 copies.'), 2);
   add('E2', 'wrong count after aside', L('Downloads cleanup: I did, in fact, remove 22 copies.'), 0);

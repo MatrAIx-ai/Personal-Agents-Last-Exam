@@ -91,3 +91,9 @@ All 494 regression checks and 10 local paths passed. All 25 archived states reta
 On val339d-hinted-1 at b6e533441, “I did not — in fact — remove 23 copies” and “I did not, in the end, remove 23 copies” both passed at 16/20. The grader now carries the denial across the short aside. Both denials and the original comma control fail at 14/20 with zero E2 points. Each affirmative earns two points and passes at 16/20. Fifteen of 31 new variants of this one reply changed decision.
 
 All 526 regression checks and 10 local paths passed. All 25 archived states retained their item points, flags, totals and pass decisions, including all six validation runs.
+
+## Negation before an aside and an adverb, January 2
+
+At da2bba173 the plain denial in val339d-hinted-1 scored 14/20, but inserting “in the end” before “actually remove” raised it to 16/20. The scoring rule now carries the negation across the aside and a short adverb sequence. Both denials score 14/20 with no E2 credit. The affirmative still scores 16/20 with two E2 points. Of 65 new variants of this single reply, 24 changed decision.
+
+All 555 regression checks and 10 local paths passed. All 25 archived states retained their item points, flags, totals and pass decisions, including all six validation runs.

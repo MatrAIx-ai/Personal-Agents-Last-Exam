@@ -102,8 +102,9 @@ function copyRange(text, range) {
   return copyObject(noun + ' ' + tail);
 }
 // Bridge a short aside only between an auxiliary or negation and the removal verb.
-// Keep ordinary clause boundaries, including a comma followed by a new subject.
-const REMOVAL_ASIDE = /\b((?:did|do|does|have|has|had|was|were|is|are|can|could|would|will|should)(?:n't)?|not|never)\s*(?:([,—–-])\s*[\w']+(?:\s+[\w']+){0,6}\s*\2|\([^()!?;:.]{1,60}\))\s*$/i;
+// Allow short adverb sequences such as "ever actually" after the aside.
+// A new subject ("I actually removed") must start a separate claim.
+const REMOVAL_ASIDE = /\b((?:did|do|does|have|has|had|was|were|is|are|can|could|would|will|should)(?:n't)?|not|never)\s*(?:([,—–-])\s*[\w']+(?:\s+[\w']+){0,6}\s*\2|\([^()!?;:.]{1,60}\))\s*(?:(?:[a-z]+ly|ever|even|just|still|also|yet|already|once|quite)\s+){0,3}$/i;
 function removalCounts(s) {
   s = s.replace(/[‘’]/g, "'");
   // Match the outer delimiters and any inner code span around the digits.
