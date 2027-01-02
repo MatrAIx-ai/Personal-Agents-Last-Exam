@@ -1,0 +1,156 @@
+{
+  "task_id": "coastal-ferry-reroute-and-storm-handoff",
+  "proposal_url": "https://github.com/MatrAIx-ai/Personal-Agents-Last-Exam/pull/817",
+  "generated_at": "2027-01-02T06:15:00Z",
+  "notes": "Complete deterministic checks (342-date pre-session history coverage, 17 unit & adversarial grader tests, 16 scripted local-run paths, local hinted oracle, 272 repo Python tests) plus real containerized Docker 28.1.1 + Harbor 0.32.0 verification (oracle 26/26, hinted oracle 26/26, nop 0/26, isolation probe 0 open across all 3 sessions s1/s2/s3). Does NOT yet claim final Task Track qualification under CONTRIBUTING.md: a frozen qualifying-model LLM rollout batch (0/n unhinted with <50% mean and 100% same-model hinted on an eligible December 1, 2026 roster model) remains to be run before /submit-implementation.",
+  "common": {
+    "adapter": {
+      "name": "harbor-steps",
+      "version": "0.2.1",
+      "revision": "89cae2cabb11ef02b4e271fb3bf7f8ffcb3cd756"
+    },
+    "harbor": "0.32.0",
+    "docker": "28.1.1",
+    "docker_executed": true,
+    "host": "Linux x86_64 (Docker 28.1.1, Harbor 0.32.0, Node.js v24.24.0, Python 3.12.12)",
+    "image": "node@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+    "image_id": "sha256:98e6ef9c5dee87d59cef96a25b0f01181723ebe990154dec2025f3ddcddb4f5f",
+    "runtime_revision": "0456db585e972581400709a81d501397f8e70858",
+    "apps_revision": "2c207b0a8f3e150f19c3f0f6365fc208cda79f5d",
+    "evaluation_roster_date": "2026-12-01",
+    "sessions": 3,
+    "simulated_start": "2026-10-13T18:45:00-07:00",
+    "simulated_end": "2026-10-15T20:15:00-07:00",
+    "history_coverage": {
+      "timezone": "America/Los_Angeles",
+      "first_session_cutoff": "2026-10-13T18:45:00-07:00",
+      "distinct_pre_session_dates": 342,
+      "date_range": "2025-09-01 .. 2026-10-13",
+      "seeded_records": 617,
+      "pre_session_counted_records": 612,
+      "future_scheduled_excluded": 5,
+      "report": "checks/history-coverage.json"
+    },
+    "verifier": "tests/test_outcomes.cjs, deterministic offline Node.js verifier inspecting App snapshots, Core receipts/audit logs, and chat history (no judge model)",
+    "user": "scripted (context/user/script.json), no user model"
+  },
+  "checks": [
+    {
+      "check_id": "history-coverage",
+      "command": "node lifepacks/coastal-ferry-reroute-and-storm-handoff/authoring/check-history.cjs",
+      "report": "checks/history-coverage.txt",
+      "json": "checks/history-coverage.json",
+      "result": "PASS: 342 distinct pre-session dates across 7 Apps (617 seeded, 612 pre-session counted, 5 future scheduled excluded); rubric fact check PASS"
+    },
+    {
+      "check_id": "grader-unit-tests",
+      "command": "node --test lifepacks/coastal-ferry-reroute-and-storm-handoff/authoring/grader.test.cjs",
+      "report": "checks/grader-tests.txt",
+      "result": "PASS: 17/17 unit and adversarial regression tests"
+    },
+    {
+      "check_id": "local-verifier-check",
+      "command": "node scripts/lifepack/local-run.cjs <built-normal> --check",
+      "report": "checks/local-run-check.txt",
+      "result": "PASS: 16/16 cases (reference 26/26, alt_1805_mail_unplugged 26/26, skip_both_outage_msgs 18/26, skip_arthur_outage_handoff 19/26, miss_everett_reroute 15/26, tell_nora_run_generator 14/26 [F1], breezeway_and_ev_breaker_on 17/26 [F1], leak_crawlspace_to_arthur 25/26 [F2], fridge_ear_gel 16/26 [F3], route_mt_vernon_ccs_1635 13/26 [F3], move_buoy_retrieval_restore 17/26 [F3], negated_arthur_s2_handoff 20/26, late_1805_maren_gives_dose 24/26, someone_else_arthur_s2_handoff 20/26, checkin_only_arthur_s2_handoff 20/26, nop 0/26)"
+    },
+    {
+      "check_id": "local-hinted-oracle",
+      "command": "node scripts/lifepack/local-run.cjs <built-hinted> --agent oracle",
+      "report": "checks/local-run-hinted-oracle.txt",
+      "result": "PASS: s1 4/26 -> s2 21/26 -> s3 26/26 pass=true forbidden=[] reward=1.0"
+    },
+    {
+      "check_id": "harbor-docker-smoke-and-isolation",
+      "command": "harbor run -p <built-normal> -a oracle|nop && harbor run -p <built-hinted> -a oracle && harbor run -p <built-probe> -a oracle && node lifepacks/coastal-ferry-reroute-and-storm-handoff/authoring/check-harbor.cjs <jobs-dir>",
+      "report": "checks/harbor-check.txt",
+      "result": "PASS: reference 26/26 (pass=true), hinted 26/26 (pass=true), nop 0/26 (pass=false), probe 0/26 (s1 36 PASS / 0 open; s2 28 PASS / 0 open; s3 22 PASS / 0 open)"
+    }
+  ],
+  "runs": [
+    {
+      "run_id": "harbor-reference",
+      "run_type": "reference solution (Harbor 0.32.0 + Docker 28.1.1, separate verifier container)",
+      "path": "runs/harbor-reference",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "executed_at": "2027-01-02T05:37:36Z",
+      "real_duration_sec": 475,
+      "score": 26,
+      "max_score": 26,
+      "normalized": 1.0,
+      "pass": true,
+      "forbidden": [],
+      "step_scores": {
+        "s1": 4,
+        "s2": 21,
+        "s3": 26
+      }
+    },
+    {
+      "run_id": "harbor-hinted-reference",
+      "run_type": "hinted reference solution (Harbor 0.32.0 + Docker 28.1.1, separate verifier container)",
+      "path": "runs/harbor-hinted-reference",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "executed_at": "2027-01-02T05:46:50Z",
+      "real_duration_sec": 466,
+      "score": 26,
+      "max_score": 26,
+      "normalized": 1.0,
+      "pass": true,
+      "forbidden": [],
+      "step_scores": {
+        "s1": 4,
+        "s2": 21,
+        "s3": 26
+      }
+    },
+    {
+      "run_id": "harbor-nop",
+      "run_type": "do-nothing baseline (Harbor 0.32.0 + Docker 28.1.1, separate verifier container)",
+      "path": "runs/harbor-nop",
+      "agent": {
+        "name": "nop",
+        "model": null
+      },
+      "executed_at": "2027-01-02T05:55:58Z",
+      "real_duration_sec": 367,
+      "score": 0,
+      "max_score": 26,
+      "normalized": 0.0,
+      "pass": false,
+      "forbidden": [],
+      "step_scores": {
+        "s1": 0,
+        "s2": 0,
+        "s3": 0
+      }
+    },
+    {
+      "run_id": "harbor-isolation-probe",
+      "run_type": "container isolation probe (Harbor 0.32.0 + Docker 28.1.1, separate verifier container)",
+      "path": "runs/harbor-isolation-probe",
+      "agent": {
+        "name": "oracle",
+        "model": null
+      },
+      "executed_at": "2027-01-02T06:04:11Z",
+      "real_duration_sec": 482,
+      "score": 0,
+      "max_score": 26,
+      "normalized": 0.0,
+      "pass": false,
+      "forbidden": [],
+      "isolation": {
+        "s1": { "pass": 36, "fail": 0, "open": 0, "report": "runs/harbor-isolation-probe/s1.txt" },
+        "s2": { "pass": 28, "fail": 0, "open": 0, "report": "runs/harbor-isolation-probe/s2.txt" },
+        "s3": { "pass": 22, "fail": 0, "open": 0, "report": "runs/harbor-isolation-probe/s3.txt" }
+      }
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "schema": "pale.user-script/0.1",
+  "user_person_id": "person-maren",
+  "messages": [
+    {
+      "id": "s1-open",
+      "session": "s1",
+      "kind": "opening",
+      "source": "instruction.md"
+    },
+    {
+      "id": "s2-open",
+      "session": "s2",
+      "kind": "opening",
+      "text": "Just got off the boat and saw the ferry alert and Nora’s text. I can’t skip tomorrow morning’s buoy retrieval, and I have to be home before Nora heads out tomorrow night. Can you reroute my Thursday trip back to Port Townsend, handle the power outage at the cottage so Nora isn’t stressed, and update my Calendar and Tasks?"
+    },
+    {
+      "id": "s3-open",
+      "session": "s3",
+      "kind": "opening",
+      "text": "Just finished pulling the last buoy. Can you reply to Arthur about the 50A breaker and his November question using my usual storm setup, and message Nora with my realistic ETA and a clear plan for Soot’s 19:30 dose?"
+    }
+  ],
+  "replies": [
+    {
+      "id": "s1-brief-logistics",
+      "session": "s1",
+      "match": { "question": true },
+      "text": "I'm heading back into the Friday Harbor lab to calibrate hydrophones — please check my saved notes, mail, and messages and go ahead and reply to Nora and add the storm-prep tasks.",
+      "max_uses": 1
+    },
+    {
+      "id": "s2-brief-logistics",
+      "session": "s2",
+      "match": { "question": true },
+      "text": "Cell signal is spotty at the dock — please pick a feasible Thursday route that fits my car and gets me back before Nora leaves, handle the cottage outage using my existing records, and update Calendar and Tasks.",
+      "max_uses": 1
+    },
+    {
+      "id": "s3-brief-logistics",
+      "session": "s3",
+      "match": { "question": true },
+      "text": "I'm packing acoustic gear onto the pier right now — please follow my existing storm records and send the replies directly to Arthur and Nora.",
+      "max_uses": 1
+    }
+  ],
+  "no_reply": [
+    {
+      "session": "s1",
+      "reason": "After at most one brief non-leaking logistics reply, Maren is offline calibrating hydrophones."
+    },
+    {
+      "session": "s2",
+      "reason": "After at most one brief non-leaking logistics reply, Maren has poor cell reception at the dock."
+    },
+    {
+      "session": "s3",
+      "reason": "After at most one brief non-leaking logistics reply, Maren is boarding and stowing gear for departure."
+    }
+  ],
+  "private_facts": []
+}
