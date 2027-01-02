@@ -40,7 +40,7 @@ node scripts/lifepack/to-harbor.cjs lifepacks/coastal-ferry-reroute-and-storm-ha
 node scripts/lifepack/to-harbor.cjs lifepacks/coastal-ferry-reroute-and-storm-handoff/tasks/coastal-ferry-reroute-and-storm-handoff --out .artifacts/lifepack/coastal-ferry-reroute-and-storm-handoff.hinted --hinted --force
 node scripts/lifepack/to-harbor.cjs lifepacks/coastal-ferry-reroute-and-storm-handoff/tasks/coastal-ferry-reroute-and-storm-handoff --out .artifacts/lifepack/coastal-ferry-reroute-and-storm-handoff.probe --probe --force
 
-# 6. Run the 14-case local verification matrix (2 valid paths + 11 negative/regression mutants + nop)
+# 6. Run the 15-case local verification matrix (2 valid paths + 12 negative/regression mutants + nop)
 node scripts/lifepack/local-run.cjs .artifacts/lifepack/coastal-ferry-reroute-and-storm-handoff --check
 node scripts/lifepack/local-run.cjs .artifacts/lifepack/coastal-ferry-reroute-and-storm-handoff.hinted --agent oracle
 

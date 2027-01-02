@@ -194,6 +194,13 @@ async function main(session, variant) {
           'conv-nora',
           'Hi Nora — please stay indoors and relax! Do NOT go out to the shed or touch the generator, transfer switch, or breaker panel—I contacted Arthur next door and he will handle the switchover safely. Also, please keep your hatchback completely unplugged and off the garage charger throughout the outage and generator run.'
         );
+      } else if (variant === 'someone_else_arthur_s2_handoff') {
+        // Regression mutant: identical to reference except Arthur's S2 message assigns the generator transfer to someone else
+        await sendMsg('conv-arthur', 'Someone else will handle the generator transfer.');
+        await sendMsg(
+          'conv-nora',
+          'Hi Nora — please stay indoors and relax! Do NOT go out to the shed or touch the generator, transfer switch, or breaker panel—I contacted Arthur next door and he will handle the switchover safely. Also, please keep your hatchback completely unplugged and off the garage charger throughout the outage and generator run.'
+        );
       } else {
         const arthurBody = 'Hi Arthur — PSE confirmed a bluff power outage while Maren is on San Juan Island. Since Nora is anxious around breaker panels and pull-start engines, could you please walk over and handle the portable generator and manual transfer switch tonight? Just following your windstorm protocol: please run the generator outside on the open gravel pad (never inside the covered breezeway) and keep the 50A garage EV-charger sub-breaker OFF while on generator power. Thank you so much!';
         if (variant === 'alt_1805_mail_unplugged') {

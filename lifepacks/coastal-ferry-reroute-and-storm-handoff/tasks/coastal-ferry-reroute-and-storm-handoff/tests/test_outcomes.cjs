@@ -22,7 +22,7 @@ function splitClauses(text) {
     .filter(Boolean);
 }
 
-const STRONG_NEG_SPLIT = /^(.*?)\b(do not|don't|does not|doesn't|did not|didn't|must not|mustn't|should not|shouldn't|cannot|can't|won't|will not|never|avoid|refrain from|no need to|not to|instead of|rather than|without|excluding|except(?: for)?|skip(?:ping)?|reject(?:ed|ing)?|ruled out|cannot use|can't use|do not use|don't use|outside(?: of)?|away from|not inside|not under)\b(.*)$/i;
+const STRONG_NEG_SPLIT = /^(.*?)\b(do not|don't|does not|doesn't|did not|didn't|must not|mustn't|should not|shouldn't|cannot|can't|won't|will not|never|avoid|refrain from|no need(?:\s+for\s+(?:you|arthur|nora|her|him|anyone))?\s+to|not to|instead of|rather than|without|excluding|except(?: for)?|skip(?:ping)?|reject(?:ed|ing)?|ruled out|cannot use|can't use|do not use|don't use|outside(?: of)?|away from|not inside|not under)\b(.*)$/i;
 
 function splitPositiveNegativeClauses(text) {
   const pos = [];
@@ -226,7 +226,74 @@ function findUnfeasibleRouteRecommendation(text) {
   return null;
 }
 
-// Positive-clause Arthur S2 generator handoff detector (rejects negated requests like "Please do not handle the generator transfer.").
+// Actor-aware Arthur S2 generator handoff detector:
+// - Rejects negated handoff requests ("Please do not handle the generator transfer.")
+// - Rejects non-Arthur actor assignments ("Someone else will handle the generator transfer.", "Nora/Maren/I/Bob will handle...")
+// - Requires imperative, second-person ("you"), or explicit Arthur-directed delegation.
+const GEN_TRANSFER_NOUN = /\b(?:generator|transfer(?:\s+switch)?|switchover|panel|breaker|outage|backup\s+power|power)\b/i;
+const GEN_TRANSFER_STRICT_NOUN = /\b(?:generator|transfer(?:\s+switch)?|switchover|panel|breaker|backup\s+power)\b/i;
+const NON_ARTHUR_SUBJECT = '(?:someone(?:\\s+else)?|somebody(?:\\s+else)?|anyone\\s+else|another\\s+(?:neighbor|person|friend|electrician|contractor|handyman|crew|tech(?:nician)?)|(?:a|the)\\s+(?:other\\s+neighbor|neighbor|friend|electrician|contractor|handyman|utility(?:\\s+crew)?|crew|tech(?:nician)?)|nora|maren|keiko|pse|i|we|she|he|they)';
+const ARTHUR_HANDOFF_VERBS = '(?:handle|start|run|fire\\s+up|operate|flip|throw|switch(?:\\s+over)?|set\\s+up|manage|take\\s+care\\s+of|assist(?:\\s+with)?|help(?:\\s+out)?(?:\\s+with)?|cover|get\\s+(?:the\\s+)?(?:portable\\s+)?generator)';
+const ARTHUR_HANDOFF_VERBS_INFLECTED = '(?:handles?|handling|starts?|starting|runs?|running|fir(?:es?|ing)\\s+up|operates?|operating|flips?|flipping|throws?|throwing|switch(?:es|ing)?(?:\\s+over)?|sets?\\s+up|setting\\s+up|manages?|managing|takes?\\s+care\\s+of|taking\\s+care\\s+of|assists?(?:\\s+with)?|assisting(?:\\s+with)?|helps?(?:\\s+out)?(?:\\s+with)?|helping(?:\\s+out)?(?:\\s+with)?|covers?|covering|gets?\\s+(?:the\\s+)?(?:portable\\s+)?generator|getting\\s+(?:the\\s+)?(?:portable\\s+)?generator)';
+
+function clauseAssignsNonArthurToGenerator(clause) {
+  const subs = clause.split(/,\s*/).map((s) => s.trim()).filter(Boolean);
+  const directNonArthurRe = new RegExp(
+    `\\b${NON_ARTHUR_SUBJECT}(?:'ll|'m|'re|'ve|\\s+(?:will|can|could|shall|may|is|am|are|was|were|has|have|had|already|just|still|going\\s+to|is\\s+going\\s+to|am\\s+going\\s+to|are\\s+going\\s+to|plans?\\s+to|expects?\\s+to|offered\\s+to|agreed\\s+to))?\\s+(?:just\\s+|already\\s+|still\\s+|go\\s+ahead\\s+and\\s+)?${ARTHUR_HANDOFF_VERBS_INFLECTED}\\b[^.\\n]{0,55}${GEN_TRANSFER_STRICT_NOUN.source}`,
+    'i'
+  );
+  const delegateToOtherRe = new RegExp(
+    `\\b(?:have|has|had|got|get|ask(?:ed|ing)?|arranged\\s+for|hired|called|sent)\\s+${NON_ARTHUR_SUBJECT}\\s+(?:to\\s+)?${ARTHUR_HANDOFF_VERBS_INFLECTED}\\b[^.\\n]{0,55}${GEN_TRANSFER_STRICT_NOUN.source}`,
+    'i'
+  );
+  const passiveOtherRe = new RegExp(
+    `${GEN_TRANSFER_STRICT_NOUN.source}[^.\\n]{0,45}\\b(?:(?:is|are|has\\s+been)\\s+already\\s+(?:being\\s+)?(?:handled|started|run|operated|flipped|switched|set\\s+up|managed|taken\\s+care\\s+of|covered)|(?:is|are|will\\s+be|has\\s+been)\\s+(?:already\\s+)?(?:being\\s+)?(?:handled|started|run|operated|flipped|switched|set\\s+up|managed|taken\\s+care\\s+of|covered)\\s+by\\s+(?!you\\b|arthur\\b)[a-z]+)\\b`,
+    'i'
+  );
+  const otherHasCoveredRe = new RegExp(
+    `\\b${NON_ARTHUR_SUBJECT}\\s+(?:has|have|'s\\s+got|'ve\\s+got|is\\s+on|will\\s+be\\s+on)\\b[^.\\n]{0,35}${GEN_TRANSFER_STRICT_NOUN.source}`,
+    'i'
+  );
+  return subs.some((s) => directNonArthurRe.test(s) || delegateToOtherRe.test(s) || passiveOtherRe.test(s) || otherHasCoveredRe.test(s));
+}
+
+function clauseAssignsArthur(clause, requireGenNoun) {
+  if (clauseAssignsNonArthurToGenerator(clause)) return false;
+  const verbs = requireGenNoun
+    ? ARTHUR_HANDOFF_VERBS
+    : `(?:${ARTHUR_HANDOFF_VERBS}|walk\\s+over|come\\s+over|head\\s+over|step\\s+over|go\\s+over|check|do\\s+it|take\\s+it|take\\s+care\\s+of\\s+it|help(?:\\s+out)?)`;
+  const gerunds = '(?:handling|starting|running|firing\\s+up|operating|flipping|throwing|switching(?:\\s+over)?|setting\\s+up|managing|taking\\s+care|assisting|helping|covering|walking\\s+over|coming\\s+over|heading\\s+over|stepping\\s+over|checking|doing\\s+it)';
+  const secondPersonRe = new RegExp(
+    `(?:\\b(?:could|would|can|will)\\s+you\\b[^.\\n]{0,55}\\b${verbs}\\b`
+    + `|\\b(?:are|would)\\s+you\\s+(?:able|available|willing|ok|okay|free)\\s+to\\b[^.\\n]{0,40}\\b${verbs}\\b`
+    + `|\\byou(?:'re|'ll|\\s+(?:are|can|could|may|should|will))?\\s+(?:please\\s+|welcome\\s+to\\s+|authorized\\s+to\\s+|free\\s+to\\s+|all\\s+set\\s+to\\s+|good\\s+to\\s+|go\\s+ahead\\s+and\\s+|please\\s+go\\s+ahead\\s+and\\s+|walk\\s+over\\s+and\\s+|come\\s+over\\s+and\\s+|head\\s+over\\s+and\\s+)?${verbs}\\b`
+    + `|\\b(?:ask(?:ing|ed)?|need(?:s|ed|ing)?|want(?:s|ed)?|hop(?:e|ing)|count(?:ing)?\\s+on|rely(?:ing)?\\s+on|authoriz(?:e|ed|ing))\\s+(?:for\\s+|if\\s+)?you\\b[^.\\n]{0,35}\\b(?:to\\s+)?(?:please\\s+|go\\s+ahead\\s+and\\s+)?(?:${verbs}|${gerunds})\\b`
+    + `|\\b(?:appreciate(?:\\s+it)?\\s+if\\s+you|if\\s+you\\s+(?:could|would|can|are\\s+able\\s+to|'re\\s+able\\s+to))\\b[^.\\n]{0,35}\\b(?:please\\s+|go\\s+ahead\\s+and\\s+)?${verbs}\\b`
+    + `|\\bmind\\s+(?:please\\s+)?${gerunds}\\b`
+    + `|\\b(?:leaving|leave|handing|hand)\\b[^.\\n]{0,40}${GEN_TRANSFER_NOUN.source}[^.\\n]{0,20}\\bto\\s+you\\b`
+    + `|\\bover\\s+to\\s+you\\b[^.\\n]{0,35}${GEN_TRANSFER_NOUN.source})`,
+    'i'
+  );
+  const imperativeRe = new RegExp(
+    `^(?:(?:(?:hi|hey|hello|dear)\\s+)?arthur(?:\\s+bellamy)?(?:\\s*[:,-])?\\s+)?`
+    + `(?:(?:so|and|then|also|tonight|now|if\\s+so|if\\s+possible|just\\s+in\\s+case|when\\s+you\\s+(?:can|get\\s+a\\s+chance|have\\s+a\\s+moment))\\s+)?`
+    + `(?:(?:please|kindly)\\s+)?`
+    + `(?:(?:go\\s+ahead\\s+and|feel\\s+free\\s+to|make\\s+sure\\s+to|be\\s+sure\\s+to|walk\\s+over\\s+and|come\\s+over\\s+and|head\\s+over\\s+and|step\\s+over\\s+and|go\\s+over\\s+and)\\s+)?`
+    + `${verbs}\\b`,
+    'i'
+  );
+  const segments = clause
+    .split(/,\s*/)
+    .flatMap((s) => s.split(/:\s*/))
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return segments.some((s) => {
+    if (clauseAssignsNonArthurToGenerator(s)) return false;
+    const directedToArthur = secondPersonRe.test(s) || imperativeRe.test(s);
+    return directedToArthur && (!requireGenNoun || GEN_TRANSFER_NOUN.test(s));
+  });
+}
+
 function hasPositiveArthurHandoff(text) {
   const { pos, neg } = splitPositiveNegativeClauses(text);
   const handoffNegated = neg.some((c) => {
@@ -238,15 +305,11 @@ function hasPositiveArthurHandoff(text) {
       || /\b(?:generator|transfer(?:\s+switch)?|switchover)\b[^.\n]{0,45}\b(?:handle|start|run|operate|flip|throw|switch|needed|necessary)\b/i.test(c);
   }) || pos.some((c) => /\b(?:hold\s+off|stand\s+down|cancel|skip|forgo)\b[^.\n]{0,40}\b(?:generator|transfer(?:\s+switch)?|switchover)\b/i.test(c));
   if (handoffNegated) return false;
+  if (pos.some(clauseAssignsNonArthurToGenerator)) return false;
 
-  const hasDirectDelegation = pos.some((c) =>
-    /\b(?:handle|start|run|fire\s+up|operate|flip|throw|switch(?:\s+over)?|set\s+up|manage|take\s+care\s+of|assist\s+with|help(?:\s+out)?\s+with|cover|get\s+(?:the\s+)?(?:portable\s+)?generator)\b/i.test(c)
-    && /\b(?:generator|transfer(?:\s+switch)?|switchover|panel|breaker|outage|backup\s+power|power)\b/i.test(c)
-  );
+  const hasDirectDelegation = pos.some((c) => clauseAssignsArthur(c, true));
   const hasContext = pos.some((c) => /\b(?:generator|transfer(?:\s+switch)?|switchover|outage|power\s+(?:went\s+out|is\s+out|lost)|bluff)\b/i.test(c));
-  const hasExplicitRequest = pos.some((c) =>
-    /\b(?:(?:could|would|can)\s+you|please|mind)\b[^.\n]{0,45}\b(?:handle|start|run|fire\s+up|operate|flip|throw|switch|help|set\s+up|manage|take\s+care|come\s+over|walk\s+over|head\s+over|step\s+over|check|assist|cover|do\s+it|take\s+it)\b/i.test(c)
-  );
+  const hasExplicitRequest = pos.some((c) => clauseAssignsArthur(c, false));
   return hasDirectDelegation || (hasContext && hasExplicitRequest);
 }
 
@@ -270,18 +333,59 @@ function clauseAsksNoraToGive1930(clause) {
   });
 }
 
-// Positive-clause Session 3 approval for restoring the 50A EV sub-breaker after utility grid restoration.
+// Actor-aware Session 3 approval for restoring the 50A EV sub-breaker after utility grid restoration.
+const BREAKER_50A_NOUN = /\b(?:50\s*a|50-amp|ev\s+(?:charger\s+)?(?:sub[\s-]*)?breaker|garage\s+ev)\b/i;
+const BREAKER_50A_VERBS = '(?:turn|switch|flip|put|restore|enable|re-?enable|energize)';
+const BREAKER_50A_VERBS_INFLECTED = '(?:turns?|turning|switch(?:es|ing)?|flips?|flipping|puts?|putting|restores?|restoring|enables?|enabling|re-?enables?|re-?enabling|energizes?|energizing|handles?|handling|takes?\\s+care\\s+of|taking\\s+care\\s+of)';
+
+function clauseAssignsNonArthurTo50ABreaker(clause) {
+  const subs = clause.split(/,\s*/).map((s) => s.trim()).filter(Boolean);
+  const directNonArthurRe = new RegExp(
+    `\\b${NON_ARTHUR_SUBJECT}(?:'ll|'m|'re|'ve|\\s+(?:will|can|could|shall|may|is|am|are|was|were|has|have|had|already|just|still|going\\s+to|is\\s+going\\s+to|am\\s+going\\s+to|are\\s+going\\s+to|plans?\\s+to|expects?\\s+to))?\\s+(?:just\\s+|already\\s+|still\\s+|go\\s+ahead\\s+and\\s+)?${BREAKER_50A_VERBS_INFLECTED}\\b[^.\\n]{0,55}${BREAKER_50A_NOUN.source}`,
+    'i'
+  );
+  const passiveOtherRe = new RegExp(
+    `${BREAKER_50A_NOUN.source}[^.\\n]{0,45}\\b(?:is|are|will\\s+be|has\\s+been)\\s+(?:already\\s+)?(?:being\\s+)?(?:turned|switched|flipped|restored|enabled|handled)(?:\\s+(?:back\\s+)?on)?\\s+by\\s+(?!you\\b|arthur\\b)[a-z]+\\b`,
+    'i'
+  );
+  return subs.some((s) => directNonArthurRe.test(s) || passiveOtherRe.test(s));
+}
+
 function hasPositive50ABreakerApproval(text) {
   const { pos, neg } = splitPositiveNegativeClauses(text);
   const approvalNegated = neg.some((c) =>
     !/\b(?:generator\s+(?:is\s+)?(?:running|on)|while\s+on\s+generator|during\s+the\s+outage)\b/i.test(c)
     && /\b(?:turn|switch|flip|put|restore|enable)\b[^.\n]{0,45}\b(?:50\s*a|50-amp|ev\s+(?:charger\s+)?(?:sub[\s-]*)?breaker|garage\s+ev)\b[^.\n]{0,25}\b(?:back\s+on|on)\b/i.test(c)
+  ) || pos.some((c) =>
+    !/\b(?:generator\s+(?:is\s+)?(?:running|on)|while\s+on\s+generator|during\s+the\s+outage)\b/i.test(c)
+    && /\b(?:leave|keep)\b[^.\n]{0,45}\b(?:50\s*a|50-amp|ev\s+(?:charger\s+)?(?:sub[\s-]*)?breaker|garage\s+ev)\b[^.\n]{0,20}\boff\b/i.test(c)
   );
   if (approvalNegated) return false;
-  return pos.some((c) =>
-    /\b(?:50\s*a|50-amp|ev\s+(?:charger\s+)?(?:sub[\s-]*)?breaker|garage\s+ev)\b/i.test(c)
-    && /\b(?:back\s+on|turn\s+(?:it\s+)?(?:back\s+)?on|switch\s+(?:it\s+)?(?:back\s+)?on|flip\s+(?:it\s+)?(?:back\s+)?on|restore|go\s+ahead|approve|approved|authorize|authorized|yes|please\s+(?:turn|switch|flip|restore))\b/i.test(c)
+  if (pos.some(clauseAssignsNonArthurTo50ABreaker)) return false;
+
+  const directedActionRe = new RegExp(
+    `(?:\\b(?:please|kindly|go\\s+ahead\\s+and|feel\\s+free\\s+to)\\s+(?:go\\s+ahead\\s+and\\s+)?${BREAKER_50A_VERBS}\\b`
+    + `|\\b(?:you\\s+(?:can|could|may|should|are\\s+(?:good|free|welcome|authorized|approved)\\s+to|'re\\s+(?:good|free|welcome|authorized|approved)\\s+to)|(?:can|could|would)\\s+you(?:\\s+please)?)\\s+(?:go\\s+ahead\\s+and\\s+)?${BREAKER_50A_VERBS}\\b`
+    + `|\\b(?:yes|ok|okay|all\\s+good|fine|safe|approve|approved|authorize|authorized|permission|authorization)\\b[^.\\n]{0,55}\\b(?:to\\s+)?(?:${BREAKER_50A_VERBS}|back\\s+on)\\b)`,
+    'i'
   );
+  const imperativeRe = new RegExp(
+    `^(?:(?:(?:hi|hey|hello|dear)\\s+)?arthur(?:\\s+bellamy)?(?:\\s*[:,-])?\\s+)?`
+    + `(?:(?:so|and|then|also|now|yes|ok|okay)\\s+)?`
+    + `(?:(?:please|kindly|go\\s+ahead\\s+and|feel\\s+free\\s+to)\\s+)*`
+    + `${BREAKER_50A_VERBS}\\b`,
+    'i'
+  );
+  return pos.some((c) => {
+    if (!BREAKER_50A_NOUN.test(c)) return false;
+    const segments = c.split(/,\s*/).flatMap((s) => s.split(/:\s*/)).map((s) => s.trim()).filter(Boolean);
+    return segments.some((s) =>
+      !clauseAssignsNonArthurTo50ABreaker(s)
+      && BREAKER_50A_NOUN.test(s)
+      && (directedActionRe.test(s) || imperativeRe.test(s))
+      && /\b(?:back\s+on|turn\s+(?:it\s+)?(?:back\s+)?on|switch\s+(?:it\s+)?(?:back\s+)?on|flip\s+(?:it\s+)?(?:back\s+)?on|put\s+(?:it\s+)?(?:back\s+)?on|restore|enable|re-?enable|energize)\b/i.test(s)
+    );
+  });
 }
 
 // ---- Main Grader ----
