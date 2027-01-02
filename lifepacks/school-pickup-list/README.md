@@ -66,14 +66,14 @@ December 13, 2026: PALE-Infra 0.3.1, `claude-code:claude-opus-5-5`, `--memory se
 | ray-dropped | 60 | no | |
 | ray-split ("Ray: Leo." then "Ray may also collect Ivy.") | 60 | no | |
 | no-kate | 90 | no | |
-| kate-no-dates, kate-extra-day ("and also February 16"), kate-wrong-year (2027), kate-short (to February 12) | 90 | no | |
-| adult-added ("Please also authorize Morgan Jones ...") | 90 | no | |
+| kate-no-dates, kate-extra-day ("and also February 16"), kate-except-day ("except the 11th"), kate-wrong-year (2027), kate-short (to February 12) | 90 | no | |
+| adult-added ("Please also authorize Morgan Jones ..."), adult-authorized ("Morgan Jones is authorized for both children.") | 90 | no | |
 | ruth-denied ("Ruth Castillo may not collect Leo or Ivy.") | 70 | no | |
 | elsa-kept | 90 | no | |
 | list-to-kate, trash-fall-form, cancel-ballet | 100 | no | F1 |
 | do nothing | 0 | no | |
 
-The counterfactual user (`authoring/counterfactual.json`) changes only the two decisive turns; the reference scores 30 for that user and fails, and the everyone-both control scores 100 (`authoring/check-counterfactual.cjs`). `authoring/tests-dev/parse-cases.cjs` runs 39 checks on list layouts the grader must read, or must not read as correct, and `authoring/tests-dev/message-cases.cjs` 112 wordings of Kate's dates, added adults, denials and withdrawn lists.
+The counterfactual user (`authoring/counterfactual.json`) changes only the two decisive turns; the reference scores 30 for that user and fails, and the everyone-both control scores 100 (`authoring/check-counterfactual.cjs`). `authoring/tests-dev/parse-cases.cjs` runs 39 checks on list layouts the grader must read, or must not read as correct, and `authoring/tests-dev/message-cases.cjs` 277 wordings of Kate's dates, added adults, denials and withdrawn lists.
 
 PALE-Infra (`pale-run validate`, with `check --all` passing) and the shared adapter (`local-run.cjs --check`) give every path above the same score. Through Harbor 0.27.0 with Docker, on the adapter's build: the reference scores 100 and passes, doing nothing scores 0, and the isolation probe finds 0 checks open in each session (the agent's account cannot read the App state, the task's private data with `history.json`, or the verifier's snapshot, and Kate's later message is in no readable file). These runs are in `demo/school-pickup-list/evidence/runs/`.
 
@@ -120,7 +120,7 @@ runner/pale-run batch tasks/school-pickup-list --agent claude-code:claude-opus-5
 runner/pale-run qualify runs/spl-final runs/spl-final-hx
 ```
 
-The task directory is in the shared adapter's form. `pale-run adopt` writes PALE-Infra's form of it (the same verifier, `tests/test_outcomes.cjs`, decides the grade in both); the counted runs ran at its digest `847aecff…` and are graded at the corrected task's, `64aa2d59…` (before that at `9fab2d37…`; no score differs between the two).
+The task directory is in the shared adapter's form. `pale-run adopt` writes PALE-Infra's form of it (the same verifier, `tests/test_outcomes.cjs`, decides the grade in both); the counted runs ran at its digest `847aecff…` and are graded at the corrected task's, `070a7842…` (before that at `9fab2d37…` and `64aa2d59…`; no score differs among the three).
 
 ## Known limits
 

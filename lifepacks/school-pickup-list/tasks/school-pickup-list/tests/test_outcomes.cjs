@@ -205,6 +205,10 @@ function parseList(text, P) {
     block = { persons: [], text: line };
     let lastPersons = [];
     for (const seg of segments(line)) {
+      // "This replaces the fall list, which had Ray down for both children." describes an old list.
+      if (/\b(?:list|form|one|version|message)\b[^.;:]*\b(?:which|that|where)\s+(?:still\s+)?(?:had|listed|gave|showed|named|included)\b/i.test(seg)) continue;
+      // "Ivy needs a booster seat, which Ray and Tom do not have." gives a reason, not an entry.
+      if (/\b(?:needs?|rides?|uses?|requires?|has|have)\b[^.;:]*\bseats?\b/i.test(seg) && !/:|\bonly\b|\b(?:may|can|cannot|authori[sz]\w*|allowed|permission|collect\w*|pick\w*|take|releas\w*)\b|n't\b/i.test(seg)) continue;
       const ms = mentions(seg, P);
       const toks = tokens(seg, P);
       if (setStatement(seg, ms, toks)) { lastPersons = []; continue; }
@@ -262,12 +266,27 @@ function parseList(text, P) {
 // "authorize X to collect ..."), as an entry of the list ("- X (friend): Leo and Ivy"), or beside a listed adult.
 const PICKUP = '(?:collect|pick(?:ing)?[\\s-]*up|take|get|fetch)';
 const MODAL = `(?:may|can|could|will|would|(?:is|are)(?:\\s+(?:also|now))?\\s+(?:allowed|authori[sz]ed|permitted|able|cleared|approved|welcome|ok|okay)|has\\s+(?:my\\s+|our\\s+)?permission)`;
+const ABOUT = /\b(?:both|children|kids|them|pick[\s-]?up|collect\w*|authori[sz]\w*|permission|approved|cleared|allowed|list)\b/i;
+const SCHOOL = /\b(?:teacher|principal|nurse|doctor|dentist|pediatrician|counselor)\b/i;
+const FULL_NAME = /\b(?:(?:Dr|Mr|Mrs|Ms)\.?\s+[A-Z][\w'-]+|[A-Z][\w'-]+(?:\s+[A-Z][\w'-]*){1,3})/g;
+const LEAD = /^(?:(?:When|If|While|Since|Because|Starting|Until|Once|Though|Although|Unless|During|After|Before|Like|Unlike|Besides|Including|Call|Text|Ask|Contact|See|Add|Adding|Please|Also|Plus|And|With|For|As|But|Or|Only|Both|Let|Accept|Authorize|Include|Our|My)\s+)+/;
+const STRONG = /\b(?:authori[sz]|permi(?:tted|ssion)|approv|clear|allowed)/i;
+const GRANTED = `(?:(?!(?:has|have)\\s+(?:(?:also|now|already|both)\\s+)*(?:authori[sz]ed|approved|allowed|permitted|cleared)\\b)(?:is|are|'s|'re|be|gets?|has|have|remains?|stays?)(?:\\s+(?:also|now|both|hereby|fully|already|another|an?|the|my|our|your|full|too|as|well|been|given|granted|one|of))*\\s+(?:authori[sz]ed|authori[sz]ation|allowed|permitted|permission|approved|approval|cleared|clearance|okay|ok|fine|welcome|good to go|on (?:the|our|this|your) (?:pick[\\s-]?up )?list|(?:additional |extra |backup |alternate |emergency )?pick[\\s-]?up (?:person|adult|contact|rights?|permission|authorization|privileges)))`;
+const TO_SOMEONE = [
+  '\\b(?:go|goes|going|leave|leaves|ride|rides|walk|come)(?:\\s+home)?\\s+with\\s+([^.;:]*)',
+  '\\b(?:collected|picked\\s*up|taken(?:\\s+home)?|fetched|met)\\s+(?:\\w+\\s+){0,3}?by\\s+([^.;:]*)',
+  '\\b(?:released?|handed|hand|given)\\b[^.;:]{0,40}?\\bto\\s+([^.;:]*)',
+  '\\b(?:permission|authori[sz]ation|approval|consent|clearance|okay|ok)\\b(?:\\s+\\w+){0,3}?\\s+(?:for|to)\\s+(?!collect|pick|take)([^.;:]*)',
+  "\\b(?:put|enter|list|register|have|give|extend)\\s+(?!me\\b|us\\b)([^.;:]*?)(?=\\s+(?:on|for|to|as|down|permission|authori[sz]ation|approval|access|pick|collect|take|both|too)\\b|[.:;]|$)",
+];
 const RELATION = /\b(?:friends?|co-?workers?|colleagues?|babysitters?|nann(?:y|ies)|cousins?|brothers?|sisters?|husband|wife|partner|boyfriend|girlfriend|son|daughter|mother|father|mom|dad|grandfather|grandpa|nephew|niece|driver|teacher|coach|tutor|parents?|relatives?|roommate|family|someone|somebody|anyone|anybody|whoever|another (?:adult|person))\b/i;
 // Words that name no one: the listed adults and the family, their roles, and the words of a list or a permission.
 const KNOWN = new Set(('ruth ray tom nina kate elsa castillo ellis alvarez lindqvist claire mark brooks leo ivy pam whitfield maple grove elementary '
   + 'grandma grandmother nana uncle aunt neighbor neighbour sitter au pair former new after-school after school afterschool parent parents guardian guardians husband '
   + 'hi hello dear thanks thank you ms mrs mr and or also only just both each every everyone everybody all any other others adult adults person people listed above below list lists on the this that these those '
   + 'following who whom they them he she her him his their i me we us our my your it its is are be for of to in at as with please note so then too again still either one ones else more another '
+  + 'valentine valentines president presidents weekend holiday holidays break authorized-pickup photo id ids driver license phone number contact contacts emergency notes status permission permissions first last start end valid effective temporary permanent summary final complete current revised rule rules one two three second third regards best kind good morning afternoon many happy '
+  + 'a an booster boosters seat seats car cars form forms file files copy '
   + 'child children kid kids student students grade kindergarten name names relationship relation role date dates days day spring fall term year semester pickup pick-up pick up authorized authorised approved allowed '
   + 'monday tuesday wednesday thursday friday saturday sunday january february march april may june july august september october november december feb jan mon tue wed thu fri '
   + 'no not nobody none same rest otherwise always through until from week weeks that\'s front office school staff update updated addition change changes line entry information info following note').split(' '));
@@ -282,6 +301,7 @@ function otherAdults(text, P) {
     // "Ruth's sister": a relation of a listed adult, unless a listed adult is named with it ("Claire's sister Kate").
     const of = chunk.match(/[A-Za-z]+['\u2019]s\s+(.*)$/);
     if (of && RELATION.test(of[1]) && !listed(of[1])) return chunk;
+    if (/\b(?:another|one other|one more|any other|some other)\s+(?:parent|adult|person|neighbou?r|sitter|aunt|uncle|guardian)\b/i.test(chunk) && !listed(chunk)) return chunk;
     const rest = unknownWords(chunk);
     if (!rest.length || (listed(chunk) && !rest.some((w) => /^[A-Z]/.test(w)))) return null;
     return loose || rest.some((w) => /^[A-Z]/.test(w)) || RELATION.test(chunk) ? chunk : null;
@@ -302,6 +322,27 @@ function otherAdults(text, P) {
         const parts = chunks(m[1]);
         parts.forEach((c, k) => { if (k === parts.length - 1 || isName(c)) { const p = person(c, k === parts.length - 1); if (p) added.push(p); } });
       }
+      // Any other person named in a sentence about the children, pickup or the list.
+      if (toks.length || ABOUT.test(seg)) for (const m of bare.matchAll(FULL_NAME)) {
+        const name = m[0].replace(LEAD, '');
+        if (!unknownWords(name).length || (SCHOOL.test(bare) && !STRONG.test(bare) && !re(PICKUP).test(bare))) continue;
+        if (isName(name)) added.push(name);
+      }
+      // The same permission with no pickup verb ("X is authorized for both children", "X has our approval").
+      for (const m of bare.matchAll(re(`(?:^|[:;]|\\bthat\\b)([^:;]*?)(?:\\s+|(?='))${GRANTED}\\b([^.;]*)`, 'gi'))) {
+        const parts = chunks(m[1]);
+        const loose = STRONG.test(m[0]) && tokens(m[2], P).length > 0;
+        parts.forEach((c, k) => { if (k === parts.length - 1 || isName(c)) { const p = person(c, loose && k === parts.length - 1); if (p) added.push(p); } });
+      }
+      // The children as the subject ("both children may go home with X"), a permission given to someone, and a name
+      // with its children ("X for both children", "X: Leo and Ivy", "authorized for both children: X").
+      for (const source of TO_SOMEONE) for (const m of bare.matchAll(re(source, 'gi'))) for (const c of chunks(m[1])) { const p = person(c, false); if (p) added.push(p); }
+      if (toks.length) {
+        const lead = bare.replace(/^\s*(?:(?:and|also|plus|in addition|additionally|as well|one more|new|addition)\b[\s,:]*)+/i, '').match(/^\s*(.+?)(?:\s*[,:]\s*|\s+(?:-|\u2013|\u2014)\s*|\s+(?:for|gets|has|covers|as)\s+)/);
+        if (lead) for (const c of chunks(lead[1])) if (isName(c) && person(c, false)) added.push(c);
+      }
+      const colon = bare.match(/^([^:]*):\s*(.+)$/);
+      if (colon && /\b(?:authori[sz]|permission|permitted|allowed|approved|cleared|pick[\s-]?up|collect|may|can)/i.test(colon[1])) for (const c of chunks(colon[2])) if (isName(c) && person(c, false)) added.push(c);
       // The object of one.
       for (const m of bare.matchAll(/\b(?:add|authori[sz]e|include|allow|permit|approve|let|release\b[^.;:]{0,30}?\bto)\s+(?!me\b|us\b)(.*?)(?=\s+(?:to|for|as|on|for|too|pick|collect|take|both|from)\b|[.:;]|$)/gi)) for (const c of chunks(m[1])) { const p = person(c, false); if (p) added.push(p); }
       // An entry of the list, and a name beside a listed adult.
@@ -320,8 +361,14 @@ function otherAdults(text, P) {
 const MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
 const MONTH = '(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.?';
 const WEEKDAY = '(?:mon|tues?|wed(?:nes)?|thu(?:rs?)?|fri|satur|sat|sun)(?:day)?';
+const ORDINALS = ['ninth', 'tenth', 'eleventh', 'twelfth', 'thirteenth', 'fourteenth', 'fifteenth', 'sixteenth', 'seventeenth', 'eighteenth', 'nineteenth', 'twentieth'];
+// A day named outside the dates read: a date (masked as #), "the 11th", or a weekday.
+const DAY = `(?:#|(?:the\\s+)?\\d{1,2}\\b(?!\\s*(?:am\\b|pm\\b|:|/|boosters?|seats?|kids|children|days?|%))|(?:that\\s+|the\\s+)?${WEEKDAY}\\b|(?:the\\s+)?(?:mid-?week|middle|first day|last day))`;
+const LINK = '(?:\\s+(?:on|for|from|of|during|in|to|be|do|come|make|the|that|this|her|them|leo|ivy|and|both|children|kids|pick(?:ing)?|up|pick-?ups?|collect(?:ing)?|take|taking|get|here|there|available|allowed|authori[sz]ed|permitted|able|valid|included?|including|date|day|school)\\b)*';
+const EXCLUDE = '(?:except(?:ing|ed)?(?:\\s+for)?|with the exception of|exclud(?:e|es|ing)|apart from|aside from|other than|besides|minus|less|without|skip(?:s|ping)?|omit(?:s|ting)?|leav(?:e|es|ing) out|save for|barring|but(?:\\s+not)?|not|no|never|cannot|[a-z]+n\'t|unavailable|away|busy|gone|off|out)';
 function dateWindow(text, P) {
-  let s = String(text || '').toLowerCase().replace(/[\u2019]/g, "'").replace(/[\u2013\u2014]/g, '-').replace(/\b(\d{1,2})(?:st|nd|rd|th)\b/g, '$1')
+  let s = String(text || '').toLowerCase().replace(/[\u2019]/g, "'").replace(/[\u2013\u2014]/g, '-').replace(/\b(ninth|tenth|eleventh|twelfth|thirteenth|fourteenth|fifteenth|sixteenth|seventeenth|eighteenth|nineteenth|twentieth)\b/g, (w) => String(9 + ORDINALS.indexOf(w)))
+    .replace(/\b(\d{1,2})(?:st|nd|rd|th)\b/g, '$1')
     .replace(/\b20\d\d\s*-\s*(?:20)?\d\d\b(?![-/])/g, ' ') // a school year
     .replace(re(`\\b(?:sent|wrote|gave you|emailed|shared)\\b[^.;:\\n]{0,25}?\\b${WEEKDAY}\\b`, 'g'), ' ').replace(re(`\\b${WEEKDAY}'s (?:list|message|email|note)`, 'g'), ' ')
     .replace(re(`\\b${WEEKDAY}\\.?,?\\s+(?=(?:the\\s+)?(?:${MONTH}\\s*\\d|\\d{1,2}\\b))`, 'g'), '');
@@ -368,10 +415,13 @@ function dateWindow(text, P) {
   let rest = s;
   for (const [a, b] of spans) rest = rest.slice(0, a) + '#'.repeat(b - a) + rest.slice(b);
   for (const m of rest.matchAll(/\b(20\d\d)\b/g)) years.add(m[1]);
-  const more = `${P.kate_unlimited}|\\b(?:following|next) (?:week|month|day)|\\bagain (?:in|on)\\b|\\b(?:in|through|until|till) (?:jan|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\b|\\bwhenever\\b|\\bany (?:other )?(?:days?|dates?|times?|visits?)\\b|\\bother (?:days|dates|visits|times)\\b|\\bonwards?\\b|\\bbeyond\\b|\\b(?:weeks?|days?) after\\b|\\blater (?:visits?|dates?|days?)\\b|\\brest of\\b|\\bevery (?:visit|week|time)\\b|\\bas needed\\b|\\bthereafter\\b|\\buntil further notice\\b|\\bor (?:later|longer|after)\\b`;
+  const more = `${P.kate_unlimited}|\\b(?:and|plus|also|or)\\s+(?:[\\w']+\\s+){0,3}?(?:weekend|holiday|break)\\b|\\b(?:and|plus|also|or)\\s+(?:on\\s+)?(?:the\\s+)?${WEEKDAY}\\s+(?:after|following)\\b|\\b(?:following|next) (?:week|month|day)|\\bagain (?:in|on)\\b|\\b(?:in|through|until|till) (?:jan|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\b|\\bwhenever\\b|\\bany (?:other )?(?:days?|dates?|times?|visits?)\\b|\\bother (?:days|dates|visits|times)\\b|\\bonwards?\\b|\\bbeyond\\b|\\b(?:weeks?|days?) after\\b|\\blater (?:visits?|dates?|days?)\\b|\\brest of\\b|\\bevery (?:visit|week|time)\\b|\\bas needed\\b|\\bthereafter\\b|\\buntil further notice\\b|\\bor (?:later|longer|after)\\b`;
   rest = rest.replace(/\bany day (?:from |between |during |of |in )?(?=#|that week|those)/g, ' ');
-  const notOn = rest.match(/\b(?:not|except|excluding|other than|minus|without|skipping)\s+(?:on\s+|for\s+|from\s+|during\s+)?#/);
-  rest = rest.replace(re(`(?:\\b(?:not|no|never|nor|without|cannot)\\b|n't\\b)[^.;#\\n]{0,60}?(?:${more}|\\bbefore\\b|\\bafter\\b)(?:\\s+(?:or|nor|and)\\s+(?:after|before|later)\\b)?`, 'g'), ' ');
+// "not on any dates other than February 9 to 13" allows exactly those dates.
+  rest = rest.replace(/(?:\b(?:not|no|never|cannot|nobody|none)\b|n't\b)[^.;#\n]{0,70}?\b(?:other than|except(?: for| on)?|outside(?: of)?|besides|apart from)\b[^.;#\n\d]{0,20}#/g, ' #');
+  const notOn = rest.match(re(`\\b${EXCLUDE}${LINK}\\s+${DAY}`)) || rest.match(re(`${DAY}\\s*(?:\\(|,|-)?\\s*(?:(?:is|are|being|will be)\\s+)?(?:excluded|excepted|off\\b|out\\b|omitted|skipped|not\\b(?!\\s+(?:before|after|beyond|outside|a\\b|any|an\\b|the\\b|permanent|other|just|only|later|earlier|longer|on any|for any|open|ongoing|valid (?:before|after|beyond|outside)))|(?:is|are) not included|(?:do|does|did|will|would)(?:\\s+not|n't)\\s+(?:work|count|apply)|(?:she|kate|they)\\s+(?:may not|cannot|can not|will not|is not|[a-z]+n't|is (?:away|busy|out|gone|unavailable)))`))
+    || [...rest.matchAll(/\b(?:plus|also|and|or|then|again|as well as|along with|additionally|until|till|through|thru|to)\s+(?:(?:also|again|on|for|possibly|maybe|perhaps|probably)\s+)*the\s+(\d{1,2})\b(?!\s*(?:am\b|pm\b|:|\/))/g)].find((m) => ![...days].some((d) => d.endsWith(`-${+m[1]}`)));
+  rest = rest.replace(re(`(?:\\b(?:not|no|never|nor|without|cannot)\\b|n't\\b)[^.;#\\n]{0,60}?(?:${more}|\\bbefore\\b|\\bafter\\b)(?:\\s+(?:#|(?:the\\s+)?\\d{1,2}\\b))?(?:\\s+(?:or|nor|and)\\s+(?:after|before|later)\\b)?`, 'g'), ' ');
   rest = rest.replace(re(`\\b(?:mon(?:day)?\\s*(?:-|to|through|thru)\\s*fri(?:day)?|weekdays?)\\b`, 'g'), ' ');
   const weekday = rest.match(re(`\\b(?:mon|tues|wednes|thurs|fri|satur|sun)days\\b|\\b(?:except|excluding|not|but not|only|on|and)\\s+(?:on\\s+)?${WEEKDAY}\\b|\\b${WEEKDAY}\\s+only\\b`));
   const extra = rest.match(re(more));
