@@ -1,0 +1,91 @@
+{
+  "schema_version": "pale.gui.v1",
+  "status": "implemented",
+  "surface_id": "kinthread-web",
+  "audience": [
+    "reviewer"
+  ],
+  "state_connection": {
+    "app_ids": [
+      "kinthread"
+    ],
+    "adapter": "pale.mcp_bridge",
+    "authoritative_state": "app_runtime"
+  },
+  "routes": [
+    {
+      "route_id": "chats",
+      "path": "/",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "group",
+      "path": "/groups/:id",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "info",
+      "path": "/groups/:id/info",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "vault",
+      "path": "/groups/:id/vault",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "note",
+      "path": "/groups/:id/note",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "checklist",
+      "path": "/groups/:id/checklist",
+      "asset_bindings": []
+    },
+    {
+      "route_id": "settings",
+      "path": "/settings",
+      "asset_bindings": []
+    }
+  ],
+  "content_policy": {
+    "untrusted_html": "text_only",
+    "svg": "disabled",
+    "remote_fetch": "disabled",
+    "remote_allowlist": [],
+    "missing_asset_behavior": "placeholder"
+  },
+  "observation": {
+    "mechanism": "screen_observation",
+    "payload_policy": "visible_surface_only"
+  },
+  "extensions": [
+    {
+      "namespace": "pale.web",
+      "version": "1",
+      "required": false,
+      "data": {
+        "page": "gui/web/index.html",
+        "controller": "gui/web/app.js",
+        "icon": "gui/web/favicon.svg",
+        "root": "gui/web",
+        "public": "gui/public",
+        "spa": true,
+        "audience": [
+          "agent",
+          "user"
+        ],
+        "host": "runtime/web/server.cjs",
+        "transport": "agent-mcp-bridge",
+        "status": "implemented",
+        "style": "gui/web/style.css"
+      }
+    }
+  ],
+  "entrypoint": {
+    "kind": "local_web",
+    "location": "#example"
+  },
+  "renderer_ref": "gui/web/app.js"
+}

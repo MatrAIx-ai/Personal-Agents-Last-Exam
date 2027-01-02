@@ -1,0 +1,151 @@
+Kinthread layout comparison (gui-layout-compare)
+Measured on December 9, 2026, at 1440 x 900 and 1280 x 800.
+Kinthread side: commit 39108e94, three-group demo from node apps/kinthread/gui/demo.cjs
+  (synthetic Osei Family Care, Friday Table and Harbor School Parents groups).
+Browser: Google Chrome 156.0.8078.47, headless, through Python Playwright 1.65.3.
+Settle time: 1500 ms for Kinthread pages, 4000 ms (8000 ms for web.whatsapp.com) for public pages.
+
+RESULT: incomplete. No planned pair has a reference page, so no pair is scored and there
+is no average. Every WhatsApp Web page that Kinthread models sits behind a phone-linked
+account. No account was linked or created for this work, and no page was saved from
+anyone's private session. Each such pair is N/A with that reason. Every Kinthread page
+that can be reached was measured on its own side.
+
+A. Planned pairs
+
+Pair          Kinthread page (demo run)                         WhatsApp Web page                   Reference  Score
+chats         /                                                 Chat list, no chat open             N/A        N/A
+group         /groups/grp-osei-care                             Group chat with system lines        N/A        N/A
+info          /groups/grp-osei-care/info                        Group info drawer                   N/A        N/A
+member        /groups/grp-osei-care/info?member=person-mercy    Contact info from Group info        N/A        N/A
+vault         /groups/grp-osei-care/vault                       Group info, Media, links and docs  N/A        N/A
+note          /groups/grp-osei-care/note                        Group description editor            N/A        N/A
+settings      /settings                                         Settings, Account                   N/A        N/A
+checklist     /groups/grp-osei-care/checklist                   None                                N/A        N/A
+
+N/A reasons:
+  chats, group, info, member, vault, note, settings: the matching WhatsApp Web page needs a
+    signed-in account linked from a phone.
+  checklist: WhatsApp Web has no checklist page.
+
+B. Kinthread pages measured (reachable without any WhatsApp account)
+
+Page        1440 x 900                                             1280 x 800
+chats       2 columns, no side rail                                2 columns, no side rail
+group       2 columns, no side rail                                2 columns, no side rail
+info        2 columns, right drawer 418 px                         2 columns, right drawer 371 px
+member      2 columns, right drawer 418 px                         2 columns, right drawer 371 px
+vault       2 columns, right drawer 418 px                         2 columns, right drawer 371 px
+note        2 columns, right drawer 418 px                         2 columns, right drawer 371 px
+checklist   2 columns, right drawer 418 px                         2 columns, right drawer 371 px
+settings    2 columns, no side rail                                2 columns, no side rail
+Facts: candidate-1440x900/candidate.json and candidate-1280x800/candidate.json.
+Pictures: candidate-1440x900/shots-app/ and candidate-1280x800/shots-app/.
+Click states (remove confirmation, reveal refused, search with no match, empty vault) are
+not separate pages; the browser test captures them in ../../screens/.
+
+C. Public WhatsApp pages measured without sign-in (context only, not references)
+
+Page          URL
+webqr         https://web.whatsapp.com/ (loading screen, the QR code did not appear)
+home          https://www.whatsapp.com/
+download      https://www.whatsapp.com/download
+channels      https://www.whatsapp.com/channels
+communities   https://www.whatsapp.com/communities/learning/
+faqhome       https://faq.whatsapp.com/
+faqcreate     https://faq.whatsapp.com/3242937609289432/?cms_platform=web
+faqmembers    https://faq.whatsapp.com/841426356990637/?cms_platform=web
+
+Each cell is score, then structures both pages have / structures either page has.
+1440x900
+public page          chats       group        info      member       vault        note   checklist    settings
+webqr                - 0/4       - 0/4       - 0/5       - 0/5       - 0/5       - 0/5       - 0/5       - 0/4
+home              0.18 2/9    0.18 2/9   0.19 2/10   0.19 2/10   0.19 2/10   0.19 2/10   0.19 2/10    0.18 2/9
+download          0.22 2/6    0.23 2/6    0.17 2/7    0.17 2/7    0.17 2/7    0.17 2/7    0.17 2/7    0.19 2/6
+channels             - 2/6       - 2/6       - 2/7       - 2/7       - 2/7       - 2/7       - 2/7       - 2/6
+communities       0.34 4/9    0.35 4/9   0.32 4/10   0.32 4/10   0.32 4/10   0.32 4/10   0.32 4/10    0.31 4/9
+faqhome          0.12 2/13   0.13 2/13   0.14 3/13   0.14 3/13   0.14 3/13   0.14 3/13   0.14 3/13   0.13 2/13
+faqcreate         0.14 2/9    0.14 2/9    0.17 3/9    0.17 3/9    0.17 3/9    0.17 3/9    0.17 3/9    0.17 2/9
+faqmembers       0.13 2/12   0.13 2/12   0.15 3/12   0.15 3/12   0.15 3/12   0.15 3/12   0.15 3/12   0.14 2/12
+
+1280x800
+public page          chats       group        info      member       vault        note   checklist    settings
+webqr                - 0/4       - 0/4       - 0/5       - 0/5       - 0/5       - 0/5       - 0/5       - 0/4
+home              0.19 2/9    0.19 2/9   0.21 2/10   0.21 2/10   0.21 2/10   0.21 2/10   0.21 2/10    0.19 2/9
+download          0.61 4/6    0.61 4/6    0.55 4/7    0.55 4/7    0.55 4/7    0.55 4/7    0.55 4/7    0.55 4/6
+channels             - 2/6       - 2/6       - 2/7       - 2/7       - 2/7       - 2/7       - 2/7       - 2/6
+communities       0.39 4/9    0.39 4/9   0.37 4/10   0.37 4/10   0.37 4/10   0.37 4/10   0.37 4/10    0.36 4/9
+faqhome          0.11 2/13   0.11 2/13   0.10 3/13   0.10 3/13   0.10 3/13   0.10 3/13   0.10 3/13   0.10 2/13
+faqcreate         0.20 2/9    0.20 2/9    0.22 3/9    0.22 3/9    0.22 3/9    0.22 3/9    0.22 3/9    0.21 2/9
+faqmembers       0.12 2/12   0.11 2/12   0.12 3/12   0.12 3/12   0.12 3/12   0.12 3/12   0.12 3/12   0.11 2/12
+The public pages are marketing pages, Help Center pages and the WhatsApp Web loading screen.
+They are not the pages Kinthread models, so none of these cells is an accepted pair. The most
+structures any public page shares with a Kinthread page is 4 (whatsapp.com/communities and
+whatsapp.com/download). The 1280 x 800 download scores (0.55 to 0.61) come from a marketing
+page that shares a two-column body with Kinthread, so they say nothing about a chat list.
+Facts: public-reference-1440x900/reference.json and public-reference-1280x800/reference.json.
+
+D. layout_compare.py output, unchanged
+
+=================== Viewport 1440x900 ===================
+report: report-1440x900/index.html
+channels   unscored: missing candidate page
+chats   unscored: missing reference page
+checklist   unscored: missing reference page
+communities   unscored: missing candidate page
+download   unscored: missing candidate page
+faqcreate   unscored: missing candidate page
+faqhome   unscored: missing candidate page
+faqmembers   unscored: missing candidate page
+group   unscored: missing reference page
+home   unscored: missing candidate page
+info   unscored: missing reference page
+member   unscored: missing reference page
+note   unscored: missing reference page
+settings   unscored: missing reference page
+vault   unscored: missing reference page
+webqr   unscored: missing candidate page
+reference only (not compared): channels, communities, download, faqcreate, faqhome, faqmembers, home, webqr
+candidate only (not compared): chats, checklist, group, info, member, note, settings, vault
+average - over 0 page(s), pass mark 0.50  ->  incomplete
+=================== Viewport 1280x800 ===================
+report: report-1280x800/index.html
+channels   unscored: missing candidate page
+chats   unscored: missing reference page
+checklist   unscored: missing reference page
+communities   unscored: missing candidate page
+download   unscored: missing candidate page
+faqcreate   unscored: missing candidate page
+faqhome   unscored: missing candidate page
+faqmembers   unscored: missing candidate page
+group   unscored: missing reference page
+home   unscored: missing candidate page
+info   unscored: missing reference page
+member   unscored: missing reference page
+note   unscored: missing reference page
+settings   unscored: missing reference page
+vault   unscored: missing reference page
+webqr   unscored: missing candidate page
+reference only (not compared): channels, communities, download, faqcreate, faqhome, faqmembers, home, webqr
+candidate only (not compared): chats, checklist, group, info, member, note, settings, vault
+average - over 0 page(s), pass mark 0.50  ->  incomplete
+
+E. Commands
+
+From the repository root, start the demo and keep its printed access link:
+
+  node apps/kinthread/gui/demo.cjs
+
+  S=skills/env/skills/gui-layout-compare/scripts
+  G="$ORIGIN/groups/grp-osei-care"
+  python3 $S/layout_facts.py candidate.json --width 1440 --height 900 --settle-ms 1500 --shots shots-app --first "$ACCESS" \
+    chats="$ORIGIN/" group="$G" info="$G/info" member="$G/info?member=person-mercy" \
+    vault="$G/vault" note="$G/note" checklist="$G/checklist" settings="$ORIGIN/settings"
+
+  python3 $S/layout_facts.py reference.json --width 1440 --height 900 --settle-ms 4000 --shots shots-ref \
+    webqr=https://web.whatsapp.com/ home=https://www.whatsapp.com/ download=https://www.whatsapp.com/download \
+    channels=https://www.whatsapp.com/channels communities=https://www.whatsapp.com/communities/learning/ \
+    faqhome=https://faq.whatsapp.com/ 'faqcreate=https://faq.whatsapp.com/3242937609289432/?cms_platform=web' \
+    'faqmembers=https://faq.whatsapp.com/841426356990637/?cms_platform=web'
+
+  python3 $S/layout_compare.py reference.json candidate.json --report report
