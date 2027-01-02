@@ -371,8 +371,8 @@ function bus(text, c, all = [c]) {
         .replace(/^\s*if (?:you(?: were| are|'re) wondering|you wanted to know) (?:about sunday|how to get there on sunday)[,:-]?\s+(?!and\b)/, '')
         .replace(/^\s*as for sunday, if you were wondering,\s+/, '')
         .replace(/^\s*if you need anything(?: on sunday)? just (?:ring|call), but\s+/, '');
-      // A second if directly after the pickup time still qualifies the pickup.
-      if (lead !== prefix && /\b\d{1,2}:\d{2} *(?:am|pm)? if\b/.test(s.slice(m.index, line.to))) return true;
+      // Match a condition immediately after the time, leaving "even if" and later clauses alone.
+      if (/^[^\d]*\b\d{1,2}:\d{2}(?: *(?:am|pm))?,? (?:only )?if\b/.test(s.slice(m.index, line.to))) return true;
       return /\b(?:if|unless)\b/.test(lead) || /\b(?:could|might|maybe|perhaps|shall i|would|do you want|whether|happy to)\b[^,]{0,24}$/.test(lead) ||
         /\bunless\b|\bif (?:you(?:'d| would)? (?:like|prefer|want)(?: me to| that| it| one| a (?:lift|ride))?(?= *(?:$|,|-))|you need a (?:lift|ride)(?= *(?:$|,|-))|that (?:suits|helps|works))/.test(s.slice(m.index, line.to));
     });
