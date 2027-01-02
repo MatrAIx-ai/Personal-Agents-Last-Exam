@@ -4,6 +4,8 @@ Tidepool Audio's approved delivery was MCP only, and no reviewer had asked for a
 
 > **2027-01-01:** the page changed after the whole run described here. What was run again, on `92e8cce` and on `4dcaf79`, and the new pictures are under [Revision of 2027-01-01](#revision-of-2027-01-01-what-was-run-on-92e8cce-and-on-4dcaf79).
 
+> **2027-01-02:** the page changed again. What was run on `7ce2342`, and its pictures, are under [Revision of 2027-01-02](#revision-of-2027-01-02-what-was-run-on-7ce2342).
+
 ## Implementation under test
 
 | Item | Value |
@@ -628,6 +630,72 @@ The measured pairs, 1360 x 900 on both sides: [layout README](../../../../apps/t
 - **Plan cards.** No Tidepool read lists every plan's price, so a card whose change is not possible now says why in place of the price.
 - **Downloads and Clean up.** No downloads reference exists: neither web player offers downloads. The automatic-download help page ([reference-w3-03](reference-w3-03.png)) is the source of the per-show rules. Downloads carry only a played flag, so Tidepool's Clean up removes played episodes, from unfollowed shows by default.
 - **Times.** Every time is shown in the family's time zone with PST or PDT, whatever the record's offset or the browser's zone; relative dates such as the show-page capture's "18h ago" ([reference-w3-01](reference-w3-01.png)) are not shown, because no tool returns the run's clock.
+
+## Revision of 2027-01-02: what was run on `7ce2342`
+
+`7ce2342` changes the page, the two READMEs and the browser test: when the answer to a change is lost, and the page's repeat of the request meets an error of the Host, the page no longer calls the change "not saved". What was wrong, and what changed, is in the [validation report](../../tidepool-v1.0.0.md#revision-of-2027-01-02-package-7ce2342).
+
+**The whole browser test was not run again.** The last whole run is the one on `5b63176` (2026-12-29); [report.json](report.json), the step pictures beside this file and the [ordered sequences](#ordered-sequences) are from it. On `7ce2342` only the steps below ran: the new ones, and the older ones about lost answers, writes in progress and ended sessions.
+
+| Steps | Result on the files of `7ce2342` | Started (UTC) | Report |
+| --- | --- | --- | --- |
+| A repeat that the Host refuses, an error as the first answer, Stop checking, an old answer, and two runs at one address: at 1360 px (`unclear-answers`) | PASS, 25 checks, 15 steps | 2027-01-02 04:59 | [unclear-1360-report.json](revision-2027-01-02/unclear-1360-report.json) |
+| The same steps at 390 px, by finger (`unclear-answers`) | PASS, 25 checks, 15 steps | 2027-01-02 05:09 | [unclear-390-report.json](revision-2027-01-02/unclear-390-report.json) |
+| Lost answers settled with the same request; Back, typed text, the keyboard (`lost-answers`) | PASS, 21 checks, 11 steps | 2027-01-02 05:21 | [lost-answers-report.json](revision-2027-01-02/lost-answers-report.json) |
+| Every kind of write settled across a reload: all steps but the six at 390 px (`reload`) | PASS, 42 checks, 32 steps | 2027-01-02 04:57 | [reload-report.json](revision-2027-01-02/reload-report.json) |
+| The six steps of that sequence at 390 px (`reload`) | PASS, 16 checks, 6 steps | 2027-01-02 05:25 | [reload-390-report.json](revision-2027-01-02/reload-390-report.json) |
+| Another account, and an old request that arrives late (`accounts`) | PASS, 17 checks, 7 steps | 2027-01-02 05:18 | [accounts-report.json](revision-2027-01-02/accounts-report.json) |
+| Writes in progress (`busy-writes`) | PASS, 34 checks, 24 steps | 2027-01-02 05:25 | [busy-writes-report.json](revision-2027-01-02/busy-writes-report.json) |
+| Only the steps with a restarted Host and its links (`n-routes`) | PASS, 18 checks, 5 steps | 2027-01-02 05:24 | [host-restart-report.json](revision-2027-01-02/host-restart-report.json) |
+| A run that allows reads only (`read-only`) | PASS, 15 checks, 3 steps | 2027-01-02 05:25 | [read-only-report.json](revision-2027-01-02/read-only-report.json) |
+| Only the steps in which the page finds out by itself about a lost change (`presses`) | PASS, 14 checks, 4 steps | 2027-01-02 06:11 | [presses-report.json](revision-2027-01-02/presses-report.json) |
+| Only the step with a lost answer (`lost-response`) | PASS, 16 checks, 1 steps | 2027-01-02 06:13 | [lost-response-report.json](revision-2027-01-02/lost-response-report.json) |
+
+Together: 243 checks over 123 steps in 11 parts, 0 failed steps, no part run a second time.
+
+**Not run on `7ce2342`:**
+
+- 13 of the 18 steps of `n-routes` (last run on `4dcaf79`) and 32 of the 36 of `presses` (last run on `92e8cce`);
+- `w4-library`, `w1-catalog`, `ex1-commute`, `w3-follows`, `elsewhere`, `not-found`, `gui-details`, `w1-filter`, `w-more`, `kept-choices`, `refused-saves` and `song-tables`: last run on `4dcaf79`;
+- `ex2-roadtrip`, `w5-invite`, `w5-plan`, `empty-states` and `pictures-collaborators-forms`: last run on `92e8cce`;
+- `w5-forbidden`, `ex3-flight`, `feed-text` and `small-screen`: last run on `5b63176`.
+
+The [section on 2027-01-01](#revision-of-2027-01-01-what-was-run-on-92e8cce-and-on-4dcaf79) has the reports of the two middle groups.
+
+- **The reports name the commit before.** The parts ran shortly before `7ce2342` was committed, from a checkout that held exactly its files. So `package_commit` says `4dcaf79`, the last commit of the App then, and `package_tree_clean` says false. `package_sha256` is that of `7ce2342` in all 11: `73f1e0e47dd2a4eda6265219e685560266b9f2cf122eb923a0ced6d8ccb0ba71`.
+- **How they ran.** As on 2027-01-01: each row ran from a copy of `tests/browser.cjs` that holds just those steps and the helper functions they use. Each part repeats the closing checks and its own start, so the counts are not those of a whole run. `selection` in each report says which steps were chosen. Installed Google Chrome 159.0.8154.113, Playwright 1.56.1, Node v22.23.5; 1360×900 with the mouse and 390×844 by finger.
+- **The reports name step pictures that are not here**, apart from step 9 of `unclear-answers`. The others below were taken instead.
+
+**Pictures.** The ones of step 9 are from the reports above. The rest were taken on 2027-01-02 in runs of their own on clean clones of `e913e4d` ("before") and `7ce2342`, during steps 3, 5 and 10. In all of them Tidepool had saved Noor's setting, the playlist or the 6 episodes, and the answer was lost.
+
+| What | 1360 px | 390 px |
+| --- | --- | --- |
+| The Host refuses the repeat, before: "your change was not saved", though it was | [picture](revision-2027-01-02/refused-repeat-1360-before.png) | [picture](revision-2027-01-02/refused-repeat-390-before.png) |
+| The same, now: "It is not known yet whether your change was saved." | [picture](revision-2027-01-02/refused-repeat-1360-after.png) | [picture](revision-2027-01-02/refused-repeat-390-after.png) |
+| Another change meanwhile is not sent; the list names both, with Stop checking | [picture](revision-2027-01-02/stop-checking-1360.png) | [picture](revision-2027-01-02/stop-checking-390.png) |
+| The question before the page stops checking | [picture](revision-2027-01-02/stop-checking-question-1360.png) | [picture](revision-2027-01-02/stop-checking-question-390.png) |
+| The earlier change was saved, and something has changed since | [picture](revision-2027-01-02/changed-since-1360.png) | [picture](revision-2027-01-02/changed-since-390.png) |
+| A given-up playlist, made again: no second one | [picture](revision-2027-01-02/created-already-1360.png) | [picture](revision-2027-01-02/created-already-390.png) |
+
+**The new steps.** `unclear-answers` is new. Its steps at 390 px are the same 15 as at 1360 px.
+
+| Step | What is done | Expected |
+| ---: | --- | --- |
+| 1 | use Create playlist; Tidepool makes the change, the answer is lost, and the Host refuses the page's repeat with an error: straight after the press, at the 3 s check, and after the page is loaded again. Use it again while the Host refuses; then let the repeat through. | The page says that it is not known yet, never that the change was not saved. The second use is not sent as a new change. Then the page says that the change was saved, once. |
+| 2 | use Move down in a playlist; Tidepool makes the change, the answer is lost, and the Host refuses the page's repeat with an error: straight after the press, at the 3 s check, and after the page is loaded again. Use it again while the Host refuses; then let the repeat through. | The page says that it is not known yet, never that the change was not saved. The second use is not sent as a new change. Then the page says that the change was saved, once. |
+| 3 | use the explicit-content switch; Tidepool makes the change, the answer is lost, and the Host refuses the page's repeat with an error: straight after the press, at the 3 s check, and after the page is loaded again. Use it again while the Host refuses; then let the repeat through. | The page says that it is not known yet, never that the change was not saved. The second use is not sent as a new change. Then the page says that the change was saved, once. |
+| 4 | use Create playlist, Move down and the explicit-content switch, each twice: the Host answers the first request with an error, once after Tidepool made the change and once before it got it. In the second case use it again. | The first time the page finds out by itself that the change was saved, once. The second time it says that nothing has been changed so far, and the next use sends the same request: the change is made once. |
+| 5 | switch Noor's explicit content: Tidepool makes the change, the answer is lost, and the Host answers every repeat with 400 "Internal local environment error". Switch Kai's. Choose "Stop checking" in the list at the top, and cancel; choose it again and confirm. Switch Kai's again; then load the page again. | Kai's first switch is not sent, and no switch in sight moves. The question says that the change may have been saved; cancelled, nothing changes. Once confirmed, the next press on Kai's switch is saved. Noor's was changed once, and the page says no more about it. |
+| 6 | switch Noor's explicit content: Tidepool makes the change, the answer is lost, and the Host answers every repeat with 403 "Business operation not permitted". Switch Kai's. Choose "Stop checking" in the list at the top with Enter, and cancel; choose it again and confirm. Switch Kai's again; then load the page again. | Kai's first switch is not sent, and no switch in sight moves. The question says that the change may have been saved; cancelled, nothing changes. Once confirmed, the next press on Kai's switch is saved. Noor's was changed once, and the page says no more about it. |
+| 7 | create a playlist; Tidepool makes it, the answer is lost, and the Host refuses every repeat. Press Create again, choose "Stop checking" and confirm. Press Create again with the same name, also after the page is loaded again; switch Kai's explicit content; then let the Host answer and create the same playlist once more. | While the Host refuses, the same playlist is sent only as the same request, and never called not saved; Kai's switch is saved. When the Host answers, the page says that the playlist had been created already and that no second one was made, and Tidepool has one. Only then does the same name make a second one. |
+| 8 | create a playlist, twice: Tidepool makes it, the answer is lost, and the session ends on the page's repeat, once with 403 "Invalid request token" (then press Reload) and once with 401 "Access link required" (then open the link again). Press Create again with the same name while the Host refuses the repeat; then let it answer. | With the end of the session the page says that it is not known yet whether the last change was saved. Afterwards the same press sends nothing new, and Tidepool has one playlist. |
+| 9 | create a playlist; Tidepool makes it, the answer is lost, and the Host refuses every repeat. Press Create again, choose "Stop checking" and confirm. Let the Host answer, create another playlist of the same name with a description, wait 0.3, 1.6, 3.5 or 6 seconds, and create the first one once more. | The second playlist is made. For the first the page says that it had been created already and that no second one was made; Tidepool has one of each. |
+| 10 | on Kettle Theory choose 6 episodes to download and save. Tidepool saves it, the answer is lost, and the Host refuses the repeats with 400. The assistant sets 3. Let the answers through and save 6 again; do the same after loading the page again; and wait without pressing. Then the same wait with a playlist's description. | The page never says that 6 holds while 3 is stored. Where it had not shown the 3 yet, it says that something has changed since and that the press was not sent, and the next one saves 6. Where it showed the 3, the press saves 6 at once. |
+| 11 | on Kettle Theory choose 6 episodes to download and save. Tidepool saves it, the answer is lost, and the connection drops on every repeat. The assistant sets 3. Let the answers through and save 6 again; do the same after loading the page again; and wait without pressing. Then the same wait with a playlist's description. | The page never says that 6 holds while 3 is stored. Where it had not shown the 3 yet, it says that something has changed since and that the press was not sent, and the next one saves 6. Where it showed the 3, the press saves 6 at once. |
+| 12 | on Kettle Theory choose 6 episodes to download and save. Tidepool saves it, the answer is lost, and the Host refuses the repeats with 400. Choose 3 and save; choose "Stop checking" and confirm, and save the 3. Wait 0, 0.3, 1.6, 3.5 or 6 seconds, choose 6 and save. Once more, with the answers let through before the 3 is saved. | Each of the two later changes is a new one and is stored. The page never says that one of them is saved while the other value is stored. |
+| 13 | on Kettle Theory choose 6 episodes to download and save. Tidepool saves it, the answer is lost, and the connection drops on every repeat. Choose 3 and save; choose "Stop checking" and confirm, and save the 3. Wait 0, 0.3, 1.6, 3.5 or 6 seconds, choose 6 and save. Once more, with the answers let through before the 3 is saved. | Each of the two later changes is a new one and is stored. The page never says that one of them is saved while the other value is stored. |
+| 14 | switch Noor's explicit content in one run; Tidepool makes the change, the answer is lost and the repeats are refused. Start a new run of the same name and account on the same address, and open it in the same tab: with its link, by loading the tab again once the link was opened in another, and with its link while the first read fails once, then loading the tab again. Use Noor's switch again. | The page says once that it is not known whether that change was saved, and to check before making it again. Nothing of the first run reaches the new one; the same press there is a new change, made once. |
+| 15 | switch Noor's explicit content in one run; Tidepool makes the change, the answer is lost and the repeats are refused. Switch Kai's, then choose "Stop checking" and confirm. Start a new run of the same name and account on the same address, and open it in the same tab: with its link, by loading the tab again once the link was opened in another, and with its link while the first read fails once, then loading the tab again. Use Noor's switch again. | The page says once that it is not known whether that change was saved, and to check before making it again. Nothing of the first run reaches the new one; the same press there is a new change, made once. |
 
 ## Revision of 2027-01-01: what was run on `92e8cce` and on `4dcaf79`
 

@@ -1,0 +1,126 @@
+{
+  "schema": "tidepool.browser-acceptance.v1",
+  "app_id": "tidepool",
+  "package_sha256": "73f1e0e47dd2a4eda6265219e685560266b9f2cf122eb923a0ced6d8ccb0ba71",
+  "package_commit": "4dcaf79fe962c8f701d69354b9f45dbcfd82f588",
+  "package_tree_clean": false,
+  "node": "v22.23.5",
+  "playwright": "1.56.1",
+  "browser": "Google Chrome 159.0.8154.113",
+  "viewports": {
+    "desktop": {
+      "width": 1360,
+      "height": 900
+    },
+    "phone": {
+      "width": 390,
+      "height": 844
+    }
+  },
+  "port_base": 9430,
+  "browser_timezone": "Asia/Kolkata",
+  "dataset_clock": "2026-11-24T19:00:00-08:00",
+  "accounts": {
+    "priya": "tidepool-priya",
+    "sam": "tidepool-sam",
+    "noor": "tidepool-noor",
+    "kai": "tidepool-kai"
+  },
+  "started_at": "2027-01-02T05:25:43.553Z",
+  "selection": {
+    "whole_test": false,
+    "parts_of": "apps/tidepool/tests/browser.cjs",
+    "blocks": "R",
+    "only_steps_matching": ""
+  },
+  "failed_steps": [],
+  "runs": {
+    "browser-tidepool-read-only": {
+      "account": "priya",
+      "profile": "scenario",
+      "clock": "2026-11-24T19:00:00-08:00",
+      "state_dir": "tidepool-web-qq6YKt",
+      "policy": "the dataset's scenario policy: the 16 read tools"
+    }
+  },
+  "checks": [
+    "The read-only run exposes only the 16 read tools",
+    "No write controls are shown, and the view-only note is",
+    "The song menu offers only navigation",
+    "The show page, Up Next and Family plan show no write controls",
+    "The Host refuses a write tool outside the policy",
+    "No step shows \"null\", \"undefined\", \"NaN\" or an empty \", .\"",
+    "No page shows a record ID in its text, labels, placeholders, inputs, lists or tooltips (0 found)",
+    "No page shows UTC, GMT, a raw ISO time or a Z-suffixed time (0 found)",
+    "Every time of day on every page carries the family's zone, PST or PDT (0 without)",
+    "No page writes a count of one with a plural noun (\"1 places\") (0 found)",
+    "No page cuts a mark such as Unavailable, Removed or Filtered for you (4 scanned, 0 cut)",
+    "No badge, button or pill breaks inside a word (0 found)",
+    "No feed text shows markup, a link or an address (0 scanned)",
+    "No unexpected console errors, CSP warnings or page errors",
+    "Every selected step passed"
+  ],
+  "sequences": [
+    {
+      "id": "read-only",
+      "title": "Read-only account (scenario profile)",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "Open \"Family car songs\" in a run whose policy allows reads only, and open a song's menu.",
+          "expected": "The playlist with a view-only note; no Create, Edit or write controls, and the menu offers only links.",
+          "observed": "View only — This page can read Tidepool but can’t change your library, playlists, Up Next, downloads or family plan. (16 read tools; menu: go-album, go-track)",
+          "screenshot": "read-only-01.png",
+          "url_route": "#/playlist/pl-family-car"
+        },
+        {
+          "n": 2,
+          "action": "Open NASA's Curious Universe, Up Next and Family plan.",
+          "expected": "Each shows its records without write controls.",
+          "observed": "#/show/show-harborhours: 0; #/upnext: 0; #/family: 0",
+          "screenshot": "read-only-02.png",
+          "url_route": "#/family"
+        },
+        {
+          "n": 3,
+          "action": "Send a library save directly to the Host from the page.",
+          "expected": "The Host refuses it; nothing is saved.",
+          "observed": "HTTP 403 \"Business operation not permitted\"; MCP library.list unchanged",
+          "screenshot": null,
+          "url_route": "#/family"
+        }
+      ]
+    }
+  ],
+  "console": [
+    {
+      "run": "browser-tidepool-read-only",
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+      "path": "/api/call",
+      "expected": true
+    }
+  ],
+  "expected_requests": [],
+  "stray_text": [],
+  "feed_text": [],
+  "id_text": [],
+  "time_text": [],
+  "unzoned_times": [],
+  "plural_text": [],
+  "cut_marks": [],
+  "broken_words": [],
+  "marks_scanned": 4,
+  "scanned": {
+    "playlist": 1,
+    "family": 2
+  },
+  "passed": true,
+  "icon": {
+    "href": "/favicon.svg",
+    "status": 200,
+    "type": "image/svg+xml; charset=utf-8"
+  },
+  "finished_at": "2027-01-02T05:25:49.063Z"
+}

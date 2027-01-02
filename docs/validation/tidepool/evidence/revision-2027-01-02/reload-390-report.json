@@ -1,0 +1,381 @@
+{
+  "schema": "tidepool.browser-acceptance.v1",
+  "app_id": "tidepool",
+  "package_sha256": "73f1e0e47dd2a4eda6265219e685560266b9f2cf122eb923a0ced6d8ccb0ba71",
+  "package_commit": "4dcaf79fe962c8f701d69354b9f45dbcfd82f588",
+  "package_tree_clean": false,
+  "node": "v22.23.5",
+  "playwright": "1.56.1",
+  "browser": "Google Chrome 159.0.8154.113",
+  "viewports": {
+    "desktop": {
+      "width": 1360,
+      "height": 900
+    },
+    "phone": {
+      "width": 390,
+      "height": 844
+    }
+  },
+  "port_base": 9540,
+  "browser_timezone": "Asia/Kolkata",
+  "dataset_clock": "2026-11-24T19:00:00-08:00",
+  "accounts": {
+    "priya": "tidepool-priya",
+    "sam": "tidepool-sam",
+    "noor": "tidepool-noor",
+    "kai": "tidepool-kai"
+  },
+  "started_at": "2027-01-02T05:25:08.769Z",
+  "selection": {
+    "whole_test": false,
+    "parts_of": "apps/tidepool/tests/browser.cjs",
+    "blocks": "lhost,M",
+    "only_steps_matching": "^At 390 px "
+  },
+  "failed_steps": [],
+  "runs": {
+    "browser-tidepool-answers": {
+      "account": "priya",
+      "profile": "sandbox",
+      "clock": "2026-11-24T19:00:00-08:00",
+      "state_dir": "tidepool-web-hsvfw0"
+    },
+    "browser-tidepool-reload": {
+      "account": "priya",
+      "profile": "sandbox",
+      "clock": "2026-11-24T19:00:00-08:00",
+      "state_dir": "tidepool-web-SQukpV"
+    }
+  },
+  "checks": [
+    "A second tap by finger is never taken for a choice (18 tried), also after a slow read, and an aimed tap works at once []",
+    "At 390 px nothing typed, chosen or opened during a background read is lost, and the change is shown afterwards []",
+    "At 390 px typed text is there after a quick return and after a load that failed []",
+    "At 390 px a value entered after the page has found its lost save stays and is saved, also the value from before []",
+    "At 390 px a press on a page from before a reset is not made, and the page says why []",
+    "At 390 px a press that begins while the controls are off does nothing when it ends after they are back []",
+    "No step shows \"null\", \"undefined\", \"NaN\" or an empty \", .\"",
+    "No page shows a record ID in its text, labels, placeholders, inputs, lists or tooltips (0 found)",
+    "No page shows UTC, GMT, a raw ISO time or a Z-suffixed time (0 found)",
+    "Every time of day on every page carries the family's zone, PST or PDT (0 without)",
+    "No page writes a count of one with a plural noun (\"1 places\") (0 found)",
+    "No page cuts a mark such as Unavailable, Removed or Filtered for you (6 scanned, 0 cut)",
+    "No badge, button or pill breaks inside a word (0 found)",
+    "No feed text shows markup, a link or an address (0 scanned)",
+    "No unexpected console errors, CSP warnings or page errors",
+    "Every selected step passed"
+  ],
+  "sequences": [
+    {
+      "id": "lost-answers",
+      "title": "Lost answers settled with the same request; Back to the same place; typed text kept; messages in view; the focus after a redraw; a second press",
+      "reference": null,
+      "steps": []
+    },
+    {
+      "id": "reload",
+      "title": "Every kind of write settled across a reload; the next record never reached; later typing kept; a reset; second presses by finger and after a slow read",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "At 390 px with a finger that trembles as it taps, tap twice on one spot, 60, 300 and 900 ms apart: a download's Remove, Remove played episodes, a family member's Remove and an episode's ⋯. Then confirm a Remove and tap the same spot again, also while the read after the write is slow.",
+          "expected": "The second tap confirms, chooses and removes nothing, and no other row is reached; one tap elsewhere works.",
+          "observed": "18 second taps, none taken",
+          "screenshot": "reload-01.png",
+          "url_route": "#/downloads"
+        },
+        {
+          "n": 2,
+          "action": "At 390 px open each form that saves, the header search, a playlist's song search, the History filter, a row menu, \"Clear Up Next?\" and Downloads' list of removed downloads. Something changes elsewhere; while the page reads that in the background, type, choose or open. Let the read end; then empty the searches and the filter, or close what is open.",
+          "expected": "The words, the choice, the focus and the open menu, question or list stay as they are, and nothing is sent. Once the person has finished, the page shows the change.",
+          "observed": "11 cases, all kept",
+          "screenshot": "reload-02.png",
+          "url_route": "#/downloads"
+        },
+        {
+          "n": 3,
+          "action": "At 390 px type or choose in Edit details, Create playlist, \"Resume from\", a show's settings and Invite someone, follow the History link and go back before History has loaded; again with a link; again with a link after three quick page changes; then leave, come back while the connection is down, and press Try again.",
+          "expected": "What was typed is there each time, with the note that it is not saved.",
+          "observed": "20 returns, the text there each time",
+          "screenshot": "reload-03.png",
+          "url_route": "#/family"
+        },
+        {
+          "n": 4,
+          "action": "At 390 px save a \"Resume from\" time and a show's count with every answer lost. With the field still in use wait until the page says that the change was saved; then enter a newer value, or the value from before the save. Click elsewhere, follow a link and return, or load the page again; then save.",
+          "expected": "The value entered last stays, nobody else is blamed for the page's own change, and one press of Save stores it.",
+          "observed": "12 values, each stored as entered last",
+          "screenshot": "reload-04.png",
+          "url_route": "#/show/show-kettletheory"
+        },
+        {
+          "n": 5,
+          "action": "At 390 px move the first episode in Up Next down; the request never arrives, and Infra resets the run. From the page as it still stands choose \"Move down\" again, remove an episode, and confirm \"Clear Up Next?\".",
+          "expected": "Nothing of it is stored, and the page says that Tidepool was started over.",
+          "observed": "3 presses, none made",
+          "screenshot": "reload-05.png",
+          "url_route": "#/upnext"
+        },
+        {
+          "n": 6,
+          "action": "At 390 px on Family plan change an explicit-content switch, by pressing it, or another member's by a press or from the keyboard. While the page saves, put the finger, and in a second round the mouse button, down on the switch, and lift it once the controls are back. Do the same beside the switch, where the page then brings the switch under the finger; and confirm Remove for the last member with a switch under the confirmation, and do the same on that spot.",
+          "expected": "Only the first change is made. The next press on the same switch works.",
+          "observed": "10 presses held, and the next press works each time",
+          "screenshot": "reload-06.png",
+          "url_route": "#/family"
+        }
+      ]
+    }
+  ],
+  "console": [
+    {
+      "run": "browser-tidepool-reload",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-reload",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-reload",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-reload",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-reload",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-reload",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-reload",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-reload",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-reload",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-reload",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-reload",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-reload",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-reload",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-reload",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-reload",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-reload",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-reload",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-reload",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-reload",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-reload",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-reload",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-reload",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-reload",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-reload",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-reload",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-reload",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-reload",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-reload",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-reload",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-reload",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-reload",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    },
+    {
+      "run": "browser-tidepool-reload",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    }
+  ],
+  "expected_requests": [],
+  "stray_text": [],
+  "feed_text": [],
+  "id_text": [],
+  "time_text": [],
+  "unzoned_times": [],
+  "plural_text": [],
+  "cut_marks": [],
+  "broken_words": [],
+  "marks_scanned": 6,
+  "scanned": {
+    "downloads": 2,
+    "family": 2,
+    "show": 1,
+    "upnext": 1
+  },
+  "passed": true,
+  "icon": {
+    "href": "/favicon.svg",
+    "status": 200,
+    "type": "image/svg+xml; charset=utf-8"
+  },
+  "finished_at": "2027-01-02T05:41:09.813Z"
+}

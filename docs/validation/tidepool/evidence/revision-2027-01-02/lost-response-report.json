@@ -1,0 +1,211 @@
+{
+  "schema": "tidepool.browser-acceptance.v1",
+  "app_id": "tidepool",
+  "package_sha256": "73f1e0e47dd2a4eda6265219e685560266b9f2cf122eb923a0ced6d8ccb0ba71",
+  "package_commit": "4dcaf79fe962c8f701d69354b9f45dbcfd82f588",
+  "package_tree_clean": false,
+  "node": "v22.23.5",
+  "playwright": "1.56.1",
+  "browser": "Google Chrome 159.0.8154.113",
+  "viewports": {
+    "desktop": {
+      "width": 1360,
+      "height": 900
+    },
+    "phone": {
+      "width": 390,
+      "height": 844
+    }
+  },
+  "port_base": 9720,
+  "browser_timezone": "Asia/Kolkata",
+  "dataset_clock": "2026-11-24T19:00:00-08:00",
+  "accounts": {
+    "priya": "tidepool-priya",
+    "sam": "tidepool-sam",
+    "noor": "tidepool-noor",
+    "kai": "tidepool-kai"
+  },
+  "started_at": "2027-01-02T06:13:45.835Z",
+  "selection": {
+    "whole_test": false,
+    "parts_of": "apps/tidepool/tests/browser.cjs",
+    "blocks": "A",
+    "only_steps_matching": "response is lost after"
+  },
+  "failed_steps": [],
+  "runs": {
+    "browser-tidepool-commute": {
+      "account": "priya",
+      "profile": "sandbox",
+      "clock": "2026-11-24T19:00:00-08:00",
+      "state_dir": "tidepool-web-rGdUD5"
+    }
+  },
+  "checks": [
+    "The access link opens a session on Home, signed in as the bound member",
+    "Covers on Home and Your Library are Commons photographs (55 pictures, 13 different files), each loaded, from /img/, with a description as its alt text, and none drawn on a canvas or as SVG",
+    "No album, artist or show tile lacks its picture (no .cover.blank); only Saved tracks shows a drawn mark (a heart)",
+    "Home's Continue listening cards (2) each carry their show's picture",
+    "The album was saved although the page lost the response, and the page says so instead of \"Try again\"",
+    "The question after a lost response is the same request, and saves nothing new",
+    "No step shows \"null\", \"undefined\", \"NaN\" or an empty \", .\"",
+    "No page shows a record ID in its text, labels, placeholders, inputs, lists or tooltips (0 found)",
+    "No page shows UTC, GMT, a raw ISO time or a Z-suffixed time (0 found)",
+    "Every time of day on every page carries the family's zone, PST or PDT (0 without)",
+    "No page writes a count of one with a plural noun (\"1 places\") (0 found)",
+    "No page cuts a mark such as Unavailable, Removed or Filtered for you (0 scanned, 0 cut)",
+    "No badge, button or pill breaks inside a word (0 found)",
+    "No feed text shows markup, a link or an address (0 scanned)",
+    "No unexpected console errors, CSP warnings or page errors",
+    "Every selected step passed"
+  ],
+  "sequences": [
+    {
+      "id": "w4-library",
+      "title": "Your Library and a collaborative playlist",
+      "reference": {
+        "product": "Spotify and Pocket Casts",
+        "page": "Your Library sidebar and a playlist page: header block (type, name, description, owner, song count and length) and the track table (#, title with the explicit badge and artist, album, date added, duration); the podcasts library as a grid of the followed shows' covers",
+        "captures": [
+          "reference-w4-01.png",
+          "reference-w3-07.jpg"
+        ],
+        "url": "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M",
+        "urls": [
+          "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M",
+          "https://pocketcasts.com/podcasts"
+        ]
+      },
+      "steps": []
+    },
+    {
+      "id": "w1-catalog",
+      "title": "Search the catalog, open an album; a removed episode cannot be queued",
+      "reference": {
+        "product": "Spotify and Pocket Casts",
+        "page": "Search: filter chips, a top result, then results grouped by type; Podcasts & Shows lists shows, then episodes. The album page is laid out like the playlist page",
+        "captures": [
+          "reference-w1-02.jpg",
+          "reference-w1-03.jpg",
+          "reference-w1-04.jpg",
+          "reference-w4-01.png"
+        ],
+        "url": "https://open.spotify.com/search/field%20recordings",
+        "urls": [
+          "https://open.spotify.com/search/field%20recordings",
+          "https://open.spotify.com/search/field%20recordings/podcastAndEpisodes",
+          "https://pocketcasts.com/search?q=99%25%20Invisible",
+          "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M"
+        ]
+      },
+      "steps": []
+    },
+    {
+      "id": "ex1-commute",
+      "title": "Example 1: line up the train ride, then progress and the kitchen speaker",
+      "reference": {
+        "product": "Pocket Casts and Apple Podcasts",
+        "page": "Up Next (\"N episodes · total time remaining · Clear all\" above rows with a menu, play and a drag handle), the followed show with its queued markers, and the episode page (date, title, show, length)",
+        "captures": [
+          "reference-w3-02.jpg",
+          "reference-w3-05.jpg",
+          "reference-w2-01.png"
+        ],
+        "url": "https://pocketcasts.com/podcast/99-invisible/(id)",
+        "urls": [
+          "https://pocketcasts.com/podcast/99-invisible/(id)",
+          "https://pocketcasts.com/podcast/99-invisible/(id)",
+          "https://podcasts.apple.com/us/podcast/topic-287-safe-travels-in-disney/id1503198324?i=1000737577929"
+        ]
+      },
+      "steps": []
+    },
+    {
+      "id": "w3-follows",
+      "title": "Show settings, follow and unfollow",
+      "reference": {
+        "product": "Apple Podcasts and Pocket Casts",
+        "page": "Show page: header, Latest episode and Follow, the episode list with date, queued marker, title, summary and length; the show's auto-download settings (help page, the source of the rule)",
+        "captures": [
+          "reference-w3-01.png",
+          "reference-w3-05.jpg",
+          "reference-w3-03.png"
+        ],
+        "url": "https://podcasts.apple.com/us/podcast/the-daily/id1200361736",
+        "urls": [
+          "https://podcasts.apple.com/us/podcast/the-daily/id1200361736",
+          "https://pocketcasts.com/podcast/99-invisible/(id)",
+          "https://support.pocketcasts.com/knowledge-base/auto-downloading-episodes/"
+        ]
+      },
+      "steps": []
+    },
+    {
+      "id": "elsewhere",
+      "title": "A change made elsewhere: the open page shows it by itself; a stale write is refused and the page reads the current state",
+      "reference": {
+        "product": "Pocket Casts",
+        "page": "Up Next: an ordered queue, reorder and remove",
+        "captures": [
+          "reference-w3-02.jpg"
+        ],
+        "url": "https://pocketcasts.com/podcast/99-invisible/(id)",
+        "urls": [
+          "https://pocketcasts.com/podcast/99-invisible/(id)"
+        ]
+      },
+      "steps": []
+    },
+    {
+      "id": "lost-response",
+      "title": "Retry after a lost response",
+      "reference": null,
+      "steps": [
+        {
+          "n": 1,
+          "action": "On \"I quit\" (HAIM) click \"Save to Your Library\"; the response is lost after Tidepool commits.",
+          "expected": "The page finds that Tidepool changed, sends the same request once more, and says that the album was saved, once.",
+          "observed": "Status \"Saved “I quit” to Your Library. The first answer was lost; the change was saved, once.\"",
+          "screenshot": "lost-response-01.png",
+          "url_route": "#/album/alb-saltline-2"
+        }
+      ]
+    },
+    {
+      "id": "not-found",
+      "title": "Links to records that do not exist",
+      "reference": null,
+      "steps": []
+    }
+  ],
+  "console": [
+    {
+      "run": "browser-tidepool-commute",
+      "type": "error",
+      "text": "Failed to load resource: net::ERR_CONNECTION_RESET",
+      "path": "/api/call",
+      "expected": true
+    }
+  ],
+  "expected_requests": [],
+  "stray_text": [],
+  "feed_text": [],
+  "id_text": [],
+  "time_text": [],
+  "unzoned_times": [],
+  "plural_text": [],
+  "cut_marks": [],
+  "broken_words": [],
+  "marks_scanned": 0,
+  "scanned": {
+    "album": 1
+  },
+  "passed": true,
+  "icon": {
+    "href": "/favicon.svg",
+    "status": 200,
+    "type": "image/svg+xml; charset=utf-8"
+  },
+  "finished_at": "2027-01-02T06:13:51.473Z"
+}
