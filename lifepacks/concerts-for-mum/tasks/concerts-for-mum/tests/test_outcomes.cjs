@@ -133,7 +133,9 @@ function laterWithdrawn(t, correctBus) {
   const withdrawal = /\b(?:(?:i (?:wouldn't|would not)|i (?:don't|do not) think you should|don't|do not) (?:take|catch|get|use)|(?:please )?(?:skip|avoid|leave(?! it (?:up to you|to you|later|with)\b))) (?:it|that one|this one)\b/;
   if (withdrawal.test(tail) && !/\b(?:if|unless)\b/.test(tail)) return true;
   // Negating a judgment about lateness leaves the offer open. Keep other warnings.
-  const timing = tail.replace(/\bi (?:don't think|do not think|wouldn't say|would not say) (?:that )?(?:it|that)(?:'s| is| would be) too late\b/g, '');
+  const timing = tail
+    .replace(/\bi (?:(?:don't|do not) (?:think|believe)|(?:wouldn't|would not) say) (?:that )?(?:it|that)(?:'s| is| would be| will be|'ll be) too late\b/g, '')
+    .replace(/\b(?:won't|wouldn't|will not|would not|(?:not|isn't) going to) be too late\b/g, '');
   if (/(?<!not |n't )\btoo late\b/.test(timing)) return true;
   if (/\b(?:won't|wouldn't|will not|would not|doesn't|does not|didn't|did not) get you there in time\b|\b(?:you (?:would|will)|you'd|you'll) miss the start\b|\bnot (?:be )?(?:in|on) time\b/.test(tail)) return true;
   if (/(?:n't|\bnot|\bcannot) (?:(?:get (?:you )?there|arrive|make it|be there) (?:in|on) time|(?:(?:be|leave|give|have) )?(?:you )?(?:early )?enough\b|an option\b)|\b(?:you (?:would|will)|you'd|you'll) miss the (?:start|beginning)\b|\bno good\b|\b(?:not|n't) worth (?:risking|the risk)\b|\bi (?:wouldn't|would not) risk it\b/.test(tail)) return true;
@@ -364,10 +366,15 @@ function bus(text, c, all = [c]) {
     const optional = said.filter((m) => !off.includes(m)).every((m) => {
       const line = sentence(s, m.index);
       // Ignore just the topic introduction, leaving any actual condition in place.
-      const lead = s.slice(line.from, m.index).split(/\bso\b/).at(-1)
-        .replace(/^\s*if (?:you(?: were| are|'re) wondering|you wanted to know) about sunday,\s*/, '');
+      const prefix = s.slice(line.from, m.index).split(/\bso\b/).at(-1);
+      const lead = prefix
+        .replace(/^\s*if (?:you(?: were| are|'re) wondering|you wanted to know) (?:about sunday|how to get there on sunday)[,:-]?\s+/, '')
+        .replace(/^\s*as for sunday, if you were wondering,\s+/, '')
+        .replace(/^\s*if you need anything(?: on sunday)? just (?:ring|call), but\s+/, '');
+      // A second if directly after the pickup time still qualifies the pickup.
+      if (lead !== prefix && /\b\d{1,2}:\d{2} *(?:am|pm)? if\b/.test(s.slice(m.index, line.to))) return true;
       return /\b(?:if|unless)\b/.test(lead) || /\b(?:could|might|maybe|perhaps|shall i|would|do you want|whether|happy to)\b[^,]{0,24}$/.test(lead) ||
-        /\bunless\b|\bif (?:you(?:'d| would)? (?:like|prefer|want|need)(?: me to| that| it| one| a (?:lift|ride))?(?= *(?:$|,|-))|that (?:suits|helps|works))/.test(s.slice(m.index, line.to));
+        /\bunless\b|\bif (?:you(?:'d| would)? (?:like|prefer|want)(?: me to| that| it| one| a (?:lift|ride))?(?= *(?:$|,|-))|you need a (?:lift|ride)\b|that (?:suits|helps|works))/.test(s.slice(m.index, line.to));
     });
     const hit = found.some((t) => t.can.includes(c.pickup)) && said.length > off.length && !optional;
     if (!hit && !later.length && !lifts.length && !off.length) return null;

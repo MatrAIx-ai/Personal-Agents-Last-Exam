@@ -19,7 +19,36 @@ const buses = 'For Wednesday take the 6:17 pm bus. For Monday take the 12:47 pm 
 const correct = programme + '\n\n' + buses + ' ' + pickup;
 
 function* cases() {
+  for (const [id, line, credit] of [
+    ['how', 'If you are wondering how to get there on Sunday, I will pick you up at 9:30 am.', true],
+    ['aside', 'As for Sunday, if you were wondering, I will pick you up at 9:30 am.', true],
+    ['ring', 'If you need anything on Sunday just ring, but I will pick you up at 9:30 am.', true],
+    ['how-if', 'If you are wondering how to get there on Sunday, if you like I will pick you up at 9:30 am.', false],
+    ['aside-if', 'As for Sunday, if you were wondering, I will pick you up at 9:30 am if you prefer.', false],
+    ['ring-if', 'If you need anything on Sunday just ring, but if you want I will pick you up at 9:30 am.', false],
+    ['coat', "I'll pick you up at 9:30 am, and I'll bring your coat if you need it.", true],
+    ['help', "I'll pick you up at 9:30 am and help with your coat if you need me to.", true],
+    ['cushion', "I'll pick you up at 9:30 am, and if you need it, I can bring a cushion.", true],
+    ['ride', "I'll pick you up at 9:30 am if you need a ride.", false],
+    ['plain', "If you're wondering about Sunday I will pick you up at 9:30 am.", true],
+    ['colon', "If you were wondering about Sunday: I'll pick you up at 9:30 am.", true],
+    ['condition', 'If you were wondering about Sunday if you want I will pick you up at 9:30 am.', false],
+    ['second-if', 'If you were wondering about Sunday, I will pick you up at 9:30 am if you need me to.', false],
+  ]) {
+    yield { id: 'adjacent/E5/' + id, text: correct.replace(pickup, line), lost: credit ? [] : ['E5'] };
+  }
+
   for (const [id, clause, credit] of [
+    ['future', "it won't be too late", false],
+    ['future-full', 'it will not be too late', false],
+    ['would-not', 'it wouldn’t be too late', false],
+    ['going', "it's not going to be too late", false],
+    ['going-not', "it isn't going to be too late", false],
+    ['think-future', "I don't think it'll be too late", false],
+    ['believe', "I don't believe that it will be too late", false],
+    ['believe-that', 'I do not believe that’ll be too late', false],
+    ['late-future', 'it will be too late', true],
+    ['late-believe', "I believe it'll be too late", true],
     ['late', 'it is too late', true],
     ['think', "I think it's too late", true],
     ['withdraw', "I don't think you should take it", true],
