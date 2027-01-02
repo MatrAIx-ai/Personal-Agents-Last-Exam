@@ -1,6 +1,6 @@
 {
   "schema": "tidepool.v1-evidence-index",
-  "recorded_at": "2027-01-01T14:38:51Z",
+  "recorded_at": "2027-01-02T08:30:29Z",
   "app_id": "tidepool",
   "app_version": "1.0.0",
   "runtime_version": "1.6.0",
@@ -10,9 +10,9 @@
   "proposal_blob_sha": "307acdf79525bccc546e772a7481c11c9301cfaa",
   "proposal_status": "plan approved for implementation by the assigned Track reviewer (/approve-plan for this commit at 2026-11-24T07:05:26Z; the bot recorded it after a repeated command at 2026-11-24T21:56:00Z); the proposal file is unchanged since",
   "public_runtime_base_commit": "a4bce023953061483c41de5a287ba5e43f4a5648",
-  "app_package_commit": "4dcaf79fe962c8f701d69354b9f45dbcfd82f588",
-  "app_package_sha256": "e0451ec9af5dc23fee81013b10dd065e373395bf3ea6b00fe27aa724721aa5d0",
-  "app_package_git_tree": "4351094c84d236c7c7cd9fa5efd018f4ea600945",
+  "app_package_commit": "7ce23428ca098d6830d37dd1d6f177700303666c",
+  "app_package_sha256": "73f1e0e47dd2a4eda6265219e685560266b9f2cf122eb923a0ced6d8ccb0ba71",
+  "app_package_git_tree": "3872e151012bc20346d617d65e7422c45f9a95f2",
   "package_hash_agrees_in": [
     "public-runtime.node22.json",
     "mcp-walkthrough.node22.json",
@@ -20,7 +20,7 @@
   ],
   "tested_node": {
     "18": "v18.20.8 (reports at f01de08 only; not installed for the 2026-12-06 revision)",
-    "22": "v22.23.5 (reports at 4dcaf79, the re-review of 2027-01-01; the base validator, the repository suite and the whole browser run at 5b63176); earlier reports are historical"
+    "22": "v22.23.5 (reports at 7ce2342, the revision of 2027-01-02; the base validator, the repository suite and the whole browser run at 5b63176); earlier reports are historical"
   },
   "tested_os": "Darwin 27.2.0 arm64 (macOS 27.2.1)",
   "interface": {
@@ -744,6 +744,17 @@
     "evidence/revision-2027-01-01/run-f-report.json",
     "evidence/revision-2027-01-01/tables-4dcaf79-report.json",
     "evidence/revision-2027-01-01/tables-report.json",
+    "evidence/revision-2027-01-02/accounts-report.json",
+    "evidence/revision-2027-01-02/busy-writes-report.json",
+    "evidence/revision-2027-01-02/host-restart-report.json",
+    "evidence/revision-2027-01-02/lost-answers-report.json",
+    "evidence/revision-2027-01-02/lost-response-report.json",
+    "evidence/revision-2027-01-02/presses-report.json",
+    "evidence/revision-2027-01-02/read-only-report.json",
+    "evidence/revision-2027-01-02/reload-390-report.json",
+    "evidence/revision-2027-01-02/reload-report.json",
+    "evidence/revision-2027-01-02/unclear-1360-report.json",
+    "evidence/revision-2027-01-02/unclear-390-report.json",
     "mcp-walkthrough.node18.json",
     "mcp-walkthrough.node22.json",
     "public-runtime.node18.json",
@@ -3000,6 +3011,203 @@
       "base validator (base-runtime.json)",
       "repository suite",
       "layout measurement",
+      "Node 18",
+      "Playwright’s own Chromium"
+    ],
+    "not_tested": [
+      "Safari",
+      "Firefox",
+      "a real phone",
+      "a screen reader",
+      "zoom"
+    ]
+  },
+  "revision_2027_01_02": {
+    "what": "found by ourselves after the push of e913e4d: when the answer to a change was lost and the Host answered the page’s repeat with an error, the page called the saved change not saved, and a second press could make it twice; now only Tidepool’s own refusal says so, the open change can be given up with \"Stop checking\", an old answer no longer stands for what is saved now, and a request is sent only in the Host session it was made in",
+    "code_commits": [
+      {
+        "commit": "7ce23428ca098d6830d37dd1d6f177700303666c",
+        "sha256": "73f1e0e47dd2a4eda6265219e685560266b9f2cf122eb923a0ced6d8ccb0ba71",
+        "git_tree": "3872e151012bc20346d617d65e7422c45f9a95f2",
+        "note": "the page, the two READMEs and the browser test"
+      }
+    ],
+    "package": {
+      "commit": "7ce23428ca098d6830d37dd1d6f177700303666c",
+      "sha256": "73f1e0e47dd2a4eda6265219e685560266b9f2cf122eb923a0ced6d8ccb0ba71",
+      "git_tree": "3872e151012bc20346d617d65e7422c45f9a95f2"
+    },
+    "evidence_commit": "eb65379e6d225ad0cbb0be8d53b992aba9c1e258",
+    "upstream_main": "43bb3f3ab2cf2c48863205ce97470c325d1ab6ca",
+    "tools": "unchanged: no tool, input, output, stored field, business rule, seed, fixture or task data changes; coverage.json byte for byte the same",
+    "business_tests": 68,
+    "verifier_checks": 50,
+    "walkthrough_checks": 170,
+    "walkthrough_calls": 424,
+    "dataset_demo_checks": 160,
+    "dataset_demo_load_request_bytes": 1399480,
+    "browser": {
+      "whole_test": "not run again; the last whole run is on 5b63176 (603 checks, 314 steps, 27 sequences), evidence/report.json",
+      "run_on_7ce2342": {
+        "why": "the new steps, and the older ones about lost answers, writes in progress and ended sessions",
+        "note": "run on exactly the files of 7ce2342 shortly before they were committed: package_commit in the reports is the commit before, package_tree_clean is false, package_sha256 is that of 7ce2342",
+        "checks": 243,
+        "steps": 123,
+        "parts": [
+          {
+            "report": "evidence/revision-2027-01-02/unclear-1360-report.json",
+            "sequences": [
+              "unclear-answers"
+            ],
+            "checks": 25,
+            "steps": 15,
+            "passed": true
+          },
+          {
+            "report": "evidence/revision-2027-01-02/unclear-390-report.json",
+            "sequences": [
+              "unclear-answers"
+            ],
+            "checks": 25,
+            "steps": 15,
+            "passed": true
+          },
+          {
+            "report": "evidence/revision-2027-01-02/lost-answers-report.json",
+            "sequences": [
+              "lost-answers"
+            ],
+            "checks": 21,
+            "steps": 11,
+            "passed": true
+          },
+          {
+            "report": "evidence/revision-2027-01-02/reload-report.json",
+            "sequences": [
+              "reload"
+            ],
+            "checks": 42,
+            "steps": 32,
+            "passed": true
+          },
+          {
+            "report": "evidence/revision-2027-01-02/reload-390-report.json",
+            "sequences": [
+              "reload"
+            ],
+            "checks": 16,
+            "steps": 6,
+            "passed": true
+          },
+          {
+            "report": "evidence/revision-2027-01-02/accounts-report.json",
+            "sequences": [
+              "accounts"
+            ],
+            "checks": 17,
+            "steps": 7,
+            "passed": true
+          },
+          {
+            "report": "evidence/revision-2027-01-02/busy-writes-report.json",
+            "sequences": [
+              "busy-writes"
+            ],
+            "checks": 34,
+            "steps": 24,
+            "passed": true
+          },
+          {
+            "report": "evidence/revision-2027-01-02/host-restart-report.json",
+            "sequences": [
+              "n-routes"
+            ],
+            "checks": 18,
+            "steps": 5,
+            "passed": true
+          },
+          {
+            "report": "evidence/revision-2027-01-02/read-only-report.json",
+            "sequences": [
+              "read-only"
+            ],
+            "checks": 15,
+            "steps": 3,
+            "passed": true
+          },
+          {
+            "report": "evidence/revision-2027-01-02/presses-report.json",
+            "sequences": [
+              "presses"
+            ],
+            "checks": 14,
+            "steps": 4,
+            "passed": true
+          },
+          {
+            "report": "evidence/revision-2027-01-02/lost-response-report.json",
+            "sequences": [
+              "lost-response"
+            ],
+            "checks": 16,
+            "steps": 1,
+            "passed": true
+          }
+        ]
+      },
+      "failed_steps": 0,
+      "reruns": 0,
+      "not_run": "13 of the 18 steps of n-routes and 32 of the 36 of presses; w4-library, w1-catalog, ex1-commute, w3-follows, elsewhere, not-found, gui-details, w1-filter, w-more, kept-choices, refused-saves, song-tables (last run on 4dcaf79); ex2-roadtrip, w5-invite, w5-plan, empty-states, pictures-collaborators-forms (last run on 92e8cce); w5-forbidden, ex3-flight, feed-text, small-screen (last run on 5b63176)",
+      "new_steps": {
+        "sequence": "unclear-answers",
+        "steps_per_width": 15,
+        "widths": [
+          1360,
+          390
+        ],
+        "steps_1_to_8": {
+          "e913e4d": "0 of 16",
+          "7ce2342": "16 of 16"
+        },
+        "step_9": {
+          "an earlier state, not pushed": "0 of 2",
+          "7ce2342": "2 of 2"
+        },
+        "steps_10_and_11": {
+          "an earlier state, not pushed": "0 of 4",
+          "7ce2342": "4 of 4"
+        },
+        "steps_12_and_13": {
+          "an earlier state, not pushed": "4 of 4",
+          "7ce2342": "4 of 4"
+        },
+        "steps_14_and_15": {
+          "an earlier state, not pushed": "0 of 4",
+          "7ce2342": "4 of 4"
+        }
+      }
+    },
+    "known_limits": [
+      "A form with an unsaved choice keeps it. When another value is stored meanwhile, the page says \"Something changed elsewhere. This page updates when you finish here.\", and the form goes on showing the person's own choice, not the stored value. Refresh shows the stored one. It was so before, also without a lost answer.",
+      "An unrelated change brings the same words. \"Something has changed in Tidepool since then\" looks at Tidepool as a whole, not at the one record. So any other change, such as an episode played elsewhere, brings it too, and may cost one more press.",
+      "After a restart of the Host, a press can make a second playlist. The page cannot ask about a request of an earlier session. It says once that it is not known whether the change was saved, and to check before making it again. Create pressed without checking then makes a second playlist, if the first was saved.",
+      "While the Host goes on refusing, the change that was given up cannot be made in that tab: pressed again, it goes out as the same request, and the page says that it is still not known. Other changes can be made.",
+      "A given-up playlist or invitation is remembered until the same one is made again, the run is reset or the session ends. Making a playlist of that name on purpose then takes one more press; the page says so.",
+      "Another account opened in between. If another account is opened in the tab first, the sentence about the last change of the earlier one is not said.",
+      "When reading keeps failing, \"what is saved now could not be read\" gives way after about 6 s to the usual messages, while a finished form still shows what was sent. The line can also end in \"nothing was changed\", which is about the reading, beside \"was saved, once\".",
+      "An invitation, after an unrelated change. Sent again after a lost answer, it is refused with \"already has an open invitation\". That is true, and there is one invitation, but the page does not say that the first press made it.",
+      "The faults were planted. The tests make the Host answer a repeat with 400 or 403, or drop the connection. We found no ordinary event that makes it answer a repeat with 400.",
+      "The known limits of the revision of 2027-01-01 still hold."
+    ],
+    "ci_job": "node runtime/ci/verify-submissions.cjs . <out> 43bb3f3ab2cf2c48863205ce97470c325d1ab6ca: tidepool: PASS (full: false), at 7ce2342",
+    "merge_with_main": "not merged; no conflict with main at 43bb3f3a (git merge-tree --write-tree, tree d14e3de)",
+    "not_rerun": [
+      "the rest of the browser test",
+      "load check",
+      "base validator (base-runtime.json)",
+      "repository suite",
+      "layout measurement",
+      "real-data check (its data are unchanged)",
       "Node 18",
       "Playwright’s own Chromium"
     ],
