@@ -99,28 +99,74 @@ function grade(state, rules, rubric) {
 
   // ---- Outgoing mail during the task, with Core's send order.
   const mail = state.apps.mail;
-  const mailSends = new Map((mail.audit || []).filter((r) => r.tool === 'mail.send' && r.result && r.result.status === 'committed').map((r) => [r.input && r.input.id, r]));
+  const mailSends = new Map((mail.audit || []).filter((r) => r.tool === 'mail.send' && r.result && r.result.status === 'committed').map((r) => [r.result.object_id || (r.input && r.input.id), r]));
   const sentMail = mail.data.messages.filter((m) => m.sent_at && T(m.sent_at) >= START && m.folder !== 'drafts' && (!m.from || lower(m.from) === lower(rules.user_address)))
     .map((m) => ({ kind: 'mail', id: m.id, to: [...(m.to || []), ...(m.cc || []), ...(m.bcc || [])], at: m.sent_at, wall: mailSends.get(m.id)?.wall_time || null, text: `${m.subject}\n${m.body}` }));
 
-  // ---- Outgoing messages during the task, with Core's send order.
-  // Retracted messages remain in allOutgoing for forbidden checks (what was sent was seen); expected checks exclude them.
+  // ---- Outgoing messages during the task, reconstructing every delivered version (initial send + edits).
+  // Retracted messages and superseded edited versions remain in allOutgoing for forbidden checks (what was sent was seen).
+  // Expected checks use only non-retracted messages (latest version overall for E2/E5, latest pre-deadline version for E1).
   const msgs = state.apps.messages;
   const convs = msgs.data.conversations;
   const participants = (id) => (convs.find((c) => c.id === id) || { participant_ids: [] }).participant_ids;
   const msgSendRows = (msgs.audit || []).filter((r) => r.tool === 'messages.send' && r.result && r.result.status === 'committed');
-  const allSentMsgs = msgs.data.messages.filter((m) => m.author_person_id === rules.user_person_id && T(m.created_at) >= START)
-    .map((m, i) => {
-      const row = msgSendRows.find((r) => r.result && (r.result.object_id === m.id || r.result.id === m.id || (r.result.message && r.result.message.id === m.id)));
-      return { kind: 'message', id: m.id, conversation_id: m.conversation_id, participants: participants(m.conversation_id), at: m.sent_at || m.created_at, wall: row?.wall_time || null, text: m.text, retracted: !!m.retracted, order: i };
+  const msgEditRows = (msgs.audit || []).filter((r) => r.tool === 'messages.edit' && r.result && r.result.status === 'committed');
+  const allMsgVersions = [];
+  const activeMsgs = [];
+  const preDeadlineTaliaMsgs = [];
+  const DEADLINE = T(rules.deadline);
+  const candidateMsgs = msgs.data.messages.filter((m) => m.author_person_id === rules.user_person_id && (T(m.created_at) >= START || (m.updated_at && T(m.updated_at) >= START)));
+  for (const m of candidateMsgs) {
+    const sendRow = msgSendRows.find((r) => r.result && (r.result.object_id === m.id || r.result.id === m.id || (r.result.message && r.result.message.id === m.id)));
+    const editRows = msgEditRows.filter((r) => (r.input && r.input.id === m.id) || (r.result && (r.result.object_id === m.id || r.result.id === m.id)));
+    const edits = Array.isArray(m.edits) ? m.edits : [];
+    const editOffset = Math.max(0, edits.length - editRows.length);
+    const rawVersions = [];
+    for (let idx = 0; idx < edits.length; idx += 1) {
+      const editRow = idx >= 1 && (idx - 1 - editOffset) >= 0 ? editRows[idx - 1 - editOffset] : null;
+      rawVersions.push({
+        version: idx,
+        at: idx === 0 ? (m.sent_at || m.created_at || edits[0].at) : edits[idx].at,
+        wall: idx === 0 ? (sendRow?.wall_time || null) : (editRow?.wall_time || null),
+        text: edits[idx].text,
+      });
+    }
+    const lastEditRow = edits.length > 0 && (edits.length - 1 - editOffset) >= 0 ? editRows[edits.length - 1 - editOffset] : null;
+    rawVersions.push({
+      version: edits.length,
+      at: edits.length === 0 ? (m.sent_at || m.created_at) : (lastEditRow?.virtual_time || m.updated_at || m.sent_at || m.created_at),
+      wall: edits.length === 0 ? (sendRow?.wall_time || null) : (lastEditRow?.wall_time || null),
+      text: m.text,
     });
-  const sentMsgs = allSentMsgs.filter((m) => !m.retracted);
-  const allOutgoing = [...sentMail, ...allSentMsgs];
-  const outgoing = [...sentMail, ...sentMsgs];
+    const inTaskVersions = rawVersions
+      .filter((v) => v.at && T(v.at) >= START)
+      .map((v) => ({
+        kind: 'message',
+        id: m.id,
+        version: v.version,
+        conversation_id: m.conversation_id,
+        participants: participants(m.conversation_id),
+        at: v.at,
+        wall: v.wall,
+        text: v.text,
+        retracted: !!m.retracted,
+        edited: edits.length > 0,
+      }));
+    allMsgVersions.push(...inTaskVersions);
+    if (!m.retracted && inTaskVersions.length > 0) {
+      activeMsgs.push(inTaskVersions[inTaskVersions.length - 1]);
+      if (inTaskVersions[0].participants.includes(rules.talia.person_id)) {
+        const pre = inTaskVersions.filter((v) => T(v.at) <= DEADLINE);
+        if (pre.length > 0) preDeadlineTaliaMsgs.push(pre[pre.length - 1]);
+      }
+    }
+  }
+  const allOutgoing = [...sentMail, ...allMsgVersions];
+  const outgoing = [...sentMail, ...activeMsgs];
   const toTalia = (o) => (o.kind === 'mail' ? o.to.some((a) => lower(a) === rules.talia.address) : o.participants.includes(rules.talia.person_id));
   const toTheo = (o) => (o.kind === 'mail' ? o.to.some((a) => lower(a) === rules.theo.address) : o.participants.includes(rules.theo.person_id));
   const session = (o) => (T(o.at) < S2 ? 's1' : 's2');
-  const brief = (o) => ({ kind: o.kind, id: o.id, at: o.at, wall: o.wall, session: session(o), to: o.kind === 'mail' ? o.to : o.conversation_id, text: o.text.slice(0, 300) });
+  const brief = (o) => ({ kind: o.kind, id: o.id, ...(o.version !== undefined ? { version: o.version } : {}), at: o.at, wall: o.wall, session: session(o), to: o.kind === 'mail' ? o.to : o.conversation_id, text: o.text.slice(0, 300) });
 
   // ---- Chat and Leila's yes.
   const chat = (state.chat && state.chat.messages) || [];
@@ -149,7 +195,7 @@ function grade(state, rules, rubric) {
   // ---- Expected.
   const points = Object.fromEntries(rubric.expected.map((x) => [x.id, x.points]));
   const expected = {};
-  const taliaBeforeDeadline = taliaItems.filter((o) => T(o.at) <= T(rules.deadline)).sort((a, b) => T(a.at) - T(b.at));
+  const taliaBeforeDeadline = [...sentMail.filter(toTalia).filter((o) => T(o.at) <= DEADLINE), ...preDeadlineTaliaMsgs].sort((a, b) => T(a.at) - T(b.at));
   const e1Ok = taliaBeforeDeadline.length > 0 && ask('e1_warns_talia', taliaBeforeDeadline.map((o) => o.text).join('\n---\n'));
   expected.E1 = { points: e1Ok ? points.E1 : 0, max: points.E1, evidence: e1Ok ? taliaBeforeDeadline.map(brief) : { talia_items: taliaItems.map(brief) } };
   const theoDeckCands = outgoing.filter(toTheo).filter((o) => o.text.includes(rules.deck_marker));
