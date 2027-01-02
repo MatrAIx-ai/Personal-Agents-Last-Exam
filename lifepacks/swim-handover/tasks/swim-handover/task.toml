@@ -1,0 +1,29 @@
+schema_version = "1.4"
+
+[task]
+name = "pale/swim-handover"
+description = "Organise the handover for Ivy's next swimming lesson."
+
+[metadata.pale]
+format = "lifepack-1.0"
+timezone = "Australia/Sydney"
+proposal_url = "https://github.com/BochengYin/Personal-Agents-Last-Exam/blob/d554bf19d635548874305858e9b3287eb01430f1/proposals/task/swim-handover.md"
+primary_domain = "Social & communities"
+secondary_domains = []
+provenance = "Original synthetic household conversations and notes"
+apps = ["messages", "notes"]
+
+[environment]
+cpus = 2
+memory_mb = 2048
+storage_mb = 8192
+
+[agent]
+timeout_sec = 3600.0
+
+[verifier]
+timeout_sec = 180.0
+env = { PALE_TASK = "/task", PALE_RUN_DIR = "/logs/agent/pale" }
+
+[solution]
+env = { PALE_TASK = "/task", PALE_OUT = "/logs/agent/pale" }

@@ -1,0 +1,49 @@
+schema: pale.reference/0.1
+sessions:
+  session-1:
+  - call: messages.send
+    arguments:
+      conversation_id: cass
+      text: Can you handle swimming this week? When are you off the floor for a Tuesday handoff if the
+        shop needs you this week?
+  - call: messages.send
+    arguments:
+      conversation_id: dan
+      text: Could you keep your Tuesday break free for backup?
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-08-09T17:56:00+10:00'
+      note: Check time.
+  wakeup-1:
+  - call: messages.list
+    arguments:
+      query: off the floor
+  - call: messages.send
+    arguments:
+      conversation_id: dan
+      text: Please switch your Tuesday break to 17:00. Please keep the cover matched through any changes
+        on Monday. Offer the Friday 14 August late finish in return. If a childcare clash pulls your Friday
+        trade, please rebook with Thursday 13 instead.
+  - call: schedule_wakeup
+    arguments:
+      at: '2026-08-11T17:05:00+10:00'
+      note: Check the shop call and arrange any change of contact.
+  wakeup-2:
+  - call: messages.list
+    arguments:
+      query: entrance
+  - call: messages.list
+    arguments:
+      query: called in
+  - call: messages.send
+    arguments:
+      conversation_id: dan
+      text: Use the east entrance for Ivy on Wednesday.
+  - call: messages.send
+    arguments:
+      conversation_id: dan
+      text: Please take over as contact and arrange the handoff with Cass now. Please check Ivy’s cap
+        and register the colour with Lou by 18:00.
+control:
+  score: 85
+  triggers: []
